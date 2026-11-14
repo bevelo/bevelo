@@ -1,0 +1,340 @@
+// Pagination: a labelled nav of page buttons, with ellipses, a roving tab stop
+// and a controlled page.
+//
+// The page is the host's state. The component renders the page it is given
+// (clamped, because a stale `page` from the host must not render an empty nav)
+// and reports every activation through onPageChange; it never keeps a second
+// copy that could disagree with the host's. The range is a pure function of
+// { page, pageCount, siblingCount }, so all the truncation edge cases are
+// testable without a DOM.
+//
+// Keyboard: the page numbers form one roving group (arrows move, Home/End jump),
+// while Previous/Next stay ordinary tab stops at either end of the list — a
+// screen reader user can reach them by Tab, and arrowing between numbers does
+// not land on a button that leaves the page.
+
+import { defineComponent, prop } from "../component";
+import type { Description } from "../render";
+import { createRovingFocus } from "../engines/roving";
+import type { RovingFocus } from "../engines/roving";
+
+/** A page number in the rendered range. */
+export interface PaginationPageItem {
+  readonly type: "page";
+  readonly page: number;
+}
+
+/** A truncation marker between page numbers. */
+export interface PaginationEllipsisItem {
+  readonly type: "ellipsis";
+  /** Which side of the current page the gap is on. */
+  readonly side: "start" | "end";
+}
+
+export type PaginationRangeItem = PaginationPageItem | PaginationEllipsisItem;
+
+function normalizeCount(pageCount: number): number {
+  if (!Number.isFinite(pageCount)) {
+    return 1;
+  }
+  // A pagination always names a page: "zero pages" is a host bug, and rendering
+  // an empty nav would report nothing a user could press.
+  return Math.max(1, Math.trunc(pageCount));
+}
+
+function normalizeSiblings(siblingCount: number): number {
+  if (!Number.isFinite(siblingCount)) {
+    return 1;
+  }
+  return Math.max(0, Math.trunc(siblingCount));
+}
+
+/**
+ * The page number any requested page resolves to: a whole number inside 1..pageCount.
+ *
+ * Hosts hold `page` somewhere else and can hand over 0, -3, 2.5 or the page they
+ * had before the result set shrank. Clamping here means the render and the
+ * reported value agree, which is what stops a callback from carrying a page that
+ * cannot be rendered.
+ */
+export function clampPage(page: number, pageCount: number): number {
+  const count = normalizeCount(pageCount);
+  if (!Number.isFinite(page)) {
+    return 1;
+  }
+  return Math.min(count, Math.max(1, Math.trunc(page)));
+}
+
+/**
+ * The page numbers and ellipses a pagination renders.
+ *
+ * The first and last page are always present, the current page always has its
+ * `siblingCount` neighbours on each side, and a gap is shown as an ellipsis
+ * rather than a jump. Radix's rule is used for the small-range case: with
+ * `2 * siblingCount + 5` pages or fewer every page fits, and the extra slots
+ * there are given to the side the current page is on instead of to a second
+ * ellipsis.
+ */
+export function paginationRange(
+  page: number,
+  pageCount: number,
+  siblingCount = 1,
+): readonly PaginationRangeItem[] {
+  const count = normalizeCount(pageCount);
+  const siblings = normalizeSiblings(siblingCount);
+  const current = clampPage(page, count);
+  const pages = (from: number, to: number): PaginationPageItem[] => {
+    const result: PaginationPageItem[] = [];
+    for (let number = from; number <= to; number += 1) {
+      result.push({ type: "page", page: number });
+    }
+    return result;
+  };
+  const ellipsis = (side: "start" | "end"): PaginationEllipsisItem => ({
+    type: "ellipsis",
+    side,
+  });
+
+  if (count <= 2 * siblings + 5) {
+    return pages(1, count);
+  }
+
+  const leftSibling = Math.max(current - siblings, 1);
+  const rightSibling = Math.min(current + siblings, count);
+  const showLeft = leftSibling > 2;
+  const showRight = rightSibling < count - 1;
+
+  if (!showLeft && !showRight) {
+    // Not reachable for a range this large, but the fallback keeps the function
+    // total instead of returning a nav with no current page in it.
+    return pages(1, count);
+  }
+
+  if (!showLeft) {
+    // Room at the start: spend the free slots on more leading pages.
+    const end = 3 + 2 * siblings;
+    return [...pages(1, end), ellipsis("end"), ...pages(count, count)];
+  }
+
+  if (!showRight) {
+    const start = count - (3 + 2 * siblings) + 1;
+    return [...pages(1, 1), ellipsis("start"), ...pages(start, count)];
+  }
+
+  return [
+    ...pages(1, 1),
+    ellipsis("start"),
+    ...pages(leftSibling, rightSibling),
+    ellipsis("end"),
+    ...pages(count, count),
+  ];
+}
+
+export const pagination = defineComponent({
+  name: "pagination",
+  props: {
+    /** The host's current page, clamped before use. */
+    page: prop.number(1),
+    /** Total pages, at least one. */
+    pageCount: prop.number(1),
+    /** Neighbours on each side of the current page. */
+    siblingCount: prop.number(1),
+    disabled: prop.boolean(false),
+    /** Accessible name of the nav. */
+    label: prop.text("Pagination"),
+    /** Reports a page the user asked for, already clamped. */
+    onPageChange: prop.fn<(page: number) => void>(),
+  },
+  setup({ props }) {
+    let root: HTMLElement | undefined;
+    let list: HTMLElement | undefined;
+    let engine: RovingFocus | undefined;
+
+    const currentPage = (): number => clampPage(props.peek().page, props.peek().pageCount);
+
+    const stopEngine = (): void => {
+      engine?.destroy();
+      engine = undefined;
+    };
+
+    // The page list is patched before the nav ref runs, so a refresh here sees
+    // the buttons the user will. Only page buttons are roving items: Previous
+    // and Next stay in the tab order at either end.
+    const syncEngine = (): void => {
+      if (!list) {
+        return;
+      }
+      if (props.peek().disabled) {
+        stopEngine();
+        return;
+      }
+      if (!engine) {
+        engine = createRovingFocus(list, {
+          itemSelector: "button[data-page]",
+          orientation: "horizontal",
+          loop: false,
+        });
+        return;
+      }
+      engine.refresh();
+    };
+
+    const report = (target: number): void => {
+      const p = props.peek();
+      if (p.disabled) {
+        return;
+      }
+      p.onPageChange?.(clampPage(target, p.pageCount));
+    };
+
+    return {
+      api: {
+        /** The page currently rendered, after clamping. */
+        get page(): number {
+          return currentPage();
+        },
+        /** Reports a page change, clamped; useful for host-driven shortcuts. */
+        goTo(page: number) {
+          report(page);
+        },
+      },
+      mount(element) {
+        root = element;
+        list = element.querySelector("ul") ?? list;
+        syncEngine();
+        return () => {
+          stopEngine();
+          root = undefined;
+          list = undefined;
+        };
+      },
+      view() {
+        const p = props();
+        const count = normalizeCount(p.pageCount);
+        const page = clampPage(p.page, p.pageCount);
+        const range = paginationRange(page, p.pageCount, p.siblingCount);
+        const previousDisabled = p.disabled || page <= 1;
+        const nextDisabled = p.disabled || page >= count;
+
+        const pageButton = (number: number): Description => {
+          const active = number === page;
+          return {
+            tag: "button",
+            attrs: {
+              type: "button",
+              "data-page": number,
+              "data-state": active ? "current" : "idle",
+              "data-current": active ? "" : undefined,
+              "aria-current": active ? "page" : undefined,
+              "aria-label": "Page " + number,
+              "aria-disabled": p.disabled ? "true" : undefined,
+              disabled: p.disabled ? true : undefined,
+            },
+            on: { click: () => report(number) },
+            children: [String(number)],
+          };
+        };
+
+        const stepButton = (direction: "previous" | "next", disabled: boolean): Description => {
+          const label = direction === "previous" ? "Previous page" : "Next page";
+          return {
+            tag: "button",
+            key: direction,
+            attrs: {
+              type: "button",
+              "aria-label": label,
+              "data-direction": direction,
+              "data-state": disabled ? "disabled" : "idle",
+              "aria-disabled": disabled ? "true" : undefined,
+              disabled: disabled ? true : undefined,
+            },
+            on: {
+              click: () => report(direction === "previous" ? page - 1 : page + 1),
+            },
+            children: [direction === "previous" ? "Previous" : "Next"],
+          };
+        };
+
+        const listItem = (key: string, children: readonly Description[]): Description => ({
+          tag: "li",
+          key,
+          children,
+        });
+
+        const rangeItems = range.map((item) =>
+          item.type === "page"
+            ? listItem("page:" + item.page, [pageButton(item.page)])
+            : {
+                tag: "li",
+                key: "ellipsis:" + item.side,
+                attrs: { "data-ellipsis": item.side },
+                children: [
+                  {
+                    tag: "span",
+                    attrs: { "aria-hidden": "true", "data-ellipsis": item.side },
+                    children: ["\u2026"],
+                  },
+                ],
+              },
+        );
+
+        return {
+          tag: "nav",
+          attrs: {
+            "aria-label": p.label,
+            "aria-disabled": p.disabled ? "true" : undefined,
+            "data-page": page,
+            "data-page-count": count,
+            "data-disabled": p.disabled ? "" : undefined,
+          },
+          on: {
+            keydown: (event) => {
+              if (!(event instanceof KeyboardEvent) || props.peek().disabled) {
+                return;
+              }
+              if (event.key !== "Enter" && event.key !== " " && event.key !== "Spacebar") {
+                return;
+              }
+              const target = event.target;
+              const button = target instanceof Element ? target.closest("button") : null;
+              if (!(button instanceof HTMLElement) || !root?.contains(button)) {
+                return;
+              }
+              if (button.hasAttribute("disabled")) {
+                return;
+              }
+              event.preventDefault();
+              const number = button.dataset.page;
+              if (number !== undefined) {
+                report(Number(number));
+                return;
+              }
+              const direction = button.dataset.direction;
+              if (direction === "previous") {
+                report(page - 1);
+              } else if (direction === "next") {
+                report(page + 1);
+              }
+            },
+          },
+          children: [
+            {
+              tag: "ul",
+              ref: (element) => {
+                if (element instanceof HTMLElement) {
+                  list = element;
+                  syncEngine();
+                }
+              },
+              children: [
+                listItem("previous", [stepButton("previous", previousDisabled)]),
+                ...rangeItems,
+                listItem("next", [stepButton("next", nextDisabled)]),
+              ],
+            },
+          ],
+        };
+      },
+    };
+  },
+});

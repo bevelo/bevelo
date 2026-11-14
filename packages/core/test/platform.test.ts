@@ -1,0 +1,816 @@
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  announce,
+  bindDismissals,
+  focusables,
+  focusFirst,
+  isTopLayer,
+  layerRoot,
+  layers,
+  lockScroll,
+  pushLayer,
+  registerPortal,
+  rememberFocus,
+  restoreFocus,
+  setAnnouncer,
+  setInertOuter,
+  setLayerRoot,
+  trapFocus,
+} from "../src/platform";
+import { defineComponent } from "../src/component";
+import { create, update } from "../src/render";
+import type { Description } from "../src/render";
+import { flush } from "../src/signal";
+
+const cleanups: (() => void)[] = [];
+
+function track<T extends () => void>(cleanup: T): T {
+  cleanups.push(cleanup);
+  return cleanup;
+}
+
+function make(tag = "div"): HTMLElement {
+  const element = document.createElement(tag);
+  document.body.append(element);
+  return element;
+}
+
+function key(
+  target: EventTarget,
+  name: string,
+  init: KeyboardEventInit = {},
+): KeyboardEvent {
+  const event = new KeyboardEvent("keydown", {
+    key: name,
+    bubbles: true,
+    cancelable: true,
+    ...init,
+  });
+  target.dispatchEvent(event);
+  return event;
+}
+
+function pointer(target: EventTarget, type = "pointerdown"): PointerEvent {
+  const event = new PointerEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+    pointerId: 1,
+  });
+  target.dispatchEvent(event);
+  return event;
+}
+
+const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+const region = (priority: "polite" | "assertive"): Element | null =>
+  document.querySelector('[data-ui-kit-announcer="' + priority + '"]');
+
+function focusFixture(html: string): HTMLElement {
+  const root = document.createElement("div");
+  root.innerHTML = html;
+  document.body.append(root);
+  return root;
+}
+
+function stubViewport(width: number, clientWidth: number): void {
+  const previousWidth = window.innerWidth;
+  Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
+  Object.defineProperty(document.documentElement, "clientWidth", {
+    configurable: true,
+    value: clientWidth,
+  });
+  track(() => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: previousWidth });
+    Reflect.deleteProperty(document.documentElement, "clientWidth");
+  });
+}
+
+afterEach(() => {
+  while (cleanups.length > 0) {
+    const cleanup = cleanups.pop();
+    cleanup?.();
+  }
+  setAnnouncer(undefined);
+  setLayerRoot(undefined);
+  layerRoot().replaceChildren();
+  setInertOuter(false);
+  document.body.innerHTML = "";
+  document.documentElement.style.overflow = "";
+  document.body.style.paddingRight = "";
+});
+
+describe("layer stack", () => {
+  it("keeps layers bottom to top and reports the top", () => {
+    const bottom = make();
+    const top = make();
+    const first = pushLayer(bottom);
+    track(first.release);
+    const second = pushLayer(top);
+    track(second.release);
+    expect(layers()).toEqual([bottom, top]);
+    expect(isTopLayer(top)).toBe(true);
+    expect(isTopLayer(bottom)).toBe(false);
+    expect(second.id).toBeGreaterThan(first.id);
+  });
+
+  it("drops a released layer and promotes the one below it", () => {
+    const bottom = make();
+    const top = make();
+    const first = pushLayer(bottom);
+    const second = pushLayer(top);
+    second.release();
+    second.release();
+    expect(layers()).toEqual([bottom]);
+    expect(isTopLayer(bottom)).toBe(true);
+    first.release();
+    expect(layers()).toEqual([]);
+  });
+
+  it("asks only the top layer for Escape", () => {
+    const bottom = make();
+    const top = make();
+    const onBottom = vi.fn();
+    const onTop = vi.fn();
+    track(pushLayer(bottom, { onDismiss: onBottom }).release);
+    track(pushLayer(top, { onDismiss: onTop }).release);
+    key(document, "Escape");
+    expect(onTop).toHaveBeenCalledTimes(1);
+    expect(onTop.mock.calls[0]?.[0]).toBe("escape-key");
+    expect(onBottom).not.toHaveBeenCalled();
+  });
+
+  it("moves Escape to the next layer once the top one is released", () => {
+    const bottom = make();
+    const top = make();
+    const onBottom = vi.fn();
+    const onTop = vi.fn();
+    track(pushLayer(bottom, { onDismiss: onBottom }).release);
+    const layer = pushLayer(top, { onDismiss: onTop });
+    layer.release();
+    key(document, "Escape");
+    expect(onTop).not.toHaveBeenCalled();
+    expect(onBottom).toHaveBeenCalledTimes(1);
+  });
+
+  it("prevents the default only when a layer handles Escape", () => {
+    const silent = make();
+    track(pushLayer(silent).release);
+    expect(key(document, "Escape").defaultPrevented).toBe(false);
+
+    const handler = vi.fn(() => true);
+    track(pushLayer(make(), { onDismiss: handler }).release);
+    expect(key(document, "Escape").defaultPrevented).toBe(true);
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores Escape that was already handled, modified or is not Escape", () => {
+    const onDismiss = vi.fn();
+    track(pushLayer(make(), { onDismiss }).release);
+    const prevented = new KeyboardEvent("keydown", {
+      key: "Escape",
+      bubbles: true,
+      cancelable: true,
+    });
+    prevented.preventDefault();
+    document.dispatchEvent(prevented);
+    key(document, "Escape", { metaKey: true });
+    key(document, "Enter");
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it("dismisses a specific layer whatever its position", () => {
+    const bottom = make();
+    const top = make();
+    const onBottom = vi.fn();
+    const onTop = vi.fn();
+    const first = pushLayer(bottom, { onDismiss: onBottom });
+    track(first.release);
+    track(pushLayer(top, { onDismiss: onTop }).release);
+    first.dismiss("outside-press");
+    expect(onBottom).toHaveBeenCalledWith("outside-press");
+    expect(onTop).not.toHaveBeenCalled();
+  });
+
+  it("creates the layer root lazily under body and reuses it", () => {
+    expect(document.querySelector("[data-ui-kit-layer-root]")).toBeNull();
+    const root = layerRoot();
+    expect(root.getAttribute("data-ui-kit-layer-root")).toBe("");
+    expect(root.parentElement).toBe(document.body);
+    expect(layerRoot()).toBe(root);
+  });
+
+  it("re-appends the layer root when the host cleared the body", () => {
+    const root = layerRoot();
+    document.body.innerHTML = "";
+    const live = layerRoot();
+    expect(live).toBe(root);
+    expect(live.parentElement).toBe(document.body);
+  });
+
+  it("uses a host-supplied layer root until it is cleared", () => {
+    const custom = make();
+    setLayerRoot(custom);
+    expect(layerRoot()).toBe(custom);
+    setLayerRoot(undefined);
+    const fallback = layerRoot();
+    expect(fallback).not.toBe(custom);
+    expect(fallback.parentElement).toBe(document.body);
+  });
+
+  it("makes the page inert and locks scroll for a modal layer", () => {
+    const app = make();
+    const dialog = document.createElement("div");
+    layerRoot().append(dialog);
+    const layer = pushLayer(dialog, { modal: true });
+    track(layer.release);
+    expect(app.hasAttribute("inert")).toBe(true);
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    layer.release();
+    expect(app.hasAttribute("inert")).toBe(false);
+    expect(document.documentElement.style.overflow).toBe("");
+    expect(document.body.style.paddingRight).toBe("");
+  });
+});
+
+describe("bindDismissals", () => {
+  it("dismisses on Escape with the event", () => {
+    const panel = make();
+    const onDismiss = vi.fn();
+    track(bindDismissals(panel, onDismiss));
+    const event = key(document, "Escape");
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    const [reason, received] = onDismiss.mock.calls[0] ?? [];
+    expect(reason).toBe("escape-key");
+    expect(received).toBe(event);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it("leaves a declined Escape unprevented", () => {
+    track(bindDismissals(make(), () => false));
+    expect(key(document, "Escape").defaultPrevented).toBe(false);
+  });
+
+  it("dismisses a press outside the element", () => {
+    const panel = make();
+    const outside = make();
+    const onDismiss = vi.fn();
+    track(bindDismissals(panel, onDismiss));
+    const event = pointer(outside);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onDismiss.mock.calls[0]?.[0]).toBe("outside-press");
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it("does not dismiss a press inside the element", () => {
+    const panel = make();
+    const inside = document.createElement("button");
+    panel.append(inside);
+    const onDismiss = vi.fn();
+    track(bindDismissals(panel, onDismiss));
+    pointer(inside);
+    pointer(panel);
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it("counts a press inside a portalled child as inside", () => {
+    const panel = make();
+    const portal = document.createElement("div");
+    const option = document.createElement("button");
+    portal.append(option);
+    layerRoot().append(portal);
+    registerPortal(portal, panel);
+    const onDismiss = vi.fn();
+    track(bindDismissals(panel, onDismiss));
+    pointer(option);
+    expect(onDismiss).not.toHaveBeenCalled();
+    registerPortal(portal, null);
+    pointer(option);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets a declined outside press continue", () => {
+    const panel = make();
+    const outside = make();
+    const onDismiss = vi.fn(() => false);
+    track(bindDismissals(panel, onDismiss));
+    expect(pointer(outside).defaultPrevented).toBe(false);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops listening after its cleanup", () => {
+    const panel = make();
+    const outside = make();
+    const onDismiss = vi.fn();
+    const off = bindDismissals(panel, onDismiss);
+    off();
+    pointer(outside);
+    key(document, "Escape");
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it("lets only the top bound layer handle a press", () => {
+    const bottom = make();
+    const top = make();
+    const onBottom = vi.fn();
+    const onTop = vi.fn();
+    track(bindDismissals(bottom, onBottom));
+    track(bindDismissals(top, onTop));
+    const outside = make();
+    pointer(outside);
+    expect(onTop).toHaveBeenCalledTimes(1);
+    expect(onBottom).not.toHaveBeenCalled();
+  });
+
+  it("hears Escape from inside the layer element", () => {
+    const panel = make();
+    const inside = document.createElement("button");
+    panel.append(inside);
+    const onDismiss = vi.fn();
+    track(bindDismissals(panel, onDismiss));
+    key(inside, "Escape");
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onDismiss.mock.calls[0]?.[0]).toBe("escape-key");
+  });
+
+  it("leaves Escape alone when a control inside already handled it", () => {
+    const panel = make();
+    const inside = document.createElement("button");
+    panel.append(inside);
+    inside.addEventListener("keydown", (event) => event.preventDefault());
+    const onDismiss = vi.fn();
+    track(bindDismissals(panel, onDismiss));
+    key(inside, "Escape");
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it("receives a programmatic dismissal through the layer it reuses", () => {
+    const panel = make();
+    const layer = pushLayer(panel);
+    track(layer.release);
+    const onDismiss = vi.fn();
+    track(bindDismissals(panel, onDismiss));
+    layer.dismiss("escape-key");
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onDismiss.mock.calls[0]?.[0]).toBe("escape-key");
+    expect(onDismiss.mock.calls[0]?.[1]).toBeInstanceOf(Event);
+  });
+
+  it("does not dismiss a layer beneath a press that lands in a nested layer", () => {
+    const bottom = make();
+    const top = make();
+    const onBottom = vi.fn();
+    const onTop = vi.fn();
+    track(bindDismissals(bottom, onBottom));
+    track(bindDismissals(top, onTop));
+    pointer(top);
+    expect(onTop).not.toHaveBeenCalled();
+    expect(onBottom).not.toHaveBeenCalled();
+  });
+
+  it("reuses the layer an overlay already pushed", () => {
+    const panel = make();
+    track(pushLayer(panel).release);
+    const onDismiss = vi.fn();
+    track(bindDismissals(panel, onDismiss));
+    expect(layers()).toHaveLength(1);
+    key(document, "Escape");
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("focusables", () => {
+  it("keeps tabbable elements in document order", () => {
+    const root = focusFixture(
+      '<button id="one">one</button><div id="skip" tabindex="-1">skip</div><button id="two">two</button>',
+    );
+    expect(focusables(root).map((element) => element.id)).toEqual(["one", "two"]);
+  });
+
+  it("skips disabled controls, aria-disabled controls and disabled fieldsets", () => {
+    const root = focusFixture(
+      '<button id="ok">ok</button><button id="native" disabled>no</button>' +
+        '<button id="aria" aria-disabled="true">no</button>' +
+        '<fieldset disabled><button id="field">no</button></fieldset>',
+    );
+    expect(focusables(root).map((element) => element.id)).toEqual(["ok"]);
+  });
+
+  it("skips hidden, display:none, inert and aria-hidden subtrees", () => {
+    const root = focusFixture(
+      '<button id="visible">v</button>' +
+        '<div hidden><button id="hidden">h</button></div>' +
+        '<div style="display:none"><button id="display">d</button></div>' +
+        '<div inert><button id="inert">i</button></div>' +
+        '<div aria-hidden="true"><button id="aria">a</button></div>',
+    );
+    expect(focusables(root).map((element) => element.id)).toEqual(["visible"]);
+  });
+
+  it("includes an explicit tabindex on an element that is not natively focusable", () => {
+    const root = focusFixture('<div id="card" tabindex="0">card</div>');
+    expect(focusables(root).map((element) => element.id)).toEqual(["card"]);
+  });
+
+  it("returns nothing for a detached root", () => {
+    const root = document.createElement("div");
+    root.innerHTML = "<button>detached</button>";
+    expect(focusables(root)).toEqual([]);
+  });
+});
+
+describe("focusFirst", () => {
+  it("focuses and returns the first tabbable descendant", () => {
+    const root = focusFixture('<button id="first">a</button><button id="second">b</button>');
+    const first = root.querySelector<HTMLButtonElement>("#first");
+    expect(focusFirst(root)).toBe(first);
+    expect(document.activeElement).toBe(first);
+  });
+
+  it("uses the fallback when nothing inside is tabbable", () => {
+    const root = focusFixture("<p>text</p>");
+    const fallback = document.createElement("button");
+    document.body.append(fallback);
+    expect(focusFirst(root, { fallback })).toBe(fallback);
+    expect(document.activeElement).toBe(fallback);
+  });
+
+  it("falls back to a root that opted into focus", () => {
+    const root = focusFixture("<p>text</p>");
+    root.setAttribute("tabindex", "-1");
+    expect(focusFirst(root)).toBe(root);
+    expect(document.activeElement).toBe(root);
+  });
+
+  it("returns undefined when there is nowhere to put focus", () => {
+    const root = focusFixture("<p>text</p>");
+    expect(focusFirst(root)).toBeUndefined();
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe("trapFocus", () => {
+  function fixture() {
+    const root = focusFixture(
+      '<button id="first">1</button><button id="middle">2</button><button id="last">3</button>',
+    );
+    return {
+      root,
+      first: root.querySelector<HTMLButtonElement>("#first")!,
+      middle: root.querySelector<HTMLButtonElement>("#middle")!,
+      last: root.querySelector<HTMLButtonElement>("#last")!,
+    };
+  }
+
+  it("wraps Tab from the last item to the first", () => {
+    const { root, first, last } = fixture();
+    track(trapFocus(root));
+    last.focus();
+    const event = key(last, "Tab");
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(first);
+  });
+
+  it("wraps Shift+Tab from the first item to the last", () => {
+    const { root, first, last } = fixture();
+    track(trapFocus(root));
+    first.focus();
+    const event = key(first, "Tab", { shiftKey: true });
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(last);
+  });
+
+  it("leaves Tab in the middle to the browser", () => {
+    const { root, middle } = fixture();
+    track(trapFocus(root));
+    middle.focus();
+    const event = key(middle, "Tab");
+    expect(event.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(middle);
+  });
+
+  it("pulls back focus that escaped the root", () => {
+    const { root, first } = fixture();
+    track(trapFocus(root));
+    const outside = make("button");
+    outside.focus();
+    expect(document.activeElement).toBe(first);
+  });
+
+  it("stops trapping after its cleanup", () => {
+    const { root, last } = fixture();
+    const off = trapFocus(root);
+    off();
+    const outside = make("button");
+    outside.focus();
+    expect(document.activeElement).toBe(outside);
+    last.focus();
+    expect(key(last, "Tab").defaultPrevented).toBe(false);
+  });
+});
+
+describe("rememberFocus and restoreFocus", () => {
+  it("gives focus back when the release runs", () => {
+    const trigger = make("button");
+    trigger.focus();
+    const release = rememberFocus();
+    const other = make("button");
+    other.focus();
+    release();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("restores through restoreFocus whatever rememberFocus recorded", () => {
+    const trigger = make("button");
+    trigger.focus();
+    rememberFocus();
+    const other = make("button");
+    other.focus();
+    restoreFocus();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("does not focus a remembered element that left the document", () => {
+    const trigger = make("button");
+    trigger.focus();
+    const release = rememberFocus();
+    trigger.remove();
+    const other = make("button");
+    other.focus();
+    release();
+    expect(document.activeElement).toBe(other);
+  });
+
+  it("remembers nothing when the body has focus", () => {
+    const release = rememberFocus();
+    const other = make("button");
+    other.focus();
+    release();
+    expect(document.activeElement).toBe(other);
+  });
+});
+
+describe("setInertOuter", () => {
+  it("inerts body siblings except the layer root and the given exceptions", () => {
+    const app = make();
+    const keep = make();
+    const previouslyInert = make();
+    previouslyInert.setAttribute("inert", "");
+    const restore = setInertOuter(true, [keep]);
+    expect(app.hasAttribute("inert")).toBe(true);
+    expect(keep.hasAttribute("inert")).toBe(false);
+    expect(layerRoot().hasAttribute("inert")).toBe(false);
+    restore();
+    expect(app.hasAttribute("inert")).toBe(false);
+    expect(previouslyInert.hasAttribute("inert")).toBe(true);
+  });
+
+  it("stays inert until the last release", () => {
+    const app = make();
+    const first = setInertOuter(true);
+    const second = setInertOuter(true);
+    first();
+    expect(app.hasAttribute("inert")).toBe(true);
+    second();
+    expect(app.hasAttribute("inert")).toBe(false);
+  });
+
+  it("restores the page when called with false", () => {
+    const app = make();
+    setInertOuter(true);
+    expect(app.hasAttribute("inert")).toBe(true);
+    setInertOuter(false);
+    expect(app.hasAttribute("inert")).toBe(false);
+  });
+
+  it("leaves the live regions out of the inert background", async () => {
+    announce("hello");
+    await tick();
+    const polite = region("polite");
+    const restore = setInertOuter(true);
+    expect(polite?.hasAttribute("inert")).toBe(false);
+    restore();
+  });
+});
+
+describe("lockScroll", () => {
+  it("locks page scroll and preserves the scrollbar gap", () => {
+    stubViewport(1015, 1000);
+    document.body.style.paddingRight = "4px";
+    const release = lockScroll();
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    expect(document.body.style.paddingRight).toBe("19px");
+    release();
+    expect(document.documentElement.style.overflow).toBe("");
+    expect(document.body.style.paddingRight).toBe("4px");
+  });
+
+  it("counts nested locks and restores on the last release", () => {
+    const first = lockScroll();
+    const second = lockScroll();
+    first();
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    second();
+    expect(document.documentElement.style.overflow).toBe("");
+  });
+
+  it("ignores a double release", () => {
+    const release = lockScroll();
+    release();
+    release();
+    expect(document.documentElement.style.overflow).toBe("");
+  });
+});
+
+describe("announce", () => {
+  it("writes a polite live region and clears it before the text", async () => {
+    announce("Saved");
+    const polite = region("polite");
+    expect(polite).not.toBeNull();
+    expect(polite?.getAttribute("role")).toBe("status");
+    expect(polite?.getAttribute("aria-live")).toBe("polite");
+    expect(polite?.textContent).toBe("");
+    await tick();
+    expect(polite?.textContent).toBe("Saved");
+  });
+
+  it("uses an assertive alert region for assertive announcements", async () => {
+    announce("Error", { priority: "assertive" });
+    const assertive = region("assertive");
+    expect(assertive?.getAttribute("role")).toBe("alert");
+    expect(assertive?.getAttribute("aria-live")).toBe("assertive");
+    await tick();
+    expect(assertive?.textContent).toBe("Error");
+    expect(region("polite")).toBeNull();
+  });
+
+  it("clears before writing so the same text is announced again", async () => {
+    announce("Saved");
+    await tick();
+    const polite = region("polite") as HTMLElement;
+    expect(polite.textContent).toBe("Saved");
+    announce("Saved");
+    expect(polite.textContent).toBe("");
+    await tick();
+    expect(polite.textContent).toBe("Saved");
+  });
+
+  it("replaces a pending announcement instead of queueing it", async () => {
+    announce("first");
+    announce("second");
+    await tick();
+    expect(region("polite")?.textContent).toBe("second");
+  });
+
+  it("reuses one region per priority", async () => {
+    announce("one");
+    await tick();
+    const polite = region("polite");
+    announce("two");
+    await tick();
+    expect(document.querySelectorAll('[data-ui-kit-announcer="polite"]')).toHaveLength(1);
+    expect(region("polite")).toBe(polite);
+  });
+
+  it("routes announcements to a replacement announcer", () => {
+    const spy = vi.fn();
+    setAnnouncer(spy);
+    announce("hi", { priority: "assertive" });
+    expect(spy).toHaveBeenCalledWith("hi", { priority: "assertive" });
+    expect(document.querySelector("[data-ui-kit-announcer]")).toBeNull();
+    setAnnouncer(undefined);
+    announce("polite again");
+    expect(region("polite")).not.toBeNull();
+  });
+
+  it("ignores empty text", () => {
+    announce("");
+    expect(document.querySelector("[data-ui-kit-announcer]")).toBeNull();
+  });
+});
+
+describe("portal", () => {
+  it("appends a portalled child under the layer root instead of its parent", () => {
+    const description: Description = {
+      tag: "div",
+      children: [
+        { tag: "div", portal: true, attrs: { "data-part": "overlay" }, children: ["content"] },
+      ],
+    };
+    const parent = create(description);
+    document.body.append(parent);
+    expect(parent.childNodes).toHaveLength(0);
+    const root = layerRoot();
+    expect(root.children).toHaveLength(1);
+    expect(root.firstElementChild?.getAttribute("data-part")).toBe("overlay");
+    expect(root.firstElementChild?.textContent).toBe("content");
+  });
+
+  it("creates a portalled root under the layer root", () => {
+    const element = create({ tag: "div", portal: true, children: ["root"] });
+    expect(element.parentElement).toBe(layerRoot());
+  });
+
+  it("patches a portalled child in place", () => {
+    const first: Description = {
+      tag: "div",
+      children: [{ tag: "span", portal: true, attrs: { "data-state": "closed" }, children: ["a"] }],
+    };
+    const parent = create(first);
+    document.body.append(parent);
+    const portal = layerRoot().firstElementChild as HTMLElement;
+    const second: Description = {
+      tag: "div",
+      children: [{ tag: "span", portal: true, attrs: { "data-state": "open" }, children: ["b"] }],
+    };
+    update(parent, first, second);
+    expect(layerRoot().firstElementChild).toBe(portal);
+    expect(portal.getAttribute("data-state")).toBe("open");
+    expect(portal.textContent).toBe("b");
+    expect(layerRoot().children).toHaveLength(1);
+  });
+
+  it("removes a portalled child from the layer root when it disappears", () => {
+    const first: Description = {
+      tag: "div",
+      children: [{ tag: "span", portal: true, children: ["gone"] }],
+    };
+    const parent = create(first);
+    document.body.append(parent);
+    const portal = layerRoot().firstElementChild;
+    update(parent, first, { tag: "div" });
+    expect(layerRoot().children).toHaveLength(0);
+    expect(portal?.isConnected).toBe(false);
+  });
+
+  it("calls ref with the portalled node and with null when it is removed", () => {
+    const ref = vi.fn();
+    const first: Description = {
+      tag: "div",
+      children: [{ tag: "span", portal: true, ref, children: ["x"] }],
+    };
+    const parent = create(first);
+    document.body.append(parent);
+    const portal = layerRoot().firstElementChild;
+    expect(ref).toHaveBeenCalledWith(portal);
+    update(parent, first, { tag: "div" });
+    expect(ref).toHaveBeenLastCalledWith(null);
+  });
+
+  it("keeps portalled siblings in order in the layer root across a keyed reorder", () => {
+    const first: Description = {
+      tag: "div",
+      children: [
+        { tag: "span", portal: true, key: "a", attrs: { "data-key": "a" } },
+        { tag: "span", portal: true, key: "b", attrs: { "data-key": "b" } },
+      ],
+    };
+    const parent = create(first);
+    document.body.append(parent);
+    const root = layerRoot();
+    expect([...root.children].map((child) => child.getAttribute("data-key"))).toEqual(["a", "b"]);
+    const second: Description = {
+      tag: "div",
+      children: [
+        { tag: "span", portal: true, key: "b", attrs: { "data-key": "b" } },
+        { tag: "span", portal: true, key: "a", attrs: { "data-key": "a" } },
+      ],
+    };
+    update(parent, first, second);
+    expect([...root.children].map((child) => child.getAttribute("data-key"))).toEqual(["b", "a"]);
+    expect(root.children).toHaveLength(2);
+  });
+
+  it("keeps a component working when its root is portalled", () => {
+    const thing = defineComponent({
+      name: "thing",
+      props: {},
+      setup() {
+        let mounted: HTMLElement | undefined;
+        return {
+          api: { mounted: () => mounted },
+          mount(element: HTMLElement) {
+            mounted = element;
+          },
+          view() {
+            return {
+              tag: "div",
+              portal: true,
+              attrs: { "data-thing": "" },
+              children: ["hi"],
+            };
+          },
+        };
+      },
+    });
+    const instance = thing();
+    expect(instance.api.mounted()).toBe(instance.element);
+    expect(layerRoot().contains(instance.element)).toBe(true);
+    instance.update({});
+    flush();
+    expect(layerRoot().contains(instance.element)).toBe(true);
+    expect(instance.element.getAttribute("data-thing")).toBe("");
+    instance.dispose();
+  });
+});
+

@@ -1,0 +1,263 @@
+// A rating: a slider over a row of stars.
+//
+// The ARIA is a slider because the interaction is "one number on a scale":
+// arrows step it, Home and End jump to the ends, and assistive technology reads
+// "3 of 5" rather than five separate buttons. The stars are the visual and
+// pointer surface; they carry tabindex=-1 so the row stays a single tab stop,
+// which is the part readOnly and disabled agree on — readOnly keeps the stop,
+// disabled removes it. A star can still take focus from a click, and Enter and
+// Space then act on that star.
+//
+// Half stars are a property of the value, not of the widget: "2.5" renders two
+// filled stars and one half, and a click on the left half of a star produces
+// the half value when allowHalf is on.
+
+import { defineComponent, prop } from "../component";
+import type { Child } from "../render";
+
+export type RatingStarState = "filled" | "empty" | "half";
+
+/** The number of stars; a fractional or non-finite max never renders partial stars. */
+export function ratingStarCount(max: number): number {
+  if (!Number.isFinite(max)) {
+    return 5;
+  }
+  return Math.max(1, Math.floor(max));
+}
+
+/** Snaps a raw value into the rating's range, halving it only when allowed. */
+export function ratingValue(value: number, max: number, allowHalf: boolean): number {
+  const count = ratingStarCount(max);
+  if (!Number.isFinite(value)) {
+    return 0;
+  }
+  const clamped = Math.min(count, Math.max(0, value));
+  return allowHalf ? Math.round(clamped * 2) / 2 : Math.round(clamped);
+}
+
+/** The state of one star for the current value. */
+export function ratingStarState(
+  index: number,
+  value: number,
+  allowHalf: boolean,
+): RatingStarState {
+  const filledAt = index + 1;
+  if (value >= filledAt) {
+    return "filled";
+  }
+  if (allowHalf && value >= filledAt - 0.5) {
+    return "half";
+  }
+  return "empty";
+}
+
+/** The star an "activate" key belongs to when focus is on the slider itself. */
+export function ratingStarIndex(value: number, max: number): number {
+  const count = ratingStarCount(max);
+  return Math.min(count - 1, Math.max(0, Math.ceil(value) - 1));
+}
+
+const STAR = "\u2605";
+
+/** The star whose element carries data-index, when the event came from one. */
+function starFromTarget(target: EventTarget | null): number | undefined {
+  if (!(target instanceof Element)) {
+    return undefined;
+  }
+  const star = target.closest("[data-index]");
+  if (!star) {
+    return undefined;
+  }
+  const index = Number(star.getAttribute("data-index"));
+  return Number.isInteger(index) && index >= 0 ? index : undefined;
+}
+
+export const rating = defineComponent({
+  name: "rating",
+  props: {
+    /** The current value; 0 means unrated. */
+    value: prop.number(0),
+    max: prop.number(5),
+    /** Shows the value but refuses every change. */
+    readOnly: prop.boolean(false),
+    /** Refuses every change and leaves the tab order. */
+    disabled: prop.boolean(false),
+    allowHalf: prop.boolean(false),
+    /** Accessible name of the slider. */
+    label: prop.text("Rating"),
+    /** The new value, after the component accepted it. */
+    onValueChange: prop.fn<(value: number) => void>(),
+  },
+  setup({ props, scope, signal }) {
+    const start = props.peek();
+    const value = signal(ratingValue(start.value, start.max, start.allowHalf));
+    let lastPropValue = start.value;
+
+    // A host that writes a new value takes control of the next render; every
+    // other prop change leaves the user's choice alone.
+    scope.effect(() => {
+      const p = props();
+      if (p.value !== lastPropValue) {
+        lastPropValue = p.value;
+        value.set(ratingValue(p.value, p.max, p.allowHalf));
+      }
+    });
+
+    const displayed = (): number => {
+      const p = props.peek();
+      return ratingValue(value.peek(), p.max, p.allowHalf);
+    };
+
+    const change = (next: number): boolean => {
+      const p = props.peek();
+      if (p.disabled || p.readOnly) {
+        return false;
+      }
+      const settled = ratingValue(next, p.max, p.allowHalf);
+      if (settled === displayed()) {
+        return false;
+      }
+      value.set(settled);
+      p.onValueChange?.(settled);
+      return true;
+    };
+
+    const clickStar = (index: number, event: Event): void => {
+      const p = props.peek();
+      if (p.disabled || p.readOnly) {
+        return;
+      }
+      let next = index + 1;
+      if (p.allowHalf && event.currentTarget instanceof HTMLElement) {
+        const target = event.currentTarget;
+        const rect = target.getBoundingClientRect();
+        // jsdom has no layout: a zero-width rect means "no half to read", so
+        // the click falls back to the whole star instead of always halving.
+        if (rect.width > 0) {
+          const offset = (event instanceof MouseEvent ? event.clientX : rect.left) - rect.left;
+          next = index + (offset < rect.width / 2 ? 0.5 : 1);
+        }
+      }
+      change(next);
+    };
+
+    const onKeyDown = (event: Event): void => {
+      if (!(event instanceof KeyboardEvent)) {
+        return;
+      }
+      const p = props.peek();
+      if (p.disabled) {
+        return;
+      }
+      const current = displayed();
+      const step = p.allowHalf ? 0.5 : 1;
+      const key = event.key;
+      let next: number;
+      if (key === "ArrowRight" || key === "ArrowUp") {
+        next = current + step;
+      } else if (key === "ArrowLeft" || key === "ArrowDown") {
+        next = current - step;
+      } else if (key === "Home") {
+        // The minimum is 0, not 1: Home clears the rating, which is also what
+        // one more decrement from a single star does.
+        next = 0;
+      } else if (key === "End") {
+        next = ratingStarCount(p.max);
+      } else if (key === "Enter" || key === " " || key === "Spacebar") {
+        const index = starFromTarget(event.target) ?? ratingStarIndex(current, p.max);
+        next = index + 1;
+      } else if (/^[1-9]$/u.test(key)) {
+        next = Math.min(ratingStarCount(p.max), Number(key));
+      } else {
+        return;
+      }
+      // The window must not scroll under the widget for keys it consumes —
+      // readOnly still consumes them, it just refuses the value.
+      event.preventDefault();
+      if (p.readOnly) {
+        return;
+      }
+      change(next);
+    };
+
+    return {
+      api: {
+        get value(): number {
+          return displayed();
+        },
+        setValue(next: number): void {
+          change(next);
+        },
+      },
+      view() {
+        const p = props();
+        const count = ratingStarCount(p.max);
+        const current = ratingValue(value(), p.max, p.allowHalf);
+        const stars: Child[] = [];
+
+        for (let index = 0; index < count; index += 1) {
+          const state = ratingStarState(index, current, p.allowHalf);
+          const name = `${index + 1} of ${count}`;
+          if (p.readOnly) {
+            // The slider already announces the value; the stars are its
+            // picture, so they carry no role and no focus.
+            stars.push({
+              tag: "span",
+              key: `star:${index}`,
+              attrs: {
+                "data-part": "star",
+                "data-index": index,
+                "data-state": state,
+                "aria-hidden": "true",
+              },
+              children: [STAR],
+            });
+            continue;
+          }
+          stars.push({
+            tag: "button",
+            key: `star:${index}`,
+            attrs: {
+              type: "button",
+              "data-part": "star",
+              "data-index": index,
+              "data-state": state,
+              // Not a tab stop of its own: the slider is the tab stop, and the
+              // stars are reached with the arrows or the pointer.
+              tabindex: -1,
+              "aria-label": name,
+              disabled: p.disabled ? true : undefined,
+            },
+            on: { click: (event) => clickStar(index, event) },
+            children: [STAR],
+          });
+        }
+
+        return {
+          tag: "div",
+          attrs: {
+            role: "slider",
+            "aria-valuemin": 0,
+            "aria-valuemax": count,
+            "aria-valuenow": current,
+            "aria-valuetext": `${current} of ${count}`,
+            "aria-orientation": "horizontal",
+            "aria-label": p.label === "" ? undefined : p.label,
+            "aria-readonly": p.readOnly ? "true" : undefined,
+            "aria-disabled": p.disabled ? "true" : undefined,
+            tabindex: p.disabled ? undefined : 0,
+            "data-part": "rating",
+            "data-value": current,
+            "data-max": count,
+            "data-state": p.disabled ? "disabled" : p.readOnly ? "readonly" : "idle",
+            "data-disabled": p.disabled ? "" : undefined,
+            "data-readonly": p.readOnly ? "" : undefined,
+            "data-allow-half": p.allowHalf ? "" : undefined,
+          },
+          on: { keydown: onKeyDown },
+          children: stars,
+        };
+      },
+    };
+  },
+});

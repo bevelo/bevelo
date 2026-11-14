@@ -1,0 +1,238 @@
+// A checkbox, in either of its two host shapes.
+//
+// Native (`<label><input type=checkbox>…</label>`): the browser owns the toggle,
+// the form value and Space; the component only reads the `change` event and
+// keeps the `indeterminate` *property* in step, because that state has no
+// attribute and a stylesheet cannot see it.
+//
+// Button (`button[role=checkbox]`): the component owns the toggle and its
+// keyboard path, since a button's native activation would otherwise turn Enter
+// into a toggle where APG says Space is the key.
+//
+// The shape is a creation-time choice: the runtime replaces an element whose
+// root tag changes, so an instance keeps the shape it was built with.
+
+import { defineComponent, prop } from "../component";
+import type { Description } from "../render";
+
+/** What `data-state` reports, in the vocabulary a stylesheet needs. */
+export type CheckboxState = "checked" | "unchecked" | "indeterminate";
+
+export const checkbox = defineComponent({
+  name: "checkbox",
+  props: {
+    /** Controlled checked state. Left out, the checkbox keeps its own. */
+    checked: prop.data<boolean>(),
+    /** Starting state when the host does not control `checked`. */
+    defaultChecked: prop.boolean(false),
+    /** The mixed state; a property on the native input, never an attribute. */
+    indeterminate: prop.boolean(false),
+    disabled: prop.boolean(false),
+    required: prop.boolean(false),
+    name: prop.text(""),
+    value: prop.text(""),
+    label: prop.text(""),
+    /** Render `button[role=checkbox]` instead of a native input. */
+    renderAsButton: prop.boolean(false),
+    onCheckedChange: prop.fn<(checked: boolean) => void>(),
+  },
+  setup({ props, scope, signal }) {
+    let root: HTMLElement | undefined;
+    let control: HTMLInputElement | undefined;
+
+    const asButton = props.peek().renderAsButton;
+
+    const internalChecked = signal(props.peek().checked ?? props.peek().defaultChecked);
+    const internalIndeterminate = signal(props.peek().indeterminate);
+
+    // A controlled `checked` wins outright, so a host can veto a toggle. A
+    // toggle also clears `indeterminate` locally; without this bookkeeping the
+    // next render would read the unchanged prop and put the mixed state
+    // straight back.
+    let seenIndeterminate = props.peek().indeterminate;
+    scope.effect(() => {
+      const p = props();
+      if (p.indeterminate !== seenIndeterminate) {
+        seenIndeterminate = p.indeterminate;
+        internalIndeterminate.set(p.indeterminate);
+      }
+    });
+
+    const readChecked = (): boolean => props.peek().checked ?? internalChecked.peek();
+    const readIndeterminate = (): boolean => internalIndeterminate.peek();
+
+    /** Writes the derived state into the two properties the browser renders
+     * from, and only when they differ. Called from the effect after a state
+     * change and directly from an interaction: a controlled checkbox whose host
+     * rejects the toggle must snap back before anything paints it. */
+    const syncDom = (): void => {
+      if (!control) {
+        return;
+      }
+      const p = props.peek();
+      const checked = p.checked ?? internalChecked.peek();
+      const indeterminate = internalIndeterminate.peek();
+      if (control.checked !== checked) {
+        control.checked = checked;
+      }
+      if (control.indeterminate !== indeterminate) {
+        control.indeterminate = indeterminate;
+      }
+    };
+
+    const toggle = (): void => {
+      const p = props.peek();
+      if (p.disabled) {
+        return;
+      }
+      // A mixed checkbox becomes checked; it never becomes unchecked.
+      const next = internalIndeterminate.peek() ? true : !readChecked();
+      internalChecked.set(next);
+      internalIndeterminate.set(false);
+      p.onCheckedChange?.(next);
+      syncDom();
+    };
+
+    // Property, not attribute: `indeterminate` and `checked` are live state the
+    // browser exposes as properties, and only the properties drive rendering.
+    scope.effect(() => {
+      const p = props();
+      const checked = p.checked ?? internalChecked();
+      const indeterminate = internalIndeterminate();
+      if (!control) {
+        return;
+      }
+      if (control.checked !== checked) {
+        control.checked = checked;
+      }
+      if (control.indeterminate !== indeterminate) {
+        control.indeterminate = indeterminate;
+      }
+    });
+
+    const indicator = (state: CheckboxState): Description => ({
+      tag: "span",
+      attrs: { "aria-hidden": "true", "data-indicator": "", "data-state": state },
+    });
+
+    return {
+      api: {
+        checked(): boolean {
+          return readChecked();
+        },
+        indeterminate(): boolean {
+          return readIndeterminate();
+        },
+        toggle,
+        focus() {
+          (asButton ? root : control)?.focus();
+        },
+      },
+      mount(element) {
+        root = element;
+        if (!asButton) {
+          control = element.querySelector("input") ?? undefined;
+          if (control) {
+            control.checked = readChecked();
+            control.indeterminate = readIndeterminate();
+          }
+        }
+        return () => {
+          root = undefined;
+          control = undefined;
+        };
+      },
+      view() {
+        const p = props();
+        const checked = p.checked ?? internalChecked();
+        const indeterminate = internalIndeterminate();
+        const state: CheckboxState = indeterminate
+          ? "indeterminate"
+          : checked
+            ? "checked"
+            : "unchecked";
+        const text: Description | null = p.label
+          ? { tag: "span", attrs: { "data-label": "" }, children: [p.label] }
+          : null;
+
+        if (asButton) {
+          return {
+            tag: "button",
+            attrs: {
+              type: "button",
+              role: "checkbox",
+              "aria-checked": indeterminate ? "mixed" : checked ? "true" : "false",
+              name: p.name || undefined,
+              value: p.value || undefined,
+              "aria-disabled": p.disabled ? "true" : undefined,
+              // Focusable but not tabbable while disabled: the Switch pattern,
+              // so a focused checkbox that becomes disabled does not lose focus
+              // to the document body.
+              tabindex: p.disabled ? -1 : 0,
+              "data-state": state,
+              "data-disabled": p.disabled ? "" : undefined,
+              "data-required": p.required ? "" : undefined,
+            },
+            on: {
+              click: () => toggle(),
+              keydown: (event) => {
+                if (!(event instanceof KeyboardEvent)) {
+                  return;
+                }
+                if (event.key === " " || event.key === "Spacebar") {
+                  event.preventDefault();
+                  toggle();
+                } else if (event.key === "Enter") {
+                  // A button activates on Enter by default; a checkbox does not.
+                  event.preventDefault();
+                }
+              },
+            },
+            children: [indicator(state), text],
+          };
+        }
+
+        return {
+          tag: "label",
+          attrs: {
+            "data-state": state,
+            "data-disabled": p.disabled ? "" : undefined,
+            "data-required": p.required ? "" : undefined,
+            "data-checked": checked && !indeterminate ? "" : undefined,
+            "data-indeterminate": indeterminate ? "" : undefined,
+          },
+          children: [
+            {
+              tag: "input",
+              attrs: {
+                type: "checkbox",
+                checked: checked ? true : undefined,
+                disabled: p.disabled ? true : undefined,
+                required: p.required ? true : undefined,
+                name: p.name || undefined,
+                value: p.value || undefined,
+                "data-state": state,
+              },
+              on: {
+                // Space and Enter on the input are the browser's. Reading
+                // `change` is what keeps this from handling them twice.
+                change: (event) => {
+                  if (!(event.target instanceof HTMLInputElement)) {
+                    return;
+                  }
+                  const next = event.target.checked;
+                  internalChecked.set(next);
+                  internalIndeterminate.set(false);
+                  props.peek().onCheckedChange?.(next);
+                  syncDom();
+                },
+              },
+            },
+            indicator(state),
+            text,
+          ],
+        };
+      },
+    };
+  },
+});

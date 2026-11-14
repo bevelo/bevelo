@@ -1,0 +1,326 @@
+// Tabs: one tablist, one panel per tab, and one roving tab stop.
+//
+// The selected value is a *value*, not an interaction mode: `value` (controlled)
+// or `defaultValue` (uncontrolled) decides which tab is selected, and every
+// gesture reports the next value through `onValueChange`. The selection is
+// therefore derived from props on every render — a machine holding it would be a
+// second copy of the host's state, and the host would have to keep the two in
+// step. What the component does own is focus, because automatic activation makes
+// focus and selection two different things that must agree.
+//
+// The WAI-ARIA tabs pattern is implemented as written: arrows move (and, in
+// automatic mode, select), Home/End go to the ends, disabled tabs are skipped and
+// cannot be selected, manual mode selects on Enter/Space, and a horizontal
+// tablist follows the reading direction. Panels are unmounted unless the host
+// asks to mount them all, in which case the inactive ones are marked `hidden`.
+
+import { defineComponent, prop } from "../component";
+import type { ResolvedProps } from "../component";
+import type { Child, Description } from "../render";
+
+/** One tab and the panel it controls. */
+export interface TabItem {
+  /** Identity of the tab; it is the selected value. */
+  readonly value: string;
+  /** The tab's text. */
+  readonly label: string;
+  /** A disabled tab cannot be selected or reached with the arrows. */
+  readonly disabled?: boolean;
+  /** The panel's content. */
+  readonly content?: readonly Child[];
+}
+
+/** How a focused tab becomes the selected one. */
+export type TabsActivationMode = "automatic" | "manual";
+
+// A host id wins; otherwise the instance gets one from a counter, because the
+// ids have to be unique in a document and stable for the instance's life. A
+// counter is deterministic (unlike time or randomness), so a render sequence is
+// reproducible; a host that renders the same tree twice should pass `id`.
+let instances = 0;
+function nextId(): string {
+  instances += 1;
+  return `tabs-${instances}`;
+}
+
+const tabsProps = {
+  /** The host's selected value. A present value makes the tabs controlled. */
+  value: prop.data<string>(),
+  /** What is selected when the host does not control it. */
+  defaultValue: prop.text(""),
+  /** Axis of the tablist, which decides which arrow keys move. */
+  orientation: prop.choice(["horizontal", "vertical"], "horizontal"),
+  /** Whether moving focus also selects, or selection waits for Enter/Space. */
+  activationMode: prop.choice(["automatic", "manual"], "automatic"),
+  /** Keeps every panel mounted, marking the inactive ones hidden. */
+  mountAllPanels: prop.boolean(false),
+  /** Disables the whole tablist. */
+  disabled: prop.boolean(false),
+  /** Reports the next value; the host owns what follows. */
+  onValueChange: prop.fn<(value: string) => void>(),
+  /** The tabs, in render order. */
+  items: prop.list<TabItem>([]),
+  /** Id prefix for the tab and panel ids. */
+  id: prop.text(""),
+  /** Accessible name of the tablist. */
+  label: prop.text(""),
+};
+
+type TabsProps = ResolvedProps<typeof tabsProps>;
+
+/**
+ * The reading direction of the element a key arrived on. `:dir()` sees the
+ * direction the layout actually uses, including one set in CSS; the fallback
+ * covers engines without `:dir()`, where the nearest dir attribute is the best
+ * available answer.
+ */
+function isRtl(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) {
+    return false;
+  }
+  try {
+    return target.matches(":dir(rtl)");
+  } catch {
+    return target.closest("[dir=rtl]") !== null;
+  }
+}
+
+/**
+ * The selected tab, or undefined when the host's controlled value names nothing
+ * that can be selected.
+ *
+ * Uncontrolled tabs fall back to the first enabled tab when their own value names
+ * nothing — an empty `defaultValue` should still land somewhere. Controlled tabs
+ * do not: the host's value is the answer, and quietly selecting a different tab
+ * would hide the mistake.
+ */
+function activeOf(props: TabsProps, uncontrolled: string): string | undefined {
+  const wanted = props.value ?? uncontrolled;
+  const match = props.items.find(
+    (item) => item.value === wanted && item.disabled !== true,
+  );
+  if (match !== undefined) {
+    return match.value;
+  }
+  if (props.value !== undefined) {
+    return undefined;
+  }
+  return props.items.find((item) => item.disabled !== true)?.value;
+}
+
+/**
+ * The tab that carries tabindex=0: the one the user last moved to while it is
+ * still reachable, else the selected tab, else the first enabled tab. A tablist
+ * whose selection is invalid still needs a way in.
+ */
+function tabStopOf(
+  props: TabsProps,
+  active: string | undefined,
+  focused: string | undefined,
+): string | undefined {
+  if (props.disabled) {
+    return undefined;
+  }
+  const enabled = props.items.filter((item) => item.disabled !== true);
+  const byFocus = enabled.find((item) => item.value === focused);
+  const byActive = enabled.find((item) => item.value === active);
+  return (byFocus ?? byActive ?? enabled[0])?.value;
+}
+
+export const tabs = defineComponent({
+  name: "tabs",
+  props: tabsProps,
+  setup({ props, signal }) {
+    const autoId = nextId();
+    // The uncontrolled selection. Written only while `value` is absent, so a
+    // controlled tablist never renders a value the host did not hand over.
+    const uncontrolled = signal<string>(props.peek().defaultValue);
+    // The tab the user last moved to; the element map lets the key handler move
+    // DOM focus before the flush that rewrites tabindex.
+    const focus = signal<string | undefined>(undefined);
+    const tabElements = new Map<string, HTMLElement>();
+
+    const activeValue = (): string | undefined => {
+      const current = props.peek();
+      return activeOf(current, uncontrolled.peek());
+    };
+
+    const select = (value: string): void => {
+      const current = props.peek();
+      if (current.disabled) {
+        return;
+      }
+      const item = current.items.find((entry) => entry.value === value);
+      if (item === undefined || item.disabled === true) {
+        return;
+      }
+      // A click is also a move: the tab the user just pressed becomes the tab
+      // stop, so tabbing away and back returns to it rather than to whichever
+      // tab the arrows last visited.
+      focus.set(item.value);
+      if (activeOf(current, uncontrolled.peek()) === value) {
+        return;
+      }
+      if (current.value === undefined) {
+        uncontrolled.set(value);
+      }
+      current.onValueChange?.(value);
+    };
+
+    const moveTo = (value: string): void => {
+      focus.set(value);
+      tabElements.get(value)?.focus();
+    };
+
+    const onTabKeyDown = (event: KeyboardEvent, item: TabItem): void => {
+      const current = props.peek();
+      if (current.disabled || item.disabled === true) {
+        return;
+      }
+      if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") {
+        // In manual mode this is the activation; in automatic mode the tab is
+        // already selected, so the press is a no-op rather than a second path.
+        event.preventDefault();
+        select(item.value);
+        return;
+      }
+      const enabled = current.items.filter((entry) => entry.disabled !== true);
+      const index = enabled.findIndex((entry) => entry.value === item.value);
+      if (index === -1) {
+        return;
+      }
+      const horizontal = current.orientation === "horizontal";
+      const rtl = horizontal && isRtl(event.currentTarget);
+      const nextKey = horizontal ? (rtl ? "ArrowLeft" : "ArrowRight") : "ArrowDown";
+      const previousKey = horizontal ? (rtl ? "ArrowRight" : "ArrowLeft") : "ArrowUp";
+      let target: TabItem | undefined;
+      if (event.key === nextKey) {
+        // The tabs pattern wraps: from the last tab the next arrow goes back to
+        // the first, unlike the accordion where movement stops at the ends.
+        target = enabled[(index + 1) % enabled.length];
+      } else if (event.key === previousKey) {
+        target = enabled[(index - 1 + enabled.length) % enabled.length];
+      } else if (event.key === "Home") {
+        target = enabled[0];
+      } else if (event.key === "End") {
+        target = enabled[enabled.length - 1];
+      } else {
+        return;
+      }
+      if (target === undefined) {
+        return;
+      }
+      event.preventDefault();
+      moveTo(target.value);
+      if (current.activationMode === "automatic") {
+        select(target.value);
+      }
+    };
+
+    return {
+      api: {
+        /** The selected tab as the component currently renders it. */
+        selectedValue(): string | undefined {
+          return activeValue();
+        },
+        /** Selects a tab, exactly as a click on it would. */
+        select,
+      },
+      view() {
+        const current = props();
+        const active = activeOf(current, uncontrolled());
+        const stop = tabStopOf(current, active, focus());
+        const prefix = current.id || autoId;
+
+        const tabView = (item: TabItem): Description => {
+          const selected = item.value === active;
+          const disabled = current.disabled || item.disabled === true;
+          return {
+            tag: "button",
+            key: item.value,
+            attrs: {
+              type: "button",
+              role: "tab",
+              id: prefix + "-tab-" + item.value,
+              // Always written, even while the panel is unmounted: the attribute
+              // says which region this tab owns, and making it appear a render
+              // after the selection would be heard as a change.
+              "aria-controls": prefix + "-panel-" + item.value,
+              // aria-selected is written for every tab, not only the selected
+              // one: a screen reader reads "not selected" from the absence of
+              // the attribute too, but an explicit false is what the pattern
+              // asks for.
+              "aria-selected": selected ? "true" : "false",
+              "aria-disabled": disabled ? "true" : undefined,
+              "data-state": selected ? "active" : "inactive",
+              "data-disabled": disabled ? "" : undefined,
+              "data-value": item.value,
+              tabindex: stop === item.value ? 0 : -1,
+            },
+            on: {
+              click: () => select(item.value),
+              keydown: (event) => {
+                if (event instanceof KeyboardEvent) {
+                  onTabKeyDown(event, item);
+                }
+              },
+            },
+            ref: (element) => {
+              if (element instanceof HTMLElement) {
+                tabElements.set(item.value, element);
+              } else {
+                tabElements.delete(item.value);
+              }
+            },
+            children: [item.label],
+          };
+        };
+
+        const panelView = (item: TabItem): Description => {
+          const selected = item.value === active;
+          return {
+            tag: "div",
+            key: "panel:" + item.value,
+            attrs: {
+              role: "tabpanel",
+              id: prefix + "-panel-" + item.value,
+              "aria-labelledby": prefix + "-tab-" + item.value,
+              // The panel is a focus destination of its own, per the pattern:
+              // content without a focusable child would otherwise be unreachable.
+              tabindex: 0,
+              "data-state": selected ? "active" : "inactive",
+              "data-value": item.value,
+              hidden: selected ? undefined : true,
+            },
+            children: [...(item.content ?? [])],
+          };
+        };
+
+        return {
+          tag: "div",
+          attrs: {
+            "data-orientation": current.orientation,
+            "data-disabled": current.disabled ? "" : undefined,
+          },
+          children: [
+            {
+              tag: "div",
+              attrs: {
+                role: "tablist",
+                "aria-orientation": current.orientation,
+                "aria-label": current.label || undefined,
+                "data-orientation": current.orientation,
+              },
+              children: current.items.map(tabView),
+            },
+            ...current.items
+              .filter(
+                (item) => current.mountAllPanels || item.value === active,
+              )
+              .map(panelView),
+          ],
+        };
+      },
+    };
+  },
+});

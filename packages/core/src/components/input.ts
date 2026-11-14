@@ -1,0 +1,218 @@
+// A text input.
+//
+// The browser already owns typing, selection and the form value; this component
+// adds only the contract around it — mirrored attributes, the ARIA a host would
+// otherwise repeat, and the two extras the kit promises: Escape-to-clear and
+// Enter-as-a-callback.
+//
+// The value is a controlled prop when the host passes one, and the input keeps
+// its own copy when it does not. Either way the DOM is written only when it
+// differs from that value, so the caret never jumps.
+
+import { defineComponent, prop } from "../component";
+import type { Description } from "../render";
+
+export const INPUT_TYPES = ["text", "email", "password", "search", "tel", "url"] as const;
+
+export type InputType = (typeof INPUT_TYPES)[number];
+
+export const input = defineComponent({
+  name: "input",
+  props: {
+    /** Controlled value. When left out, the input keeps its own copy. */
+    value: prop.data<string>(),
+    /** Starting value when uncontrolled. */
+    defaultValue: prop.text(""),
+    type: prop.choice(INPUT_TYPES, "text"),
+    placeholder: prop.text(""),
+    disabled: prop.boolean(false),
+    readOnly: prop.boolean(false),
+    required: prop.boolean(false),
+    invalid: prop.boolean(false),
+    name: prop.text(""),
+    /** Accessible name when the host has no separate label element. */
+    label: prop.text(""),
+    autocomplete: prop.text(""),
+    inputMode: prop.text(""),
+    /** Id and description ids, so a `field` can wire its own label and hint. */
+    id: prop.text(""),
+    describedBy: prop.text(""),
+    /** Adds a clear button (and Escape-to-clear) while the value is not empty. */
+    clearable: prop.boolean(false),
+    onValueChange: prop.fn<(value: string) => void>(),
+    onEnter: prop.fn<(value: string) => void>(),
+    onClear: prop.fn<() => void>(),
+  },
+  setup({ props, scope, signal }) {
+    let control: HTMLInputElement | undefined;
+
+    // A button cannot live inside an `<input>`, so an input that asks for a
+    // clear button gets a wrapper as its root. That choice is made once: the
+    // runtime replaces an element whose root tag changes, and swapping the whole
+    // input mid-typing (and losing focus) is worse than a button that only
+    // appears for instances created with `clearable`.
+    const wrapped = props.peek().clearable;
+
+    const internal = signal(props.peek().value ?? props.peek().defaultValue);
+
+    /** The value in effect: the host's when controlled, ours otherwise. */
+    const readValue = (): string => props.peek().value ?? internal.peek();
+
+    const report = (next: string): void => {
+      const p = props.peek();
+      if (p.value === undefined) {
+        internal.set(next);
+      }
+      p.onValueChange?.(next);
+    };
+
+    const clear = (): void => {
+      const p = props.peek();
+      if (p.disabled || p.readOnly || readValue() === "") {
+        return;
+      }
+      report("");
+      p.onClear?.();
+      control?.focus();
+    };
+
+    /** Writes the value into the DOM only when it differs, so the caret never
+     * jumps for a write that would change nothing. */
+    const syncDom = (): void => {
+      if (control && control.value !== readValue()) {
+        control.value = readValue();
+      }
+    };
+
+    // State -> DOM, never DOM -> state: on the input event the state already
+    // matches what the browser typed, so this effect writes nothing and the
+    // caret stays where the browser put it. It only corrects the DOM when the
+    // value changed somewhere else (a controlled update, or a clear).
+    scope.effect(() => {
+      const p = props();
+      const next = p.value ?? internal();
+      if (control && control.value !== next) {
+        control.value = next;
+      }
+    });
+
+    return {
+      api: {
+        value(): string {
+          return readValue();
+        },
+        clear,
+        focus() {
+          control?.focus();
+        },
+      },
+      mount(element) {
+        control =
+          element instanceof HTMLInputElement
+            ? element
+            : (element.querySelector("input") ?? undefined);
+        if (control) {
+          control.value = readValue();
+        }
+        return () => {
+          control = undefined;
+        };
+      },
+      view() {
+        const p = props();
+        const value = p.value ?? internal();
+        const empty = value === "";
+        const controlDescription: Description = {
+          tag: "input",
+          attrs: {
+            type: p.type,
+            value,
+            placeholder: p.placeholder || undefined,
+            disabled: p.disabled ? true : undefined,
+            readonly: p.readOnly ? true : undefined,
+            required: p.required ? true : undefined,
+            name: p.name || undefined,
+            id: p.id || undefined,
+            autocomplete: p.autocomplete || undefined,
+            inputmode: p.inputMode || undefined,
+            "aria-label": p.label || undefined,
+            "aria-invalid": p.invalid ? "true" : undefined,
+            "aria-describedby": p.describedBy || undefined,
+            "data-state": empty ? "empty" : "filled",
+            "data-disabled": p.disabled ? "" : undefined,
+            "data-invalid": p.invalid ? "" : undefined,
+            "data-readonly": p.readOnly ? "" : undefined,
+            "data-required": p.required ? "" : undefined,
+            "data-clearable": p.clearable ? "" : undefined,
+          },
+          on: {
+            input: (event) => {
+              if (!(event.target instanceof HTMLInputElement)) {
+                return;
+              }
+              report(event.target.value);
+              // A controlled input whose host did not accept the change snaps
+              // back here, before anything paints the rejected character.
+              syncDom();
+            },
+            keydown: (event) => {
+              if (!(event instanceof KeyboardEvent)) {
+                return;
+              }
+              const current = props.peek();
+              if (event.key === "Enter") {
+                current.onEnter?.(readValue());
+                return;
+              }
+              if (event.key === "Escape" && current.clearable) {
+                event.preventDefault();
+                clear();
+              }
+            },
+          },
+        };
+
+        if (!wrapped) {
+          return controlDescription;
+        }
+
+        const clearButton: Description | null =
+          p.clearable && !empty
+            ? {
+                tag: "button",
+                attrs: {
+                  type: "button",
+                  "aria-label": "Clear",
+                  "data-clear": "",
+                  disabled: p.disabled || p.readOnly ? true : undefined,
+                },
+                on: {
+                  click: (event) => {
+                    event.preventDefault();
+                    clear();
+                  },
+                },
+                children: [
+                  {
+                    tag: "span",
+                    attrs: { "aria-hidden": "true", "data-clear-icon": "" },
+                    children: ["\u00d7"],
+                  },
+                ],
+              }
+            : null;
+
+        return {
+          tag: "div",
+          attrs: {
+            "data-state": empty ? "empty" : "filled",
+            "data-disabled": p.disabled ? "" : undefined,
+            "data-invalid": p.invalid ? "" : undefined,
+            "data-clearable": p.clearable ? "" : undefined,
+          },
+          children: [controlDescription, clearButton],
+        };
+      },
+    };
+  },
+});

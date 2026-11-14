@@ -1,7 +1,6 @@
-// The public surface of the core package: four layers and the components
-// built on them. Subpath exports (./signal, ./machine, ./render, ./component,
-// ./button, ./slider) exist for adapters and for tests that want one layer
-// without the rest.
+// The public surface of the core package: the kernel, the platform layer, the
+// engines, and the components. Subpath exports (./platform, ./signal, ./button,
+// ...) exist for consumers and adapters that want one module without the rest.
 
 export { atom, batch, computed, createScope, effect, flush, untrack } from "./signal";
 export type { Atom, Cleanup, ReadonlySignal, Scope } from "./signal";
@@ -33,6 +32,50 @@ export type {
   SetupResult,
 } from "./component";
 
+// The platform layer: the only module that owns document-level policy (layers,
+// dismissal, focus, inertness, scroll lock, announcements, portal target).
+export {
+  announce,
+  bindDismissals,
+  focusables,
+  focusFirst,
+  isTopLayer,
+  layerRoot,
+  layers,
+  lockScroll,
+  pushLayer,
+  registerPortal,
+  rememberFocus,
+  restoreFocus,
+  setAnnouncer,
+  setInertOuter,
+  setLayerRoot,
+  trapFocus,
+} from "./platform";
+export type {
+  AnnouncePriority,
+  Announcer,
+  DismissHandler,
+  DismissReason,
+  FocusFirstOptions,
+  Layer,
+  LayerOptions,
+} from "./platform";
+
+export { createRovingFocus } from "./engines/roving";
+export type {
+  RovingFocus,
+  RovingFocusOptions,
+  RovingOrientation,
+} from "./engines/roving";
+
+// Components, alphabetical by module.
+export { accordion, normalizeOpen } from "./components/accordion";
+export type { AccordionItem, AccordionType } from "./components/accordion";
+
+export { avatar, initials } from "./components/avatar";
+export type { AvatarSize, AvatarStatus } from "./components/avatar";
+
 export { button } from "./components/button";
 export type {
   ButtonContext,
@@ -40,9 +83,6 @@ export type {
   ButtonStates,
   PressDetails,
 } from "./components/button";
-
-export { clamp, slider, snap, valueFromPointer } from "./components/slider";
-export type { SliderContext, SliderEvents, SliderStates } from "./components/slider";
 
 export {
   calendar,
@@ -58,6 +98,57 @@ export type {
   FocusResolveOptions,
 } from "./components/calendar";
 
+export { checkbox } from "./components/checkbox";
+export type { CheckboxState } from "./components/checkbox";
+
+export { collapsible } from "./components/collapsible";
+export type { CollapsibleEvents, CollapsibleStates } from "./components/collapsible";
+
+export { field } from "./components/field";
+export type { FieldApi } from "./components/field";
+
+export { input, INPUT_TYPES } from "./components/input";
+export type { InputType } from "./components/input";
+
+export { label, labelParts } from "./components/label";
+export type { LabelPartsOptions } from "./components/label";
+
+export { menubar } from "./components/menubar";
+export type { MenubarItem } from "./components/menubar";
+
+export { meter, meterClamp, meterRegions, meterState } from "./components/meter";
+export type { MeterOptions, MeterRegions, MeterState } from "./components/meter";
+
+export { pagination, clampPage, paginationRange } from "./components/pagination";
+export type {
+  PaginationEllipsisItem,
+  PaginationPageItem,
+  PaginationRangeItem,
+} from "./components/pagination";
+
+export { progress, progressClamp, progressPercent } from "./components/progress";
+
+export { radio } from "./components/radio";
+export type { RadioItem, RadioOrientation } from "./components/radio";
+
+export {
+  rating,
+  ratingStarCount,
+  ratingStarIndex,
+  ratingStarState,
+  ratingValue,
+} from "./components/rating";
+export type { RatingStarState } from "./components/rating";
+
+export { segmentedControl } from "./components/segmented-control";
+export type { SegmentedItem } from "./components/segmented-control";
+
+export { separator } from "./components/separator";
+export type { SeparatorOrientation } from "./components/separator";
+
+export { clamp, slider, snap, valueFromPointer } from "./components/slider";
+export type { SliderContext, SliderEvents, SliderStates } from "./components/slider";
+
 export { sortable } from "./components/sortable";
 export type {
   SortableApi,
@@ -68,5 +159,37 @@ export type {
   SortableStates,
 } from "./components/sortable";
 
+// `switch` is a reserved word, so the component is exported as switchControl.
+export { switch as switchControl } from "./components/switch";
+export type { SwitchState } from "./components/switch";
+
+export { tabs } from "./components/tabs";
+export type { TabItem, TabsActivationMode } from "./components/tabs";
+
+export { textarea, TEXTAREA_RESIZE } from "./components/textarea";
+export type { TextareaResize } from "./components/textarea";
+
+export { timeline, isISOTime } from "./components/timeline";
+export type {
+  TimelineItem,
+  TimelineOrientation,
+  TimelineStatus,
+} from "./components/timeline";
+
+export { toggle } from "./components/toggle";
+export type { ToggleEvents, ToggleStates } from "./components/toggle";
+
+export { toggleGroup, normalizeValues } from "./components/toggle-group";
+export type {
+  ToggleGroupItem,
+  ToggleGroupType,
+} from "./components/toggle-group";
+
+export { toolbar } from "./components/toolbar";
+export type { ToolbarItem } from "./components/toolbar";
+
 export { virtualList } from "./components/virtual-list";
-export type { VirtualListAlign, VirtualListVisibleRange } from "./components/virtual-list";
+export type {
+  VirtualListAlign,
+  VirtualListVisibleRange,
+} from "./components/virtual-list";

@@ -13,6 +13,15 @@
 //    optional `key`; keyed children keep their DOM node across reorders, and
 //    unkeyed children patch positionally. An element whose `tag` changes is
 //    replaced, which is the only case that can lose focus, so it is explicit.
+// 3. A description may name a `portal`. Such a root is created under the layer
+//    root instead of under its natural parent, so it belongs to the overlay
+//    stack instead of the box that clips it. It is still patched in place: this
+//    module remembers the node each portalled description owns, because the
+//    natural parent's childNodes no longer contains it. A portalled part is
+//    outside the component's DOM subtree, so queries must go through the
+//    element a `ref` or `mount` received, never through `root.querySelector`.
+
+import { layerRoot, registerPortal } from "./platform";
 
 export type AttrValue = string | number | boolean | null | undefined;
 
@@ -29,6 +38,17 @@ export interface Description {
   key?: string | number;
   /** Called with the element after it is created, and with null when removed. */
   ref?: ((element: Element | null) => void) | undefined;
+  /**
+   * Renders under the layer root instead of under the natural parent.
+   *
+   * Render an overlay this way when an ancestor clips it or a stacking context
+   * traps it. The element leaves the component's subtree, so a host finds it
+   * through the element handed to `mount` (or a `ref`), not through the
+   * component root. A portalled root is placed by `create`; changing this flag
+   * on a mounted root does not reparent it, because moving a host-owned element
+   * is the host's decision, not a patch.
+   */
+  portal?: boolean;
 }
 
 export type Child = Description | string | number | null | undefined | false;
@@ -44,6 +64,11 @@ export interface PatchReport {
 const LISTENERS = Symbol("ui-kit.desc.listeners");
 const DESCRIPTION = Symbol("ui-kit.desc.description");
 
+/** The node each portalled description owns. A portal is not in its natural
+ * parent's childNodes, so patching recovers its node from the description that
+ * produced it. A WeakMap because the next render replaces the description. */
+const portalNodes = new WeakMap<Description, Element>();
+
 interface Bound {
   [LISTENERS]: Map<string, (event: Event) => void>;
   [DESCRIPTION]: Description;
@@ -55,6 +80,10 @@ function bound(element: Element): Bound {
 
 function isElement(child: Child): child is Description {
   return typeof child === "object" && child !== null && "tag" in child;
+}
+
+function isPortalled(child: Child): child is Description {
+  return isElement(child) && child.portal === true;
 }
 
 function textOf(child: Child): string | undefined {
@@ -135,6 +164,12 @@ export function create(description: Description): HTMLElement {
   record[DESCRIPTION] = description;
   applyAttrs(element, undefined, description.attrs);
   applyListeners(element, undefined, description.on);
+  if (description.portal === true) {
+    // Appended before the children, so a portal nested inside a portal stacks
+    // above the element that owns it rather than below.
+    portalNodes.set(description, element);
+    layerRoot(element.ownerDocument).append(element);
+  }
   appendChildren(element, description.children);
   description.ref?.(element);
   return element;
@@ -150,15 +185,57 @@ function appendChildren(element: Element, children: readonly Child[] | undefined
       element.append(document.createTextNode(text));
       continue;
     }
-    if (isElement(child)) {
-      element.append(create(child));
+    if (!isElement(child)) {
+      continue;
     }
+    const node = create(child);
+    if (child.portal === true) {
+      // It is already under the layer root; appending it here as well would make
+      // it a child of two trees. The owner record is what lets dismissal treat a
+      // press inside it as a press inside this element.
+      registerPortal(node, element);
+      continue;
+    }
+    element.append(node);
   }
 }
 
 function detach(element: Element): void {
   const description = bound(element)[DESCRIPTION];
+  detachPortals(description);
   description?.ref?.(null);
+}
+
+/** Removes the portalled descendants of a description that is leaving the DOM.
+ * They live under the layer root, so removing their natural parent would leave
+ * them on screen forever. */
+function detachPortals(description: Description | undefined): void {
+  const children = description?.children;
+  if (!children) {
+    return;
+  }
+  for (const child of children) {
+    if (!isElement(child)) {
+      continue;
+    }
+    if (child.portal === true) {
+      removePortal(child);
+      continue;
+    }
+    detachPortals(child);
+  }
+}
+
+function removePortal(description: Description): void {
+  const node = portalNodes.get(description);
+  if (!node) {
+    return;
+  }
+  portalNodes.delete(description);
+  detachPortals(description);
+  registerPortal(node, null);
+  description.ref?.(null);
+  node.remove();
 }
 
 function removeChild(node: ChildNode): void {
@@ -187,13 +264,18 @@ function signatureOf(child: Child): string {
 }
 
 /**
- * Patches `parent`'s children to match `next`.
+ * Patches the parent's children to match the next description.
  *
  * Keyed children keep their DOM nodes across a reorder: everything is patched
  * first, then the new order is established by moving nodes, so a node that
  * only moved is never recreated (and never loses focus). Unkeyed children
  * patch by position, which is the cheap common case. An element whose tag
  * changed, or text where an element was, is replaced.
+ *
+ * A portalled child owns a node that is not in the parent's childNodes, so its
+ * slot is recovered from the portal map instead of from a DOM index. Tracking
+ * the slot explicitly is what keeps text, elements, holes (null children) and
+ * portals from shifting each other's positions.
  */
 function patchChildren(
   parent: Element,
@@ -208,31 +290,89 @@ function patchChildren(
     after.some((child) => isElement(child) && child.key !== undefined);
 
   const nodes = [...parent.childNodes] as ChildNode[];
+  const slots: (ChildNode | null)[] = [];
+  let cursor = 0;
+  for (const child of before) {
+    if (isElement(child)) {
+      if (child.portal === true) {
+        slots.push(portalNodes.get(child) ?? null);
+      } else {
+        slots.push(nodes[cursor] ?? null);
+        cursor += 1;
+      }
+      continue;
+    }
+    if (textOf(child) !== undefined) {
+      slots.push(nodes[cursor] ?? null);
+      cursor += 1;
+      continue;
+    }
+    slots.push(null);
+  }
 
   // Positional patch: no keys, no length change, so nothing moves.
   if (!keyed && before.length === after.length) {
+    let position = 0;
     for (let index = 0; index < after.length; index += 1) {
-      patchNode(parent, nodes[index] ?? null, before[index], after[index], report, index);
+      const prior = before[index];
+      const child = after[index];
+      if (isPortalled(child)) {
+        if (!isPortalled(prior)) {
+          // The old node belonged to the parent and has to leave it; the portal
+          // takes its place under the layer root.
+          patchNode(parent, slots[index] ?? null, prior, null, report, position);
+        }
+        patchPortalChild(prior, child, parent, report);
+        continue;
+      }
+      if (isPortalled(prior)) {
+        removePortal(prior);
+        patchNode(parent, null, null, child, report, position);
+      } else {
+        patchNode(parent, slots[index] ?? null, prior, child, report, position);
+      }
+      if (ownsNode(child)) {
+        position += 1;
+      }
     }
     return;
   }
 
   const pool = new Map<string, { node: ChildNode; previous: Child }>();
   before.forEach((child, index) => {
-    const node = nodes[index];
-    if (node) {
-      pool.set(keyOf(child, index), { node, previous: child });
+    const slot = slots[index];
+    if (slot) {
+      pool.set(keyOf(child, index), { node: slot, previous: child });
     }
   });
 
   const ordered: ChildNode[] = [];
+  const portals: Element[] = [];
   after.forEach((child, index) => {
     const id = keyOf(child, index);
     const hit = pool.get(id);
-    if (hit && signatureOf(hit.previous) === signatureOf(child)) {
+    const matches =
+      hit !== undefined &&
+      signatureOf(hit.previous) === signatureOf(child) &&
+      isPortalled(hit.previous) === isPortalled(child);
+    if (hit && matches) {
       pool.delete(id);
-      patchNode(parent, hit.node, hit.previous, child, report, index);
+      if (isPortalled(child)) {
+        const node = patchPortalChild(hit.previous, child, parent, report);
+        if (node) {
+          portals.push(node);
+        }
+        return;
+      }
+      patchNode(parent, hit.node, hit.previous, child, report, ordered.length);
       ordered.push(hit.node);
+      return;
+    }
+    if (isPortalled(child)) {
+      const created = create(child);
+      registerPortal(created, parent);
+      report.created += 1;
+      portals.push(created);
       return;
     }
     const node = childToNode(child);
@@ -242,8 +382,12 @@ function patchChildren(
     }
   });
 
-  for (const { node } of pool.values()) {
-    removeChild(node);
+  for (const { node, previous: prior } of pool.values()) {
+    if (isPortalled(prior)) {
+      removePortal(prior);
+    } else {
+      removeChild(node);
+    }
     report.removed += 1;
   }
 
@@ -253,6 +397,60 @@ function patchChildren(
       parent.insertBefore(node, current ?? null);
     }
   });
+
+  // A reordered keyed list has to move its portals in the layer root too: the
+  // parent's own childNodes never saw them, so the loop above cannot.
+  if (portals.length > 1) {
+    const root = layerRoot(parent.ownerDocument);
+    for (let index = portals.length - 2; index >= 0; index -= 1) {
+      const current = portals[index];
+      const following = portals[index + 1];
+      if (current && following && current.nextSibling !== following) {
+        root.insertBefore(current, following);
+      }
+    }
+  }
+}
+
+/** Whether a child owns a node in its parent's own DOM (a portal does not). */
+function ownsNode(child: Child): boolean {
+  if (isElement(child)) {
+    return child.portal !== true;
+  }
+  return textOf(child) !== undefined;
+}
+
+/**
+ * Patches a portalled child in place, or replaces it.
+ *
+ * The natural parent is passed so a node created here is registered as owned by
+ * it: the layer root is a shared parent, and dismissal has to tell one
+ * overlay's portals from another's.
+ */
+function patchPortalChild(
+  previous: Child,
+  next: Description,
+  owner: Element,
+  report: PatchReport,
+): Element | undefined {
+  const node = isPortalled(previous) ? portalNodes.get(previous) : undefined;
+  if (node) {
+    if (node.tagName.toLowerCase() === next.tag.toLowerCase()) {
+      patchElement(node, previous, next, report);
+      return node;
+    }
+    if (isPortalled(previous)) {
+      removePortal(previous);
+    }
+    const replacement = create(next);
+    registerPortal(replacement, owner);
+    report.replaced += 1;
+    return replacement;
+  }
+  const created = create(next);
+  registerPortal(created, owner);
+  report.created += 1;
+  return created;
 }
 
 function childToNode(child: Child): ChildNode | null {
@@ -290,7 +488,7 @@ function patchNode(
     if (node) {
       node.replaceWith(replacement);
     } else {
-      parent.append(replacement);
+      parent.insertBefore(replacement, parent.childNodes[index] ?? null);
     }
     return;
   }
@@ -338,6 +536,9 @@ export function patchElement(
   applyListeners(element, before?.on, next.on);
   patchChildren(element, before?.children, next.children, report);
   bound(element)[DESCRIPTION] = next;
+  if (next.portal === true && element instanceof HTMLElement) {
+    portalNodes.set(next, element);
+  }
   if (before?.ref !== next.ref) {
     before?.ref?.(null);
     next.ref?.(element);
