@@ -1,0 +1,19 @@
+{
+  "name": "@ui-next/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./signal": "./src/signal.ts",
+    "./machine": "./src/machine.ts",
+    "./render": "./src/render.ts",
+    "./component": "./src/component.ts",
+    "./button": "./src/components/button.ts",
+    "./slider": "./src/components/slider.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vp test run"
+  }
+}

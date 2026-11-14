@@ -1,0 +1,142 @@
+:root {
+  color-scheme: light dark;
+  font: 15px/1.6 ui-sans-serif, system-ui, sans-serif;
+  --border: color-mix(in srgb, currentColor 16%, transparent);
+  --surface: color-mix(in srgb, currentColor 4%, transparent);
+}
+
+body {
+  margin: 0;
+}
+
+.docs {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+}
+
+aside {
+  padding: 28px 20px;
+  border-inline-end: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  block-size: 100vh;
+}
+
+aside h1 {
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.6;
+  margin: 0 0 14px;
+}
+
+aside nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+aside a {
+  color: inherit;
+  text-decoration: none;
+  padding: 6px 10px;
+  border-radius: 6px;
+  opacity: 0.75;
+}
+
+aside a.active {
+  background: var(--surface);
+  opacity: 1;
+}
+
+main {
+  padding: 40px 48px;
+  max-width: 780px;
+}
+
+main header h2 {
+  margin: 0 0 6px;
+  font-size: 26px;
+}
+
+main header p {
+  margin: 0 0 32px;
+  opacity: 0.7;
+}
+
+.example {
+  border-block-start: 1px solid var(--border);
+  padding-block: 24px;
+}
+
+.example h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.example > p {
+  margin: 0 0 14px;
+  opacity: 0.72;
+}
+
+.stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.source {
+  font-size: 12px;
+  opacity: 0.55;
+}
+
+button[data-state] {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button[data-state="pending"] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+button[data-state="disabled"] {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+[role="slider"] {
+  inline-size: 220px;
+  block-size: 20px;
+  cursor: pointer;
+  border-radius: 999px;
+  background: var(--surface);
+  position: relative;
+}
+
+[role="slider"]::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--percent, 0) * 1%);
+  inline-size: 14px;
+  block-size: 14px;
+  margin: auto 0;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+[role="slider"]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

@@ -1,0 +1,22 @@
+{
+  "name": "@ui-next/docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev --port 5321 --strictPort",
+    "build": "vp build",
+    "preview": "vp preview --port 5321 --strictPort",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@ui-next/core": "workspace:*",
+    "@ui-next/examples": "workspace:*",
+    "@ui-next/react": "workspace:*",
+    "react": "19.1.1",
+    "react-dom": "19.1.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0"
+  }
+}

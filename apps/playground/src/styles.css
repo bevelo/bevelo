@@ -1,0 +1,134 @@
+:root {
+  color-scheme: light dark;
+  font: 15px/1.5 ui-sans-serif, system-ui, sans-serif;
+  --border: color-mix(in srgb, currentColor 18%, transparent);
+  --surface: color-mix(in srgb, currentColor 4%, transparent);
+}
+
+body {
+  margin: 0;
+}
+
+.app {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  min-height: 100vh;
+}
+
+nav {
+  padding: 24px 16px;
+  border-inline-end: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+nav h1 {
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.6;
+  margin: 0 0 12px;
+}
+
+nav button {
+  text-align: start;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+nav button.active {
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+main {
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 720px;
+}
+
+.card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.card header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.card h2 {
+  font-size: 16px;
+  margin: 0;
+}
+
+.card code {
+  opacity: 0.55;
+  font-size: 12px;
+}
+
+.description {
+  opacity: 0.72;
+  margin: 8px 0 16px;
+}
+
+.stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+}
+
+/* The components carry state in attributes, so their look is written once
+   here rather than in every example. */
+button[data-state] {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button[data-state="pending"] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+button[data-state="disabled"] {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+[role="slider"] {
+  inline-size: 240px;
+  block-size: 20px;
+  cursor: pointer;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    currentColor calc(var(--percent, attr(data-percent)) * 1%),
+    transparent 0
+  );
+}
+
+[role="slider"]::after {
+  content: "";
+}
+
+[role="slider"]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

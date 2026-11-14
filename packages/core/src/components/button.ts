@@ -1,0 +1,162 @@
+// A button: one activation path, an optional async action, and the ARIA for
+// both. It is the first component on the new runtime and it exercises all of
+// it — props with defaults, a two-state machine, a promise that moves the
+// machine, and a description that reflects the state.
+
+import { defineComponent, prop } from "../component";
+import type { Child } from "../render";
+
+/** How a press was made, and the event behind it. */
+export interface PressDetails {
+  readonly event: Event | undefined;
+  readonly source: "mouse" | "keyboard" | "programmatic";
+}
+
+export type ButtonStates = "idle" | "pending";
+
+export interface ButtonEvents {
+  press: { event: Event | undefined; source: PressDetails["source"] };
+  settle: { ok: boolean; error?: unknown };
+}
+
+export interface ButtonContext {
+  /** What the last press failed with; cleared by the next press. */
+  error: unknown;
+}
+
+function pressSource(event: Event | undefined): PressDetails["source"] {
+  if (!event) {
+    return "programmatic";
+  }
+  if (event instanceof KeyboardEvent) {
+    return "keyboard";
+  }
+  return event.type === "click" ? "mouse" : "programmatic";
+}
+
+function isThenable(value: unknown): value is PromiseLike<unknown> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    typeof (value as PromiseLike<unknown>).then === "function"
+  );
+}
+
+export const button = defineComponent({
+  name: "button",
+  props: {
+    disabled: prop.boolean(false),
+    /** Keeps a disabled button focusable and announced via aria-disabled. */
+    focusableWhenDisabled: prop.boolean(false),
+    /** What a native button does in a form. */
+    type: prop.choice(["button", "submit", "reset"], "button"),
+    /** Text when the host passes no children. */
+    label: prop.text(""),
+    /** Content nodes; composition is by description, not by slot names. */
+    children: prop.list<Child>([]),
+    /** Runs on activation. A returned promise makes the button pending. */
+    onPress: prop.fn<(event: Event | undefined, details: PressDetails) => unknown>(),
+  },
+  setup({ props, machine }) {
+    const m = machine<ButtonStates, ButtonContext, ButtonEvents>({
+      initial: "idle",
+      create: () => ({ error: undefined }),
+      states: {
+        idle: {
+          on: {
+            press: {
+              // A disabled button does not transition, so pressing it changes
+              // nothing at all — no pending, no error, no announcement.
+              guard: () => !props.peek().disabled,
+              to: "pending",
+              assign: () => ({ error: undefined }),
+              effect: (_context, event, send) => {
+                let result: unknown;
+                try {
+                  result = props.peek().onPress?.(event.event, {
+                    event: event.event,
+                    source: event.source,
+                  });
+                } catch (error) {
+                  send("settle", { ok: false, error });
+                  return;
+                }
+                if (!isThenable(result)) {
+                  send("settle", { ok: true });
+                  return;
+                }
+                result.then(
+                  () => send("settle", { ok: true }),
+                  (error: unknown) => send("settle", { ok: false, error }),
+                );
+              },
+            },
+          },
+        },
+        pending: {
+          on: {
+            // Only settling is declared: a press while pending is refused by
+            // the graph, not by an if statement in a handler.
+            settle: {
+              to: "idle",
+              assign: (_context, event) =>
+                event.ok ? { error: undefined } : { error: event.error },
+            },
+          },
+        },
+      },
+    });
+
+    const press = (event?: Event) => {
+      m.send("press", { event, source: pressSource(event) });
+    };
+
+    return {
+      api: {
+        press,
+        get pending() {
+          return m.state() === "pending";
+        },
+        get error() {
+          return m.context().error;
+        },
+      },
+      view() {
+        const p = props();
+        const pending = m.state() === "pending";
+        const disabled = p.disabled;
+        return {
+          tag: "button",
+          attrs: {
+            type: p.type,
+            // The native attribute takes the button out of the tab order and
+            // stops a form submitting through it; aria-disabled says the same
+            // thing out loud, and both are present because they answer
+            // different questions.
+            disabled: disabled && !p.focusableWhenDisabled ? true : undefined,
+            "aria-disabled": disabled ? "true" : undefined,
+            "aria-busy": pending ? "true" : undefined,
+            "data-state": pending ? "pending" : disabled ? "disabled" : "idle",
+            "data-pending": pending ? "" : undefined,
+            "data-disabled": disabled ? "" : undefined,
+          },
+          on: {
+            click: (event) => press(event),
+            keydown: (event) => {
+              if (!(event instanceof KeyboardEvent)) {
+                return;
+              }
+              // A native button turns Enter and Space into a click itself.
+              if (event.key !== "Enter" && event.key !== " ") {
+                return;
+              }
+              event.preventDefault();
+              press(event);
+            },
+          },
+          children: p.children.length > 0 ? p.children : [p.label],
+        };
+      },
+    };
+  },
+});
