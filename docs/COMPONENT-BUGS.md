@@ -87,3 +87,75 @@ None of the above is architectural: they are individually small, each has a test
 pin it, and the platform/domains underneath held up under 57 components. The two that
 deserve a decision before code are #3 (role=img vs interactive crop handle) and #12
 (wrapper-at-creation), because both change a component's DOM shape.
+---
+
+## Second pass — what the remaining example agents found
+
+These arrived after the first list was written; they are recorded with the fix each needs.
+
+### API cannot express the use case
+
+18. **`slider` has no controlled path and no accessible name.** No `value` prop, no change
+    callback (a React host can only poll `instance.api.value`), and no `label`/`aria-labelledby`,
+    so the `role=slider` element cannot satisfy its name requirement. This is the clearest gap
+    the examples exposed: a slider is the one component a host will always control.
+19. **React cannot put JSX inside components that take `children: Child[]`** — button, dialog,
+    carousel, collapsible, field, hover-card, popover, resizable, scroll-area, waterfall,
+    menu item icons, toolbar icons. The adapter needs a channel that turns React elements into
+    descriptions (or components need a render-prop), otherwise the kit's composition story is
+    "write description objects by hand". Highest-value item on this list.
+20. **`select` cannot express "controlled, nothing selected"**: `value === undefined` means
+    uncontrolled, so a host applying `onValueChange(undefined)` silently loses control.
+21. **`menu` `checked` is not controlled** (its own comment says otherwise), so `trigger-menu`
+    cannot offer controlled checkbox/radio items at all.
+22. **`virtual-list` has no row-render bridge**: a host must fill `[data-index]` placeholders
+    from a `MutationObserver`. A `renderItem`-shaped seam (or description children) is needed.
+23. **`waterfall` cannot scroll through its own API**: no height prop and no class pass-through,
+    so `onVisibleChange` is unreachable (the root grows to its content).
+24. **`toggle-group` items have no icon slot** (only `label`), and `toolbar` is the only
+    icon-capable control — an icon formatting bar cannot be built.
+
+### Accessibility
+
+25. **`virtual-list` and `waterfall` misuse `role=list`**: `aria-rowcount` belongs to
+    table/grid/treegrid, and neither has `listitem` children directly under the list (a spacer
+    `div` sits between). Use `role=feed`/`aria-setsize` or fix the structure.
+26. **`scroll-area` keeps a dead tab stop**: `tabindex=0` even when nothing overflows and both
+    bars are hidden, so Tab lands on a region whose keys do nothing.
+27. **`sortable` keyboard drag has no instructions** (`aria-describedby` per APG) and steps a
+    fixed 20px (40 with Shift) rather than one slot, so reordering takes several presses.
+28. **`menubar` Escape only fires while focus is in the bar**, so a host-owned popup has to
+    handle it; APG expects the menu bar to own that.
+29. **`menu` does not close on Tab** and its typeahead matches one character (no buffer).
+30. **`command` has no outside-press dismissal and no focus trap**, so a palette can be left
+    open and Tab can escape it.
+31. **`date-picker` has no mouse affordance to open its panel** (no click on the field, no
+    toggle button), and ignores `disabled` when a host controls `open`.
+32. **`color-picker` does not restore focus to its trigger on close.**
+33. **`checkbox` in button shape writes `data-required` but not `aria-required`.**
+34. **`date-input`'s picker button is hard-coded to "Choose date"**, so several date fields on
+    a page produce identical names.
+
+### Correctness
+
+35. **`resizable` breaks its own "sizes sum to 100" invariant when limits clamp**: with two
+    panels capped at 40%, it reports `[40, 40]` and leaves 20% empty.
+36. **`resizable` separator ARIA range is unachievable**: `aria-valuemin/max` come from one
+    panel while movement is bounded by the pair.
+37. **`date-picker` never syncs a controlled `open` into its machine**, so a host-opened panel
+    leaves the state graph closed (closing still reports).
+38. **`select`: clear is pointer-only** (the × is `tabindex=-1`, Delete/Backspace unhandled) and
+    the trigger's `aria-controls` points at a listbox that only exists while open.
+39. **`listbox` typeahead calls `preventDefault()` even when nothing matches** (swallows typing).
+40. **`token-input` refuses duplicates silently** (no callback) and fires `onInputValueChange`/
+    `onQueryChange` redundantly; `toolbar`/`waterfall`/`menubar` vertical orientation is not laid
+    out by the shared stylesheet (`[role=toolbar]`/`[role=menubar]` are row-only).
+
+## Order I would fix them in
+
+1. **#19 (React composition for `Child[]`)** — it blocks honest examples for a dozen components
+   and is the difference between a kit you can build a page with and one you cannot.
+2. **#18 (slider controlled + named)** — a control that cannot be controlled or named.
+3. **#25, #26, #27, #21** — the accessibility/structure bugs that a real screen reader hits.
+4. **#35, #36, #37** — invariants that are stated in the code and not true.
+5. The rest, each with a test that fails before the fix.
