@@ -43,3 +43,30 @@ export type {
 
 export { clamp, slider, snap, valueFromPointer } from "./components/slider";
 export type { SliderContext, SliderEvents, SliderStates } from "./components/slider";
+
+export {
+  calendar,
+  calendarGrid,
+  DEFAULT_TODAY,
+  moveFocus,
+  resolveFocus,
+} from "./components/calendar";
+export type {
+  CalendarGrid,
+  CalendarGridOptions,
+  FocusBounds,
+  FocusResolveOptions,
+} from "./components/calendar";
+
+export { sortable } from "./components/sortable";
+export type {
+  SortableApi,
+  SortableContext,
+  SortableEvents,
+  SortableItem,
+  SortableOrientation,
+  SortableStates,
+} from "./components/sortable";
+
+export { virtualList } from "./components/virtual-list";
+export type { VirtualListAlign, VirtualListVisibleRange } from "./components/virtual-list";

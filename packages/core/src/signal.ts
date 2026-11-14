@@ -190,7 +190,19 @@ export function computed<T>(fn: () => T): ReadonlySignal<T> {
     },
   };
 
+  // A recompute can notify a consumer that writes a source of this same
+  // computed, which asks for another recompute. One extra pass is legitimate
+  // (the value really did change again); an unbounded one is a dependency cycle
+  // and must not hang the tab, so the loop is bounded and the value is left for
+  // the next read instead.
+  let recomputes = 0;
+
   function recompute(): void {
+    recomputes += 1;
+    if (recomputes > 32) {
+      staleAgain = false;
+      return;
+    }
     computing = true;
     staleAgain = false;
     try {
@@ -214,6 +226,8 @@ export function computed<T>(fn: () => T): ReadonlySignal<T> {
       computing = false;
       if (staleAgain) {
         recompute();
+      } else {
+        recomputes = 0;
       }
     }
   }

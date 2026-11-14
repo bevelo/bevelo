@@ -1,0 +1,497 @@
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import type { SortableItem } from "../src/components/sortable";
+import { sortable } from "../src/components/sortable";
+import { flush } from "../src/signal";
+
+type Instance = ReturnType<typeof sortable>;
+
+const ITEMS: readonly SortableItem[] = [
+  { id: "a", label: "Alpha" },
+  { id: "b", label: "Beta" },
+  { id: "c", label: "Gamma" },
+];
+
+/** Effects run on a microtask; a test wants the DOM after the write, so it flushes. */
+const settle = () => flush();
+
+let restoreMatchMedia: (() => void) | undefined;
+
+/**
+ * The component asks the platform whether the user asked for reduced motion, so
+ * that is the seam a test controls. The default is reduced: closing a gap is
+ * then synchronous, which keeps the drag assertions free of frame timing.
+ */
+function setReducedMotion(reduced: boolean): void {
+  const original = globalThis.matchMedia;
+  globalThis.matchMedia = ((query: string) => ({
+    matches: reduced && query.includes("prefers-reduced-motion"),
+  })) as unknown as typeof globalThis.matchMedia;
+  restoreMatchMedia = () => {
+    globalThis.matchMedia = original;
+  };
+}
+
+beforeEach(() => {
+  setReducedMotion(true);
+});
+
+afterEach(() => {
+  restoreMatchMedia?.();
+  restoreMatchMedia = undefined;
+  document.body.innerHTML = "";
+});
+
+function mount(options: Parameters<typeof sortable>[0] = {}): Instance {
+  const instance = sortable({ items: ITEMS, ...options });
+  document.body.append(instance.element);
+  return instance;
+}
+
+/**
+ * jsdom lays nothing out, so a test declares the geometry: rows of 40px. Every
+ * collision decision in the component reads these rects.
+ */
+function stubLayout(instance: Instance, orientation: "vertical" | "horizontal" = "vertical"): void {
+  const items = instance.props().items;
+  items.forEach((item, index) => {
+    const element = instance.element.querySelector<HTMLElement>(`[data-id="${item.id}"]`);
+    if (element === null) return;
+    const tall = orientation === "vertical";
+    const x = tall ? 0 : index * 40;
+    const y = tall ? index * 40 : 0;
+    const width = tall ? 100 : 40;
+    const height = tall ? 40 : 100;
+    element.getBoundingClientRect = () =>
+      ({
+        x,
+        y,
+        top: y,
+        left: x,
+        width,
+        height,
+        right: x + width,
+        bottom: y + height,
+        toJSON: () => ({}),
+      }) as DOMRect;
+  });
+}
+
+function item(instance: Instance, id: string): HTMLElement {
+  const element = instance.element.querySelector<HTMLElement>(`[data-id="${id}"]`);
+  if (element === null) throw new Error(`the list has no item "${id}"`);
+  return element;
+}
+
+function pointer(
+  target: Element,
+  type: string,
+  at: { clientX: number; clientY: number },
+  pointerId = 1,
+): void {
+  target.dispatchEvent(
+    new PointerEvent(type, { bubbles: true, cancelable: true, pointerId, ...at }),
+  );
+}
+
+function key(target: Element, name: string, init: KeyboardEventInit = {}): void {
+  target.dispatchEvent(
+    new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true, ...init }),
+  );
+}
+
+function tabbable(instance: Instance): Element[] {
+  return [...instance.element.querySelectorAll('[tabindex="0"]')];
+}
+
+function itemsOf(instance: Instance): string[] {
+  return [...instance.element.children].map((child) => child.getAttribute("data-id") ?? "");
+}
+
+function translateOf(element: Element): { x: number; y: number } | undefined {
+  const match = /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(
+    (element as HTMLElement).style.transform,
+  );
+  if (match === null) return undefined;
+  return { x: Number(match[1]), y: Number(match[2]) };
+}
+
+function reorder(ids: readonly string[]): SortableItem[] {
+  return ids.map((id) => ITEMS.find((entry) => entry.id === id) ?? { id, label: id });
+}
+
+/** Presses `fromId`, drags it past `toId` and stops before releasing. */
+function dragPast(instance: Instance, fromId: string, toId: string): HTMLElement {
+  const element = item(instance, fromId);
+  const toIndex = instance.props().items.findIndex((entry) => entry.id === toId);
+  pointer(element, "pointerdown", { clientX: 20, clientY: 20 });
+  settle();
+  // Ten pixels of travel crosses the activation distance, so the press is a drag.
+  pointer(element, "pointermove", { clientX: 20, clientY: 30 });
+  settle();
+  // The pointer moves to the middle of the target row, so the active rect's
+  // centre lands on the target's centre.
+  pointer(element, "pointermove", { clientX: 20, clientY: 30 + toIndex * 40 });
+  settle();
+  return element;
+}
+
+describe("sortable rendering", () => {
+  it("renders a labelled list with one row per item", () => {
+    const instance = mount({ label: "Sections" });
+    const root = instance.element;
+    expect(root.getAttribute("role")).toBe("list");
+    expect(root.getAttribute("aria-label")).toBe("Sections");
+    expect(root.getAttribute("data-orientation")).toBe("vertical");
+    expect(root.getAttribute("data-state")).toBe("idle");
+    expect(root.hasAttribute("data-disabled")).toBe(false);
+    expect(root.children).toHaveLength(3);
+    expect(instance.api.order()).toEqual(["a", "b", "c"]);
+    expect(itemsOf(instance)).toEqual(["a", "b", "c"]);
+    const first = item(instance, "a");
+    expect(first.getAttribute("role")).toBe("listitem");
+    expect(first.textContent).toBe("Alpha");
+    expect(first.hasAttribute("data-dragging")).toBe(false);
+    expect(first.hasAttribute("data-over")).toBe(false);
+  });
+
+  it("leaves the list unnamed when no label is given", () => {
+    const instance = mount();
+    expect(instance.element.hasAttribute("aria-label")).toBe(false);
+  });
+
+  it("gives exactly one item the roving tab stop", () => {
+    const instance = mount();
+    expect(tabbable(instance)).toHaveLength(1);
+    expect(tabbable(instance)[0]?.getAttribute("data-id")).toBe("a");
+    expect(item(instance, "b").getAttribute("tabindex")).toBe("-1");
+  });
+
+  it("moves the roving tab stop with the arrows", () => {
+    const instance = mount();
+    key(item(instance, "a"), "ArrowDown");
+    settle();
+    expect(tabbable(instance)).toHaveLength(1);
+    expect(tabbable(instance)[0]?.getAttribute("data-id")).toBe("b");
+    expect(document.activeElement).toBe(item(instance, "b"));
+    key(item(instance, "b"), "ArrowUp");
+    settle();
+    expect(tabbable(instance)[0]?.getAttribute("data-id")).toBe("a");
+  });
+
+  it("keeps the arrows on the list's axis", () => {
+    const instance = mount({ orientation: "horizontal" });
+    key(item(instance, "a"), "ArrowDown");
+    settle();
+    expect(tabbable(instance)[0]?.getAttribute("data-id")).toBe("a");
+    key(item(instance, "a"), "ArrowRight");
+    settle();
+    expect(tabbable(instance)[0]?.getAttribute("data-id")).toBe("b");
+  });
+
+  it("renders no tab stop and survives an empty list", () => {
+    const instance = mount({ items: [] });
+    expect(tabbable(instance)).toHaveLength(0);
+    expect(instance.api.order()).toEqual([]);
+    key(instance.element, " ");
+    pointer(instance.element, "pointerdown", { clientX: 0, clientY: 0 });
+    settle();
+    expect(instance.element.getAttribute("data-state")).toBe("idle");
+  });
+
+  it("follows a new items prop", () => {
+    const instance = mount();
+    instance.update({ items: reorder(["c", "b", "a"]) });
+    settle();
+    expect(itemsOf(instance)).toEqual(["c", "b", "a"]);
+    expect(tabbable(instance)).toHaveLength(1);
+  });
+});
+
+describe("sortable pointer drag", () => {
+  it("reorders on drop and calls onReorder once", () => {
+    const calls: string[][] = [];
+    const instance = mount({ onReorder: (ids) => calls.push(ids) });
+    stubLayout(instance);
+    const element = dragPast(instance, "a", "b");
+
+    expect(element.getAttribute("data-dragging")).toBe("");
+    expect(item(instance, "b").getAttribute("data-over")).toBe("");
+    expect(instance.api.overId).toBe("b");
+    expect(instance.api.order()).toEqual(["b", "a", "c"]);
+
+    pointer(element, "pointerup", { clientX: 20, clientY: 70 });
+    settle();
+    expect(calls).toEqual([["b", "a", "c"]]);
+    expect(instance.element.getAttribute("data-state")).toBe("idle");
+    expect(element.hasAttribute("data-dragging")).toBe(false);
+  });
+
+  it("does not reorder until the host adopts the order", () => {
+    const instance = mount();
+    stubLayout(instance);
+    const element = dragPast(instance, "a", "b");
+    pointer(element, "pointerup", { clientX: 20, clientY: 70 });
+    settle();
+    // Controlled: the rendered order is still the one props gave.
+    expect(itemsOf(instance)).toEqual(["a", "b", "c"]);
+    expect(instance.api.order()).toEqual(["a", "b", "c"]);
+    expect(item(instance, "a").style.transform).toBe("");
+  });
+
+  it("reorders the DOM when the host adopts the new order", () => {
+    let instance: Instance | undefined;
+    instance = mount({
+      onReorder: (ids) => instance?.update({ items: reorder(ids) }),
+    });
+    stubLayout(instance);
+    const element = dragPast(instance, "a", "b");
+    pointer(element, "pointerup", { clientX: 20, clientY: 70 });
+    settle();
+    expect(itemsOf(instance)).toEqual(["b", "a", "c"]);
+    expect(instance.api.order()).toEqual(["b", "a", "c"]);
+    expect(tabbable(instance)).toHaveLength(1);
+  });
+
+  it("shows the prospective order by moving each row to its slot", () => {
+    const instance = mount();
+    stubLayout(instance);
+    const element = dragPast(instance, "a", "b");
+    // The dragged row follows the pointer; its neighbours close the gap.
+    expect(translateOf(element)).toEqual({ x: 0, y: 40 });
+    expect(translateOf(item(instance, "b"))).toEqual({ x: 0, y: -40 });
+    expect(translateOf(item(instance, "c"))).toBeUndefined();
+  });
+
+  it("keeps the dragged row under the pointer while it moves", () => {
+    const instance = mount();
+    stubLayout(instance);
+    const element = item(instance, "a");
+    pointer(element, "pointerdown", { clientX: 20, clientY: 20 });
+    settle();
+    pointer(element, "pointermove", { clientX: 20, clientY: 30 });
+    settle();
+    pointer(element, "pointermove", { clientX: 30, clientY: 50 });
+    settle();
+    expect(translateOf(element)).toEqual({ x: 10, y: 20 });
+  });
+
+  it("a two-pixel move does not start a drag", () => {
+    const calls: string[][] = [];
+    const instance = mount({ onReorder: (ids) => calls.push(ids) });
+    stubLayout(instance);
+    const element = item(instance, "a");
+    pointer(element, "pointerdown", { clientX: 20, clientY: 20 });
+    settle();
+    pointer(element, "pointermove", { clientX: 20, clientY: 22 });
+    settle();
+    expect(instance.element.getAttribute("data-state")).toBe("pending");
+    expect(element.hasAttribute("data-dragging")).toBe(false);
+    pointer(element, "pointerup", { clientX: 20, clientY: 22 });
+    settle();
+    expect(calls).toEqual([]);
+    expect(instance.element.getAttribute("data-state")).toBe("idle");
+  });
+
+  it("a press that never moves changes nothing", () => {
+    const calls: string[][] = [];
+    const instance = mount({ onReorder: (ids) => calls.push(ids) });
+    stubLayout(instance);
+    pointer(item(instance, "a"), "pointerdown", { clientX: 20, clientY: 20 });
+    settle();
+    pointer(item(instance, "a"), "pointerup", { clientX: 20, clientY: 20 });
+    settle();
+    expect(calls).toEqual([]);
+    expect(itemsOf(instance)).toEqual(["a", "b", "c"]);
+    expect(instance.api.order()).toEqual(["a", "b", "c"]);
+  });
+
+  it("cancels on Escape without reordering", () => {
+    const calls: string[][] = [];
+    const instance = mount({ onReorder: (ids) => calls.push(ids) });
+    stubLayout(instance);
+    const element = dragPast(instance, "a", "b");
+    key(element, "Escape");
+    settle();
+    expect(calls).toEqual([]);
+    expect(instance.element.getAttribute("data-state")).toBe("idle");
+    expect(instance.api.order()).toEqual(["a", "b", "c"]);
+    expect(itemsOf(instance)).toEqual(["a", "b", "c"]);
+    expect(element.style.transform).toBe("");
+    expect(item(instance, "b").style.transform).toBe("");
+  });
+
+  it("cancels a pointercancel without reordering", () => {
+    const calls: string[][] = [];
+    const instance = mount({ onReorder: (ids) => calls.push(ids) });
+    stubLayout(instance);
+    const element = dragPast(instance, "a", "b");
+    pointer(element, "pointercancel", { clientX: 20, clientY: 70 });
+    settle();
+    expect(calls).toEqual([]);
+    expect(instance.element.getAttribute("data-state")).toBe("idle");
+  });
+
+  it("cancels from the api", () => {
+    const calls: string[][] = [];
+    const instance = mount({ onReorder: (ids) => calls.push(ids) });
+    stubLayout(instance);
+    dragPast(instance, "a", "b");
+    instance.api.cancel();
+    settle();
+    expect(calls).toEqual([]);
+    expect(instance.api.activeId).toBeUndefined();
+  });
+
+  it("refuses to drag while disabled", () => {
+    const calls: string[][] = [];
+    const instance = mount({ onReorder: (ids) => calls.push(ids), disabled: true });
+    stubLayout(instance);
+    const element = item(instance, "a");
+    expect(instance.element.getAttribute("data-disabled")).toBe("");
+    expect(tabbable(instance)).toHaveLength(0);
+    pointer(element, "pointerdown", { clientX: 20, clientY: 20 });
+    pointer(element, "pointermove", { clientX: 20, clientY: 30 });
+    pointer(element, "pointermove", { clientX: 20, clientY: 70 });
+    settle();
+    expect(instance.element.getAttribute("data-state")).toBe("idle");
+    pointer(element, "pointerup", { clientX: 20, clientY: 70 });
+    settle();
+    expect(calls).toEqual([]);
+  });
+
+  it("drags along the horizontal axis", () => {
+    const calls: string[][] = [];
+    const instance = mount({ orientation: "horizontal", onReorder: (ids) => calls.push(ids) });
+    stubLayout(instance, "horizontal");
+    const element = item(instance, "a");
+    pointer(element, "pointerdown", { clientX: 20, clientY: 50 });
+    settle();
+    pointer(element, "pointermove", { clientX: 30, clientY: 50 });
+    settle();
+    pointer(element, "pointermove", { clientX: 70, clientY: 50 });
+    settle();
+    expect(instance.api.overId).toBe("b");
+    expect(translateOf(item(instance, "b"))).toEqual({ x: -40, y: 0 });
+    pointer(element, "pointerup", { clientX: 70, clientY: 50 });
+    settle();
+    expect(calls).toEqual([["b", "a", "c"]]);
+  });
+
+  it("hands onReorder a fresh array the caller may keep", () => {
+    let received: string[] = [];
+    const instance = mount({ onReorder: (ids) => (received = ids) });
+    stubLayout(instance);
+    const element = dragPast(instance, "a", "b");
+    pointer(element, "pointerup", { clientX: 20, clientY: 70 });
+    settle();
+    received.push("mutated");
+    expect(instance.api.order()).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("sortable keyboard drag", () => {
+  it("lifts with Space, moves with an arrow and drops with Space", () => {
+    const calls: string[][] = [];
+    const instance = mount({ onReorder: (ids) => calls.push(ids) });
+    stubLayout(instance);
+    key(item(instance, "a"), " ");
+    settle();
+    expect(instance.element.getAttribute("data-state")).toBe("dragging");
+    expect(item(instance, "a").getAttribute("data-dragging")).toBe("");
+
+    key(item(instance, "a"), "ArrowDown");
+    settle();
+    expect(instance.api.overId).toBe("b");
+    expect(instance.api.order()).toEqual(["b", "a", "c"]);
+
+    key(item(instance, "a"), " ");
+    settle();
+    expect(calls).toEqual([["b", "a", "c"]]);
+    expect(instance.element.getAttribute("data-state")).toBe("idle");
+  });
+
+  it("moves the lifted row to its slot", () => {
+    const instance = mount();
+    stubLayout(instance);
+    key(item(instance, "a"), "Enter");
+    settle();
+    key(item(instance, "a"), "ArrowDown");
+    settle();
+    // A keyboard drag has no pointer to follow, so every row, including the
+    // lifted one, is drawn in the slot the order gives it.
+    expect(translateOf(item(instance, "a"))).toEqual({ x: 0, y: 40 });
+    expect(translateOf(item(instance, "b"))).toEqual({ x: 0, y: -40 });
+  });
+
+  it("drops with Enter", () => {
+    const calls: string[][] = [];
+    const instance = mount({ onReorder: (ids) => calls.push(ids) });
+    stubLayout(instance);
+    key(item(instance, "a"), " ");
+    settle();
+    key(item(instance, "a"), "ArrowDown");
+    settle();
+    key(item(instance, "a"), "Enter");
+    settle();
+    expect(calls).toEqual([["b", "a", "c"]]);
+  });
+
+  it("cancels with Escape and calls nothing", () => {
+    const calls: string[][] = [];
+    const instance = mount({ onReorder: (ids) => calls.push(ids) });
+    stubLayout(instance);
+    key(item(instance, "a"), " ");
+    settle();
+    key(item(instance, "a"), "ArrowDown");
+    settle();
+    key(item(instance, "a"), "Escape");
+    settle();
+    expect(calls).toEqual([]);
+    expect(instance.element.getAttribute("data-state")).toBe("idle");
+    expect(instance.api.order()).toEqual(["a", "b", "c"]);
+    expect(item(instance, "a").style.transform).toBe("");
+  });
+
+  it("refuses to lift while disabled", () => {
+    const calls: string[][] = [];
+    const instance = mount({ onReorder: (ids) => calls.push(ids), disabled: true });
+    stubLayout(instance);
+    key(item(instance, "a"), " ");
+    key(item(instance, "a"), "ArrowDown");
+    settle();
+    expect(instance.element.getAttribute("data-state")).toBe("idle");
+    expect(calls).toEqual([]);
+  });
+});
+
+describe("sortable motion", () => {
+  it("applies the gap immediately when motion is reduced", () => {
+    const instance = mount();
+    stubLayout(instance);
+    dragPast(instance, "a", "b");
+    expect(translateOf(item(instance, "b"))).toEqual({ x: 0, y: -40 });
+  });
+
+  it("eases the gap instead of snapping when motion is allowed", async () => {
+    setReducedMotion(false);
+    const instance = mount();
+    stubLayout(instance);
+    dragPast(instance, "a", "b");
+    // The animation owns the value now: it starts from the slot the row is in.
+    expect(translateOf(item(instance, "b"))).toBeUndefined();
+
+    await waitFor(() => translateOf(item(instance, "b"))?.y === -40);
+    expect(translateOf(item(instance, "b"))).toEqual({ x: 0, y: -40 });
+    instance.dispose();
+  });
+});
+
+async function waitFor(check: () => boolean, timeoutMs = 5000): Promise<void> {
+  const started = Date.now();
+  while (!check()) {
+    if (Date.now() - started > timeoutMs) {
+      throw new Error("the animation never reached its target");
+    }
+    await new Promise((resolve) => setTimeout(resolve, 16));
+  }
+}
