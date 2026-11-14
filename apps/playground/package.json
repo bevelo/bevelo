@@ -1,5 +1,5 @@
 {
-  "name": "@ui-next/playground",
+  "name": "@ui-kit/playground",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,9 +9,9 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@ui-next/core": "workspace:*",
-    "@ui-next/examples": "workspace:*",
-    "@ui-next/react": "workspace:*",
+    "@ui-kit/core": "workspace:*",
+    "@ui-kit/examples": "workspace:*",
+    "@ui-kit/react": "workspace:*",
     "react": "19.1.1",
     "react-dom": "19.1.1"
   },

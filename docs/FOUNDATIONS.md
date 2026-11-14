@@ -1,0 +1,116 @@
+# Foundation domains
+
+ui-sdk keeps its domains (lists, popups, forms, motion, drag-and-drop, date, text,
+number, colour, storage, preferences, image, canvas, gauge — ~38k lines) inside a
+single ~@ui-sdk/core~ package, exposed through ~foundation/*~ subdirectories and
+subpath exports.
+
+This repo splits the ones we build into their own workspace packages:
+
+    @ui-kit/core     kernel + components
+    @ui-kit/motion   animation (clock, easing, spring, keyframes, presence)
+    @ui-kit/dnd      drag and drop (geometry, collision, sensors, session, sortable)
+    @ui-kit/virtual  windowing (range math, size index, anchoring, DOM binding)
+    @ui-kit/date     civil dates (arithmetic, calendars, ranges, formatting)
+    @ui-kit/react    the React adapter
+
+## Why packages rather than ~core/src/foundation/*~
+
+| | one package (ui-sdk) | separate packages (here) |
+|---|---|---|
+| dependency direction | convention — anything can import anything | enforced by the package graph; ~date~ cannot reach into ~dnd~ |
+| test/typecheck feedback | whole core runs for one domain's edit | ~pnpm --filter @ui-kit/date test~ runs one domain |
+| parallel work | shared package, shared lockfile entry, overlapping typecheck | disjoint directories and processes |
+| environment needs | one tsconfig / one test environment for every domain | each domain picks its own (node vs jsdom) |
+| publishing | one version for everything | a domain can version independently |
+| cost | one manifest | one manifest per domain |
+
+The deciding factor is not aesthetics: a domain that can reach another domain's
+internals silently stops being a domain, and a 100k-line package makes "run the
+tests for the thing I changed" impossible. Subpath exports (~@ui-kit/core/button~)
+already give the ergonomics of one package at the import site.
+
+Rule that keeps this honest: **a package may depend only on packages to its left**
+(~core → motion/dnd/virtual/date → react~), and ~core~ depends on none of them. A
+component that needs animation imports ~@ui-kit/motion~; ~motion~ never imports a
+component.
+
+---
+
+## How each capability is done differently
+
+### Motion — closed-form, not frame integration
+
+ui-sdk (like most kits) animates by CSS transitions and waits for ~transitionend~ to
+learn that an exit finished, and springs are integrated frame by frame.
+
+Here:
+- **Time is injected.** ~Scheduler~ is an interface; the browser implementation uses
+  ~requestAnimationFrame~, tests use a manual scheduler that advances frames. No
+  module reads ~performance.now()~ on its own.
+- **Springs are solved in closed form** (underdamped / critically damped /
+  overdamped), so value at time ~t~ is a pure function: frame-rate independent, no
+  drift, and the settling time is *computed* rather than observed.
+- **Presence is a state machine driven by that clock**, not by DOM events: an exit
+  cannot hang because a transition was cancelled, a tab was backgrounded, or a
+  parent was ~display: none~.
+- **Reduced motion is a policy input**, not a media query scattered through
+  components.
+
+### Drag and drop — decisions are pure functions
+
+dnd-kit centres on React context: sensors, collision and sorting all call back into
+a provider, which makes the decisions hard to test outside a browser and ties the
+model to one framework.
+
+Here:
+- **Geometry, collision and sorting are pure functions over rects**
+  (~closestCenter~, ~closestCorners~, ~rectIntersection~, ~pointerWithin~,
+  ~closestEdge~, ~applySort~), deterministic and total.
+- **One drag machine** (~idle → pending → dragging → settling~). The pointer sensor
+  and the **keyboard sensor are reducers producing the same events**, so a complete
+  keyboard drag is testable with no DOM — and accessibility is the same code path,
+  not a second implementation.
+- **Activation policy is data**: distance threshold and long-press delay, both
+  measured on the injected clock.
+- **Auto-scroll is a pure function** of pointer, viewport and elapsed time; the DOM
+  layer only applies it.
+
+### Virtualisation — pure range math with a size index
+
+Conventional virtualisers window over a measured-size map, so the first paint is
+wrong, a prepend jumps the viewport, and variable heights cost a scan per frame.
+
+Here:
+- **~range.ts~ is pure**: given ~{ count, scroll, viewport, overscan, estimate, ~
+  ~measured }~ it returns the window, the offset and the total — no DOM, no state.
+- **A prefix-sum size index with binary search** makes "which item is at offset X"
+  O(log n), measured or estimated.
+- **Scroll anchoring** keeps the item under the viewport's top edge in place when
+  sizes are measured late or items are prepended — the failure mode users actually
+  notice.
+- **Bidirectional growth** is modelled explicitly (chat/log lists).
+- The DOM layer batches scroll through the same injected scheduler as motion.
+
+### Dates — integer civil arithmetic
+
+Most date code lets the JavaScript Date object carry local/UTC/DST ambiguity into
+every operation, so "add one day" is wrong twice a year in some zones.
+
+Here:
+- **A date is three integers**, and a day number since epoch is the canonical form
+  (Hinnant's algorithms, exact for any year). Every operation is pure integer math.
+- **~Date~ appears only at the boundary** (~fromDate~/~toDate~), where the DST policy
+  is written down: an ambiguous local time resolves to the earlier instant, a
+  nonexistent one shifts forward by the gap.
+- **Formatting goes through ~Intl~**, never hand-written month names, and degrades to
+  ISO when ~Intl~ is missing.
+- **Calendars are generated, not special-cased**: a month grid is a pure function of
+  ~{ month, weekStartsOn }~, always 7 columns, 4–6 rows.
+
+### Components — declarations over the domains
+
+A component in this kit declares props (with defaults and their types), a machine for
+its interaction, and a description of its DOM. It contains no geometry, no timing and
+no keyboard bookkeeping of its own: those come from the domains above, which is what
+keeps components short and their behaviour testable separately.

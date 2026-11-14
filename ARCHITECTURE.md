@@ -235,3 +235,26 @@ own foundation underneath:
 The project layout mirrors ui-sdk deliberately — `packages/core`,
 `packages/react`, `examples/`, `apps/docs`, `apps/playground`, all in one pnpm
 workspace — so that growth follows the same seams.
+---
+
+## 7. Workspace layout: where a capability lives
+
+The layers in §2 live in `@ui-kit/core`. Everything a component needs *beneath* it —
+time, drag, windowing, dates — is a package of its own:
+
+| package | depends on | why it is not a folder in core |
+|---|---|---|
+| `@ui-kit/core` | nothing | the kernel: signals, machines, renderer, component runtime, components |
+| `@ui-kit/motion` | nothing | time is an injected input; the package must be runnable with a fake clock |
+| `@ui-kit/dnd` | nothing (DOM layer aside) | geometry and sorting are pure; a keyboard drag must be testable without a browser |
+| `@ui-kit/virtual` | nothing (DOM layer aside) | range math is testable without a browser |
+| `@ui-kit/date` | nothing | integer civil-date arithmetic, no DOM at all |
+| `@ui-kit/react` | core | an adapter: it places an instance's element and forwards props |
+
+The dependency arrow only ever points left: 
+`react → core → (nothing)` and `components → domains`, never the reverse. A domain that
+imports a component has stopped being a domain, and a 100k-line package makes
+"run the tests for what I changed" impossible — which is the failure that follows
+ui-sdk's single-package foundation.
+
+what each domain replaces is in [docs/FOUNDATIONS.md](./docs/FOUNDATIONS.md).

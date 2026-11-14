@@ -1,7 +1,7 @@
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { examples } from "@ui-next/examples";
-import type { Example } from "@ui-next/examples";
+import { examples } from "@ui-kit/examples";
+import type { Example } from "@ui-kit/examples";
 import "./styles.css";
 
 const components = [...new Set(examples.map((example) => example.component))];

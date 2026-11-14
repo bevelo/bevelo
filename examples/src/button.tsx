@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button } from "@ui-next/react";
+import { Button } from "@ui-kit/react";
 import type { Example } from "./types";
 
 const pressLog = (set: (value: string) => void) => (event: Event | undefined, details: { source: string }) => {

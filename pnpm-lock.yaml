@@ -178,13 +178,13 @@ importers:
 
   apps/docs:
     dependencies:
-      '@ui-next/core':
+      '@ui-kit/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@ui-next/examples':
+      '@ui-kit/examples':
         specifier: workspace:*
         version: link:../../examples
-      '@ui-next/react':
+      '@ui-kit/react':
         specifier: workspace:*
         version: link:../../packages/react
       react:
@@ -203,13 +203,13 @@ importers:
 
   apps/playground:
     dependencies:
-      '@ui-next/core':
+      '@ui-kit/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@ui-next/examples':
+      '@ui-kit/examples':
         specifier: workspace:*
         version: link:../../examples
-      '@ui-next/react':
+      '@ui-kit/react':
         specifier: workspace:*
         version: link:../../packages/react
       react:
@@ -228,10 +228,10 @@ importers:
 
   examples:
     dependencies:
-      '@ui-next/core':
+      '@ui-kit/core':
         specifier: workspace:*
         version: link:../packages/core
-      '@ui-next/react':
+      '@ui-kit/react':
         specifier: workspace:*
         version: link:../packages/react
       react:
@@ -252,7 +252,7 @@ importers:
 
   packages/react:
     dependencies:
-      '@ui-next/core':
+      '@ui-kit/core':
         specifier: workspace:*
         version: link:../core
     devDependencies:

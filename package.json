@@ -7,8 +7,9 @@
     "typecheck": "vp run -r typecheck",
     "test": "vp run -r test",
     "build": "vp run -r build",
-    "playground": "vp run --filter @ui-next/playground dev",
-    "docs": "vp run --filter @ui-next/docs dev"
+    "playground": "vp run --filter @ui-kit/playground dev",
+    "docs": "vp run --filter @ui-kit/docs dev",
+    "capabilities": "node scripts/capabilities.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3",

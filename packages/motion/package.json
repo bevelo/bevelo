@@ -1,0 +1,14 @@
+{
+  "name": "@ui-kit/motion",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Animation: springs, easings, keyframes, presence — with a deterministic clock.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vp test run"
+  }
+}

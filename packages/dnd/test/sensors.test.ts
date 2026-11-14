@@ -1,0 +1,214 @@
+import { describe, expect, it } from "vite-plus/test";
+import { createKeyboardSensor, createPointerSensor } from "../src/sensors";
+import type {
+  DragEvent,
+  KeyboardSensorEvent,
+  KeyboardSensorState,
+  PointerSensorEvent,
+  PointerSensorOptions,
+  PointerSensorState,
+} from "../src/sensors";
+
+/**
+ * The sensors take a clock, so the harness owns "now" and the tests decide what
+ * a held press or an elapsed delay means. No real time is read anywhere here.
+ */
+function pointerHarness(options: Omit<PointerSensorOptions, "clock"> = {}) {
+  let now = 0;
+  const sensor = createPointerSensor({ clock: { now: () => now }, ...options });
+  let state: PointerSensorState | undefined;
+  const send = (event: PointerSensorEvent): readonly DragEvent[] => {
+    const result = sensor(state, event);
+    state = result.state;
+    return result.emit ?? [];
+  };
+  return {
+    send,
+    press: (at = { x: 50, y: 50 }, pointerId = 1) =>
+      send({ type: "pointerdown", id: "card", pointerId, at }),
+    move: (at: { x: number; y: number }, pointerId = 1) =>
+      send({ type: "pointermove", pointerId, at }),
+    release: (at = { x: 50, y: 50 }, pointerId = 1) =>
+      send({ type: "pointerup", pointerId, at }),
+    cancelPointer: (at = { x: 50, y: 50 }, pointerId = 1) =>
+      send({ type: "pointercancel", pointerId, at }),
+    advance: (ms: number) => {
+      now += ms;
+    },
+    now: () => now,
+    state: () => state,
+  };
+}
+
+function keyboardHarness(options: { step?: number; stepLarge?: number } = {}) {
+  let now = 0;
+  const sensor = createKeyboardSensor({ clock: { now: () => now }, ...options });
+  let state: KeyboardSensorState | undefined;
+  const send = (event: KeyboardSensorEvent): readonly DragEvent[] => {
+    const result = sensor(state, event);
+    state = result.state;
+    return result.emit ?? [];
+  };
+  return {
+    key: (key: string, extra: { id?: string; shiftKey?: boolean } = {}) =>
+      send({ type: "keydown", key, ...extra }),
+    advance: (ms: number) => {
+      now += ms;
+    },
+    state: () => state,
+  };
+}
+
+describe("pointer sensor", () => {
+  it("emits start on pointerdown and waits in pressed", () => {
+    const harness = pointerHarness();
+    const emitted = harness.press();
+    expect(emitted).toEqual([{ type: "start", id: "card", atTime: 0 }]);
+    expect(harness.state()?.phase).toBe("pressed");
+  });
+
+  it("does not activate below the distance threshold", () => {
+    const harness = pointerHarness();
+    harness.press({ x: 0, y: 0 });
+    expect(harness.move({ x: 3, y: 0 })).toEqual([]);
+    expect(harness.state()?.phase).toBe("pressed");
+  });
+
+  it("activates once the threshold is crossed", () => {
+    const harness = pointerHarness();
+    harness.press({ x: 0, y: 0 });
+    expect(harness.move({ x: 4, y: 0 })).toEqual([{ type: "activate" }]);
+    expect(harness.state()?.phase).toBe("active");
+  });
+
+  it("emits the delta between consecutive moves", () => {
+    const harness = pointerHarness();
+    harness.press({ x: 0, y: 0 });
+    harness.move({ x: 10, y: 0 });
+    expect(harness.move({ x: 15, y: 20 })).toEqual([{ type: "move", by: { x: 5, y: 20 } }]);
+    expect(harness.move({ x: 15, y: 25 })).toEqual([{ type: "move", by: { x: 0, y: 5 } }]);
+  });
+
+  it("emits drop and returns to idle on release", () => {
+    const harness = pointerHarness();
+    harness.press({ x: 0, y: 0 });
+    harness.move({ x: 10, y: 0 });
+    expect(harness.release({ x: 12, y: 0 })).toEqual([{ type: "drop" }]);
+    expect(harness.state()?.phase).toBe("idle");
+  });
+
+  it("cancels a press that never became a drag", () => {
+    const harness = pointerHarness();
+    harness.press();
+    expect(harness.release()).toEqual([{ type: "cancel", reason: "released" }]);
+    expect(harness.state()?.phase).toBe("idle");
+  });
+
+  it("cancels an active drag on pointercancel", () => {
+    const harness = pointerHarness();
+    harness.press({ x: 0, y: 0 });
+    harness.move({ x: 10, y: 0 });
+    expect(harness.cancelPointer({ x: 10, y: 0 })).toEqual([
+      { type: "cancel", reason: "pointercancel" },
+    ]);
+    expect(harness.state()?.phase).toBe("idle");
+  });
+
+  it("ignores a second pointer while one owns the drag", () => {
+    const harness = pointerHarness();
+    harness.press({ x: 0, y: 0 }, 1);
+    expect(harness.move({ x: 50, y: 0 }, 2)).toEqual([]);
+    expect(harness.state()?.phase).toBe("pressed");
+    expect(harness.release({ x: 50, y: 0 }, 2)).toEqual([]);
+    expect(harness.state()?.phase).toBe("pressed");
+  });
+
+  it("ignores moves before any press", () => {
+    const harness = pointerHarness();
+    expect(harness.move({ x: 50, y: 50 })).toEqual([]);
+    expect(harness.state()?.phase).toBe("idle");
+  });
+
+  it("holds the delay before activating, measured on the injected clock", () => {
+    const harness = pointerHarness({ delayMs: 250 });
+    harness.press({ x: 0, y: 0 });
+    harness.advance(100);
+    expect(harness.move({ x: 1, y: 0 })).toEqual([]);
+    expect(harness.state()?.phase).toBe("pressed");
+  });
+
+  it("activates on hold alone once the delay has passed", () => {
+    const harness = pointerHarness({ delayMs: 250 });
+    harness.press({ x: 0, y: 0 });
+    harness.advance(250);
+    // The reducer has no timer, so the binding ticks it with a move at the held
+    // point after the delay; the movement itself is irrelevant here.
+    expect(harness.move({ x: 1, y: 0 })).toEqual([{ type: "activate" }]);
+    expect(harness.state()?.phase).toBe("active");
+  });
+
+  it("honours a custom activation distance", () => {
+    const harness = pointerHarness({ activationDistance: 20 });
+    harness.press({ x: 0, y: 0 });
+    expect(harness.move({ x: 19, y: 0 })).toEqual([]);
+    expect(harness.move({ x: 20, y: 0 })).toEqual([{ type: "activate" }]);
+  });
+});
+
+describe("keyboard sensor", () => {
+  it("starts and activates on Space when an item is focused", () => {
+    const harness = keyboardHarness();
+    const emitted = harness.key(" ", { id: "card" });
+    expect(emitted).toEqual([
+      { type: "start", id: "card", atTime: 0 },
+      { type: "activate" },
+    ]);
+    expect(harness.state()?.phase).toBe("active");
+  });
+
+  it("starts on Enter too", () => {
+    const harness = keyboardHarness();
+    expect(harness.key("Enter", { id: "card" })).toHaveLength(2);
+  });
+
+  it("moves by one step per arrow", () => {
+    const harness = keyboardHarness({ step: 20 });
+    harness.key(" ", { id: "card" });
+    expect(harness.key("ArrowDown")).toEqual([{ type: "move", by: { x: 0, y: 20 } }]);
+    expect(harness.key("ArrowLeft")).toEqual([{ type: "move", by: { x: -20, y: 0 } }]);
+  });
+
+  it("uses the large step with Shift", () => {
+    const harness = keyboardHarness({ step: 20, stepLarge: 40 });
+    harness.key(" ", { id: "card" });
+    expect(harness.key("ArrowUp", { shiftKey: true })).toEqual([{ type: "move", by: { x: 0, y: -40 } }]);
+    expect(harness.key("ArrowRight", { shiftKey: true })).toEqual([{ type: "move", by: { x: 40, y: 0 } }]);
+  });
+
+  it("drops on Space and cancels on Escape", () => {
+    const first = keyboardHarness();
+    first.key(" ", { id: "card" });
+    expect(first.key(" ")).toEqual([{ type: "drop" }]);
+    expect(first.state()?.phase).toBe("idle");
+
+    const second = keyboardHarness();
+    second.key(" ", { id: "card" });
+    expect(second.key("Escape")).toEqual([{ type: "cancel", reason: "escape" }]);
+    expect(second.state()?.phase).toBe("idle");
+  });
+
+  it("ignores arrows before a drag and start keys without an item", () => {
+    const harness = keyboardHarness();
+    expect(harness.key("ArrowDown")).toEqual([]);
+    expect(harness.key(" ", {})).toEqual([]);
+    expect(harness.state()?.phase).toBe("idle");
+  });
+
+  it("ignores keys it does not handle", () => {
+    const harness = keyboardHarness();
+    harness.key(" ", { id: "card" });
+    expect(harness.key("a")).toEqual([]);
+    expect(harness.key("Tab")).toEqual([]);
+    expect(harness.state()?.phase).toBe("active");
+  });
+});

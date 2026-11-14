@@ -1,0 +1,183 @@
+import { clampIndex, isSize, normalizeCount, sanitizeSize } from "./sizes";
+
+/** What a size index is built from: a fixed item count and a fallback estimate. */
+export interface SizeIndexOptions {
+  readonly count: number;
+  /** Size for an index that has not been measured. Called once per index, at creation. */
+  readonly estimate: (index: number) => number;
+}
+
+/**
+ * A live size source for one list. Prefix sums answer "where does item i start"
+ * and "which item is at offset x" in O(log n), so a list of unknown heights does
+ * not turn every scroll frame into a scan.
+ */
+export interface SizeIndex {
+  /** Number of items; fixed for the lifetime of the index. */
+  readonly count: number;
+  /** Records a measurement; out-of-range indices and invalid sizes are ignored. */
+  set(index: number, size: number): void;
+  /** Measured size when present, else the estimate. Out-of-range indices clamp to an item. */
+  sizeOf(index: number): number;
+  /** Sum of every size, in pixels. */
+  total(): number;
+  /** Forgets every measurement and returns to the estimates. */
+  clear(): void;
+  /** Whether `index` has a real measurement (as opposed to the estimate); out-of-range is false. */
+  hasMeasured(index: number): boolean;
+  /**
+   * Pixel offset of `index` from the start of the list. `offsetOf(0)` is 0 and
+   * `offsetOf(count)` is {@link SizeIndex.total}.
+   */
+  offsetOf(index: number): number;
+  /**
+   * Index of the item occupying `offset`; `-1` when the list is empty. An offset
+   * on an item boundary belongs to the item that starts there, an offset at or
+   * past the end belongs to the last item.
+   */
+  indexAt(offset: number): number;
+}
+
+/**
+ * Builds the prefix-sum index.
+ *
+ * A Fenwick tree is used instead of an array of prefix sums plus a dirty marker:
+ * a measurement must not cost O(n), because measurements arrive one per item per
+ * frame while the user is scrolling. `set` therefore touches only the O(log n)
+ * tree nodes whose ranges cover the index — the smallest suffix information the
+ * measurement can change. `offsetOf`, `total` and `indexAt` are O(log n);
+ * `sizeOf` and `hasMeasured` are O(1). `clear` is O(n) because it must rebuild
+ * every node; an epoch counter could make it O(1) but would leak the old array
+ * until the index itself is dropped, and clearing is a data change, not a frame.
+ *
+ * Estimates are snapshotted at creation, so the prefix sums and `sizeOf` can
+ * never disagree. Changing the estimate means a new index; the estimate is a
+ * property of the data model, not of the scroll position. For the same reason a
+ * list whose item count changes needs a new index: a kept index would answer for
+ * the old count and silently miss the new items.
+ */
+export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeIndex {
+  const sizeCount = normalizeCount(count);
+
+  // base[i] is the estimate for i; measured[i] overrides it once set.
+  const base: number[] = new Array<number>(sizeCount);
+  const measured: Array<number | undefined> = new Array<number | undefined>(sizeCount);
+  let baseTotal = 0;
+  for (let index = 0; index < sizeCount; index += 1) {
+    const size = sanitizeSize(estimate(index));
+    base[index] = size;
+    baseTotal += size;
+  }
+
+  // Fenwick tree, 1-based internally. Built in O(n) rather than n updates.
+  const tree = new Float64Array(sizeCount + 1);
+  for (let index = 1; index <= sizeCount; index += 1) {
+    tree[index] = base[index - 1] ?? 0;
+  }
+  for (let index = 1; index <= sizeCount; index += 1) {
+    const parent = index + (index & -index);
+    if (parent <= sizeCount) {
+      tree[parent] = (tree[parent] ?? 0) + (tree[index] ?? 0);
+    }
+  }
+  let runningTotal = baseTotal;
+
+  function nodeAt(index: number): number {
+    return tree[index] ?? 0;
+  }
+
+  /** Adds `delta` to the size at `index`; touches only nodes covering it. */
+  function add(index: number, delta: number): void {
+    for (let node = index + 1; node <= sizeCount; node += node & -node) {
+      tree[node] = nodeAt(node) + delta;
+    }
+  }
+
+  /** Sum of the first `length` items. */
+  function prefix(length: number): number {
+    let sum = 0;
+    for (let node = length; node > 0; node -= node & -node) {
+      sum += nodeAt(node);
+    }
+    return sum;
+  }
+
+  function inRange(index: number): boolean {
+    return Number.isInteger(index) && index >= 0 && index < sizeCount;
+  }
+
+  return {
+    count: sizeCount,
+
+    set(index: number, size: number): void {
+      // A DOM observer can report -1 or NaN (an element detached mid-measure).
+      // Recording that would poison every later prefix sum, so it is dropped and
+      // the estimate stays in place.
+      if (!inRange(index) || !isSize(size)) return;
+      const previous = measured[index] ?? base[index] ?? 0;
+      if (previous === size) return;
+      measured[index] = size;
+      const delta = size - previous;
+      add(index, delta);
+      runningTotal += delta;
+    },
+
+    sizeOf(index: number): number {
+      if (sizeCount === 0) return 0;
+      const safe = clampIndex(index, sizeCount);
+      return measured[safe] ?? base[safe] ?? 0;
+    },
+
+    total(): number {
+      return runningTotal;
+    },
+
+    clear(): void {
+      measured.fill(undefined);
+      for (let index = 1; index <= sizeCount; index += 1) {
+        tree[index] = base[index - 1] ?? 0;
+      }
+      for (let index = 1; index <= sizeCount; index += 1) {
+        const parent = index + (index & -index);
+        if (parent <= sizeCount) {
+          tree[parent] = (tree[parent] ?? 0) + (tree[index] ?? 0);
+        }
+      }
+      runningTotal = baseTotal;
+    },
+
+    hasMeasured(index: number): boolean {
+      return inRange(index) && measured[index] !== undefined;
+    },
+
+    offsetOf(index: number): number {
+      if (sizeCount === 0) return 0;
+      if (Number.isNaN(index) || index <= 0) return 0;
+      if (index >= sizeCount) return runningTotal;
+      return prefix(Math.floor(index));
+    },
+
+    indexAt(offset: number): number {
+      if (sizeCount === 0) return -1;
+      if (Number.isNaN(offset) || offset <= 0 || offset === Number.NEGATIVE_INFINITY) return 0;
+      // At or past the end belongs to the last item; this also covers an
+      // all-zero-size list, where no boundary is ever strictly after 0.
+      if (offset === Number.POSITIVE_INFINITY || offset >= runningTotal) return sizeCount - 1;
+
+      // Fenwick binary lifting: the largest index whose prefix is <= offset is
+      // the item starting there (or containing it when it starts before).
+      let index = 0;
+      let remaining = offset;
+      let bit = 1;
+      while (bit * 2 <= sizeCount) bit *= 2;
+      for (; bit > 0; bit >>>= 1) {
+        const next = index + bit;
+        if (next <= sizeCount && nodeAt(next) <= remaining) {
+          index = next;
+          remaining -= nodeAt(next);
+        }
+      }
+      return Math.min(index, sizeCount - 1);
+    },
+  };
+}

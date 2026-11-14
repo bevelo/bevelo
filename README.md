@@ -3,12 +3,20 @@
 A component kit built on four small layers, in a pnpm workspace run by Vite+.
 
 ```
-packages/core     @ui-next/core    signal → machine → render → component → components
-packages/react    @ui-next/react   the React adapter over a component instance
-examples          @ui-next/examples  runnable examples, one file per component
+packages/core     @ui-kit/core     signal → machine → render → component → components
+packages/motion   @ui-kit/motion   clock, easing, closed-form springs, keyframes, presence
+packages/dnd      @ui-kit/dnd      geometry, collision, sensors, drag session, sortable
+packages/virtual  @ui-kit/virtual  range math, size index, anchoring, scroll binding
+packages/date     @ui-kit/date     civil dates, calendars, ranges, Intl formatting
+packages/react    @ui-kit/react    the React adapter over a component instance
+examples          @ui-kit/examples runnable examples, one file per component
 apps/playground   the examples, with a nav — the place to poke at behaviour
 apps/docs         the same examples as documentation
 ```
+
+Dependency direction is enforced by the workspace: core depends on no other
+package, the domains (motion, dnd, virtual, date) depend only on core or nothing,
+and react depends on core.
 
 ## Quick start
 
@@ -25,7 +33,7 @@ pnpm docs          # http://localhost:5321
 ## Using it
 
 ```tsx
-import { Button, Slider } from "@ui-next/react";
+import { Button, Slider } from "@ui-kit/react";
 
 <Button label="Save" onPress={async () => await save()} />
 <Slider defaultValue={30} step={5} onInput={(value) => console.log(value)} />
@@ -38,7 +46,7 @@ kept in `state.error` instead of disappearing.
 ## Defining a component
 
 ```ts
-import { defineComponent, prop } from "@ui-next/core";
+import { defineComponent, prop } from "@ui-kit/core";
 
 export const badge = defineComponent({
   name: "badge",
@@ -62,6 +70,20 @@ Props carry their runtime kind, their TypeScript type and their default in one
 declaration. `setup` returns a pure `view` and (optionally) an `api`; the runtime
 keeps props and machine state as signals, re-runs `view` when anything it read
 changes, and patches the DOM.
+
+## Foundation domains
+
+The pieces a kit needs beneath its components are packages of their own, pure
+where they can be and bound to the DOM only in one small module:
+
+| package | what it owns | why it is separate |
+|---|---|---|
+| `@ui-kit/motion` | scheduler, easings, closed-form springs, keyframes, presence | time is injected, so animation is deterministic in tests |
+| `@ui-kit/dnd` | rect geometry, collision strategies, pointer/keyboard sensors, drag session, sortable permutation, autoscroll policy | the decisions are pure functions over rects; a keyboard drag is the same machine |
+| `@ui-kit/virtual` | range math, prefix-sum size index, scroll anchoring, bidirectional windows | windowing correctness is testable without a browser |
+| `@ui-kit/date` | civil-date arithmetic, month/year grids, ISO weeks, ranges, Intl formatting | a day is three integers, so DST cannot leak into the logic |
+
+[FOUNDATIONS.md](./docs/FOUNDATIONS.md) explains each choice and what it replaces.
 
 ## Documentation
 

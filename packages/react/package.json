@@ -1,5 +1,5 @@
 {
-  "name": "@ui-next/react",
+  "name": "@ui-kit/react",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -13,7 +13,7 @@
     "test": "vp test run"
   },
   "dependencies": {
-    "@ui-next/core": "workspace:*"
+    "@ui-kit/core": "workspace:*"
   },
   "peerDependencies": {
     "react": ">=19",

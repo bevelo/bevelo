@@ -1,6 +1,6 @@
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
-  optimizeDeps: { exclude: ["@ui-next/core", "@ui-next/react", "@ui-next/examples"] },
+  optimizeDeps: { exclude: ["@ui-kit/core", "@ui-kit/react", "@ui-kit/examples"] },
   server: { port: 5320, strictPort: true },
 });

@@ -1,0 +1,14 @@
+{
+  "name": "@ui-kit/virtual",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Virtualisation: range math with variable sizes, measurement, anchoring.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vp test run"
+  }
+}

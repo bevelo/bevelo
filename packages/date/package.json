@@ -1,0 +1,14 @@
+{
+  "name": "@ui-kit/date",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dates: civil date arithmetic, calendars, ranges, formatting.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vp test run"
+  }
+}

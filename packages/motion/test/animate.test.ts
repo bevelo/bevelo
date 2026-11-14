@@ -1,0 +1,271 @@
+import { describe, expect, it, vi } from "vite-plus/test";
+import { animate } from "../src/animate";
+import { linear } from "../src/easing";
+import { solveSpring } from "../src/spring";
+import { createTestDriver } from "./driver";
+
+describe("animate with an easing", () => {
+  it("runs one update per frame and reports progress alongside the value", () => {
+    const driver = createTestDriver();
+    const updates: Array<[number, number]> = [];
+    const animation = animate({
+      from: 0,
+      to: 100,
+      easing: linear,
+      durationMs: 100,
+      driver,
+      onUpdate: (value, progress) => updates.push([value, progress]),
+    });
+
+    expect(updates).toHaveLength(0);
+    driver.scheduler.advance(16);
+    expect(updates).toHaveLength(1);
+    expect(updates[0]?.[0]).toBeCloseTo(16, 9);
+    expect(updates[0]?.[1]).toBeCloseTo(0.16, 12);
+
+    driver.scheduler.advance(32);
+    expect(updates).toHaveLength(3);
+    expect(updates[2]?.[0]).toBeCloseTo(48, 9);
+    expect(updates[2]?.[1]).toBeCloseTo(0.48, 12);
+  });
+
+  it("completes exactly on the target and calls onComplete once", async () => {
+    const driver = createTestDriver();
+    const updates: Array<[number, number]> = [];
+    const onComplete = vi.fn();
+    const animation = animate({
+      from: 0,
+      to: 100,
+      easing: linear,
+      durationMs: 100,
+      driver,
+      onUpdate: (value, progress) => updates.push([value, progress]),
+      onComplete,
+    });
+
+    driver.scheduler.advance(1000);
+    expect(updates).toHaveLength(7);
+    expect(updates[6]?.[0]).toBe(100);
+    expect(updates[6]?.[1]).toBe(1);
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(animation.done).toBe(true);
+    await expect(animation.finished).resolves.toBeUndefined();
+  });
+
+  it("defaults to 300ms when no duration is given", () => {
+    const driver = createTestDriver();
+    const updates: Array<[number, number]> = [];
+    animate({
+      from: 0,
+      to: 1,
+      easing: linear,
+      driver,
+      onUpdate: (value, progress) => updates.push([value, progress]),
+    });
+    driver.scheduler.advance(150);
+    expect(updates[updates.length - 1]?.[1]).toBeCloseTo(0.5, 6);
+    driver.scheduler.advance(150);
+    expect(updates[updates.length - 1]?.[1]).toBe(1);
+  });
+
+  it("drives a zero-length motion to the target in one update without a frame", () => {
+    const driver = createTestDriver();
+    const updates: Array<[number, number]> = [];
+    const onComplete = vi.fn();
+    const animation = animate({
+      from: 2,
+      to: 9,
+      easing: linear,
+      durationMs: 0,
+      driver,
+      onUpdate: (value, progress) => updates.push([value, progress]),
+      onComplete,
+    });
+    expect(updates).toEqual([[9, 1]]);
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(animation.done).toBe(true);
+    driver.scheduler.advance(100);
+    expect(updates).toHaveLength(1);
+  });
+});
+
+describe("animate with a spring", () => {
+  it("samples the closed-form spring over its own duration", () => {
+    const driver = createTestDriver();
+    const config = { stiffness: 170, damping: 20, mass: 1 };
+    const solution = solveSpring({ ...config, from: 0, to: 1, velocity: 0 });
+    const durationMs = solution.duration() * 1000;
+    expect(durationMs).toBeGreaterThan(0);
+
+    const updates: Array<[number, number]> = [];
+    animate({
+      from: 0,
+      to: 1,
+      spring: config,
+      driver,
+      onUpdate: (value, progress) => updates.push([value, progress]),
+    });
+
+    driver.scheduler.advance(48);
+    expect(updates).toHaveLength(3);
+    expect(updates[2]?.[0]).toBeCloseTo(solution.at(0.048), 9);
+
+    driver.scheduler.advance(durationMs);
+    const last = updates[updates.length - 1];
+    expect(last?.[0]).toBe(1);
+    expect(last?.[1]).toBe(1);
+  });
+
+  it("finishes once the spring has settled", async () => {
+    const driver = createTestDriver();
+    const onComplete = vi.fn();
+    const animation = animate({ from: 0, to: 1, spring: {}, driver, onComplete });
+    driver.scheduler.advance(1000);
+    expect(animation.done).toBe(true);
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    await expect(animation.finished).resolves.toBeUndefined();
+  });
+
+  it("passes the initial velocity through", () => {
+    const driver = createTestDriver();
+    const config = { stiffness: 170, damping: 26, mass: 1, velocity: 40 };
+    const solution = solveSpring({ ...config, from: 0, to: 1 });
+    const updates: number[] = [];
+    animate({
+      from: 0,
+      to: 1,
+      spring: config,
+      driver,
+      onUpdate: (value) => updates.push(value),
+    });
+    driver.scheduler.advance(16);
+    expect(updates[0]).toBeCloseTo(solution.at(0.016), 9);
+  });
+
+  it("completes immediately when its endpoints are equal and it is at rest", () => {
+    const driver = createTestDriver();
+    const updates: number[] = [];
+    const animation = animate({
+      from: 5,
+      to: 5,
+      spring: {},
+      driver,
+      onUpdate: (value) => updates.push(value),
+    });
+    expect(updates).toEqual([5]);
+    expect(animation.done).toBe(true);
+  });
+});
+
+describe("animate stop and reduced motion", () => {
+  it("stop() ends the motion without completing it", async () => {
+    const driver = createTestDriver();
+    const updates: number[] = [];
+    const onComplete = vi.fn();
+    const animation = animate({
+      from: 0,
+      to: 100,
+      easing: linear,
+      durationMs: 100,
+      driver,
+      onUpdate: (value) => updates.push(value),
+      onComplete,
+    });
+
+    driver.scheduler.advance(32);
+    expect(updates).toHaveLength(2);
+    animation.stop();
+    expect(animation.done).toBe(true);
+    driver.scheduler.advance(500);
+    expect(updates).toHaveLength(2);
+    expect(onComplete).not.toHaveBeenCalled();
+    await expect(animation.finished).resolves.toBeUndefined();
+  });
+
+  it("stop() before the first frame never runs a frame", () => {
+    const driver = createTestDriver();
+    const onUpdate = vi.fn();
+    const animation = animate({
+      from: 0,
+      to: 1,
+      easing: linear,
+      driver,
+      onUpdate,
+    });
+    animation.stop();
+    animation.stop();
+    driver.scheduler.advance(64);
+    expect(onUpdate).not.toHaveBeenCalled();
+    expect(animation.done).toBe(true);
+  });
+
+  it("jumps to the target in one update under reduced motion", async () => {
+    const driver = createTestDriver(true);
+    const updates: Array<[number, number]> = [];
+    const onComplete = vi.fn();
+    const animation = animate({
+      from: 0,
+      to: 100,
+      easing: linear,
+      durationMs: 200,
+      driver,
+      onUpdate: (value, progress) => updates.push([value, progress]),
+      onComplete,
+    });
+    expect(updates).toEqual([[100, 1]]);
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(animation.done).toBe(true);
+    driver.scheduler.advance(500);
+    expect(updates).toHaveLength(1);
+    await expect(animation.finished).resolves.toBeUndefined();
+  });
+
+  it("checks reduced motion when the motion starts, not when it runs", () => {
+    const driver = createTestDriver();
+    const updates: number[] = [];
+    animate({
+      from: 0,
+      to: 100,
+      easing: linear,
+      durationMs: 100,
+      driver,
+      onUpdate: (value) => updates.push(value),
+    });
+    driver.setReducedMotion(true);
+    driver.scheduler.advance(16);
+    expect(updates).toEqual([16]);
+  });
+
+  it("works without callbacks", () => {
+    const driver = createTestDriver();
+    expect(() => {
+      animate({ from: 0, to: 1, easing: linear, driver });
+      driver.scheduler.advance(400);
+    }).not.toThrow();
+  });
+});
+
+describe("animate validation", () => {
+  it("rejects non-finite endpoints and durations", () => {
+    const driver = createTestDriver();
+    expect(() =>
+      animate({ from: Number.NaN, to: 1, easing: linear, driver }),
+    ).toThrow(RangeError);
+    expect(() =>
+      animate({ from: 0, to: Number.POSITIVE_INFINITY, easing: linear, driver }),
+    ).toThrow(RangeError);
+    expect(() =>
+      animate({ from: 0, to: 1, easing: linear, durationMs: -1, driver }),
+    ).toThrow(RangeError);
+    expect(() =>
+      animate({ from: 0, to: 1, easing: linear, durationMs: Number.NaN, driver }),
+    ).toThrow(RangeError);
+  });
+
+  it("rejects an invalid spring config", () => {
+    const driver = createTestDriver();
+    expect(() => animate({ from: 0, to: 1, spring: { damping: 0 }, driver })).toThrow(
+      RangeError,
+    );
+  });
+});

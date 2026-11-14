@@ -14,9 +14,9 @@
 // markup gets its own adapter contract when that layer exists.
 
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { flush } from "@ui-next/core";
-import type { ComponentInstance, PropsOf } from "@ui-next/core";
-import type { PropSpec } from "@ui-next/core";
+import { flush } from "@ui-kit/core";
+import type { ComponentInstance, PropsOf } from "@ui-kit/core";
+import type { PropSpec } from "@ui-kit/core";
 
 type Schema = Record<string, PropSpec<unknown>>;
 

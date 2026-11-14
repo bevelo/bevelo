@@ -1,4 +1,4 @@
-import { button } from "@ui-next/core";
+import { button } from "@ui-kit/core";
 import { createReactComponent } from "./component";
 
 /** A button. `onPress` may return a Promise: the button stays pending until it

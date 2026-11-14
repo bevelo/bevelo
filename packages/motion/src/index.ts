@@ -1,0 +1,58 @@
+// Public surface of @ui-kit/motion.
+//
+// Layering, top to bottom: clock (time as an input) -> easing/spring/keyframes
+// (pure motion maths) -> animate (the loop) -> presence (mount/unmount policy).
+// Everything exported here is finished; helpers that only these modules need stay
+// unexported.
+
+export {
+  createManualScheduler,
+  createScheduler,
+  type ManualScheduler,
+  type Scheduler,
+} from "./clock";
+
+export {
+  cubicBezier,
+  easeIn,
+  easeInOut,
+  easeInOutCubic,
+  easeOut,
+  easeOutBack,
+  easeOutCubic,
+  easeOutExpo,
+  easeOutQuint,
+  linear,
+  type Easing,
+} from "./easing";
+
+export {
+  DEFAULT_SPRING,
+  solveSpring,
+  springEasing,
+  type SpringConfig,
+  type SpringSolution,
+} from "./spring";
+
+export {
+  framesFromEasing,
+  framesFromSpring,
+  sampleFrames,
+  type Keyframe,
+} from "./keyframes";
+
+export {
+  animate,
+  type AnimateOptions,
+  type Animation,
+  type Driver,
+  type EasingAnimateOptions,
+  type SpringAnimateOptions,
+} from "./animate";
+
+export {
+  createPresence,
+  type Presence,
+  type PresenceOptions,
+  type PresencePhase,
+} from "./presence";

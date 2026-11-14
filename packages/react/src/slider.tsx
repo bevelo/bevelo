@@ -1,4 +1,4 @@
-import { slider } from "@ui-next/core";
+import { slider } from "@ui-kit/core";
 import { createReactComponent } from "./component";
 
 /** A slider. Keyboard, pointer drag, RTL and vertical are the component's own;

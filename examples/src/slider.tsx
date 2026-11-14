@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Slider } from "@ui-next/react";
+import { Slider } from "@ui-kit/react";
 import type { Example } from "./types";
 
 export const sliderExamples: Example[] = [

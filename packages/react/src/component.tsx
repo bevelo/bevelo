@@ -11,7 +11,7 @@
 // StrictMode double-renders observable.
 
 import { createElement as reactCreateElement, useRef } from "react";
-import type { PropsOf, PropSpec } from "@ui-next/core";
+import type { PropsOf, PropSpec } from "@ui-kit/core";
 import type { ComponentFactory } from "./use-component";
 import { useComponent, useIsomorphicLayoutEffect } from "./use-component";
 

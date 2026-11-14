@@ -1,0 +1,149 @@
+// Curves as pure functions. An Easing maps progress to progress; it never reads
+// the clock and never touches the DOM, which is why it can be sampled at
+// arbitrary points and asserted on directly.
+//
+// The named curves are written as closed forms rather than as cubic-bezier
+// control points. Both are possible; a closed form needs no solver, is exact at
+// the endpoints and reads as the shape it is.
+
+/** Maps normalised progress (0..1) to an eased fraction (0..1, or beyond for overshoot curves). */
+export type Easing = (progress: number) => number;
+
+/** Constant speed. The only curve with no acceleration, and the default for linear motion. */
+export const linear: Easing = (progress) => progress;
+
+/** Quadratic ease-in: slow start, fast finish. */
+export const easeIn: Easing = (progress) => progress * progress;
+
+/** Quadratic ease-out: fast start, slow finish. The default for exits. */
+export const easeOut: Easing = (progress) => 1 - (1 - progress) * (1 - progress);
+
+/** Quadratic ease-in-out: slow at both ends. */
+export const easeInOut: Easing = (progress) =>
+  progress < 0.5 ? 2 * progress * progress : 1 - (-2 * progress + 2) ** 2 / 2;
+
+/** Cubic ease-out: the standard "settle into place" curve. */
+export const easeOutCubic: Easing = (progress) => 1 - (1 - progress) ** 3;
+
+/** Cubic ease-in-out: symmetric, used for moves that start and end at rest. */
+export const easeInOutCubic: Easing = (progress) =>
+  progress < 0.5 ? 4 * progress ** 3 : 1 - (-2 * progress + 2) ** 3 / 2;
+
+/** Quintic ease-out: a sharper stop than cubic, for short distances. */
+export const easeOutQuint: Easing = (progress) => 1 - (1 - progress) ** 5;
+
+/** Exponential ease-out: almost all of the travel in the first third. */
+export const easeOutExpo: Easing = (progress) =>
+  progress >= 1 ? 1 : 1 - 2 ** (-10 * progress);
+
+/**
+ * Ease-out with a slight overshoot before settling. Deliberately not monotone:
+ * the overshoot is the point. Use it for elements that arrive rather than grow.
+ */
+export const easeOutBack: Easing = (progress) => {
+  // The endpoints are stated rather than computed: the polynomial evaluates to
+  // 2.2e-16 at 0 in floating point, and a motion that starts a hair below zero
+  // is a motion that flickers.
+  if (progress <= 0) return 0;
+  if (progress >= 1) return 1;
+  const back = 1.70158;
+  const shifted = progress - 1;
+  return 1 + (back + 1) * shifted ** 3 + back * shifted ** 2;
+};
+
+const NEWTON_ITERATIONS = 12;
+/** Below this slope Newton's step explodes or lands outside [0,1]. */
+const NEWTON_MIN_SLOPE = 0.001;
+/**
+ * Root tolerance on x. Tighter than the required 1e-6 on y because a nearly
+ * vertical segment (x1 = x2 = 0) multiplies an error in x by dy/dx, which can be
+ * two orders of magnitude.
+ */
+const ROOT_EPSILON = 1e-9;
+const BISECTION_ITERATIONS = 60;
+
+/** One coordinate of a cubic Bezier from 0 to 1 with control values p1, p2. */
+function bezier(t: number, p1: number, p2: number): number {
+  const inverse = 1 - t;
+  return 3 * inverse * inverse * t * p1 + 3 * inverse * t * t * p2 + t * t * t;
+}
+
+/** Derivative of {@link bezier} with respect to t. */
+function bezierSlope(t: number, p1: number, p2: number): number {
+  const inverse = 1 - t;
+  return 3 * inverse * inverse * p1 + 6 * (p2 - p1) * inverse * t + 3 * (1 - p2) * t * t;
+}
+
+/** Inverts x(t) for the given x. x1/x2 must be in [0,1] for x(t) to be monotone. */
+function solveBezierX(x: number, x1: number, x2: number): number {
+  // Newton first: quadratic convergence on the smooth middle of the curve, four
+  // or five steps for 1e-9. Where the curve is close to vertical the slope is
+  // near zero, so the step is skipped and bisection (which cannot overshoot)
+  // finishes the job. Rejected: Newton alone, which oscillates or leaves [0,1]
+  // on flat segments.
+  let t = x;
+  for (let iteration = 0; iteration < NEWTON_ITERATIONS; iteration += 1) {
+    const error = bezier(t, x1, x2) - x;
+    if (Math.abs(error) < ROOT_EPSILON) return t;
+    const slope = bezierSlope(t, x1, x2);
+    if (Math.abs(slope) < NEWTON_MIN_SLOPE) break;
+    const next = t - error / slope;
+    if (!(next >= 0 && next <= 1)) break;
+    t = next;
+  }
+
+  let low = 0;
+  let high = 1;
+  let mid = x;
+  for (let iteration = 0; iteration < BISECTION_ITERATIONS; iteration += 1) {
+    mid = (low + high) / 2;
+    const error = bezier(mid, x1, x2) - x;
+    if (Math.abs(error) < ROOT_EPSILON) return mid;
+    if (error > 0) high = mid;
+    else low = mid;
+    if (high - low < ROOT_EPSILON) break;
+  }
+  return mid;
+}
+
+/**
+ * The CSS cubic-bezier(x1, y1, x2, y2) curve as an Easing. x controls *when* the
+ * motion happens and must stay in 0..1 (the solver needs a monotone x); y controls
+ * *how much* and may leave 0..1 for overshoot.
+ *
+ * Input is clamped to 0..1 and the endpoints are exact, so an animation that
+ * finishes on progress 1 lands on the target rather than 1 - 1e-9.
+ *
+ * Throws a RangeError for non-finite arguments or x values outside 0..1: an
+ * unusable curve is a caller bug, and a plausible-looking wrong curve is worse
+ * than a loud failure.
+ */
+export function cubicBezier(x1: number, y1: number, x2: number, y2: number): Easing {
+  for (const [name, value] of [
+    ["x1", x1],
+    ["y1", y1],
+    ["x2", x2],
+    ["y2", y2],
+  ] as const) {
+    if (!Number.isFinite(value)) {
+      throw new RangeError(`cubicBezier ${name} must be finite, received ${value}`);
+    }
+  }
+  for (const [name, value] of [
+    ["x1", x1],
+    ["x2", x2],
+  ] as const) {
+    if (value < 0 || value > 1) {
+      throw new RangeError(`cubicBezier ${name} must be within 0..1, received ${value}`);
+    }
+  }
+
+  return (progress: number): number => {
+    if (!Number.isFinite(progress)) {
+      throw new RangeError(`cubicBezier easing needs a finite progress, received ${progress}`);
+    }
+    if (progress <= 0) return 0;
+    if (progress >= 1) return 1;
+    return bezier(solveBezierX(progress, x1, x2), y1, y2);
+  };
+}

@@ -1,5 +1,5 @@
 {
-  "name": "@ui-next/examples",
+  "name": "@ui-kit/examples",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -11,8 +11,8 @@
     "test": "echo no tests"
   },
   "dependencies": {
-    "@ui-next/core": "workspace:*",
-    "@ui-next/react": "workspace:*",
+    "@ui-kit/core": "workspace:*",
+    "@ui-kit/react": "workspace:*",
     "react": "19.1.1",
     "react-dom": "19.1.1"
   },

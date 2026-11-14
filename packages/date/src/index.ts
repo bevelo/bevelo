@@ -1,0 +1,69 @@
+// Public surface of @ui-kit/date.
+//
+// Five modules: civil (integers and Date conversion), arithmetic (relative
+// days/months/years), calendar (grids and ISO weeks), range (inclusive spans)
+// and format (Intl, with ISO as the fallback). Nothing here touches the DOM,
+// the host clock or a random source; a calendar component supplies `now`, the
+// locale and the week start.
+
+export {
+  dayOfWeek,
+  dayOfYear,
+  daysInMonth,
+  fromDate,
+  fromEpochDay,
+  isLeapYear,
+  isValidDate,
+  toDate,
+  toEpochDay,
+} from "./civil";
+export type { CivilDate, CivilDateTime, CivilTime, Weekday } from "./civil";
+
+export {
+  MAX_RANGE_DAYS,
+  addDays,
+  addMonths,
+  addYears,
+  compare,
+  differenceInDays,
+  eachDay,
+  endOfMonth,
+  endOfWeek,
+  isSameDay,
+  isSameMonth,
+  max,
+  min,
+  startOfDay,
+  startOfMonth,
+  startOfWeek,
+} from "./arithmetic";
+
+export { generateMonthGrid, generateYear, isoWeek, isoWeeksInYear, weekdayNames } from "./calendar";
+export type { IsoWeek, MonthGridCell, MonthGridOptions, YearMonth } from "./calendar";
+
+export {
+  clampRange,
+  eachDayInRange,
+  intersectRanges,
+  mergeRanges,
+  normalizeRange,
+  rangeContains,
+  rangeLength,
+  rangesOverlap,
+} from "./range";
+export type { DateRange } from "./range";
+
+export {
+  formatDate,
+  formatISODate,
+  formatISODateTime,
+  formatRange,
+  formatRelative,
+  parseDate,
+} from "./format";
+export type {
+  DateFormatStyle,
+  FormatDateOptions,
+  FormatLocaleOptions,
+  ParseDateOptions,
+} from "./format";
