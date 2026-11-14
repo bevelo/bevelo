@@ -20,7 +20,7 @@ components are typed, accessible, tested and exported.
 | 12 — numbers and tokens | number-input, otp-input, password-input, token-input, file-input, color-picker, image-cropper | forms | done |
 | 13 — layout | scroll-area, resizable, carousel, waterfall, tree | virtual + dnd + motion | done (no table/tree-grid yet) |
 | 14 — navigation surfaces | navigation-menu | overlays | done (no breadcrumb: not in the target set) |
-| 15 — docs and examples | examples per component, playground, docs site, API reference from types | all | next |
+| 15 — docs and examples | examples per component (57), playground, docs site, API table generated from prop schemas | all | done |
 
 ## Rules that keep batches parallel-safe
 
@@ -72,3 +72,11 @@ components are typed, accessible, tested and exported.
    notice.
 4. **table/tree-grid, breadcrumb** — not in the reference component list but usually
    expected; the primitives (tree, virtual, dnd) are in place.
+## Audit results
+
+Writing the examples audited every public API. docs/COMPONENT-BUGS.md records what came out
+of it: two fixed during integration (the React adapter defeating portals; the docs API table
+mapping), and a prioritised list of component bugs — covered dates in the calendar still
+reachable by arrows, focusable content inside inactive carousel slides, an interactive crop
+handle inside role=img, keyboard submit on a button, autocomplete stealing Home/End, and
+others. None is architectural; each is small and gets a test that pins it.

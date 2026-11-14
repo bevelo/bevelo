@@ -56,12 +56,18 @@ export function createReactComponent<
     const host = useRef<HTMLDivElement | null>(null);
 
     // Place the element into React's container, and re-place it only if the
-    // container node itself changed.
+    // container node itself changed. A component whose root is portalled has
+    // already been placed under the platform's layer root by the renderer:
+    // moving it here would take it out of that root and defeat the portal
+    // (an ancestor's overflow could clip it again), so an element that already
+    // has a parent is left where the renderer put it.
     useIsomorphicLayoutEffect(() => {
       const parent = host.current;
-      if (parent && instance.element.parentElement !== parent) {
-        parent.replaceChildren(instance.element);
+      const element = instance.element;
+      if (!parent || element.parentElement !== null) {
+        return;
       }
+      parent.replaceChildren(element);
     });
 
     useIsomorphicLayoutEffect(() => {

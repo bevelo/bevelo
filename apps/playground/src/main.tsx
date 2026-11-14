@@ -1,12 +1,14 @@
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { examples } from "@ui-kit/examples";
-import type { Example } from "@ui-kit/examples";
+import { components } from "@ui-kit/examples";
+import type { ComponentDoc } from "@ui-kit/examples";
 import "./styles.css";
 
-const components = [...new Set(examples.map((example) => example.component))];
+// The playground runs the same example modules the docs site renders. Its job is
+// to be the fast loop: pick a component, change its code, see the behaviour. The
+// docs site is the same content plus prose, keyboard tables and the API.
 
-function ExampleCard({ example }: { example: Example }) {
+function ExampleCard({ example }: { example: ComponentDoc["examples"][number] }) {
   return (
     <section className="card" data-example={example.id}>
       <header>
@@ -22,28 +24,37 @@ function ExampleCard({ example }: { example: Example }) {
 }
 
 function App() {
-  const [component, setComponent] = useState(components[0] ?? "");
+  const [active, setActive] = useState(components[0]?.name ?? "");
+  const doc = components.find((candidate) => candidate.name === active) ?? components[0];
   return (
     <div className="app">
       <nav>
-        <h1>ui-next</h1>
-        {components.map((name) => (
+        <h1>ui-kit</h1>
+        {components.map((candidate) => (
           <button
-            key={name}
+            key={candidate.name}
             type="button"
-            className={name === component ? "active" : undefined}
-            onClick={() => setComponent(name)}
+            className={candidate.name === doc?.name ? "active" : undefined}
+            onClick={() => setActive(candidate.name)}
           >
-            {name}
+            {candidate.title}
           </button>
         ))}
       </nav>
       <main>
-        {examples
-          .filter((example) => example.component === component)
-          .map((example) => (
-            <ExampleCard key={example.id} example={example} />
-          ))}
+        {doc ? (
+          <>
+            <header className="page">
+              <h2>{doc.title}</h2>
+              <p>{doc.description}</p>
+            </header>
+            {doc.examples.map((example) => (
+              <ExampleCard key={example.id} example={example} />
+            ))}
+          </>
+        ) : (
+          <p>No examples yet.</p>
+        )}
       </main>
     </div>
   );
