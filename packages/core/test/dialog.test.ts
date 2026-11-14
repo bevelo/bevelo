@@ -1,0 +1,380 @@
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { dialog } from "../src/components/dialog";
+import type { Child } from "../src/render";
+import { flush } from "../src/signal";
+import { layerRoot, layers, setInertOuter, setLayerRoot } from "../src/platform";
+
+type Instance = ReturnType<typeof dialog>;
+
+const instances: Instance[] = [];
+
+afterEach(() => {
+  for (const instance of instances.splice(0)) {
+    instance.dispose();
+  }
+  layerRoot().replaceChildren();
+  setInertOuter(false);
+  setLayerRoot(undefined);
+  document.body.innerHTML = "";
+  document.documentElement.style.overflow = "";
+  document.body.style.paddingRight = "";
+});
+
+function mount(options: Parameters<typeof dialog>[0] = {}): Instance {
+  // The component's root is portalled into the layer root at creation; the
+  // host must not re-parent it (render.ts documents this for portalled roots).
+  const instance = dialog(options);
+  instances.push(instance);
+  return instance;
+}
+
+function panel(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('[role="dialog"]');
+}
+
+function backdrop(): HTMLElement | null {
+  return document.querySelector<HTMLElement>("[data-dialog-backdrop]");
+}
+
+function key(target: EventTarget, name: string, init: KeyboardEventInit = {}): KeyboardEvent {
+  const event = new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true, ...init });
+  target.dispatchEvent(event);
+  return event;
+}
+
+function pointer(target: EventTarget): PointerEvent {
+  const event = new PointerEvent("pointerdown", {
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+    pointerId: 1,
+  });
+  target.dispatchEvent(event);
+  return event;
+}
+
+function trigger(): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.textContent = "open";
+  document.body.append(button);
+  return button;
+}
+
+const button = (text: string): Child => ({ tag: "button", attrs: { type: "button" }, children: [text] });
+
+describe("dialog rendering", () => {
+  it("renders a closed panel that is hidden, labelled and a focus landing site", () => {
+    mount();
+    flush();
+    const element = panel();
+    expect(element).not.toBeNull();
+    expect(element?.getAttribute("role")).toBe("dialog");
+    expect(element?.getAttribute("aria-modal")).toBe("true");
+    expect(element?.getAttribute("aria-label")).toBe("Dialog");
+    expect(element?.getAttribute("tabindex")).toBe("-1");
+    expect(element?.getAttribute("data-state")).toBe("closed");
+    expect(element?.hasAttribute("hidden")).toBe(true);
+  });
+
+  it("keeps the panel mounted after it closes", () => {
+    const instance = mount({ defaultOpen: true });
+    flush();
+    instance.api.close();
+    flush();
+    expect(panel()).not.toBeNull();
+    expect(panel()?.hasAttribute("hidden")).toBe(true);
+    expect(panel()?.getAttribute("data-state")).toBe("closed");
+  });
+
+  it("honours defaultOpen on mount", () => {
+    mount({ defaultOpen: true });
+    flush();
+    expect(panel()?.hasAttribute("hidden")).toBe(false);
+    expect(panel()?.getAttribute("data-state")).toBe("open");
+  });
+
+  it("renders the description as the panel's described-by target", () => {
+    mount({ description: "Unsaved changes will be lost." });
+    flush();
+    const element = panel();
+    const describedBy = element?.getAttribute("aria-describedby");
+    expect(describedBy).toBeTruthy();
+    const description = document.getElementById(describedBy ?? "");
+    expect(description?.textContent).toBe("Unsaved changes will be lost.");
+    expect(description?.getAttribute("data-part")).toBe("description");
+  });
+
+  it("renders host children inside the panel", () => {
+    mount({ children: [button("Save")] });
+    flush();
+    expect(panel()?.textContent).toContain("Save");
+  });
+
+  it("carries the state a stylesheet needs", () => {
+    const instance = mount({ defaultOpen: true });
+    flush();
+    const element = panel();
+    expect(element?.getAttribute("data-role")).toBe("dialog");
+    expect(element?.hasAttribute("data-modal")).toBe(true);
+    expect(element?.hasAttribute("data-dismissible")).toBe(true);
+    instance.update({ defaultOpen: true, dismissible: false });
+    flush();
+    expect(element?.hasAttribute("data-dismissible")).toBe(false);
+  });
+});
+
+describe("dialog element identity", () => {
+  it("exposes the panel itself as the component's root element", () => {
+    const instance = mount({ defaultOpen: true });
+    flush();
+    expect(instance.element).toBe(panel());
+    expect(instance.element.getAttribute("role")).toBe("dialog");
+  });
+
+  it("keeps the backdrop immediately beneath the panel in the layer root", () => {
+    mount({ defaultOpen: true });
+    flush();
+    const element = panel();
+    const behind = backdrop();
+    expect(behind?.parentElement).toBe(layerRoot());
+    expect(element?.previousElementSibling).toBe(behind);
+  });
+
+  it("removes its portalled nodes from the document on dispose", () => {
+    const instance = mount({ defaultOpen: true });
+    flush();
+    instance.dispose();
+    expect(panel()).toBeNull();
+    expect(backdrop()).toBeNull();
+  });
+});
+
+describe("dialog layer", () => {
+  it("pushes a layer, inerting the page and locking scroll while open", () => {
+    const app = document.createElement("div");
+    document.body.append(app);
+    const instance = mount();
+    flush();
+    expect(layers()).toHaveLength(0);
+    instance.api.open();
+    flush();
+    const element = panel();
+    expect(layers()).toContain(element);
+    expect(app.hasAttribute("inert")).toBe(true);
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    expect(backdrop()?.hasAttribute("hidden")).toBe(false);
+  });
+
+  it("releases the layer, the page and the scroll lock on close", () => {
+    const app = document.createElement("div");
+    document.body.append(app);
+    const instance = mount({ defaultOpen: true });
+    flush();
+    instance.api.close();
+    flush();
+    expect(layers()).toHaveLength(0);
+    expect(app.hasAttribute("inert")).toBe(false);
+    expect(document.documentElement.style.overflow).toBe("");
+    expect(backdrop()?.hasAttribute("hidden")).toBe(true);
+  });
+
+  it("does not lock the page or render a backdrop when not modal", () => {
+    const app = document.createElement("div");
+    document.body.append(app);
+    mount({ defaultOpen: true, modal: false });
+    flush();
+    expect(panel()?.hasAttribute("aria-modal")).toBe(false);
+    expect(backdrop()).toBeNull();
+    expect(app.hasAttribute("inert")).toBe(false);
+    expect(layers()).toHaveLength(1);
+  });
+
+  it("swaps modality while open without losing the layer entry", () => {
+    const app = document.createElement("div");
+    document.body.append(app);
+    const instance = mount({ defaultOpen: true });
+    flush();
+    expect(app.hasAttribute("inert")).toBe(true);
+    instance.update({ defaultOpen: true, modal: false });
+    flush();
+    expect(app.hasAttribute("inert")).toBe(false);
+    expect(layers()).toHaveLength(1);
+    expect(backdrop()).toBeNull();
+  });
+});
+
+describe("dialog dismissal", () => {
+  it("closes on Escape and reports the reason", () => {
+    const onOpenChange = vi.fn();
+    mount({ defaultOpen: true, onOpenChange });
+    flush();
+    const event = key(document, "Escape");
+    flush();
+    expect(event.defaultPrevented).toBe(true);
+    expect(panel()?.getAttribute("data-state")).toBe("closed");
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, "escape-key");
+  });
+
+  it("closes on a press outside the panel and swallows it", () => {
+    const onOpenChange = vi.fn();
+    mount({ defaultOpen: true, onOpenChange });
+    flush();
+    const outside = document.createElement("div");
+    document.body.append(outside);
+    const event = pointer(outside);
+    flush();
+    expect(event.defaultPrevented).toBe(true);
+    expect(panel()?.getAttribute("data-state")).toBe("closed");
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, "outside-press");
+  });
+
+  it("does not dismiss for a press inside the panel", () => {
+    const onOpenChange = vi.fn();
+    mount({ defaultOpen: true, onOpenChange, children: [button("Save")] });
+    flush();
+    const inside = panel()?.querySelector("button");
+    pointer(inside ?? panel() ?? document.body);
+    flush();
+    expect(panel()?.getAttribute("data-state")).toBe("open");
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("closes on a press on the backdrop", () => {
+    mount({ defaultOpen: true });
+    flush();
+    pointer(backdrop() ?? document.body);
+    flush();
+    expect(panel()?.getAttribute("data-state")).toBe("closed");
+  });
+
+  it("defers a press on the backdrop when not dismissible", () => {
+    const onOpenChange = vi.fn();
+    mount({ defaultOpen: true, dismissible: false, onOpenChange });
+    flush();
+    const event = pointer(backdrop() ?? document.body);
+    flush();
+    expect(event.defaultPrevented).toBe(false);
+    expect(panel()?.getAttribute("data-state")).toBe("open");
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("defers Escape and outside presses when not dismissible", () => {
+    const onOpenChange = vi.fn();
+    mount({ defaultOpen: true, dismissible: false, onOpenChange });
+    flush();
+    const escape = key(document, "Escape");
+    const outside = document.createElement("div");
+    document.body.append(outside);
+    const press = pointer(outside);
+    flush();
+    expect(escape.defaultPrevented).toBe(false);
+    expect(press.defaultPrevented).toBe(false);
+    expect(panel()?.getAttribute("data-state")).toBe("open");
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("dialog focus", () => {
+  it("focuses the first control when initialFocus is first", () => {
+    mount({ defaultOpen: true, initialFocus: "first", children: [button("One"), button("Two")] });
+    flush();
+    const first = panel()?.querySelector("button");
+    expect(document.activeElement).toBe(first);
+  });
+
+  it("focuses the panel when initialFocus is panel", () => {
+    mount({ defaultOpen: true, initialFocus: "panel", children: [button("One")] });
+    flush();
+    expect(document.activeElement).toBe(panel());
+  });
+
+  it("leaves focus alone when initialFocus is none", () => {
+    const opener = trigger();
+    opener.focus();
+    mount({ defaultOpen: true, initialFocus: "none", children: [button("One")] });
+    flush();
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it("restores focus to the element that had it", () => {
+    const opener = trigger();
+    opener.focus();
+    const instance = mount();
+    flush();
+    instance.api.open();
+    flush();
+    expect(document.activeElement).not.toBe(opener);
+    instance.api.close();
+    flush();
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it("traps Tab inside a modal panel", () => {
+    mount({ defaultOpen: true, modal: true, children: [button("First"), button("Last")] });
+    flush();
+    const items = panel()?.querySelectorAll("button") ?? [];
+    const first = items[0] as HTMLButtonElement;
+    const last = items[1] as HTMLButtonElement;
+    last.focus();
+    const event = key(last, "Tab");
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(first);
+  });
+
+  it("does not trap Tab when not modal", () => {
+    mount({ defaultOpen: true, modal: false, children: [button("First"), button("Last")] });
+    flush();
+    const items = panel()?.querySelectorAll("button") ?? [];
+    const last = items[1] as HTMLButtonElement;
+    last.focus();
+    const event = key(last, "Tab");
+    expect(event.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(last);
+  });
+});
+
+describe("dialog api", () => {
+  it("opens and closes, reporting through onOpenChange", () => {
+    const onOpenChange = vi.fn();
+    const instance = mount({ onOpenChange });
+    flush();
+    instance.api.open();
+    flush();
+    expect(instance.api.isOpen()).toBe(true);
+    expect(onOpenChange).toHaveBeenLastCalledWith(true, "imperative");
+    instance.api.toggle();
+    flush();
+    expect(instance.api.isOpen()).toBe(false);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, "imperative");
+  });
+
+  it("treats a controlled open prop as the truth and only reports requests", () => {
+    const onOpenChange = vi.fn();
+    const instance = mount({ open: false, onOpenChange });
+    flush();
+    instance.api.open();
+    flush();
+    expect(panel()?.getAttribute("data-state")).toBe("closed");
+    expect(onOpenChange).toHaveBeenLastCalledWith(true, "imperative");
+    instance.update({ open: true });
+    flush();
+    expect(panel()?.getAttribute("data-state")).toBe("open");
+    instance.update({ open: false });
+    flush();
+    expect(panel()?.getAttribute("data-state")).toBe("closed");
+  });
+
+  it("releases everything when disposed while open", () => {
+    const opener = trigger();
+    opener.focus();
+    const app = document.createElement("div");
+    document.body.append(app);
+    const instance = mount({ defaultOpen: true });
+    flush();
+    expect(layers()).toHaveLength(1);
+    instance.dispose();
+    expect(layers()).toHaveLength(0);
+    expect(app.hasAttribute("inert")).toBe(false);
+    expect(document.documentElement.style.overflow).toBe("");
+  });
+});

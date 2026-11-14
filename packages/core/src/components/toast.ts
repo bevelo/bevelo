@@ -1,0 +1,252 @@
+// Toasts: a host-owned list of transient messages, announced by their own live
+// region and removed on a timer the host supplies.
+//
+// Three decisions shape the rest:
+//
+// 1. The accessibility announcement is the message's live-region role, never
+//    platform's `announce`. Using both would speak every toast twice: the
+//    role=status/alert node is itself a polite/assertive live region, and
+//    platform's separate region writes the same text a task later. Errors use
+//    role=alert (assertive), everything else role=status (polite).
+// 2. Dismissal is local knowledge, then reported. The host owns the `messages`
+//    list, so the component cannot delete from it; it records the id in a
+//    dismissed set (so the message leaves the DOM immediately) and calls
+//    onDismiss(id) so the host can remove it from its own list. When the id
+//    disappears from props the record is pruned, so a re-used id renders again.
+// 3. Time is an input. Each message's `duration` is read as data and the timer
+//    is handed to the injected `schedule` prop; the component never touches a
+//    clock, and a test can fire the timer without waiting. The default schedule
+//    is the smallest setTimeout wrapper, and every handle is cancelled when the
+//    instance is disposed or the message leaves.
+//
+// The region is portalled so an ancestor's `overflow: hidden` or stacking
+// context cannot clip it.
+
+import { defineComponent, prop } from "../component";
+import { atom } from "../signal";
+import type { Child, Description } from "../render";
+
+/** How a message is announced and styled. */
+export type ToastStatus = "info" | "success" | "error" | "warning";
+
+/** Where the region sits. A document-level position, so it lives on the region. */
+export type ToastPosition =
+  | "top-left"
+  | "top-center"
+  | "top-right"
+  | "bottom-left"
+  | "bottom-center"
+  | "bottom-right";
+
+/** One message the host asks the region to show. */
+export interface ToastMessage {
+  /** Stable identity; dismissals are reported by id. */
+  readonly id: string;
+  /** The message's main line. */
+  readonly title: string;
+  /** Supporting line, announced as part of the same live region. */
+  readonly description?: string;
+  /** Defaults to "info". */
+  readonly status?: ToastStatus;
+  /** Auto-dismiss after this many ms. Absent or non-positive means "stay". */
+  readonly duration?: number;
+}
+
+/** What an injected scheduler returns; either shape can be cancelled. */
+export type ToastScheduleHandle = { cancel?(): void } | (() => void) | undefined;
+
+/** The injected scheduler: run the callback after the delay, returning
+ * something that cancels it. */
+export type ToastSchedule = (run: () => void, delayMs: number) => ToastScheduleHandle;
+
+/** The imperative surface, for a host that dismisses from outside the list. */
+export interface ToastApi {
+  /** Removes a message and reports it, exactly like its close button. */
+  dismiss(id: string): void;
+}
+
+/** The one true promise both a function handle and an object handle satisfy. */
+function cancelHandle(handle: ToastScheduleHandle): void {
+  if (typeof handle === "function") {
+    handle();
+    return;
+  }
+  handle?.cancel?.();
+}
+
+export const toast = defineComponent({
+  name: "toast",
+  props: {
+    /** The host's messages, in render order. */
+    messages: prop.list<ToastMessage>([]),
+    /** Accessible name of the region. */
+    label: prop.text("Notifications"),
+    /** Where the region is anchored; a styling and stacking decision. */
+    position: prop.choice(
+      ["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"] as const,
+      "bottom-right",
+    ),
+    /** Reports a removal; the host owns the list that follows. */
+    onDismiss: prop.fn<(id: string) => void>(),
+    /** Timer injection; defaults to a setTimeout wrapper. */
+    schedule: prop.fn<ToastSchedule>(),
+  },
+  setup({ props, scope }) {
+    // Ids that left early. A set signal, so the view re-renders on dismissal and
+    // the timer effect can cancel whatever was still scheduled.
+    const dismissed = atom<ReadonlySet<string>>(new Set<string>());
+    const timers = new Map<string, ToastScheduleHandle>();
+
+    const schedule: ToastSchedule = (run, delayMs) => {
+      const provided = props.peek().schedule;
+      if (provided) {
+        return provided(run, delayMs);
+      }
+      const timer = setTimeout(run, delayMs);
+      return { cancel: () => clearTimeout(timer) };
+    };
+
+    const dismiss = (id: string): void => {
+      const current = dismissed.peek();
+      if (current.has(id)) {
+        return;
+      }
+      const next = new Set(current);
+      next.add(id);
+      dismissed.set(next);
+      props.peek().onDismiss?.(id);
+    };
+
+    // Reconcile timers after every props/dismissal change: start one per live
+    // message with a duration, cancel anything that is no longer live. Running
+    // from an effect (not view) keeps the view pure and reads like a
+    // subscription to the message list.
+    scope.effect(() => {
+      const current = props();
+      const gone = dismissed();
+      const live = new Set<string>();
+      for (const message of current.messages) {
+        if (gone.has(message.id)) {
+          continue;
+        }
+        live.add(message.id);
+        if (timers.has(message.id)) {
+          continue;
+        }
+        const duration = message.duration;
+        if (duration === undefined || !(duration > 0)) {
+          continue;
+        }
+        const id = message.id;
+        timers.set(
+          id,
+          schedule(() => {
+            timers.delete(id);
+            dismiss(id);
+          }, duration),
+        );
+      }
+      for (const [id, handle] of [...timers]) {
+        if (!live.has(id)) {
+          cancelHandle(handle);
+          timers.delete(id);
+        }
+      }
+    });
+
+    // A message the host removed from props is forgotten, so the same id can be
+    // shown again later. peek, not a read: pruning must not retrigger itself.
+    scope.effect(() => {
+      const ids = new Set(props().messages.map((message) => message.id));
+      const current = dismissed.peek();
+      let obsolete = false;
+      for (const id of current) {
+        if (!ids.has(id)) {
+          obsolete = true;
+          break;
+        }
+      }
+      if (obsolete) {
+        dismissed.set(new Set([...current].filter((id) => ids.has(id))));
+      }
+    });
+
+    scope.add(() => {
+      for (const handle of timers.values()) {
+        cancelHandle(handle);
+      }
+      timers.clear();
+    });
+
+    return {
+      api: {
+        dismiss,
+      } satisfies ToastApi,
+      mount(element) {
+        // The region is portalled into the layer root, outside whatever the host
+        // inserted, so disposal has to remove it or it would outlive the
+        // instance.
+        return () => {
+          element.remove();
+        };
+      },
+      view() {
+        const current = props();
+        const gone = dismissed();
+        const children: Child[] = [];
+        for (const message of current.messages) {
+          if (gone.has(message.id)) {
+            continue;
+          }
+          const status: ToastStatus = message.status ?? "info";
+          const content: Child[] = [
+            {
+              tag: "div",
+              attrs: { "data-part": "title" },
+              children: [message.title],
+            },
+          ];
+          if (message.description !== undefined && message.description !== "") {
+            content.push({
+              tag: "p",
+              attrs: { "data-part": "description" },
+              children: [message.description],
+            });
+          }
+          content.push({
+            tag: "button",
+            attrs: {
+              type: "button",
+              "aria-label": "Dismiss",
+              "data-part": "close",
+            },
+            on: { click: () => dismiss(message.id) },
+            children: ["×"],
+          });
+          const item: Description = {
+            tag: "div",
+            key: message.id,
+            attrs: {
+              role: status === "error" ? "alert" : "status",
+              "data-status": status,
+              "data-id": message.id,
+              "aria-atomic": "true",
+            },
+            children: content,
+          };
+          children.push(item);
+        }
+        return {
+          tag: "div",
+          portal: true,
+          attrs: {
+            role: "region",
+            "aria-label": current.label,
+            "data-position": current.position,
+          },
+          children,
+        };
+      },
+    };
+  },
+});

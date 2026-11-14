@@ -1,0 +1,268 @@
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { toast } from "../src/components/toast";
+import type { ToastMessage, ToastSchedule } from "../src/components/toast";
+import { flush } from "../src/signal";
+import { layerRoot, setAnnouncer, setInertOuter, setLayerRoot } from "../src/platform";
+
+type Instance = ReturnType<typeof toast>;
+
+const instances: Instance[] = [];
+
+afterEach(() => {
+  for (const instance of instances.splice(0)) {
+    instance.dispose();
+  }
+  setAnnouncer(undefined);
+  layerRoot().replaceChildren();
+  setInertOuter(false);
+  setLayerRoot(undefined);
+  document.body.innerHTML = "";
+  document.documentElement.style.overflow = "";
+  document.body.style.paddingRight = "";
+});
+
+interface Scheduled {
+  readonly run: () => void;
+  readonly ms: number;
+  cancelled: boolean;
+}
+
+/** Records what the component asked to schedule, so a timer can be fired by hand. */
+function scheduler() {
+  const scheduled: Scheduled[] = [];
+  const schedule: ToastSchedule = (run, ms) => {
+    const entry: Scheduled = { run, ms, cancelled: false };
+    scheduled.push(entry);
+    return {
+      cancel() {
+        entry.cancelled = true;
+      },
+    };
+  };
+  return { schedule, scheduled };
+}
+
+function mount(options: Parameters<typeof toast>[0] = {}): Instance {
+  const instance = toast(options);
+  instances.push(instance);
+  return instance;
+}
+
+function region(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('[role="region"]');
+}
+
+function items(): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>('[data-id]')];
+}
+
+const message = (overrides: Partial<ToastMessage> = {}): ToastMessage => ({
+  id: "one",
+  title: "Saved",
+  ...overrides,
+});
+
+describe("toast region", () => {
+  it("renders a labelled region into the layer root", () => {
+    mount();
+    flush();
+    const element = region();
+    expect(element).not.toBeNull();
+    expect(element?.getAttribute("aria-label")).toBe("Notifications");
+    expect(element?.getAttribute("data-position")).toBe("bottom-right");
+    expect(element?.closest("[data-ui-kit-layer-root]")).not.toBeNull();
+  });
+
+  it("takes the region's label and position from props", () => {
+    mount({ label: "Alerts", position: "top-center" });
+    flush();
+    expect(region()?.getAttribute("aria-label")).toBe("Alerts");
+    expect(region()?.getAttribute("data-position")).toBe("top-center");
+  });
+
+  it("renders one status message with its title", () => {
+    mount({ messages: [message()] });
+    flush();
+    const [item] = items();
+    expect(item?.getAttribute("role")).toBe("status");
+    expect(item?.getAttribute("data-status")).toBe("info");
+    expect(item?.textContent).toContain("Saved");
+    expect(item?.querySelector('[data-part="title"]')?.textContent).toBe("Saved");
+  });
+
+  it("renders a description only when one is given", () => {
+    mount({ messages: [message({ description: "All changes are live." })] });
+    flush();
+    expect(items()[0]?.querySelector('[data-part="description"]')?.textContent).toBe(
+      "All changes are live.",
+    );
+    mount({ messages: [message({ id: "two" })] });
+    flush();
+    expect(items()[1]?.querySelector('[data-part="description"]')).toBeNull();
+  });
+
+  it("uses an assertive alert role for errors and status for the rest", () => {
+    mount({
+      messages: [
+        message({ id: "error", status: "error" }),
+        message({ id: "success", status: "success" }),
+      ],
+    });
+    flush();
+    const [error, success] = items();
+    expect(error?.getAttribute("role")).toBe("alert");
+    expect(error?.getAttribute("data-status")).toBe("error");
+    expect(success?.getAttribute("role")).toBe("status");
+    expect(success?.getAttribute("data-status")).toBe("success");
+  });
+
+  it("keeps the host's order and gives each message its own close button", () => {
+    mount({ messages: [message({ id: "a" }), message({ id: "b", title: "Later" })] });
+    flush();
+    expect(items().map((item) => item.getAttribute("data-id"))).toEqual(["a", "b"]);
+    for (const item of items()) {
+      expect(item.querySelector("button")?.getAttribute("aria-label")).toBe("Dismiss");
+    }
+  });
+});
+
+describe("toast dismissal", () => {
+  it("removes a message and reports it when its close button is pressed", () => {
+    const onDismiss = vi.fn();
+    mount({ messages: [message()], onDismiss });
+    flush();
+    items()[0]?.querySelector("button")?.click();
+    flush();
+    expect(items()).toHaveLength(0);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onDismiss).toHaveBeenCalledWith("one");
+  });
+
+  it("dismisses a message through the api", () => {
+    const onDismiss = vi.fn();
+    const instance = mount({ messages: [message()], onDismiss });
+    flush();
+    instance.api.dismiss("one");
+    flush();
+    expect(items()).toHaveLength(0);
+    expect(onDismiss).toHaveBeenCalledWith("one");
+  });
+
+  it("ignores a second dismissal of the same id", () => {
+    const onDismiss = vi.fn();
+    const instance = mount({ messages: [message()], onDismiss });
+    flush();
+    instance.api.dismiss("one");
+    instance.api.dismiss("one");
+    flush();
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves a message the host keeps sending hidden until it is re-added", () => {
+    const onDismiss = vi.fn();
+    const instance = mount({ messages: [message()], onDismiss });
+    flush();
+    instance.api.dismiss("one");
+    flush();
+    instance.update({ messages: [message()], onDismiss });
+    flush();
+    expect(items()).toHaveLength(0);
+    instance.update({ messages: [], onDismiss });
+    flush();
+    instance.update({ messages: [message()], onDismiss });
+    flush();
+    expect(items()).toHaveLength(1);
+  });
+});
+
+describe("toast timers", () => {
+  it("schedules a message that has a duration, once, with that duration", () => {
+    const { schedule, scheduled } = scheduler();
+    mount({ messages: [message({ duration: 4000 })], schedule });
+    flush();
+    expect(scheduled).toHaveLength(1);
+    expect(scheduled[0]?.ms).toBe(4000);
+  });
+
+  it("schedules nothing for a message without a duration", () => {
+    const { schedule, scheduled } = scheduler();
+    mount({ messages: [message()], schedule });
+    flush();
+    expect(scheduled).toHaveLength(0);
+  });
+
+  it("auto-dismisses when the scheduled callback runs", () => {
+    const { schedule, scheduled } = scheduler();
+    const onDismiss = vi.fn();
+    mount({ messages: [message({ duration: 1000 })], schedule, onDismiss });
+    flush();
+    scheduled[0]?.run();
+    flush();
+    expect(items()).toHaveLength(0);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onDismiss).toHaveBeenCalledWith("one");
+  });
+
+  it("cancels the outstanding timer when the message is dismissed early", () => {
+    const { schedule, scheduled } = scheduler();
+    const onDismiss = vi.fn();
+    mount({ messages: [message({ duration: 1000 })], schedule, onDismiss });
+    flush();
+    items()[0]?.querySelector("button")?.click();
+    flush();
+    expect(scheduled[0]?.cancelled).toBe(true);
+    scheduled[0]?.run();
+    flush();
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it("cancels a timer when the host removes the message", () => {
+    const { schedule, scheduled } = scheduler();
+    const instance = mount({ messages: [message({ duration: 1000 })], schedule });
+    flush();
+    instance.update({ messages: [], schedule });
+    flush();
+    expect(scheduled[0]?.cancelled).toBe(true);
+  });
+
+  it("cancels every timer when disposed", () => {
+    const { schedule, scheduled } = scheduler();
+    mount({ messages: [message({ duration: 1000 })], schedule });
+    flush();
+    for (const instance of instances.splice(0)) {
+      instance.dispose();
+    }
+    expect(scheduled.every((entry) => entry.cancelled)).toBe(true);
+  });
+
+  it("schedules each new message once, not again on unrelated renders", () => {
+    const { schedule, scheduled } = scheduler();
+    const instance = mount({ messages: [message({ duration: 1000 })], schedule });
+    flush();
+    instance.update({ messages: [message({ duration: 1000 })], schedule, label: "Alerts" });
+    flush();
+    expect(scheduled).toHaveLength(1);
+  });
+});
+
+describe("toast lifecycle", () => {
+  it("removes the portalled region on dispose", () => {
+    const instance = mount({ messages: [message()] });
+    flush();
+    expect(region()).not.toBeNull();
+    instance.dispose();
+    expect(region()).toBeNull();
+  });
+});
+
+describe("toast announcements", () => {
+  it("announces through its own live region, never through the platform announcer", () => {
+    const announcer = vi.fn();
+    setAnnouncer(announcer);
+    mount({ messages: [message({ title: "Saved", status: "success" })] });
+    flush();
+    expect(announcer).not.toHaveBeenCalled();
+    expect(items()[0]?.getAttribute("role")).toBe("status");
+    expect(items()[0]?.getAttribute("aria-atomic")).toBe("true");
+  });
+});

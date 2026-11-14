@@ -1,0 +1,309 @@
+// A tooltip: a short text label attached to an anchor the host owns.
+//
+// The host drives it through api.show()/hide() from pointer and focus events,
+// because those events belong to the anchor, and the anchor belongs to the host.
+// What the component owns is the delay policy and the panel: a portalled
+// role="tooltip" element that is placed next to the anchor and dismissed by
+// Escape.
+//
+// Three decisions worth stating:
+//
+// - Delays are props, not constants. `delayDuration` stops a tooltip flickering
+//   open as the pointer crosses a toolbar; `closeDelay` gives the pointer time to
+//   travel from the anchor into the tooltip. Both run through the injected
+//   `schedule` function so a host can share one animation clock across overlays
+//   and a test can advance time without waiting for it.
+// - A tooltip never takes focus. It has no tabindex, no focus trap and no
+//   initial focus: a tooltip is a description, and moving focus into a
+//   description would strand a keyboard user. Escape closes it, which is the one
+//   dismissal that does not need a gesture on the anchor.
+// - An outside press is not a dismissal. The press belongs to whatever the user
+//   aimed at, and declining it lets the host's own pointer handling decide
+//   (usually hiding the tooltip on the way out). Only Escape closes without the
+//   host asking.
+//
+// The text is rendered even while closed, under `hidden`, so that
+// `aria-describedby` pointing at the id keeps describing the anchor: browsers
+// compute a description from a referenced element whether or not it is visible.
+
+import { defineComponent, prop } from "../component";
+import { PLACEMENTS, positionElement } from "../engines/positioning";
+import type { Placement, PositionBinding } from "../engines/positioning";
+import { bindDismissals } from "../platform";
+
+/** A scheduled callback that can still be called off. */
+export interface ScheduleHandle {
+  cancel(): void;
+}
+
+/**
+ * How the component waits. The default is a setTimeout wrapper; a host with its
+ * own clock (an animation scheduler, a test) passes one and every delay in the
+ * component follows it.
+ */
+export type Schedule = (run: () => void, delayMs: number) => ScheduleHandle;
+
+/** The default scheduler: one setTimeout per delay. */
+export const scheduleWithTimeout: Schedule = (run, delayMs) => {
+  const timer = setTimeout(run, delayMs);
+  return {
+    cancel() {
+      clearTimeout(timer);
+    },
+  };
+};
+
+export type TooltipStates = "closed" | "open";
+
+export interface TooltipEvents {
+  open: undefined;
+  close: { reason: "escape-key" | "programmatic" };
+  set: { open: boolean };
+}
+
+type NoContext = Record<never, never>;
+
+// A host id wins; otherwise the instance gets a deterministic one, because
+// aria-describedby needs an id that does not change between renders.
+let instances = 0;
+function nextId(): string {
+  instances += 1;
+  return `tooltip-${instances}`;
+}
+
+export const tooltip = defineComponent({
+  name: "tooltip",
+  props: {
+    /** The text the tooltip shows and announces. */
+    label: prop.text(""),
+    /** The host's value. A present value makes the tooltip controlled. */
+    open: prop.data<boolean>(),
+    /** What is shown when the host does not control it. */
+    defaultOpen: prop.boolean(false),
+    /** How long show() waits before opening, in milliseconds. */
+    delayDuration: prop.number(400),
+    /** How long hide() waits before closing, in milliseconds. */
+    closeDelay: prop.number(100),
+    /** The anchor element; read again on every reposition. */
+    anchor: prop.fn<() => Element | undefined>(),
+    /** Preferred side; flips when there is no room. */
+    placement: prop.choice(PLACEMENTS, "top"),
+    /** The element's id, for aria-describedby. Generated when empty. */
+    id: prop.text(""),
+    /** Reported whenever the open value changes. */
+    onOpenChange: prop.fn<(open: boolean) => void>(),
+    /** The clock the delays run on. Defaults to setTimeout. */
+    schedule: prop.fn<Schedule>(),
+  },
+  setup({ props, scope, machine }) {
+    const autoId = nextId();
+
+    const m = machine<TooltipStates, NoContext, TooltipEvents>({
+      initial: props.peek().defaultOpen ? "open" : "closed",
+      create: () => ({}),
+      states: {
+        closed: {
+          on: {
+            open: {
+              to: "open",
+              effect: () => props.peek().onOpenChange?.(true),
+            },
+            set: {
+              guard: (_context, event) => event.open,
+              to: "open",
+            },
+          },
+        },
+        open: {
+          on: {
+            close: {
+              to: "closed",
+              effect: () => props.peek().onOpenChange?.(false),
+            },
+            set: {
+              guard: (_context, event) => !event.open,
+              to: "closed",
+            },
+          },
+        },
+      },
+    });
+
+    scope.effect(() => {
+      const p = props();
+      if (p.open !== undefined) {
+        m.send("set", { open: p.open });
+      }
+    });
+
+    const isOpen = (): boolean => {
+      // Read both: an effect subscribed to this has to run for a controlled
+      // value change as well as for a machine transition.
+      const machineOpen = m.state() === "open";
+      const p = props();
+      return p.open ?? machineOpen;
+    };
+
+    // One pending delay at a time. show() replaces a pending close and hide()
+    // replaces a pending open, which is what makes a quick pointer round-trip
+    // cancel cleanly instead of racing two timers.
+    let timer: ScheduleHandle | undefined;
+
+    const cancel = (): void => {
+      timer?.cancel();
+      timer = undefined;
+    };
+
+    const later = (run: () => void, delayMs: number): ScheduleHandle => {
+      const schedule = props.peek().schedule ?? scheduleWithTimeout;
+      return schedule(run, Math.max(0, delayMs));
+    };
+
+    // ---------------------------------------------------------------------
+    // The DOM side: created in mount so it runs after the render effect.
+    // ---------------------------------------------------------------------
+    let panel: HTMLElement | undefined;
+    let active = false;
+    let binding: PositionBinding | undefined;
+    let bindingAnchor: Element | undefined;
+    let bindingPlacement: Placement | undefined;
+    let releaseDismissals: (() => void) | undefined;
+
+    const syncPosition = (): void => {
+      if (!panel) {
+        return;
+      }
+      const p = props.peek();
+      const anchor = active ? p.anchor?.() : undefined;
+      if (!anchor) {
+        binding?.destroy();
+        binding = undefined;
+        bindingAnchor = undefined;
+        // An open panel with no anchor has no placement to advertise; a stale
+        // one would position the stylesheet's arrow against a side that is no
+        // longer true.
+        panel.removeAttribute("data-placement");
+        return;
+      }
+      if (
+        binding &&
+        bindingAnchor === anchor &&
+        bindingPlacement === p.placement
+      ) {
+        binding.update();
+        return;
+      }
+      binding?.destroy();
+      binding = positionElement(anchor, panel, { placement: p.placement });
+      bindingAnchor = anchor;
+      bindingPlacement = p.placement;
+    };
+
+    const activate = (): void => {
+      if (!panel || active) {
+        return;
+      }
+      active = true;
+      releaseDismissals = bindDismissals(panel, (reason) => {
+        if (reason !== "escape-key") {
+          // The tooltip's lifetime is the host's pointer/focus handling; a
+          // press elsewhere is not ours to interpret.
+          return false;
+        }
+        cancel();
+        m.send("close", { reason });
+        return true;
+      });
+      syncPosition();
+    };
+
+    const deactivate = (): void => {
+      if (!active) {
+        return;
+      }
+      active = false;
+      releaseDismissals?.();
+      releaseDismissals = undefined;
+      binding?.destroy();
+      binding = undefined;
+      bindingAnchor = undefined;
+      bindingPlacement = undefined;
+      panel?.removeAttribute("data-placement");
+    };
+
+    return {
+      api: {
+        /** Opens after delayDuration; a pending close is cancelled. */
+        show(): void {
+          cancel();
+          if (isOpen()) {
+            return;
+          }
+          const p = props.peek();
+          timer = later(() => {
+            timer = undefined;
+            m.send("open", undefined);
+          }, p.delayDuration);
+        },
+        /** Closes after closeDelay; a pending open is cancelled. */
+        hide(): void {
+          cancel();
+          if (!isOpen()) {
+            return;
+          }
+          const p = props.peek();
+          timer = later(() => {
+            timer = undefined;
+            m.send("close", { reason: "programmatic" });
+          }, p.closeDelay);
+        },
+        isOpen,
+      },
+      view() {
+        const p = props();
+        const open = isOpen();
+        return {
+          tag: "div",
+          portal: true,
+          attrs: {
+            role: "tooltip",
+            id: p.id || autoId,
+            "data-state": open ? "open" : "closed",
+            // Referenced by aria-describedby: hidden while closed, still part
+            // of the description the anchor computes.
+            hidden: open ? undefined : true,
+          },
+          children: [p.label],
+        };
+      },
+      mount(element) {
+        panel = element;
+        element.style.position = "fixed";
+        element.style.left = "0";
+        element.style.top = "0";
+
+        scope.effect(() => {
+          const open = isOpen();
+          if (open && !active) {
+            activate();
+          } else if (!open && active) {
+            deactivate();
+          }
+        });
+
+        scope.effect(() => {
+          props();
+          if (active) {
+            syncPosition();
+          }
+        });
+
+        return () => {
+          cancel();
+          deactivate();
+          panel = undefined;
+        };
+      },
+    };
+  },
+});

@@ -193,3 +193,136 @@ export type {
   VirtualListAlign,
   VirtualListVisibleRange,
 } from "./components/virtual-list";
+
+// Anchored overlays: the positioning engine plus the three components built on it.
+export {
+  computePosition,
+  DEFAULT_OFFSET,
+  DEFAULT_PADDING,
+  PLACEMENTS,
+  positionElement,
+} from "./engines/positioning";
+export type {
+  Alignment,
+  ComputedPosition,
+  ComputePositionInput,
+  Placement,
+  PositionBinding,
+  PositionElementOptions,
+  Rect,
+  Side,
+  Size,
+} from "./engines/positioning";
+
+export { popover } from "./components/popover";
+export type {
+  PopoverCloseReason,
+  PopoverEvents,
+  PopoverStates,
+} from "./components/popover";
+
+export {
+  scheduleWithTimeout,
+  tooltip,
+} from "./components/tooltip";
+export type {
+  Schedule,
+  ScheduleHandle,
+  TooltipEvents,
+  TooltipStates,
+} from "./components/tooltip";
+
+export { hoverCard } from "./components/hover-card";
+export type { HoverCardEvents, HoverCardStates } from "./components/hover-card";
+
+// Dialog family: dialog owns the logic, alert-dialog and drawer configure it.
+export {
+  dialog,
+  dialogProps,
+  setupDialog,
+} from "./components/dialog";
+export type {
+  DialogApi,
+  DialogControls,
+  DialogDismissReason,
+  DialogEvents,
+  DialogInitialFocus,
+  DialogRole,
+  DialogSchema,
+  DialogSetupOptions,
+  DialogStates,
+} from "./components/dialog";
+
+export { alertDialog } from "./components/alert-dialog";
+export { drawer } from "./components/drawer";
+export type { DrawerSide } from "./components/drawer";
+
+export { toast } from "./components/toast";
+export type {
+  ToastApi,
+  ToastMessage,
+  ToastPosition,
+  ToastSchedule,
+  ToastScheduleHandle,
+  ToastStatus,
+} from "./components/toast";
+
+// Specialised inputs.
+export {
+  clampNumber,
+  decimalsOf,
+  numberInput,
+  NUMBER_INPUT_BIG_STEPS,
+  roundNumber,
+} from "./components/number-input";
+
+export {
+  OTP_TYPES,
+  otpInput,
+  sanitizeOtp,
+  toCells,
+} from "./components/otp-input";
+export type { OtpType } from "./components/otp-input";
+
+export { passwordInput } from "./components/password-input";
+
+export {
+  acceptsFile,
+  FILE_REJECTION_REASONS,
+  fileInput,
+  formatFileSize,
+  rejectionFor,
+} from "./components/file-input";
+export type {
+  FileInputContext,
+  FileInputEvents,
+  FileInputStates,
+  FileRejectionReason,
+} from "./components/file-input";
+
+// Date family.
+export {
+  clampDateToRange,
+  dateFieldText,
+  dateInput,
+  isDateInRange,
+} from "./components/date-input";
+
+export { displayHour, MINUTE_STEPS, timeInput } from "./components/time-input";
+export type { TimeValue } from "./components/time-input";
+
+export { datePicker } from "./components/date-picker";
+
+// Layout.
+export { scrollArea } from "./components/scroll-area";
+export type {
+  ScrollAreaOrientation,
+  ScrollPosition,
+} from "./components/scroll-area";
+
+export { resizable } from "./components/resizable";
+export type { ResizableDirection, ResizablePanel } from "./components/resizable";
+
+export { flattenTree, tree } from "./components/tree";
+export type { TreeItem, TreeRow } from "./components/tree";
+

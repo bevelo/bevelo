@@ -1,0 +1,472 @@
+// A dialog: one modal panel over the page, with the overlay policy delegated.
+//
+// The component owns the open/closed graph and the markup; the document belongs
+// to platform.ts, so this file never installs an Escape listener or walks the
+// page to make it inert. It asks for a layer (`pushLayer`), binds the layer's
+// dismissals to the panel (`bindDismissals`), traps focus while modal, and
+// remembers/restores focus around the open period.
+//
+// Three decisions shape the rest:
+//
+// 1. The panel stays mounted while closed and is hidden with the `hidden`
+//    attribute. Unmounting it would make "focus the panel when it opens" a
+//    race against the renderer's microtask: the side effect runs before the
+//    patch that creates the element. A stable element makes the order
+//    deterministic, and `hidden` is the browser's own "not rendered" answer
+//    rather than a stylesheet convention.
+// 2. Layer work happens after the patch, not inside `view()`. The view stays
+//    pure; the panel's `ref` callback is re-created on every render, so it runs
+//    once per patch (after attributes and children are applied) and that is
+//    where the DOM side effects are synchronized. `mount` does the first pass.
+// 3. The panel is the component's root and the backdrop is a portalled child of
+//    it. The renderer appends a portalled child after its portalled parent, so
+//    the backdrop would paint above the panel; `sync` puts the backdrop first
+//    in the shared layer root, which is the one DOM fact the description tree
+//    cannot express (a portal child is not in its parent's childNodes). The
+//    backdrop is still registered as owned by the panel, so platform would count
+//    a press on it as inside; the backdrop therefore dismisses on its own and
+//    the shared handler is only for presses beyond it.
+//
+// Dismissal reasons. The family shares "escape-key", "outside-press",
+// "close-press" and "imperative". Escape and outside presses arrive through
+// bindDismissals; "close-press" is a close control a configuration renders
+// itself (alert-dialog's Cancel button); "imperative" is api.close() or a
+// configuration's own button.
+//
+// A non-dismissible dialog defers the dismissal to the platform: its dismissal
+// handler returns `false`, so platform leaves Escape unprevented and an outside
+// press unswallowed. Nothing closes, nothing is reported; a host-level shortcut
+// or the page beneath still sees the gesture. That is the documented "deferred
+// dismissal": the overlay declines, the layer does not claim it.
+//
+// Controlled use works like collapsible: a present `open` prop is the truth the
+// view reads, the machine only tracks the uncontrolled fallback, and every
+// request is reported through `onOpenChange` so the host can update its own
+// state instead of fighting a second copy.
+
+import { defineComponent, prop } from "../component";
+import type { ResolvedProps, SetupContext, SetupResult } from "../component";
+import type { AttrValue, Child } from "../render";
+import { bindDismissals, focusFirst, pushLayer, rememberFocus, trapFocus } from "../platform";
+import type { DismissReason, Layer } from "../platform";
+
+/** The two states every dialog-family overlay shares. */
+export type DialogStates = "closed" | "open";
+
+/** What gets focus when the panel opens. */
+export type DialogInitialFocus = "first" | "panel" | "none";
+
+/** Where the panel's accessible role comes from: a dialog or an alert dialog. */
+export type DialogRole = "dialog" | "alertdialog";
+
+/** Why a dialog-family overlay closed. Two reasons come from platform, two are
+ * produced by the component family itself. */
+export type DialogDismissReason = DismissReason | "close-press" | "imperative";
+
+/** The shared family events. */
+export interface DialogEvents {
+  /** Open requested by the host through the api. */
+  open: { reason: DialogDismissReason };
+  /** Close requested by the host or by a dismissal. */
+  close: { reason: DialogDismissReason };
+  /** The api's one-call toggle. */
+  toggle: { reason: DialogDismissReason };
+  /** The controlled prop arriving as a value; never reported back. */
+  sync: { open: boolean };
+}
+
+/** The machine's context is empty: the state name is the whole truth. */
+type NoContext = Record<never, never>;
+
+/** What a configuration's own controls may ask for. */
+export interface DialogControls {
+  /** A dismissal that respects `dismissible`; false means it was deferred. */
+  dismiss(reason: DialogDismissReason): boolean;
+  /** Closes regardless of `dismissible` (a button the configuration renders). */
+  close(reason: DialogDismissReason): void;
+  /** Opens regardless of the current state. */
+  open(): void;
+  /** Whether the panel is currently open. */
+  isOpen(): boolean;
+}
+
+/**
+ * The shared prop schema. alert-dialog and drawer spread this and only override
+ * defaults or add their own props, so the family cannot drift apart.
+ */
+export const dialogProps = {
+  /** The host's value. A present value makes the dialog controlled. */
+  open: prop.data<boolean>(),
+  /** What is open when the host does not control it. */
+  defaultOpen: prop.boolean(false),
+  /** Modal dialogs make the page inert, lock scroll and trap focus. */
+  modal: prop.boolean(true),
+  /** When false, Escape and outside presses are deferred, not handled. */
+  dismissible: prop.boolean(true),
+  /** What receives focus when the panel opens. */
+  initialFocus: prop.choice(["first", "panel", "none"] as const, "first"),
+  /** The panel's accessible name. */
+  label: prop.text("Dialog"),
+  /** Supporting text rendered inside the panel and wired to aria-describedby. */
+  description: prop.text(""),
+  /** The panel's body content. */
+  children: prop.list<Child>([]),
+  /** Reports every request to open or close; the host owns what follows. */
+  onOpenChange: prop.fn<(open: boolean, reason: DialogDismissReason) => void>(),
+};
+
+/** The schema the shared setup understands; configurations extend it. */
+export type DialogSchema = typeof dialogProps;
+
+/** The imperative surface every dialog-family component exposes. */
+export interface DialogApi {
+  /** What is open right now. */
+  isOpen(): boolean;
+  /** Reports an open request. */
+  open(): void;
+  /** Reports a close request. */
+  close(): void;
+  /** Flips the current state. */
+  toggle(): void;
+}
+
+/** A configuration's hook to add to the panel's attributes (drawer does: side
+ * and an inline size). */
+export interface DialogSetupOptions<S extends DialogSchema> {
+  /** The panel's role; defaults to "dialog". */
+  role?: DialogRole;
+  /** Extra panel attributes, merged after the family's own. */
+  panelAttrs?(props: ResolvedProps<S>): Record<string, AttrValue>;
+  /** Extra children appended after the body, inside the panel. */
+  actions?(props: ResolvedProps<S>, controls: DialogControls): readonly Child[];
+  /** Called when a dismissal (Escape, outside press, close-press) proceeded,
+   * not when a configuration's own button called `controls.close`. */
+  onDismissReason?(reason: DialogDismissReason, props: ResolvedProps<S>): void;
+}
+
+// Ids have to be unique in a document and stable for the instance's life. A
+// counter is deterministic, so a render sequence is reproducible; nothing here
+// reads a clock or randomness.
+let instances = 0;
+function nextId(): string {
+  instances += 1;
+  return `ui-dialog-${instances}`;
+}
+
+/**
+ * Builds the dialog-family setup. dialog, alert-dialog and drawer call it with
+ * their own prop schema and thin options; there is exactly one copy of the
+ * layer, focus and dismissal logic.
+ */
+export function setupDialog<S extends DialogSchema>(
+  context: SetupContext<S>,
+  options: DialogSetupOptions<S> = {},
+): SetupResult<DialogApi> {
+  const { props, scope, machine } = context;
+  const role: DialogRole = options.role ?? "dialog";
+  const id = nextId();
+  const descriptionId = `${id}-description`;
+
+  const m = machine<DialogStates, NoContext, DialogEvents>({
+    initial: props.peek().defaultOpen ? "open" : "closed",
+    create: () => ({}),
+    states: {
+      closed: {
+        on: {
+          open: {
+            to: "open",
+            effect: (_context, event) => report(true, event.reason),
+          },
+          toggle: {
+            to: "open",
+            effect: (_context, event) => report(true, event.reason),
+          },
+          // Only a value that differs is a transition, so a host re-rendering
+          // with the same value never announces a change.
+          sync: { guard: (_context, event) => event.open, to: "open" },
+        },
+      },
+      open: {
+        on: {
+          close: {
+            to: "closed",
+            effect: (_context, event) => report(false, event.reason),
+          },
+          toggle: {
+            to: "closed",
+            effect: (_context, event) => report(false, event.reason),
+          },
+          sync: { guard: (_context, event) => !event.open, to: "closed" },
+        },
+      },
+    },
+  });
+
+  function report(open: boolean, reason: DialogDismissReason): void {
+    props.peek().onOpenChange?.(open, reason);
+  }
+
+  // The uncontrolled state is the machine's; the controlled state is the prop.
+  // This effect is the one crossing: it copies the prop into the graph so both
+  // agree, and it never reports back a value the host already owns.
+  scope.effect(() => {
+    const controlled = props().open;
+    if (controlled !== undefined) {
+      m.send("sync", { open: controlled });
+    }
+  });
+
+  const isOpen = (): boolean => props.peek().open ?? m.state.peek() === "open";
+
+  /** Reports a request without touching machine state when controlled. */
+  const request = (target: boolean, reason: DialogDismissReason): void => {
+    const current = props.peek();
+    if (current.open !== undefined) {
+      current.onOpenChange?.(target, reason);
+      return;
+    }
+    m.send(target ? "open" : "close", { reason });
+  };
+
+  const dismiss = (reason: DialogDismissReason): boolean => {
+    const current = props.peek();
+    if (!current.dismissible) {
+      // Deferred to the platform: the layer leaves the dismissal unanswered, so
+      // Escape stays unprevented and the press reaches the page.
+      return false;
+    }
+    request(false, reason);
+    options.onDismissReason?.(reason, current);
+    return true;
+  };
+
+  const controls: DialogControls = {
+    dismiss,
+    close: (reason) => request(false, reason),
+    open: () => request(true, "imperative"),
+    isOpen,
+  };
+
+  const focusInitial = (current: ResolvedProps<S>): void => {
+    if (!panel) {
+      return;
+    }
+    if (current.initialFocus === "none") {
+      return;
+    }
+    if (current.initialFocus === "panel") {
+      panel.focus();
+      return;
+    }
+    // The panel itself is the fallback: focusFirst returns it because it opted
+    // into focus with tabindex -1 when there is nothing tabbable inside.
+    focusFirst(panel);
+  };
+
+  let panel: HTMLElement | undefined;
+  let backdropElement: HTMLElement | undefined;
+  let mounted = false;
+  let layer: Layer | undefined;
+  let layerModal: boolean | undefined;
+  let unbindDismissals: (() => void) | undefined;
+  let untrap: (() => void) | undefined;
+  let releaseFocusMemory: (() => void) | undefined;
+
+  const mountLayer = (current: ResolvedProps<S>): void => {
+    if (!panel) {
+      return;
+    }
+    releaseFocusMemory = rememberFocus();
+    layer = pushLayer(panel, { modal: current.modal });
+    layerModal = current.modal;
+    unbindDismissals = bindDismissals(panel, (reason) => dismiss(reason));
+    if (current.modal) {
+      untrap = trapFocus(panel);
+    }
+    focusInitial(current);
+  };
+
+  const unmountLayer = (restore: boolean): void => {
+    untrap?.();
+    untrap = undefined;
+    unbindDismissals?.();
+    unbindDismissals = undefined;
+    layer?.release();
+    layer = undefined;
+    layerModal = undefined;
+    if (restore) {
+      // The release `rememberFocus` returned is the scoped form of
+      // platform.restoreFocus: it can only put focus back where this dialog took
+      // it, never where some later overlay did.
+      releaseFocusMemory?.();
+    }
+    releaseFocusMemory = undefined;
+  };
+
+  /**
+   * Brings the document in line with the rendered state. Runs from `mount` for
+   * the first render and from the panel ref after every patch, so it always
+   * sees the panel after its attributes (including `hidden`) were applied.
+   */
+  const sync = (): void => {
+    if (!mounted || !panel) {
+      return;
+    }
+    const current = props.peek();
+    const open = current.open ?? m.state.peek() === "open";
+    if (open) {
+      if (!layer) {
+        mountLayer(current);
+        ensureStackOrder();
+        return;
+      }
+      if (layerModal !== current.modal) {
+        // The modality changed while open: the layer's modal option is fixed at
+        // push time, so replace the layer but keep the remembered focus.
+        untrap?.();
+        untrap = undefined;
+        unbindDismissals?.();
+        unbindDismissals = undefined;
+        layer.release();
+        layer = undefined;
+        layer = pushLayer(panel, { modal: current.modal });
+        layerModal = current.modal;
+        unbindDismissals = bindDismissals(panel, (reason) => dismiss(reason));
+        if (current.modal) {
+          untrap = trapFocus(panel);
+        }
+      }
+      ensureStackOrder();
+      return;
+    }
+    if (layer) {
+      unmountLayer(true);
+    }
+  };
+
+  /**
+   * Puts the portalled backdrop before the portalled panel in the layer root.
+   * Description order cannot do it (the backdrop is appended after its parent),
+   * and the renderer tracks each portal by identity, not by sibling position,
+   * so moving the node here is stable across patches.
+   */
+  const ensureStackOrder = (): void => {
+    if (!panel || !backdropElement) {
+      return;
+    }
+    const parent = panel.parentElement;
+    if (parent && backdropElement.parentElement === parent && backdropElement.nextSibling !== panel) {
+      parent.insertBefore(backdropElement, panel);
+    }
+  };
+
+  return {
+    api: {
+      isOpen,
+      open: () => request(true, "imperative"),
+      close: () => request(false, "imperative"),
+      toggle: () => request(!isOpen(), "imperative"),
+    },
+    mount() {
+      mounted = true;
+      sync();
+      return () => {
+        mounted = false;
+        unmountLayer(true);
+        // The panel and the backdrop are portalled into the shared layer root.
+        // A host that removes the panel would leave the backdrop behind, so
+        // dispose removes both: it is the one moment the component knows they
+        // are no longer wanted.
+        panel?.remove();
+        backdropElement?.remove();
+        panel = undefined;
+        backdropElement = undefined;
+      };
+    },
+    view() {
+      const current = props();
+      const open = current.open ?? m.state() === "open";
+      const state = open ? "open" : "closed";
+      const described = current.description !== "";
+      const panelAttrs: Record<string, AttrValue> = {
+        role,
+        id,
+        // A dialog root is a focus landing site, never a tab stop: tabindex -1
+        // lets `focusFirst` fall back to it without adding it to the tab order.
+        tabindex: -1,
+        "aria-modal": current.modal ? "true" : undefined,
+        "aria-label": current.label || undefined,
+        "aria-describedby": described ? descriptionId : undefined,
+        "data-state": state,
+        "data-role": role,
+        "data-modal": current.modal ? "" : undefined,
+        "data-dismissible": current.dismissible ? "" : undefined,
+        hidden: open ? undefined : true,
+        ...options.panelAttrs?.(current),
+      };
+      const body: Child[] = [];
+      if (described) {
+        body.push({
+          tag: "p",
+          attrs: { id: descriptionId, "data-part": "description" },
+          children: [current.description],
+        });
+      }
+      body.push(...current.children);
+      if (options.actions) {
+        body.push(...options.actions(current, controls));
+      }
+      const backdrop: Child = current.modal
+        ? {
+            tag: "div",
+            portal: true,
+            ref: (element) => {
+              backdropElement = element instanceof HTMLElement ? element : undefined;
+            },
+            attrs: {
+              "data-dialog-backdrop": "",
+              "data-state": state,
+              "aria-hidden": "true",
+              hidden: open ? undefined : true,
+            },
+            on: {
+              // platform counts a press on a portalled child as inside the
+              // panel, so the backdrop dismisses itself; sync has already put it
+              // before the panel in the layer root.
+              pointerdown: (event) => {
+                if (dismiss("outside-press")) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                }
+              },
+            },
+          }
+        : null;
+      return {
+        tag: "div",
+        portal: true,
+        // A fresh ref per render is the post-patch hook: render.ts calls it
+        // after attributes and children are applied, which is the first moment
+        // DOM side effects can run against the open panel.
+        ref: (element) => {
+          if (element instanceof HTMLElement) {
+            panel = element;
+            sync();
+          } else {
+            panel = undefined;
+          }
+        },
+        attrs: panelAttrs,
+        children: [backdrop, ...body],
+      };
+    },
+  };
+}
+
+export const dialog = defineComponent({
+  name: "dialog",
+  props: dialogProps,
+  setup(context) {
+    return setupDialog(context);
+  },
+});

@@ -1,0 +1,347 @@
+// A popover: a panel that appears next to an anchor element the host owns.
+//
+// The host keeps the trigger. It passes an `anchor` function and calls
+// api.open()/close()/toggle() from whatever gesture it wants (a button press, a
+// keyboard shortcut, a menu command), which keeps this component free of a
+// second opinion about what opens it. What the component does own is the panel:
+// one portalled div, positioned against the anchor and dismissed by Escape or by
+// a press outside it.
+//
+// The panel is a dialog even when it is not modal. A popover holds interactive
+// content (a form, a list of commands) and a screen reader has to be told to stop
+// reading the page behind it; aria-modal is only claimed when `modal` is true,
+// because that is the only case where the page really is unavailable.
+//
+// Placement is the positioning engine's job; this component only decides when to
+// ask it. The engine writes `transform` and `data-placement` directly onto the
+// panel, so the view never declares those attributes — a render would otherwise
+// overwrite the freshest measurement with an older prop.
+//
+// Three interface decisions worth naming:
+//
+// - A closed panel stays in the layer root as an empty, `hidden` element instead
+//   of being removed. A component's root tag is fixed for its lifetime and the
+//   spec asks for a component that renders only the panel, so there is no
+//   wrapper to keep the slot in the host's tree. Everything observable (role,
+//   label, placement, dismissal, focus) exists only while open, and the hidden
+//   element has no children and cannot be focused.
+// - An outside press on the anchor is not a dismissal. The press is the host's
+//   trigger doing its job, and closing here as well would make it toggle the
+//   panel back open in the same gesture. Every other outside press closes.
+// - `disabled` is a veto, not a second trigger: it closes an open panel and
+//   refuses open()/toggle(), while close() always works so an open panel can
+//   never get stuck. It does not disable the host's trigger for it.
+
+import { defineComponent, prop } from "../component";
+import { PLACEMENTS, positionElement } from "../engines/positioning";
+import type { Placement, PositionBinding } from "../engines/positioning";
+import {
+  bindDismissals,
+  focusFirst,
+  lockScroll,
+  rememberFocus,
+  restoreFocus,
+  setInertOuter,
+  trapFocus,
+} from "../platform";
+import type { DismissReason } from "../platform";
+import type { Child } from "../render";
+
+/** The two states of the panel. */
+export type PopoverStates = "closed" | "open";
+
+/** Why a close happened; the machine does not act on it, the host can. */
+export type PopoverCloseReason = DismissReason | "programmatic";
+
+/** What can move the panel between its states. */
+export interface PopoverEvents {
+  open: undefined;
+  close: { reason: PopoverCloseReason };
+  toggle: undefined;
+  /** The host's controlled value arriving as a prop. */
+  set: { open: boolean };
+}
+
+type NoContext = Record<never, never>;
+
+export const popover = defineComponent({
+  name: "popover",
+  props: {
+    /** The host's value. A present value makes the panel controlled. */
+    open: prop.data<boolean>(),
+    /** What is open when the host does not control it. */
+    defaultOpen: prop.boolean(false),
+    /** Refuses every open the component itself can perform. */
+    disabled: prop.boolean(false),
+    /** Whether the rest of the page is inert while the panel is open. */
+    modal: prop.boolean(false),
+    /** Preferred side; flips when there is no room. */
+    placement: prop.choice(PLACEMENTS, "bottom"),
+    /** Gap between the anchor and the panel, in pixels. */
+    offset: prop.number(8),
+    /** Accessible name for the panel. */
+    label: prop.text(""),
+    /** The anchor element; read again on every reposition. */
+    anchor: prop.fn<() => Element | undefined>(),
+    /** Reported whenever the open value changes. */
+    onOpenChange: prop.fn<(open: boolean) => void>(),
+    /** Panel content. */
+    children: prop.list<Child>([]),
+  },
+  setup({ props, scope, machine }) {
+    const m = machine<PopoverStates, NoContext, PopoverEvents>({
+      // A disabled panel starts closed and does not reopen by itself when the
+      // veto lifts: `defaultOpen` is the initial state, not an intention the
+      // component keeps retrying. A controlled host re-opens it by value.
+      initial: props.peek().defaultOpen && !props.peek().disabled ? "open" : "closed",
+      create: () => ({}),
+      states: {
+        closed: {
+          on: {
+            open: {
+              // A disabled panel does not open: no transition, no report.
+              guard: () => !props.peek().disabled,
+              to: "open",
+              effect: () => props.peek().onOpenChange?.(true),
+            },
+            toggle: {
+              guard: () => !props.peek().disabled,
+              to: "open",
+              effect: () => props.peek().onOpenChange?.(true),
+            },
+            set: {
+              // The host's channel: a controlled value opens the panel even
+              // though a disabled one refuses the component's own events.
+              guard: (_context, event) => event.open && !props.peek().disabled,
+              to: "open",
+            },
+          },
+        },
+        open: {
+          on: {
+            close: {
+              to: "closed",
+              effect: () => props.peek().onOpenChange?.(false),
+            },
+            toggle: {
+              guard: () => !props.peek().disabled,
+              to: "closed",
+              effect: () => props.peek().onOpenChange?.(false),
+            },
+            set: {
+              guard: (_context, event) => !event.open,
+              to: "closed",
+            },
+          },
+        },
+      },
+    });
+
+    // Controlled state is the prop; the machine's state is only the
+    // uncontrolled fallback. Copying the prop into the graph keeps both in step
+    // for any props change, and a repeated value is a refused transition.
+    scope.effect(() => {
+      const p = props();
+      if (p.open !== undefined) {
+        m.send("set", { open: p.open });
+      }
+    });
+
+    // Disabling closes an open panel and stops it reopening later. Rendering
+    // already treats disabled as closed; the machine has to agree, or lifting
+    // the prop would bring the old state back.
+    scope.effect(() => {
+      const p = props();
+      if (p.disabled && m.state() === "open") {
+        m.send("close", { reason: "programmatic" });
+      }
+    });
+
+    const isOpen = (): boolean => {
+      // Both the machine and the props are read, even when the prop decides:
+      // an effect subscribed to this must run for a controlled change too.
+      const machineOpen = m.state() === "open";
+      const p = props();
+      if (p.disabled) {
+        return false;
+      }
+      return p.open ?? machineOpen;
+    };
+
+    // ---------------------------------------------------------------------
+    // The DOM side: created in mount so its effects run after the render
+    // effect and therefore see the patched panel.
+    // ---------------------------------------------------------------------
+    let panel: HTMLElement | undefined;
+    let active = false;
+    let binding: PositionBinding | undefined;
+    let bindingAnchor: Element | undefined;
+    let bindingPlacement: Placement | undefined;
+    let bindingOffset = 0;
+    let releaseDismissals: (() => void) | undefined;
+    let releaseTrap: (() => void) | undefined;
+    let releaseInert: (() => void) | undefined;
+    let releaseScroll: (() => void) | undefined;
+    let focused = false;
+
+    const resolveAnchor = (): Element | undefined => props.peek().anchor?.();
+
+    const syncPosition = (): void => {
+      if (!panel) {
+        return;
+      }
+      const p = props.peek();
+      const anchor = active ? p.anchor?.() : undefined;
+      if (!anchor) {
+        binding?.destroy();
+        binding = undefined;
+        bindingAnchor = undefined;
+        // An open panel with no anchor has no placement to advertise.
+        panel.removeAttribute("data-placement");
+        return;
+      }
+      if (
+        binding &&
+        bindingAnchor === anchor &&
+        bindingPlacement === p.placement &&
+        bindingOffset === p.offset
+      ) {
+        binding.update();
+        return;
+      }
+      binding?.destroy();
+      binding = positionElement(anchor, panel, { placement: p.placement, offset: p.offset });
+      bindingAnchor = anchor;
+      bindingPlacement = p.placement;
+      bindingOffset = p.offset;
+    };
+
+    const activate = (): void => {
+      if (!panel || active) {
+        return;
+      }
+      active = true;
+      const p = props.peek();
+      releaseDismissals = bindDismissals(panel, (reason, event) => {
+        const anchor = resolveAnchor();
+        if (reason === "outside-press" && anchor && event.target instanceof Node) {
+          if (anchor.contains(event.target)) {
+            // The trigger was pressed. It decides whether the panel closes, so
+            // the press is left alone; closing here would make the same click
+            // reopen the panel from the host's own handler.
+            return false;
+          }
+        }
+        m.send("close", { reason });
+        return true;
+      });
+      if (p.modal) {
+        rememberFocus();
+        focused = true;
+        releaseTrap = trapFocus(panel);
+        releaseInert = setInertOuter(true, [panel]);
+        releaseScroll = lockScroll(panel.ownerDocument);
+        focusFirst(panel, { fallback: panel });
+      }
+      syncPosition();
+    };
+
+    const deactivate = (): void => {
+      if (!active) {
+        return;
+      }
+      active = false;
+      releaseDismissals?.();
+      releaseDismissals = undefined;
+      releaseTrap?.();
+      releaseTrap = undefined;
+      releaseScroll?.();
+      releaseScroll = undefined;
+      releaseInert?.();
+      releaseInert = undefined;
+      binding?.destroy();
+      binding = undefined;
+      bindingAnchor = undefined;
+      bindingPlacement = undefined;
+      panel?.removeAttribute("data-placement");
+      if (focused) {
+        focused = false;
+        // After the inert release: focus cannot land on an inert trigger.
+        restoreFocus();
+      }
+    };
+
+    return {
+      api: {
+        /** Opens the panel, unless disabled. */
+        open(): void {
+          m.send("open", undefined);
+        },
+        /** Closes the panel; always allowed, because a stuck panel is worse. */
+        close(): void {
+          m.send("close", { reason: "programmatic" });
+        },
+        toggle(): void {
+          m.send("toggle", undefined);
+        },
+        /** What is on screen right now, controlled prop included. */
+        isOpen,
+      },
+      view() {
+        const p = props();
+        const open = isOpen();
+        return {
+          tag: "div",
+          portal: true,
+          attrs: {
+            role: "dialog",
+            "aria-label": p.label === "" ? undefined : p.label,
+            "aria-modal": open && p.modal ? "true" : undefined,
+            "data-state": open ? "open" : "closed",
+            "data-disabled": p.disabled ? "" : undefined,
+            // Focus may enter the panel when it holds nothing tabbable: the
+            // dialog itself is then the only thing that can receive focus.
+            tabindex: -1,
+            hidden: open ? undefined : true,
+          },
+          children: open ? [...p.children] : [],
+        };
+      },
+      mount(element) {
+        panel = element;
+        // The panel's containing block, written once: viewport coordinates from
+        // getBoundingClientRect only make sense for a fixed element, and this is
+        // layout, not state — a render must never touch the attributes the
+        // positioning engine writes.
+        element.style.position = "fixed";
+        element.style.left = "0";
+        element.style.top = "0";
+
+        // Runs after the render effect on every flush, so activation sees the
+        // panel already patched with its children.
+        scope.effect(() => {
+          const open = isOpen();
+          if (open && !active) {
+            activate();
+          } else if (!open && active) {
+            deactivate();
+          }
+        });
+
+        // Placement, offset and anchor can change while the panel is open; the
+        // ResizeObserver covers content changes, this covers props.
+        scope.effect(() => {
+          props();
+          if (active) {
+            syncPosition();
+          }
+        });
+
+        return () => {
+          deactivate();
+          panel = undefined;
+        };
+      },
+    };
+  },
+});
