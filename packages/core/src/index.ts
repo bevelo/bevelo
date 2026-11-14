@@ -326,3 +326,81 @@ export type { ResizableDirection, ResizablePanel } from "./components/resizable"
 export { flattenTree, tree } from "./components/tree";
 export type { TreeItem, TreeRow } from "./components/tree";
 
+
+// Menus and navigation surfaces.
+export { menu } from "./components/menu";
+
+export { triggerMenu } from "./components/trigger-menu";
+export { navigationMenu } from "./components/navigation-menu";
+
+// Selection surfaces: listbox owns the option model, select and combobox host it.
+export {
+  asValues,
+  createInstanceId,
+  enabledValues,
+  firstEnabled,
+  firstSelectedEnabled,
+  groupOptionSections,
+  indexOptions,
+  isSelected,
+  lastEnabled,
+  listbox,
+  moveEnabled,
+  optionDomId,
+  resolveActive,
+  typeaheadEnabled,
+} from "./components/listbox";
+
+export { select } from "./components/select";
+
+export { combobox, defaultOptionFilter } from "./components/combobox";
+
+export {
+  command,
+  defaultCommandFilter,
+  filterCommandGroups,
+} from "./components/command";
+
+export {
+  autocomplete,
+  defaultAutocompleteFilter,
+  filterOptions,
+} from "./components/autocomplete";
+
+// Media and layout extras.
+export { carousel, carouselSlideCount } from "./components/carousel";
+
+export {
+  layoutWaterfall,
+  visibleWaterfallItems,
+  waterfall,
+  waterfallColumns,
+  waterfallContentHeight,
+} from "./components/waterfall";
+
+export {
+  COLOR_FORMATS,
+  colorPicker,
+  formatColor,
+  hexToHsv,
+  hexToRgba,
+  hsvToHex,
+  hueFromPoint,
+  parseColor,
+  saturationValueFromPoint,
+} from "./components/color-picker";
+
+export {
+  clampOffset,
+  clampZoom,
+  computeCrop,
+  imageCropper,
+  maxOffset,
+} from "./components/image-cropper";
+
+export {
+  filterSuggestions,
+  tokenIdFor,
+  tokenInput,
+} from "./components/token-input";
+

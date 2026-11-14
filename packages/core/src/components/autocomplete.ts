@@ -1,0 +1,501 @@
+// An autocomplete: a text field with a suggestion list, for a value the host
+// already has as plain strings.
+//
+// It is a combobox, so it follows the same rules command's palette does: focus
+// stays in the input and the highlighted suggestion is published through
+// aria-activedescendant. What differs is what the field means. A command palette
+// searches commands; an autocomplete *is* a value field whose text doubles as
+// the search query. Three decisions follow from that:
+//
+// 1. Text and value are separate facts. Typing changes the text (and is reported
+//    through onQueryChange); choosing a suggestion changes the value (reported
+//    through onValueChange) and, when the text is not controlled, fills the field
+//    with it. Conflating them is what makes autocompletes fight their host.
+// 2. After a choice the text equals the value, so the filter switches to "show
+//    everything" rather than filtering the list by the value that was just
+//    picked. Without that rule reopening the popup would always show one row.
+// 3. `value` and `query` are controlled the way dialog's `open` is: a present
+//    prop is the truth, an absent one leaves the state to the machine. A
+//    controlled query therefore means the host, not the component, decides what
+//    the field shows after a choice.
+//
+// Closing on blur is handled with focusout and the popup swallows pointerdown so
+// a click on a suggestion cannot blur the input before the click lands. The
+// popup is a sibling of the input, not portalled: a suggestion list is part of
+// the field's box, and clipping it is the stylesheet's job.
+
+import { defineComponent, prop } from "../component";
+import type { Child } from "../render";
+import { atom } from "../signal";
+
+/** Decides whether an option matches the typed text. */
+export type AutocompleteFilter = (option: string, query: string) => boolean;
+
+/** Case-insensitive substring match; an empty query matches everything. */
+export const defaultAutocompleteFilter: AutocompleteFilter = (option, query) => {
+  const needle = query.trim().toLowerCase();
+  return needle === "" || option.toLowerCase().includes(needle);
+};
+
+/** The filtering contract, exported so a host can show its own count. */
+export function filterOptions(
+  options: readonly string[],
+  query: string,
+  filter: AutocompleteFilter = defaultAutocompleteFilter,
+): string[] {
+  return options.filter((option) => filter(option, query));
+}
+
+/** Why the popup opened or closed, reported in no callback today; kept named so
+ * a host's own analytics can mirror the component's vocabulary. */
+export type AutocompleteReason = "focus" | "input" | "keyboard" | "select" | "escape-key" | "blur" | "imperative";
+
+/** The imperative surface an adapter exposes. */
+export interface AutocompleteApi {
+  /** The committed value, controlled or internal. */
+  value(): string;
+  /** The text currently in the field. */
+  text(): string;
+  isOpen(): boolean;
+  open(): void;
+  close(): void;
+  /** Commits a value exactly as choosing it from the list would. */
+  setValue(value: string): void;
+}
+
+type AutocompleteStates = "closed" | "open";
+
+interface AutocompleteContext {
+  readonly value: string;
+  readonly text: string;
+}
+
+interface AutocompleteEvents {
+  open: { reason: AutocompleteReason };
+  close: { reason: AutocompleteReason };
+  type: { text: string };
+  select: { option: string };
+  /** A controlled value arriving as a value; never reported back. */
+  syncValue: { value: string };
+}
+
+let instances = 0;
+
+export const autocomplete = defineComponent({
+  name: "autocomplete",
+  props: {
+    /** A present value makes the field's value controlled. */
+    value: prop.data<string>(),
+    /** The value before the host controls it. */
+    defaultValue: prop.text(""),
+    /** A present value makes the field's text controlled. */
+    query: prop.data<string>(),
+    /** The suggestions, in the order the host wants them. */
+    options: prop.list<string>([]),
+    /** The field's accessible name. */
+    label: prop.text(""),
+    /** Disables typing, opening and selection. */
+    disabled: prop.boolean(false),
+    /** Shows a loading status instead of suggestions. */
+    loading: prop.boolean(false),
+    /** Reports a committed value. */
+    onValueChange: prop.fn<(value: string) => void>(),
+    /** Reports every keystroke, including text the host controls. */
+    onQueryChange: prop.fn<(query: string) => void>(),
+    /** Overrides the case-insensitive substring match. */
+    filter: prop.fn<AutocompleteFilter>(),
+  },
+  setup({ props, machine, scope }) {
+    const uid = "ui-autocomplete-" + String((instances += 1));
+    const listboxId = uid + "-listbox";
+    const popupId = uid + "-popup";
+    const inputId = uid + "-input";
+
+    let input: HTMLInputElement | undefined;
+    let mounted = false;
+
+    const activeOption = atom<string | undefined>(undefined);
+
+    const initialValue = props.peek().value ?? props.peek().defaultValue;
+    const initialText = props.peek().query ?? initialValue;
+
+    const m = machine<AutocompleteStates, AutocompleteContext, AutocompleteEvents>({
+      initial: "closed",
+      create: () => ({ value: initialValue, text: initialText }),
+      states: {
+        closed: {
+          on: {
+            open: { to: "open" },
+            type: { to: "open", assign: (context, event) => ({ ...context, text: event.text }) },
+            select: {
+              to: "closed",
+              assign: (_context, event) => ({ value: event.option, text: event.option }),
+            },
+            // Only a differing value is a transition, so a host re-rendering with
+            // the same value never resets text the user is typing into.
+            syncValue: {
+              guard: (context, event) => event.value !== context.value,
+              to: "closed",
+              assign: (_context, event) => ({ value: event.value, text: event.value }),
+            },
+          },
+        },
+        open: {
+          on: {
+            close: { to: "closed" },
+            type: { to: "open", assign: (context, event) => ({ ...context, text: event.text }) },
+            select: {
+              to: "closed",
+              assign: (_context, event) => ({ value: event.option, text: event.option }),
+            },
+            syncValue: {
+              guard: (context, event) => event.value !== context.value,
+              to: "open",
+              assign: (_context, event) => ({ value: event.value, text: event.value }),
+            },
+          },
+        },
+      },
+    });
+
+    // The uncontrolled value is the machine's; the controlled value is the prop.
+    scope.effect(() => {
+      const controlled = props().value;
+      if (controlled !== undefined) {
+        m.send("syncValue", { value: controlled });
+      }
+    });
+
+    const resolvedValue = (): string => props.peek().value ?? m.context.peek().value;
+    const resolvedText = (): string => props.peek().query ?? m.context.peek().text;
+    const isOpenNow = (): boolean => m.state.peek() === "open";
+
+    /**
+     * What the field is searching for.
+     *
+     * After a choice the text is the value; filtering by it would show the one
+     * row the user just picked, so the filter opens up instead.
+     */
+    const searchText = (): string => {
+      const text = resolvedText();
+      return text === resolvedValue() ? "" : text;
+    };
+
+    const visibleOptions = (): string[] =>
+      filterOptions(
+        props.peek().options,
+        searchText(),
+        props.peek().filter ?? defaultAutocompleteFilter,
+      );
+
+    const optionId = (index: number): string => uid + "-option-" + String(index);
+
+    /** The active row's index, or -1 when no row is highlighted. */
+    const activeIndexOf = (visible: readonly string[]): number => {
+      const current = activeOption.peek();
+      if (current === undefined) {
+        return -1;
+      }
+      return visible.findIndex((option) => option === current);
+    };
+
+    const openPopup = (reason: AutocompleteReason): void => {
+      if (props.peek().disabled || isOpenNow()) {
+        return;
+      }
+      m.send("open", { reason });
+    };
+
+    const closePopup = (reason: AutocompleteReason): void => {
+      if (!isOpenNow()) {
+        return;
+      }
+      activeOption.set(undefined);
+      m.send("close", { reason });
+    };
+
+    const selectOption = (option: string): void => {
+      const current = props.peek();
+      if (current.disabled) {
+        return;
+      }
+      activeOption.set(undefined);
+      m.send("select", { option });
+      current.onValueChange?.(option);
+    };
+
+    const move = (delta: 1 | -1): void => {
+      if (props.peek().disabled) {
+        return;
+      }
+      const visible = visibleOptions();
+      if (visible.length === 0) {
+        return;
+      }
+      openPopup("keyboard");
+      const current = activeIndexOf(visible);
+      let next = current === -1 ? (delta === 1 ? 0 : visible.length - 1) : current + delta;
+      if (next < 0) {
+        next = 0;
+      }
+      if (next >= visible.length) {
+        next = visible.length - 1;
+      }
+      const candidate = visible[next];
+      if (candidate !== undefined) {
+        activeOption.set(candidate);
+      }
+    };
+
+    const edge = (to: "first" | "last"): void => {
+      if (props.peek().disabled) {
+        return;
+      }
+      const visible = visibleOptions();
+      if (visible.length === 0) {
+        return;
+      }
+      openPopup("keyboard");
+      const candidate = to === "first" ? visible[0] : visible[visible.length - 1];
+      if (candidate !== undefined) {
+        activeOption.set(candidate);
+      }
+    };
+
+    const chooseActive = (): void => {
+      const visible = visibleOptions();
+      const index = activeIndexOf(visible);
+      const candidate = index === -1 ? undefined : visible[index];
+      if (candidate !== undefined) {
+        selectOption(candidate);
+      }
+    };
+
+    const onKeyDown = (event: Event): void => {
+      if (!(event instanceof KeyboardEvent) || props.peek().disabled) {
+        return;
+      }
+      switch (event.key) {
+        case "ArrowDown":
+          move(1);
+          break;
+        case "ArrowUp":
+          move(-1);
+          break;
+        case "Home":
+          edge("first");
+          break;
+        case "End":
+          edge("last");
+          break;
+        case "Enter":
+          chooseActive();
+          break;
+        case "Escape":
+        case "Esc":
+          closePopup("escape-key");
+          break;
+        default:
+          return;
+      }
+      event.preventDefault();
+    };
+
+    const onInput = (event: Event): void => {
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement) || props.peek().disabled) {
+        return;
+      }
+      const text = target.value;
+      // The machine records the text even when the query prop controls it: the
+      // record is the uncontrolled fallback, and the view reads the prop first.
+      m.send("type", { text });
+      props.peek().onQueryChange?.(text);
+      activeOption.set(undefined);
+    };
+
+    /**
+     * Brings the input's value property in line with the rendered text. The
+     * description tree can only write the `value` attribute, and a dirty input
+     * ignores it, so the property is synced after every patch.
+     */
+    const sync = (): void => {
+      if (!mounted || !input) {
+        return;
+      }
+      const text = resolvedText();
+      if (input.value !== text) {
+        input.value = text;
+      }
+    };
+
+    return {
+      api: {
+        value: resolvedValue,
+        text: resolvedText,
+        isOpen: isOpenNow,
+        open: () => {
+          if (!props.peek().disabled) {
+            m.send("open", { reason: "imperative" });
+          }
+        },
+        close: () => closePopup("imperative"),
+        setValue(value: string) {
+          selectOption(value);
+        },
+      },
+      mount(element) {
+        mounted = true;
+        const onFocusOut = (event: Event): void => {
+          const next = event instanceof FocusEvent ? event.relatedTarget : null;
+          if (next instanceof Node && element.contains(next)) {
+            return;
+          }
+          closePopup("blur");
+        };
+        element.addEventListener("focusout", onFocusOut);
+        sync();
+        return () => {
+          mounted = false;
+          element.removeEventListener("focusout", onFocusOut);
+          input = undefined;
+        };
+      },
+      view() {
+        const current = props();
+        const open = m.state() === "open";
+        const text = current.query ?? m.context().text;
+        const value = current.value ?? m.context().value;
+        const visible = filterOptions(
+          current.options,
+          text === value ? "" : text,
+          current.filter ?? defaultAutocompleteFilter,
+        );
+        const active = activeOption();
+        const activeIndex =
+          active === undefined ? -1 : visible.findIndex((option) => option === active);
+        const activeDescendant =
+          open && activeIndex !== -1 ? optionId(activeIndex) : undefined;
+
+        // Nothing is rendered while closed: a suggestion list nobody can see is
+        // a subtree to patch on every keystroke for no consumer, and `hidden`
+        // already keeps it out of the accessibility tree when open.
+        const popupChildren: Child[] = [];
+        if (!open) {
+          // The popup element stays mounted (its id is the input's aria-controls)
+          // but carries no rows.
+        } else if (current.loading) {
+          popupChildren.push({
+            tag: "div",
+            key: "loading",
+            attrs: { role: "status", "data-part": "loading" },
+            children: ["Loading"],
+          });
+        } else if (visible.length === 0) {
+          popupChildren.push({
+            tag: "div",
+            key: "empty",
+            attrs: { role: "status", "data-part": "empty" },
+            children: ["No suggestions"],
+          });
+        } else {
+          const rows: Child[] = [];
+          for (let index = 0; index < visible.length; index += 1) {
+            const option = visible[index];
+            if (option === undefined) {
+              continue;
+            }
+            rows.push({
+              tag: "div",
+              key: option + ":" + String(index),
+              attrs: {
+                id: optionId(index),
+                role: "option",
+                "aria-selected": index === activeIndex ? "true" : "false",
+                "data-value": option,
+                "data-part": "option",
+                "data-active": index === activeIndex ? "" : undefined,
+              },
+              on: {
+                click: () => selectOption(option),
+              },
+              children: [option],
+            });
+          }
+          popupChildren.push({
+            tag: "div",
+            key: "listbox",
+            attrs: {
+              id: listboxId,
+              role: "listbox",
+              "aria-label": current.label === "" ? "Suggestions" : current.label + " suggestions",
+            },
+            children: rows,
+          });
+        }
+
+        return {
+          tag: "div",
+          ref: (element) => {
+            if (element instanceof HTMLElement) {
+              sync();
+            }
+          },
+          attrs: {
+            "data-part": "root",
+            "data-state": open ? "open" : "closed",
+            "data-disabled": current.disabled ? "" : undefined,
+          },
+          on: { keydown: onKeyDown },
+          children: [
+            {
+              tag: "input",
+              ref: (element) => {
+                input = element instanceof HTMLInputElement ? element : undefined;
+                sync();
+              },
+              attrs: {
+                id: inputId,
+                type: "text",
+                role: "combobox",
+                value: text,
+                disabled: current.disabled ? true : undefined,
+                "aria-disabled": current.disabled ? "true" : undefined,
+                "aria-label": current.label === "" ? undefined : current.label,
+                "aria-expanded": open ? "true" : "false",
+                "aria-controls": popupId,
+                "aria-autocomplete": "list",
+                "aria-activedescendant": activeDescendant,
+                autocomplete: "off",
+                spellcheck: false,
+                "data-part": "input",
+              },
+              on: {
+                input: onInput,
+                focus: () => openPopup("focus"),
+              },
+            },
+            {
+              tag: "div",
+              attrs: {
+                id: popupId,
+                "data-part": "popup",
+                "data-state": open ? "open" : "closed",
+                hidden: open ? undefined : true,
+              },
+              // Keeps focus in the field when a suggestion is pressed, so the
+              // click that follows is not preceded by a blur that closes the
+              // popup out from under the pointer.
+              on: {
+                pointerdown: (event) => {
+                  event.preventDefault();
+                },
+              },
+              children: popupChildren,
+            },
+          ],
+        };
+      },
+    };
+  },
+});

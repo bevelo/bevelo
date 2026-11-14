@@ -1,0 +1,302 @@
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { triggerMenu } from "../src/components/trigger-menu";
+import type { MenuItem } from "../src/components/menu";
+import { flush } from "../src/signal";
+
+type Options = Parameters<typeof triggerMenu>[0];
+type Instance = ReturnType<typeof triggerMenu>;
+
+const settle = (): void => flush();
+
+let instances: Instance[] = [];
+
+function mount(options: Options = {}): Instance {
+  const instance = triggerMenu(options);
+  instances.push(instance);
+  document.body.append(instance.element);
+  return instance;
+}
+
+function rect(x: number, y: number, width: number, height: number): DOMRect {
+  return {
+    x,
+    y,
+    width,
+    height,
+    top: y,
+    left: x,
+    right: x + width,
+    bottom: y + height,
+    toJSON: () => ({}),
+  } as DOMRect;
+}
+
+const items: MenuItem[] = [
+  { id: "copy", label: "Copy", shortcut: "Ctrl+C" },
+  { id: "paste", label: "Paste", shortcut: "Ctrl+V" },
+  { id: "archived", label: "Archived", disabled: true },
+];
+
+function buttonOf(instance: Instance): HTMLButtonElement {
+  const button = instance.element.querySelector("button");
+  if (!button) {
+    throw new Error("missing trigger button");
+  }
+  return button;
+}
+
+function panelOf(instance: Instance): HTMLElement | null {
+  return instance.element.querySelector<HTMLElement>('[role="menu"]');
+}
+
+function itemByValue(root: Element, id: string): HTMLElement {
+  const element = root.querySelector<HTMLElement>('[data-value="' + id + '"]');
+  if (!element) {
+    throw new Error("missing item " + id);
+  }
+  return element;
+}
+
+function key(target: EventTarget, name: string): KeyboardEvent {
+  const event = new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true });
+  target.dispatchEvent(event);
+  return event;
+}
+
+function click(target: Element): void {
+  target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+}
+
+afterEach(() => {
+  for (const instance of instances) {
+    instance.dispose();
+  }
+  instances = [];
+  document.body.innerHTML = "";
+});
+
+describe("trigger-menu rendering", () => {
+  it("renders a closed trigger button and a hidden menu", () => {
+    const instance = mount({ triggerLabel: "Actions", items });
+    const button = buttonOf(instance);
+    expect(button.tagName).toBe("BUTTON");
+    expect(button.getAttribute("type")).toBe("button");
+    expect(button.getAttribute("aria-haspopup")).toBe("menu");
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(button.textContent).toBe("Actions");
+    expect(button.id).toMatch(/^trigger-menu-/);
+
+    const panel = panelOf(instance);
+    expect(panel).not.toBeNull();
+    expect(panel?.getAttribute("aria-label")).toBe("Actions");
+    expect(panel?.getAttribute("data-state")).toBe("closed");
+    expect(panel?.hasAttribute("hidden")).toBe(true);
+    expect(instance.element.getAttribute("data-state")).toBe("closed");
+    expect(instance.api.isOpen()).toBe(false);
+  });
+
+  it("renders the menu open when defaultOpen is set", () => {
+    const instance = mount({ triggerLabel: "Actions", items, defaultOpen: true, label: "Edit" });
+    expect(buttonOf(instance).getAttribute("aria-expanded")).toBe("true");
+    expect(instance.element.getAttribute("data-state")).toBe("open");
+    const panel = panelOf(instance) as HTMLElement;
+    expect(panel.getAttribute("data-state")).toBe("open");
+    expect(panel.hasAttribute("hidden")).toBe(false);
+    expect(panel.getAttribute("aria-label")).toBe("Edit");
+    expect(panel.querySelectorAll('[role^="menuitem"]')).toHaveLength(3);
+  });
+
+  it("hosts the menu inside the wrapper's host div", () => {
+    const instance = mount({ triggerLabel: "Actions", items });
+    const host = instance.element.querySelector("[data-menu-host]");
+    expect(host?.contains(panelOf(instance))).toBe(true);
+  });
+});
+
+describe("trigger-menu toggling", () => {
+  it("opens on click and reports the change", () => {
+    const onOpenChange = vi.fn();
+    const instance = mount({ triggerLabel: "Actions", items, onOpenChange });
+    click(buttonOf(instance));
+    settle();
+    expect(onOpenChange).toHaveBeenCalledWith(true);
+    expect(buttonOf(instance).getAttribute("aria-expanded")).toBe("true");
+    expect(panelOf(instance)?.getAttribute("data-state")).toBe("open");
+    expect(instance.api.isOpen()).toBe(true);
+  });
+
+  it("closes on a second click", () => {
+    const onOpenChange = vi.fn();
+    const instance = mount({ triggerLabel: "Actions", items, onOpenChange });
+    click(buttonOf(instance));
+    settle();
+    click(buttonOf(instance));
+    settle();
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(buttonOf(instance).getAttribute("aria-expanded")).toBe("false");
+    expect(panelOf(instance)?.hasAttribute("hidden")).toBe(true);
+  });
+
+  it("opens with Enter and Space", () => {
+    const instance = mount({ triggerLabel: "Actions", items });
+    const enter = key(buttonOf(instance), "Enter");
+    settle();
+    expect(enter.defaultPrevented).toBe(true);
+    expect(instance.api.isOpen()).toBe(true);
+
+    key(buttonOf(instance), "Enter");
+    settle();
+    expect(instance.api.isOpen()).toBe(false);
+
+    const space = key(buttonOf(instance), " ");
+    settle();
+    expect(space.defaultPrevented).toBe(true);
+    expect(instance.api.isOpen()).toBe(true);
+  });
+
+  it("opens, closes and toggles through the api", () => {
+    const instance = mount({ triggerLabel: "Actions", items });
+    instance.api.open();
+    settle();
+    expect(instance.api.isOpen()).toBe(true);
+    instance.api.close();
+    settle();
+    expect(instance.api.isOpen()).toBe(false);
+    instance.api.toggle();
+    settle();
+    expect(instance.api.isOpen()).toBe(true);
+  });
+});
+
+describe("trigger-menu dismissal", () => {
+  it("closes on Escape and returns focus to the trigger", () => {
+    const onOpenChange = vi.fn();
+    const instance = mount({ triggerLabel: "Actions", items, onOpenChange });
+    click(buttonOf(instance));
+    settle();
+    const focused = document.activeElement as Element;
+    expect(focused.getAttribute("data-value")).toBe("copy");
+
+    const event = key(focused, "Escape");
+    settle();
+    expect(event.defaultPrevented).toBe(true);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(buttonOf(instance).getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(buttonOf(instance));
+  });
+
+  it("closes on a press outside the wrapper", () => {
+    const instance = mount({ triggerLabel: "Actions", items, defaultOpen: true });
+    settle();
+    const outside = document.createElement("div");
+    document.body.append(outside);
+    outside.dispatchEvent(
+      new PointerEvent("pointerdown", { bubbles: true, composed: true, cancelable: true }),
+    );
+    settle();
+    expect(instance.api.isOpen()).toBe(false);
+  });
+});
+
+describe("trigger-menu selection", () => {
+  it("reports the selected id, closes and returns focus to the trigger", () => {
+    const onSelect = vi.fn();
+    const onOpenChange = vi.fn();
+    const instance = mount({ triggerLabel: "Actions", items, onSelect, onOpenChange });
+    click(buttonOf(instance));
+    settle();
+    click(itemByValue(instance.element, "copy"));
+    settle();
+    expect(onSelect).toHaveBeenCalledWith("copy");
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(instance.api.isOpen()).toBe(false);
+    expect(document.activeElement).toBe(buttonOf(instance));
+  });
+
+  it("does not report a disabled item", () => {
+    const onSelect = vi.fn();
+    const instance = mount({ triggerLabel: "Actions", items, onSelect, defaultOpen: true });
+    settle();
+    click(itemByValue(instance.element, "archived"));
+    settle();
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(instance.api.isOpen()).toBe(true);
+  });
+
+  it("keeps the panel anchored to the trigger", () => {
+    const instance = mount({ triggerLabel: "Actions", items });
+    const button = buttonOf(instance);
+    button.getBoundingClientRect = () => rect(100, 50, 80, 24);
+    const panel = panelOf(instance) as HTMLElement;
+    panel.getBoundingClientRect = () => rect(0, 0, 120, 60);
+    click(button);
+    settle();
+    expect(panel.getAttribute("data-placement")).toBe("bottom-start");
+    expect(panel.style.transform).toBe("translate(100px, 82px)");
+  });
+});
+
+describe("trigger-menu controlled value", () => {
+  it("reports clicks without applying them when the host controls the value", () => {
+    const onOpenChange = vi.fn();
+    const instance = mount({ triggerLabel: "Actions", items, open: false, onOpenChange });
+    click(buttonOf(instance));
+    settle();
+    expect(onOpenChange).toHaveBeenCalledWith(true);
+    expect(buttonOf(instance).getAttribute("aria-expanded")).toBe("false");
+    expect(instance.api.isOpen()).toBe(false);
+  });
+
+  it("follows the host value through update", () => {
+    const instance = mount({ triggerLabel: "Actions", items, open: false });
+    instance.update({ triggerLabel: "Actions", items, open: true });
+    settle();
+    expect(instance.api.isOpen()).toBe(true);
+    expect(buttonOf(instance).getAttribute("aria-expanded")).toBe("true");
+    instance.update({ triggerLabel: "Actions", items, open: false });
+    settle();
+    expect(instance.api.isOpen()).toBe(false);
+    expect(buttonOf(instance).getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("patches the hosted menu when the items change", () => {
+    const instance = mount({
+      triggerLabel: "Actions",
+      items,
+      defaultOpen: true,
+    });
+    settle();
+    instance.update({
+      triggerLabel: "Actions",
+      items: [{ id: "rename", label: "Rename" }],
+      defaultOpen: true,
+    });
+    settle();
+    expect(instance.element.querySelectorAll('[role^="menuitem"]')).toHaveLength(1);
+    expect(itemByValue(instance.element, "rename").textContent).toContain("Rename");
+  });
+});
+
+describe("trigger-menu lifecycle", () => {
+  it("stops toggling after dispose", () => {
+    const onOpenChange = vi.fn();
+    const instance = mount({ triggerLabel: "Actions", items, onOpenChange });
+    const button = buttonOf(instance);
+    instance.dispose();
+    click(button);
+    settle();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(instance.api.isOpen()).toBe(false);
+  });
+
+  it("exposes the hosted menu instance and keeps its label in sync", () => {
+    const instance = mount({ triggerLabel: "Actions", items });
+    const hosted = instance.api.menu();
+    expect(hosted).toBeDefined();
+    expect(hosted?.props().label).toBe("Actions");
+    instance.update({ triggerLabel: "Actions", items, label: "Commands" });
+    settle();
+    expect(hosted?.props().label).toBe("Commands");
+    expect(panelOf(instance)?.getAttribute("aria-label")).toBe("Commands");
+  });
+});

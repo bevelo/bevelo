@@ -1,0 +1,530 @@
+// A carousel: slides on one axis, moved by arrows, dots, the keyboard and an
+// optional timer.
+//
+// Three inputs are injected because this component must stay deterministic:
+// the motion frames (`scheduler`), the autoplay delays (`schedule`) and the
+// reduced-motion answer (`reducedMotion`, defaulting to the platform's media
+// query). Nothing here reads a clock or `matchMedia` directly, which is why a
+// test can advance the slide animation frame by frame and fire the autoplay
+// timer by hand.
+//
+// Decisions:
+//
+// 1. The track is translated, not the slides faded, and the translation is driven
+//    by @ui-kit/motion's `animate` so reduced motion ends the motion synchronously
+//    at the target. The track's percentage offset is the component's state: an
+//    interrupted slide resumes from the value the last frame wrote, never from
+//    the index, so a fast double-advance does not jump.
+// 2. The region is the single interactive surface (tabindex 0) and the buttons
+//    are ordinary controls; arrow keys follow the axis, Home/End jump to the
+//    ends. The arrows are disabled at the ends when `loop` is false rather than
+//    silently doing nothing.
+// 3. Autoplay stops while the region has focus or the pointer is over it. That
+//    pause is a machine state, not a flag: a paused carousel must also stop
+//    scheduling, and the state name is what the effect that owns the timer reads.
+//    Without loop, autoplay stops at the last slide because the `next` event is
+//    refused there and a refused event never reschedules.
+//
+// Slides are host content, one Child per slide, taken positionally: rendering a
+// callback per slide would make the description tree depend on host data.
+
+import { animate, easeOutCubic, createScheduler } from "@ui-kit/motion";
+import type { Animation, Driver, Scheduler } from "@ui-kit/motion";
+import { defineComponent, prop } from "../component";
+import type { Child } from "../render";
+import { scheduleWithTimeout } from "./tooltip";
+import type { Schedule } from "./tooltip";
+
+/** How long one slide takes to travel, in milliseconds. */
+const SLIDE_MS = 300;
+
+/** Why the index changed; reported to no callback today, kept for hosts that
+ * want to mirror the component's vocabulary in their own analytics. */
+export type CarouselReason = "next" | "previous" | "dot" | "keyboard" | "autoplay" | "imperative";
+
+/** The imperative surface an adapter exposes. */
+export interface CarouselApi {
+  /** The slide on screen, after controlled and clamped resolution. */
+  index(): number;
+  /** Slides in the carousel. */
+  count(): number;
+  next(): void;
+  previous(): void;
+  /** Jumps to a slide; out-of-range indexes clamp. */
+  go(index: number): void;
+  /** Whether autoplay is currently running. */
+  isPlaying(): boolean;
+}
+
+type CarouselStates = "playing" | "paused";
+
+interface CarouselContext {
+  readonly index: number;
+}
+
+interface CarouselEvents {
+  next: { reason: CarouselReason };
+  previous: { reason: CarouselReason };
+  go: { index: number; reason: CarouselReason };
+  pause: undefined;
+  resume: undefined;
+  /** A controlled index arriving as a value; never reported back. */
+  sync: { index: number };
+}
+
+/** The user's motion preference, read once per motion start. */
+function prefersReducedMotion(): boolean {
+  if (typeof globalThis.matchMedia !== "function") {
+    return false;
+  }
+  return globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function clampIndex(value: number, count: number): number {
+  if (count <= 0) {
+    return 0;
+  }
+  const floored = Number.isFinite(value) ? Math.floor(value) : 0;
+  return Math.min(count - 1, Math.max(0, floored));
+}
+
+/** How many slides there are: the declared count, else the supplied children. */
+export function carouselSlideCount(slideCount: number, children: readonly Child[]): number {
+  const declared = Number.isFinite(slideCount) ? Math.floor(slideCount) : 0;
+  return declared > 0 ? declared : children.length;
+}
+
+export const carousel = defineComponent({
+  name: "carousel",
+  props: {
+    /** Slides declared by the host; 0 means "as many children as were passed". */
+    slideCount: prop.number(0),
+    /** A present value makes the slide controlled. */
+    index: prop.data<number>(),
+    /** The slide to start on when the host does not control it. */
+    defaultIndex: prop.number(0),
+    /** Whether the arrows wrap around the ends. */
+    loop: prop.boolean(false),
+    /** The axis the slides sit on. */
+    orientation: prop.choice(["horizontal", "vertical"], "horizontal"),
+    /** The region's accessible name. */
+    label: prop.text("Carousel"),
+    /** Autoplay interval in milliseconds; 0 (the default) means no autoplay. */
+    autoplayMs: prop.number(0),
+    /** Reports every index change the component made. */
+    onIndexChange: prop.fn<(index: number) => void>(),
+    /** Slide content, positionally: children[i] is slide i. */
+    children: prop.list<Child>([]),
+    /** Timer injection for autoplay; defaults to a setTimeout wrapper. */
+    schedule: prop.fn<Schedule>(),
+    /** Frame injection for the slide motion. Keep it stable for the instance's life. */
+    scheduler: prop.data<Scheduler>(),
+    /** Overrides the platform's reduced-motion answer. */
+    reducedMotion: prop.data<boolean>(),
+  },
+  setup({ props, machine, scope }) {
+    let track: HTMLElement | undefined;
+    let currentPercent: number | undefined;
+    let motion: Animation | undefined;
+    let timer: { cancel(): void } | undefined;
+
+    const scheduler = props.peek().scheduler ?? createScheduler();
+    const driver: Driver = {
+      scheduler,
+      reducedMotion: () => props.peek().reducedMotion ?? prefersReducedMotion(),
+    };
+
+    const total = (): number => carouselSlideCount(props.peek().slideCount, props.peek().children);
+    const resolvedIndex = (): number => {
+      const controlled = props.peek().index;
+      return clampIndex(controlled ?? m.context.peek().index, total());
+    };
+    const schedule = (run: () => void, delayMs: number): { cancel(): void } =>
+      (props.peek().schedule ?? scheduleWithTimeout)(run, delayMs);
+
+    const isReduced = (): boolean => props.peek().reducedMotion ?? prefersReducedMotion();
+
+    function report(index: number): void {
+      props.peek().onIndexChange?.(index);
+    }
+
+    /** The transitions every state shares, landing back in the state they came from. */
+    function navigation(state: CarouselStates) {
+      return {
+        next: {
+          to: state,
+          guard: (context: CarouselContext) =>
+            total() > 1 && (props.peek().loop || context.index < total() - 1),
+          assign: (context: CarouselContext) => ({
+            index: props.peek().loop ? (context.index + 1) % total() : context.index + 1,
+          }),
+          effect: (context: CarouselContext) => report(context.index),
+        },
+        previous: {
+          to: state,
+          guard: (context: CarouselContext) =>
+            total() > 1 && (props.peek().loop || context.index > 0),
+          assign: (context: CarouselContext) => ({
+            index: props.peek().loop
+              ? (context.index - 1 + total()) % total()
+              : context.index - 1,
+          }),
+          effect: (context: CarouselContext) => report(context.index),
+        },
+        go: {
+          to: state,
+          guard: (context: CarouselContext, event: { index: number }) =>
+            clampIndex(event.index, total()) !== context.index,
+          assign: (_context: CarouselContext, event: { index: number }) => ({
+            index: clampIndex(event.index, total()),
+          }),
+          effect: (context: CarouselContext) => report(context.index),
+        },
+        sync: {
+          to: state,
+          guard: (context: CarouselContext, event: { index: number }) =>
+            clampIndex(event.index, total()) !== context.index,
+          assign: (_context: CarouselContext, event: { index: number }) => ({
+            index: clampIndex(event.index, total()),
+          }),
+        },
+      };
+    }
+
+    const autoplay = props.peek().autoplayMs > 0 && !isReduced();
+
+    const m = machine<CarouselStates, CarouselContext, CarouselEvents>({
+      initial: autoplay ? "playing" : "paused",
+      create: () => ({
+        index: clampIndex(props.peek().index ?? props.peek().defaultIndex, total()),
+      }),
+      states: {
+        playing: {
+          on: {
+            ...navigation("playing"),
+            pause: { to: "paused" },
+          },
+        },
+        paused: {
+          on: {
+            ...navigation("paused"),
+            resume: { to: "playing" },
+          },
+        },
+      },
+    });
+
+    // The uncontrolled index is the machine's; the controlled index is the prop.
+    scope.effect(() => {
+      const controlled = props().index;
+      if (controlled !== undefined) {
+        m.send("sync", { index: controlled });
+      }
+    });
+
+    const request = (target: "next" | "previous", reason: CarouselReason): void => {
+      m.send(target, { reason });
+    };
+
+    const goTo = (index: number, reason: CarouselReason): void => {
+      m.send("go", { index, reason });
+    };
+
+    const pause = (): void => {
+      if (m.state.peek() === "playing") {
+        m.send("pause", undefined);
+      }
+    };
+
+    const resume = (): void => {
+      if (m.state.peek() === "paused" && props.peek().autoplayMs > 0 && !isReduced()) {
+        m.send("resume", undefined);
+      }
+    };
+
+    const applyPercent = (percent: number): void => {
+      if (!track) {
+        return;
+      }
+      // `-0` formats as "0", which is what a fresh track should read.
+      const offset = percent === 0 ? "0%" : String(-percent) + "%";
+      track.style.transform =
+        props.peek().orientation === "vertical"
+          ? "translateY(" + offset + ")"
+          : "translateX(" + offset + ")";
+    };
+
+    /**
+     * Owns the autoplay timer.
+     *
+     * Reading the machine's context subscribes this effect to every index change,
+     * so each refused-or-accepted tick asks for the next one; the state read is
+     * what stops it. The cleanup is the only place the timer is cancelled, which
+     * is what makes "paused" mean "not scheduling" rather than "ignoring a tick".
+     */
+    scope.effect(() => {
+      const current = props();
+      // Reading the context is the reschedule trigger: an accepted `next` changes
+      // it, and the next tick is asked for here.
+      m.context();
+      const playing = m.state() === "playing";
+      if (timer) {
+        timer.cancel();
+        timer = undefined;
+      }
+      if (!playing || isReduced() || !(current.autoplayMs > 0) || total() <= 1) {
+        return;
+      }
+      const handle = schedule(() => {
+        timer = undefined;
+        m.send("next", { reason: "autoplay" });
+      }, current.autoplayMs);
+      timer = handle;
+      return () => {
+        handle.cancel();
+        if (timer === handle) {
+          timer = undefined;
+        }
+      };
+    });
+
+    /**
+     * Moves the track to the resolved index, animating from wherever the previous
+     * frame left it. Runs before the render effect (it was created first), so the
+     * transform it writes is not overwritten by the ref below: the ref only
+     * re-applies the current percent.
+     */
+    scope.effect(() => {
+      // The reactive reads: the controlled prop, the machine's fallback index and
+      // the axis. `resolvedIndex` peeks (handlers must not subscribe), so the
+      // effect reads the sources itself.
+      const current = props();
+      const target = clampIndex(current.index ?? m.context().index, total()) * 100;
+      if (!track) {
+        return;
+      }
+      if (currentPercent === undefined) {
+        currentPercent = target;
+        applyPercent(target);
+        return;
+      }
+      motion?.stop();
+      motion = animate({
+        from: currentPercent,
+        to: target,
+        easing: easeOutCubic,
+        durationMs: SLIDE_MS,
+        driver,
+        onUpdate: (value) => {
+          currentPercent = value;
+          applyPercent(value);
+        },
+        onComplete: () => {
+          currentPercent = target;
+          applyPercent(target);
+        },
+      });
+    });
+
+    const onKeyDown = (event: Event): void => {
+      if (!(event instanceof KeyboardEvent)) {
+        return;
+      }
+      const vertical = props.peek().orientation === "vertical";
+      switch (event.key) {
+        case vertical ? "ArrowDown" : "ArrowRight":
+          request("next", "keyboard");
+          break;
+        case vertical ? "ArrowUp" : "ArrowLeft":
+          request("previous", "keyboard");
+          break;
+        case "Home":
+          goTo(0, "keyboard");
+          break;
+        case "End":
+          goTo(total() - 1, "keyboard");
+          break;
+        default:
+          return;
+      }
+      event.preventDefault();
+    };
+
+    return {
+      api: {
+        index: resolvedIndex,
+        count: total,
+        next: () => request("next", "imperative"),
+        previous: () => request("previous", "imperative"),
+        go: (index: number) => goTo(index, "imperative"),
+        isPlaying: () => m.state.peek() === "playing",
+      },
+      mount(element) {
+        const onFocusOut = (event: Event): void => {
+          const next = event instanceof FocusEvent ? event.relatedTarget : null;
+          if (next instanceof Node && element.contains(next)) {
+            return;
+          }
+          resume();
+        };
+        const onFocusIn = (): void => pause();
+        const onPointerEnter = (): void => pause();
+        const onPointerLeave = (): void => resume();
+        element.addEventListener("focusin", onFocusIn);
+        element.addEventListener("focusout", onFocusOut);
+        element.addEventListener("pointerenter", onPointerEnter);
+        element.addEventListener("pointerleave", onPointerLeave);
+        return () => {
+          element.removeEventListener("focusin", onFocusIn);
+          element.removeEventListener("focusout", onFocusOut);
+          element.removeEventListener("pointerenter", onPointerEnter);
+          element.removeEventListener("pointerleave", onPointerLeave);
+          motion?.stop();
+          motion = undefined;
+          timer?.cancel();
+          timer = undefined;
+          track = undefined;
+          currentPercent = undefined;
+        };
+      },
+      view() {
+        const current = props();
+        const count = carouselSlideCount(current.slideCount, current.children);
+        const index = clampIndex(current.index ?? m.context().index, count);
+        const paused = m.state() === "paused";
+        const vertical = current.orientation === "vertical";
+
+        const slides: Child[] = [];
+        for (let position = 0; position < count; position += 1) {
+          const content = current.children[position];
+          slides.push({
+            tag: "div",
+            key: "slide-" + String(position),
+            attrs: {
+              role: "group",
+              "aria-roledescription": "slide",
+              "aria-label": String(position + 1) + " of " + String(count),
+              "aria-hidden": position === index ? undefined : "true",
+              "data-index": position,
+              "data-part": "slide",
+              "data-active": position === index ? "" : undefined,
+              style: vertical ? "flex: 0 0 100%; height: 100%" : "flex: 0 0 100%; width: 100%",
+            },
+            children: content === undefined ? [] : [content],
+          });
+        }
+
+        const dots: Child[] = [];
+        for (let position = 0; position < count; position += 1) {
+          dots.push({
+            tag: "button",
+            key: "dot-" + String(position),
+            attrs: {
+              type: "button",
+              "aria-label": "Go to slide " + String(position + 1),
+              "aria-current": position === index ? "true" : undefined,
+              "data-index": position,
+              "data-active": position === index ? "" : undefined,
+              "data-part": "dot",
+            },
+            on: { click: () => goTo(position, "dot") },
+          });
+        }
+
+        const atStart = !current.loop && index === 0;
+        const atEnd = !current.loop && index === Math.max(0, count - 1);
+
+        return {
+          tag: "div",
+          attrs: {
+            role: "region",
+            "aria-roledescription": "carousel",
+            "aria-label": current.label,
+            tabindex: 0,
+            "data-index": index,
+            "data-count": count,
+            "data-orientation": current.orientation,
+            "data-state": paused ? "paused" : "playing",
+            "data-loop": current.loop ? "" : undefined,
+            "data-part": "region",
+            style: "position: relative; overflow: hidden",
+          },
+          on: { keydown: onKeyDown },
+          children: [
+            {
+              tag: "div",
+              attrs: { "data-part": "viewport", style: "overflow: hidden" },
+              children: [
+                {
+                  tag: "div",
+                  ref: (element) => {
+                    if (!(element instanceof HTMLElement)) {
+                      return;
+                    }
+                    const isNew = track !== element;
+                    track = element;
+                    if (isNew || currentPercent === undefined) {
+                      currentPercent = index * 100;
+                    }
+                    applyPercent(currentPercent);
+                  },
+                  attrs: {
+                    "data-part": "track",
+                    style: [
+                      "display: flex",
+                      "flex-direction: " + (vertical ? "column" : "row"),
+                      "height: 100%",
+                      "will-change: transform",
+                    ].join("; "),
+                  },
+                  children: slides,
+                },
+              ],
+            },
+            {
+              tag: "button",
+              attrs: {
+                type: "button",
+                "aria-label": "Previous slide",
+                "data-part": "previous",
+                "data-disabled": atStart ? "" : undefined,
+                disabled: atStart ? true : undefined,
+              },
+              on: {
+                click: () => {
+                  if (!atStart) {
+                    request("previous", "previous");
+                  }
+                },
+              },
+              children: ["Previous"],
+            },
+            {
+              tag: "button",
+              attrs: {
+                type: "button",
+                "aria-label": "Next slide",
+                "data-part": "next",
+                "data-disabled": atEnd ? "" : undefined,
+                disabled: atEnd ? true : undefined,
+              },
+              on: {
+                click: () => {
+                  if (!atEnd) {
+                    request("next", "next");
+                  }
+                },
+              },
+              children: ["Next"],
+            },
+            {
+              tag: "div",
+              attrs: { "data-part": "dots", role: "group", "aria-label": "Choose a slide" },
+              children: dots,
+            },
+          ],
+        };
+      },
+    };
+  },
+});

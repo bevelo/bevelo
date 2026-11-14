@@ -1,0 +1,380 @@
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { createManualScheduler } from "@ui-kit/motion";
+import { carousel, carouselSlideCount } from "../src/components/carousel";
+import type { Schedule, ScheduleHandle } from "../src/components/tooltip";
+import type { Child } from "../src/render";
+import { flush } from "../src/signal";
+
+type Instance = ReturnType<typeof carousel>;
+
+const instances: Instance[] = [];
+
+afterEach(() => {
+  for (const instance of instances.splice(0)) {
+    instance.dispose();
+  }
+  document.body.innerHTML = "";
+});
+
+const slide = (text: string): Child => ({ tag: "div", children: [text] });
+const SLIDES: Child[] = [slide("One"), slide("Two"), slide("Three")];
+
+function mount(options: Parameters<typeof carousel>[0] = {}): Instance {
+  const instance = carousel({ reducedMotion: true, ...options });
+  instances.push(instance);
+  document.body.append(instance.element);
+  return instance;
+}
+
+function region(): HTMLElement {
+  const element = document.querySelector<HTMLElement>('[role="region"]');
+  if (!element) {
+    throw new Error("the carousel rendered no region");
+  }
+  return element;
+}
+
+function track(): HTMLElement {
+  const element = document.querySelector<HTMLElement>('[data-part="track"]');
+  if (!element) {
+    throw new Error("the carousel rendered no track");
+  }
+  return element;
+}
+
+function transforms(): string {
+  return track().style.transform;
+}
+
+function slides(): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>('[data-part="slide"]')];
+}
+
+function dots(): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>('[data-part="dot"]')];
+}
+
+function button(part: "previous" | "next"): HTMLButtonElement {
+  const element = document.querySelector<HTMLButtonElement>('[data-part="' + part + '"]');
+  if (!element) {
+    throw new Error("the carousel rendered no " + part + " button");
+  }
+  return element;
+}
+
+function key(name: string): KeyboardEvent {
+  const event = new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true });
+  region().dispatchEvent(event);
+  return event;
+}
+
+function click(element: Element): void {
+  element.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+  flush();
+}
+
+interface Timer {
+  run: () => void;
+  cancelled: boolean;
+  delay: number;
+}
+
+function fakeSchedule(): { schedule: Schedule; timers: Timer[] } {
+  const timers: Timer[] = [];
+  const schedule: Schedule = (run, delayMs) => {
+    const timer: Timer = { run, cancelled: false, delay: delayMs };
+    timers.push(timer);
+    const handle: ScheduleHandle = {
+      cancel() {
+        timer.cancelled = true;
+      },
+    };
+    return handle;
+  };
+  return { schedule, timers };
+}
+
+describe("carousel geometry", () => {
+  it("uses the declared count, else the children it was given", () => {
+    expect(carouselSlideCount(0, SLIDES)).toBe(3);
+    expect(carouselSlideCount(5, SLIDES)).toBe(5);
+    expect(carouselSlideCount(0, [])).toBe(0);
+    expect(carouselSlideCount(Number.NaN, SLIDES)).toBe(3);
+    expect(carouselSlideCount(2.9, SLIDES)).toBe(2);
+  });
+});
+
+describe("carousel rendering", () => {
+  it("renders a labelled region with roledescription carousel", () => {
+    mount({ children: SLIDES, label: "Gallery" });
+    flush();
+    const element = region();
+    expect(element.getAttribute("role")).toBe("region");
+    expect(element.getAttribute("aria-roledescription")).toBe("carousel");
+    expect(element.getAttribute("aria-label")).toBe("Gallery");
+    expect(element.getAttribute("tabindex")).toBe("0");
+    expect(element.getAttribute("data-index")).toBe("0");
+    expect(element.getAttribute("data-count")).toBe("3");
+  });
+
+  it("renders one labelled slide per child and hides the inactive ones", () => {
+    mount({ children: SLIDES });
+    flush();
+    const elements = slides();
+    expect(elements).toHaveLength(3);
+    expect(elements[0]?.getAttribute("role")).toBe("group");
+    expect(elements[0]?.getAttribute("aria-roledescription")).toBe("slide");
+    expect(elements[0]?.getAttribute("aria-label")).toBe("1 of 3");
+    expect(elements[2]?.getAttribute("aria-label")).toBe("3 of 3");
+    expect(elements[0]?.hasAttribute("aria-hidden")).toBe(false);
+    expect(elements[1]?.getAttribute("aria-hidden")).toBe("true");
+    expect(elements[0]?.textContent).toBe("One");
+  });
+
+  it("honours slideCount over the children", () => {
+    mount({ children: SLIDES, slideCount: 2 });
+    flush();
+    expect(slides()).toHaveLength(2);
+    expect(region().getAttribute("data-count")).toBe("2");
+  });
+
+  it("renders a dot per slide with aria-current on the active one", () => {
+    mount({ children: SLIDES });
+    flush();
+    expect(dots()).toHaveLength(3);
+    expect(dots()[0]?.getAttribute("aria-current")).toBe("true");
+    expect(dots()[1]?.hasAttribute("aria-current")).toBe(false);
+    expect(dots()[2]?.getAttribute("aria-label")).toBe("Go to slide 3");
+  });
+
+  it("renders previous and next buttons and disables them at the ends", () => {
+    mount({ children: SLIDES });
+    flush();
+    expect(button("previous").getAttribute("aria-label")).toBe("Previous slide");
+    expect(button("next").getAttribute("aria-label")).toBe("Next slide");
+    expect(button("previous").disabled).toBe(true);
+    expect(button("next").disabled).toBe(false);
+  });
+
+  it("starts on defaultIndex and places the track there without animating", () => {
+    mount({ children: SLIDES, defaultIndex: 1 });
+    flush();
+    expect(region().getAttribute("data-index")).toBe("1");
+    expect(transforms()).toBe("translateX(-100%)");
+  });
+
+  it("reports a zero-slide carousel without crashing", () => {
+    mount({ children: [] });
+    flush();
+    expect(slides()).toHaveLength(0);
+    expect(dots()).toHaveLength(0);
+    expect(region().getAttribute("data-count")).toBe("0");
+    expect(button("next").disabled).toBe(true);
+  });
+});
+
+describe("carousel navigation", () => {
+  it("advances on the next button and reports the index", () => {
+    const onIndexChange = vi.fn();
+    mount({ children: SLIDES, onIndexChange });
+    flush();
+    click(button("next"));
+    expect(region().getAttribute("data-index")).toBe("1");
+    expect(onIndexChange).toHaveBeenCalledWith(1);
+    expect(dots()[1]?.getAttribute("aria-current")).toBe("true");
+  });
+
+  it("goes back on the previous button", () => {
+    mount({ children: SLIDES, defaultIndex: 2 });
+    flush();
+    click(button("previous"));
+    expect(region().getAttribute("data-index")).toBe("1");
+  });
+
+  it("wraps with loop and refuses to advance without it", () => {
+    const wrapped = mount({ children: SLIDES, defaultIndex: 2, loop: true });
+    flush();
+    click(button("next"));
+    expect(wrapped.api.index()).toBe(0);
+    wrapped.dispose();
+
+    const plain = mount({ children: SLIDES, defaultIndex: 2 });
+    flush();
+    const next = plain.element.querySelector<HTMLButtonElement>('[data-part="next"]');
+    expect(next?.disabled).toBe(true);
+    if (next) {
+      click(next);
+    }
+    expect(plain.element.getAttribute("data-index")).toBe("2");
+    expect(plain.api.index()).toBe(2);
+  });
+
+  it("jumps from a dot", () => {
+    mount({ children: SLIDES });
+    flush();
+    click(dots()[2] as HTMLElement);
+    expect(region().getAttribute("data-index")).toBe("2");
+  });
+
+  it("follows the arrow keys on the region", () => {
+    mount({ children: SLIDES });
+    flush();
+    expect(key("ArrowRight").defaultPrevented).toBe(true);
+    flush();
+    expect(region().getAttribute("data-index")).toBe("1");
+    key("ArrowLeft");
+    flush();
+    expect(region().getAttribute("data-index")).toBe("0");
+    expect(key("ArrowUp").defaultPrevented).toBe(false);
+  });
+
+  it("jumps to the ends with Home and End", () => {
+    mount({ children: SLIDES });
+    flush();
+    key("End");
+    flush();
+    expect(region().getAttribute("data-index")).toBe("2");
+    key("Home");
+    flush();
+    expect(region().getAttribute("data-index")).toBe("0");
+  });
+
+  it("uses the vertical axis when asked", () => {
+    mount({ children: SLIDES, orientation: "vertical" });
+    flush();
+    expect(region().getAttribute("data-orientation")).toBe("vertical");
+    expect(track().getAttribute("style")).toContain("flex-direction: column");
+    key("ArrowDown");
+    flush();
+    expect(region().getAttribute("data-index")).toBe("1");
+    expect(transforms()).toBe("translateY(-100%)");
+    key("ArrowRight");
+    flush();
+    expect(region().getAttribute("data-index")).toBe("1");
+  });
+});
+
+describe("carousel motion", () => {
+  it("animates the track to the new slide over the motion window", () => {
+    const scheduler = createManualScheduler();
+    mount({ children: SLIDES, scheduler, reducedMotion: false });
+    flush();
+    click(button("next"));
+    // The first frame has not run yet: the track is still where it was.
+    expect(transforms()).toBe("translateX(0%)");
+    scheduler.advance(300);
+    flush();
+    expect(transforms()).toBe("translateX(-100%)");
+    click(button("next"));
+    scheduler.advance(300);
+    flush();
+    expect(transforms()).toBe("translateX(-200%)");
+  });
+
+  it("lands on the target in one step when motion is reduced", () => {
+    mount({ children: SLIDES, reducedMotion: true });
+    flush();
+    click(button("next"));
+    expect(transforms()).toBe("translateX(-100%)");
+  });
+});
+
+describe("carousel autoplay", () => {
+  it("schedules the next slide and keeps scheduling while playing", () => {
+    const { schedule, timers } = fakeSchedule();
+    mount({ children: SLIDES, autoplayMs: 1000, schedule, reducedMotion: false });
+    flush();
+    expect(timers).toHaveLength(1);
+    expect(timers[0]?.delay).toBe(1000);
+    timers[0]?.run();
+    flush();
+    expect(region().getAttribute("data-index")).toBe("1");
+    expect(timers).toHaveLength(2);
+    expect(timers[1]?.delay).toBe(1000);
+  });
+
+  it("stops on focus and on hover, and resumes when they leave", () => {
+    const { schedule, timers } = fakeSchedule();
+    mount({ children: SLIDES, autoplayMs: 500, schedule, reducedMotion: false });
+    flush();
+    expect(timers).toHaveLength(1);
+
+    region().dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    flush();
+    expect(timers[0]?.cancelled).toBe(true);
+    expect(timers).toHaveLength(1);
+    expect(region().getAttribute("data-state")).toBe("paused");
+
+    region().dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: null }));
+    flush();
+    expect(timers).toHaveLength(2);
+    expect(timers[1]?.cancelled).toBe(false);
+
+    region().dispatchEvent(new Event("pointerenter", { bubbles: false }));
+    flush();
+    expect(timers[1]?.cancelled).toBe(true);
+    region().dispatchEvent(new Event("pointerleave", { bubbles: false }));
+    flush();
+    expect(timers).toHaveLength(3);
+  });
+
+  it("never runs under reduced motion or without an interval", () => {
+    const reduced = fakeSchedule();
+    mount({ children: SLIDES, autoplayMs: 1000, schedule: reduced.schedule, reducedMotion: true });
+    flush();
+    expect(reduced.timers).toHaveLength(0);
+
+    instances.push(
+      mount({
+        children: SLIDES,
+        autoplayMs: 0,
+        schedule: reduced.schedule,
+        reducedMotion: false,
+      }),
+    );
+    flush();
+    expect(reduced.timers).toHaveLength(0);
+    expect(region().getAttribute("data-state")).toBe("paused");
+  });
+
+  it("stops at the last slide without loop", () => {
+    const { schedule, timers } = fakeSchedule();
+    mount({ children: SLIDES, autoplayMs: 100, schedule, reducedMotion: false, defaultIndex: 2 });
+    flush();
+    expect(timers).toHaveLength(1);
+    timers[0]?.run();
+    flush();
+    expect(region().getAttribute("data-index")).toBe("2");
+    expect(timers).toHaveLength(1);
+  });
+
+  it("cancels the pending timer when disposed", () => {
+    const { schedule, timers } = fakeSchedule();
+    const instance = mount({ children: SLIDES, autoplayMs: 100, schedule, reducedMotion: false });
+    flush();
+    expect(timers).toHaveLength(1);
+    instance.dispose();
+    expect(timers[0]?.cancelled).toBe(true);
+  });
+});
+
+describe("carousel controlled index", () => {
+  it("lets the prop win until the host updates it", () => {
+    const onIndexChange = vi.fn();
+    const instance = mount({ children: SLIDES, index: 0, onIndexChange });
+    flush();
+    click(button("next"));
+    expect(onIndexChange).toHaveBeenCalledWith(1);
+    expect(region().getAttribute("data-index")).toBe("0");
+    instance.update({ children: SLIDES, index: 1, onIndexChange });
+    flush();
+    expect(region().getAttribute("data-index")).toBe("1");
+  });
+
+  it("clamps a controlled index to the slide range", () => {
+    mount({ children: SLIDES, index: 99 });
+    flush();
+    expect(region().getAttribute("data-index")).toBe("2");
+    expect(dots()[2]?.getAttribute("aria-current")).toBe("true");
+  });
+});

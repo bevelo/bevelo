@@ -1,0 +1,592 @@
+// A combobox: a text input that filters a listbox in a positioned, portalled
+// panel.
+//
+// Focus never leaves the input. Typing filters, opens the panel and names the
+// first match with aria-activedescendant; the arrows move that pointer without
+// moving focus; Enter takes the active option and keeps focus where it was. The
+// input owns the panel's lifetime, so a mouse press on an option selects without
+// stealing the caret.
+//
+// The query and the visible text are deliberately different things. After a
+// selection the input shows the option's label, but the panel must reopen
+// showing every option rather than only the one whose label is in the field.
+// The filter therefore treats "the text equals the selected label" as an empty
+// query, and a cancelled edit (Escape, outside press) puts the selected label
+// back. A host that controls `inputValue` keeps that decision: the component
+// only reports what the user typed and never overwrites a controlled value.
+//
+// Selection is single-value here. Multi-value entry needs chips and a different
+// keyboard contract, and pretending this component has it would hide that.
+
+import { defineComponent, prop } from "../component";
+import { positionElement } from "../engines/positioning";
+import type { PositionBinding } from "../engines/positioning";
+import { bindDismissals } from "../platform";
+import type { DismissReason } from "../platform";
+import type { Child, Description } from "../render";
+import {
+  createInstanceId,
+  firstEnabled,
+  groupOptionSections,
+  indexOptions,
+  lastEnabled,
+  moveEnabled,
+  optionDomId,
+  resolveActive,
+} from "./listbox";
+import type { IndexedOption, ListboxOption } from "./listbox";
+
+type ComboboxState = "closed" | "open";
+
+interface ComboboxEvents {
+  open: undefined;
+  close: undefined;
+  set: { open: boolean };
+}
+
+/** The default filter: a case-insensitive substring match on the label. */
+export function defaultOptionFilter(option: ListboxOption, query: string): boolean {
+  return option.label.toLowerCase().includes(query.toLowerCase());
+}
+
+const comboboxProps = {
+  /** The host's selected value. A present value makes selection controlled. */
+  value: prop.data<string>(),
+  /** What is selected when the host does not control it. */
+  defaultValue: prop.data<string>(),
+  /** Controlled panel state; leave out for the combobox to own it. */
+  open: prop.data<boolean>(),
+  /** Starting panel state when uncontrolled. */
+  defaultOpen: prop.boolean(false),
+  /** Controlled input text; leave out for the combobox to own it. */
+  inputValue: prop.data<string>(),
+  /** Disables the input and every interaction. */
+  disabled: prop.boolean(false),
+  /** Accessible name of the input. */
+  label: prop.text(""),
+  /** The candidates the panel filters. */
+  options: prop.list<ListboxOption>([]),
+  /** Decides which candidates match the current query. */
+  filter: prop.fn<(option: ListboxOption, query: string) => boolean>(),
+  /** Reports a chosen option. */
+  onValueChange: prop.fn<(value: string) => void>(),
+  /** Reports the text the user typed or chose. */
+  onInputChange: prop.fn<(value: string) => void>(),
+  /** Reports a panel state change. Not in the original prop list; kept for
+   * symmetry with select so a host can mirror both widgets' state. */
+  onOpenChange: prop.fn<(open: boolean) => void>(),
+};
+
+export const combobox = defineComponent({
+  name: "combobox",
+  props: comboboxProps,
+  setup({ props, scope, signal, machine }) {
+    const instanceId = createInstanceId("combobox");
+    const listboxId = `${instanceId}-listbox`;
+    const internalValue = signal<string | undefined>(props.peek().defaultValue);
+    const internalText = signal<string>(
+      (() => {
+        // A controlled value has no internal copy, but the field still has to
+        // show its label; the effect below keeps the copy in step afterwards.
+        const value = props.peek().value ?? props.peek().defaultValue;
+        if (value === undefined) {
+          return "";
+        }
+        return props.peek().options.find((option) => option.value === value)?.label ?? "";
+      })(),
+    );
+    const active = signal<string | undefined>(undefined);
+
+    let input: HTMLInputElement | undefined;
+    let panel: HTMLElement | undefined;
+    let binding: PositionBinding | undefined;
+    let releaseDismiss: (() => void) | undefined;
+    let disposed = false;
+
+    const m = machine<ComboboxState, Record<never, never>, ComboboxEvents>({
+      initial:
+        (props.peek().open ?? props.peek().defaultOpen) === true && !props.peek().disabled
+          ? "open"
+          : "closed",
+      create: () => ({}),
+      states: {
+        closed: {
+          on: {
+            open: {
+              guard: () => !props.peek().disabled,
+              to: "open",
+              effect: () => props.peek().onOpenChange?.(true),
+            },
+            set: {
+              guard: (_context, event) => event.open && !props.peek().disabled,
+              to: "open",
+            },
+          },
+        },
+        open: {
+          on: {
+            close: {
+              to: "closed",
+              effect: () => props.peek().onOpenChange?.(false),
+            },
+            set: {
+              guard: (_context, event) => !event.open,
+              to: "closed",
+            },
+          },
+        },
+      },
+    });
+
+    scope.effect(() => {
+      const p = props();
+      if (p.open !== undefined) {
+        m.send("set", { open: p.open });
+      }
+    });
+
+    scope.effect(() => {
+      const p = props();
+      if (p.disabled && m.state() === "open") {
+        m.send("close", undefined);
+      }
+    });
+
+    const isOpen = (): boolean => {
+      const p = props.peek();
+      if (p.disabled) {
+        return false;
+      }
+      return p.open ?? m.state() === "open";
+    };
+
+    const labelFor = (value: string | undefined, options: readonly ListboxOption[]): string => {
+      if (value === undefined) {
+        return "";
+      }
+      return options.find((option) => option.value === value)?.label ?? "";
+    };
+
+    const currentValue = (): string | undefined => props.peek().value ?? internalValue.peek();
+
+    const displayedText = (): string => props.peek().inputValue ?? internalText();
+
+    /** The text the filter should use: a field that shows the selected label is
+     * not a query, it is an idle combobox. */
+    const effectiveQuery = (): string => {
+      const p = props.peek();
+      const text = p.inputValue ?? internalText();
+      const label = labelFor(p.value ?? internalValue(), p.options);
+      return text === label ? "" : text;
+    };
+
+    const filterEntries = (rawQuery: string): IndexedOption[] => {
+      const p = props.peek();
+      const query = rawQuery.trim();
+      const all = indexOptions(p.options);
+      if (query === "") {
+        return all;
+      }
+      const filter = p.filter ?? defaultOptionFilter;
+      return all.filter((entry) => filter(entry.option, query));
+    };
+
+    const visibleEntries = (): IndexedOption[] => filterEntries(effectiveQuery());
+
+    // A controlled value that changes from outside replaces the label in the
+    // field; an uncontrolled one already wrote it when it was chosen.
+    let syncedValue: string | undefined = props.peek().value;
+    scope.effect(() => {
+      const p = props();
+      if (p.inputValue !== undefined || p.value === syncedValue) {
+        return;
+      }
+      syncedValue = p.value;
+      internalText.set(labelFor(p.value, p.options));
+    });
+
+    const openPicker = (): void => {
+      if (props.peek().disabled) {
+        return;
+      }
+      m.send("open", undefined);
+      const entries = visibleEntries();
+      const index = firstEnabled(entries);
+      const entry = index === undefined ? undefined : entries[index];
+      active.set(entry?.option.value);
+    };
+
+    const closeWithoutChoosing = (focus: boolean): void => {
+      m.send("close", undefined);
+      active.set(undefined);
+      const p = props.peek();
+      if (p.inputValue === undefined) {
+        internalText.set(labelFor(p.value ?? internalValue.peek(), p.options));
+      } else if (input !== undefined && input.value !== p.inputValue) {
+        // A controlled field shows the host's text, not the abandoned edit.
+        input.value = p.inputValue;
+      }
+      if (focus) {
+        input?.focus();
+      }
+    };
+
+    const writeValue = (value: string): void => {
+      const p = props.peek();
+      if (p.value === undefined) {
+        internalValue.set(value);
+      }
+      p.onValueChange?.(value);
+    };
+
+    const choose = (option: ListboxOption): void => {
+      const p = props.peek();
+      if (disposed || p.disabled || option.disabled === true) {
+        return;
+      }
+      const previousText = displayedText();
+      const changed = currentValue() !== option.value;
+      if (changed) {
+        writeValue(option.value);
+      }
+      active.set(undefined);
+      m.send("close", undefined);
+      if (p.inputValue === undefined) {
+        internalText.set(option.label);
+      }
+      if (p.inputValue === undefined && previousText !== option.label) {
+        p.onInputChange?.(option.label);
+      }
+      input?.focus();
+    };
+
+    const chooseActive = (): void => {
+      const entries = visibleEntries();
+      const index = resolveActive(entries, active.peek());
+      const entry = index === undefined ? undefined : entries[index];
+      if (entry !== undefined) {
+        choose(entry.option);
+      }
+    };
+
+    const moveActive = (step: 1 | -1): void => {
+      const entries = visibleEntries();
+      const index = moveEnabled(entries, resolveActive(entries, active.peek()), step);
+      const entry = index === undefined ? undefined : entries[index];
+      if (entry !== undefined) {
+        active.set(entry.option.value);
+      }
+    };
+
+    const edgeActive = (last: boolean): void => {
+      const entries = visibleEntries();
+      const index = last ? lastEnabled(entries) : firstEnabled(entries);
+      const entry = index === undefined ? undefined : entries[index];
+      if (entry !== undefined) {
+        active.set(entry.option.value);
+      }
+    };
+
+    const onInput = (event: Event): void => {
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement)) {
+        return;
+      }
+      const p = props.peek();
+      if (disposed || p.disabled) {
+        return;
+      }
+      const text = target.value;
+      if (p.inputValue === undefined) {
+        internalText.set(text);
+      }
+      p.onInputChange?.(text);
+      // A controlled field's text is the host's; when the host has not changed
+      // it, the DOM must not keep a value the prop does not describe.
+      const controlled = props.peek().inputValue;
+      if (controlled !== undefined && target.value !== controlled) {
+        target.value = controlled;
+      }
+      if (!isOpen()) {
+        m.send("open", undefined);
+      }
+      const entries = filterEntries(text);
+      const index = firstEnabled(entries);
+      const entry = index === undefined ? undefined : entries[index];
+      active.set(entry?.option.value);
+    };
+
+    const onKeyDown = (event: Event): void => {
+      if (!(event instanceof KeyboardEvent) || disposed || props.peek().disabled) {
+        return;
+      }
+      const open = isOpen();
+      const key = event.key;
+      if (key === "ArrowDown" || key === "ArrowUp") {
+        event.preventDefault();
+        if (!open) {
+          openPicker();
+          if (key === "ArrowUp") {
+            edgeActive(true);
+          }
+          return;
+        }
+        moveActive(key === "ArrowDown" ? 1 : -1);
+        return;
+      }
+      if (key === "Home" || key === "End") {
+        if (!open) {
+          return;
+        }
+        event.preventDefault();
+        edgeActive(key === "End");
+        return;
+      }
+      if (key === "Enter") {
+        event.preventDefault();
+        if (!open) {
+          openPicker();
+          return;
+        }
+        chooseActive();
+        return;
+      }
+      if (key === "Escape") {
+        if (!open) {
+          return;
+        }
+        event.preventDefault();
+        closeWithoutChoosing(true);
+        return;
+      }
+      if (key === "Tab" && open) {
+        closeWithoutChoosing(false);
+      }
+    };
+
+    const deactivatePanel = (): void => {
+      releaseDismiss?.();
+      releaseDismiss = undefined;
+      binding?.destroy();
+      binding = undefined;
+      const detached = panel;
+      panel = undefined;
+      // A host that disposes the instance expects the portalled panel to leave
+      // with it; the renderer only removes the node when its parent patches.
+      detached?.remove();
+    };
+
+    const onDismiss = (reason: DismissReason, event: Event): boolean => {
+      const target = event.target;
+      if (
+        reason === "outside-press" &&
+        input !== undefined &&
+        target instanceof Node &&
+        input.contains(target)
+      ) {
+        // The input owns its own press; closing here would close and refocus it
+        // in the same gesture.
+        return false;
+      }
+      closeWithoutChoosing(reason === "escape-key");
+      return true;
+    };
+
+    const panelRef = (element: Element | null): void => {
+      if (!(element instanceof HTMLElement)) {
+        deactivatePanel();
+        return;
+      }
+      panel = element;
+      element.style.position = "fixed";
+      element.style.left = "0";
+      element.style.top = "0";
+      if (input !== undefined) {
+        binding = positionElement(input, element);
+      }
+      releaseDismiss = bindDismissals(element, onDismiss);
+    };
+
+    const inputRef = (element: Element | null): void => {
+      input = element instanceof HTMLInputElement ? element : undefined;
+    };
+
+    return {
+      api: {
+        /** The selected value in effect. */
+        value(): string | undefined {
+          return currentValue();
+        },
+        /** The text the input currently shows. */
+        inputValue(): string {
+          return displayedText();
+        },
+        isOpen,
+        open(): void {
+          if (!disposed) {
+            openPicker();
+          }
+        },
+        close(): void {
+          if (!disposed) {
+            closeWithoutChoosing(true);
+          }
+        },
+        /** Selects a value through the same path a press takes. */
+        choose(value: string): void {
+          const option = props.peek().options.find((candidate) => candidate.value === value);
+          if (option !== undefined) {
+            choose(option);
+          }
+        },
+        focus(): void {
+          input?.focus();
+        },
+      },
+      mount() {
+        // A controlled or internal text change must reach the live input's
+        // property: the value attribute alone is only the initial content.
+        scope.effect(() => {
+          props();
+          const text = displayedText();
+          if (input !== undefined && input.value !== text) {
+            input.value = text;
+          }
+        });
+        scope.effect(() => {
+          props();
+          isOpen();
+          if (panel === undefined || input === undefined) {
+            return;
+          }
+          if (binding !== undefined) {
+            binding.update();
+          }
+        });
+        return () => {
+          disposed = true;
+          deactivatePanel();
+          input = undefined;
+        };
+      },
+      view() {
+        const p = props();
+        const open = p.disabled ? false : (p.open ?? m.state() === "open");
+        const text = p.inputValue ?? internalText();
+        const entries = visibleEntries();
+        const activeEntryIndex = open ? resolveActive(entries, active()) : undefined;
+        const activeEntry = activeEntryIndex === undefined ? undefined : entries[activeEntryIndex];
+
+        const optionDescription = (entry: IndexedOption): Description => {
+          const option = entry.option;
+          const optionDisabled = option.disabled === true;
+          const optionSelected = (p.value ?? internalValue()) === option.value;
+          const isActive = activeEntryIndex === entry.index;
+          const click = optionDisabled ? {} : { click: () => choose(option) };
+          return {
+            tag: "div",
+            key: option.value,
+            attrs: {
+              role: "option",
+              id: optionDomId(instanceId, entry.index),
+              "aria-selected": optionSelected ? "true" : "false",
+              "aria-disabled": optionDisabled ? "true" : undefined,
+              "data-value": option.value,
+              "data-state": optionDisabled ? "disabled" : optionSelected ? "selected" : "idle",
+              "data-selected": optionSelected ? "" : undefined,
+              "data-disabled": optionDisabled ? "" : undefined,
+              "data-active": isActive ? "" : undefined,
+            },
+            ...(Object.keys(click).length === 0 ? {} : { on: click }),
+            children: [option.label],
+          };
+        };
+
+        const rows: Child[] = [];
+        groupOptionSections(entries).forEach((section, sectionIndex) => {
+          if (section.group === undefined) {
+            for (const entry of section.options) {
+              rows.push(optionDescription(entry));
+            }
+            return;
+          }
+          rows.push({
+            tag: "div",
+            key: `section:${sectionIndex}`,
+            attrs: { role: "group", "aria-label": section.group },
+            children: section.options.map(optionDescription),
+          });
+        });
+
+        const panelDescription = (): Description => ({
+          tag: "div",
+          portal: true,
+          ref: panelRef,
+          attrs: { "data-combobox-panel": "", "data-state": "open" },
+          children: [
+            {
+              tag: "div",
+              attrs: {
+                role: "listbox",
+                id: listboxId,
+                tabindex: -1,
+                "aria-label": p.label === "" ? undefined : p.label,
+                "data-count": entries.length,
+              },
+              children: rows,
+            },
+            entries.length === 0
+              ? {
+                  tag: "div",
+                  attrs: { role: "status", "data-empty": "" },
+                  children: ["No results"],
+                }
+              : null,
+          ],
+        });
+
+        return {
+          tag: "div",
+          attrs: {
+            "data-state": open ? "open" : "closed",
+            "data-disabled": p.disabled ? "" : undefined,
+            "data-value": currentValue() ?? "",
+          },
+          children: [
+            {
+              tag: "input",
+              ref: inputRef,
+              attrs: {
+                type: "text",
+                role: "combobox",
+                autocomplete: "off",
+                value: text,
+                disabled: p.disabled ? true : undefined,
+                "aria-label": p.label === "" ? undefined : p.label,
+                "aria-expanded": open ? "true" : "false",
+                "aria-controls": listboxId,
+                "aria-autocomplete": "list",
+                "aria-activedescendant":
+                  activeEntry === undefined
+                    ? undefined
+                    : optionDomId(instanceId, activeEntry.index),
+                "data-disabled": p.disabled ? "" : undefined,
+                "data-state": open ? "open" : "closed",
+              },
+              on: {
+                input: onInput,
+                keydown: onKeyDown,
+                click: () => {
+                  if (!isOpen()) {
+                    openPicker();
+                  }
+                },
+              },
+            },
+            open ? panelDescription() : null,
+          ],
+        };
+      },
+    };
+  },
+});

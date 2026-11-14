@@ -55,7 +55,20 @@
     "./scroll-area": "./src/components/scroll-area.ts",
     "./resizable": "./src/components/resizable.ts",
     "./tree": "./src/components/tree.ts",
-    "./engines/positioning": "./src/engines/positioning.ts"
+    "./engines/positioning": "./src/engines/positioning.ts",
+    "./menu": "./src/components/menu.ts",
+    "./trigger-menu": "./src/components/trigger-menu.ts",
+    "./navigation-menu": "./src/components/navigation-menu.ts",
+    "./listbox": "./src/components/listbox.ts",
+    "./select": "./src/components/select.ts",
+    "./combobox": "./src/components/combobox.ts",
+    "./command": "./src/components/command.ts",
+    "./autocomplete": "./src/components/autocomplete.ts",
+    "./carousel": "./src/components/carousel.ts",
+    "./waterfall": "./src/components/waterfall.ts",
+    "./color-picker": "./src/components/color-picker.ts",
+    "./image-cropper": "./src/components/image-cropper.ts",
+    "./token-input": "./src/components/token-input.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

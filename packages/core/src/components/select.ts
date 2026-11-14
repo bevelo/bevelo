@@ -1,0 +1,588 @@
+// A select: a trigger button and a listbox in a positioned, portalled panel.
+//
+// The select-only combobox pattern is deliberate. Focus never leaves the
+// trigger; the active option is named on the trigger with aria-activedescendant,
+// and the listbox inside the panel is taken out of the tab order. That is why
+// closing "returns" focus to the trigger without doing anything: it was there
+// the whole time, and an outside press is the only gesture that can move it —
+// which is the user's own focus change and not ours to undo.
+//
+// The trigger declines an outside press on itself (the panel's dismissal
+// handler returns false for a press inside the trigger) so the trigger's own
+// click owns the toggle. Without that, the press would close and the click would
+// reopen in one gesture.
+//
+// The listbox markup is built here from the shared option helpers rather than by
+// mounting a listbox component. A nested listbox would own keyboard navigation
+// and its own active row, and the select would then have two components arguing
+// over what the active row is while focus is on the trigger.
+//
+// Decisions worth naming:
+//
+// - Enter/Space selects and closes in single mode. In multiple mode the same
+//   keys toggle the active row and leave the panel open, because a multi-select
+//   that closes after every choice cannot express more than one choice.
+// - `clearable` renders the clear button inside the trigger, as specified. A
+//   button inside a button is not valid HTML, so the clear button stops click
+//   propagation and the trigger never sees it; the DOM is created with
+//   createElement, so no parser hoists it out in practice.
+
+import { defineComponent, prop } from "../component";
+import { PLACEMENTS, positionElement } from "../engines/positioning";
+import type { Placement, PositionBinding } from "../engines/positioning";
+import { bindDismissals } from "../platform";
+import type { DismissReason } from "../platform";
+import type { Child } from "../render";
+import {
+  createInstanceId,
+  firstEnabled,
+  firstSelectedEnabled,
+  groupOptionSections,
+  indexOptions,
+  lastEnabled,
+  moveEnabled,
+  optionDomId,
+  resolveActive,
+  asValues,
+} from "./listbox";
+import type { IndexedOption, ListboxOption, ValueChange } from "./listbox";
+
+type SelectState = "closed" | "open";
+
+interface SelectEvents {
+  open: undefined;
+  close: undefined;
+  toggle: undefined;
+  /** The host's controlled value arriving as a prop. */
+  set: { open: boolean };
+}
+
+const selectProps = {
+  /** The host's selection. A present value makes selection controlled. */
+  value: prop.data<string | readonly string[]>(),
+  /** What is selected when the host does not control it. */
+  defaultValue: prop.data<string | readonly string[]>(),
+  /** Whether more than one row can be selected. */
+  multiple: prop.boolean(false),
+  /** Disables the trigger and the whole list. */
+  disabled: prop.boolean(false),
+  /** Accessible name of the trigger and the listbox. */
+  label: prop.text(""),
+  /** The rows offered by the panel. */
+  options: prop.list<ListboxOption>([]),
+  /** What the trigger shows when nothing is selected. */
+  placeholder: prop.text("Select"),
+  /** Whether a clear button is rendered while something is selected. */
+  clearable: prop.boolean(false),
+  /** Preferred panel side; the engine flips it when there is no room. */
+  placement: prop.choice(PLACEMENTS, "bottom"),
+  /** Controlled panel state; leave out for the select to own it. */
+  open: prop.data<boolean>(),
+  /** Starting panel state when uncontrolled. */
+  defaultOpen: prop.boolean(false),
+  /** Reports a new selection. */
+  onValueChange: prop.fn<ValueChange>(),
+  /** Reports a panel state change. */
+  onOpenChange: prop.fn<(open: boolean) => void>(),
+  /** Reports that the clear button cleared the selection. */
+  onClear: prop.fn<() => void>(),
+};
+
+export const select = defineComponent({
+  name: "select",
+  props: selectProps,
+  setup({ props, scope, signal, machine }) {
+    const instanceId = createInstanceId("select");
+    const listboxId = `${instanceId}-listbox`;
+    const internal = signal<string | readonly string[] | undefined>(props.peek().defaultValue);
+    const active = signal<string | undefined>(undefined);
+
+    let trigger: HTMLButtonElement | undefined;
+    let panel: HTMLElement | undefined;
+    let binding: PositionBinding | undefined;
+    let bindingPlacement: Placement | undefined;
+    let releaseDismiss: (() => void) | undefined;
+    let disposed = false;
+
+    const m = machine<SelectState, Record<never, never>, SelectEvents>({
+      initial:
+        (props.peek().open ?? props.peek().defaultOpen) === true && !props.peek().disabled
+          ? "open"
+          : "closed",
+      create: () => ({}),
+      states: {
+        closed: {
+          on: {
+            open: {
+              guard: () => !props.peek().disabled,
+              to: "open",
+              effect: () => props.peek().onOpenChange?.(true),
+            },
+            toggle: {
+              guard: () => !props.peek().disabled,
+              to: "open",
+              effect: () => props.peek().onOpenChange?.(true),
+            },
+            set: {
+              guard: (_context, event) => event.open && !props.peek().disabled,
+              to: "open",
+            },
+          },
+        },
+        open: {
+          on: {
+            close: {
+              to: "closed",
+              effect: () => props.peek().onOpenChange?.(false),
+            },
+            toggle: {
+              to: "closed",
+              effect: () => props.peek().onOpenChange?.(false),
+            },
+            set: {
+              guard: (_context, event) => !event.open,
+              to: "closed",
+            },
+          },
+        },
+      },
+    });
+
+    // Controlled state is the prop; the machine only mirrors it so an
+    // uncontrolled select has somewhere to keep it.
+    scope.effect(() => {
+      const p = props();
+      if (p.open !== undefined) {
+        m.send("set", { open: p.open });
+      }
+    });
+
+    scope.effect(() => {
+      const p = props();
+      if (p.disabled && m.state() === "open") {
+        m.send("close", undefined);
+      }
+    });
+
+    const isOpen = (): boolean => {
+      const p = props.peek();
+      if (p.disabled) {
+        return false;
+      }
+      return p.open ?? m.state() === "open";
+    };
+
+    const entriesNow = (): IndexedOption[] => indexOptions(props.peek().options);
+
+    const selectedValues = (): readonly string[] =>
+      asValues(props.peek().value ?? internal.peek());
+
+    const setActive = (value: string | undefined): void => {
+      active.set(value);
+    };
+
+    const openPicker = (): void => {
+      if (props.peek().disabled) {
+        return;
+      }
+      m.send("open", undefined);
+      const entries = entriesNow();
+      const index = firstSelectedEnabled(entries, selectedValues()) ?? firstEnabled(entries);
+      const entry = index === undefined ? undefined : entries[index];
+      setActive(entry?.option.value);
+      trigger?.focus();
+    };
+
+    const closePicker = (focus: boolean): void => {
+      m.send("close", undefined);
+      active.set(undefined);
+      if (focus) {
+        trigger?.focus();
+      }
+    };
+
+    const togglePicker = (): void => {
+      if (props.peek().disabled) {
+        return;
+      }
+      if (isOpen()) {
+        closePicker(true);
+      } else {
+        openPicker();
+      }
+    };
+
+    const writeSelection = (next: readonly string[], reported: string | string[]): void => {
+      const p = props.peek();
+      if (disposed) {
+        return;
+      }
+      if (p.value === undefined) {
+        internal.set(next);
+      }
+      p.onValueChange?.(reported);
+    };
+
+    const choose = (option: ListboxOption): void => {
+      const p = props.peek();
+      if (disposed || p.disabled || option.disabled === true) {
+        return;
+      }
+      active.set(option.value);
+      const selected = selectedValues();
+      if (p.multiple) {
+        const next = selected.includes(option.value)
+          ? selected.filter((value) => value !== option.value)
+          : [...selected, option.value];
+        writeSelection(next, [...next]);
+        return;
+      }
+      writeSelection([option.value], option.value);
+      closePicker(true);
+    };
+
+    const moveActive = (step: 1 | -1): void => {
+      const entries = entriesNow();
+      const index = moveEnabled(entries, resolveActive(entries, active.peek()), step);
+      const entry = index === undefined ? undefined : entries[index];
+      if (entry !== undefined) {
+        active.set(entry.option.value);
+      }
+    };
+
+    const edgeActive = (last: boolean): void => {
+      const entries = entriesNow();
+      const index = last ? lastEnabled(entries) : firstEnabled(entries);
+      const entry = index === undefined ? undefined : entries[index];
+      if (entry !== undefined) {
+        active.set(entry.option.value);
+      }
+    };
+
+    const chooseActive = (): void => {
+      const entries = entriesNow();
+      const index = resolveActive(entries, active.peek());
+      const entry = index === undefined ? undefined : entries[index];
+      if (entry !== undefined) {
+        choose(entry.option);
+      }
+    };
+
+    const clear = (): void => {
+      const p = props.peek();
+      if (disposed || p.disabled || selectedValues().length === 0) {
+        return;
+      }
+      if (p.value === undefined) {
+        internal.set(p.multiple ? [] : undefined);
+      }
+      p.onValueChange?.(p.multiple ? [] : undefined);
+      p.onClear?.();
+      trigger?.focus();
+    };
+
+    const onTriggerKeyDown = (event: Event): void => {
+      if (!(event instanceof KeyboardEvent) || disposed || props.peek().disabled) {
+        return;
+      }
+      const open = isOpen();
+      const key = event.key;
+      if (key === "ArrowDown" || key === "ArrowUp") {
+        event.preventDefault();
+        if (!open) {
+          openPicker();
+          if (key === "ArrowUp") {
+            edgeActive(true);
+          }
+          return;
+        }
+        moveActive(key === "ArrowDown" ? 1 : -1);
+        return;
+      }
+      if (key === "Home" || key === "End") {
+        if (!open) {
+          return;
+        }
+        event.preventDefault();
+        edgeActive(key === "End");
+        return;
+      }
+      if (key === "Enter" || key === " " || key === "Spacebar") {
+        event.preventDefault();
+        if (!open) {
+          openPicker();
+          return;
+        }
+        chooseActive();
+        return;
+      }
+      if (key === "Escape") {
+        if (!open) {
+          return;
+        }
+        event.preventDefault();
+        closePicker(true);
+        return;
+      }
+      if (key === "Tab" && open) {
+        closePicker(false);
+      }
+    };
+
+    const deactivatePanel = (): void => {
+      releaseDismiss?.();
+      releaseDismiss = undefined;
+      binding?.destroy();
+      binding = undefined;
+      bindingPlacement = undefined;
+      const detached = panel;
+      panel = undefined;
+      // A host that disposes the instance expects the portalled panel to leave
+      // with it; the renderer only removes the node when its parent patches.
+      detached?.remove();
+    };
+
+    const onDismiss = (reason: DismissReason, event: Event): boolean => {
+      const target = event.target;
+      if (
+        reason === "outside-press" &&
+        trigger !== undefined &&
+        target instanceof Node &&
+        trigger.contains(target)
+      ) {
+        // The trigger's own click decides whether this press closes the panel.
+        return false;
+      }
+      closePicker(reason === "escape-key");
+      return true;
+    };
+
+    const panelRef = (element: Element | null): void => {
+      if (!(element instanceof HTMLElement)) {
+        deactivatePanel();
+        return;
+      }
+      panel = element;
+      element.style.position = "fixed";
+      element.style.left = "0";
+      element.style.top = "0";
+      if (trigger !== undefined) {
+        const placement = props.peek().placement;
+        binding = positionElement(trigger, element, { placement });
+        bindingPlacement = placement;
+      }
+      releaseDismiss = bindDismissals(element, onDismiss);
+    };
+
+    const triggerRef = (element: Element | null): void => {
+      trigger = element instanceof HTMLButtonElement ? element : undefined;
+    };
+
+    return {
+      api: {
+        /** The selection as the trigger renders it. */
+        values(): string[] {
+          return [...selectedValues()];
+        },
+        /** The single selected value, or the first of a multi-select. */
+        value(): string | undefined {
+          return selectedValues()[0];
+        },
+        /** Whether the panel is on screen right now. */
+        isOpen,
+        open(): void {
+          if (!disposed) {
+            openPicker();
+          }
+        },
+        close(): void {
+          if (!disposed) {
+            closePicker(true);
+          }
+        },
+        toggle(): void {
+          if (!disposed) {
+            togglePicker();
+          }
+        },
+        /** Clears the selection through the same path the clear button takes. */
+        clear(): void {
+          clear();
+        },
+        focus(): void {
+          trigger?.focus();
+        },
+      },
+      mount() {
+        // Panel content can change while open (options, a filtered set); the
+        // engine has to remeasure after the patch that changed it.
+        scope.effect(() => {
+          props();
+          isOpen();
+          if (panel === undefined || trigger === undefined) {
+            return;
+          }
+          const placement = props.peek().placement;
+          if (binding !== undefined && bindingPlacement === placement) {
+            binding.update();
+            return;
+          }
+          binding?.destroy();
+          binding = positionElement(trigger, panel, { placement });
+          bindingPlacement = placement;
+        });
+        return () => {
+          disposed = true;
+          deactivatePanel();
+          trigger = undefined;
+        };
+      },
+      view() {
+        const p = props();
+        const open = p.disabled ? false : (p.open ?? m.state() === "open");
+        const selected = asValues(p.value ?? internal());
+        const selectedLabels = p.options
+          .filter((option) => selected.includes(option.value))
+          .map((option) => option.label);
+        const text = selectedLabels.length > 0 ? selectedLabels.join(", ") : p.placeholder;
+
+        const optionDescription = (entry: IndexedOption): Child => {
+          const option = entry.option;
+          const optionDisabled = option.disabled === true;
+          const optionSelected = selected.includes(option.value);
+          const isActive = open && active() === option.value;
+          const click = optionDisabled ? {} : { click: () => choose(option) };
+          return {
+            tag: "div",
+            key: option.value,
+            attrs: {
+              role: "option",
+              id: optionDomId(instanceId, entry.index),
+              "aria-selected": optionSelected ? "true" : "false",
+              "aria-disabled": optionDisabled ? "true" : undefined,
+              "data-value": option.value,
+              "data-state": optionDisabled ? "disabled" : optionSelected ? "selected" : "idle",
+              "data-selected": optionSelected ? "" : undefined,
+              "data-disabled": optionDisabled ? "" : undefined,
+              "data-active": isActive ? "" : undefined,
+            },
+            ...(Object.keys(click).length === 0 ? {} : { on: click }),
+            children: [option.label],
+          };
+        };
+
+        const entries = indexOptions(p.options);
+        const rows: Child[] = [];
+        groupOptionSections(entries).forEach((section, sectionIndex) => {
+          if (section.group === undefined) {
+            for (const entry of section.options) {
+              rows.push(optionDescription(entry));
+            }
+            return;
+          }
+          rows.push({
+            tag: "div",
+            key: `section:${sectionIndex}`,
+            attrs: { role: "group", "aria-label": section.group },
+            children: section.options.map(optionDescription),
+          });
+        });
+
+        const activeEntryIndex = open ? resolveActive(entries, active()) : undefined;
+        const activeEntry =
+          activeEntryIndex === undefined ? undefined : entries[activeEntryIndex];
+
+        const panelDescription = (): Child => ({
+          tag: "div",
+          portal: true,
+          ref: panelRef,
+          attrs: {
+            "data-select-panel": "",
+            "data-state": "open",
+            "data-multiple": p.multiple ? "" : undefined,
+          },
+          children: [
+            {
+              tag: "div",
+              attrs: {
+                role: "listbox",
+                id: listboxId,
+                // Focus stays on the trigger, so the list itself is not a tab
+                // stop; aria-activedescendant on the trigger names the row.
+                tabindex: -1,
+                "aria-multiselectable": p.multiple ? "true" : "false",
+                "aria-label": p.label === "" ? undefined : p.label,
+                "data-value": selected.length === 0 ? undefined : selected.join(" "),
+              },
+              children: rows,
+            },
+          ],
+        });
+
+        const clearButton: Child = {
+          tag: "button",
+          key: "clear",
+          attrs: {
+            type: "button",
+            "aria-label": "Clear",
+            tabindex: -1,
+            "data-clear": "",
+          },
+          on: {
+            click: (event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              clear();
+            },
+          },
+          children: ["\u00d7"],
+        };
+
+        const showClear = p.clearable && !p.disabled && selected.length > 0;
+
+        return {
+          tag: "div",
+          attrs: {
+            "data-state": open ? "open" : "closed",
+            "data-disabled": p.disabled ? "" : undefined,
+            "data-multiple": p.multiple ? "" : undefined,
+            "data-value": selected.length === 0 ? undefined : selected.join(" "),
+          },
+          children: [
+            {
+              tag: "button",
+              ref: triggerRef,
+              attrs: {
+                type: "button",
+                role: "combobox",
+                "aria-haspopup": "listbox",
+                "aria-expanded": open ? "true" : "false",
+                "aria-controls": listboxId,
+                "aria-label": p.label === "" ? undefined : p.label,
+                "aria-disabled": p.disabled ? "true" : undefined,
+                "aria-activedescendant":
+                  activeEntry === undefined
+                    ? undefined
+                    : optionDomId(instanceId, activeEntry.index),
+                disabled: p.disabled ? true : undefined,
+                "data-value": selected.length === 0 ? undefined : selected.join(" "),
+                "data-state": open ? "open" : "closed",
+                "data-disabled": p.disabled ? "" : undefined,
+                "data-placeholder": selected.length === 0 ? "" : undefined,
+              },
+              on: {
+                click: () => togglePicker(),
+                keydown: onTriggerKeyDown,
+              },
+              children: [
+                { tag: "span", attrs: { "data-select-value": "" }, children: [text] },
+                showClear ? clearButton : null,
+              ],
+            },
+            open ? panelDescription() : null,
+          ],
+        };
+      },
+    };
+  },
+});

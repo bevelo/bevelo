@@ -1,0 +1,644 @@
+// A command palette: one search field over a host-owned command list.
+//
+// The interaction has exactly two states (closed, open), so the open/closed
+// graph is a machine and everything else is derived from props and the query:
+//
+//   props.groups + query  -> filterCommandGroups -> what is on screen
+//   activeId signal       -> aria-selected / aria-activedescendant
+//
+// Three decisions shape the rest:
+//
+// 1. Focus never leaves the input. A command palette is typed into, and moving
+//    DOM focus onto an option would lose the caret; the active option is
+//    published through aria-activedescendant instead, which is the APG combobox
+//    pattern. Options therefore carry no tabindex at all.
+// 2. The panel is portalled and centred with position:fixed + translate, not by
+//    the positioning engine. It is anchored to the viewport, not to a trigger,
+//    so there is no rect to compute and nothing to flip.
+// 3. Query is controlled the same way dialog's open is: a present `query` prop
+//    makes it controlled and typing is reported through `onQueryChange`; when
+//    the prop is absent the palette owns the text. Without the callback a
+//    controlled query would be write-only, so the callback exists even though
+//    the brief did not list it.
+//
+// Keyboard registration is deliberately absent: an `openShortcut` prop ("mod+k")
+// would need a document-level key listener with modifier normalisation, focus
+// restoration and collision policy — that is a shortcuts layer's job, not a
+// component's. The host binds the shortcut and calls api.open()/api.toggle().
+
+import { defineComponent, prop } from "../component";
+import { rememberFocus } from "../platform";
+import type { AttrValue, Child } from "../render";
+import { atom } from "../signal";
+
+/** Why the palette opened or closed; reported to the host. */
+export type CommandDismissReason = "escape-key" | "run" | "imperative";
+
+/** One runnable command. */
+export interface CommandItem {
+  /** Stable identity; `onRun` and `api.run` report this. */
+  readonly id: string;
+  /** The text shown in the row and matched by the default filter. */
+  readonly label: string;
+  /** Extra search terms that are not shown. */
+  readonly keywords?: readonly string[];
+  /** A display-only hint ("mod+k"); the palette does not bind it. */
+  readonly shortcut?: string;
+  /** Disabled rows stay rendered but can never become active or run. */
+  readonly disabled?: boolean;
+  /** The item's own action, run before `onRun` is reported. */
+  readonly run?: () => void;
+}
+
+/** One titled section of commands. */
+export interface CommandGroup {
+  readonly id: string;
+  readonly label: string;
+  readonly items: readonly CommandItem[];
+}
+
+/** Decides whether an item matches the query. Pure, so a host can replace it. */
+export type CommandFilter = (item: CommandItem, query: string) => boolean;
+
+/** Matches the label and every keyword, case-insensitively; an empty query matches all. */
+export const defaultCommandFilter: CommandFilter = (item, query) => {
+  const needle = query.trim().toLowerCase();
+  if (needle === "") {
+    return true;
+  }
+  if (item.label.toLowerCase().includes(needle)) {
+    return true;
+  }
+  return (item.keywords ?? []).some((keyword) => keyword.toLowerCase().includes(needle));
+};
+
+/** A group with only the items that survived the filter. */
+export interface CommandMatch {
+  readonly group: CommandGroup;
+  readonly items: readonly CommandItem[];
+}
+
+/**
+ * The filtering contract, exported so a host can render its own count or test
+ * the same predicate the palette uses. Empty groups are dropped, because a
+ * heading with no rows under it is noise.
+ */
+export function filterCommandGroups(
+  groups: readonly CommandGroup[],
+  query: string,
+  filter: CommandFilter = defaultCommandFilter,
+): CommandMatch[] {
+  const matches: CommandMatch[] = [];
+  for (const group of groups) {
+    const items = group.items.filter((item) => filter(item, query));
+    if (items.length > 0) {
+      matches.push({ group, items });
+    }
+  }
+  return matches;
+}
+
+/** The imperative surface an adapter exposes. */
+export interface CommandApi {
+  /** Whether the palette is open right now. */
+  isOpen(): boolean;
+  open(): void;
+  close(): void;
+  toggle(): void;
+  /** The query currently in effect. */
+  query(): string;
+  /** Replaces the query, exactly as typing would. */
+  setQuery(value: string): void;
+  /** The id of the active option, if one is active. */
+  activeId(): string | undefined;
+  /** Runs a command by id, even when the filter hides it. False when disabled or unknown. */
+  run(id: string): boolean;
+}
+
+type CommandStates = "closed" | "open";
+
+interface CommandEvents {
+  open: { reason: CommandDismissReason };
+  close: { reason: CommandDismissReason };
+  toggle: { reason: CommandDismissReason };
+  sync: { open: boolean };
+}
+
+/** The machine's context is empty: the state name is the whole truth. */
+type NoContext = Record<never, never>;
+
+/** One rendered option, tagged with where it sits in the filtered tree. */
+interface FlatOption {
+  readonly groupIndex: number;
+  readonly itemIndex: number;
+  readonly item: CommandItem;
+}
+
+// Ids have to be unique in a document and stable for the instance's life. A
+// counter is deterministic, so a render sequence is reproducible; nothing here
+// reads a clock or randomness.
+let instances = 0;
+
+export const command = defineComponent({
+  name: "command",
+  props: {
+    /** A present value makes the palette controlled. */
+    open: prop.data<boolean>(),
+    /** What is open when the host does not control it. */
+    defaultOpen: prop.boolean(false),
+    /** A present value makes the query controlled; typing is then reported. */
+    query: prop.data<string>(),
+    /** Placeholder for the search field. */
+    placeholder: prop.text("Type a command…"),
+    /** The palette's accessible name. */
+    label: prop.text("Command palette"),
+    /** The commands, grouped and titled. */
+    groups: prop.list<CommandGroup>([]),
+    /** Reports the id of the command that was run and closed the palette. */
+    onRun: prop.fn<(id: string) => void>(),
+    /** Reports every open request; the host owns what follows. */
+    onOpenChange: prop.fn<(open: boolean, reason: CommandDismissReason) => void>(),
+    /** Reports typing; required for a controlled query to be useful. */
+    onQueryChange: prop.fn<(query: string) => void>(),
+    /** Overrides label+keyword matching. */
+    filter: prop.fn<CommandFilter>(),
+  },
+  setup({ props, machine, scope }) {
+    const uid = "ui-command-" + String((instances += 1));
+    const listboxId = uid + "-listbox";
+    const inputId = uid + "-input";
+
+    let input: HTMLInputElement | undefined;
+    let mounted = false;
+    let pendingFocus = false;
+    let openSeen = false;
+    let releaseFocus: (() => void) | undefined;
+
+    const queryText = atom(props.peek().query ?? "");
+    const activeId = atom<string | undefined>(undefined);
+
+    const m = machine<CommandStates, NoContext, CommandEvents>({
+      initial: props.peek().defaultOpen ? "open" : "closed",
+      create: () => ({}),
+      states: {
+        closed: {
+          on: {
+            open: {
+              to: "open",
+              effect: (_context, event) => openTransition(event.reason),
+            },
+            toggle: {
+              to: "open",
+              effect: (_context, event) => openTransition(event.reason),
+            },
+            // A controlled prop arriving as a value is not a user request, so it
+            // resets the palette without reporting back what the host already owns.
+            sync: {
+              guard: (_context, event) => event.open,
+              to: "open",
+              effect: () => resetForOpen(),
+            },
+          },
+        },
+        open: {
+          on: {
+            close: {
+              to: "closed",
+              effect: (_context, event) => report(false, event.reason),
+            },
+            toggle: {
+              to: "closed",
+              effect: (_context, event) => report(false, event.reason),
+            },
+            sync: { guard: (_context, event) => !event.open, to: "closed" },
+          },
+        },
+      },
+    });
+
+    function report(open: boolean, reason: CommandDismissReason): void {
+      props.peek().onOpenChange?.(open, reason);
+    }
+
+    function resetForOpen(): void {
+      pendingFocus = true;
+      if (props.peek().query === undefined) {
+        queryText.set("");
+      }
+      activeId.set(undefined);
+    }
+
+    function openTransition(reason: CommandDismissReason): void {
+      resetForOpen();
+      report(true, reason);
+    }
+
+    // The uncontrolled state is the machine's; the controlled state is the prop.
+    // This effect is the one crossing, so both agree without rendering twice.
+    scope.effect(() => {
+      const controlled = props().open;
+      if (controlled !== undefined) {
+        m.send("sync", { open: controlled });
+      }
+    });
+
+    // A palette opened by default has no transition to learn it from.
+    pendingFocus = props.peek().open ?? m.state.peek() === "open";
+
+    const isOpenNow = (): boolean => props.peek().open ?? m.state.peek() === "open";
+
+    const request = (target: boolean, reason: CommandDismissReason): void => {
+      const current = props.peek();
+      if (current.open !== undefined) {
+        current.onOpenChange?.(target, reason);
+        return;
+      }
+      m.send(target ? "open" : "close", { reason });
+    };
+
+    const queryValue = (): string => props.peek().query ?? queryText.peek();
+
+    const matches = (): CommandMatch[] =>
+      filterCommandGroups(
+        props.peek().groups,
+        queryValue(),
+        props.peek().filter ?? defaultCommandFilter,
+      );
+
+    const flatOptions = (matched: readonly CommandMatch[] = matches()): FlatOption[] => {
+      const options: FlatOption[] = [];
+      for (let groupIndex = 0; groupIndex < matched.length; groupIndex += 1) {
+        const match = matched[groupIndex];
+        if (!match) {
+          continue;
+        }
+        for (let itemIndex = 0; itemIndex < match.items.length; itemIndex += 1) {
+          const item = match.items[itemIndex];
+          if (item) {
+            options.push({ groupIndex, itemIndex, item });
+          }
+        }
+      }
+      return options;
+    };
+
+    const optionId = (groupIndex: number, itemIndex: number): string =>
+      uid + "-option-" + String(groupIndex) + "-" + String(itemIndex);
+
+    const groupLabelId = (groupIndex: number): string => uid + "-group-" + String(groupIndex);
+
+    /**
+     * Where the active option is, falling back to the first enabled row.
+     *
+     * The fallback is what keeps aria-activedescendant valid after a query
+     * change or a host swapping the groups: the recorded id may no longer exist,
+     * and pointing at a removed node would make a screen reader say nothing.
+     */
+    const resolveActiveIndex = (
+      options: readonly FlatOption[],
+      current: string | undefined = activeId.peek(),
+    ): number => {
+      if (current !== undefined) {
+        const found = options.findIndex((option) => option.item.id === current);
+        if (found !== -1) {
+          return found;
+        }
+      }
+      return options.findIndex((option) => !option.item.disabled);
+    };
+
+    /** Moves by one enabled row, stopping at the ends rather than wrapping. */
+    const move = (delta: 1 | -1): void => {
+      const options = flatOptions();
+      let index = resolveActiveIndex(options);
+      while (true) {
+        const next = index + delta;
+        if (next < 0 || next >= options.length) {
+          return;
+        }
+        const candidate = options[next];
+        if (candidate && !candidate.item.disabled) {
+          activeId.set(candidate.item.id);
+          return;
+        }
+        index = next;
+      }
+    };
+
+    const edge = (to: "first" | "last"): void => {
+      const options = flatOptions();
+      const order = to === "first" ? options : [...options].reverse();
+      const found = order.find((option) => !option.item.disabled);
+      if (found) {
+        activeId.set(found.item.id);
+      }
+    };
+
+    const runItem = (item: CommandItem): void => {
+      item.run?.();
+      props.peek().onRun?.(item.id);
+      request(false, "run");
+    };
+
+    const runActive = (): void => {
+      const options = flatOptions();
+      const index = resolveActiveIndex(options);
+      const option = index === -1 ? undefined : options[index];
+      if (!option || option.item.disabled) {
+        return;
+      }
+      runItem(option.item);
+    };
+
+    const onKeyDown = (event: Event): void => {
+      if (!(event instanceof KeyboardEvent) || !isOpenNow()) {
+        return;
+      }
+      switch (event.key) {
+        case "ArrowDown":
+          move(1);
+          break;
+        case "ArrowUp":
+          move(-1);
+          break;
+        case "Home":
+          edge("first");
+          break;
+        case "End":
+          edge("last");
+          break;
+        case "Enter":
+          runActive();
+          break;
+        case "Escape":
+        case "Esc":
+          request(false, "escape-key");
+          break;
+        default:
+          return;
+      }
+      event.preventDefault();
+    };
+
+    const onInput = (event: Event): void => {
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement)) {
+        return;
+      }
+      if (props.peek().query === undefined) {
+        queryText.set(target.value);
+      }
+      props.peek().onQueryChange?.(target.value);
+      // A new query invalidates the recorded row; the view falls back to the
+      // first enabled match.
+      activeId.set(undefined);
+    };
+
+    /**
+     * Brings the document in line with the rendered state.
+     *
+     * Runs from the panel ref after every patch (render.ts calls a ref once
+     * attributes and children are applied) and from mount for the first render.
+     * Focus and the input's value property are DOM facts the description tree
+     * cannot express: `value` is an attribute, and a dirty input ignores it.
+     */
+    const sync = (): void => {
+      if (!mounted) {
+        return;
+      }
+      const open = isOpenNow();
+      if (open !== openSeen) {
+        openSeen = open;
+        if (open) {
+          releaseFocus = rememberFocus();
+        } else {
+          releaseFocus?.();
+          releaseFocus = undefined;
+        }
+      }
+      if (!open || !input) {
+        return;
+      }
+      const text = queryValue();
+      if (input.value !== text) {
+        input.value = text;
+      }
+      if (pendingFocus) {
+        pendingFocus = false;
+        input.focus();
+      }
+    };
+
+    return {
+      api: {
+        isOpen: isOpenNow,
+        open: () => request(true, "imperative"),
+        close: () => request(false, "imperative"),
+        toggle: () => request(!isOpenNow(), "imperative"),
+        query: queryValue,
+        setQuery(value: string) {
+          if (props.peek().query === undefined) {
+            queryText.set(value);
+          }
+          props.peek().onQueryChange?.(value);
+          activeId.set(undefined);
+        },
+        activeId: () => activeId.peek(),
+        run(id: string) {
+          for (const group of props.peek().groups) {
+            for (const item of group.items) {
+              if (item.id !== id) {
+                continue;
+              }
+              if (item.disabled) {
+                return false;
+              }
+              runItem(item);
+              return true;
+            }
+          }
+          return false;
+        },
+      },
+      mount(element) {
+        mounted = true;
+        sync();
+        return () => {
+          mounted = false;
+          releaseFocus?.();
+          releaseFocus = undefined;
+          pendingFocus = false;
+          openSeen = false;
+          input = undefined;
+          // The panel is portalled into the shared layer root: a host removing
+          // the instance must not leave it there.
+          element.remove();
+        };
+      },
+      view() {
+        const current = props();
+        const open = current.open ?? m.state() === "open";
+        const matched = filterCommandGroups(
+          current.groups,
+          current.query ?? queryText(),
+          current.filter ?? defaultCommandFilter,
+        );
+        const options = flatOptions(matched);
+        // The explicit read subscribes the view to the active row; without it a
+        // keyboard move would change aria-selected but never re-render.
+        const activeIndex = resolveActiveIndex(options, activeId());
+        const active = activeIndex === -1 ? undefined : options[activeIndex];
+        const total = options.length;
+
+        const groups: Child[] = [];
+        for (let groupIndex = 0; groupIndex < matched.length; groupIndex += 1) {
+          const match = matched[groupIndex];
+          if (!match) {
+            continue;
+          }
+          const rows: Child[] = [
+            {
+              tag: "div",
+              key: "label",
+              attrs: { id: groupLabelId(groupIndex), "data-part": "group-label" },
+              children: [match.group.label],
+            },
+          ];
+          for (let itemIndex = 0; itemIndex < match.items.length; itemIndex += 1) {
+            const item = match.items[itemIndex];
+            if (!item) {
+              continue;
+            }
+            const isActive =
+              active !== undefined &&
+              active.groupIndex === groupIndex &&
+              active.itemIndex === itemIndex;
+            const rowAttrs: Record<string, AttrValue> = {
+              id: optionId(groupIndex, itemIndex),
+              role: "option",
+              "aria-selected": isActive ? "true" : "false",
+              "aria-disabled": item.disabled ? "true" : undefined,
+              "data-value": item.id,
+              "data-part": "option",
+              "data-active": isActive ? "" : undefined,
+              "data-disabled": item.disabled ? "" : undefined,
+            };
+            const rowChildren: Child[] = [
+              {
+                tag: "span",
+                attrs: { "data-part": "option-label" },
+                children: [item.label],
+              },
+            ];
+            if (item.shortcut !== undefined && item.shortcut !== "") {
+              rowChildren.push({
+                tag: "span",
+                attrs: { "data-part": "option-shortcut", "aria-hidden": "true" },
+                children: [item.shortcut],
+              });
+            }
+            rows.push({
+              tag: "div",
+              key: item.id,
+              attrs: rowAttrs,
+              on: {
+                click: () => {
+                  if (!item.disabled) {
+                    runItem(item);
+                  }
+                },
+              },
+              children: rowChildren,
+            });
+          }
+          groups.push({
+            tag: "div",
+            key: match.group.id,
+            attrs: {
+              role: "group",
+              "data-group": match.group.id,
+              "aria-labelledby": groupLabelId(groupIndex),
+            },
+            children: rows,
+          });
+        }
+
+        const listChildren: Child[] = groups;
+        if (total === 0) {
+          listChildren.push({
+            tag: "div",
+            key: "empty",
+            attrs: { role: "status", "data-part": "empty" },
+            children: ["No commands found"],
+          });
+        }
+
+        const activeDescendant =
+          open && active !== undefined
+            ? optionId(active.groupIndex, active.itemIndex)
+            : undefined;
+
+        return {
+          tag: "div",
+          portal: true,
+          ref: (element) => {
+            if (element instanceof HTMLElement) {
+              sync();
+            }
+          },
+          attrs: {
+            role: "dialog",
+            "aria-label": current.label,
+            "data-state": open ? "open" : "closed",
+            "data-part": "panel",
+            hidden: open ? undefined : true,
+            // Anchored to the viewport, not to a trigger: no positioning engine,
+            // nothing to measure and nothing to flip.
+            style: [
+              "position: fixed",
+              "left: 50%",
+              "top: 50%",
+              "transform: translate(-50%, -50%)",
+              "z-index: 1000",
+            ].join("; "),
+          },
+          on: { keydown: onKeyDown },
+          children: [
+            {
+              tag: "input",
+              ref: (element) => {
+                input = element instanceof HTMLInputElement ? element : undefined;
+              },
+              attrs: {
+                id: inputId,
+                type: "text",
+                role: "combobox",
+                value: current.query ?? queryText(),
+                placeholder: current.placeholder,
+                "aria-label": current.label,
+                "aria-controls": listboxId,
+                "aria-expanded": open ? "true" : "false",
+                "aria-autocomplete": "list",
+                "aria-activedescendant": activeDescendant,
+                autocomplete: "off",
+                spellcheck: false,
+                "data-part": "input",
+              },
+              on: { input: onInput },
+            },
+            {
+              tag: "div",
+              attrs: {
+                id: listboxId,
+                role: "listbox",
+                "aria-label": current.label + " results",
+                "data-part": "list",
+              },
+              children: listChildren,
+            },
+          ],
+        };
+      },
+    };
+  },
+});

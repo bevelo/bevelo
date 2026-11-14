@@ -9,18 +9,18 @@ components are typed, accessible, tested and exported.
 | 1 — foundations | signal, machine, render, component, react adapter | — | done |
 | 2 — domains | motion, dnd, virtual, date (+ conformance suites) | — | done |
 | 3 — data components | button, slider, calendar, sortable, virtual-list | domains | done |
-| 4 — platform | layer stack, dismissal, focus trap, inert, scroll lock, announcer, portal | — | in progress |
-| 5 — forms | input, textarea, checkbox, radio, switch, field, label | — | in progress |
-| 6 — disclosure | accordion, collapsible, tabs, toggle, toggle-group | roving | in progress |
-| 7 — navigation | roving engine, toolbar, menubar, pagination, segmented-control | — | in progress |
-| 8 — display | avatar, separator, progress, meter, rating, timeline | — | in progress |
-| 9 — overlays | dialog, alert-dialog, drawer, popover, tooltip, hover-card, toast | platform + motion | blocked on 4 |
-| 10 — menus and picking | menu, select, combobox, autocomplete, command, trigger-menu | platform + dnd | blocked on 4 |
-| 11 — date family | date-picker, date-input, time-input, calendar range | date + platform | blocked on 4 |
-| 12 — numbers and tokens | number-input, otp-input, password-input, token-input, file-input, color-picker | forms | blocked on 5 |
-| 13 — layout | scroll-area, resizable, carousel, waterfall, tree, table/tree-grid | virtual + dnd + motion | blocked on 2 |
-| 14 — navigation surfaces | navigation-menu, breadcrumb-style page nav | overlays | blocked on 9 |
-| 15 — docs and examples | examples per component, playground, docs site, API reference from types | all | ongoing |
+| 4 — platform | layer stack, dismissal, focus trap, inert, scroll lock, announcer, portal | — | done |
+| 5 — forms | input, textarea, checkbox, radio, switch, field, label, number-input, otp-input, password-input, file-input | — | done |
+| 6 — disclosure | accordion, collapsible, tabs, toggle, toggle-group | roving | done |
+| 7 — navigation | roving engine, toolbar, menubar, pagination, segmented-control, tree | — | done |
+| 8 — display | avatar, separator, progress, meter, rating, timeline | — | done |
+| 9 — overlays | dialog, alert-dialog, drawer, popover, tooltip, hover-card, toast, positioning engine | platform + motion | done |
+| 10 — menus and picking | menu, trigger-menu, listbox, select, combobox, autocomplete, command, navigation-menu | platform + positioning | done |
+| 11 — date family | date-picker, date-input, time-input, calendar | date | done |
+| 12 — numbers and tokens | number-input, otp-input, password-input, token-input, file-input, color-picker, image-cropper | forms | done |
+| 13 — layout | scroll-area, resizable, carousel, waterfall, tree | virtual + dnd + motion | done (no table/tree-grid yet) |
+| 14 — navigation surfaces | navigation-menu | overlays | done (no breadcrumb: not in the target set) |
+| 15 — docs and examples | examples per component, playground, docs site, API reference from types | all | next |
 
 ## Rules that keep batches parallel-safe
 
@@ -51,3 +51,24 @@ components are typed, accessible, tested and exported.
 - `pnpm typecheck` 9/9 projects, `pnpm test` green, `pnpm capabilities` valid.
 - Every component has an example in `examples/` and appears in the docs app.
 - No component re-implements something a foundation package owns.
+## Where it stands (2026-11-15)
+
+- 57 components, one per file in `packages/core/src/components`, matching every
+  component in the reference set and adding sortable, virtual-list, calendar,
+  time-input and waterfall.
+- 1,320 core tests in 64 files; 133 motion, 113 dnd, 79 virtual, 77 date, 7 react.
+- Every overlay runs on one platform layer; every list-shaped surface shares the
+  listbox option model; every roving group runs on one engine.
+
+## What is genuinely left
+
+1. **examples and docs** — an example per component in `examples/`, and the docs app
+   rendering them (the app exists and is generated from examples, so this is content,
+   not architecture).
+2. **adapters** — `@ui-kit/react` covers the component instance; custom elements and
+   the other framework bindings are not written.
+3. **adapter packages for library breadth** — `@ui-kit/date-fns` (token engine),
+   layout animation (FLIP), which is the one `absent` capability a component would
+   notice.
+4. **table/tree-grid, breadcrumb** — not in the reference component list but usually
+   expected; the primitives (tree, virtual, dnd) are in place.

@@ -1,0 +1,951 @@
+// A menu: a panel of commands anchored to a trigger the host owns.
+//
+// Three shapes share this file because they are one behaviour with a flag, not
+// three components: the panel itself (role=menu, portalled, positioned by the
+// engine), the submenus inside it (separate panels opened to the right, by
+// hover intent or by keys) and the checkbox/radio items (menuitems whose
+// aria-checked is the command's state). A host that only wants commands uses
+// kind "item" and never sees the rest.
+//
+// Decisions worth naming:
+//
+// - The host owns the trigger, as it does for popover. The panel is the menu;
+//   api.open()/close()/toggle() are what a click handler calls. "anchor" is
+//   read again on every reposition, so a moving trigger stays correct.
+// - The panel is a portal, and so is every submenu panel. A submenu positioned
+//   inside the parent panel would inherit the parent's transform, and viewport
+//   coordinates from the positioning engine would then mean the wrong thing:
+//   the engine's fixed-coordinate contract only holds for a panel that is a
+//   sibling of the panel root, which is exactly what a layer-root portal is.
+//   The description still nests the panel under its trigger so removing the
+//   trigger removes the panel; only the DOM is flat.
+// - One roving engine per panel, from ../engines/roving. Exactly one item per
+//   panel carries tabindex=0, arrows move, Home/End jump, disabled items are
+//   skipped. What the engine cannot know — Right opens a submenu, Left closes
+//   it, Enter/Space activate, first-letter typeahead, Escape closes the current
+//   level — is one keydown handler per panel beside it.
+// - Escape is not handled by that keydown handler. Every open panel is a layer
+//   through bindDismissals, so Escape closes the topmost level and nothing
+//   else: two open panels cannot both close from one press.
+// - Submenu panels open on hover only through the injected "schedule" prop,
+//   like tooltip and hover-card, so a host (or a test) owns the clock. Opening
+//   by key or by click focuses the first enabled item; opening by hover does
+//   not, because the pointer has not asked to be moved.
+// - Checkbox and radio items keep their checked state in this component when
+//   the host does not pass "checked" on every item: a menu command that
+//   reported onSelect but never changed aria-checked would be a lie to a screen
+//   reader. A host-supplied "checked" wins, so a controlled list is untouched
+//   by the internal copy.
+// - Ids are joined with "/" to name panels and items, so an id must not contain
+//   a slash. A pathological id would only make two paths collide in the key
+//   map; it would not corrupt the tree.
+//
+// It composes with menubar rather than replacing it: a menubar is a bar of
+// triggers (one tab stop, no popup), and this is the popup each trigger opens.
+
+import { defineComponent, prop } from "../component";
+import { PLACEMENTS, positionElement } from "../engines/positioning";
+import type { Placement, PositionBinding } from "../engines/positioning";
+import { createRovingFocus } from "../engines/roving";
+import type { RovingFocus } from "../engines/roving";
+import { bindDismissals } from "../platform";
+import type { Child, Description } from "../render";
+import { scheduleWithTimeout } from "./tooltip";
+import type { Schedule, ScheduleHandle } from "./tooltip";
+
+/** What an entry in the menu is. */
+export type MenuItemKind = "item" | "separator" | "group" | "submenu" | "checkbox" | "radio";
+
+/** One entry of a menu. */
+export interface MenuItem {
+  /** Reported through onSelect and used to build the item's path key. */
+  readonly id: string;
+  /** Visible text; also the submenu panel's accessible name. */
+  readonly label: string;
+  /** Defaults to "item". */
+  readonly kind?: MenuItemKind;
+  /** A disabled item is visible and announced but cannot be activated. */
+  readonly disabled?: boolean;
+  /** Shortcut hint rendered after the label; keyboard handling is the host's. */
+  readonly shortcut?: string;
+  /** The state of a checkbox or radio item. Omitted means unchecked. */
+  readonly checked?: boolean;
+  /** Content rendered before the label; composition by description. */
+  readonly icon?: readonly Child[];
+  /** Children of a group (more items) or a submenu (the submenu's items). */
+  readonly children?: readonly MenuItem[];
+}
+
+export type MenuStates = "closed" | "open";
+
+/** Why the panel closed; the machine does not act on it, the host can. */
+export type MenuCloseReason = "select" | "escape-key" | "outside-press" | "programmatic";
+
+export interface MenuEvents {
+  open: undefined;
+  close: { reason: MenuCloseReason };
+  toggle: undefined;
+  /** The host's controlled value arriving as a prop. */
+  set: { open: boolean };
+}
+
+type NoContext = Record<never, never>;
+
+/** The items a panel's roving engine walks, in document order. */
+const ITEM_SELECTOR = '[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"]';
+
+/** Submenus open beside their trigger, never above or below it. */
+const SUBMENU_PLACEMENT: Placement = "right-start";
+
+/** The runtime key of the root panel; submenu keys are prefixed so an item
+ * called "root" cannot collide with it. */
+const ROOT_KEY = "root:";
+const SUB_PREFIX = "sub:";
+
+function kindOf(item: MenuItem): MenuItemKind {
+  return item.kind ?? "item";
+}
+
+function pathKey(path: readonly string[]): string {
+  return path.join("/");
+}
+
+function runtimeKeyFor(path: readonly string[]): string {
+  return SUB_PREFIX + pathKey(path);
+}
+
+function isItemDisabled(element: Element): boolean {
+  return element.getAttribute("aria-disabled") === "true";
+}
+
+/** Fixed positioning is the engine's contract; the caller's stylesheet owns
+ * everything else. Written once per element, never by a patch. */
+function prepareFloating(element: HTMLElement): void {
+  element.style.position = "fixed";
+  element.style.left = "0";
+  element.style.top = "0";
+}
+
+/** One open panel and the resources it borrowed. */
+interface PanelRuntime {
+  readonly element: HTMLElement;
+  readonly engine: RovingFocus;
+  releaseDismissals: () => void;
+  binding?: PositionBinding | undefined;
+  bindingAnchor?: Element | undefined;
+  bindingPlacement?: Placement | undefined;
+}
+
+/** What a panel should look like this flush. */
+interface PanelTarget {
+  readonly element: HTMLElement;
+  readonly anchor: Element | undefined;
+  readonly placement: Placement;
+  readonly root: boolean;
+}
+
+export const menu = defineComponent({
+  name: "menu",
+  props: {
+    /** The host's value. A present value makes the panel controlled. */
+    open: prop.data<boolean>(),
+    /** What is open when the host does not control it. */
+    defaultOpen: prop.boolean(false),
+    /** The anchor element; read again on every reposition. */
+    anchor: prop.fn<() => Element | undefined>(),
+    /** Commands, separators, groups and submenus. */
+    items: prop.list<MenuItem>([]),
+    /** Preferred side for the root panel; flips when there is no room. */
+    placement: prop.choice(PLACEMENTS, "bottom-start"),
+    /** Accessible name of the root panel. */
+    label: prop.text(""),
+    /** Reports an activated item by id, before the panel closes. */
+    onSelect: prop.fn<(id: string) => void>(),
+    /** Reported whenever the open value changes. */
+    onOpenChange: prop.fn<(open: boolean) => void>(),
+    /** Whether activating an item closes the panel. */
+    closeOnSelect: prop.boolean(true),
+    /** How long a hover waits before a submenu opens, in milliseconds. */
+    hoverDelay: prop.number(120),
+    /** The clock hover intent runs on. Defaults to setTimeout. */
+    schedule: prop.fn<Schedule>(),
+  },
+  setup({ props, scope, signal, machine }) {
+    const m = machine<MenuStates, NoContext, MenuEvents>({
+      initial: props.peek().defaultOpen ? "open" : "closed",
+      create: () => ({}),
+      states: {
+        closed: {
+          on: {
+            open: {
+              to: "open",
+              effect: () => props.peek().onOpenChange?.(true),
+            },
+            toggle: {
+              to: "open",
+              effect: () => props.peek().onOpenChange?.(true),
+            },
+            set: {
+              guard: (_context, event) => event.open,
+              to: "open",
+            },
+          },
+        },
+        open: {
+          on: {
+            close: {
+              to: "closed",
+              effect: () => props.peek().onOpenChange?.(false),
+            },
+            toggle: {
+              to: "closed",
+              effect: () => props.peek().onOpenChange?.(false),
+            },
+            set: {
+              guard: (_context, event) => !event.open,
+              to: "closed",
+            },
+          },
+        },
+      },
+    });
+
+    // The open chain of submenus, shallowest first. Its length is the depth of
+    // the open panel and every prefix names a panel that must be open too.
+    const openPath = signal<readonly string[]>([]);
+    // Checked state this component owns. Keyed by item path, so two menus with
+    // an item called "bold" do not share one checkbox.
+    const checks = signal<Record<string, boolean>>({});
+
+    let pendingTimer: ScheduleHandle | undefined;
+    let pendingPath: string | undefined;
+    let pendingFocus: string | undefined;
+
+    scope.effect(() => {
+      const p = props();
+      if (p.open !== undefined) {
+        m.send("set", { open: p.open });
+      }
+    });
+
+    const isOpen = (): boolean => {
+      const machineOpen = m.state() === "open";
+      const p = props();
+      return p.open ?? machineOpen;
+    };
+
+    const resolveAnchor = (): Element | undefined => props.peek().anchor?.();
+
+    const cancelPendingOpen = (): void => {
+      pendingTimer?.cancel();
+      pendingTimer = undefined;
+      pendingPath = undefined;
+    };
+
+    const isSubmenuOpen = (path: readonly string[]): boolean => {
+      const current = openPath();
+      if (path.length === 0 || current.length < path.length) {
+        return false;
+      }
+      return path.every((id, index) => current[index] === id);
+    };
+
+    const isChecked = (key: string, item: MenuItem): boolean => {
+      const override = checks()[key];
+      return override ?? item.checked ?? false;
+    };
+
+    // ---------------------------------------------------------------------
+    // The DOM side.
+    // ---------------------------------------------------------------------
+    let rootPanel: HTMLElement | undefined;
+    const itemRefs = new Map<string, HTMLElement>();
+    const panelRefs = new Map<string, HTMLElement>();
+    const runtimes = new Map<string, PanelRuntime>();
+
+    // ---------------------------------------------------------------------
+    // Resolving an item from its path: keydown handlers only have an element.
+    // ---------------------------------------------------------------------
+    interface ItemMatch {
+      readonly item: MenuItem;
+      readonly siblings: readonly MenuItem[];
+      readonly panelPath: readonly string[];
+    }
+
+    const findInList = (
+      list: readonly MenuItem[],
+      id: string,
+    ): { item: MenuItem; siblings: readonly MenuItem[] } | undefined => {
+      for (const item of list) {
+        if (item.id === id) {
+          return { item, siblings: list };
+        }
+      }
+      for (const item of list) {
+        if (kindOf(item) !== "group") {
+          continue;
+        }
+        const nested = findInList(item.children ?? [], id);
+        if (nested) {
+          return nested;
+        }
+      }
+      return undefined;
+    };
+
+    const findItem = (path: readonly string[]): ItemMatch | undefined => {
+      if (path.length === 0) {
+        return undefined;
+      }
+      let list = props.peek().items;
+      for (let index = 0; index < path.length - 1; index += 1) {
+        const segment = path[index];
+        if (segment === undefined) {
+          return undefined;
+        }
+        const hit = findInList(list, segment);
+        if (!hit) {
+          return undefined;
+        }
+        list = hit.item.children ?? [];
+      }
+      const last = path[path.length - 1];
+      if (last === undefined) {
+        return undefined;
+      }
+      const hit = findInList(list, last);
+      if (!hit) {
+        return undefined;
+      }
+      return { item: hit.item, siblings: hit.siblings, panelPath: path.slice(0, -1) };
+    };
+
+    // ---------------------------------------------------------------------
+    // State changes.
+    // ---------------------------------------------------------------------
+    const focusTrigger = (path: readonly string[]): void => {
+      itemRefs.get(pathKey(path))?.focus();
+    };
+
+    const closeSubmenu = (): void => {
+      const current = openPath.peek();
+      const last = current[current.length - 1];
+      if (last === undefined) {
+        return;
+      }
+      cancelPendingOpen();
+      openPath.set(current.slice(0, -1));
+      focusTrigger(current);
+    };
+
+    const closeMenu = (reason: MenuCloseReason): void => {
+      cancelPendingOpen();
+      pendingFocus = undefined;
+      openPath.set([]);
+      m.send("close", { reason });
+    };
+
+    const openSubmenu = (path: readonly string[], focus: boolean): void => {
+      cancelPendingOpen();
+      const current = openPath.peek();
+      const same =
+        current.length === path.length && path.every((id, index) => current[index] === id);
+      if (!same) {
+        openPath.set([...path]);
+      }
+      if (focus) {
+        pendingFocus = runtimeKeyFor(path);
+      }
+    };
+
+    const toggleSubmenu = (path: readonly string[]): void => {
+      if (openPath.peek().length === path.length && isSubmenuOpen(path)) {
+        closeSubmenu();
+        return;
+      }
+      openSubmenu(path, true);
+    };
+
+    const scheduleSubmenuOpen = (path: readonly string[]): void => {
+      const p = props.peek();
+      const delay = Math.max(0, p.hoverDelay);
+      cancelPendingOpen();
+      if (delay === 0) {
+        openSubmenu(path, false);
+        return;
+      }
+      const schedule = p.schedule ?? scheduleWithTimeout;
+      pendingPath = pathKey(path);
+      pendingTimer = schedule(() => {
+        pendingTimer = undefined;
+        pendingPath = undefined;
+        openSubmenu(path, false);
+      }, delay);
+    };
+
+    /** Hovering an entry closes the submenus that are not its own ancestry and
+     * opens its own after the delay. Moving across a row of commands is
+     * therefore one open at most, never a trail of stale panels. */
+    const hoverEnter = (path: readonly string[], kind: MenuItemKind): void => {
+      const current = openPath.peek();
+      const panelPath = path.slice(0, -1);
+      let keep = 0;
+      while (keep < current.length && current[keep] === panelPath[keep]) {
+        keep += 1;
+      }
+      if (keep < current.length) {
+        openPath.set(current.slice(0, keep));
+      }
+      if (kind === "submenu") {
+        if (!isSubmenuOpen(path) || openPath.peek().length !== path.length) {
+          scheduleSubmenuOpen(path);
+        }
+        return;
+      }
+      cancelPendingOpen();
+    };
+
+    const select = (match: ItemMatch): void => {
+      const kind = kindOf(match.item);
+      const key = pathKey([...match.panelPath, match.item.id]);
+      if (kind === "checkbox") {
+        const next = !isChecked(key, match.item);
+        checks.update((previous) => ({ ...previous, [key]: next }));
+      } else if (kind === "radio") {
+        checks.update((previous) => {
+          const next: Record<string, boolean> = { ...previous };
+          for (const sibling of match.siblings) {
+            if (kindOf(sibling) === "radio") {
+              next[pathKey([...match.panelPath, sibling.id])] = sibling.id === match.item.id;
+            }
+          }
+          return next;
+        });
+      }
+      const p = props.peek();
+      p.onSelect?.(match.item.id);
+      if (p.closeOnSelect) {
+        closeMenu("select");
+      }
+    };
+
+    const activateItem = (path: readonly string[]): void => {
+      const match = findItem(path);
+      if (!match || match.item.disabled === true) {
+        return;
+      }
+      if (kindOf(match.item) === "submenu") {
+        toggleSubmenu(path);
+        return;
+      }
+      select(match);
+    };
+
+    // ---------------------------------------------------------------------
+    // Keyboard: everything the roving engine does not own.
+    // ---------------------------------------------------------------------
+    const typeahead = (event: KeyboardEvent, panel: HTMLElement, runtimeKey: string): void => {
+      const runtime = runtimes.get(runtimeKey);
+      if (!runtime) {
+        return;
+      }
+      const items = [...panel.querySelectorAll<HTMLElement>(ITEM_SELECTOR)];
+      if (items.length === 0) {
+        return;
+      }
+      const character = event.key.toLowerCase();
+      const active = document.activeElement;
+      const start = items.findIndex((item) => item === active || item.contains(active));
+      for (let step = 1; step <= items.length; step += 1) {
+        const index = (start + step + items.length) % items.length;
+        const candidate = items[index];
+        if (!candidate || isItemDisabled(candidate)) {
+          continue;
+        }
+        const label =
+          candidate.querySelector("[data-menu-label]")?.textContent?.trim().toLowerCase() ?? "";
+        if (label.startsWith(character)) {
+          event.preventDefault();
+          runtime.engine.focus(index);
+          return;
+        }
+      }
+    };
+
+    const enabledIndex = (panel: HTMLElement): number => {
+      const items = [...panel.querySelectorAll<HTMLElement>(ITEM_SELECTOR)];
+      return items.findIndex((item) => !isItemDisabled(item));
+    };
+
+    const onPanelKeyDown = (
+      event: Event,
+      panel: HTMLElement,
+      runtimeKey: string,
+      isRoot: boolean,
+    ): void => {
+      if (!(event instanceof KeyboardEvent) || event.defaultPrevented || event.isComposing) {
+        return;
+      }
+      if (event.altKey || event.ctrlKey || event.metaKey) {
+        return;
+      }
+      const target = event.target;
+      const closest = target instanceof Element ? target.closest(ITEM_SELECTOR) : null;
+      const element =
+        closest instanceof HTMLElement && panel.contains(closest) ? closest : undefined;
+      const key = element?.dataset["menuKey"];
+      const path = key === undefined ? undefined : key.split("/");
+
+      if (event.key === "ArrowRight") {
+        if (element && element.getAttribute("aria-haspopup") === "menu" && path) {
+          event.preventDefault();
+          openSubmenu(path, true);
+        }
+        return;
+      }
+      if (event.key === "ArrowLeft") {
+        if (!isRoot) {
+          event.preventDefault();
+          closeSubmenu();
+        }
+        return;
+      }
+      if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") {
+        if (element && path) {
+          event.preventDefault();
+          activateItem(path);
+        }
+        return;
+      }
+      if (event.key.length === 1) {
+        typeahead(event, panel, runtimeKey);
+      }
+    };
+
+    // ---------------------------------------------------------------------
+    // Dismissal.
+    // ---------------------------------------------------------------------
+    const isInsidePanel = (target: EventTarget | null): boolean => {
+      if (!(target instanceof Node)) {
+        return false;
+      }
+      if (rootPanel?.contains(target)) {
+        return true;
+      }
+      for (const panel of panelRefs.values()) {
+        if (panel.contains(target)) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    const rootDismiss = (reason: "escape-key" | "outside-press", event: Event): boolean => {
+      if (reason === "escape-key") {
+        closeMenu("escape-key");
+        return true;
+      }
+      const anchor = resolveAnchor();
+      if (anchor && event.target instanceof Node && anchor.contains(event.target)) {
+        // The trigger's press is the host's; closing here would make the same
+        // click toggle the panel back open.
+        return false;
+      }
+      closeMenu("outside-press");
+      return true;
+    };
+
+    /** A submenu is its own layer, so it is asked first. A press inside the
+     * menu but outside this submenu closes only the submenu and is handed back
+     * to the item under the pointer; a press outside everything closes both,
+     * because no lower layer will be asked. */
+    const submenuDismiss =
+      () =>
+      (reason: "escape-key" | "outside-press", event: Event): boolean => {
+        if (reason === "escape-key") {
+          closeSubmenu();
+          return true;
+        }
+        if (isInsidePanel(event.target)) {
+          closeSubmenu();
+          return false;
+        }
+        closeMenu("outside-press");
+        return true;
+      };
+
+    // ---------------------------------------------------------------------
+    // Reconciliation: panels appear and disappear as the view patches, so the
+    // engines, layers and position bindings are brought in line afterwards.
+    // ---------------------------------------------------------------------
+    const teardown = (runtimeKey: string): void => {
+      const runtime = runtimes.get(runtimeKey);
+      if (!runtime) {
+        return;
+      }
+      runtime.releaseDismissals();
+      runtime.binding?.destroy();
+      runtime.engine.destroy();
+      runtime.element.removeAttribute("data-placement");
+      runtimes.delete(runtimeKey);
+    };
+
+    const desiredPanels = (): Map<string, PanelTarget> => {
+      const desired = new Map<string, PanelTarget>();
+      if (!isOpen() || !rootPanel) {
+        return desired;
+      }
+      const p = props.peek();
+      desired.set(ROOT_KEY, {
+        element: rootPanel,
+        anchor: resolveAnchor(),
+        placement: p.placement,
+        root: true,
+      });
+      const current = openPath.peek();
+      for (let index = 0; index < current.length; index += 1) {
+        const path = current.slice(0, index + 1);
+        const panel = panelRefs.get(pathKey(path));
+        const anchor = itemRefs.get(pathKey(path));
+        if (!panel || !anchor) {
+          continue;
+        }
+        desired.set(runtimeKeyFor(path), {
+          element: panel,
+          anchor,
+          placement: SUBMENU_PLACEMENT,
+          root: false,
+        });
+      }
+      return desired;
+    };
+
+    const syncPosition = (target: PanelTarget, runtime: PanelRuntime): void => {
+      if (!target.anchor) {
+        runtime.binding?.destroy();
+        runtime.binding = undefined;
+        runtime.bindingAnchor = undefined;
+        runtime.element.removeAttribute("data-placement");
+        return;
+      }
+      if (
+        runtime.binding &&
+        runtime.bindingAnchor === target.anchor &&
+        runtime.bindingPlacement === target.placement
+      ) {
+        runtime.binding.update();
+        return;
+      }
+      runtime.binding?.destroy();
+      runtime.binding = positionElement(target.anchor, target.element, {
+        placement: target.placement,
+      });
+      runtime.bindingAnchor = target.anchor;
+      runtime.bindingPlacement = target.placement;
+    };
+
+    let wasOpen = false;
+
+    const reconcile = (): void => {
+      if (!rootPanel) {
+        return;
+      }
+      // Read (not peek) so a changed submenu chain schedules this effect even
+      // though the view already read it for rendering.
+      openPath();
+      const open = isOpen();
+      if (open && !wasOpen) {
+        // Opening the panel moves focus to its first command: a menu is opened
+        // to be used, and a screen reader has just been told it exists.
+        pendingFocus = ROOT_KEY;
+      }
+      wasOpen = open;
+      if (!open) {
+        pendingFocus = undefined;
+      }
+
+      const desired = desiredPanels();
+      for (const runtimeKey of [...runtimes.keys()]) {
+        const target = desired.get(runtimeKey);
+        const runtime = runtimes.get(runtimeKey);
+        if (!target || !runtime || target.element !== runtime.element) {
+          teardown(runtimeKey);
+        }
+      }
+
+      for (const [runtimeKey, target] of desired) {
+        let runtime = runtimes.get(runtimeKey);
+        if (!runtime) {
+          runtime = {
+            element: target.element,
+            engine: createRovingFocus(target.element, {
+              itemSelector: ITEM_SELECTOR,
+              orientation: "vertical",
+              loop: true,
+            }),
+            releaseDismissals: bindDismissals(
+              target.element,
+              target.root ? rootDismiss : submenuDismiss(),
+            ),
+          };
+          runtimes.set(runtimeKey, runtime);
+        }
+        runtime.engine.refresh();
+        syncPosition(target, runtime);
+      }
+
+      if (pendingFocus !== undefined) {
+        const target = desired.get(pendingFocus);
+        const runtime = runtimes.get(pendingFocus);
+        if (target && runtime) {
+          pendingFocus = undefined;
+          const index = enabledIndex(target.element);
+          if (index >= 0) {
+            runtime.engine.focus(index);
+          } else if (target.root === false) {
+            target.element.focus();
+          }
+        } else if (!open) {
+          pendingFocus = undefined;
+        }
+      }
+    };
+
+    // ---------------------------------------------------------------------
+    // The view.
+    // ---------------------------------------------------------------------
+    const renderSubmenuPanel = (
+      item: MenuItem,
+      path: readonly string[],
+      key: string,
+    ): Description => {
+      const runtimeKey = runtimeKeyFor(path);
+      return {
+        tag: "div",
+        key: "panel:" + key,
+        portal: true,
+        attrs: {
+          role: "menu",
+          "aria-label": item.label,
+          "data-state": "open",
+          "data-menu-panel": key,
+          "data-depth": String(path.length),
+          tabindex: -1,
+        },
+        on: {
+          keydown: (event) => {
+            const panel = panelRefs.get(key);
+            if (panel) {
+              onPanelKeyDown(event, panel, runtimeKey, false);
+            }
+          },
+        },
+        ref: (element) => {
+          if (element instanceof HTMLElement) {
+            prepareFloating(element);
+            panelRefs.set(key, element);
+            return;
+          }
+          panelRefs.delete(key);
+        },
+        children: renderItems(item.children ?? [], path),
+      };
+    };
+
+    const renderItem = (
+      item: MenuItem,
+      kind: MenuItemKind,
+      path: readonly string[],
+      key: string,
+    ): Description => {
+      const disabled = item.disabled === true;
+      const submenu = kind === "submenu";
+      const checked = kind === "checkbox" || kind === "radio" ? isChecked(key, item) : undefined;
+      const expanded = submenu && isSubmenuOpen(path);
+      const role =
+        kind === "checkbox" ? "menuitemcheckbox" : kind === "radio" ? "menuitemradio" : "menuitem";
+      const attrs: Record<string, string | undefined> = {
+        role,
+        "data-kind": kind,
+        "data-menu-key": key,
+        "data-value": item.id,
+        "aria-disabled": disabled ? "true" : undefined,
+        "aria-checked": checked === undefined ? undefined : checked ? "true" : "false",
+        "data-state": disabled ? "disabled" : submenu && expanded ? "open" : "closed",
+        "data-disabled": disabled ? "" : undefined,
+        "aria-haspopup": submenu ? "menu" : undefined,
+        "aria-expanded": submenu ? (expanded ? "true" : "false") : undefined,
+      };
+      const children: Child[] = [];
+      if (item.icon) {
+        children.push(...item.icon);
+      }
+      children.push({ tag: "span", attrs: { "data-menu-label": "" }, children: [item.label] });
+      if (item.shortcut !== undefined && item.shortcut !== "") {
+        children.push({
+          tag: "span",
+          attrs: { "data-menu-shortcut": "" },
+          children: [item.shortcut],
+        });
+      }
+      if (submenu) {
+        children.push({
+          tag: "span",
+          attrs: { "aria-hidden": "true", "data-menu-arrow": "" },
+          children: ["\u203a"],
+        });
+        if (expanded) {
+          children.push(renderSubmenuPanel(item, path, key));
+        }
+      }
+      return {
+        tag: "div",
+        key: "item:" + key,
+        attrs,
+        on: {
+          click: (event) => {
+            event.preventDefault();
+            if (disabled) {
+              return;
+            }
+            if (submenu) {
+              toggleSubmenu(path);
+              return;
+            }
+            const match = findItem(path);
+            if (match) {
+              select(match);
+            }
+          },
+          pointerenter: () => hoverEnter(path, kind),
+          pointerleave: () => {
+            if (pendingPath === key) {
+              cancelPendingOpen();
+            }
+          },
+        },
+        ref: (element) => {
+          if (element instanceof HTMLElement) {
+            itemRefs.set(key, element);
+            return;
+          }
+          itemRefs.delete(key);
+        },
+        children,
+      };
+    };
+
+    const renderItems = (items: readonly MenuItem[], panelPath: readonly string[]): Child[] => {
+      const out: Child[] = [];
+      for (const item of items) {
+        const kind = kindOf(item);
+        const path = [...panelPath, item.id];
+        const key = pathKey(path);
+        if (kind === "separator") {
+          out.push({
+            tag: "div",
+            key: "separator:" + key,
+            attrs: { role: "separator", "data-menu-separator": "" },
+          });
+          continue;
+        }
+        if (kind === "group") {
+          out.push({
+            tag: "div",
+            key: "group:" + key,
+            attrs: { role: "group", "aria-label": item.label, "data-menu-group": "" },
+            children: renderItems(item.children ?? [], path),
+          });
+          continue;
+        }
+        out.push(renderItem(item, kind, path, key));
+      }
+      return out;
+    };
+
+    return {
+      api: {
+        /** Opens the panel and moves focus to its first enabled item. */
+        open(): void {
+          m.send("open", undefined);
+        },
+        /** Closes the panel and every open submenu. */
+        close(): void {
+          closeMenu("programmatic");
+        },
+        toggle(): void {
+          m.send("toggle", undefined);
+        },
+        /** What is on screen right now, controlled prop included. */
+        isOpen,
+        /** The ids of the open submenu chain, shallowest first. */
+        openPath(): readonly string[] {
+          return openPath.peek();
+        },
+        /** Whether an item is checked, given the host's prop or this
+         * component's own copy. */
+        isChecked(id: string): boolean {
+          const match = findItem(id.split("/"));
+          if (!match) {
+            return false;
+          }
+          return isChecked(id, match.item);
+        },
+        /** Closes every open submenu, leaving the root panel open. */
+        closeSubmenus(): void {
+          openPath.set([]);
+        },
+      },
+      view() {
+        const p = props();
+        const open = isOpen();
+        const attrs: Record<string, string | number | boolean | undefined> = {
+          role: "menu",
+          "aria-label": p.label === "" ? undefined : p.label,
+          "data-state": open ? "open" : "closed",
+          tabindex: -1,
+          hidden: open ? undefined : true,
+        };
+        const description: Description = {
+          tag: "div",
+          portal: true,
+          attrs,
+          children: open ? renderItems(p.items, []) : [],
+        };
+        if (open) {
+          description.on = {
+            keydown: (event) => {
+              if (rootPanel) {
+                onPanelKeyDown(event, rootPanel, ROOT_KEY, true);
+              }
+            },
+          };
+        }
+        return description;
+      },
+      mount(element) {
+        rootPanel = element;
+        prepareFloating(element);
+        // Created in mount so it runs after the render effect and therefore
+        // sees the patched panel, exactly like popover's activation effect.
+        scope.effect(() => {
+          reconcile();
+        });
+        return () => {
+          cancelPendingOpen();
+          for (const runtimeKey of [...runtimes.keys()]) {
+            teardown(runtimeKey);
+          }
+          // Submenu panels are appended to the shared layer root, not to this
+          // element, so removing the menu would otherwise leave them on screen.
+          for (const panel of panelRefs.values()) {
+            panel.remove();
+          }
+          panelRefs.clear();
+          itemRefs.clear();
+          rootPanel = undefined;
+        };
+      },
+    };
+  },
+});
