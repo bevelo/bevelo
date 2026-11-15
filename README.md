@@ -194,5 +194,12 @@ the keyboard contract, roving focus, submenu positioning and dismissal all stay 
 data-driven wrappers are still exported (`MenuData`, `DialogData`, `PopoverData`, `TooltipData`) for
 hosts that build their menus from data.
 
+One limit worth knowing before you write a panel: a panel's content is converted to the
+component's own description tree, so **kit components cannot be mounted inside a panel** (the
+renderer owns that DOM). Use markup, and use the part markers that stand in for controls
+(`DialogClose` inside actions, for instance). This is the same rule the adapter documents for
+every `children` prop, and it is the one place where a compound API cannot pretend the DOM is
+React's.
+
 **`ButtonGroup`** is a layout primitive, not a behaviour: it renders `role=group` with a name and
 attaches the edges. Roving focus belongs to `ToggleGroup`, which has selection state to carry.
