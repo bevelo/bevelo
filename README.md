@@ -145,3 +145,54 @@ Capabilities are declared, not assumed: `capabilities.json` lists **30 owned and
 absent** — the three adapted ones name the package that owns them (date-fns for token formatting,
 the two adapters for framework bindings, dnd for gesture recognition) — and `pnpm capabilities`
 fails the build when a claim and the code disagree.
+### Using it from React
+
+Every component is exported twice: from the package root and from its own subpath, with its props
+type beside it.
+
+```tsx
+import { Button, Menu, MenuTrigger, MenuContent, MenuItem } from "@ui-kit/react";
+import { Button as ButtonOnly } from "@ui-kit/react/button";
+import type { ButtonProps } from "@ui-kit/react";
+```
+
+**Events are called what React calls them.** The adapter maps the idiomatic name onto the prop the
+component's schema declares, so `onClick` runs `onPress` and `onChange` runs the value callback for
+that component. Both names type-check; if a host passes both, the React name wins.
+
+```tsx
+<Button onClick={() => save()}>Save</Button>
+<Checkbox label="Notifications" onChange={(checked) => setQuiet(!checked)} />
+```
+
+**Children are JSX.** A component whose content is a description list takes React nodes and the
+adapter converts them (text, elements, attributes, handlers, fragments). It refuses function
+components with an actionable error, because the component owns its DOM and cannot adopt an
+arbitrary React subtree.
+
+**Compound parts for the patterns that need them.** A menu is a tree, so it is written as one:
+
+```tsx
+<Menu onAction={run}>
+  <MenuTrigger>Open menu</MenuTrigger>
+  <MenuContent>
+    <MenuGroup label="Project">
+      <MenuItem value="overview">Overview</MenuItem>
+      <MenuItem value="members" disabled>Members</MenuItem>
+    </MenuGroup>
+    <MenuSeparator />
+    <MenuSub>
+      <MenuSubTrigger value="help">Help</MenuSubTrigger>
+      <MenuSubContent><MenuItem value="docs">Documentation</MenuItem></MenuSubContent>
+    </MenuSub>
+  </MenuContent>
+</Menu>
+```
+
+The parts are markers: the root reads the tree and builds the item model the component renders, so
+the keyboard contract, roving focus, submenu positioning and dismissal all stay in one place. The
+data-driven wrappers are still exported (`MenuData`, `DialogData`, `PopoverData`, `TooltipData`) for
+hosts that build their menus from data.
+
+**`ButtonGroup`** is a layout primitive, not a behaviour: it renders `role=group` with a name and
+attaches the edges. Roving focus belongs to `ToggleGroup`, which has selection state to carry.

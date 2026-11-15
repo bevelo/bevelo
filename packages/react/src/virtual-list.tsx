@@ -2,6 +2,7 @@ import { virtualList } from "@ui-kit/core";
 import type { Child } from "@ui-kit/core";
 import type { ReactNode } from "react";
 import { createReactComponent } from "./component";
+import type { PropsOfComponent } from "./component";
 import { toChildren } from "./children";
 
 /**
@@ -21,3 +22,6 @@ export const VirtualList = createReactComponent(virtualList, {
         : undefined,
   },
 });
+
+/** Props for `VirtualList`, with `renderRow` returning React content. */
+export type VirtualListProps = PropsOfComponent<typeof VirtualList>;

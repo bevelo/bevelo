@@ -2599,6 +2599,68 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
 }
 
 /* ==========================================================================
+   button-group — role=group with aria-label, aria-orientation and data-attached
+   on the root. A layout primitive: the group names its buttons and, when
+   attached, makes their edges one unit. Nothing here moves focus or handles a
+   key — every button keeps its own tab stop, and the arrow keys stay the host's
+   business (a roving group is the toggle-group component, which has selection
+   state to carry with the focus). The visual language matches toggle-group on
+   purpose: same shared edges, different job.
+
+   A framework adapter mounts each component inside one container of its own (the
+   React adapter's component is a div that holds the component's element), so a
+   child is either the control or that container. display: contents demotes the
+   container to presentation, which is what lets one set of child rules attach a
+   group of plain <button>s and a group of kit <Button>s the same way.
+   ========================================================================== */
+[role="group"][data-attached] {
+  display: inline-flex;
+  align-items: stretch;
+}
+
+[role="group"][data-attached][aria-orientation="vertical"] {
+  flex-direction: column;
+}
+
+[role="group"][data-attached] > :has(> :is(button, [role="button"])) {
+  display: contents;
+}
+
+[role="group"][data-attached] > :is(button, [role="button"]) {
+  border-radius: 0;
+  border-inline-end-width: 0;
+}
+
+[role="group"][data-attached] > :is(button, [role="button"]):first-child {
+  border-start-start-radius: var(--ui-radius-md);
+  border-end-start-radius: var(--ui-radius-md);
+}
+
+[role="group"][data-attached] > :is(button, [role="button"]):last-child {
+  border-start-end-radius: var(--ui-radius-md);
+  border-end-end-radius: var(--ui-radius-md);
+  border-inline-end-width: var(--ui-border-width);
+}
+
+[role="group"][data-attached][aria-orientation="vertical"] > :is(button, [role="button"]) {
+  border-inline-end-width: var(--ui-border-width);
+  border-block-end-width: 0;
+}
+
+[role="group"][data-attached][aria-orientation="vertical"] > :is(button, [role="button"]):first-child {
+  border-start-start-radius: var(--ui-radius-md);
+  border-start-end-radius: var(--ui-radius-md);
+  border-end-start-radius: 0;
+}
+
+[role="group"][data-attached][aria-orientation="vertical"] > :is(button, [role="button"]):last-child {
+  border-start-end-radius: 0;
+  border-end-end-radius: var(--ui-radius-md);
+  border-end-start-radius: var(--ui-radius-md);
+  border-block-end-width: var(--ui-border-width);
+}
+
+/* ==========================================================================
    token-input — role=group with data-chips / data-field, data-token chips with
    data-token-id / data-token-label / data-remove, and a data-listbox that opens
    under the field.
