@@ -134,3 +134,18 @@ The three dnd capabilities that were listed as absent are now owned:
 Registry: **27 owned, 1 adapted, 5 absent**. Still deliberately absent: time-zone arithmetic,
 virtualised headers for a table that does not exist, variant orchestration, gesture recognition
 (it belongs to the sensors), and framework bindings beyond the two adapters.
+## Complete
+
+Every batch in this roadmap is done. The final state:
+
+- **9 packages** — core (kernel, platform, two engines, attaching layer, 59 components),
+  motion, dnd, virtual, date, date-fns, react, web, and the workspace's examples and two apps.
+- **2,238 tests**, all green, and `pnpm verify` runs the four gates in order.
+- **30 owned capabilities, 2 adapted, 1 absent** (motion.gesture, which belongs to the dnd
+  sensors; the registry says so rather than pretending).
+- **40 audit findings**, all fixed or recorded as an explicit contract.
+- **59 example modules** covering every component, rendered by both the docs site (whose API
+  tables are generated from the components' prop schemas) and the playground.
+
+The one thing deliberately not built: a framework binding per UI framework. Both adapters wrap
+the same instance contract in about 40 lines, so a third would be a copy, not a design.
