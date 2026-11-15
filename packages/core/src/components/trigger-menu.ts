@@ -40,6 +40,9 @@ import type { Schedule } from "./tooltip";
 
 type MenuInstance = ReturnType<typeof menu>;
 
+/** The first command the panel can focus: the menu's own roving contract. */
+const FIRST_ITEM = '[role^="menuitem"]:not([aria-disabled="true"])';
+
 let ids = 0;
 
 function nextId(): number {
@@ -114,6 +117,39 @@ export const triggerMenu = defineComponent({
       if (button?.isConnected) {
         button.focus();
       }
+    };
+
+    /**
+     * Re-asserts the hosted menu's initial focus once the wrapper is in the
+     * document.
+     *
+     * The menu applies its opening focus while its panel is still under the
+     * layer root. Moving the panel into this wrapper's host is a remove plus an
+     * insert, which blurs it, and the wrapper itself is built detached, so a
+     * second focus attempt in mount would be a no-op. One microtask later the
+     * host has placed the wrapper: focus lands on the first command before the
+     * frame paints. The guard keeps a panel that closed in the meantime (or a
+     * host that never attached the element) untouched.
+     */
+    const restoreInitialFocus = (): (() => void) => {
+      let cancelled = false;
+      queueMicrotask(() => {
+        if (cancelled || !isOpen()) {
+          return;
+        }
+        const panel = child?.element;
+        if (!panel || !panel.isConnected) {
+          return;
+        }
+        const active = panel.ownerDocument.activeElement;
+        if (active !== null && panel.contains(active)) {
+          return;
+        }
+        panel.querySelector<HTMLElement>(FIRST_ITEM)?.focus();
+      });
+      return () => {
+        cancelled = true;
+      };
     };
 
     const close = (): void => {
@@ -289,7 +325,11 @@ export const triggerMenu = defineComponent({
         // The refs ran while the element tree was created, so the host is
         // already known; this call is what creates the hosted menu.
         syncChild();
+        // An initially-open panel loses the focus it applied before it was
+        // placed; see restoreInitialFocus.
+        const cancelInitialFocus = isOpen() ? restoreInitialFocus() : undefined;
         return () => {
+          cancelInitialFocus?.();
           disposeChild();
           button = undefined;
           host = undefined;

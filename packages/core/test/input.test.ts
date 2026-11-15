@@ -14,12 +14,13 @@ function mount(options: Parameters<typeof input>[0] = {}) {
   return instance;
 }
 
-/** The control itself: the root, or the input inside a clearable wrapper. */
+/** The control itself: always the input inside the wrapper root. */
 function controlOf(instance: ReturnType<typeof input>): HTMLInputElement {
-  const element = instance.element;
-  return element instanceof HTMLInputElement
-    ? element
-    : (element.querySelector("input") as HTMLInputElement);
+  const element = instance.element.querySelector("input");
+  if (!(element instanceof HTMLInputElement)) {
+    throw new Error("missing input control");
+  }
+  return element;
 }
 
 function type(control: HTMLInputElement, value: string): void {
@@ -34,10 +35,14 @@ function key(control: Element, name: string): boolean {
 }
 
 describe("input", () => {
-  it("renders an input when it needs no clear button", () => {
+  it("renders the input inside a wrapper root", () => {
     const instance = mount({ type: "email", placeholder: "you@example.com", name: "email", id: "email" });
+    // The root is a stable wrapper even when clearable is off, so the root tag
+    // never has to change when the prop is toggled.
+    expect(instance.element.tagName).toBe("DIV");
+    expect(instance.element.getAttribute("data-part")).toBe("input-wrapper");
+    expect(instance.element.querySelectorAll("input")).toHaveLength(1);
     const control = controlOf(instance);
-    expect(instance.element.tagName).toBe("INPUT");
     expect(control.getAttribute("type")).toBe("email");
     expect(control.getAttribute("placeholder")).toBe("you@example.com");
     expect(control.getAttribute("name")).toBe("email");
@@ -156,7 +161,7 @@ describe("input", () => {
     expect(controlOf(readonly).value).toBe("hi");
   });
 
-  it("wraps itself and shows a labelled clear button only while it has a value", () => {
+  it("shows a labelled clear button only while it has a value", () => {
     const instance = mount({ clearable: true });
     expect(instance.element.tagName).toBe("DIV");
     expect(instance.element.getAttribute("data-clearable")).toBe("");
@@ -165,6 +170,42 @@ describe("input", () => {
     type(controlOf(instance), "hi");
     settle();
     expect(instance.element.querySelector('button[aria-label="Clear"]')).not.toBeNull();
+  });
+
+  it("turns clearable on and off after mount", () => {
+    const onClear = vi.fn();
+    const instance = mount({ defaultValue: "hi", onClear });
+    const root = instance.element;
+
+    // Off: no button, no clearable state, and Escape is left to the host.
+    expect(root.hasAttribute("data-clearable")).toBe(false);
+    expect(root.querySelector('button[aria-label="Clear"]')).toBeNull();
+    expect(key(controlOf(instance), "Escape")).toBe(false);
+    settle();
+    expect(controlOf(instance).value).toBe("hi");
+
+    // On, after creation: the button appears and Escape starts clearing.
+    instance.update({ defaultValue: "hi", clearable: true, onClear });
+    settle();
+    expect(root.getAttribute("data-clearable")).toBe("");
+    expect(root.querySelector('button[aria-label="Clear"]')).not.toBeNull();
+    expect(key(controlOf(instance), "Escape")).toBe(true);
+    settle();
+    expect(instance.api.value()).toBe("");
+    expect(controlOf(instance).value).toBe("");
+    expect(onClear).toHaveBeenCalledTimes(1);
+
+    // Off again: the button leaves and Escape is no longer claimed.
+    type(controlOf(instance), "again");
+    settle();
+    instance.update({ onClear });
+    settle();
+    expect(root.hasAttribute("data-clearable")).toBe(false);
+    expect(root.querySelector('button[aria-label="Clear"]')).toBeNull();
+    expect(key(controlOf(instance), "Escape")).toBe(false);
+    settle();
+    expect(controlOf(instance).value).toBe("again");
+    expect(onClear).toHaveBeenCalledTimes(1);
   });
 
   it("clears and refocuses the control when the clear button is pressed", () => {

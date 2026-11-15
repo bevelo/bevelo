@@ -39,6 +39,13 @@ export interface ComponentFactory<Schema_ extends Schema, Api> {
 export interface DefineElementOptions {
   /** The custom element name; it must contain a hyphen. */
   tag: string;
+  /**
+   * Props whose value is a host callback returning content, converted before the
+   * component sees them. A callback prop's schema says `fn`, so the adapter
+   * cannot infer that its result is content; the component that offers one
+   * declares the conversion here (the React adapter has the same option).
+   */
+  renderProps?: Record<string, (value: unknown) => unknown>;
   /** Place the component's element in a shadow root instead of the host. */
   shadow?: boolean;
   /** The built-in tag this definition customises (customised built-in). */
@@ -190,8 +197,11 @@ export function defineElement<Schema_ extends Schema, Api>(
   function collect(element: HTMLElement): PropsOf<Schema_> {
     const state = stateFor(element);
     const props: Record<string, unknown> = {};
+    const renderProps = options.renderProps ?? {};
     for (const [propName, spec] of Object.entries(factory.props)) {
-      props[propName] = effective(element, state, propName, spec);
+      const value = effective(element, state, propName, spec);
+      const convert = renderProps[propName];
+      props[propName] = convert !== undefined && value !== undefined ? convert(value) : value;
     }
     return props as PropsOf<Schema_>;
   }

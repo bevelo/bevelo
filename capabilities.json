@@ -71,16 +71,20 @@
       {
         "id": "motion.gesture",
         "status": "absent",
-        "summary": "Gesture-driven motion (drag, press, hover).",
+        "summary": "Gesture recognition is not motion's job: @ui-kit/dnd sensors produce the values.",
         "exports": [],
-        "note": "Gesture belongs to @ui-kit/dnd sensors; motion consumes their values."
+        "note": "Owned by dnd instead: createPointerSensor/createKeyboardSensor reduce pointer and key events to a drag event union that motion consumes. Recognising gestures (swipe, pinch, long-press) is the one thing neither package does yet, so the capability stays absent on purpose."
       },
       {
         "id": "motion.orchestration",
-        "status": "absent",
-        "summary": "Variants, stagger, timeline composition.",
-        "exports": [],
-        "note": "Compose with Promise.all over animate() until a pattern repeats."
+        "status": "owned",
+        "summary": "Stagger, sequence and parallel over the injected clock, plus a value tween — reduced-motion aware and cancellable.",
+        "exports": [
+          "stagger",
+          "sequence",
+          "parallel",
+          "tween"
+        ]
       }
     ],
     "dnd": [
@@ -232,17 +236,24 @@
       },
       {
         "id": "virtual.framework-bindings",
-        "status": "absent",
-        "summary": "Ready-made React/Vue/Svelte bindings.",
-        "exports": [],
-        "note": "This kit's adapters wrap a component instance, so the binding lands with the virtual list component rather than as a hook per framework."
+        "status": "adapted",
+        "summary": "Ready-made bindings are the two adapters: any component instance, including the virtual list, is wrapped by @ui-kit/react and @ui-kit/web.",
+        "exports": [
+          "createReactComponent",
+          "defineElement"
+        ],
+        "note": "Adapted rather than owned: there is no framework-specific virtualizer hook. Both adapters wrap the instance contract, so a binding for any framework is the same 40 lines; a per-framework hook would duplicate the windowing logic adapters do not have."
       },
       {
         "id": "virtual.headers",
-        "status": "absent",
-        "summary": "Sticky/grouped headers and 2D grid windowing.",
-        "exports": [],
-        "note": "Out until a table component exists; the hard part (range math) is already in place."
+        "status": "owned",
+        "summary": "Header band pinned over a scrolling body, grouped headers resolved to column spans, horizontal (column) windowing and frozen-column offsets.",
+        "exports": [
+          "headerBand",
+          "groupedHeaders",
+          "columnWindow",
+          "stickyColumnOffsets"
+        ]
       }
     ],
     "date": [
@@ -324,10 +335,18 @@
       },
       {
         "id": "date.timezone",
-        "status": "absent",
-        "summary": "Time-zone aware arithmetic over an IANA database.",
-        "exports": [],
-        "note": "A tz database is a data problem: adapt Temporal or a tz package behind date.civil rather than shipping a copy."
+        "status": "owned",
+        "summary": "IANA zone offsets and wall-clock conversions through Intl (no shipped database), with the DST gap and ambiguity policies pinned.",
+        "exports": [
+          "offsetAt",
+          "zonedParts",
+          "civilInZone",
+          "instantFor",
+          "startOfDayInZone",
+          "dayLength",
+          "formatInZone",
+          "zoneIds"
+        ]
       }
     ]
   }

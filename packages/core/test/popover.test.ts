@@ -100,6 +100,31 @@ describe("popover rendering", () => {
     expect(panel.hasAttribute("hidden")).toBe(true);
   });
 
+  it("loses the role, name and aria-modal again when a modal panel closes", () => {
+    const instance = mount({ open: false, modal: true, label: "Filters" });
+    const panel = instance.element;
+    // Even a modal popover claims nothing while it is closed: the label is the
+    // one attribute a screen reader would still read out of the hidden node.
+    expect(panel.hasAttribute("role")).toBe(false);
+    expect(panel.hasAttribute("aria-label")).toBe(false);
+    expect(panel.hasAttribute("aria-modal")).toBe(false);
+    expect(panel.hasAttribute("hidden")).toBe(true);
+
+    instance.update({ open: true, modal: true, label: "Filters" });
+    settle();
+    expect(panel.getAttribute("role")).toBe("dialog");
+    expect(panel.getAttribute("aria-label")).toBe("Filters");
+    expect(panel.getAttribute("aria-modal")).toBe("true");
+
+    instance.update({ open: false, modal: true, label: "Filters" });
+    settle();
+    expect(panel.hasAttribute("role")).toBe(false);
+    expect(panel.hasAttribute("aria-label")).toBe(false);
+    expect(panel.hasAttribute("aria-modal")).toBe(false);
+    expect(panel.hasAttribute("hidden")).toBe(true);
+    expect(panel.children).toHaveLength(0);
+  });
+
   it("renders the panel, its content and a placement when defaultOpen is set", () => {
     const anchor = trigger();
     anchor.getBoundingClientRect = () => rect(100, 100, 80, 20);

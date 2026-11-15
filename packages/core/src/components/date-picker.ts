@@ -6,6 +6,13 @@
 // non-floating variant, and the component says so with role=dialog plus
 // aria-modal=false rather than pretending to be a modal.
 //
+// The panel opens from two controls, because a date field is both a text field
+// and a picker: Enter/Space on the field, or a press on the disclosure button
+// beside it (date-input's picker affordance, named from the field label).
+// Closing puts focus back where the gesture started — the button for a pointer
+// open, the field for a keyboard one — so the interaction continues in the
+// control the user is already using.
+//
 // The calendar is not re-rendered here: the panel mounts the real calendar
 // component and patches its props as the month, the selection and the bounds
 // change, so the grid, its keyboard contract and its roving tabindex have one
@@ -69,8 +76,17 @@ export const datePicker = defineComponent({
   props: datePickerProps,
   setup({ props, scope, signal, machine }) {
     let field: HTMLInputElement | undefined;
+    let pickerButton: HTMLButtonElement | undefined;
     let panelHost: HTMLElement | undefined;
     let child: ReturnType<typeof calendar> | undefined;
+    // Which control opened the panel, so closing puts focus back where the
+    // gesture started: a pointer user who pressed the picker button should not
+    // be dropped into the text field, and a keyboard user who opened from the
+    // field should not be sent to the button.
+    let openedFrom: "field" | "button" = "field";
+    const pickerRef = (element: Element | null): void => {
+      pickerButton = element instanceof HTMLButtonElement ? element : undefined;
+    };
 
     const initial = props.peek().value ?? props.peek().defaultValue;
     const internal = signal<CivilDate | undefined>(initial === undefined ? undefined : { ...initial });
@@ -239,14 +255,33 @@ export const datePicker = defineComponent({
         if (current !== undefined) {
           visibleMonth.set(startOfMonth(current));
         }
+      } else if (openedFrom === "button" && pickerButton?.isConnected) {
+        pickerButton.focus();
       } else {
         focusField();
       }
     };
 
+    /** The picker button is the pointer affordance for the panel. */
+    const toggleFromButton = (): void => {
+      const p = props.peek();
+      if (p.disabled) {
+        return;
+      }
+      if (isOpen()) {
+        setOpen(false);
+        return;
+      }
+      openedFrom = "button";
+      setOpen(true);
+    };
+
     const choose = (date: CivilDate): void => {
       writeValue(date);
       visibleMonth.set(startOfMonth(date));
+      // Choosing a day continues in the field, whichever control opened the
+      // panel: that is where the value now lives.
+      openedFrom = "field";
       setOpen(false);
     };
 
@@ -356,6 +391,8 @@ export const datePicker = defineComponent({
         /** Whether the panel is currently open. */
         isOpen,
         open() {
+          // The imperative open has no trigger; closing returns to the field.
+          openedFrom = "field";
           setOpen(true);
         },
         close() {
@@ -373,6 +410,7 @@ export const datePicker = defineComponent({
         return () => {
           disposeChild();
           field = undefined;
+          pickerButton = undefined;
           panelHost = undefined;
         };
       },
@@ -410,11 +448,13 @@ export const datePicker = defineComponent({
               if (event.key === "Enter") {
                 event.preventDefault();
                 commitField();
+                openedFrom = "field";
                 setOpen(true);
                 return;
               }
               if (event.key === " " || event.key === "Spacebar") {
                 event.preventDefault();
+                openedFrom = "field";
                 setOpen(true);
               }
             },
@@ -422,6 +462,37 @@ export const datePicker = defineComponent({
               commitField();
             },
           },
+        };
+
+        // The pointer affordance: a disclosure button next to the field that
+        // opens and closes the panel. Its name is derived from the field label
+        // (like date-input's picker) so several date fields on a page are
+        // distinguishable; the panel, which floats or not, is still announced
+        // by the field's own aria-haspopup.
+        const pickerButtonDescription: Description = {
+          tag: "button",
+          attrs: {
+            type: "button",
+            "aria-label": p.label === "" ? "Choose date" : `Choose date, ${p.label}`,
+            "aria-haspopup": "dialog",
+            "aria-expanded": open ? "true" : "false",
+            "data-picker-toggle": "",
+            disabled: p.disabled ? true : undefined,
+          },
+          ref: pickerRef,
+          on: {
+            click: (event) => {
+              event.preventDefault();
+              toggleFromButton();
+            },
+          },
+          children: [
+            {
+              tag: "span",
+              attrs: { "aria-hidden": "true", "data-picker-icon": "" },
+              children: ["\u25be"],
+            },
+          ],
         };
 
         return {
@@ -444,7 +515,7 @@ export const datePicker = defineComponent({
               setOpen(false);
             },
           },
-          children: [fieldDescription, open ? panel(p) : null],
+          children: [fieldDescription, pickerButtonDescription, open ? panel(p) : null],
         };
       },
     };

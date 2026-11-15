@@ -153,6 +153,28 @@ describe("trigger-menu rendering", () => {
     expect(panel.querySelectorAll('[role^="menuitem"]')).toHaveLength(3);
   });
 
+  it("focuses the first command when mounted with defaultOpen", async () => {
+    const instance = mount({ triggerLabel: "Actions", items, defaultOpen: true });
+    settle();
+    // The panel is moved into the wrapper after it applies its focus, and the
+    // wrapper is only in the document once the host appends it; the component
+    // re-asserts focus on the next microtask, before the frame paints.
+    await Promise.resolve();
+    expect(document.activeElement?.getAttribute("data-value")).toBe("copy");
+    expect(instance.api.isOpen()).toBe(true);
+  });
+
+  it("keeps focus where the host put it when the panel starts closed", async () => {
+    const anchor = document.createElement("button");
+    document.body.append(anchor);
+    anchor.focus();
+    const instance = mount({ triggerLabel: "Actions", items });
+    settle();
+    await Promise.resolve();
+    expect(instance.api.isOpen()).toBe(false);
+    expect(document.activeElement).toBe(anchor);
+  });
+
   it("hosts the menu inside the wrapper's host div", () => {
     const instance = mount({ triggerLabel: "Actions", items });
     const host = instance.element.querySelector("[data-menu-host]");

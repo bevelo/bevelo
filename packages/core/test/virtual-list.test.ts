@@ -390,3 +390,48 @@ describe("dispose", () => {
     expect(instance.api.visibleRange()).toEqual({ start: 0, end: 13 });
   });
 });
+describe("virtual-list row content", () => {
+  it("reads row content from renderRow, by data index", () => {
+    const instance = virtualList({
+      count: 100,
+      itemSize: 20,
+      height: 200,
+      label: "Rows",
+      renderRow: (index) => ["Row " + index],
+    });
+    document.body.append(instance.element);
+    flush();
+    const rows = Array.from(instance.element.querySelectorAll('[data-index]')) as HTMLElement[];
+    expect(rows.length).toBeGreaterThan(0);
+    const first = rows[0]!;
+    expect(first.textContent).toBe("Row " + first.dataset["index"]);
+    instance.dispose();
+    instance.element.remove();
+  });
+
+  it("leaves the row empty when no renderRow is given", () => {
+    const instance = virtualList({ count: 10, itemSize: 20, height: 200, label: "Rows" });
+    document.body.append(instance.element);
+    flush();
+    const row = instance.element.querySelector('[data-index]') as HTMLElement;
+    expect(row.textContent).toBe("");
+    instance.dispose();
+    instance.element.remove();
+  });
+
+  it("keeps the element children renderRow returns, and their keyed identity", () => {
+    const instance = virtualList({
+      count: 50,
+      itemSize: 20,
+      height: 200,
+      label: "Rows",
+      renderRow: (index) => [{ tag: "span", attrs: { "data-cell": index }, children: ["#" + index] }],
+    });
+    document.body.append(instance.element);
+    flush();
+    const span = instance.element.querySelector("[data-cell]") as HTMLElement;
+    expect(span.textContent).toBe("#" + span.dataset["cell"]);
+    instance.dispose();
+    instance.element.remove();
+  });
+});

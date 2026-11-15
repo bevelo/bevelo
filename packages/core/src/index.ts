@@ -412,3 +412,19 @@ export type { Attachable, AttachContext, AttachHandle, AttachOptions } from "./a
 
 export { attachedTabs } from "./components/attached-tabs";
 
+
+// The table family: a column grid over rows, and over a tree.
+export { table } from "./components/table";
+export type {
+  TableAlign,
+  TableCell,
+  TableColumn,
+  TableColumnKind,
+  TableRow,
+  TableSelectionMode,
+  TableSort,
+} from "./components/table";
+
+export { treeGrid } from "./components/tree-grid";
+export type { TreeGridColumn } from "./components/tree-grid";
+

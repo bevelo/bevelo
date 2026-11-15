@@ -11,6 +11,14 @@
 // Half stars are a property of the value, not of the widget: "2.5" renders two
 // filled stars and one half, and a click on the left half of a star produces
 // the half value when allowHalf is on.
+//
+// The number keys are single-key shortcuts, and they stop at 9 by construction:
+// "1".."9" set that many stars (capped at max) and "0" clears. That leaves a
+// tenth star unreachable by a digit when max is 10 — a two-digit entry would
+// need a typeahead buffer and a reset clock, which this widget deliberately does
+// not have. The top of the range is still reachable: End jumps to it and ArrowUp
+// steps onto it from 9. A rating with max >= 10 is a keyboard slide, not a
+// numeric field.
 
 import { defineComponent, prop } from "../component";
 import type { Child } from "../render";
@@ -166,6 +174,10 @@ export const rating = defineComponent({
       } else if (key === "Enter" || key === " " || key === "Spacebar") {
         const index = starFromTarget(event.target) ?? ratingStarIndex(current, p.max);
         next = index + 1;
+      } else if (key === "0") {
+        // The one unambiguous single-digit clear. "0" is not a star, so it
+        // cannot mean anything else on a 1..max scale.
+        next = 0;
       } else if (/^[1-9]$/u.test(key)) {
         next = Math.min(ratingStarCount(p.max), Number(key));
       } else {

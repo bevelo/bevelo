@@ -25,10 +25,10 @@ const stars = (root: Element): HTMLElement[] => [
 ];
 const starStates = (root: Element): (string | null)[] =>
   stars(root).map((star) => star.getAttribute("data-state"));
-const key = (target: Element, name: string): void => {
-  target.dispatchEvent(
-    new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }),
-  );
+const key = (target: Element, name: string): KeyboardEvent => {
+  const event = new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true });
+  target.dispatchEvent(event);
+  return event;
 };
 
 describe("rating helpers", () => {
@@ -152,6 +152,52 @@ describe("rating", () => {
     key(instance.element, "9");
     settle();
     expect(instance.api.value).toBe(5);
+  });
+
+  it("reaches the tenth star with the arrows on a ten-star rating", () => {
+    const instance = mount({ max: 10, value: 5 });
+    const root = instance.element;
+    expect(stars(root)).toHaveLength(10);
+
+    // A digit stops at 9: the shortcuts are single keys by design.
+    key(root, "9");
+    settle();
+    expect(instance.api.value).toBe(9);
+
+    // The last step to 10 is the arrow, and End jumps to the top from anywhere.
+    key(root, "ArrowUp");
+    settle();
+    expect(instance.api.value).toBe(10);
+    expect(root.getAttribute("aria-valuemax")).toBe("10");
+    expect(root.getAttribute("aria-valuetext")).toBe("10 of 10");
+
+    key(root, "Home");
+    settle();
+    key(root, "End");
+    settle();
+    expect(instance.api.value).toBe(10);
+  });
+
+  it("clears with 0 rather than treating it as a star", () => {
+    const onValueChange = vi.fn();
+    const instance = mount({ value: 3, onValueChange });
+    expect(key(instance.element, "0").defaultPrevented).toBe(true);
+    settle();
+    expect(instance.api.value).toBe(0);
+    expect(onValueChange).toHaveBeenCalledWith(0);
+    expect(instance.element.getAttribute("aria-valuenow")).toBe("0");
+
+    // The key is still claimed when the rating is already clear, so nothing
+    // scrolls under the widget; it just reports nothing.
+    expect(key(instance.element, "0").defaultPrevented).toBe(true);
+    settle();
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+
+    // readOnly consumes "0" without changing the value, like the other keys.
+    const readonly = mount({ value: 2, readOnly: true });
+    key(readonly.element, "0");
+    settle();
+    expect(readonly.api.value).toBe(2);
   });
 
   it("sets the star that was clicked", () => {

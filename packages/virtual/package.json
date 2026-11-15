@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Virtualisation: range math with variable sizes, measurement, anchoring.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./headers": "./src/headers.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

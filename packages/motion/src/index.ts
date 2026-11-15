@@ -1,8 +1,9 @@
 // Public surface of @ui-kit/motion.
 //
 // Layering, top to bottom: clock (time as an input) -> easing/spring/keyframes
-// (pure motion maths) -> animate (the loop) -> presence (mount/unmount policy) ->
-// layout (FLIP over a real element's rect). Everything exported here is finished;
+// (pure motion maths) -> animate (the loop) -> orchestration (many motions in
+// time) -> presence (mount/unmount policy) -> layout (FLIP over a real element's
+// rect). Everything exported here is finished;
 // helpers that only these modules need stay unexported.
 
 export {
@@ -49,6 +50,20 @@ export {
   type EasingAnimateOptions,
   type SpringAnimateOptions,
 } from "./animate";
+
+export {
+  parallel,
+  sequence,
+  stagger,
+  tween,
+  type OrchestrationOptions,
+  type ParallelOptions,
+  type SequenceOptions,
+  type StaggerFrom,
+  type StaggerOptions,
+  type Step,
+  type TweenOptions,
+} from "./orchestration";
 
 export {
   createPresence,

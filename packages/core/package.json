@@ -70,7 +70,9 @@
     "./image-cropper": "./src/components/image-cropper.ts",
     "./token-input": "./src/components/token-input.ts",
     "./attaching": "./src/attaching.ts",
-    "./attached-tabs": "./src/components/attached-tabs.ts"
+    "./attached-tabs": "./src/components/attached-tabs.ts",
+    "./table": "./src/components/table.ts",
+    "./tree-grid": "./src/components/tree-grid.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

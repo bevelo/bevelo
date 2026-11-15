@@ -99,6 +99,68 @@ describe("date-picker rendering", () => {
     expect(space.element.getAttribute("data-state")).toBe("open");
   });
 
+  it("opens and closes from its picker button and returns focus to it on Escape", () => {
+    const onOpenChange = vi.fn();
+    const instance = mount({ label: "Start date", today: date(2024, 1, 15), onOpenChange });
+    const trigger = instance.element.querySelector<HTMLButtonElement>(
+      "button[data-picker-toggle]",
+    ) as HTMLButtonElement;
+    expect(trigger).not.toBeNull();
+    expect(trigger.getAttribute("type")).toBe("button");
+    expect(trigger.getAttribute("aria-label")).toBe("Choose date, Start date");
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+
+    trigger.focus();
+    trigger.click();
+    settle();
+    expect(panelOf(instance)).not.toBeNull();
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+
+    // Escape from inside the panel gives focus back to the control that opened
+    // it, not to the field.
+    key(panelOf(instance) as HTMLElement, "Escape");
+    settle();
+    expect(panelOf(instance)).toBeNull();
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(document.activeElement).toBe(trigger);
+
+    // The button toggles as well, and a second press closes.
+    trigger.click();
+    settle();
+    expect(panelOf(instance)).not.toBeNull();
+    trigger.click();
+    settle();
+    expect(panelOf(instance)).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("names the picker button from the field label, or generically", () => {
+    const labelled = mount({ label: "Start date" });
+    const generic = mount({ label: "" });
+    expect(
+      labelled.element
+        .querySelector("button[data-picker-toggle]")
+        ?.getAttribute("aria-label"),
+    ).toBe("Choose date, Start date");
+    expect(
+      generic.element
+        .querySelector("button[data-picker-toggle]")
+        ?.getAttribute("aria-label"),
+    ).toBe("Choose date");
+  });
+
+  it("keeps the picker button disabled with the field", () => {
+    const instance = mount({ disabled: true });
+    const trigger = instance.element.querySelector<HTMLButtonElement>(
+      "button[data-picker-toggle]",
+    ) as HTMLButtonElement;
+    expect(trigger.hasAttribute("disabled")).toBe(true);
+    trigger.click();
+    settle();
+    expect(panelOf(instance)).toBeNull();
+  });
+
   it("closes on Escape and returns focus to the field", () => {
     const instance = mount({ defaultOpen: true, today: date(2024, 1, 15) });
     const field = fieldOf(instance);

@@ -29,3 +29,24 @@ export type {
   VirtualizerAlign,
   VirtualizerOptions,
 } from "./dom";
+
+// Headers and horizontal windowing for a table: the band pins while the body
+// scrolls, grouped headers resolve to column spans, and a wide table windows on
+// its columns the same way the body windows on its rows.
+export {
+  columnWindow,
+  groupedHeaders,
+  headerBand,
+  stickyColumnOffsets,
+} from "./headers";
+export type {
+  ColumnWindow,
+  ColumnWindowOptions,
+  HeaderBand,
+  HeaderBandOptions,
+  HeaderGroup,
+  HeaderRow,
+  ResolvedHeaderGroup,
+  StickyColumnOffset,
+} from "./headers";
+

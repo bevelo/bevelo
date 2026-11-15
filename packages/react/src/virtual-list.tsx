@@ -1,4 +1,21 @@
 import { virtualList } from "@ui-kit/core";
+import type { ReactNode } from "react";
 import { createReactComponent } from "./component";
+import { toChildren } from "./children";
 
-export const VirtualList = createReactComponent(virtualList);
+/**
+ * The virtual list, with JSX rows.
+ *
+ * `renderRow` is a component prop (a function of the data index), so the adapter
+ * cannot infer that it returns content; the conversion is declared here. Rows are
+ * still keyed by index in the described tree, so a window that moves by one keeps
+ * the nodes it still shows.
+ */
+export const VirtualList = createReactComponent(virtualList, {
+  renderProps: {
+    renderRow: (render) =>
+      typeof render === "function"
+        ? (index: number) => toChildren((render as (index: number) => ReactNode)(index))
+        : undefined,
+  },
+});

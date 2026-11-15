@@ -85,6 +85,12 @@ export const virtualList = defineComponent({
     height: prop.number(300),
     /** Accessible name for the list. */
     label: prop.text(""),
+    /** Row content, by data index. Without it a row is an empty placeholder the
+     * host fills; with it the row's children come from here, which is what the
+     * adapters use to accept JSX rows. The seam is a function of the index only,
+     * so a row's description depends on its data position, not on host state
+     * that a re-render would not describe. */
+    renderRow: prop.fn<(index: number) => readonly Child[] | undefined>(),
   },
   setup({ props, scope, signal }) {
     let root: HTMLElement | undefined;
@@ -198,8 +204,13 @@ export const virtualList = defineComponent({
         const count = Number.isFinite(p.count) && p.count > 0 ? Math.floor(p.count) : 0;
         const rows: Child[] = [];
         for (let index = current.start; index < current.end; index += 1) {
+          // Row content is read per index, never stored: the window moves, the
+          // host's data does not.
+          const content =
+            typeof p.renderRow === "function" ? p.renderRow(index) : undefined;
           rows.push({
             tag: "div",
+            ...(content === undefined ? {} : { children: content }),
             // Keyed by index so a window that moves by one keeps the nodes it
             // still shows, and the host content inside them.
             key: index,

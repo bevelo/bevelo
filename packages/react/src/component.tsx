@@ -28,6 +28,17 @@ type Schema = Record<string, PropSpec<unknown>>;
 export interface ReactComponentOptions {
   /** The element React renders as the container. Defaults to "div". */
   container?: string;
+  /**
+   * Props whose value is a React function returning content, converted before the
+   * component sees them.
+   *
+   * `children` is converted by the schema (a list means React nodes). A *callback*
+   * prop that returns content cannot be detected that way — its schema says
+   * `fn` — so the component that offers one declares the conversion here. The
+   * converter receives the host's function and must return the function the
+   * component expects (e.g. one whose result went through `toChildren`).
+   */
+  renderProps?: Record<string, (value: unknown) => unknown>;
 }
 
 type RefProp<Ref> =
@@ -78,6 +89,7 @@ export function createReactComponent<
 ) {
   const container = options.container ?? "div";
   const refValue = options.refValue;
+  const renderProps = options.renderProps ?? {};
   // Read once: the schema is a property of the definition, not of a render.
   const schema = factory.props as Record<string, PropSpec<unknown> | undefined>;
   const convertsChildren = schema["children"]?.kind === "list";
@@ -90,10 +102,18 @@ export function createReactComponent<
     const given = props as unknown as PropsOf<Schema_> & { ref?: RefProp<Ref> };
     const { ref, ...rest } = given;
     const content = (rest as Record<string, unknown>)["children"];
-    const instanceProps: PropsOf<Schema_> =
-      convertsChildren && content !== undefined
-        ? ({ ...rest, children: toChildren(content as ReactNode) } as unknown as PropsOf<Schema_>)
-        : (rest as unknown as PropsOf<Schema_>);
+    let translated: Record<string, unknown> | undefined;
+    if (convertsChildren && content !== undefined) {
+      translated = { ...rest, children: toChildren(content as ReactNode) };
+    }
+    for (const [name, convert] of Object.entries(renderProps)) {
+      const value = (translated ?? rest)[name];
+      if (value === undefined) {
+        continue;
+      }
+      translated = { ...(translated ?? rest), [name]: convert(value) };
+    }
+    const instanceProps: PropsOf<Schema_> = (translated ?? (rest as Record<string, unknown>)) as unknown as PropsOf<Schema_>;
     const instance = useComponent(factory, instanceProps);
     const host = useRef<HTMLDivElement | null>(null);
 

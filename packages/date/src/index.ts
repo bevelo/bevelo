@@ -67,3 +67,19 @@ export type {
   FormatLocaleOptions,
   ParseDateOptions,
 } from "./format";
+
+// Time-zone arithmetic: Intl carries the tz database, so this owns the contract
+// without shipping data. `startOfDay` is exported as `startOfDayInZone` because
+// ./arithmetic already owns the civil-date name.
+export {
+  civilInZone,
+  dayLength,
+  formatInZone,
+  instantFor,
+  offsetAt,
+  startOfDay as startOfDayInZone,
+  zoneIds,
+  zonedParts,
+} from "./timezone";
+export type { ZonedParts, ZoneTime } from "./timezone";
+

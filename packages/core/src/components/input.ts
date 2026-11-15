@@ -8,6 +8,14 @@
 // The value is a controlled prop when the host passes one, and the input keeps
 // its own copy when it does not. Either way the DOM is written only when it
 // differs from that value, so the caret never jumps.
+//
+// The root is a wrapper div and the control is the input inside it. An input
+// cannot contain the clear button, and the runtime refuses a view whose root tag
+// changes, so the wrapper cannot be a decision taken from `clearable` at
+// creation: a host that turns the prop on afterwards would otherwise ask for a
+// different root. The wrapper is therefore always the root, and `clearable`
+// only decides whether the button is rendered inside it — which is what makes
+// the prop work at any time. The control is found with a query, never by tag.
 
 import { defineComponent, prop } from "../component";
 import type { Description } from "../render";
@@ -45,13 +53,6 @@ export const input = defineComponent({
   },
   setup({ props, scope, signal }) {
     let control: HTMLInputElement | undefined;
-
-    // A button cannot live inside an `<input>`, so an input that asks for a
-    // clear button gets a wrapper as its root. That choice is made once: the
-    // runtime replaces an element whose root tag changes, and swapping the whole
-    // input mid-typing (and losing focus) is worse than a button that only
-    // appears for instances created with `clearable`.
-    const wrapped = props.peek().clearable;
 
     const internal = signal(props.peek().value ?? props.peek().defaultValue);
 
@@ -107,10 +108,8 @@ export const input = defineComponent({
         },
       },
       mount(element) {
-        control =
-          element instanceof HTMLInputElement
-            ? element
-            : (element.querySelector("input") ?? undefined);
+        // The root is the wrapper; the control is always the input inside it.
+        control = element.querySelector("input") ?? undefined;
         if (control) {
           control.value = readValue();
         }
@@ -172,10 +171,6 @@ export const input = defineComponent({
           },
         };
 
-        if (!wrapped) {
-          return controlDescription;
-        }
-
         const clearButton: Description | null =
           p.clearable && !empty
             ? {
@@ -202,9 +197,13 @@ export const input = defineComponent({
               }
             : null;
 
+        // The wrapper is the root for every input; `clearable` decides only
+        // whether the button child exists, so toggling it patches this tree
+        // instead of asking for a new root tag.
         return {
           tag: "div",
           attrs: {
+            "data-part": "input-wrapper",
             "data-state": empty ? "empty" : "filled",
             "data-disabled": p.disabled ? "" : undefined,
             "data-invalid": p.invalid ? "" : undefined,
