@@ -1,0 +1,14 @@
+{
+  "name": "@ui-kit/icons",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Iconography as data: named 24x24 path descriptions an adapter turns into an svg.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vp test run"
+  }
+}

@@ -168,10 +168,13 @@ article header h2 {
   color: var(--muted);
 }
 
+/* The stage is a frame, not a layout: one flex row, top-aligned, so a component
+   keeps the shape its own stylesheet gives it. Nothing here sets a child's
+   width, wraps the row, or centres it — a checkbox and a slider must be able to
+   sit next to each other without the docs page deciding what they look like. */
 .stage {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   padding: 18px;
   border: 1px solid var(--border);
@@ -469,34 +472,5 @@ aside .api-link:hover {
 .guide-index .hint {
   margin: 0;
   font-size: 12px;
-}
-
-/* Static/live switch for an example. Both branches render into the same
-   .stage, so only this row exists in one mode and not the other. */
-.example-modes {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 12px;
-}
-
-.example-modes button {
-  padding: 2px 9px;
-  font: inherit;
-  font-size: 11px;
-  color: inherit;
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.example-modes button[aria-pressed="true"] {
-  background: var(--surface);
-  border-color: currentColor;
-}
-
-.example-modes .hint {
-  margin: 0;
 }
 

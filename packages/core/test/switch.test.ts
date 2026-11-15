@@ -262,3 +262,66 @@ describe("switch naming", () => {
   });
 });
 
+const STAR = { tag: "span", attrs: { "data-star": "" }, children: ["\u2605"] };
+
+describe("switch custom indicator", () => {
+  it("replaces the thumb with the host's content in the indicator hook", () => {
+    const instance = mount({ label: "Favourites", indicator: [STAR] });
+    const indicator = instance.element.querySelector("[data-indicator]");
+    expect(indicator).not.toBeNull();
+    expect(indicator?.getAttribute("aria-hidden")).toBe("true");
+    expect(indicator?.getAttribute("data-state")).toBe("off");
+    expect(indicator?.querySelector("[data-star]")).not.toBeNull();
+    // The built-in moving part is replaced, not duplicated.
+    expect(instance.element.querySelector("[data-thumb]")).toBeNull();
+  });
+
+  it("keeps the built-in thumb when no indicator is given", () => {
+    const instance = mount({ label: "Wifi" });
+    expect(instance.element.querySelector("[data-thumb]")).not.toBeNull();
+    expect(instance.element.querySelector("[data-indicator]")).toBeNull();
+  });
+
+  it("keeps its accessible name while the mark is hidden", () => {
+    const labelled = mount({ label: "Wifi", indicator: [STAR] });
+    expect(labelled.element.querySelector("[data-indicator]")?.getAttribute("aria-hidden")).toBe(
+      "true",
+    );
+    expect(labelled.element.querySelector("[data-label]")?.textContent).toBe("Wifi");
+
+    const named = mount({ ariaLabel: "Wi-Fi", indicator: [STAR] });
+    expect(named.element.getAttribute("aria-label")).toBe("Wi-Fi");
+  });
+
+  it("still toggles on Space and click with a custom mark", () => {
+    const onCheckedChange = vi.fn();
+    const instance = mount({ label: "Wifi", indicator: [STAR], onCheckedChange });
+    expect(key(instance.element, " ")).toBe(true);
+    settle();
+    expect(onCheckedChange).toHaveBeenCalledWith(true);
+    expect(instance.element.querySelector("[data-indicator]")?.getAttribute("data-state")).toBe(
+      "on",
+    );
+
+    instance.element.click();
+    settle();
+    expect(checkedOf(instance.element)).toBe("false");
+    expect(instance.element.querySelector("[data-indicator]")?.getAttribute("data-state")).toBe(
+      "off",
+    );
+  });
+
+  it("follows a controlled update", () => {
+    const instance = mount({ checked: false, indicator: [STAR] });
+    instance.update({ checked: true, indicator: [STAR] });
+    settle();
+    expect(checkedOf(instance.element)).toBe("true");
+    expect(instance.element.querySelector("[data-indicator] [data-star]")).not.toBeNull();
+  });
+
+  it("keeps its form value companion while the mark is custom", () => {
+    const instance = mount({ name: "favourites", value: "on", indicator: [STAR] });
+    expect(formValueOf(instance.element)).not.toBeNull();
+    expect(instance.element.querySelector("[data-indicator] [data-star]")).not.toBeNull();
+  });
+});

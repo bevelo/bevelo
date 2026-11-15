@@ -226,3 +226,65 @@ describe("checkbox api", () => {
     expect(boxOf(instance).checked).toBe(false);
   });
 });
+const STAR = { tag: "span", attrs: { "data-star": "" }, children: ["\u2605"] };
+
+describe("checkbox custom indicator", () => {
+  it("renders the host's mark inside the aria-hidden indicator wrapper", () => {
+    const instance = mount({ label: "Favourite", indicator: [STAR] });
+    const indicator = instance.element.querySelector("[data-indicator]");
+    expect(indicator).not.toBeNull();
+    expect(indicator?.getAttribute("aria-hidden")).toBe("true");
+    expect(indicator?.getAttribute("data-state")).toBe("unchecked");
+    expect(indicator?.querySelector("[data-star]")).not.toBeNull();
+  });
+
+  it("keeps the state hooks on the custom mark as the box toggles", () => {
+    const instance = mount({ label: "Favourite", indicator: [STAR] });
+    boxOf(instance).click();
+    settle();
+    const indicator = instance.element.querySelector("[data-indicator]");
+    expect(indicator?.getAttribute("data-state")).toBe("checked");
+    expect(boxOf(instance).checked).toBe(true);
+  });
+
+  it("keeps its accessible name from the label while the mark is hidden", () => {
+    const instance = mount({ label: "Favourite", indicator: [STAR] });
+    // The mark is aria-hidden, so the visible label is still the only source of
+    // the checkbox's name.
+    expect(instance.element.querySelector("[data-indicator]")?.getAttribute("aria-hidden")).toBe(
+      "true",
+    );
+    expect(boxOf(instance).labels?.[0]).toBe(instance.element);
+    expect(instance.element.querySelector("[data-label]")?.textContent).toBe("Favourite");
+  });
+
+  it("replaces the drawn mark only when a host asks for it", () => {
+    const plain = mount({ label: "Favourite" });
+    expect(plain.element.querySelector("[data-indicator]")?.textContent).toBe("");
+    expect(plain.element.querySelector("[data-indicator]")?.childElementCount).toBe(0);
+
+    const custom = mount({ label: "Favourite", indicator: [STAR] });
+    expect(custom.element.querySelector("[data-indicator]")?.childElementCount).toBe(1);
+  });
+
+  it("keeps a button-shaped checkbox working from the keyboard", () => {
+    const onCheckedChange = vi.fn();
+    const instance = mount({ renderAsButton: true, indicator: [STAR], onCheckedChange });
+    expect(instance.element.querySelector("[data-indicator] [data-star]")).not.toBeNull();
+    expect(key(instance.element, " ")).toBe(true);
+    settle();
+    expect(onCheckedChange).toHaveBeenCalledWith(true);
+    expect(instance.element.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("follows an updated indicator", () => {
+    const instance = mount({ label: "Favourite", indicator: [STAR] });
+    instance.update({
+      label: "Favourite",
+      indicator: [{ tag: "span", attrs: { "data-heart": "" }, children: ["\u2665"] }],
+    });
+    settle();
+    expect(instance.element.querySelector("[data-indicator] [data-star]")).toBeNull();
+    expect(instance.element.querySelector("[data-indicator] [data-heart]")).not.toBeNull();
+  });
+});

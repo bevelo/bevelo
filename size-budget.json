@@ -10,6 +10,7 @@
     "react": 34000,
     "web": 8000,
     "shortcuts": 12000,
-    "testing": 14000
+    "testing": 14000,
+    "icons": 12000
   }
 }

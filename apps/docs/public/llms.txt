@@ -2,7 +2,7 @@
 
 > A TypeScript component kit with its own kernel: a signal graph, a state machine runtime, a description renderer, and a platform layer that owns layers, dismissal, focus and inertness. Components own their DOM and put their state in ARIA and data attributes; the attaching layer supplies the same behaviour to markup a host already wrote. Packages: motion, drag and drop, virtualisation, dates, keyboard shortcuts, testing and styles.
 
-60 components, 268 examples, 12 workspace packages. This file is generated from the examples registry; do not edit it by hand.
+61 components, 273 examples, 12 workspace packages. This file is generated from the examples registry; do not edit it by hand.
 
 ## Packages
 
@@ -32,6 +32,7 @@ Each component is a subpath of @ui-kit/core, and a page at #<name> in the docs s
 - `@ui-kit/core/calendar` — Calendar: A month grid with one roving tab stop. Pattern: APG: Grid pattern (calendar).
 - `@ui-kit/core/carousel` — Carousel: Slides on one axis, moved by the arrow buttons, the dots, the keyboard and an optional timer. Pattern: APG: Carousel.
 - `@ui-kit/core/checkbox` — Checkbox: A checkbox in one of two host shapes: a native input inside a label, or a button with role=checkbox. Pattern: APG: Checkbox.
+- `@ui-kit/core/checkbox-group` — Checkbox group: A set of checkboxes with one accessible name, one tab stop and one reported value. Pattern: APG: Checkbox (group).
 - `@ui-kit/core/collapsible` — Collapsible: One trigger and one panel: the smallest correct disclosure. Pattern: APG: Disclosure.
 - `@ui-kit/core/color-picker` — Color picker: A trigger showing the current colour and a panel with a saturation/brightness square, a hue strip, a hex field and optional presets. Pattern: APG: Dialog (non-modal) containing two Slider patterns.
 - `@ui-kit/core/combobox` — Combobox: A text input that filters a listbox in a positioned, portalled panel. Pattern: APG: Combobox with list autocomplete.

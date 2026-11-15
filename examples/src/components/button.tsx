@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { icon } from "@ui-kit/icons";
 import { Button } from "@ui-kit/react";
 import type { ComponentDoc } from "../types";
 
@@ -110,6 +111,24 @@ export const doc: ComponentDoc = {
               <Button label="Save" onClick={(_event, details) => setLog("pressed via " + details.source)} />
             </div>
             <p data-log>{log}</p>
+          </div>
+        );
+      },
+    },
+    {
+      id: "button-icon",
+      title: "With an icon",
+      description:
+        "The icon set is plain data (@ui-kit/icons), which is why any adapter can use it. Inside a kit component the icon is a description child — the icon() call below — because the component owns its DOM; <Icon> from @ui-kit/react renders the same data as a React element, for the plain markup around a component. Without a label an icon is aria-hidden, so the button keeps its own name.",
+      render() {
+        const [log, setLog] = useState("idle");
+        return (
+          <div className="row">
+            {/* Inside a kit component the icon is description data, which is what the
+                component's children are; <Icon> is for plain markup around one. */}
+            <Button onClick={() => setLog("downloaded")} children={[icon("download"), " Download"]} />
+            <Button onClick={() => setLog("opened")} children={["Open ", icon("external-link")]} />
+            <p data-log>last: {log}</p>
           </div>
         );
       },

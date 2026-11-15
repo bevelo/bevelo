@@ -375,6 +375,19 @@
           "base.css"
         ]
       }
+    ],
+    "icons": [
+      {
+        "id": "icons.set",
+        "status": "owned",
+        "summary": "A curated icon set as plain description data (54 names), usable by any adapter because it is not markup.",
+        "exports": [
+          "icon",
+          "icons",
+          "iconNames",
+          "hasIcon"
+        ]
+      }
     ]
   }
 }

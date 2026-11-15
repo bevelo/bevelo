@@ -501,3 +501,11 @@ export { formatBytes, formatList, pluralise, truncate } from "./foundation/text"
 export { createPreferences, memoryStorage } from "./foundation/storage";
 export type { Preferences, PreferencesOptions } from "./foundation/storage";
 // `initials` reaches the root through the avatar, which imports it from foundation/text.
+
+// A group of checkboxes: one accessible name, one tab stop, one reported value.
+export { checkboxGroup } from "./components/checkbox-group";
+export type {
+  CheckboxGroupItem,
+  CheckboxGroupOrientation,
+} from "./components/checkbox-group";
+

@@ -14,6 +14,7 @@ packages/date-fns @ui-kit/date-fns the date-fns adapter behind the date contract
 packages/shortcuts @ui-kit/shortcuts keyboard shortcuts in named scopes, layer-aware
 packages/testing  @ui-kit/testing  mount, checkAria, checkPattern, markup round-trip
 packages/styles   @ui-kit/styles   design tokens and the base layer, light and dark
+packages/icons    @ui-kit/icons    54 icons as plain description data, no dependency
 examples          @ui-kit/examples runnable examples, one file per component
 apps/playground   the examples, with a nav — the place to poke at behaviour
 apps/docs         the same examples as documentation
@@ -133,12 +134,13 @@ on it; the layer is what a page with existing HTML uses instead of a component.
 | `@ui-kit/shortcuts` | one key listener, named scopes, layer-aware dispatch, platform-correct chords | 38 |
 | `@ui-kit/testing` | mount, aria invariants, APG pattern runner, markup round-trip | 52 |
 | `@ui-kit/styles` | tokens, the base layer, light and dark (no JS, no build step) | — |
+| `@ui-kit/icons` | 54 icons as description data, so any adapter (or a table cell) can use them | 20 |
 
 Against the reference kit the measured state is in docs/GAP-ANALYSIS.md: ahead on components and
 on the two DOM contracts, level on styling/shortcuts/testing/prerender, behind only on framework
 breadth (vue/solid/svelte are not installable offline) and on release engineering (coverage, e2e).
 
-That is 2,510 tests. `pnpm verify` runs the four gates in order: typecheck every project, run
+That is 2,632 tests. `pnpm verify` runs the four gates in order: typecheck every project, run
 every suite, validate the capability registry, build both apps.
 
 Capabilities are declared, not assumed: `capabilities.json` lists **30 owned and 3 adapted, none

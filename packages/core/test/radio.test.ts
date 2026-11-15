@@ -276,3 +276,84 @@ describe("radio group", () => {
     expect(checkedValues(instance.element)).toEqual(["a"]);
   });
 });
+const STAR = { tag: "span", attrs: { "data-star": "" }, children: ["\u2605"] };
+
+describe("radio custom content", () => {
+  it("renders an item's icon in an aria-hidden data-icon wrapper", () => {
+    const items: RadioItem[] = [
+      { value: "a", label: "Alpha", icon: [STAR] },
+      { value: "b", label: "Bravo" },
+    ];
+    const instance = mount({ items, label: "Flavour" });
+    const icon = itemAt(instance.element, "a").querySelector("[data-icon]");
+    expect(icon?.getAttribute("aria-hidden")).toBe("true");
+    expect(icon?.querySelector("[data-star]")).not.toBeNull();
+    // An item without an icon renders no icon hook at all.
+    expect(itemAt(instance.element, "b").querySelector("[data-icon]")).toBeNull();
+  });
+
+  it("renders an item's description in a data-description hook", () => {
+    const items: RadioItem[] = [
+      { value: "a", label: "Alpha", description: "The first letter" },
+      { value: "b", label: "Bravo" },
+    ];
+    const instance = mount({ items, label: "Flavour" });
+    expect(itemAt(instance.element, "a").querySelector("[data-description]")?.textContent).toBe(
+      "The first letter",
+    );
+    expect(itemAt(instance.element, "b").querySelector("[data-description]")).toBeNull();
+    // The visible label keeps its own hook between the two slots.
+    expect(itemAt(instance.element, "a").querySelector("[data-label]")?.textContent).toBe("Alpha");
+  });
+
+  it("keeps the accessible name to the label", () => {
+    const items: RadioItem[] = [
+      { value: "a", label: "Alpha", description: "The first letter", icon: [STAR] },
+    ];
+    const instance = mount({ items, label: "Flavour" });
+    // The icon is hidden and the description is presentational, so the name is
+    // exactly the label rather than the concatenation of everything rendered.
+    expect(itemAt(instance.element, "a").getAttribute("aria-label")).toBe("Alpha");
+  });
+
+  it("replaces the drawn mark in every radio when the group gives an indicator", () => {
+    const instance = mount({
+      items: THREE,
+      label: "Flavour",
+      defaultValue: "a",
+      indicator: [STAR],
+    });
+    for (const value of ["a", "b", "c"]) {
+      const indicator = itemAt(instance.element, value).querySelector("[data-indicator]");
+      expect(indicator?.getAttribute("aria-hidden")).toBe("true");
+      expect(indicator?.querySelector("[data-star]")).not.toBeNull();
+    }
+    expect(itemAt(instance.element, "b").querySelector("[data-indicator]")?.getAttribute("data-state")).toBe(
+      "unchecked",
+    );
+    expect(itemAt(instance.element, "a").querySelector("[data-indicator]")?.getAttribute("data-state")).toBe(
+      "checked",
+    );
+  });
+
+  it("renders no mark wrapper when the group gives no indicator", () => {
+    const instance = mount({ items: THREE, label: "Flavour" });
+    expect(instance.element.querySelector("[data-indicator]")).toBeNull();
+  });
+
+  it("keeps moving and selecting with descriptions and icons present", () => {
+    const items: RadioItem[] = [
+      { value: "a", label: "Alpha", description: "First", icon: [STAR] },
+      { value: "b", label: "Bravo", description: "Second" },
+    ];
+    const onValueChange = vi.fn();
+    const instance = mount({ items, label: "Flavour", defaultValue: "a", onValueChange });
+    const root = instance.element;
+    itemAt(root, "a").focus();
+    expect(press(root, "ArrowDown")).toBe(true);
+    settle();
+    expect(checkedValues(root)).toEqual(["b"]);
+    expect(document.activeElement).toBe(itemAt(root, "b"));
+    expect(onValueChange).toHaveBeenCalledWith("b");
+  });
+});

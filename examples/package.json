@@ -16,7 +16,8 @@
     "@ui-kit/core": "workspace:*",
     "@ui-kit/react": "workspace:*",
     "react": "19.1.1",
-    "react-dom": "19.1.1"
+    "react-dom": "19.1.1",
+    "@ui-kit/icons": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "19.3.0",

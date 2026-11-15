@@ -33,7 +33,7 @@
 /* Shared — box model and inherited typography.
    :where() keeps the specificity at zero so every group below can override
    these with a plain selector. */
-:where(button, input, textarea, select, [role], [data-part], [data-dialog-backdrop]) {
+:where(button, input, textarea, select, [role], [data-part], [data-dialog-backdrop], [data-indicator], [data-thumb]) {
   box-sizing: border-box;
 }
 
@@ -498,21 +498,25 @@ button[aria-disabled="true"] {
    data-today, data-selected, data-disabled, aria-current=date. The cell is the
    button (there is no inner control), so the ring and the focus land on the cell.
    ========================================================================== */
-[role="grid"] {
+/* The calendar grid is a div. The selector names the element as well as the
+   role because the table family also renders role=grid on a real <table>; a bare
+   [role=grid] { display: grid } turned that table into a broken grid of cells. */
+div[role="grid"] {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--ui-space-1);
+  min-inline-size: calc(var(--ui-space-1) * 64);
   font-size: var(--ui-size-sm);
 }
 
 /* A row is presentation for the grid: display: contents makes the cells the
    grid's own items, so the seven-column template lays out days and weekday
    headers alike (without it each row is one grid item and the days stack). */
-[role="grid"] > [role="row"] {
+div[role="grid"] > [role="row"] {
   display: contents;
 }
 
-[role="grid"] [role="columnheader"] {
+div[role="grid"] [role="columnheader"] {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -522,7 +526,7 @@ button[aria-disabled="true"] {
   color: var(--ui-color-text-muted);
 }
 
-[role="grid"] [role="gridcell"] {
+div[role="grid"] [role="gridcell"] {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -532,27 +536,27 @@ button[aria-disabled="true"] {
   cursor: pointer;
 }
 
-[role="grid"] [role="gridcell"]:hover:not([data-disabled]) {
+div[role="grid"] [role="gridcell"]:hover:not([data-disabled]) {
   background: color-mix(in oklab, var(--ui-color-text) 8%, transparent);
 }
 
-[role="grid"] [role="gridcell"][data-outside] {
+div[role="grid"] [role="gridcell"][data-outside] {
   color: var(--ui-color-text-muted);
   opacity: 0.6;
 }
 
-[role="grid"] [role="gridcell"][data-today] {
+div[role="grid"] [role="gridcell"][data-today] {
   font-weight: var(--ui-weight-semibold);
   box-shadow: inset 0 0 0 var(--ui-border-width) var(--ui-color-accent);
 }
 
-[role="grid"] [role="gridcell"][data-selected],
-[role="grid"] [role="gridcell"][aria-selected="true"] {
+div[role="grid"] [role="gridcell"][data-selected],
+div[role="grid"] [role="gridcell"][aria-selected="true"] {
   background: var(--ui-color-accent);
   color: var(--ui-color-accent-text);
 }
 
-[role="grid"] [role="gridcell"][data-disabled] {
+div[role="grid"] [role="gridcell"][data-disabled] {
   opacity: 0.4;
   cursor: not-allowed;
 }
@@ -645,16 +649,25 @@ button[aria-disabled="true"] {
 }
 
 /* ==========================================================================
-   checkbox — input[type=checkbox] (native), button[role=checkbox] (button
-   shape), span[role=checkbox] (the table family's cell shape), data-indicator
-   and data-state=checked|unchecked|indeterminate on the root.
+   checkbox — label[data-state] as the row, a native input[type=checkbox] that
+   carries the state, span[data-indicator] as the drawn box, button[role=checkbox]
+   as the button shape and span[role=checkbox] as the table family's cell shape,
+   with data-state=checked|unchecked|indeterminate on the root.
+
+   The label is a flex row on purpose: the component renders the input, the
+   indicator and the text as three siblings, so without a row the input and the
+   indicator paint as two separate boxes and the label text wraps into whatever
+   narrow column the indicator left it.
    ========================================================================== */
 label[data-state] {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--ui-space-2);
+  min-block-size: calc(var(--ui-space-1) * 4);
   font-size: var(--ui-size-sm);
   cursor: pointer;
+  user-select: none;
 }
 
 label[data-state][aria-disabled="true"],
@@ -671,10 +684,32 @@ input[type="checkbox"] {
   cursor: pointer;
 }
 
+/* When the component renders its own indicator, the native box is only the
+   state carrier: it stays in the tab order and keeps the label's activation, but
+   the drawing belongs to [data-indicator]. The fallback above still paints a
+   bare input a host renders on its own. */
+label[data-state]:has(> [data-indicator]) > input[type="checkbox"] {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0;
+  margin: 0;
+  transform: translateY(-50%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The focused element is invisible, so the ring goes on the row it belongs to. */
+label[data-state]:has(> input:focus-visible) {
+  outline: calc(var(--ui-border-width) * 2) solid var(--ui-color-accent);
+  outline-offset: var(--ui-border-width);
+  border-radius: var(--ui-radius-sm);
+}
+
 /* The drawn shape. A button keeps its own padding reset here because the shared
    button rule above made it a padded control. */
 button[role="checkbox"],
-span[role="checkbox"] {
+span[role="checkbox"],
+[data-indicator] {
   display: inline-grid;
   place-items: center;
   flex: none;
@@ -691,18 +726,64 @@ span[role="checkbox"] {
 button[role="checkbox"][aria-checked="true"],
 span[role="checkbox"][aria-checked="true"],
 button[role="checkbox"][data-indeterminate],
-span[role="checkbox"][data-indeterminate] {
+span[role="checkbox"][data-indeterminate],
+[data-indicator][data-state="checked"],
+[data-indicator][data-state="indeterminate"] {
   background: var(--ui-color-accent);
   border-color: var(--ui-color-accent);
 }
 
-[data-indicator] {
-  display: grid;
-  place-items: center;
-  inline-size: 100%;
-  block-size: 100%;
+/* A role=checkbox that contains the shared indicator draws nothing itself: the
+   indicator is the mark. The checkbox group uses this shape (one
+   span[role=checkbox] per row, with the label as a sibling), so the box rule
+   above must not paint a second 16px square around the indicator. */
+span[role="checkbox"]:has(> [data-indicator]) {
+  border: 0;
+  background: transparent;
 }
 
+/* ==========================================================================
+   checkbox group — role=group with data-orientation and data-count, one
+   data-state row per item, and span[role=checkbox] > [data-indicator] as the
+   control with a data-label / data-description pair beside it.
+   ========================================================================== */
+[role="group"]:has(> [data-state] > [role="checkbox"][data-value]) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+}
+
+[role="group"][data-orientation="horizontal"]:has(> [data-state] > [role="checkbox"][data-value]) {
+  flex-direction: row;
+  flex-wrap: wrap;
+  column-gap: var(--ui-space-4);
+}
+
+[role="group"]:has(> [data-state] > [role="checkbox"][data-value]) > [data-state] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 var(--ui-space-2);
+  font-size: var(--ui-size-sm);
+  cursor: pointer;
+}
+
+[role="group"]:has(> [data-state] > [role="checkbox"][data-value]) > [data-state][data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* The secondary line sits under the label, in the label's column. */
+[role="group"]:has(> [data-state] > [role="checkbox"][data-value]) [data-description] {
+  grid-column: 2;
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-size-xs);
+}
+
+/* The glyph is presentation, so it is a pseudo-element: the component emits the
+   box and its state, not an icon element. */
+button[role="checkbox"][aria-checked="true"]::after,
+span[role="checkbox"][aria-checked="true"]::after,
 [data-indicator][data-state="checked"]::after {
   content: "";
   inline-size: calc(var(--ui-space-1) * 1);
@@ -712,6 +793,8 @@ span[role="checkbox"][data-indeterminate] {
   transform: translateY(calc(var(--ui-space-1) * -0.25)) rotate(45deg);
 }
 
+button[role="checkbox"][data-indeterminate]::after,
+span[role="checkbox"][data-indeterminate]::after,
 [data-indicator][data-state="indeterminate"]::after {
   content: "";
   inline-size: calc(var(--ui-space-1) * 2);
@@ -769,12 +852,20 @@ button[aria-expanded]:not([aria-haspopup]):not([role]):not([data-value]) {
   gap: var(--ui-space-2);
 }
 
+/* The component measures the field and writes the pointer's position; it never
+   writes the field's own paint, so the two colour ramps are drawn here. Token
+   colours only: the ramp is the kit's own accent-to-surface-to-text axis, not a
+   baked hue spectrum (a literal rainbow would break the tokens-only rule this
+   file keeps). A host that wants a true spectrum paints over it. */
 [data-square] {
   inline-size: calc(var(--ui-space-1) * 60);
   block-size: calc(var(--ui-space-1) * 40);
   border-radius: var(--ui-radius-sm);
   cursor: crosshair;
   border: var(--ui-border-width) solid var(--ui-color-border);
+  background:
+    linear-gradient(to top, var(--ui-color-text), transparent 70%),
+    linear-gradient(to right, var(--ui-color-surface), var(--ui-color-accent));
 }
 
 [data-hue] {
@@ -782,6 +873,14 @@ button[aria-expanded]:not([aria-haspopup]):not([role]):not([data-value]) {
   block-size: calc(var(--ui-space-2) * 3);
   border-radius: var(--ui-radius-full);
   cursor: pointer;
+  background: linear-gradient(
+    to right,
+    var(--ui-color-danger),
+    var(--ui-color-warning),
+    var(--ui-color-success),
+    var(--ui-color-accent),
+    var(--ui-color-danger)
+  );
 }
 
 [data-hex] {
@@ -1060,22 +1159,29 @@ div:has(> [data-picker-toggle]) > input {
   display: none;
 }
 
-[data-dropzone] {
+/* The root group carries data-dropzone (it is the drop target) and the hint
+   div inside it carries data-dropzone too (it is the visible target). The frame
+   belongs to the root; the hint is a line of muted text inside it, otherwise the
+   drop area paints as a dashed box inside a dashed box. */
+[role="group"][data-dropzone] {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--ui-space-1);
+  gap: var(--ui-space-2);
   padding: var(--ui-space-6);
   border: calc(var(--ui-border-width) * 2) dashed var(--ui-color-border);
   border-radius: var(--ui-radius-md);
   background: color-mix(in oklab, var(--ui-color-text) 3%, var(--ui-color-surface));
-  color: var(--ui-color-text-muted);
-  font-size: var(--ui-size-sm);
   text-align: center;
 }
 
-[role="group"][data-dragover] [data-dropzone],
+[data-dropzone]:not([role="group"]) {
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-size-sm);
+}
+
+[role="group"][data-dragover],
 [data-dropzone][data-state="dragover"] {
   border-color: var(--ui-color-accent);
   background: color-mix(in oklab, var(--ui-color-accent) 8%, var(--ui-color-surface));
@@ -1167,13 +1273,30 @@ div:has(> [data-picker-toggle]) > input {
 }
 
 [data-controls] button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
   inline-size: calc(var(--ui-space-1) * 9);
   block-size: calc(var(--ui-space-1) * 9);
   padding: 0;
+  font-size: var(--ui-size-lg);
+  line-height: 1;
+}
+
+/* The zoom buttons are icon buttons the component leaves empty (the label is
+   their accessible name), so the glyphs are drawn here. */
+[data-controls] button[data-zoom="in"]::before {
+  content: "+";
+}
+
+[data-controls] button[data-zoom="out"]::before {
+  content: "\2212";
 }
 
 input[type="range"] {
   accent-color: var(--ui-color-accent);
+  margin: 0;
+  cursor: pointer;
 }
 
 [data-zoom-slider] {
@@ -1303,50 +1426,117 @@ label[data-disabled] {
 }
 
 /* ==========================================================================
-   menu — role=menu on every panel with data-menu-panel (the root and every
-   submenu, each engine-positioned), data-depth on submenus, data-menu-key on an
-   item, data-kind, data-menu-label / data-menu-shortcut / data-menu-arrow,
-   data-menu-separator and data-menu-group.
+   menu — role=menu on the panel (a child of the layer root when portalled, of
+   data-menu-host when the host owns the mount), role=menuitem /
+   menuitemcheckbox / menuitemradio on the rows, data-menu-key / data-kind /
+   data-value as the item's identity, data-menu-label / data-menu-shortcut /
+   data-menu-arrow on its parts, plus data-menu-separator and data-menu-group.
+
+   The panel is role=menu directly; there is no data-menu-panel in this kit's
+   markup, which is why the previous selectors never matched and the panel
+   painted as an unstyled block of text. Position stays with the component
+   (inline left/top/transform from the positioning engine), so this rule paints
+   and sizes only.
    ========================================================================== */
-[data-menu-panel] {
-  position: fixed;
-  z-index: var(--ui-z-dropdown);
+[data-ui-kit-layer-root] > [role="menu"],
+[data-trigger-menu] [role="menu"],
+[data-menu-host] > [role="menu"] {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ui-space-1) / 2);
   min-inline-size: calc(var(--ui-space-1) * 50);
   max-block-size: calc(100vh - var(--ui-space-8));
   overflow: auto;
+  z-index: var(--ui-z-dropdown);
+  margin: 0;
   padding: var(--ui-space-1);
+  border: var(--ui-border-width) solid var(--ui-color-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-color-surface-raised);
+  box-shadow: var(--ui-shadow-2);
+  color: var(--ui-color-text);
+  font-size: var(--ui-size-sm);
 }
 
-[data-menu-panel] [data-menu-key] {
+[role="menu"] > [role="group"] {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ui-space-1) / 2);
+}
+
+[role="menu"] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]) {
   display: flex;
   align-items: center;
   gap: var(--ui-space-2);
   padding: var(--ui-space-2) var(--ui-space-3);
+  border: 0;
   border-radius: var(--ui-radius-sm);
-  font-size: var(--ui-size-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  white-space: nowrap;
   cursor: pointer;
+  user-select: none;
 }
 
-[data-menu-panel] [data-menu-key]:hover:not([aria-disabled="true"]) {
+[role="menu"] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]):hover:not([aria-disabled="true"]),
+[role="menu"] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]):focus-visible,
+[role="menu"] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"])[data-active] {
   background: color-mix(in oklab, var(--ui-color-text) 7%, transparent);
 }
 
-[data-menu-panel] [data-menu-key][aria-checked="true"] {
-  font-weight: var(--ui-weight-medium);
-  color: var(--ui-color-accent);
-}
-
-[data-menu-panel] [data-menu-key][aria-disabled="true"] {
+[role="menu"] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"])[aria-disabled="true"] {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* A checkable row reserves its marker slot on the inline start, so the labels of
+   checkbox and radio items line up with each other whether or not one is
+   checked. The mark is drawn, not an element: the component emits the state. */
+[role="menu"] :is([role="menuitemcheckbox"], [role="menuitemradio"]) {
+  position: relative;
+  padding-inline-start: calc(var(--ui-space-3) + var(--ui-space-5));
+}
+
+[role="menu"] :is([role="menuitemcheckbox"], [role="menuitemradio"])::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: var(--ui-space-3);
+  transform: translateY(-50%);
+  inline-size: calc(var(--ui-space-1) * 3);
+  block-size: calc(var(--ui-space-1) * 3);
+  border-radius: var(--ui-radius-sm);
+  box-shadow: inset 0 0 0 var(--ui-border-width) var(--ui-color-border-strong);
+}
+
+[role="menu"] [role="menuitemradio"]::before {
+  border-radius: var(--ui-radius-full);
+}
+
+[role="menu"] [role="menuitemcheckbox"][aria-checked="true"]::before,
+[role="menu"] [role="menuitemradio"][aria-checked="true"]::before {
+  background: var(--ui-color-accent);
+  box-shadow: inset 0 0 0 var(--ui-border-width) var(--ui-color-accent);
+}
+
+/* A submenu trigger carries a real arrow element (data-menu-arrow, aria-hidden,
+   holding the glyph), so this pushes it to the inline end instead of drawing a
+   second disclosure on the row. */
+[role="menu"] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"])[aria-haspopup="menu"] [data-menu-arrow] {
+  margin-inline-start: auto;
 }
 
 [data-menu-label] {
   flex: 1;
   min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 [data-menu-shortcut] {
+  margin-inline-start: auto;
   font-family: var(--ui-font-mono);
   font-size: var(--ui-size-xs);
   color: var(--ui-color-text-muted);
@@ -1358,6 +1548,7 @@ label[data-disabled] {
 }
 
 [data-menu-separator] {
+  flex: none;
   block-size: var(--ui-border-width);
   margin: var(--ui-space-1) 0;
   background: var(--ui-color-border);
@@ -1365,7 +1556,9 @@ label[data-disabled] {
 }
 
 [data-menu-group] {
-  padding-block: var(--ui-space-1);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ui-space-1) / 2);
 }
 
 /* ==========================================================================
@@ -1694,6 +1887,30 @@ div:has(> [data-action="toggle-reveal"]) > input {
   cursor: not-allowed;
 }
 
+/* A custom mark replaces the drawn circle: the component renders the shared
+   [data-indicator] hook inside the radio, so the pseudo-circle would be a second
+   mark beside it. The indicator is round here (it is a radio, not a checkbox). */
+[role="radiogroup"] > [role="radio"]:has(> [data-indicator])::before {
+  content: none;
+}
+
+[role="radio"] > [data-indicator] {
+  border-radius: var(--ui-radius-full);
+}
+
+/* The optional icon and description slots: the icon is decorative (aria-hidden)
+   and the description is the same muted secondary line as elsewhere. */
+[role="radio"] > [data-icon] {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+[role="radio"] > [data-description] {
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-size-xs);
+}
+
 /* ==========================================================================
    rating — role=slider with data-part=rating, data-value, data-max,
    data-allow-half; each star is a span or button with data-part=star and
@@ -1717,7 +1934,10 @@ div:has(> [data-action="toggle-reveal"]) > input {
   line-height: 1;
 }
 
-[data-part="rating"] [data-part="star"][data-state="full"] {
+/* The component's vocabulary is filled | half | empty on a star, and
+   disabled | readonly | idle on the root. The previous selectors said full and
+   data-disabled, so every star stayed the empty colour. */
+[data-part="rating"] [data-part="star"][data-state="filled"] {
   color: var(--ui-color-warning);
 }
 
@@ -1729,12 +1949,12 @@ div:has(> [data-action="toggle-reveal"]) > input {
   cursor: pointer;
 }
 
-[data-part="rating"][data-disabled] {
+[data-part="rating"][data-state="disabled"] {
   cursor: not-allowed;
   opacity: 0.5;
 }
 
-[data-part="rating"][data-readonly] {
+[data-part="rating"][data-state="readonly"] {
   cursor: default;
 }
 
@@ -1843,8 +2063,13 @@ div:has(> [data-action="toggle-reveal"]) > input {
 /* ==========================================================================
    segmented-control — role=group with data-count / data-orientation /
    data-value, role=radio buttons with aria-checked and data-value.
+
+   The checkbox group also carries data-count (its number of rows), so the
+   segmented container is scoped to a group whose children are radios; a bare
+   [role=group][data-count] would paint every checkbox group as a segmented
+   control.
    ========================================================================== */
-[role="group"][data-count] {
+[role="group"][data-count]:has(> [role="radio"]) {
   display: inline-flex;
   align-items: center;
   gap: calc(var(--ui-space-1) / 2);
@@ -1854,7 +2079,7 @@ div:has(> [data-action="toggle-reveal"]) > input {
   background: color-mix(in oklab, var(--ui-color-text) 5%, var(--ui-color-surface));
 }
 
-[role="group"][data-count][data-orientation="vertical"] {
+[role="group"][data-count][data-orientation="vertical"]:has(> [role="radio"]) {
   flex-direction: column;
   align-items: stretch;
 }
@@ -1905,6 +2130,17 @@ button[role="combobox"] {
 
 button[data-placeholder] [data-select-value] {
   color: var(--ui-color-text-muted);
+}
+
+/* The trigger is a button around a value span and has no glyph of its own, so
+   the disclosure is drawn here: a closed select that shows no arrow reads as a
+   plain button. */
+button[role="combobox"]::after {
+  content: "\25BE";
+  flex: none;
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-size-xs);
+  line-height: 1;
 }
 
 [data-select-panel] {
@@ -2083,24 +2319,59 @@ button[data-placeholder] [data-select-value] {
 }
 
 /* ==========================================================================
-   switch — role=switch with aria-checked and data-state, and data-thumb as the
-   moving part. The travel distance is the track width minus the thumb and its
-   insets, expressed in space units so a themed scale keeps it aligned.
+   switch — role=switch with aria-checked and data-state, data-thumb as the
+   moving part and data-label as the text after the track.
+
+   The component renders the thumb and the label inside the button, so the button
+   is the row, not the track: the track is drawn as a pseudo-element at the row's
+   start and the row is padded by its width. Treating the button as the track
+   (the previous rule) clipped the label to the 40px track. The travel distance is
+   the track width minus the thumb and its insets, in space units, so a themed
+   scale keeps it aligned.
    ========================================================================== */
 [role="switch"] {
   position: relative;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   flex: none;
-  inline-size: calc(var(--ui-space-1) * 10);
-  block-size: calc(var(--ui-space-1) * 6);
-  padding: 0;
-  border: var(--ui-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-radius-full);
-  background: color-mix(in oklab, var(--ui-color-text) 15%, transparent);
+  gap: var(--ui-space-2);
+  min-block-size: calc(var(--ui-space-1) * 6);
+  padding: 0 0 0 calc(var(--ui-space-1) * 12);
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: transparent;
+  color: var(--ui-color-text);
+  font-size: var(--ui-size-sm);
+  font-weight: var(--ui-weight-normal);
+  text-align: start;
   cursor: pointer;
 }
 
-[role="switch"][aria-checked="true"] {
+/* Without a label the button is only the track. */
+[role="switch"]:not(:has(> [data-label])) {
+  inline-size: calc(var(--ui-space-1) * 10);
+  block-size: calc(var(--ui-space-1) * 6);
+  padding: 0;
+}
+
+[role="switch"]::before {
+  content: "";
+  box-sizing: border-box;
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0;
+  transform: translateY(-50%);
+  inline-size: calc(var(--ui-space-1) * 10);
+  block-size: calc(var(--ui-space-1) * 6);
+  border: var(--ui-border-width) solid var(--ui-color-border-strong);
+  border-radius: var(--ui-radius-full);
+  background: color-mix(in oklab, var(--ui-color-text) 15%, transparent);
+  transition:
+    background-color var(--ui-duration-fast) var(--ui-ease-standard),
+    border-color var(--ui-duration-fast) var(--ui-ease-standard);
+}
+
+[role="switch"][aria-checked="true"]::before {
   background: var(--ui-color-accent);
   border-color: var(--ui-color-accent);
 }
@@ -2124,6 +2395,31 @@ button[data-placeholder] [data-select-value] {
 }
 
 [role="switch"][aria-checked="true"] [data-thumb] {
+  transform: translate(calc(var(--ui-space-1) * 4), -50%);
+}
+
+/* A host-supplied mark replaces the thumb (the component swaps data-thumb for the
+   shared data-indicator hook), so it takes the thumb's place on the track and
+   the same travel. It is the host's content, not a drawn box: no border, no
+   surface. */
+[role="switch"] > [data-indicator] {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: calc(var(--ui-space-1) / 2);
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  inline-size: calc(var(--ui-space-1) * 5);
+  block-size: calc(var(--ui-space-1) * 5);
+  border: 0;
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-color-surface);
+  color: var(--ui-color-text);
+  box-shadow: var(--ui-shadow-1);
+  transition: transform var(--ui-duration-fast) var(--ui-ease-standard);
+}
+
+[role="switch"][aria-checked="true"] > [data-indicator] {
   transform: translate(calc(var(--ui-space-1) * 4), -50%);
 }
 
@@ -2385,10 +2681,52 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
 }
 
 [data-part="timeline"] [data-part="item"] {
+  position: relative;
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: calc(var(--ui-space-1) * 6) minmax(0, 1fr);
   align-items: start;
   gap: var(--ui-space-1) var(--ui-space-3);
+}
+
+/* The component renders no icon element unless the host supplies one, so the
+   rail is drawn here: a dot per item and a connector down to the next one. With
+   a host icon the circle below it would be a second marker, so it is skipped. */
+[data-part="timeline"] [data-part="item"]:not(:has(> [data-part="icon"]))::before {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(var(--ui-space-1) * 1.5);
+  inset-inline-start: calc(var(--ui-space-1) * 2);
+  inline-size: calc(var(--ui-space-1) * 2);
+  block-size: calc(var(--ui-space-1) * 2);
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-color-border-strong);
+}
+
+[data-part="timeline"] [data-part="item"]:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(var(--ui-space-1) * 5);
+  inset-block-end: calc(var(--ui-space-4) * -1);
+  inset-inline-start: calc(var(--ui-space-1) * 3 - var(--ui-border-width) / 2);
+  inline-size: var(--ui-border-width);
+  background: var(--ui-color-border);
+}
+
+[data-part="timeline"] [data-part="item"][data-status="complete"]:not(:has(> [data-part="icon"]))::before {
+  background: var(--ui-color-success);
+}
+
+[data-part="timeline"] [data-part="item"][data-status="active"]:not(:has(> [data-part="icon"]))::before {
+  background: var(--ui-color-accent);
+}
+
+[data-part="timeline"] [data-part="item"][data-status="warning"]:not(:has(> [data-part="icon"]))::before {
+  background: var(--ui-color-warning);
+}
+
+[data-part="timeline"] [data-part="item"][data-status="danger"]:not(:has(> [data-part="icon"]))::before,
+[data-part="timeline"] [data-part="item"][data-status="error"]:not(:has(> [data-part="icon"]))::before {
+  background: var(--ui-color-danger);
 }
 
 [data-part="timeline"] [data-part="icon"] {
@@ -2402,12 +2740,20 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   color: var(--ui-color-accent);
 }
 
+/* Every part sits in the text column beside the rail; the status shares the
+   title's row and is pushed to the inline end. Without the explicit placement the
+   title lands in the 24px rail column and overflows it. */
 [data-part="timeline"] [data-part="title"] {
+  grid-column: 2;
+  grid-row: 1;
   font-size: var(--ui-size-sm);
   font-weight: var(--ui-weight-semibold);
 }
 
 [data-part="timeline"] [data-part="status"] {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
   color: var(--ui-color-text-muted);
   font-size: var(--ui-size-xs);
   letter-spacing: calc(var(--ui-size-xs) * 0.06);
@@ -2694,13 +3040,22 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
 [data-token] [data-remove] {
   display: grid;
   place-items: center;
+  flex: none;
+  inline-size: calc(var(--ui-space-1) * 4);
+  block-size: calc(var(--ui-space-1) * 4);
   padding: 0;
   border: 0;
+  border-radius: var(--ui-radius-full);
   background: transparent;
   color: var(--ui-color-text-muted);
   font-size: var(--ui-size-sm);
   line-height: 1;
   cursor: pointer;
+}
+
+[data-token] [data-remove]:hover {
+  background: color-mix(in oklab, var(--ui-color-text) 10%, transparent);
+  color: var(--ui-color-text);
 }
 
 [role="group"]:has(> [data-chips]) > [data-field] {

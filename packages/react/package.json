@@ -65,14 +65,16 @@
     "./tree-grid": "./src/tree-grid.tsx",
     "./trigger-menu": "./src/trigger-menu.tsx",
     "./virtual-list": "./src/virtual-list.tsx",
-    "./waterfall": "./src/waterfall.tsx"
+    "./waterfall": "./src/waterfall.tsx",
+    "./checkbox-group": "./src/checkbox-group.tsx"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vp test run"
   },
   "dependencies": {
-    "@ui-kit/core": "workspace:*"
+    "@ui-kit/core": "workspace:*",
+    "@ui-kit/icons": "workspace:*"
   },
   "peerDependencies": {
     "react": ">=19",

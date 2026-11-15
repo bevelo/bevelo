@@ -13,7 +13,7 @@
 // root tag changes, so an instance keeps the shape it was built with.
 
 import { defineComponent, prop } from "../component";
-import type { Description } from "../render";
+import type { Child, Description } from "../render";
 
 /** What `data-state` reports, in the vocabulary a stylesheet needs. */
 export type CheckboxState = "checked" | "unchecked" | "indeterminate";
@@ -34,6 +34,12 @@ export const checkbox = defineComponent({
     label: prop.text(""),
     /** Render `button[role=checkbox]` instead of a native input. */
     renderAsButton: prop.boolean(false),
+    /** Custom content for the drawn mark, replacing what the stylesheet draws
+     * there (a tick or a dash). It renders inside the same
+     * `span[data-indicator][aria-hidden=true]` wrapper, so a host can put an
+     * icon or an SVG in the mark without it becoming part of the checkbox's
+     * accessible name — the name still comes from `label`. */
+    indicator: prop.list<Child>([]),
     onCheckedChange: prop.fn<(checked: boolean) => void>(),
   },
   setup({ props, scope, signal }) {
@@ -110,10 +116,16 @@ export const checkbox = defineComponent({
       }
     });
 
-    const indicator = (state: CheckboxState): Description => ({
-      tag: "span",
-      attrs: { "aria-hidden": "true", "data-indicator": "", "data-state": state },
-    });
+    // The wrapper is always rendered: it is the mark's stable hook, the same one
+    // a standalone checkbox has always had. Custom content replaces only what
+    // would be drawn inside it, so the accessible name is untouched and the
+    // state hooks (data-state) keep working with a custom mark.
+    const indicator = (state: CheckboxState, custom: readonly Child[]): Description => {
+      const attrs = { "aria-hidden": "true", "data-indicator": "", "data-state": state };
+      return custom.length > 0
+        ? { tag: "span", attrs, children: [...custom] }
+        : { tag: "span", attrs };
+    };
 
     return {
       api: {
@@ -188,7 +200,7 @@ export const checkbox = defineComponent({
                 }
               },
             },
-            children: [indicator(state), text],
+            children: [indicator(state, p.indicator), text],
           };
         }
 
@@ -228,7 +240,7 @@ export const checkbox = defineComponent({
                 },
               },
             },
-            indicator(state),
+            indicator(state, p.indicator),
             text,
           ],
         };

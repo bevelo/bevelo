@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { Component, useEffect, useState } from "react";
+import type { ErrorInfo, ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import * as core from "@ui-kit/core";
 import { components } from "@ui-kit/examples";
@@ -15,8 +16,14 @@ import "./styles.css";
 
 // The examples' markup, rendered at build time by
 // examples/scripts/prerender.mjs (pnpm --filter @ui-kit/examples prerender).
-// Generated file: do not edit prerendered.json by hand. An example missing from
-// it is one that could not be mounted in Node; those render live immediately.
+// Generated file: do not edit prerendered.json by hand.
+//
+// Why it still exists: it is a build artefact of the no-JavaScript story, not a
+// UI mode. Every example is mounted for real when its page opens; the snapshot
+// is only shown for an example whose mount throws, so a reader sees that
+// example's build-time markup instead of a blank stage. Nothing here is
+// hydration — the two renders are independent, and the snapshot has no
+// behaviour (it was serialised from a jsdom mount, before any interaction).
 const prerenderedMarkup: Record<string, string> = prerendered;
 
 // The docs site is generated from two sources, never hand-maintained:
@@ -153,20 +160,73 @@ function Overview({
 }
 
 /**
- * One example, static by default.
+ * A last resort for one example, and the only remaining reader of
+ * prerendered.json.
  *
- * The docs' first paint is the markup the prerender script produced, so the page
- * is readable before any of the kit's JavaScript has run — and every example
- * looks the same either way, because both branches put their content straight
- * into the same `.stage` element (no wrapper, no different class).
+ * The examples are the product, so every one of them is mounted: the first paint
+ * of a component page runs each example's real code. That is what makes the page
+ * interactive without a click, and it is why the old Static/Live control is
+ * gone — there is nothing left to choose between.
  *
- * Static markup carries no behaviour: the components patch their own DOM from
- * layout effects, and those effects only run once the example is mounted. So the
- * block offers **Live**, which mounts the real example in place of the HTML. The
- * choice is a click rather than a scroll observer: a page can hold a hundred
- * examples, and mounting them all on scroll would undo what the static first
- * paint bought. An example with no prerendered markup (it could not be mounted
- * in Node) starts live.
+ * The build-time markup still earns its place as a failure path. An example that
+ * throws while mounting takes its boundary down with it; the boundary then shows
+ * that example's snapshot, so the rest of the page and the reader's place in it
+ * survive. It is not hydration and not a mode: the live branch and the snapshot
+ * are separate renders, and the snapshot has no behaviour at all.
+ */
+class ExampleBoundary extends Component<
+  { id: string; markup: string | undefined; children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError(): { failed: boolean } {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown, info: ErrorInfo): void {
+    // Visible in the console of whoever is writing the example; the page itself
+    // only says that the fallback is a fallback.
+    console.warn(
+      `ui-kit docs: example "${this.props.id}" failed to mount; showing its build-time markup instead.`,
+      error,
+      info.componentStack,
+    );
+  }
+
+  render(): ReactNode {
+    if (!this.state.failed) {
+      return this.props.children;
+    }
+    if (this.props.markup === undefined) {
+      return (
+        <div className="stage" role="note">
+          <p className="hint">
+            This example could not be mounted here, and the build had no markup for it either.
+          </p>
+        </div>
+      );
+    }
+    return (
+      <>
+        <div className="stage" dangerouslySetInnerHTML={{ __html: this.props.markup }} />
+        <p className="hint">
+          This example failed to mount, so its build-time markup is shown instead. It looks right
+          and does nothing: the snapshot is a serialisation of the no-JavaScript render, not a
+          second renderer.
+        </p>
+      </>
+    );
+  }
+}
+
+/**
+ * One example, mounted.
+ *
+ * The block renders the example's real code straight into `.stage`; the error
+ * boundary above catches a mount failure and swaps in the prerendered snapshot
+ * for that id. The boundary is keyed by the example so a failure cannot outlive
+ * its example when the route changes.
  */
 function ExampleBlock({
   example,
@@ -176,32 +236,15 @@ function ExampleBlock({
   component: string;
 }) {
   const markup = prerenderedMarkup[example.id];
-  const [live, setLive] = useState(false);
-  const showLive = live || markup === undefined;
   return (
     <section className="example" id={example.id}>
       <h3>{example.title}</h3>
       <p>{example.description}</p>
-      {markup === undefined ? null : (
-        <p className="example-modes" role="group" aria-label={`${example.title}: static or live`}>
-          <button type="button" aria-pressed={!showLive} onClick={() => setLive(false)}>
-            Static
-          </button>
-          <button type="button" aria-pressed={showLive} onClick={() => setLive(true)}>
-            Live
-          </button>
-          <span className="hint">
-            {showLive ? "mounted" : "markup from the build"}
-          </span>
-        </p>
-      )}
-      {showLive ? (
+      <ExampleBoundary key={example.id} id={example.id} markup={markup}>
         <div className="stage">
           <example.render />
         </div>
-      ) : (
-        <div className="stage" dangerouslySetInnerHTML={{ __html: markup }} />
-      )}
+      </ExampleBoundary>
       <p className="source">
         <code>{example.id}</code> — <code>examples/src/components/{component}.tsx</code>
       </p>

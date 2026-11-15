@@ -309,17 +309,25 @@ function ServerRendering() {
       </p>
       <h3>What the docs site does</h3>
       <p>
-        This documentation prerenders every example at build time:{" "}
-        <code>examples/scripts/prerender.mjs</code> mounts each example in jsdom, serialises the
-        resulting markup into <code>apps/docs/src/prerendered.json</code>, and the example block
-        shows that HTML until you switch it to <em>Live</em>. The first paint therefore contains real
-        markup, including with JavaScript disabled.
+        This documentation mounts every example live: a component page runs each example's real
+        code, so the first paint of an example is the component and it is interactive immediately.
+        There is no static/live switch, because there is nothing to switch to.
       </p>
-      <p>That is a build-time snapshot, and the limits are worth stating:</p>
+      <p>
+        The build still prerenders every example — <code>examples/scripts/prerender.mjs</code> mounts
+        each one in jsdom and serialises the markup into{" "}
+        <code>apps/docs/src/prerendered.json</code> — but that file is a fallback, not a mode: if an
+        example throws while mounting, its error boundary shows the snapshot for that id instead of
+        an empty stage. The snapshot is also what a reader without JavaScript would see{" "}
+        <em>if</em> this app were server-rendered; it is not, so a no-JS reader of the docs gets the
+        app's empty shell, and the snapshot is a build artefact rather than a second renderer.
+      </p>
+      <p>That snapshot has limits worth stating:</p>
       <ul>
         <li>
-          It is not hydration. The static branch and the live branch are separate renders; switching
-          to Live mounts a fresh instance and replaces the snapshot, it does not adopt it.
+          It is not hydration. The snapshot and the live mount are separate renders: the live branch
+          builds a fresh instance rather than adopting the markup, and the snapshot never gains
+          behaviour, even when it is shown as the fallback.
         </li>
         <li>
           Only the initial state is captured. Anything that needs measurement, a real layout or an

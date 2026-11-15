@@ -27,7 +27,7 @@
 // form submission.
 
 import { defineComponent, prop } from "../component";
-import type { Description } from "../render";
+import type { Child, Description } from "../render";
 
 export type SwitchState = "on" | "off";
 
@@ -41,6 +41,11 @@ const switchControl = defineComponent({
     label: prop.text(""),
     /** An accessible name for an icon-only switch. */
     ariaLabel: prop.text(""),
+    /** Custom content for the moving mark, replacing the built-in thumb. It
+     * renders inside a `span[data-indicator][aria-hidden=true]` wrapper in place
+     * of the `span[data-thumb]` the stylesheet draws and animates, so an icon or
+     * an SVG can be the thumb without becoming part of the switch's name. */
+    indicator: prop.list<Child>([]),
     /** Names the switch from another element, for a label owned by the host. */
     labelledBy: prop.text(""),
     /** Form field name. A named switch renders a hidden checkbox with this name
@@ -87,10 +92,21 @@ const switchControl = defineComponent({
         const p = props();
         const checked = p.checked ?? internal();
         const state: SwitchState = checked ? "on" : "off";
-        const thumb: Description = {
-          tag: "span",
-          attrs: { "aria-hidden": "true", "data-thumb": "", "data-state": state },
-        };
+        // The mark: the built-in thumb, or the host's content in the shared
+        // indicator hook. Custom content *replaces* the thumb rather than sitting
+        // beside it, because "an icon instead of a thumb" is the request; the
+        // track and the travel rules stay the host's to style.
+        const mark: Description =
+          p.indicator.length > 0
+            ? {
+                tag: "span",
+                attrs: { "aria-hidden": "true", "data-indicator": "", "data-state": state },
+                children: [...p.indicator],
+              }
+            : {
+                tag: "span",
+                attrs: { "aria-hidden": "true", "data-thumb": "", "data-state": state },
+              };
         const text: Description | null = p.label
           ? { tag: "span", attrs: { "data-label": "" }, children: [p.label] }
           : null;
@@ -150,7 +166,7 @@ const switchControl = defineComponent({
               }
             },
           },
-          children: [thumb, text, formValue],
+          children: [mark, text, formValue],
         };
       },
     };

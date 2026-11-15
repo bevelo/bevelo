@@ -43,7 +43,7 @@ function exportedNames(text) {
 const RENAMED_SUBPATHS = new Set(["core:./render", "core:./switch"]);
 
 const problems = [];
-const packages = ["core", "motion", "dnd", "virtual", "date", "date-fns", "react", "web", "testing", "shortcuts"];
+const packages = ["core", "motion", "dnd", "virtual", "date", "date-fns", "react", "web", "testing", "shortcuts", "icons", "styles"];
 
 for (const name of packages) {
   const dir = join(packagesDir, name);
@@ -53,6 +53,11 @@ for (const name of packages) {
   }
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
   const entry = manifest.exports?.["."];
+  // A stylesheet-only package publishes subpaths and no module root; there is no
+  // module surface to compare, so it is out of scope for this check.
+  if (entry === undefined) {
+    continue;
+  }
   const entryPath = join(dir, typeof entry === "string" ? entry : entry?.import ?? "./src/index.ts");
   if (!existsSync(entryPath)) {
     problems.push(`${name}: root export "${entry}" does not exist`);

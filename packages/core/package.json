@@ -78,7 +78,8 @@
     "./foundation/image": "./src/foundation/image.ts",
     "./foundation/gauge": "./src/foundation/gauge.ts",
     "./foundation/text": "./src/foundation/text.ts",
-    "./foundation/storage": "./src/foundation/storage.ts"
+    "./foundation/storage": "./src/foundation/storage.ts",
+    "./checkbox-group": "./src/components/checkbox-group.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

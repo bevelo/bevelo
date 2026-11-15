@@ -20,6 +20,8 @@ export type {
   ReactComponentOptions,
 } from "./component";
 export { hasUnsupportedContent, toChildren } from "./children";
+export { Icon } from "./icon";
+export type { IconProps } from "./icon";
 export { useComponent } from "./use-component";
 export type { ComponentFactory } from "./use-component";
 
@@ -41,6 +43,9 @@ export { Carousel } from "./carousel";
 export type { CarouselProps } from "./carousel";
 export { Checkbox } from "./checkbox";
 export type { CheckboxProps } from "./checkbox";
+// The core component is `checkboxGroup`; the React name is the one a host writes.
+export { CheckboxGroup } from "./checkbox-group";
+export type { CheckboxGroupProps } from "./checkbox-group";
 export { Collapsible } from "./collapsible";
 export type { CollapsibleProps } from "./collapsible";
 export { ColorPicker } from "./color-picker";
@@ -150,6 +155,11 @@ export { Progress } from "./progress";
 export type { ProgressProps } from "./progress";
 export { Radio } from "./radio";
 export type { RadioProps } from "./radio";
+// `Radio` is the core name; `RadioGroup` is the name a React host reaches for
+// when the group, not the single control, is the thing being rendered. One
+// component, two names.
+export { Radio as RadioGroup } from "./radio";
+export type { RadioProps as RadioGroupProps } from "./radio";
 export { Rating } from "./rating";
 export type { RatingProps } from "./rating";
 export { Resizable } from "./resizable";

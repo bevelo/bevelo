@@ -116,13 +116,47 @@ Motion: `--ui-duration-fast|base`, `--ui-ease-standard|out`.
 
 ## Checking it
 
-The file has to parse and bundle. With lightningcss available:
+Two checks, because they fail differently.
 
-```sh
-lightningcss --minify --bundle packages/styles/src/index.css -o /tmp/styles-out.css
-```
+**Does it parse and bundle?** `node scripts/check-css.mjs` at the repo root runs
+lightningcss over `src/index.css` with `bundle` + `minify` and fails on a syntax error, an
+unknown at-rule or an unbalanced block. `pnpm check:css` runs the same script. A file that
+parses is not a file that paints, so there is a second check.
 
-`pnpm verify` does not run a CSS step: the package has no script and no build.
+**Does it paint the components it claims to?** The rules here are written against the
+attributes the components emit, and attribute names are easy to guess wrong — a rule keyed
+on `data-menu-panel` matches nothing if the menu never writes it, and the panel silently
+paints as text. So the check is a fixture built from the components' own markup:
+
+1. **Render, do not hand-write.** A small Node script reuses the jsdom preamble from
+   `examples/scripts/prerender.mjs` (same globals, same stubs), mounts one example per
+   component, clicks the triggers that open panels, and serialises what the components
+   actually produced — including the markup they portal into `[data-ui-kit-layer-root]`.
+   Every fragment is embedded in `/tmp/fixture.html` with `tokens.css` and `base.css`
+   inlined, plus a thin fixture-only layer that puts anchored panels in flow (jsdom has no
+   layout, so a fixed panel would sit at 0,0) and caps scrolling regions to a visible
+   height. None of that fixture CSS ships.
+2. **Screenshot 1280 wide, light and dark.** Headless Chrome, one capture of the page and
+   one per component section, plus a `data-theme="dark"` page (`/tmp/fixture-dark.html`)
+   and an "open state" page (`/tmp/fixture-open.html`) where panels the components mount
+   hidden are revealed so their shape can be judged.
+3. **Measure, not only look.** A second pass reads back `getComputedStyle` and
+   `getBoundingClientRect` for every kit element in every section: indicator boxes are
+   16×16, the switch track is 40×24 with a 20px thumb, panels carry a background, a border,
+   a radius and a shadow, table headers are semibold with row separators, and nothing with
+   `overflow: visible` scrolls wider than its box. A rule that silently matches nothing
+   shows up here as a default (16px) font size and no border.
+4. **Fix until both passes are clean**, then re-run `check-css`, the examples typecheck and
+   `pnpm build`.
+
+`docs/specs/styles-truth.md` is the spec for this method and records the before/after
+screenshots and the rules that changed. The method exists because the first version of this
+file was written from the components' names rather than their output; roughly a third of it
+keyed on attributes nothing emitted, and `examples/src/styles.css` (a second, older copy of
+the look) overrode the rest in the docs app. Both are why the look lives in one file now.
+
+The package still has no script and no build of its own: the two checks above run from the
+repo root and from the apps that consume the file.
 
 ## Deviations from the spec
 
@@ -132,10 +166,16 @@ lightningcss --minify --bundle packages/styles/src/index.css -o /tmp/styles-out.
   easings to switch off. Keeping the values in `base.css` would have broken its
   tokens-only rule.
 - Token names are namespaced per group (`--ui-color-*`, `--ui-space-*`, `--ui-size-*`)
-  rather than the bare member names the spec lists. That keeps them from colliding with
-  the host variables `examples/src/styles.css` already declares (`--ui-border`,
-  `--ui-surface`, `--ui-accent`, `--ui-radius`), which will be replaced by this package
-  in the adoption edit.
+  rather than the bare member names the spec lists. A group prefix keeps a host's own
+  `--ui-accent` or `--ui-radius` from being reinterpreted as a kit token by accident.
+- The colour picker's field and hue ramp are drawn from token colours
+  (`--ui-color-surface` → `--ui-color-accent`, with `--ui-color-text` for the shading), not
+  from a literal spectrum. A true hue ramp needs six or more colour literals, which the
+  tokens-only rule forbids; a host that wants one paints over `[data-square]` and
+  `[data-hue]`, and the component's own pointer position keeps working either way.
+- `[data-preview]` in the colour picker paints the accent token. The component never
+  writes the picked colour to that element (it writes it to the trigger's swatch), so the
+  stylesheet has no value to read.
 
 ## Not in this package
 

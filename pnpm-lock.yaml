@@ -237,6 +237,9 @@ importers:
       '@ui-kit/core':
         specifier: workspace:*
         version: link:../packages/core
+      '@ui-kit/icons':
+        specifier: workspace:*
+        version: link:../packages/icons
       '@ui-kit/react':
         specifier: workspace:*
         version: link:../packages/react
@@ -282,6 +285,8 @@ importers:
 
   packages/dnd: {}
 
+  packages/icons: {}
+
   packages/motion: {}
 
   packages/react:
@@ -289,6 +294,9 @@ importers:
       '@ui-kit/core':
         specifier: workspace:*
         version: link:../core
+      '@ui-kit/icons':
+        specifier: workspace:*
+        version: link:../icons
     devDependencies:
       '@types/react':
         specifier: 19.3.0

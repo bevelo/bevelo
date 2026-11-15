@@ -10,13 +10,21 @@
 // left in RTL; vertical groups never flip.
 
 import { defineComponent, prop } from "../component";
-import type { Description } from "../render";
+import type { Child, Description } from "../render";
 
 /** One radio in the group. */
 export interface RadioItem {
   readonly value: string;
+  /** Visible text, and the radio's accessible name. */
   readonly label: string;
   readonly disabled?: boolean;
+  /** Content rendered before the label, with a `data-icon` wrapper that is
+   * aria-hidden: the label stays the accessible name. */
+  readonly icon?: readonly Child[];
+  /** Secondary text rendered after the label, in a `span[data-description]`.
+   * Presentational: the accessible name stays `label`, so a description never
+   * changes what the radio is called. */
+  readonly description?: string;
 }
 
 export type RadioOrientation = "horizontal" | "vertical";
@@ -64,6 +72,11 @@ export const radio = defineComponent({
     loop: prop.boolean(true),
     /** Accessible name of the group. */
     label: prop.text(""),
+    /** Custom content for the drawn mark, replacing the shape the stylesheet
+     * draws for every radio (the group's mark, not a per-item value). It renders
+     * inside a `span[data-indicator][aria-hidden=true]` wrapper, so an icon or an
+     * SVG can be the mark without becoming part of any radio's name. */
+    indicator: prop.list<Child>([]),
     /** The radios, in order. */
     items: prop.list<RadioItem>([]),
     onValueChange: prop.fn<(value: string) => void>(),
@@ -183,14 +196,51 @@ export const radio = defineComponent({
         const itemDescription = (item: RadioItem): Description => {
           const checked = item.value === selected;
           const disabled = groupDisabled || item.disabled === true;
+          const state = checked ? "checked" : "unchecked";
+          // The mark the stylesheet draws. A custom indicator replaces it for
+          // every radio in the group: the mark is the group's chrome, not a value
+          // per item, so one prop describes all of them.
+          const mark: Description | null =
+            p.indicator.length > 0
+              ? {
+                  tag: "span",
+                  attrs: {
+                    "aria-hidden": "true",
+                    "data-indicator": "",
+                    "data-state": state,
+                  },
+                  children: [...p.indicator],
+                }
+              : null;
+          // The icon slot is a wrapper, and aria-hidden: the label stays the
+          // name even when the icon is a glyph or an image.
+          const icon: Description | null =
+            item.icon !== undefined && item.icon.length > 0
+              ? {
+                  tag: "span",
+                  attrs: { "data-icon": "", "aria-hidden": "true" },
+                  children: [...item.icon],
+                }
+              : null;
+          const description: Description | null =
+            item.description === undefined || item.description === ""
+              ? null
+              : {
+                  tag: "span",
+                  attrs: { "data-description": "" },
+                  children: [item.description],
+                };
           return {
             tag: "div",
             key: item.value,
             attrs: {
               role: "radio",
               "aria-checked": checked ? "true" : "false",
+              // The name comes from the label prop, so the icon and description
+              // slots below never change what the radio is called.
+              "aria-label": item.label,
               "aria-disabled": disabled ? "true" : undefined,
-              "data-state": checked ? "checked" : "unchecked",
+              "data-state": state,
               "data-value": item.value,
               // Disabled by the item or by the group: the stylesheet only needs
               // to know that this radio cannot be chosen.
@@ -205,7 +255,15 @@ export const radio = defineComponent({
                 elements.delete(item.value);
               }
             },
-            children: [item.label],
+            // Every slot is always in the child list (empty when unused) so the
+            // item patches positionally: an icon or description appearing never
+            // re-creates the radio and never loses focus.
+            children: [
+              mark,
+              icon,
+              { tag: "span", attrs: { "data-label": "" }, children: [item.label] },
+              description,
+            ],
           };
         };
 
