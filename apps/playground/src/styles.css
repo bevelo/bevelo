@@ -1164,6 +1164,683 @@ input[type="checkbox"].controls-input {
   color: var(--tile-ink-3);
 }
 
+/* The kit's button base is a control: 34px tall, bordered, shadowed, centred.
+   These demos use plain buttons as list rows, chips and icon actions, so each
+   one starts from the row shape and adds back only what it needs. The shared
+   reset comes first; every class below overrides it. */
+.ly-save,
+.sp-amount,
+.tl-slot,
+.ol-name,
+.ws-link {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  inline-size: auto;
+  block-size: auto;
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-weight: inherit;
+  line-height: inherit;
+  white-space: normal;
+  text-align: start;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* ---------------------------------------------------------------------------
+   overlays-menubar: an editor shell whose menu bar owns the sheet's toggles.
+   --------------------------------------------------------------------------- */
+.ed {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.ed-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+.ed-wordmark {
+  font: 600 11px/1 var(--sink-mono);
+  letter-spacing: 0.04em;
+  color: var(--tile-accent);
+}
+
+.ed-bar [role="menubar"] {
+  flex: 1;
+  justify-content: flex-start;
+}
+
+.ed-sheet {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  block-size: 104px;
+  overflow: hidden;
+  border: 1px solid var(--tile-rule);
+  border-radius: 8px;
+  background: var(--tile-surface);
+}
+
+.ed-gutter {
+  margin: 0;
+  padding: 7px 7px 7px 9px;
+  border-inline-end: 1px solid var(--tile-rule);
+  color: var(--tile-ink-3);
+  font: 500 10px/15px var(--sink-mono);
+  text-align: end;
+  user-select: none;
+}
+
+.ed-code {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 7px 9px;
+  overflow: hidden;
+  color: var(--tile-ink-2);
+  font: 400 10px/15px var(--sink-mono);
+  white-space: pre;
+}
+
+.ed-sheet[data-wrap="true"] .ed-code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ed-sheet[data-density="compact"] .ed-code,
+.ed-sheet[data-density="compact"] .ed-gutter {
+  line-height: 12px;
+}
+
+.ed-minimap {
+  inline-size: 16px;
+  margin: 4px 4px 4px 0;
+  border-radius: 3px;
+  background: repeating-linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--tile-ink) 26%, transparent) 0 2px,
+    transparent 2px 5px
+  );
+  opacity: 0.7;
+}
+
+/* ---------------------------------------------------------------------------
+   overlays-sidebar: a vertical navigation menu; its panels are portalled.
+   --------------------------------------------------------------------------- */
+.ws {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+.ws-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 10px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 8px;
+  background: var(--tile-surface);
+}
+
+.ws-ws-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tile-ink);
+}
+
+.ws-ws-plan {
+  font-size: 11px;
+  color: var(--tile-ink-3);
+}
+
+.ws-ws-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ws-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--tile-rule);
+}
+
+.ws-user-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--tile-ink-2);
+}
+
+.ws-user-role {
+  font-size: 10.5px;
+  color: var(--tile-ink-3);
+}
+
+.ws nav > ul[role="menubar"] {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.ws [role="menubar"] > li {
+  inline-size: 100%;
+}
+
+.ws [role="menubar"] [role="menuitem"] {
+  inline-size: 100%;
+  justify-content: flex-start;
+  gap: 8px;
+  block-size: 30px;
+  padding: 0 9px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+
+
+.ws-panel {
+  inline-size: 210px;
+  padding: 6px;
+}
+
+/* The panel is portalled out of the tile into the layer root, where the sink's
+   own --sink-* variables are not inherited: use the kit's tokens here. */
+.ws-panel-title {
+  margin: 2px 6px 6px;
+  font: 500 10.5px/1 var(--ui-font-mono, ui-monospace, monospace);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ui-color-muted);
+}
+
+.ws-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ws-link {
+  display: flex;
+  inline-size: 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-color-text);
+  font: 400 12px/16px var(--ui-font-sans, system-ui, sans-serif);
+  text-align: start;
+  cursor: pointer;
+}
+
+.ws-link:hover {
+  background: var(--ui-color-tint);
+}
+
+.ws-link[data-current] {
+  background: var(--ui-color-tint);
+  color: var(--ui-color-ink);
+  font-weight: 600;
+}
+
+.ws-link-detail {
+  flex: none;
+  font-size: 10.5px;
+  color: var(--ui-color-muted);
+}
+
+/* ---------------------------------------------------------------------------
+   overlays-file-tree: the tree plus a context menu that reports the file.
+   --------------------------------------------------------------------------- */
+.ft {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.ft-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font: 500 11px/1 var(--sink-mono);
+  color: var(--tile-ink-2);
+}
+
+.ft-folder {
+  inline-size: 10px;
+  block-size: 8px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  opacity: 0.7;
+}
+
+.ft-hint {
+  margin-inline-start: auto;
+  font-size: 10px;
+  color: var(--tile-ink-3);
+}
+
+.ft-note {
+  font-size: 11px;
+  color: var(--tile-ink-3);
+}
+
+.ft-icon {
+  display: inline-block;
+  inline-size: 12px;
+  margin-inline-end: 6px;
+  color: var(--ui-color-muted);
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------------------
+   collections-lyrics: a scroll area with sticky verse headings and per-line
+   actions; the fades are a mask on the viewport, not extra elements.
+   --------------------------------------------------------------------------- */
+.ly {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.ly-head {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+}
+
+.ly-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tile-ink);
+}
+
+.ly-artist {
+  font-size: 10.5px;
+  color: var(--tile-ink-3);
+}
+
+.ly-scroll {
+  block-size: 152px;
+  min-block-size: 0;
+}
+
+.ly-scroll > div,
+.ly-scroll [role="region"] {
+  block-size: 100%;
+}
+
+/* The kit's image-cropper styles [data-viewport] generically (a tinted surface,
+   no touch scrolling), and the scroll area reuses that attribute for its own
+   viewport. A scroller wants neither: the page beneath it is the surface, and a
+   pointer must scroll it. */
+.ly-scroll [data-viewport] {
+  background: transparent;
+  border-radius: 0;
+  touch-action: auto;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    black 6px,
+    black calc(100% - 14px),
+    transparent
+  );
+}
+
+.ly-scroll [role="scrollbar"][data-thumb] {
+  background: color-mix(in oklab, var(--tile-ink) 34%, transparent);
+}
+
+.ly-verse {
+  padding-block-end: 4px;
+}
+
+.ly-sticky {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 2px 0 3px;
+  background: var(--tile-bg);
+  font: 500 9.5px/1 var(--sink-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tile-ink-3);
+}
+
+.ly-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 1px 0;
+  font-size: 11.5px;
+  line-height: 17px;
+  color: var(--tile-ink-2);
+}
+
+.ly-line[data-saved="true"] .ly-text {
+  color: var(--tile-ink);
+}
+
+.ly-text {
+  min-inline-size: 0;
+}
+
+.ly-save {
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tile-ink-3);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ly-save:hover,
+.ly-save[aria-pressed="true"] {
+  color: var(--tile-accent);
+}
+
+/* collections-chapter-prompt: the ask row under the token field. */
+.cp-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+.cp-foot .tile-note {
+  min-inline-size: 0;
+}
+
+/* ---------------------------------------------------------------------------
+   motion-timeline: a split of slots and detail above the day's timeline.
+   --------------------------------------------------------------------------- */
+.tl {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.tl-split [role="group"] {
+  block-size: 72px;
+}
+
+.tl-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  block-size: 100%;
+  padding: 3px 6px 3px 0;
+  overflow: auto;
+}
+
+.tl-slot {
+  display: flex;
+  inline-size: 100%;
+  align-items: baseline;
+  gap: 7px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--tile-ink-2);
+  font: 400 11px/15px var(--sink-sans);
+  text-align: start;
+  cursor: pointer;
+}
+
+.tl-slot:hover {
+  background: var(--tile-surface-2);
+}
+
+.tl-slot[data-current] {
+  background: var(--tile-surface-2);
+  color: var(--tile-ink);
+  font-weight: 600;
+}
+
+.tl-time {
+  font: 500 10px/1 var(--sink-mono);
+  color: var(--tile-ink-3);
+}
+
+.tl-slot[data-current] .tl-time {
+  color: var(--tile-accent);
+}
+
+.tl-name {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tl-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  block-size: 100%;
+  padding: 6px 8px;
+  overflow: hidden;
+}
+
+.tl-detail-who {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--tile-ink);
+}
+
+.tl-detail-text {
+  font-size: 10.5px;
+  line-height: 14px;
+  color: var(--tile-ink-3);
+}
+
+/* motion-theme: the preview card the page's tokens recolour. */
+.th-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 8px;
+  background: var(--tile-surface);
+}
+
+.th-bar {
+  inline-size: 3px;
+  block-size: 26px;
+  border-radius: 2px;
+  background: var(--tile-accent);
+}
+
+.th-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.th-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tile-ink);
+}
+
+.th-meta {
+  font-size: 10.5px;
+  color: var(--tile-ink-3);
+}
+
+/* motion-outline: rows whose inset is their depth. The inline padding is the
+   host's number, so the transition is the motion; the grip is the drag handle. */
+.ol {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--tile-rule);
+  border-radius: 8px;
+  background: var(--tile-surface);
+}
+
+.ol-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  border-block-end: 1px solid var(--tile-rule);
+  transition: padding-inline-start 0.16s ease-out, background-color 0.16s ease-out;
+}
+
+.ol-row:last-child {
+  border-block-end: 0;
+}
+
+.ol-row[data-active="true"] {
+  background: var(--tile-surface-2);
+}
+
+.ol-grip {
+  flex: none;
+  inline-size: 11px;
+  block-size: 18px;
+  background: radial-gradient(
+    circle,
+    var(--tile-ink-3) 0.8px,
+    transparent 1px
+  );
+  background-size: 5px 5px;
+  cursor: ew-resize;
+  touch-action: none;
+  opacity: 0.8;
+}
+
+.ol-name {
+  min-inline-size: 0;
+  flex: 1;
+  padding: 3px 4px 3px 0;
+  border: 0;
+  background: transparent;
+  color: var(--tile-ink-2);
+  font: 400 11.5px/16px var(--sink-sans);
+  text-align: start;
+  cursor: pointer;
+}
+
+.ol-name:hover {
+  color: var(--tile-ink);
+}
+
+/* ---------------------------------------------------------------------------
+   language-announce: the conversion the announcer speaks, mirrored as text.
+   --------------------------------------------------------------------------- */
+.sp-value {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  font: 600 19px/22px var(--sink-sans);
+  color: var(--tile-ink);
+}
+
+.sp-from {
+  font: 400 10.5px/14px var(--sink-sans);
+  color: var(--tile-ink-3);
+}
+
+.sp-amounts {
+  display: flex;
+  gap: 4px;
+}
+
+.sp-amount {
+  padding: 3px 7px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tile-ink-2);
+  font: 500 10.5px/1 var(--sink-mono);
+  cursor: pointer;
+}
+
+.sp-amount:hover {
+  background: var(--tile-surface-2);
+}
+
+.sp-amount[aria-pressed="true"] {
+  border-color: var(--tile-accent);
+  color: var(--tile-accent);
+}
+
+.sp-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+.sp-priority {
+  font-size: 10.5px;
+  color: var(--tile-ink-3);
+}
+
+/* language-scheme: the ticket is the element whose color-scheme is overridden;
+   every colour inside it is the kit's own light-dark() token. */
+.sc-ticket {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-color-border);
+  border-radius: 8px;
+  background: var(--ui-color-surface-1);
+  color: var(--ui-color-text);
+}
+
+.sc-train {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ui-color-ink);
+}
+
+.sc-route {
+  font-size: 11px;
+  color: var(--ui-color-text);
+}
+
+.sc-meta {
+  font: 500 10px/1 var(--sink-mono);
+  color: var(--ui-color-muted);
+}
+
 /* ---------------------------------------------------------------------------
    Narrow viewports: the rail stacks, and a two-column grid stops pretending to
    have room for spans.

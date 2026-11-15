@@ -6,9 +6,17 @@ import {
   MdxError,
   describeValue,
   evaluateExpression,
+  isRelativeAssetSource,
   scanModuleStatements,
 } from "./mdx-runtime";
-import type { MdxExport, MdxImport, MdxScope, SourceLine, TextLocation } from "./mdx-runtime";
+import type {
+  ExpressionFeature,
+  MdxExport,
+  MdxImport,
+  MdxScope,
+  SourceLine,
+  TextLocation,
+} from "./mdx-runtime";
 import { slug } from "./markdown";
 
 export { MdxError } from "./mdx-runtime";
@@ -26,23 +34,29 @@ export type { MdxExport, MdxImport, MdxScope, SourceLine, TextLocation } from ".
  *
  * The grammar, which the Authoring page documents construct by construct:
  *
- *   frontmatter, ATX headings, paragraphs, bullet and ordered lists,
- *   blockquotes, fenced code with a language, horizontal rules, GFM pipe
- *   tables; inline code, bold, italic, inline links, reference links, inline
- *   JSX elements and brace expressions; MDX comments; JSX block components
- *   with quoted, brace, bare-identifier or boolean props, which may span
- *   lines, take markdown children as blocks, and nest.
+ *   frontmatter, ATX and setext headings, paragraphs, bullet and ordered lists
+ *   nested to any depth (with continuation lines), blockquotes, fenced and
+ *   indented code, horizontal rules, GFM pipe tables, images, raw HTML from a
+ *   documented whitelist, and footnotes rendered at the end of the document;
+ *   inline code, bold, italic, strikethrough, backslash escapes, inline links,
+ *   reference links, footnote references, inline JSX elements and brace
+ *   expressions; MDX comments; JSX block components with quoted, brace,
+ *   bare-identifier or boolean props, which may span lines, take markdown
+ *   children as blocks, and nest.
  *
  * A brace expression is parsed and evaluated by lib/mdx-runtime.ts against a
- * scope, not by new Function: literals, arrays, objects, template strings,
- * member access, calls, arrow functions and JSX, and nothing that reaches a
- * global object. A document may also import values from relative modules and
- * export its own, which is what makes an .mdx file a module rather than text.
+ * scope, not by new Function: literals, arrays, objects (with spread), template
+ * strings, regex literals, member access and optional chaining, calls (with
+ * spread), arrow functions, new/typeof/void/in/instanceof, JSX (including
+ * fragments), and nothing that reaches a global object. A document may also
+ * import values from relative modules and workspace packages, export its own
+ * values including a default, which is what makes an .mdx file a module rather
+ * than text.
  *
  * Everything else is an error with the line and column it was found at. The
- * compiler never drops a construct silently: a setext heading, raw HTML, an
- * image, a nested list or an unclosed inline marker throws MdxError instead of
- * being rendered as its literal text.
+ * compiler never drops a construct silently: raw HTML outside the whitelist, an
+ * unknown footnote, an unresolvable relative image or an unclosed inline marker
+ * throws MdxError instead of being rendered as its literal text.
  *
  * Kept free of JSX on purpose: check-mdx.mjs loads this file through
  * vite-plus/register in plain Node, and the build validates content with the
@@ -57,7 +71,20 @@ export type MdxInline =
   | { readonly type: "code"; readonly text: string }
   | { readonly type: "strong"; readonly text: string }
   | { readonly type: "em"; readonly text: string }
+  | { readonly type: "strike"; readonly text: string }
   | { readonly type: "link"; readonly text: string; readonly href: string }
+  | {
+      /** An image: resolved src (from the loader when it was relative) and alt text. */
+      readonly type: "image";
+      readonly alt: string;
+      readonly src: string;
+    }
+  | {
+      /** A [^label] reference, numbered by its definition's position. */
+      readonly type: "footnoteRef";
+      readonly label: string;
+      readonly number: number;
+    }
   | { readonly type: "expression"; readonly value: unknown }
   | {
       readonly type: "element";
@@ -71,6 +98,20 @@ export type MdxInline =
 /** Column alignment a GFM table asks for, from the delimiter row's colons. */
 export type MdxAlign = "left" | "center" | "right";
 
+/** One item of a list: its own text, plus the blocks nested under it. */
+export interface MdxListItem {
+  readonly inline: readonly MdxInline[];
+  /** A nested list, a second paragraph, a code block - whatever is indented under the item. */
+  readonly blocks?: readonly MdxBlock[];
+}
+
+/** One rendered footnote: its label, its number and its definition's inline text. */
+export interface MdxFootnote {
+  readonly label: string;
+  readonly number: number;
+  readonly inline: readonly MdxInline[];
+}
+
 /** A block of the document, in reading order. */
 export type MdxBlock =
   | {
@@ -83,7 +124,7 @@ export type MdxBlock =
   | {
       readonly type: "list";
       readonly ordered: boolean;
-      readonly items: readonly (readonly MdxInline[])[];
+      readonly items: readonly MdxListItem[];
     }
   | { readonly type: "blockquote"; readonly blocks: readonly MdxBlock[] }
   | { readonly type: "code"; readonly lang: string; readonly text: string }
@@ -97,14 +138,15 @@ export type MdxBlock =
   | {
       readonly type: "component";
       readonly name: string;
-      /** The scope value the name resolved to: a React component. */
-      readonly component: MdxComponent;
+      /** The scope component the name resolved to, or "div" for allowed raw HTML. */
+      readonly component: string | MdxComponent;
       readonly props: Readonly<Record<string, unknown>>;
       /** One-line children, parsed as inline markdown, when the tag had them. */
       readonly children?: readonly MdxInline[];
       /** Block children: markdown blocks and nested components, when it had those. */
       readonly blocks?: readonly MdxBlock[];
     }
+  | { readonly type: "footnotes"; readonly items: readonly MdxFootnote[] }
   | { readonly type: "expression"; readonly value: unknown };
 
 /** A block component: anything the scope exposes for a tag name to resolve to. */
@@ -130,11 +172,18 @@ export interface CompiledMdx {
 /** What a compile needs beyond the scope: the modules an import names. */
 export interface MdxCompileOptions {
   /**
-   * The namespace of every relative module an import statement names, keyed by
-   * the specifier exactly as written. A compile without a loader (the Vite
-   * ?raw path) cannot resolve an import and says so.
+   * The namespace of every module an import statement names (relative or a
+   * workspace package), keyed by the specifier exactly as written. A compile
+   * without a loader (the Vite ?raw path) cannot resolve an import and says so.
    */
   readonly modules?: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  /**
+   * The resolved URL of every relative image the document names, keyed by the
+   * src exactly as written. Absolute and remote srcs are attributes, not assets,
+   * so they need no entry. A compile without a loader cannot resolve a relative
+   * image and says so.
+   */
+  readonly assets?: Readonly<Record<string, string>>;
 }
 
 /** What one compiled document used, for a validator's report. */
@@ -156,6 +205,7 @@ export function documentOf(compiled: CompiledMdx): MdxDocumentInfo {
 /** The places a parse increments a construct count. */
 interface ConstructCounts extends Record<string, number> {
   imports: number;
+  packageImports: number;
   exports: number;
   expressions: number;
   templateStrings: number;
@@ -166,12 +216,32 @@ interface ConstructCounts extends Record<string, number> {
   comments: number;
   referenceLinks: number;
   referenceDefinitions: number;
+  images: number;
+  strikethroughs: number;
+  escapes: number;
+  indentedCodeBlocks: number;
+  setextHeadings: number;
+  nestedLists: number;
+  listContinuations: number;
+  rawHtml: number;
+  footnotes: number;
+  footnoteDefinitions: number;
+  new: number;
+  typeof: number;
+  void: number;
+  optionalChaining: number;
+  spread: number;
+  regex: number;
+  fragment: number;
+  in: number;
+  instanceof: number;
 }
 
 /** Start the count at zero for every construct a validator reports. */
 function emptyCounts(): ConstructCounts {
   return {
     imports: 0,
+    packageImports: 0,
     exports: 0,
     expressions: 0,
     templateStrings: 0,
@@ -182,17 +252,42 @@ function emptyCounts(): ConstructCounts {
     comments: 0,
     referenceLinks: 0,
     referenceDefinitions: 0,
+    images: 0,
+    strikethroughs: 0,
+    escapes: 0,
+    indentedCodeBlocks: 0,
+    setextHeadings: 0,
+    nestedLists: 0,
+    listContinuations: 0,
+    rawHtml: 0,
+    footnotes: 0,
+    footnoteDefinitions: 0,
+    new: 0,
+    typeof: 0,
+    void: 0,
+    optionalChaining: 0,
+    spread: 0,
+    regex: 0,
+    fragment: 0,
+    in: 0,
+    instanceof: 0,
   };
 }
 
 /** One source line, with where its content starts in the file. */
 type Line = SourceLine;
 
-/** What every parse function needs: the scope, the link targets, the counts. */
+/** What every parse function needs: the scope, the targets, the counts. */
 interface ParseContext {
   readonly env: Readonly<Record<string, unknown>>;
   readonly references: ReadonlyMap<string, string>;
+  /** Footnote definitions, keyed by label, numbered in definition order. */
+  readonly footnotes: ReadonlyMap<string, { readonly number: number }>;
+  /** Resolved relative image URLs, keyed by the src as written. */
+  readonly assets: Readonly<Record<string, string>> | undefined;
   readonly counts: ConstructCounts;
+  /** Count one expression feature as the expression parser meets it. */
+  readonly report: (feature: ExpressionFeature) => void;
 }
 
 const headingPattern = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$/;
@@ -202,9 +297,33 @@ const fenceOpenPattern = /^ {0,3}(\u0060{3,})[ \t]*(.*)$/;
 const fenceClosePattern = /^ {0,3}\u0060{3,}[ \t]*$/;
 const hrPattern = /^ {0,3}(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$/;
 const blockquotePattern = /^ {0,3}>[ \t]?(.*)$/;
-const setextPattern = /^ {0,3}=+[ \t]*$/;
 const frontmatterLinePattern = /^([A-Za-z][A-Za-z0-9_-]*)[ \t]*:[ \t]*(.*)$/;
 const referenceDefinitionPattern = /^ {0,3}\[([^\]]+)\]:[ \t]*(\S+)[ \t]*$/;
+/** A setext underline: = for level one, - for level two. */
+const setextEqualsPattern = /^ {0,3}=+[ \t]*$/;
+const setextDashPattern = /^ {0,3}-+[ \t]*$/;
+const footnoteDefinitionPattern = /^ {0,3}\[\^([^\]\s]+)\]:[ \t]*(.*)$/;
+const footnoteReferencePattern = /^\[\^([^\]\s]+)\]/u;
+const imagePattern = /^!\[([^\]]*)\]\(([^)\s]+)\)/u;
+
+/**
+ * The characters a backslash may escape, which is ASCII punctuation: the
+ * markdown marker set plus the inline HTML delimiters.
+ */
+const ESCAPABLE = new Set(
+  "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~".split(""),
+);
+
+/**
+ * The raw HTML this content may write: the inline elements above, plus a class
+ * attribute on <span> and on a block-level <div>. Everything else is rejected
+ * with its file, line and column rather than passed through.
+ */
+const RAW_CLASS_ELEMENTS: ReadonlySet<string> = new Set(["span"]);
+const RAW_BLOCK_ELEMENT = "div";
+
+/** The one attribute a raw element may carry, mapped to React's prop name. */
+const RAW_CLASS_ATTRIBUTE = "class";
 
 const isBlank = (text: string): boolean => text.trim() === "";
 
@@ -618,7 +737,7 @@ function readTag(flat: FlatText, offset: number, ctx: ParseContext): TagRead {
       if (/\u0060/u.test(inner)) {
         ctx.counts.templateStrings += 1;
       }
-      props[propName] = evaluateExpression(inner, where, ctx.env);
+      props[propName] = evaluateExpression(inner, where, ctx.env, ctx.report);
       at = end;
     } else {
       const identifier = /^[A-Za-z_$][A-Za-z0-9_$]*/u.exec(text.slice(at));
@@ -797,6 +916,10 @@ export function compileMdx(
   const imports: MdxImport[] = [];
   const exports: MdxExport[] = [];
 
+  const report = (feature: ExpressionFeature): void => {
+    counts[feature] = (counts[feature] ?? 0) + 1;
+  };
+
   const declare = (name: string, value: unknown, line: number, column: number): void => {
     if (Object.hasOwn(bindings, name)) {
       throw new MdxError("duplicate module binding " + JSON.stringify(name), line, column);
@@ -815,6 +938,9 @@ export function compileMdx(
     if (statement.kind === "import") {
       const imported = statement.statement;
       counts.imports += 1;
+      if (!imported.specifier.startsWith(".")) {
+        counts.packageImports += 1;
+      }
       imports.push(imported);
       const namespace = options.modules?.[imported.specifier];
       if (namespace === undefined) {
@@ -863,18 +989,120 @@ export function compileMdx(
       exported.expression,
       { line: exported.line, column: exported.column },
       env,
+      report,
     );
     exports.push(exported);
     declare(exported.name, value, exported.line, exported.column);
   }
 
   const env: Record<string, unknown> = { ...scope, ...bindings };
-  const withReferences = collectReferences(body.slice(bodyStart), counts);
-  const ctx: ParseContext = { env, references: withReferences.references, counts };
+  const withFootnotes = collectFootnotes(body.slice(bodyStart), counts);
+  const withReferences = collectReferences(withFootnotes.lines, counts);
+  const ctx: ParseContext = {
+    env,
+    references: withReferences.references,
+    footnotes: withFootnotes.footnotes,
+    assets: options.assets,
+    counts,
+    report,
+  };
   const blocks = parseBlocks(withReferences.lines, ctx);
+  // Footnotes are a document-level list: they render after the last block, in
+  // definition order, whether or not the prose referenced them.
+  if (withFootnotes.definitions.length > 0) {
+    blocks.push({
+      type: "footnotes",
+      items: withFootnotes.definitions.map((definition) => ({
+        label: definition.label,
+        number: definition.number,
+        inline: parseInline(
+          definition.text,
+          { line: definition.line, column: definition.column },
+          ctx,
+        ),
+      })),
+    });
+  }
   const compiled: CompiledMdx = { frontmatter, blocks, headings: headingsOf(blocks) };
   documentInfo.set(compiled, { imports, exports, constructs: { ...counts } });
   return compiled;
+}
+
+/**
+ * Pull the footnote definitions out of the body, leaving blank lines where they
+ * were. They become the footnotes block at the end of the document; their
+ * numbers are their definition order, so a reference reads the same number.
+ * Fenced code is copied untouched: a definition inside code is code.
+ */
+function collectFootnotes(
+  lines: readonly Line[],
+  counts: ConstructCounts,
+): {
+  definitions: { label: string; number: number; text: string; line: number; column: number }[];
+  footnotes: Map<string, { number: number }>;
+  lines: Line[];
+} {
+  const definitions: { label: string; number: number; text: string; line: number; column: number }[] = [];
+  const footnotes = new Map<string, { number: number }>();
+  const out: Line[] = [];
+  let index = 0;
+  while (index < lines.length) {
+    const line = lines[index];
+    if (line === undefined) {
+      break;
+    }
+    if (fenceOpenPattern.test(line.text)) {
+      out.push(line);
+      index += 1;
+      while (index < lines.length) {
+        const inner = lines[index];
+        if (inner === undefined) {
+          break;
+        }
+        out.push(inner);
+        index += 1;
+        if (fenceClosePattern.test(inner.text)) {
+          break;
+        }
+      }
+      continue;
+    }
+    const match = footnoteDefinitionPattern.exec(line.text);
+    if (match === null) {
+      out.push(line);
+      index += 1;
+      continue;
+    }
+    const label = (match[1] ?? "").trim();
+    if (footnotes.has(label)) {
+      throw new MdxError(
+        "duplicate footnote definition [^" + label + "]",
+        line.line,
+        leadingSpaces(line.text) + 1,
+      );
+    }
+    const text = (match[2] ?? "").trim();
+    if (text === "") {
+      throw new MdxError(
+        "footnote [^" + label + "] has no text",
+        line.line,
+        leadingSpaces(line.text) + 1,
+      );
+    }
+    const number = definitions.length + 1;
+    footnotes.set(label, { number });
+    definitions.push({
+      label,
+      number,
+      text,
+      line: line.line,
+      column: line.column + line.text.indexOf(text),
+    });
+    counts.footnoteDefinitions += 1;
+    out.push({ text: "", line: line.line, column: line.column });
+    index += 1;
+  }
+  return { definitions, footnotes, lines: out };
 }
 
 /**
@@ -950,8 +1178,13 @@ function inlineText(inline: readonly MdxInline[]): string {
         case "code":
         case "strong":
         case "em":
+        case "strike":
         case "link":
           return run.text;
+        case "image":
+          return run.alt;
+        case "footnoteRef":
+          return "";
         case "element":
           return inlineText(run.children);
         case "expression":
@@ -970,7 +1203,10 @@ export function textOf(blocks: readonly MdxBlock[]): string[] {
       case "paragraph":
         return [inlineText(block.inline)];
       case "list":
-        return block.items.map(inlineText);
+        return block.items.flatMap((item) => [
+          inlineText(item.inline),
+          ...(item.blocks === undefined ? [] : textOf(item.blocks)),
+        ]);
       case "blockquote":
         return textOf(block.blocks);
       case "table":
@@ -978,6 +1214,8 @@ export function textOf(blocks: readonly MdxBlock[]): string[] {
           block.head.map(inlineText).join(" "),
           ...block.rows.map((row) => row.map(inlineText).join(" ")),
         ];
+      case "footnotes":
+        return block.items.map((item) => inlineText(item.inline));
       case "heading":
       case "code":
       case "hr":
@@ -1048,11 +1286,8 @@ function parseBlocks(lines: readonly Line[], ctx: ParseContext): MdxBlock[] {
     const indent = leadingSpaces(text);
 
     if (indent >= 4) {
-      throw new MdxError(
-        "indented code blocks are not supported; use a fenced block",
-        current.line,
-        indent + 1,
-      );
+      index = parseIndentedCode(lines, index, blocks, ctx);
+      continue;
     }
 
     if (fenceOpenPattern.test(text)) {
@@ -1122,6 +1357,52 @@ function parseBlocks(lines: readonly Line[], ctx: ParseContext): MdxBlock[] {
   return blocks;
 }
 
+/** The raw HTML elements a document may write, for an error message. */
+const RAW_HTML_WHITELIST =
+  '<br>, <kbd>, <sup>, <sub>, <small>, <mark>, <span class="…"> and a block-level <div class="…">';
+
+/**
+ * The props a raw HTML tag may carry. The whitelist is a class attribute on the
+ * elements it names and nothing else: an arbitrary attribute would be raw HTML
+ * by the back door.
+ */
+function rawHtmlProps(
+  name: string,
+  props: Readonly<Record<string, unknown>>,
+  where: TextLocation,
+  classAllowed: boolean,
+  classRequired: boolean,
+): Record<string, unknown> {
+  for (const key of Object.keys(props)) {
+    if (key !== RAW_CLASS_ATTRIBUTE || !classAllowed) {
+      throw new MdxError(
+        "raw HTML <" + name + "> may only carry a class attribute; " + JSON.stringify(key) + " is not allowed",
+        where.line,
+        where.column,
+      );
+    }
+  }
+  const value = props[RAW_CLASS_ATTRIBUTE];
+  if (value === undefined) {
+    if (classRequired) {
+      throw new MdxError(
+        "raw HTML <" + name + "> needs a quoted class attribute, as in <" + name + ' class="note">',
+        where.line,
+        where.column,
+      );
+    }
+    return {};
+  }
+  if (typeof value !== "string" || value.trim() === "") {
+    throw new MdxError(
+      "raw HTML <" + name + '> class must be a non-empty quoted string',
+      where.line,
+      where.column,
+    );
+  }
+  return { className: value };
+}
+
 /** A block component: one tag, possibly multi-line, possibly with block children. */
 function parseJsxBlock(
   lines: readonly Line[],
@@ -1137,14 +1418,24 @@ function parseJsxBlock(
   const offset = flat.offsetOf(index, leadingSpaces(line.text));
   const tag = readTag(flat, offset, ctx);
   const nameAt = flat.locationAt(tag.nameAt);
-  if (!/^[A-Z]/u.test(tag.name)) {
+  let component: string | MdxComponent;
+  let props: Readonly<Record<string, unknown>>;
+  if (/^[A-Z]/u.test(tag.name)) {
+    component = resolveComponent(tag.name, ctx, nameAt);
+    props = tag.props;
+  } else if (tag.name === RAW_BLOCK_ELEMENT) {
+    // Raw HTML at block level: exactly one allowed element, and it must carry a
+    // class, because that class is what styles it.
+    component = tag.name;
+    props = rawHtmlProps(tag.name, tag.props, nameAt, true, true);
+    ctx.counts.rawHtml += 1;
+  } else {
     throw new MdxError(
-      "raw HTML is not supported: a block component name starts with an uppercase letter",
+      "raw HTML <" + tag.name + "> is not allowed; the raw HTML whitelist is " + RAW_HTML_WHITELIST,
       nameAt.line,
       nameAt.column,
     );
   }
-  const component = resolveComponent(tag.name, ctx, nameAt);
 
   let childBlocks: MdxBlock[] | undefined;
   let childInline: readonly MdxInline[] | undefined;
@@ -1161,9 +1452,15 @@ function parseJsxBlock(
     }
     // One paragraph of children is inline children, as the one-line form always
     // was: a component like Code authors its text this way. Anything more (a
-    // second paragraph, a list, a nested component) is block children.
+    // second paragraph, a list, a nested component) is block children. Raw HTML
+    // <div> is a block container, so its children stay blocks.
     const only = childBlocks[0];
-    if (childBlocks.length === 1 && only !== undefined && only.type === "paragraph") {
+    if (
+      /^[A-Z]/u.test(tag.name) &&
+      childBlocks.length === 1 &&
+      only !== undefined &&
+      only.type === "paragraph"
+    ) {
       childInline = only.inline;
       childBlocks = undefined;
       ctx.counts.inlineChildren += 1;
@@ -1181,11 +1478,11 @@ function parseJsxBlock(
   }
 
   if (childInline !== undefined) {
-    blocks.push({ type: "component", name: tag.name, component, props: tag.props, children: childInline });
+    blocks.push({ type: "component", name: tag.name, component, props, children: childInline });
   } else if (childBlocks !== undefined) {
-    blocks.push({ type: "component", name: tag.name, component, props: tag.props, blocks: childBlocks });
+    blocks.push({ type: "component", name: tag.name, component, props, blocks: childBlocks });
   } else {
-    blocks.push({ type: "component", name: tag.name, component, props: tag.props });
+    blocks.push({ type: "component", name: tag.name, component, props });
   }
   return afterLine + 1;
 }
@@ -1225,7 +1522,7 @@ function parseBraceBlock(
     if (/\u0060/u.test(inner)) {
       ctx.counts.templateStrings += 1;
     }
-    const value = evaluateExpression(inner, flat.locationAt(offset + 1), ctx.env);
+    const value = evaluateExpression(inner, flat.locationAt(offset + 1), ctx.env, ctx.report);
     blocks.push({ type: "expression", value });
   }
 
@@ -1290,6 +1587,47 @@ function parseFence(lines: readonly Line[], start: number, blocks: MdxBlock[]): 
     index += 1;
   }
   throw new MdxError("fenced code is not closed", opening.line, opening.column);
+}
+
+/**
+ * An indented code block: four spaces, to the end of the run of indented or
+ * blank lines. It cannot interrupt a paragraph (parseParagraph owns that case),
+ * so this only runs at the start of a block.
+ */
+function parseIndentedCode(
+  lines: readonly Line[],
+  start: number,
+  blocks: MdxBlock[],
+  ctx: ParseContext,
+): number {
+  const body: string[] = [];
+  let index = start;
+  while (index < lines.length) {
+    const line = lines[index];
+    if (line === undefined) {
+      break;
+    }
+    if (isBlank(line.text)) {
+      body.push("");
+      index += 1;
+      continue;
+    }
+    if (leadingSpaces(line.text) < 4) {
+      break;
+    }
+    body.push(line.text.slice(4));
+    index += 1;
+  }
+  // Trailing blank lines are the blank lines after the block, not its text.
+  while (body.length > 0 && body[body.length - 1] === "") {
+    body.pop();
+  }
+  if (body.length === 0) {
+    throw new MdxError("the indented code block is empty", lines[start]?.line ?? 1, 1);
+  }
+  ctx.counts.indentedCodeBlocks += 1;
+  blocks.push({ type: "code", lang: "", text: body.join("\n") });
+  return index;
 }
 
 function parseBlockquote(
@@ -1367,6 +1705,11 @@ function splitRow(line: Line, label: string, ctx: ParseContext): { inline: MdxIn
   let inCode = false;
   for (let at = 0; at < text.length; at += 1) {
     const char = text[at] ?? "";
+    if (char === "\\") {
+      // An escaped character is never a cell boundary: \| is a literal pipe.
+      at += 1;
+      continue;
+    }
     if (char === BACKTICK) {
       inCode = !inCode;
       continue;
@@ -1454,23 +1797,46 @@ function parseTable(
   return index;
 }
 
+/**
+ * One list marker: what kind, how far it is indented, and where its content
+ * starts. markerWidth is the marker plus the space after it, so contentIndent
+ * is the column a continuation line has to reach.
+ */
 function listItem(
   text: string,
-): { ordered: boolean; indent: number; content: string; column: number } | undefined {
+): { ordered: boolean; indent: number; markerWidth: number; content: string; column: number } | undefined {
   const bullet = bulletPattern.exec(text);
   if (bullet !== null) {
     const indent = (bullet[1] ?? "").length;
-    return { ordered: false, indent, content: bullet[3] ?? "", column: indent + 2 };
+    return {
+      ordered: false,
+      indent,
+      markerWidth: 2,
+      content: bullet[3] ?? "",
+      column: indent + 3,
+    };
   }
   const ordered = orderedPattern.exec(text);
   if (ordered !== null) {
     const indent = (ordered[1] ?? "").length;
-    const marker = (ordered[2] ?? "").length + 1;
-    return { ordered: true, indent, content: ordered[3] ?? "", column: indent + marker + 1 };
+    const markerWidth = (ordered[2] ?? "").length + 2;
+    return {
+      ordered: true,
+      indent,
+      markerWidth,
+      content: ordered[3] ?? "",
+      column: indent + markerWidth + 1,
+    };
   }
   return undefined;
 }
 
+/**
+ * A list at any depth. An item owns its own line and every line indented to
+ * its content column: a continuation line joins its paragraph, and a deeper
+ * marker is a nested list, which parses recursively because the item body is
+ * dedented and parsed as blocks.
+ */
 function parseList(
   lines: readonly Line[],
   start: number,
@@ -1484,9 +1850,9 @@ function parseList(
   }
   const orderedList = firstItem.ordered;
   const baseIndent = firstItem.indent;
-  const items: MdxInline[][] = [];
+  const contentIndent = baseIndent + firstItem.markerWidth;
+  const items: MdxListItem[] = [];
   let index = start;
-  let lastItem: Line | undefined;
 
   while (index < lines.length) {
     const line = lines[index];
@@ -1494,52 +1860,142 @@ function parseList(
       break;
     }
     if (isBlank(line.text)) {
-      const next = lines[index + 1];
-      const nextItem = next === undefined ? undefined : listItem(next.text);
-      if (nextItem !== undefined && nextItem.ordered === orderedList) {
-        index += 1;
+      // A blank line between two items of this list is a loose list, not the
+      // end of it; a blank line before an indented continuation stays inside
+      // the item.
+      let next = index + 1;
+      while (next < lines.length && isBlank(lines[next]?.text ?? "")) {
+        next += 1;
+      }
+      const after = lines[next];
+      if (after === undefined) {
+        index = next;
+        break;
+      }
+      const afterItem = listItem(after.text);
+      if (afterItem !== undefined && afterItem.indent >= baseIndent) {
+        index = next;
+        continue;
+      }
+      if (afterItem === undefined && leadingSpaces(after.text) >= contentIndent) {
+        index = next;
         continue;
       }
       break;
     }
     const item = listItem(line.text);
-    if (item === undefined || item.ordered !== orderedList) {
+    if (item !== undefined && (item.ordered !== orderedList || item.indent < baseIndent)) {
       break;
     }
-    if (item.indent > baseIndent) {
-      throw new MdxError("nested lists are not supported", line.line, item.indent + 1);
-    }
-    if (item.indent !== baseIndent) {
+    if (item !== undefined && item.indent > baseIndent) {
       throw new MdxError(
-        "a list item must be indented like the first item of its list",
+        "this item is indented deeper than its list; indent it under its parent item",
         line.line,
         item.indent + 1,
       );
+    }
+    if (item === undefined) {
+      break;
     }
     const content = item.content.trim();
     if (content === "") {
       throw new MdxError("list item has no text", line.line, item.column);
     }
-    items.push(
-      parseInline(
-        content,
-        { line: line.line, column: item.column + leadingSpaces(item.content) },
-        ctx,
-      ),
-    );
-    lastItem = line;
+
+    const body: Line[] = [{ text: item.content, line: line.line, column: item.column }];
     index += 1;
+    while (index < lines.length) {
+      const inner = lines[index];
+      if (inner === undefined) {
+        break;
+      }
+      if (isBlank(inner.text)) {
+        let next = index + 1;
+        while (next < lines.length && isBlank(lines[next]?.text ?? "")) {
+          next += 1;
+        }
+        const after = lines[next];
+        if (after === undefined) {
+          break;
+        }
+        const afterItem = listItem(after.text);
+        if (afterItem !== undefined && afterItem.indent > baseIndent) {
+          body.push({ text: "", line: inner.line, column: inner.column });
+          index = next;
+          continue;
+        }
+        if (afterItem === undefined && leadingSpaces(after.text) >= contentIndent) {
+          body.push({ text: "", line: inner.line, column: inner.column });
+          index = next;
+          continue;
+        }
+        break;
+      }
+      const innerItem = listItem(inner.text);
+      if (innerItem !== undefined) {
+        if (innerItem.indent === baseIndent || innerItem.indent < baseIndent) {
+          break;
+        }
+        if (innerItem.indent < contentIndent) {
+          throw new MdxError(
+            "a nested list item must be indented to its parent item's text, not between the marker and the text",
+            inner.line,
+            innerItem.indent + 1,
+          );
+        }
+        body.push({
+          text: inner.text.slice(contentIndent),
+          line: inner.line,
+          column: inner.column + contentIndent,
+        });
+        index += 1;
+        continue;
+      }
+      if (leadingSpaces(inner.text) >= contentIndent) {
+        body.push({
+          text: inner.text.slice(contentIndent),
+          line: inner.line,
+          column: inner.column + contentIndent,
+        });
+        index += 1;
+        continue;
+      }
+      break;
+    }
+
+    const bodyBlocks = parseBlocks(body, ctx);
+    const firstBlock = bodyBlocks[0];
+    if (firstBlock === undefined) {
+      throw new MdxError("list item has no text", line.line, item.column);
+    }
+    if (firstBlock.type !== "paragraph") {
+      throw new MdxError(
+        "a list item must start with its text, then whatever is nested under it",
+        line.line,
+        item.column,
+      );
+    }
+    const nested = bodyBlocks.slice(1);
+    if (body.length > 1) {
+      ctx.counts.listContinuations += 1;
+    }
+    if (nested.some((block) => block.type === "list")) {
+      ctx.counts.nestedLists += 1;
+    }
+    if (nested.length === 0) {
+      items.push({ inline: firstBlock.inline });
+    } else {
+      items.push({ inline: firstBlock.inline, blocks: nested });
+    }
   }
 
   const next = lines[index];
-  if (next !== undefined && !isBlank(next.text) && lastItem !== undefined) {
-    if (!startsBlock(lines, index)) {
-      throw new MdxError(
-        "a list item cannot continue on the next line; separate the list with a blank line",
-        next.line,
-        leadingSpaces(next.text) + 1,
-      );
-    }
+  if (next !== undefined && !isBlank(next.text) && !startsBlock(lines, index)) {
+    throw new MdxError(
+      "a list item cannot continue on the next line without indentation; indent the continuation under the item or separate the list with a blank line",
+      next.line,
+      leadingSpaces(next.text) + 1,
+    );
   }
 
   blocks.push({ type: "list", ordered: orderedList, items });
@@ -1560,16 +2016,18 @@ function parseParagraph(
     if (line === undefined || isBlank(line.text)) {
       break;
     }
-    if (setextPattern.test(line.text)) {
-      throw new MdxError(
-        "setext headings are not supported; use an ATX heading",
-        line.line,
-        leadingSpaces(line.text) + 1,
-      );
+    // A = or - run directly under text is the heading underline, so it ends
+    // the paragraph as a heading rather than as a rule.
+    if (collected.length > 0 && (setextEqualsPattern.test(line.text) || setextDashPattern.test(line.text))) {
+      const text = collected.map((entry) => entry.text.trim()).join(" ");
+      const depth = setextEqualsPattern.test(line.text) ? 1 : 2;
+      ctx.counts.setextHeadings += 1;
+      blocks.push({ type: "heading", depth, text, id: slug(text) });
+      return index + 1;
     }
-    if (hrPattern.test(line.text)) {
+    if (collected.length === 0 && setextEqualsPattern.test(line.text)) {
       throw new MdxError(
-        "a horizontal rule directly after a paragraph is ambiguous; put a blank line before it",
+        "a setext heading underline needs a line of text above it",
         line.line,
         leadingSpaces(line.text) + 1,
       );
@@ -1601,6 +2059,32 @@ function parseParagraph(
 // Inline
 // ---------------------------------------------------------------------------
 
+/**
+ * The src an img is rendered with. An absolute path, a URL, a data: URL or a
+ * fragment is already usable and stays as written; a relative one is the
+ * loader's to resolve, and a compile given no loader says so rather than
+ * shipping a broken path.
+ */
+function resolveImageSource(src: string, ctx: ParseContext, where: TextLocation): string {
+  if (!isRelativeAssetSource(src)) {
+    return src;
+  }
+  const resolved = ctx.assets?.[src];
+  if (resolved !== undefined) {
+    return resolved;
+  }
+  throw new MdxError(
+    "cannot resolve image " +
+      JSON.stringify(src) +
+      ": " +
+      (ctx.assets === undefined
+        ? "this compile was given no asset loader for it"
+        : "the loader has no entry for it"),
+    where.line,
+    where.column,
+  );
+}
+
 function parseInline(text: string, location: TextLocation, ctx: ParseContext): MdxInline[] {
   // One line, so a single-line FlatText gives every offset a real location.
   const flat = new FlatText([{ text, line: location.line, column: location.column }]);
@@ -1619,6 +2103,22 @@ function parseInline(text: string, location: TextLocation, ctx: ParseContext): M
   while (at < text.length) {
     const char = text[at] ?? "";
     const rest = text.slice(at);
+
+    if (char === "\\") {
+      const escaped = text[at + 1] ?? "";
+      if (!ESCAPABLE.has(escaped)) {
+        throw new MdxError(
+          "a backslash escape needs an ASCII punctuation character after it, not " +
+            describeValue(escaped),
+          location.line,
+          where(at),
+        );
+      }
+      ctx.counts.escapes += 1;
+      plain += escaped;
+      at += 2;
+      continue;
+    }
 
     if (char === BACKTICK) {
       const close = text.indexOf(BACKTICK, at + 1);
@@ -1667,12 +2167,56 @@ function parseInline(text: string, location: TextLocation, ctx: ParseContext): M
     }
 
     if (char === "!" && (text[at + 1] ?? "") === "[") {
-      throw new MdxError("images are not supported", location.line, where(at));
+      const image = imagePattern.exec(rest);
+      if (image === null) {
+        throw new MdxError(
+          "malformed image; use ![alt](src) with no spaces in the src",
+          location.line,
+          where(at),
+        );
+      }
+      const alt = image[1] ?? "";
+      const source = image[2] ?? "";
+      assertPlainSpan(alt, "image alt text", location.line, where(at + 2));
+      ctx.counts.images += 1;
+      flush();
+      runs.push({
+        type: "image",
+        alt,
+        src: resolveImageSource(source, ctx, { line: location.line, column: where(at) }),
+      });
+      at += image[0].length;
+      continue;
     }
 
     if (char === "[") {
       if ((text[at + 1] ?? "") === "^") {
-        throw new MdxError("footnotes are not supported", location.line, where(at));
+        const reference = footnoteReferencePattern.exec(rest);
+        if (reference === null) {
+          throw new MdxError(
+            "malformed footnote reference; use [^label] with a [^label]: text definition",
+            location.line,
+            where(at),
+          );
+        }
+        const label = reference[1] ?? "";
+        const definition = ctx.footnotes.get(label);
+        if (definition === undefined) {
+          throw new MdxError(
+            "unknown footnote [^" +
+              label +
+              "]; add a definition like [^" +
+              label +
+              "]: text",
+            location.line,
+            where(at),
+          );
+        }
+        ctx.counts.footnotes += 1;
+        flush();
+        runs.push({ type: "footnoteRef", label, number: definition.number });
+        at += reference[0].length;
+        continue;
       }
       const match = /^\[([^\]]*)\]\(([^)\s]+)\)/u.exec(rest);
       if (match !== null) {
@@ -1738,7 +2282,7 @@ function parseInline(text: string, location: TextLocation, ctx: ParseContext): M
         ctx.counts.templateStrings += 1;
       }
       flush();
-      runs.push({ type: "expression", value: evaluateExpression(inner, flat.locationAt(at + 1), ctx.env) });
+      runs.push({ type: "expression", value: evaluateExpression(inner, flat.locationAt(at + 1), ctx.env, ctx.report) });
       at = end;
       continue;
     }
@@ -1752,11 +2296,20 @@ function parseInline(text: string, location: TextLocation, ctx: ParseContext): M
     }
 
     if (char === "~" && (text[at + 1] ?? "") === "~") {
-      throw new MdxError("strikethrough is not supported", location.line, where(at));
-    }
-
-    if (char === "\\") {
-      throw new MdxError("backslash escapes are not supported", location.line, where(at));
+      const close = text.indexOf("~~", at + 2);
+      if (close === -1) {
+        throw new MdxError("strikethrough is not closed with ~~", location.line, where(at));
+      }
+      const value = text.slice(at + 2, close);
+      if (value === "") {
+        throw new MdxError("strikethrough is empty", location.line, where(at));
+      }
+      assertPlainSpan(value, "strikethrough", location.line, where(at + 2));
+      ctx.counts.strikethroughs += 1;
+      flush();
+      runs.push({ type: "strike", text: value });
+      at = close + 2;
+      continue;
     }
 
     plain += char;
@@ -1778,16 +2331,39 @@ function parseInlineElement(
   ctx.counts.inlineElements += 1;
   const nameAt = flat.locationAt(tag.nameAt);
   let component: string | MdxComponent;
+  let props: Readonly<Record<string, unknown>>;
   if (/^[A-Z]/u.test(tag.name)) {
     component = resolveComponent(tag.name, ctx, nameAt);
+    props = tag.props;
+  } else if (tag.name === RAW_BLOCK_ELEMENT) {
+    throw new MdxError(
+      "raw HTML <div> is block-level; write it on a line of its own with a class",
+      nameAt.line,
+      nameAt.column,
+    );
   } else if (INLINE_ELEMENTS.has(tag.name)) {
     component = tag.name;
+    props = rawHtmlProps(
+      tag.name,
+      tag.props,
+      nameAt,
+      RAW_CLASS_ELEMENTS.has(tag.name),
+      false,
+    );
+    ctx.counts.rawHtml += 1;
+    if (tag.name === "br") {
+      // br is void in HTML and content writes it without a closing tag.
+      return {
+        run: { type: "element", name: tag.name, component, props, children: [] },
+        next: tag.end,
+      };
+    }
   } else {
     throw new MdxError(
       "raw HTML <" +
         tag.name +
-        "> is not supported; the elements allowed inline are " +
-        [...INLINE_ELEMENTS].join(", "),
+        "> is not allowed; the raw HTML whitelist is " +
+        RAW_HTML_WHITELIST,
       nameAt.line,
       nameAt.column,
     );
@@ -1795,7 +2371,7 @@ function parseInlineElement(
 
   if (tag.selfClosing) {
     return {
-      run: { type: "element", name: tag.name, component, props: tag.props, children: [] },
+      run: { type: "element", name: tag.name, component, props, children: [] },
       next: tag.end,
     };
   }
@@ -1815,7 +2391,7 @@ function parseInlineElement(
       ? []
       : parseInline(inner.trim(), flat.locationAt(tag.end + leadingSpaces(inner)), ctx);
   return {
-    run: { type: "element", name: tag.name, component, props: tag.props, children },
+    run: { type: "element", name: tag.name, component, props, children },
     next: close + closing.length,
   };
 }
@@ -2135,6 +2711,28 @@ function TabPanel(props: ScopeProps): ReactNode {
  * identifiers and brace expressions, so the expression grammar is exercised by
  * real content.
  */
+/**
+ * A class a document can construct with new and test with instanceof. It renders
+ * nothing; it exists so the expression grammar the Authoring page documents is
+ * exercised by a real constructor from the scope, not by a global like Date.
+ */
+class Plan {
+  readonly steps: number;
+
+  constructor(steps: number) {
+    this.steps = steps;
+  }
+
+  describe(): string {
+    return this.steps === 1 ? "1 step" : this.steps + " steps";
+  }
+}
+
+/** A function to spread arguments into, so a call with ... is exercised. */
+function describeList(...items: readonly unknown[]): string {
+  return items.map((item) => String(item)).join(" · ");
+}
+
 export const docsScope: MdxScope = Object.freeze({
   Callout,
   SpecList,
@@ -2168,6 +2766,8 @@ export const docsScope: MdxScope = Object.freeze({
   ],
   gridNames: ["button", "tabs", "menu"],
   exampleId: "button-basic",
+  Plan,
+  describeList,
   keyRows: [
     { keys: "Space Enter", does: "Activates the focused button." },
     { keys: "Tab", does: "Moves to the next control." },
@@ -2196,7 +2796,14 @@ function renderBlock(block: MdxBlock, key: number): ReactNode {
       return createElement(
         tag,
         { key },
-        block.items.map((item, at) => createElement("li", { key: at }, renderInline(item))),
+        block.items.map((item, at) =>
+          createElement(
+            "li",
+            { key: at },
+            renderInline(item.inline),
+            item.blocks === undefined ? null : renderMdx(item.blocks),
+          ),
+        ),
       );
     }
     case "blockquote":
@@ -2260,6 +2867,32 @@ function renderBlock(block: MdxBlock, key: number): ReactNode {
       }
       return createElement(block.component, props, renderInline(block.children));
     }
+    case "footnotes":
+      return createElement(
+        "section",
+        { key, className: "footnotes", role: "doc-endnotes" },
+        createElement(
+          "ol",
+          null,
+          block.items.map((item) =>
+            createElement(
+              "li",
+              { key: item.label, id: "fn-" + item.number, value: item.number },
+              renderInline(item.inline),
+              " ",
+              createElement(
+                "a",
+                {
+                  href: "#fnref-" + item.number,
+                  className: "footnote-backref",
+                  "aria-label": "Back to the reference for footnote " + item.number,
+                },
+                "\u21a9",
+              ),
+            ),
+          ),
+        ),
+      );
     case "expression":
       // The expression evaluated to a node (or a list of them) at compile time.
       // A fragment carries the position key so a list stays a list.
@@ -2282,8 +2915,26 @@ function renderInline(inline: readonly MdxInline[]): ReactNode {
         return createElement("strong", { key: at }, run.text);
       case "em":
         return createElement("em", { key: at }, run.text);
+      case "strike":
+        return createElement("del", { key: at }, run.text);
       case "link":
         return createElement("a", { key: at, href: run.href }, run.text);
+      case "image":
+        return createElement("img", { key: at, src: run.src, alt: run.alt, className: "mdx-image" });
+      case "footnoteRef":
+        return createElement(
+          "sup",
+          { key: at, className: "footnote-ref" },
+          createElement(
+            "a",
+            {
+              href: "#fn-" + run.number,
+              id: "fnref-" + run.number,
+              "aria-label": "Footnote " + run.number,
+            },
+            String(run.number),
+          ),
+        );
       case "expression":
         return createElement(Fragment, { key: at }, run.value as ReactNode);
       case "element":

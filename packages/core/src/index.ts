@@ -46,6 +46,7 @@ export {
 } from "./agent";
 export type {
   AgentAction,
+  AgentChange,
   AgentComponentInfo,
   AgentNode,
   AgentQuery,

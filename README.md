@@ -201,9 +201,26 @@ const view = snapshot();                    // roles, names, state, values, focu
 act({ kind: "click", target: "Open settings" });  // by the words on it, no snapshot needed
 const [field] = query({ text: "Email", kind: "textbox" });
 act({ kind: "type", ref: field.ref, text: "hello@example.com" });
-act([{ kind: "click", target: "Save" }]);   // a batch stops at the first refusal
-agentTools;                                 // the same three calls as JSON Schema for a model API
+
+// What it changed, without asking for another snapshot.
+const { changes } = act({ kind: "click", target: "Save" });
+// [{ change: "checked", from: false, to: true }, { change: "focus", … }]
+
+// The component's own verb, when a gesture cannot express it in one step.
+act({ kind: "invoke", ref: slider.ref, action: "setValue", args: [70] });
+
+act([{ kind: "click", target: "Save" }, { kind: "press", key: "Enter" }]); // stops at the first refusal
+agentTools;                                  // the same three calls as JSON Schema for a model API
 ```
+
+**Changes.** Every action reports what it changed, as the state a person would see move: a value,
+a checked box, an expanded panel, a selection, focus, and nodes that came onto the page or left it.
+The comparison walks the same described tree the snapshot does, so "changed" means "a screen reader
+would now say something different", not "an attribute moved".
+
+**Memory.** A component that leaves the page — a field in a tab that closed — is described with
+`offPage: true` and the state it had, as memory rather than a handle: acting on it answers
+`off-page`. The last twenty are kept, and `resetAgentRefs()` forgets them.
 
 A node carries the kit component behind it and the api methods it offers (`component: "slider"`,
 `actions: ["setValue", "focus", …]`), so a model can pick the component's own verb instead of guessing

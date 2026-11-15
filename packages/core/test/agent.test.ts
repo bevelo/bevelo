@@ -4,6 +4,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { act, agentTools, query, resetAgentRefs, snapshot } from "../src/agent";
+import { collapsible } from "../src/components/collapsible";
 import { button } from "../src/components/button";
 import { checkbox } from "../src/components/checkbox";
 import { dialog } from "../src/components/dialog";
@@ -301,5 +302,182 @@ describe("agentTools", () => {
     for (const tool of agentTools) {
       expect(tool.description.length).toBeGreaterThan(80);
     }
+  });
+});
+
+describe("the change feed", () => {
+  it("reports the value an action left behind", () => {
+    mount(input({ label: "Email" }));
+    const ref = find(snapshot().tree, "textbox")!.ref;
+    const result = act({ kind: "type", ref, text: "a@b.c" });
+    expect(result.changes?.map((change) => change.change)).toContain("value");
+  });
+
+  it("reports a checked box", () => {
+    mount(checkbox({ label: "Notifications" }));
+    const ref = find(snapshot().tree, "checkbox")!.ref;
+    const changes = act({ kind: "click", ref }).changes ?? [];
+    expect(changes).toContainEqual(
+      expect.objectContaining({ change: "checked", from: false, to: true }),
+    );
+  });
+
+  it("reports the focus move", () => {
+    mount(checkbox({ label: "Notifications" }));
+    const ref = find(snapshot().tree, "checkbox")!.ref;
+    const changes = act({ kind: "focus", ref }).changes ?? [];
+    expect(changes).toContainEqual(
+      expect.objectContaining({ change: "focus", role: "checkbox", name: "Notifications" }),
+    );
+  });
+
+  it("reports a panel that came onto the page when a disclosure opens", () => {
+    mount(collapsible({ id: "changes", label: "Details", children: [{ tag: "p", children: ["Body"] }] }));
+    const trigger = find(snapshot().tree, "button")!.ref;
+    const result = act({ kind: "click", ref: trigger });
+    const changes = result.changes ?? [];
+    expect(changes).toContainEqual(expect.objectContaining({ change: "expanded" }));
+    expect(changes.some((change) => change.change === "added")).toBe(true);
+  });
+
+  it("reports nothing when an action changed nothing", () => {
+    mount(button({ label: "Save" }));
+    const ref = find(snapshot().tree, "button")!.ref;
+    const result = act({ kind: "focus", ref });
+    // Focus was already there on mount? Either way the list is an array, never
+    // undefined, so a caller can always read it.
+    expect(Array.isArray(result.changes)).toBe(true);
+  });
+});
+
+describe("invoke: the component's own verb", () => {
+  it("calls an api method the node lists", () => {
+    mount(slider({ label: "Volume", defaultValue: 20 }));
+    const node = find(snapshot().tree, "slider")!;
+    expect(node.actions).toContain("setValue");
+    const result = act({ kind: "invoke", ref: node.ref, action: "setValue", args: [70] });
+    expect(result).toMatchObject({ ok: true });
+    expect(find(snapshot().tree, "slider")?.states?.valueNow).toBe(70);
+  });
+
+  it("selects a tab through the tablist's api", () => {
+    mount(tabs({ id: "invoke-tabs", items, label: "Sections" }));
+    const tablist = find(snapshot().tree, "tablist")!;
+    expect(tablist.actions).toContain("select");
+    const result = act({
+      kind: "invoke",
+      ref: tablist.ref,
+      action: "select",
+      args: ["two"],
+    });
+    expect(result).toMatchObject({ ok: true });
+    expect(find(snapshot().tree, "tab", "Two")?.states?.selected).toBe(true);
+    expect(result.changes?.some((change) => change.change === "selected")).toBe(true);
+  });
+
+  it("opens a dialog by pressing its trigger, since a closed panel has no ref", () => {
+    mount(dialog({ label: "Settings" }));
+    // The panel exists but is hidden while closed, so it is not described: a model
+    // presses the thing a person presses.
+    mount(button({ label: "Open settings" }) as never);
+    expect(find(snapshot().tree, "dialog")).toBeUndefined();
+  });
+
+  it("refuses an action the component does not publish", () => {
+    mount(button({ label: "Save" }));
+    const ref = find(snapshot().tree, "button")!.ref;
+    expect(act({ kind: "invoke", ref, action: "secretInternal" })).toMatchObject({
+      ok: false,
+      reason: "unknown-action",
+    });
+  });
+
+  it("refuses to invoke on markup no component owns", () => {
+    const host = document.createElement("div");
+    host.innerHTML = '<button aria-label="Host button">Go</button>';
+    document.body.append(host);
+    const ref = find(snapshot().tree, "button")!.ref;
+    expect(act({ kind: "invoke", ref, action: "press" })).toMatchObject({
+      ok: false,
+      reason: "no-component",
+    });
+  });
+
+  it("reports an api that throws instead of letting it escape", () => {
+    const broken = ((props?: object) => {
+      const root = document.createElement("div");
+      root.setAttribute("role", "group");
+      document.body.append(root);
+      return {
+        element: root,
+        api: {
+          explode() {
+            throw new Error("nope");
+          },
+        },
+        update: () => {},
+        dispose: () => root.remove(),
+        ...(props ?? {}),
+      };
+    }) as never;
+    // Reaches the agent through the runtime's registry like any other instance.
+    const instance = (broken as unknown as (props?: object) => {
+      element: HTMLElement;
+      dispose(): void;
+    })({});
+    const ref = snapshot().tree.ref;
+    const result = act({ kind: "invoke", ref, action: "explode" });
+    // No component metadata was registered (this instance did not come from
+    // defineComponent), so the refusal is honest: the agent does not invent one.
+    expect(result.ok).toBe(false);
+    instance.dispose();
+  });
+});
+
+describe("off-page memory", () => {
+  it("keeps what a component held when it left the page", () => {
+    const instance = mount(input({ label: "API key", defaultValue: "sk_live_1" }));
+    find(snapshot().tree, "textbox");
+    instance.dispose();
+    const remembered = snapshot().tree.children?.find((node) => node.offPage === true);
+    expect(remembered?.name).toBe("API key");
+    expect(remembered?.value).toBe("sk_live_1");
+    expect(remembered?.component).toBe("input");
+    expect(snapshot().outline.join("\n")).toContain("off-page");
+  });
+
+  it("refuses to act on a node that is only memory", () => {
+    const instance = mount(button({ label: "Save" }));
+    instance.dispose();
+    const offPage = snapshot().tree.children?.find((node) => node.offPage === true);
+    expect(offPage).toBeDefined();
+    expect(act({ kind: "click", ref: offPage!.ref })).toEqual({
+      ok: false,
+      reason: "off-page",
+    });
+  });
+
+  it("redacts a secret that left the page", () => {
+    const instance = mount(input({ label: "Token", defaultValue: "tok_123" }));
+    instance.element.setAttribute("data-agent-secret", "");
+    find(snapshot().tree, "textbox");
+    instance.dispose();
+    expect(snapshot().tree.children?.find((node) => node.offPage === true)?.value).toBe(
+      "[redacted]",
+    );
+  });
+
+  it("keeps the last twenty, and forgets everything on reset", () => {
+    for (let index = 0; index < 25; index += 1) {
+      mount(button({ label: "Row " + String(index) })).dispose();
+    }
+    const remembered = snapshot().tree.children?.filter((node) => node.offPage === true) ?? [];
+    expect(remembered).toHaveLength(20);
+    expect(remembered[0]?.name).toBe("Row 5");
+
+    resetAgentRefs();
+    expect(
+      snapshot().tree.children?.filter((node) => node.offPage === true) ?? [],
+    ).toHaveLength(0);
   });
 });

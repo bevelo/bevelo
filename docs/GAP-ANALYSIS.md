@@ -54,16 +54,17 @@ The lesson to keep: a claim in a document is not a check. Every finding above su
 | the reference's agent | here |
 |---|---|
 | `snapshot` of every live *kit component*, with its kind, label, row text, value, items, text, buttons, pending/error | `snapshot()` of the *document*: roles, names, ARIA state, values, focus, plus the kit component and its api `actions` on each node. Broader reach (host markup is described too), narrower on per-component convenience fields (`items`, `buttons`, `row`) |
-| `act({ steps })`: steps addressed by ref **or by label/row/kind**, action = the component's api method or `press` | `act(step \| steps)`: addressed by `ref` or `target` (name or component), actions are the four user gestures (`click`/`focus`/`press`/`type`). The component's api methods are listed on the node but not callable through `act` — a model's lever is the gesture a user has |
+| `act({ steps })`: steps addressed by ref **or by label/row/kind**, action = the component's api method or `press` | `act(step \| steps)`: addressed by `ref` or `target` (name or component), actions are the four user gestures (`click`/`focus`/`press`/`type`) **plus `invoke`**, which calls one of the api methods the node lists, with args. The gesture stays the default; `invoke` is the escape hatch the reference uses everywhere |
 | `query` (text/within/kind), never opens anything | `query` (text/within/kind/limit), same contract |
 | `guard`: `data-agent-confirm` marks, a person approves through `allow` (with timeout, abort signal) | `data-agent-confirm` → `confirmation-required` until the caller passes `confirmed: true`; `data-agent-secret` redacts; `data-agent-ignore` hides. The approval UI is the host's |
 | `agentTools` JSON Schema + `registerTools` for WebMCP | `agentTools` JSON Schema; no `registerTools` (nothing on this machine implements WebMCP to test against) |
-| change feed (`AgentChange`), `offPage` memory of components that left the page, `observe` registry shared with the page | **not ported.** `act` returns what it did; the caller snapshots again. Off-page memory needs a lifetime the kit does not have (a closed tab's instance is disposed) |
+| change feed (`AgentChange`), `offPage` memory of components that left the page, `observe` registry shared with the page | `act` returns `changes` — value, checked, selected, expanded, pressed, disabled, focus, added, removed — computed from the same described tree a snapshot walks. A disposed component leaves an `offPage` record with the state it had (bounded to twenty, cleared by `resetAgentRefs`), and acting on one answers `off-page`. No `observe` registry: the agent reads the DOM, so there is nothing to share |
 
-So the two agree on the shape — read a described UI, address nodes by what is on them, act through the
-same events — and differ on convenience: the reference knows each primitive's own vocabulary, this one
-knows the DOM's. The reference is ahead on `offPage`, the change feed and WebMCP; this one is ahead on
-reach (any DOM, not only kit components) and on not inventing a second action vocabulary.
+So the two now agree on the shape and on the parts a model needs — read a described UI, address nodes by
+what is on them, act, and hear what changed — and differ in emphasis: the reference knows each
+primitive's own vocabulary, this one knows the DOM's first and the component's api second. The only
+part still missing is `registerTools` for WebMCP, which cannot be tested on this machine, and the
+reference's approval flow with a timeout (`allow`), where here the caller confirms in code.
 
 ## What is deliberately left, in writing
 

@@ -20,12 +20,27 @@
 // registry.
 
 import { Component, useEffect, useMemo, useRef, useState } from "react";
-import type { ComponentType, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import type { TableColumn, TableRow, VirtualListAlign } from "@ui-kit/core";
+import type {
+  ComponentType,
+  KeyboardEvent as ReactKeyboardEvent,
+  PointerEvent as ReactPointerEvent,
+  ReactNode,
+} from "react";
+import { announce, formatNumber } from "@ui-kit/core";
+import type {
+  AnnouncePriority,
+  TableColumn,
+  TableRow,
+  TimelineItem,
+  Token,
+  TreeItem,
+  VirtualListAlign,
+} from "@ui-kit/core";
 import {
   Accordion,
   AlertDialog,
   Autocomplete,
+  Avatar,
   Button,
   Carousel,
   Checkbox,
@@ -45,7 +60,10 @@ import {
   HoverCard,
   Input,
   Listbox,
+  MenuData,
+  Menubar,
   Meter,
+  NavigationMenu,
   NumberInput,
   OtpInput,
   Pagination,
@@ -56,6 +74,7 @@ import {
   Progress,
   Rating,
   Resizable,
+  ScrollArea,
   SegmentedControl,
   Select,
   Slider,
@@ -65,6 +84,7 @@ import {
   Tabs,
   Textarea,
   Timeline,
+  TokenInput,
   Toggle,
   ToggleGroup,
   Tooltip,
@@ -72,7 +92,9 @@ import {
   TooltipTrigger,
   Tree,
   VirtualList,
+  toChildren,
 } from "@ui-kit/react";
+import type { MenuDataProps } from "@ui-kit/react";
 // This app declares its dependencies on the adapters, not on the primitive
 // packages, so the demos reach the primitives the way the kit does internally:
 // through their source modules, the same relative-import seam the docs site uses
@@ -772,6 +794,463 @@ function ReviewCard() {
 }
 
 /* ---------------------------------------------------------------------------
+   Three overlays the kit's menu, menubar, navigation-menu and tree primitives
+   can now carry: an editor's menu bar, a workspace sidebar, and a file tree
+   with a context menu.
+   --------------------------------------------------------------------------- */
+
+/** The code sheet the menu bar edits. */
+const editorLines = [
+  "export async function GET(req, { params }: Ctx) {",
+  "  const project = await db.project.findUnique({",
+  "    where: { slug: params.slug },",
+  "  })",
+  "  if (!project) return notFound()",
+  "  return json(project, cache('5m'))",
+];
+
+/** The bar's menus, in the order the reference's editor listed them. */
+const editorBar = [
+  { value: "file", label: "File" },
+  { value: "edit", label: "Edit" },
+  { value: "view", label: "View" },
+];
+
+/** The items a menu holds: the data-driven menu and its own item shape. */
+type MenuItems = NonNullable<MenuDataProps["items"]>;
+
+/** What File and Edit hold; the View menu is built from the toggles instead. */
+function editorCommands(menu: string): MenuItems {
+  if (menu === "edit") {
+    return [
+      { id: "undo", label: "Undo", shortcut: "mod+z" },
+      { id: "redo", label: "Redo", shortcut: "mod+shift+z" },
+      { id: "edit-sep", label: "", kind: "separator" },
+      { id: "find", label: "Find in project", shortcut: "mod+shift+f" },
+    ];
+  }
+  if (menu === "file") {
+    return [
+      { id: "new-file", label: "New file", shortcut: "mod+n" },
+      {
+        id: "open",
+        label: "Open recent",
+        kind: "submenu",
+        children: [
+          { id: "recent-route", label: "api/projects.ts" },
+          { id: "recent-layout", label: "web/layout.tsx" },
+          { id: "recent-infra", label: "infra/main.tf" },
+        ],
+      },
+      { id: "file-sep", label: "", kind: "separator" },
+      { id: "save", label: "Save", shortcut: "mod+s" },
+    ];
+  }
+  return [];
+}
+
+/** What each command reports when it runs. */
+const commandNotes: Readonly<Record<string, string>> = {
+  "new-file": "New file",
+  "recent-route": "Opened api/projects.ts",
+  "recent-layout": "Opened web/layout.tsx",
+  "recent-infra": "Opened infra/main.tf",
+  save: "Saved route.ts",
+  undo: "Undid change",
+  redo: "Redid change",
+  find: "Searching project",
+};
+
+function Editor() {
+  const [openMenu, setOpenMenu] = useState("");
+  const [minimap, setMinimap] = useState(true);
+  const [wrap, setWrap] = useState(false);
+  const [numbers, setNumbers] = useState(true);
+  const [density, setDensity] = useState("comfortable");
+  const [last, setLast] = useState("nothing run yet");
+  const bar = useRef<HTMLDivElement | null>(null);
+
+  // The View menu's checkboxes are controlled: the sheet behind the menu is the
+  // state, so the menu cannot show a tick the page does not have.
+  const viewItems = (): MenuItems => [
+    { id: "minimap", label: "Minimap", kind: "checkbox", checked: minimap },
+    { id: "wrap", label: "Word wrap", kind: "checkbox", checked: wrap },
+    { id: "numbers", label: "Line numbers", kind: "checkbox", checked: numbers },
+    { id: "view-sep", label: "", kind: "separator" },
+    {
+      id: "density",
+      label: "Density",
+      kind: "group",
+      children: [
+        { id: "compact", label: "Compact", kind: "radio", checked: density === "compact" },
+        {
+          id: "comfortable",
+          label: "Comfortable",
+          kind: "radio",
+          checked: density === "comfortable",
+        },
+      ],
+    },
+  ];
+
+  const run = (id: string): void => {
+    if (id === "minimap") {
+      setMinimap((value) => !value);
+      setLast("Minimap " + (minimap ? "off" : "on"));
+      return;
+    }
+    if (id === "wrap") {
+      setWrap((value) => !value);
+      setLast("Word wrap " + (wrap ? "off" : "on"));
+      return;
+    }
+    if (id === "numbers") {
+      setNumbers((value) => !value);
+      setLast("Line numbers " + (numbers ? "off" : "on"));
+      return;
+    }
+    if (id === "compact" || id === "comfortable") {
+      setDensity(id);
+      setLast(id + " density");
+      return;
+    }
+    setLast(commandNotes[id] ?? id);
+  };
+
+  const items = openMenu === "view" ? viewItems() : editorCommands(openMenu);
+  const menuLabel = editorBar.find((entry) => entry.value === openMenu)?.label ?? "Menu";
+
+  return (
+    <div className="ed">
+      <div className="ed-bar" ref={bar}>
+        <span className="ed-wordmark">relay</span>
+        <Menubar
+          label="Editor"
+          items={editorBar}
+          expanded={openMenu}
+          onMenuOpen={(value) =>
+            setOpenMenu((current) => (current === value ? "" : value))
+          }
+          onMenuClose={() => setOpenMenu("")}
+        />
+      </div>
+      <MenuData
+        open={openMenu !== ""}
+        label={menuLabel}
+        items={items}
+        // The bar renders the triggers, so the panel is anchored to the button
+        // the bar reported; read again on every open, as menu's contract says.
+        anchor={() =>
+          bar.current?.querySelector<HTMLElement>(
+            '[role="menuitem"][data-value="' + openMenu + '"]',
+          ) ?? undefined
+        }
+        onSelect={run}
+        onOpenChange={(open) => {
+          if (!open) {
+            setOpenMenu("");
+          }
+        }}
+      />
+      <div
+        className="ed-sheet"
+        data-numbers={numbers ? "true" : "false"}
+        data-wrap={wrap ? "true" : "false"}
+        data-density={density}
+      >
+        {numbers ? (
+          <pre className="ed-gutter" aria-hidden="true">
+            {editorLines.map((_line, index) => index + 1).join("\n")}
+          </pre>
+        ) : null}
+        <pre className="ed-code">{editorLines.join("\n")}</pre>
+        {minimap ? <span className="ed-minimap" aria-hidden="true" /> : null}
+      </div>
+      <p className="tile-note" data-log>
+        {openMenu === "" ? last : last + " · " + menuLabel.toLowerCase() + " menu"}
+      </p>
+    </div>
+  );
+}
+
+/** One section of the workspace sidebar and the destinations it opens. */
+const workspaceSections = [
+  {
+    id: "projects",
+    label: "Projects",
+    entries: [
+      { id: "northwind-web", label: "Northwind web", detail: "12 open" },
+      { id: "atlas-api", label: "Atlas API", detail: "3 open" },
+      { id: "field-notes", label: "Field notes", detail: "archived" },
+    ],
+  },
+  {
+    id: "deploys",
+    label: "Deployments",
+    entries: [
+      { id: "staging", label: "Staging", detail: "52s ago" },
+      { id: "production", label: "Production", detail: "2h ago" },
+    ],
+  },
+  {
+    id: "team",
+    label: "Team",
+    entries: [
+      { id: "diego", label: "Diego Alvarez", detail: "owner" },
+      { id: "noor", label: "Noor Haddad", detail: "reviewer" },
+    ],
+  },
+];
+
+function WorkspaceSidebar() {
+  const [current, setCurrent] = useState("Northwind web");
+  const [open, setOpen] = useState("projects");
+  const items = workspaceSections.map((section) => ({
+    id: section.id,
+    label: section.label,
+    content: toChildren(
+      <div className="ws-panel">
+        <p className="ws-panel-title">{section.label}</p>
+        <ul className="ws-list">
+          {section.entries.map((entry) => (
+            <li key={entry.id}>
+              <button
+                type="button"
+                className="ws-link"
+                data-current={entry.label === current ? "true" : undefined}
+                onClick={() => setCurrent(entry.label)}
+              >
+                <span className="ws-link-name">{entry.label}</span>
+                <span className="ws-link-detail">{entry.detail}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>,
+    ),
+  }));
+
+  return (
+    <div className="ws">
+      <div className="ws-workspace">
+        <span className="ws-ws-name">Northwind</span>
+        <span className="ws-ws-plan">Pro workspace</span>
+      </div>
+      <NavigationMenu
+        label="Workspace"
+        orientation="vertical"
+        items={items}
+        onOpenChange={(id) => setOpen(id ?? "none")}
+      />
+      <p className="tile-note" data-log>
+        {current + " · " + open + " section open"}
+      </p>
+      <div className="ws-user">
+        <Avatar name="Diego Alvarez" size="sm" />
+        <span className="ws-ws-text">
+          <span className="ws-user-name">Diego Alvarez</span>
+          <span className="ws-user-role">Owner</span>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** The files the tree starts with; only leaf files can be deleted. */
+const fileSeed: readonly TreeItem[] = [
+  {
+    id: "infra",
+    label: "infra",
+    expanded: true,
+    children: [
+      { id: "dockerfile", label: "Dockerfile" },
+      { id: "deploy", label: "deploy.yml" },
+      { id: "schema", label: "schema.prisma" },
+    ],
+  },
+  {
+    id: "docs",
+    label: "docs",
+    children: [{ id: "readme", label: "README.md" }],
+  },
+];
+
+/** The menu's commands, with the glyph that stands in for an icon. */
+const fileActions: MenuItems = [
+  {
+    id: "open",
+    label: "Open",
+    icon: [{ tag: "span", attrs: { class: "ft-icon", "aria-hidden": "true" }, children: ["\u2192"] }],
+  },
+  {
+    id: "copy",
+    label: "Copy path",
+    icon: [{ tag: "span", attrs: { class: "ft-icon", "aria-hidden": "true" }, children: ["\u29c9"] }],
+  },
+  {
+    id: "duplicate",
+    label: "Duplicate",
+    icon: [{ tag: "span", attrs: { class: "ft-icon", "aria-hidden": "true" }, children: ["\u29c9"] }],
+  },
+  { id: "file-sep", label: "", kind: "separator" },
+  {
+    id: "trash",
+    label: "Move to trash",
+    icon: [{ tag: "span", attrs: { class: "ft-icon", "aria-hidden": "true" }, children: ["\u00d7"] }],
+  },
+];
+
+/** Rewrites the list that holds one id, leaving every other branch alone. */
+function editLeaves(
+  nodes: readonly TreeItem[],
+  id: string,
+  update: (siblings: readonly TreeItem[], index: number) => readonly TreeItem[],
+): readonly TreeItem[] {
+  const index = nodes.findIndex((node) => node.id === id);
+  if (index >= 0) {
+    return update(nodes, index);
+  }
+  return nodes.map((node) =>
+    node.children === undefined
+      ? node
+      : { ...node, children: editLeaves(node.children, id, update) },
+  );
+}
+
+/** The label of one row, wherever it sits. */
+function treeLabel(nodes: readonly TreeItem[], id: string): string {
+  for (const node of nodes) {
+    if (node.id === id) {
+      return node.label;
+    }
+    if (node.children !== undefined) {
+      const found = treeLabel(node.children, id);
+      if (found !== "") {
+        return found;
+      }
+    }
+  }
+  return "";
+}
+
+/** A copy's name: deploy.yml becomes deploy-copy.yml. */
+function copyName(label: string): string {
+  const dot = label.lastIndexOf(".");
+  return dot > 0
+    ? label.slice(0, dot) + "-copy" + label.slice(dot)
+    : label + "-copy";
+}
+
+function FileTree() {
+  const [files, setFiles] = useState<readonly TreeItem[]>(fileSeed);
+  const [selected, setSelected] = useState("dockerfile");
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [note, setNote] = useState("Right-click a file");
+  const anchor = useRef<HTMLElement | null>(null);
+  const root = useRef<HTMLDivElement | null>(null);
+
+  /** Opens the menu on the row under the pointer, or under focus for a key. */
+  const openOn = (target: EventTarget | null): boolean => {
+    const row = target instanceof Element ? target.closest('[role="treeitem"]') : null;
+    if (!(row instanceof HTMLElement)) {
+      return false;
+    }
+    const id = row.dataset["id"];
+    if (id === undefined) {
+      return false;
+    }
+    anchor.current = row;
+    setSelected(id);
+    setMenuFor(id);
+    return true;
+  };
+
+  const act = (action: string, id: string): void => {
+    const label = treeLabel(files, id);
+    if (action === "open") {
+      setNote("Opened " + label);
+      return;
+    }
+    if (action === "copy") {
+      setNote("Copied infra/" + label);
+      return;
+    }
+    if (action === "duplicate") {
+      setFiles((current) =>
+        editLeaves(current, id, (siblings, index) =>
+          siblings.flatMap((node, position) =>
+            position === index
+              ? [node, { ...node, id: node.id + "-copy", label: copyName(node.label) }]
+              : [node],
+          ),
+        ),
+      );
+      setNote("Duplicated " + label);
+      return;
+    }
+    if (action === "trash") {
+      setFiles((current) =>
+        editLeaves(current, id, (siblings, index) =>
+          siblings.filter((_node, position) => position !== index),
+        ),
+      );
+      setNote("Moved " + label + " to trash");
+    }
+  };
+
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
+    if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) {
+      return;
+    }
+    event.preventDefault();
+    openOn(document.activeElement);
+  };
+
+  return (
+    <div
+      className="ft"
+      ref={root}
+      onContextMenu={(event) => {
+        if (openOn(event.target)) {
+          event.preventDefault();
+        }
+      }}
+      onKeyDown={onKeyDown}
+    >
+      <p className="ft-head">
+        <span className="ft-folder" aria-hidden="true" />
+        infra
+        <span className="ft-hint">Shift+F10</span>
+      </p>
+      <Tree
+        label="Infra files"
+        items={files}
+        defaultExpanded={["infra"]}
+        selected={selected}
+        onSelect={setSelected}
+      />
+      <MenuData
+        open={menuFor !== null}
+        label={menuFor === null ? "File" : treeLabel(files, menuFor)}
+        items={fileActions}
+        anchor={() => anchor.current ?? undefined}
+        onSelect={(action) => {
+          if (menuFor !== null) {
+            act(action, menuFor);
+          }
+        }}
+        onOpenChange={(open) => {
+          if (!open) {
+            setMenuFor(null);
+          }
+        }}
+      />
+      <output className="ft-note">{note}</output>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------------
    collections — adapted from the reference's tiles/collections.tsx
    --------------------------------------------------------------------------- */
 
@@ -946,6 +1425,146 @@ function TenThousand() {
       <p className="tile-note" data-log>
         {rendered === "" ? "window not measured yet" : "rendered rows " + rendered}
       </p>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------------
+   The long scroll surface and the token field: the two collections demos whose
+   primitives this kit already had (scroll-area, token-input) but never showed.
+   --------------------------------------------------------------------------- */
+
+/** Four verses of the song the scroller holds. */
+const lyricsVerses = [
+  {
+    id: "verse-1",
+    title: "Verse 1",
+    lines: [
+      { id: "l1", text: "Four in the morning, northbound on the coast road" },
+      { id: "l2", text: "headlights folding into the rain" },
+      { id: "l3", text: "you said the ferry leaves at seven" },
+      { id: "l4", text: "so we drove the long way round again" },
+    ],
+  },
+  {
+    id: "verse-2",
+    title: "Verse 2",
+    lines: [
+      { id: "l5", text: "The radio kept losing the station" },
+      { id: "l6", text: "between the tunnels and the sea" },
+      { id: "l7", text: "and every town we passed through" },
+      { id: "l8", text: "kept a light on just for me" },
+    ],
+  },
+  {
+    id: "chorus",
+    title: "Chorus",
+    lines: [
+      { id: "l9", text: "So hold the wheel a little longer" },
+      { id: "l10", text: "hold the map against the glass" },
+      { id: "l11", text: "the morning is a harbour" },
+      { id: "l12", text: "and the harbour never lasts" },
+    ],
+  },
+  {
+    id: "verse-3",
+    title: "Verse 3",
+    lines: [
+      { id: "l13", text: "By the quay the gulls were sleeping" },
+      { id: "l14", text: "and the ticket desk was closed" },
+      { id: "l15", text: "we drank the coffee from the machine" },
+      { id: "l16", text: "and watched the water come and go" },
+    ],
+  },
+];
+
+function Lyrics() {
+  const [saved, setSaved] = useState<readonly string[]>([]);
+  const toggle = (id: string): void =>
+    setSaved((current) =>
+      current.includes(id) ? current.filter((line) => line !== id) : [...current, id],
+    );
+
+  return (
+    <div className="ly">
+      <p className="ly-head">
+        <span className="ly-title">Four in the Morning, Northbound</span>
+        <span className="ly-artist">Wren &amp; the Tidelines</span>
+      </p>
+      <div className="ly-scroll">
+        {/* The scroller's content is a description tree, so the verses are plain
+            elements: a kit button cannot live inside the scroll area's own DOM,
+            and a plain button with an onClick is what the renderer can patch. */}
+        <ScrollArea label="Lyrics" orientation="vertical">
+          {lyricsVerses.map((verse) => (
+            <section key={verse.id} className="ly-verse">
+              <h4 className="ly-sticky">{verse.title}</h4>
+              {verse.lines.map((line) => (
+                <p key={line.id} className="ly-line" data-saved={saved.includes(line.id) ? "true" : undefined}>
+                  <span className="ly-text">{line.text}</span>
+                  <button
+                    type="button"
+                    className="ly-save"
+                    aria-label={"Save the line: " + line.text}
+                    // Description content writes attributes as given, so a
+                    // boolean would become an empty attribute, not "false".
+                    aria-pressed={saved.includes(line.id) ? "true" : "false"}
+                    onClick={() => toggle(line.id)}
+                  >
+                    {saved.includes(line.id) ? "\u2605" : "\u2606"}
+                  </button>
+                </p>
+              ))}
+            </section>
+          ))}
+        </ScrollArea>
+      </div>
+      <p className="tile-note" data-log>
+        {saved.length === 0
+          ? "no line saved"
+          : saved.length === 1
+            ? "1 line saved"
+            : saved.length + " lines saved"}
+      </p>
+    </div>
+  );
+}
+
+/** The chapters a question can point at, as token suggestions. */
+const chapterNames = chapters.map((chapter) => chapter.label);
+
+function ChapterPrompt() {
+  const [tokens, setTokens] = useState<readonly Token[]>([]);
+  const [asked, setAsked] = useState("type a chapter, press Enter, then Ask");
+
+  const ask = (): void => {
+    if (tokens.length === 0) {
+      setAsked("asked about the whole book");
+      return;
+    }
+    setAsked(
+      tokens.length === 1
+        ? "asked about " + (tokens[0]?.label ?? "a chapter")
+        : "asked about " + tokens.length + " chapters",
+    );
+  };
+
+  return (
+    <div className="tile-form">
+      <span className="tile-label">A Thousand Small Weathers</span>
+      <TokenInput
+        label="Question about the book"
+        placeholder="Type to add a chapter"
+        tokens={tokens}
+        suggestions={chapterNames}
+        onTokensChange={setTokens}
+      />
+      <div className="cp-foot">
+        <Button label="Ask" onPress={ask} />
+        <p className="tile-note" data-log>
+          {asked}
+        </p>
+      </div>
     </div>
   );
 }
@@ -1147,6 +1766,361 @@ function MotionCanvas() {
       </TileField>
       <p className="tile-note" data-log>
         {picked.toUpperCase() + " selected · " + radius + "px"}
+      </p>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------------
+   Three motion demos: a timeline whose selection animates the detail pane, a
+   page theme preview, and an outline re-nested by dragging sideways.
+   --------------------------------------------------------------------------- */
+
+/** One booking in the studio's day. */
+interface StudioSlot {
+  readonly id: string;
+  readonly time: string;
+  readonly title: string;
+  readonly who: string;
+  readonly detail: string;
+}
+
+/** A tuple, so the first slot is known to exist and the pane never falls back
+ * to a placeholder card. */
+const studioSlots: readonly [StudioSlot, ...StudioSlot[]] = [
+  {
+    id: "warm-up",
+    time: "09:00",
+    title: "Warm-up",
+    who: "Ada",
+    detail: "Two hours on the drum room; doors open at eight.",
+  },
+  {
+    id: "track-a",
+    time: "11:30",
+    title: "Track A",
+    who: "Bo",
+    detail: "Vocal booth, bright chain, four takes before lunch.",
+  },
+  {
+    id: "mixdown",
+    time: "15:00",
+    title: "Mixdown",
+    who: "Cy",
+    detail: "Stems to the desk; no overdubs after this pass.",
+  },
+];
+
+function StudioBookings() {
+  const [picked, setPicked] = useState("track-a");
+  const pickedIndex = Math.max(
+    0,
+    studioSlots.findIndex((slot) => slot.id === picked),
+  );
+  const detail = studioSlots[pickedIndex] ?? studioSlots[0];
+  const detailNode = useRef<HTMLElement | null>(null);
+  const driver = useMemo(
+    () => ({
+      scheduler: createScheduler(),
+      reducedMotion: () =>
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    }),
+    [],
+  );
+
+  // The pane is described by the split's own child list, so the reference is how
+  // motion reaches it: the description renderer hands back the node it patched.
+  useEffect(() => {
+    const node = detailNode.current;
+    if (node === null) {
+      return;
+    }
+    animate({
+      from: 0,
+      to: 1,
+      durationMs: 220,
+      easing: easeOutCubic,
+      driver,
+      onUpdate: (value) => {
+        node.style.opacity = value.toFixed(3);
+        node.style.transform = "translateY(" + ((1 - value) * 6).toFixed(2) + "px)";
+      },
+    });
+  }, [driver, picked]);
+
+  const slots = {
+    tag: "div",
+    attrs: {
+      class: "tl-slots",
+      role: "group",
+      "aria-label": "Pick a booking",
+    },
+    children: studioSlots.map((slot) => ({
+      tag: "button",
+      key: slot.id,
+      attrs: {
+        type: "button",
+        class: "tl-slot",
+        "data-current": slot.id === picked ? "" : undefined,
+        "aria-pressed": String(slot.id === picked),
+      },
+      on: { click: () => setPicked(slot.id) },
+      children: [
+        { tag: "span", attrs: { class: "tl-time" }, children: [slot.time] },
+        {
+          tag: "span",
+          attrs: { class: "tl-name" },
+          children: [slot.title + " · " + slot.who],
+        },
+      ],
+    })),
+  };
+
+  const copy = {
+    tag: "div",
+    attrs: { class: "tl-detail" },
+    ref: (element: Element | null) => {
+      detailNode.current = element instanceof HTMLElement ? element : null;
+    },
+    children: [
+      { tag: "span", attrs: { class: "tl-detail-who" }, children: [detail.who] },
+      { tag: "span", attrs: { class: "tl-detail-text" }, children: [detail.detail] },
+    ],
+  };
+
+  const rail: TimelineItem[] = studioSlots.map((slot, index) => ({
+    id: slot.id,
+    title: slot.title,
+    description: slot.time + " · " + slot.who,
+    status: index < pickedIndex ? "complete" : index === pickedIndex ? "active" : "pending",
+  }));
+
+  return (
+    <div className="tl">
+      <div className="tl-split">
+        <Resizable
+          label="Studio split"
+          panels={[
+            { id: "slots", defaultSize: 44, min: 28 },
+            { id: "detail", defaultSize: 56, min: 28 },
+          ]}
+          children={[slots, copy]}
+        />
+      </div>
+      <Timeline label="Studio day" items={rail} />
+      <p className="tile-note" data-log>
+        {detail.time + " " + detail.title + " · " + (pickedIndex + 1) + " of " + studioSlots.length}
+      </p>
+    </div>
+  );
+}
+
+/** The page schemes the tile can force; auto clears the override. */
+const pageSchemes = [
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+  { value: "auto", label: "Auto" },
+];
+
+function PageTheme() {
+  const [scheme, setScheme] = useState("auto");
+  // The page's own attribute before this tile touched it, so unmounting puts the
+  // document back the way it found it; and the value this tile last wrote, so a
+  // theme chosen elsewhere while the tile was mounted is left alone.
+  const previous = useRef<string | null>(null);
+  const applied = useRef<string | null>(null);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (previous.current === null) {
+      previous.current = root.dataset["theme"] ?? "";
+    }
+    if (scheme === "auto") {
+      delete root.dataset["theme"];
+      applied.current = null;
+      return;
+    }
+    root.dataset["theme"] = scheme;
+    applied.current = scheme;
+  }, [scheme]);
+
+  useEffect(
+    () => () => {
+      const root = document.documentElement;
+      const before = previous.current ?? "";
+      const last = applied.current;
+      const current = root.dataset["theme"] ?? "";
+      if (last !== null && current !== last) {
+        return;
+      }
+      if (before === "") {
+        delete root.dataset["theme"];
+      } else {
+        root.dataset["theme"] = before;
+      }
+    },
+    [],
+  );
+
+  return (
+    <div className="tile-form">
+      <SegmentedControl
+        label="Page theme"
+        value={scheme}
+        items={pageSchemes}
+        onValueChange={setScheme}
+      />
+      <div className="th-card">
+        <span className="th-bar" aria-hidden="true" />
+        <span className="th-text">
+          <span className="th-title">Sunday market run</span>
+          <span className="th-meta">Sat 9:30 · Mercado</span>
+        </span>
+      </div>
+      <p className="tile-note" data-log>
+        {scheme === "auto" ? "following the system" : "page forced " + scheme}
+      </p>
+    </div>
+  );
+}
+
+/** One row of the layer outline: its depth is what nesting means. */
+interface OutlineRow {
+  readonly id: string;
+  readonly label: string;
+  readonly depth: number;
+}
+
+const outlineSeed: readonly OutlineRow[] = [
+  { id: "hero", label: "Hero section", depth: 0 },
+  { id: "headline", label: "Headline", depth: 1 },
+  { id: "subhead", label: "Subhead", depth: 1 },
+  { id: "art", label: "Artwork", depth: 2 },
+  { id: "footer", label: "Footer", depth: 0 },
+];
+
+/** The deepest nesting the tile allows; four columns of indent is the stage. */
+const MAX_DEPTH = 3;
+
+function nestDepth(depth: number): number {
+  return Math.min(MAX_DEPTH, Math.max(0, depth));
+}
+
+function LayerOutline() {
+  const [rows, setRows] = useState<readonly OutlineRow[]>(outlineSeed);
+  const [active, setActive] = useState("art");
+  // The pointer sensor is the kit's drag reducer; the tile applies the sideways
+  // distance itself, because a depth is a whole number and a tree reorder is not
+  // what this list holds.
+  const sensor = useMemo(
+    () => createPointerSensor({ activationDistance: 3, clock: systemClock }),
+    [],
+  );
+  const drag = useRef<{
+    id: string;
+    from: number;
+    startX: number;
+    pointerId: number;
+    state: PointerSensorState | undefined;
+  } | null>(null);
+
+  const begin = (row: OutlineRow) => (event: ReactPointerEvent<HTMLElement>) => {
+    if (event.button !== 0) {
+      return;
+    }
+    const started = sensor(undefined, {
+      type: "pointerdown",
+      id: row.id,
+      pointerId: event.pointerId,
+      at: { x: event.clientX, y: event.clientY },
+    });
+    drag.current = {
+      id: row.id,
+      from: row.depth,
+      startX: event.clientX,
+      pointerId: event.pointerId,
+      state: started.state,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  };
+
+  const move = (event: ReactPointerEvent<HTMLElement>): void => {
+    const current = drag.current;
+    if (current === null || current.pointerId !== event.pointerId) {
+      return;
+    }
+    const result = sensor(current.state, {
+      type: "pointermove",
+      pointerId: event.pointerId,
+      at: { x: event.clientX, y: event.clientY },
+    });
+    current.state = result.state;
+    const steps = Math.round((event.clientX - current.startX) / 22);
+    const next = nestDepth(current.from + steps);
+    setRows((list) =>
+      list.map((row) => (row.id === current.id ? { ...row, depth: next } : row)),
+    );
+  };
+
+  const end = (event: ReactPointerEvent<HTMLElement>): void => {
+    const current = drag.current;
+    if (current === null) {
+      return;
+    }
+    drag.current = null;
+    sensor(current.state, {
+      type: event.type === "pointercancel" ? "pointercancel" : "pointerup",
+      pointerId: current.pointerId,
+      at: { x: event.clientX, y: event.clientY },
+    });
+  };
+
+  const nudge = (event: ReactKeyboardEvent<HTMLButtonElement>, id: string): void => {
+    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+    if (step === 0) {
+      return;
+    }
+    event.preventDefault();
+    setRows((list) =>
+      list.map((row) => (row.id === id ? { ...row, depth: nestDepth(row.depth + step) } : row)),
+    );
+  };
+
+  return (
+    <div className="tile-form">
+      <div className="ol" role="list" aria-label="Layer outline">
+        {rows.map((row) => (
+          <div
+            key={row.id}
+            className="ol-row"
+            role="listitem"
+            data-depth={row.depth}
+            data-active={row.id === active ? "true" : undefined}
+            style={{ paddingInlineStart: 4 + row.depth * 18 }}
+          >
+            <span
+              className="ol-grip"
+              aria-hidden="true"
+              onPointerDown={begin(row)}
+              onPointerMove={move}
+              onPointerUp={end}
+              onPointerCancel={end}
+            />
+            <button
+              type="button"
+              className="ol-name"
+              onClick={() => setActive(row.id)}
+              onKeyDown={(event) => nudge(event, row.id)}
+            >
+              {row.label}
+            </button>
+          </div>
+        ))}
+      </div>
+      <p className="tile-note" data-log>
+        {active + " · depth " + (rows.find((row) => row.id === active)?.depth ?? 0)}
       </p>
     </div>
   );
@@ -1765,6 +2739,149 @@ function ShortcutSheet() {
 }
 
 /* ---------------------------------------------------------------------------
+   The announcer and the scoped scheme: two language demos about what the page
+   says, not about what it draws.
+   --------------------------------------------------------------------------- */
+
+/** The rate the tile converts at, and the notes it can say. */
+const hkdPerPound = 10.9;
+const spokenAmounts = [100, 250, 500];
+
+function SpokenRate() {
+  const [amount, setAmount] = useState(100);
+  const [draft, setDraft] = useState("100");
+  const [assertive, setAssertive] = useState(false);
+  const [log, setLog] = useState<readonly string[]>([]);
+
+  const money = (value: number, currency: string): string =>
+    formatNumber(value, {
+      locale: "en-GB",
+      style: "currency",
+      currency,
+      maximumFractionDigits: 0,
+    });
+
+  const say = (value: number): void => {
+    if (!Number.isFinite(value) || value <= 0) {
+      return;
+    }
+    setAmount(value);
+    setDraft(String(value));
+    const text =
+      money(value, "GBP") + " is about " + money(value * hkdPerPound, "HKD");
+    // The platform owns the live region; the tile only supplies the sentence,
+    // so a screen reader hears it whether or not this tile is on screen.
+    const priority: AnnouncePriority = assertive ? "assertive" : "polite";
+    announce(text, { priority });
+    setLog((lines) => [text, ...lines].slice(0, 2));
+  };
+
+  return (
+    <div className="tile-form">
+      <p className="sp-value">
+        {money(amount * hkdPerPound, "HKD")}
+        <span className="sp-from">from {money(amount, "GBP")}</span>
+      </p>
+      <div className="sp-amounts" role="group" aria-label="Amount to announce">
+        {spokenAmounts.map((value) => (
+          <button
+            key={value}
+            type="button"
+            className="sp-amount"
+            aria-pressed={value === amount}
+            onClick={() => {
+              say(value);
+            }}
+          >
+            {money(value, "GBP")}
+          </button>
+        ))}
+      </div>
+      <Input
+        label="Amount in pounds"
+        inputMode="decimal"
+        value={draft}
+        onValueChange={setDraft}
+        onEnter={() => say(Number(draft))}
+      />
+      <div className="sp-foot">
+        <Switch
+          ariaLabel="Announce assertively"
+          checked={assertive}
+          onCheckedChange={setAssertive}
+        />
+        <span className="sp-priority">
+          {assertive ? "Assertive: interrupts" : "Polite: waits its turn"}
+        </span>
+      </div>
+      <p className="tile-note" data-log>
+        {log.length === 0 ? "nothing announced yet" : "last: " + (log[0] ?? "")}
+      </p>
+    </div>
+  );
+}
+
+/** The key the scoped scheme is remembered under, in this browser only. */
+const schemeKey = "sink-language-scheme";
+
+type TileScheme = "light" | "dark" | "auto";
+
+function SchemeScope() {
+  const [scheme, setScheme] = useState<TileScheme>("light");
+
+  // Storage is read after mount, not during render: the docs site renders the
+  // same tile while its HTML is being written, where there is no window.
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(schemeKey);
+      if (saved === "light" || saved === "dark" || saved === "auto") {
+        setScheme(saved);
+      }
+    } catch {
+      // A private window may refuse storage; the picker still works.
+    }
+  }, []);
+
+  const choose = (value: string): void => {
+    if (value !== "light" && value !== "dark" && value !== "auto") {
+      return;
+    }
+    setScheme(value);
+    try {
+      window.localStorage.setItem(schemeKey, value);
+    } catch {
+      // As above: the choice applies for this session.
+    }
+  };
+
+  return (
+    <div className="tile-form">
+      <SegmentedControl
+        label="This tile's scheme"
+        value={scheme}
+        items={[
+          { value: "light", label: "Light" },
+          { value: "dark", label: "Dark" },
+          { value: "auto", label: "Auto" },
+        ]}
+        onValueChange={choose}
+      />
+      {/* data-theme is the kit's own per-section override: every token is a
+          light-dark() pair, so this element and its children resolve to the
+          scheme it names while the page around them keeps its own. */}
+      <div className="sc-ticket" data-theme={scheme === "auto" ? undefined : scheme}>
+        <span className="sc-train">Nightjet 466</span>
+        <span className="sc-route">Wien Hbf → Venezia</span>
+        <span className="sc-meta">Couchette 4 · 21:27</span>
+      </div>
+      <p className="tile-note" data-log>
+        {(scheme === "auto" ? "inherits the page" : scheme) + " · remembered in this browser"}
+      </p>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------------
    reference — adapted from the reference's tiles/reference.tsx
    --------------------------------------------------------------------------- */
 
@@ -2056,6 +3173,33 @@ const overlays: readonly Tile[] = [
     uses: ["HoverCard"],
     Demo: ReviewCard,
   },
+  {
+    id: "overlays-file-tree",
+    title: "Right-click works.",
+    blurb: "A context menu that knows the file.",
+    family: "overlays",
+    tone: "paper",
+    uses: ["Tree", "MenuData"],
+    Demo: FileTree,
+  },
+  {
+    id: "overlays-menubar",
+    title: "A real menu bar.",
+    blurb: "Arrow across menus, toggle the view.",
+    family: "overlays",
+    size: "wide",
+    tone: "paper",
+    uses: ["Menubar", "MenuData"],
+    Demo: Editor,
+  },
+  {
+    id: "overlays-sidebar",
+    title: "Navigate the workspace.",
+    blurb: "Sections open panels beside the sidebar.",
+    family: "overlays",
+    uses: ["NavigationMenu", "Avatar"],
+    Demo: WorkspaceSidebar,
+  },
 ];
 
 const collections: readonly Tile[] = [
@@ -2132,6 +3276,23 @@ const collections: readonly Tile[] = [
     uses: ["VirtualList", "Input", "Button"],
     Demo: TenThousand,
   },
+  {
+    id: "collections-lyrics",
+    title: "Scroll the lyrics.",
+    blurb: "Custom thumb, fades at both edges.",
+    family: "collections",
+    tone: "ink",
+    uses: ["ScrollArea"],
+    Demo: Lyrics,
+  },
+  {
+    id: "collections-chapter-prompt",
+    title: "Ask about chapters.",
+    blurb: "Chapters drop in as tokens.",
+    family: "collections",
+    uses: ["TokenInput", "Button"],
+    Demo: ChapterPrompt,
+  },
 ];
 
 const motion: readonly Tile[] = [
@@ -2180,6 +3341,32 @@ const motion: readonly Tile[] = [
     tone: "blueprint",
     uses: ["Resizable", "Slider", "animate"],
     Demo: MotionCanvas,
+  },
+  {
+    id: "motion-timeline",
+    title: "Book the studio.",
+    blurb: "Pick a booking; the detail pane answers.",
+    family: "motion",
+    size: "wide",
+    uses: ["Timeline", "Resizable", "animate"],
+    Demo: StudioBookings,
+  },
+  {
+    id: "motion-outline",
+    title: "Nest a layer.",
+    blurb: "Drag its grip sideways, or use the arrows.",
+    family: "motion",
+    uses: ["createPointerSensor", "systemClock"],
+    Demo: LayerOutline,
+  },
+  {
+    id: "motion-theme",
+    title: "Try before choosing.",
+    blurb: "The whole page follows the pick.",
+    family: "motion",
+    tone: "paper",
+    uses: ["SegmentedControl"],
+    Demo: PageTheme,
   },
 ];
 
@@ -2297,6 +3484,23 @@ const language: readonly Tile[] = [
     uses: ["createShortcuts", "formatShortcut", "Switch"],
     Demo: ShortcutSheet,
   },
+  {
+    id: "language-announce",
+    title: "Heard, not seen.",
+    blurb: "What a screen reader is told.",
+    family: "language",
+    tone: "ink",
+    uses: ["Input", "Switch", "announce", "formatNumber"],
+    Demo: SpokenRate,
+  },
+  {
+    id: "language-scheme",
+    title: "Light, dark or auto.",
+    blurb: "One tile's scheme, remembered here.",
+    family: "language",
+    uses: ["SegmentedControl"],
+    Demo: SchemeScope,
+  },
 ];
 
 const reference: readonly Tile[] = [
@@ -2348,7 +3552,7 @@ const reference: readonly Tile[] = [
 
 /* ---------------------------------------------------------------------------
    The planned slots. The sink carries 115 tiles across these seven families;
-   this kit builds 50 of them and the remaining 65 stay in the grid empty and
+   this kit builds 60 of them and the remaining 55 stay in the grid empty and
    badged, because the sink exists to show the taxonomy, and a taxonomy with its
    unimplemented half deleted reads as a smaller kit than it is.
    Reference titles, blurbs and primitive lists are copied from
@@ -2418,7 +3622,7 @@ const planned: readonly Tile[] = [
     uses: ["Combobox"],
     planned: true,
   },
-  // overlays, 13 of the reference's 19.
+  // overlays, 10 of the reference's 19.
   {
     id: "overlays-tokens",
     title: "Ask, then await.",
@@ -2460,35 +3664,11 @@ const planned: readonly Tile[] = [
     planned: true,
   },
   {
-    id: "overlays-file-tree",
-    title: "Right-click works.",
-    blurb: "A context menu that knows the file.",
-    family: "overlays",
-    uses: ["Menu"],
-    planned: true,
-  },
-  {
     id: "overlays-branch",
     title: "Menu, then dialog.",
     blurb: "Rename opens a dialog from the menu.",
     family: "overlays",
     uses: ["Dialog", "Menu", "createDialogController"],
-    planned: true,
-  },
-  {
-    id: "overlays-menubar",
-    title: "A real menu bar.",
-    blurb: "Arrow across menus, toggle the view.",
-    family: "overlays",
-    uses: ["Menu", "Menubar"],
-    planned: true,
-  },
-  {
-    id: "overlays-sidebar",
-    title: "Navigate the workspace.",
-    blurb: "Sections open panels beside the sidebar.",
-    family: "overlays",
-    uses: ["NavigationMenu"],
     planned: true,
   },
   {
@@ -2532,7 +3712,7 @@ const planned: readonly Tile[] = [
     uses: ["Command", "Popover"],
     planned: true,
   },
-  // collections, 14 of the reference's 19.
+  // collections, 12 of the reference's 19.
   {
     id: "collections-offline-sync",
     title: "Pick what syncs.",
@@ -2555,14 +3735,6 @@ const planned: readonly Tile[] = [
     blurb: "Liner notes fold away; initials stand in.",
     family: "collections",
     uses: ["Avatar", "Collapsible"],
-    planned: true,
-  },
-  {
-    id: "collections-lyrics",
-    title: "Scroll the lyrics.",
-    blurb: "Custom thumb, fades at both edges.",
-    family: "collections",
-    uses: ["ScrollArea"],
     planned: true,
   },
   {
@@ -2595,14 +3767,6 @@ const planned: readonly Tile[] = [
     blurb: "Type @ to mention a reader.",
     family: "collections",
     uses: ["TriggerMenu"],
-    planned: true,
-  },
-  {
-    id: "collections-chapter-prompt",
-    title: "Ask about chapters.",
-    blurb: "Chapters drop in as tokens.",
-    family: "collections",
-    uses: ["TokenInput", "TriggerMenu", "createTokenInputController"],
     planned: true,
   },
   {
@@ -2645,7 +3809,7 @@ const planned: readonly Tile[] = [
     uses: ["bindFindable", "hiddenAttrs", "supportsHiddenUntilFound"],
     planned: true,
   },
-  // motion, 16 of the reference's 19.
+  // motion, 13 of the reference's 19.
   {
     id: "motion-board",
     title: "Plan the week.",
@@ -2732,57 +3896,11 @@ const planned: readonly Tile[] = [
     planned: true,
   },
   {
-    id: "motion-timeline",
-    title: "Book the studio.",
-    blurb: "Draw, move and stretch bookings.",
-    family: "motion",
-    uses: [
-      "createAutoScroll",
-      "createChange",
-      "createParts",
-      "createSpans",
-      "definePrimitive",
-      "isSpanFree",
-    ],
-    planned: true,
-  },
-  {
-    id: "motion-outline",
-    title: "Nest a layer.",
-    blurb: "Drag sideways to change its depth.",
-    family: "motion",
-    uses: [
-      "createAutoScroll",
-      "createChange",
-      "createParts",
-      "createRovingFocus",
-      "createTreeReorder",
-      "css",
-      "definePrimitive",
-    ],
-    planned: true,
-  },
-  {
     id: "motion-tags",
     title: "Tag the card.",
     blurb: "Drop a label onto the task.",
     family: "motion",
     uses: ["bindDrag", "bindDragPreview", "dragThreshold"],
-    planned: true,
-  },
-  {
-    id: "motion-theme",
-    title: "Try before choosing.",
-    blurb: "Hover a color to preview it.",
-    family: "motion",
-    uses: [
-      "createChange",
-      "createParts",
-      "createPreview",
-      "createRovingFocus",
-      "css",
-      "definePrimitive",
-    ],
     planned: true,
   },
   {
@@ -2881,7 +3999,7 @@ const planned: readonly Tile[] = [
     ],
     planned: true,
   },
-  // language, 12 of the reference's 19.
+  // language, 10 of the reference's 19.
   {
     id: "language-typeahead",
     title: "Type to jump.",
@@ -2975,22 +4093,6 @@ const planned: readonly Tile[] = [
     blurb: "Move a word, keep your place.",
     family: "language",
     uses: ["keepFocus"],
-    planned: true,
-  },
-  {
-    id: "language-announce",
-    title: "Heard, not seen.",
-    blurb: "What a screen reader is told.",
-    family: "language",
-    uses: ["animateIn", "animateOut", "announce", "formatNumber"],
-    planned: true,
-  },
-  {
-    id: "language-scheme",
-    title: "Light, dark or auto.",
-    blurb: "One tile's scheme, remembered here.",
-    family: "language",
-    uses: ["createChange", "createParts", "createRovingFocus", "definePrimitive"],
     planned: true,
   },
 ];

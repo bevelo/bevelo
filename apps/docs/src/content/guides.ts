@@ -1,5 +1,6 @@
 import { compileMdx, docsScope, textOf } from "../lib/mdx";
 import type { CompiledMdx, MdxBlock, MdxHeading, MdxScope } from "../lib/mdx";
+import { contentSources, onContentEdit, registerContentModules } from "../hmr";
 
 /**
  * The written guides: the parts of the documentation that cannot be derived
@@ -20,6 +21,15 @@ import type { CompiledMdx, MdxBlock, MdxHeading, MdxScope } from "../lib/mdx";
  * Each guide is data, not a page, so the nav, the routes, the search index and
  * the previous/next links all read one list and cannot disagree about what
  * exists.
+ *
+ * HMR: the compile stays here — it is this module's job, and the pages and the
+ * search index read its result — but it is no longer the only compile. The raw
+ * modules are handed to the dev-server boundary (hmr.ts) as they were read, and
+ * an edited document is recompiled into the same list rather than into a new
+ * module instance: the exported array is mutated in place, because the pages,
+ * the search index and the router all hold this binding, and a second array
+ * would only be the truth for whoever imported it last. In a production build
+ * nothing calls the boundary, so the first compile is the only compile.
  */
 
 /** One guide: frontmatter, its compiled blocks, and the derived lookups. */
@@ -50,11 +60,30 @@ const rawSources = (import.meta as ImportMeta & RawModuleGlob).glob("./*.mdx", {
   eager: true,
 });
 
-/** The file's base name without its extension: getting-started.mdx -> getting-started. */
+/** A file's base name: "./getting-started.mdx" -> "getting-started.mdx". */
+function fileName(path: string): string {
+  return path.slice(path.lastIndexOf("/") + 1);
+}
+
+/** A file name without its extension: getting-started.mdx -> getting-started. */
 function fileSlug(path: string): string {
-  const file = path.slice(path.lastIndexOf("/") + 1);
+  const file = fileName(path);
   return file.endsWith(".mdx") ? file.slice(0, -".mdx".length) : file;
 }
+
+/** Sources keyed by file name, which is the key a document has everywhere else. */
+function byFileName(sources: Readonly<Record<string, string>>): Record<string, string> {
+  const named: Record<string, string> = {};
+  for (const [path, source] of Object.entries(sources)) {
+    named[fileName(path)] = source;
+  }
+  return named;
+}
+
+// The boundary needs the same map the compiler reads: the raw modules, as read,
+// exposed before anything is compiled (hmr.ts keeps them for the next edit).
+const initialSources = byFileName(rawSources);
+registerContentModules(initialSources);
 
 function requiredFrontmatter(compiled: CompiledMdx, key: string, path: string): string {
   const value = compiled.frontmatter[key];
@@ -64,10 +93,15 @@ function requiredFrontmatter(compiled: CompiledMdx, key: string, path: string): 
   return value;
 }
 
-function compileGuides(): Guide[] {
+/**
+ * Compile one source map into the list. The map is the whole content directory,
+ * so a rebuild after an edit is the same function as the first compile; nothing
+ * is kept between them that could disagree with a document.
+ */
+function compileGuides(sources: ReadonlyMap<string, string>): Guide[] {
   const found: { guide: Guide; order: number; path: string }[] = [];
 
-  for (const [path, source] of Object.entries(rawSources)) {
+  for (const [path, source] of sources) {
     const compiled = compileOne(source, path);
     // Only documents that say where they sit in the reading order are guides;
     // content/*.mdx also holds standalone pages (the Authoring page).
@@ -130,8 +164,27 @@ function compileOne(source: string, path: string): CompiledMdx {
   }
 }
 
+// The list every reader shares. It is mutated in place on a content edit (see
+// recompile), so it is the same array before and after: the pages, the search
+// index, the router's site index and llms.txt all read it through this binding.
+const current: Guide[] = compileGuides(contentSources());
+
 /** The guides, in reading order. The sidebar, the search index and llms.txt all read this list. */
-export const guides: readonly Guide[] = compileGuides();
+export const guides: readonly Guide[] = current;
+
+/**
+ * Recompile the live list from the boundary's registry. Called by hmr.ts after
+ * the edited document's text was replaced; the array is spliced rather than
+ * reassigned so every importer sees the new list without being re-executed.
+ */
+function recompile(): void {
+  const next = compileGuides(contentSources());
+  current.splice(0, current.length, ...next);
+}
+
+// Only a dev server sends edits; in a production build or the prerenderer this
+// listener never runs and the list is the one compiled above.
+onContentEdit(recompile);
 
 /** A guide's compiled blocks. */
 export function guideBlocks(guide: Guide): readonly MdxBlock[] {

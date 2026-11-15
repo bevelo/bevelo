@@ -1,4 +1,4 @@
-import { createElement } from "react";
+import { createElement, Fragment } from "react";
 import type { ComponentType, ReactNode } from "react";
 
 /**
@@ -179,10 +179,39 @@ export type ExpressionNode =
       readonly args: readonly ExpressionNode[];
       readonly at: number;
     }
+  | {
+      // a?.b: the same shape as member, but a nullish receiver is undefined
+      // rather than an error.
+      readonly kind: "optionalMember";
+      readonly object: ExpressionNode;
+      readonly property: string;
+      readonly at: number;
+    }
+  | {
+      readonly kind: "optionalIndex";
+      readonly object: ExpressionNode;
+      readonly property: ExpressionNode;
+      readonly at: number;
+    }
+  | {
+      readonly kind: "optionalCall";
+      readonly callee: ExpressionNode;
+      readonly args: readonly ExpressionNode[];
+      readonly at: number;
+    }
+  | {
+      readonly kind: "new";
+      readonly callee: ExpressionNode;
+      readonly args: readonly ExpressionNode[];
+      readonly at: number;
+    }
   | { readonly kind: "array"; readonly items: readonly ExpressionNode[]; readonly at: number }
   | {
       readonly kind: "object";
-      readonly entries: readonly { readonly key: string; readonly value: ExpressionNode }[];
+      readonly entries: readonly (
+        | { readonly key: string; readonly value: ExpressionNode }
+        | { readonly spread: ExpressionNode }
+      )[];
       readonly at: number;
     }
   | {
@@ -193,7 +222,7 @@ export type ExpressionNode =
     }
   | {
       readonly kind: "unary";
-      readonly op: "!" | "-";
+      readonly op: "!" | "-" | "typeof" | "void";
       readonly arg: ExpressionNode;
       readonly at: number;
     }
@@ -223,13 +252,47 @@ export type ExpressionNode =
       readonly props: readonly { readonly name: string; readonly value: ExpressionNode }[];
       readonly children: readonly ExpressionNode[];
       readonly at: number;
+    }
+  | {
+      // <>…</>: a fragment, which renders its children without a wrapper.
+      readonly kind: "fragment";
+      readonly children: readonly ExpressionNode[];
+      readonly at: number;
+    }
+  | {
+      // A literal /pattern/flags: RegExp is built when the expression is parsed.
+      readonly kind: "regex";
+      readonly pattern: string;
+      readonly flags: string;
+      readonly at: number;
+    }
+  | {
+      // ...value inside an array, an object or an argument list.
+      readonly kind: "spread";
+      readonly value: ExpressionNode;
+      readonly at: number;
     };
+
+/**
+ * One expression feature a document used, reported as the parser meets it so
+ * the compiler can count it. The names are what check-mdx.mjs prints.
+ */
+export type ExpressionFeature =
+  | "new"
+  | "typeof"
+  | "void"
+  | "optionalChaining"
+  | "spread"
+  | "regex"
+  | "fragment"
+  | "in"
+  | "instanceof";
 
 const BINARY_LEVELS: readonly (readonly string[])[] = [
   ["||"],
   ["&&"],
   ["===", "!=="],
-  ["<=", ">=", "<", ">"],
+  ["<=", ">=", "<", ">", "in", "instanceof"],
   ["+", "-"],
   ["*", "/", "%"],
 ];
@@ -241,11 +304,17 @@ const JSX_NAME = /^[A-Za-z][A-Za-z0-9_$]*(?:\.[A-Za-z][A-Za-z0-9_$]*)*/u;
 class ExpressionParser {
   private readonly text: string;
   private readonly start: TextLocation;
+  private readonly report: ((feature: ExpressionFeature) => void) | undefined;
   private pos = 0;
 
-  constructor(text: string, start: TextLocation) {
+  constructor(
+    text: string,
+    start: TextLocation,
+    report?: (feature: ExpressionFeature) => void,
+  ) {
     this.text = text;
     this.start = start;
+    this.report = report;
   }
 
   fail(reason: string, at = this.pos): never {
@@ -284,9 +353,6 @@ class ExpressionParser {
     const at = this.pos;
     const test = this.parseBinary(0);
     this.skipSpace();
-    if (this.text.startsWith("?.", this.pos)) {
-      this.fail("optional chaining is not supported; read the property directly");
-    }
     if (this.peek() !== "?") {
       return test;
     }
@@ -315,6 +381,9 @@ class ExpressionParser {
       }
       const at = this.pos;
       this.pos += op.length;
+      if (op === "in" || op === "instanceof") {
+        this.report?.(op);
+      }
       const right = this.parseBinary(level + 1);
       left = { kind: "binary", op, left, right, at };
     }
@@ -327,6 +396,11 @@ class ExpressionParser {
       }
       const next = this.text[this.pos + op.length] ?? "";
       if ((op === "<" || op === ">") && next === "=") {
+        continue;
+      }
+      // Word operators must end at a word boundary, or "index" would read as
+      // "in" followed by "dex".
+      if (/^[a-z]/u.test(op) && /[A-Za-z0-9_$]/u.test(next)) {
         continue;
       }
       return op;
@@ -346,15 +420,102 @@ class ExpressionParser {
     if (char === "+") {
       this.fail("unary + is not supported");
     }
+    const word = IDENTIFIER.exec(this.text.slice(this.pos))?.[0] ?? "";
+    if (word === "typeof" || word === "void") {
+      this.pos += word.length;
+      this.report?.(word);
+      const arg = this.parseUnary();
+      return { kind: "unary", op: word, arg, at };
+    }
+    if (word === "new") {
+      this.pos += word.length;
+      this.report?.("new");
+      return this.parsePostfixFrom(this.parseNew(at));
+    }
     return this.parsePostfix();
   }
 
-  private parsePostfix(): ExpressionNode {
-    let node = this.parsePrimary();
+  /**
+   * The constructor expression of a new: a primary with member access, as in
+   * new kit.Widget(...). The argument list is optional, as in JavaScript.
+   */
+  private parseNew(at: number): ExpressionNode {
+    this.skipSpace();
+    let callee = this.parsePrimary();
     for (;;) {
       const save = this.pos;
       this.skipSpace();
       const char = this.peek();
+      if (char === ".") {
+        this.pos += 1;
+        const propertyAt = this.pos;
+        this.skipSpace();
+        const name = this.readWord();
+        if (name === "") {
+          this.fail("expected a property name after .");
+        }
+        callee = { kind: "member", object: callee, property: name, at: propertyAt };
+        continue;
+      }
+      if (char === "[") {
+        const propertyAt = this.pos;
+        this.pos += 1;
+        const property = this.parseExpression();
+        this.skipSpace();
+        if (this.peek() !== "]") {
+          this.fail("expected ] to close an index expression");
+        }
+        this.pos += 1;
+        callee = { kind: "index", object: callee, property, at: propertyAt };
+        continue;
+      }
+      this.pos = save;
+      break;
+    }
+    this.skipSpace();
+    const args = this.peek() === "(" ? this.readArguments() : [];
+    return { kind: "new", callee, args, at };
+  }
+
+  private parsePostfix(): ExpressionNode {
+    return this.parsePostfixFrom(this.parsePrimary());
+  }
+
+  /** Member access, indexing, calls and their optional-chaining forms. */
+  private parsePostfixFrom(start: ExpressionNode): ExpressionNode {
+    let node = start;
+    for (;;) {
+      const save = this.pos;
+      this.skipSpace();
+      const char = this.peek();
+      if (char === "?" && this.peek(1) === ".") {
+        this.report?.("optionalChaining");
+        const at = this.pos;
+        this.pos += 2;
+        const after = this.peek();
+        if (after === "[") {
+          this.pos += 1;
+          const property = this.parseExpression();
+          this.skipSpace();
+          if (this.peek() !== "]") {
+            this.fail("expected ] to close an index expression");
+          }
+          this.pos += 1;
+          node = { kind: "optionalIndex", object: node, property, at };
+          continue;
+        }
+        if (after === "(") {
+          const args = this.readArguments();
+          node = { kind: "optionalCall", callee: node, args, at };
+          continue;
+        }
+        const property = this.readWord();
+        if (property === "") {
+          this.fail("expected a property name after ?.");
+        }
+        node = { kind: "optionalMember", object: node, property, at };
+        continue;
+      }
       if (char === ".") {
         this.pos += 1;
         const propertyAt = this.pos;
@@ -405,9 +566,13 @@ class ExpressionParser {
         this.fail("the argument list is not closed");
       }
       if (this.text.startsWith("...", this.pos)) {
-        this.fail("spread arguments are not supported");
+        this.report?.("spread");
+        const spreadAt = this.pos;
+        this.pos += 3;
+        args.push({ kind: "spread", value: this.parseExpression(), at: spreadAt });
+      } else {
+        args.push(this.parseExpression());
       }
-      args.push(this.parseExpression());
       this.skipSpace();
       const separator = this.peek();
       if (separator === ",") {
@@ -466,7 +631,7 @@ class ExpressionParser {
       return this.readJsx(at);
     }
     if (char === "/") {
-      this.fail("a regular expression is not supported; calls and literals are the expression language");
+      return this.readRegex(at);
     }
     const word = this.readWord();
     if (word === "") {
@@ -481,20 +646,15 @@ class ExpressionParser {
     if (word === "undefined") {
       return { kind: "literal", value: undefined, at };
     }
-    if (
-      word === "new" ||
-      word === "typeof" ||
-      word === "instanceof" ||
-      word === "this" ||
-      word === "delete" ||
-      word === "void"
-    ) {
+    if (word === "this" || word === "delete") {
       this.fail(
         "the " + JSON.stringify(word) + " operator is not supported; the expression language is literals, scope values, calls and JSX",
       );
     }
     if (word === "async" || word === "await") {
-      this.fail("async expressions are not supported");
+      this.fail(
+        "async expressions are not supported: the compiler evaluates synchronously and has no await",
+      );
     }
     if (word === "function") {
       this.fail("function declarations are not supported; use an arrow function");
@@ -542,6 +702,57 @@ class ExpressionParser {
       this.pos += 1;
     }
     return this.fail("the string is not closed", start);
+  }
+
+  /**
+   * A /pattern/flags regular expression literal. The RegExp is built while
+   * parsing, so an invalid pattern is a located compile error rather than a
+   * runtime throw.
+   */
+  private readRegex(at: number): ExpressionNode {
+    this.report?.("regex");
+    this.pos += 1;
+    let pattern = "";
+    let inClass = false;
+    let closed = false;
+    while (this.pos < this.text.length) {
+      const char = this.peek();
+      if (char === "\\") {
+        pattern += char + this.peek(1);
+        this.pos += 2;
+        continue;
+      }
+      if (char === "[") {
+        inClass = true;
+      }
+      if (char === "]") {
+        inClass = false;
+      }
+      if (char === "/" && !inClass) {
+        this.pos += 1;
+        closed = true;
+        break;
+      }
+      pattern += char;
+      this.pos += 1;
+    }
+    if (!closed) {
+      this.fail("the regular expression is not closed with /", at);
+    }
+    let flags = "";
+    while (this.pos < this.text.length && /[a-z]/u.test(this.peek())) {
+      flags += this.peek();
+      this.pos += 1;
+    }
+    try {
+      new RegExp(pattern, flags);
+    } catch (error) {
+      this.fail(
+        "invalid regular expression: " + (error instanceof Error ? error.message : String(error)),
+        at,
+      );
+    }
+    return { kind: "regex", pattern, flags, at };
   }
 
   private readTemplate(at: number): ExpressionNode {
@@ -593,9 +804,13 @@ class ExpressionParser {
         this.fail("the array is not closed");
       }
       if (this.text.startsWith("...", this.pos)) {
-        this.fail("spread elements are not supported");
+        this.report?.("spread");
+        const spreadAt = this.pos;
+        this.pos += 3;
+        items.push({ kind: "spread", value: this.parseExpression(), at: spreadAt });
+      } else {
+        items.push(this.parseExpression());
       }
-      items.push(this.parseExpression());
       this.skipSpace();
       const separator = this.peek();
       if (separator === ",") {
@@ -612,7 +827,10 @@ class ExpressionParser {
 
   private readObject(at: number): ExpressionNode {
     this.pos += 1;
-    const entries: { key: string; value: ExpressionNode }[] = [];
+    const entries: (
+      | { readonly key: string; readonly value: ExpressionNode }
+      | { readonly spread: ExpressionNode }
+    )[] = [];
     const keys = new Set<string>();
     for (;;) {
       this.skipSpace();
@@ -624,7 +842,21 @@ class ExpressionParser {
         this.fail("the object is not closed");
       }
       if (this.text.startsWith("...", this.pos)) {
-        this.fail("spread properties are not supported");
+        this.report?.("spread");
+        const spreadAt = this.pos;
+        this.pos += 3;
+        entries.push({ spread: this.parseExpression() });
+        this.skipSpace();
+        const next = this.peek();
+        if (next === ",") {
+          this.pos += 1;
+          continue;
+        }
+        if (next === "}") {
+          this.pos += 1;
+          return { kind: "object", entries, at };
+        }
+        this.fail("expected , or } after a spread property");
       }
       let key: string;
       const char = this.peek();
@@ -742,11 +974,14 @@ class ExpressionParser {
   private readJsx(at: number): ExpressionNode {
     this.pos += 1;
     if (this.peek() === ">") {
-      this.fail("JSX fragments are not supported; wrap the children in an element");
+      this.report?.("fragment");
+      this.pos += 1;
+      const children = this.readJsxChildren(at, null);
+      return { kind: "fragment", children, at };
     }
     const match = JSX_NAME.exec(this.text.slice(this.pos));
     if (match === null) {
-      this.fail("expected a tag name after < in a JSX element");
+      this.fail("expected a tag name or > after < in a JSX element or fragment");
     }
     const name = match[0];
     this.pos += name.length;
@@ -805,24 +1040,55 @@ class ExpressionParser {
       }
       this.fail("a JSX prop value is a quoted string or a brace expression");
     }
+    return { kind: "jsx", name, props, children: this.readJsxChildren(at, name), at };
+  }
 
+  /**
+   * The children of the element or fragment whose content starts at the cursor,
+   * up to its own closing tag. name is null for a fragment, which closes with
+   * </> rather than a tag name.
+   */
+  private readJsxChildren(at: number, name: string | null): ExpressionNode[] {
     const children: ExpressionNode[] = [];
     let buffer = "";
     const flush = (): void => {
-      const text = buffer.replace(/\s+/gu, " ").trim();
+      const raw = buffer;
       buffer = "";
-      if (text !== "") {
-        children.push({ kind: "literal", value: text, at });
+      if (raw === "") {
+        return;
       }
+      // JSX keeps a run of spaces on one line, and trims a run that contains a
+      // newline: "one <b>two</b> three" keeps both spaces.
+      const hasNewline = raw.includes("\n");
+      const text = raw.replace(/[ \t\r\n]+/gu, " ");
+      if (hasNewline) {
+        const trimmed = text.trim();
+        if (trimmed !== "") {
+          children.push({ kind: "literal", value: trimmed, at });
+        }
+        return;
+      }
+      children.push({ kind: "literal", value: text, at });
     };
     while (this.pos < this.text.length) {
       if (this.text.startsWith("</", this.pos)) {
         flush();
+        const closeAt = this.pos;
         this.pos += 2;
         this.skipSpace();
+        if (this.peek() === ">") {
+          this.pos += 1;
+          if (name !== null) {
+            this.fail("</> closes <" + name + ">", closeAt);
+          }
+          return children;
+        }
         const closeMatch = JSX_NAME.exec(this.text.slice(this.pos));
         if (closeMatch === null) {
-          this.fail("expected a tag name after </");
+          this.fail("expected a tag name or > after </", closeAt);
+        }
+        if (name === null) {
+          this.fail("a fragment closes with </>", closeAt);
         }
         this.pos += closeMatch[0].length;
         this.skipSpace();
@@ -831,9 +1097,9 @@ class ExpressionParser {
         }
         this.pos += 1;
         if (closeMatch[0] !== name) {
-          this.fail("</" + closeMatch[0] + "> closes <" + name + ">", at);
+          this.fail("</" + closeMatch[0] + "> closes <" + name + ">", closeAt);
         }
-        return { kind: "jsx", name, props, children, at };
+        return children;
       }
       const char = this.peek();
       if (char === "<") {
@@ -871,13 +1137,20 @@ class ExpressionParser {
       buffer += char;
       this.pos += 1;
     }
-    return this.fail("the JSX element <" + name + "> is not closed", at);
+    return this.fail(
+      name === null ? "the JSX fragment is not closed with </>" : "the JSX element <" + name + "> is not closed",
+      at,
+    );
   }
 }
 
 /** Parse one brace expression's text, without evaluating it. */
-export function parseExpression(text: string, location: TextLocation): ExpressionNode {
-  return new ExpressionParser(text, location).parse();
+export function parseExpression(
+  text: string,
+  location: TextLocation,
+  report?: (feature: ExpressionFeature) => void,
+): ExpressionNode {
+  return new ExpressionParser(text, location, report).parse();
 }
 
 // ---------------------------------------------------------------------------
@@ -888,6 +1161,33 @@ export function parseExpression(text: string, location: TextLocation): Expressio
 function envFrom(values: Readonly<Record<string, unknown>>): Env {
   const env: Env = Object.create(null) as Env;
   return Object.assign(env, values);
+}
+
+/** The evaluated arguments of a call or a new, with ...spreads expanded. */
+function spreadArguments(
+  args: readonly ExpressionNode[],
+  env: Env,
+  text: string,
+  start: TextLocation,
+): unknown[] {
+  const values: unknown[] = [];
+  for (const arg of args) {
+    if (arg.kind === "spread") {
+      const spread = evaluateNode(arg.value, env, text, start);
+      if (!Array.isArray(spread)) {
+        const found = locate(text, arg.at, start);
+        throw new MdxError(
+          "a spread in an argument list needs an array, got " + describeValue(spread),
+          found.line,
+          found.column,
+        );
+      }
+      values.push(...spread);
+      continue;
+    }
+    values.push(evaluateNode(arg, env, text, start));
+  }
+  return values;
 }
 
 function evaluateNode(node: ExpressionNode, env: Env, text: string, start: TextLocation): unknown {
@@ -945,8 +1245,10 @@ function evaluateNode(node: ExpressionNode, env: Env, text: string, start: TextL
       // A method read from a value is called on that value: Array.prototype.map
       // needs its array. Anything else is called without a receiver.
       const receiver =
-        node.callee.kind === "member" ? evaluateNode(node.callee.object, env, text, start) : undefined;
-      const args = node.args.map((arg) => evaluateNode(arg, env, text, start));
+        node.callee.kind === "member" || node.callee.kind === "index"
+          ? evaluateNode(node.callee.object, env, text, start)
+          : undefined;
+      const args = spreadArguments(node.args, env, text, start);
       try {
         return receiver === undefined
           ? (callee as (...rest: unknown[]) => unknown)(...args)
@@ -961,15 +1263,120 @@ function evaluateNode(node: ExpressionNode, env: Env, text: string, start: TextL
         );
       }
     }
-    case "array":
-      return node.items.map((item) => evaluateNode(item, env, text, start));
+    case "optionalMember": {
+      const target = evaluateNode(node.object, env, text, start);
+      if (target === null || target === undefined) {
+        return undefined;
+      }
+      if (FORBIDDEN.has(node.property)) {
+        return failAt(node.at, "reading " + JSON.stringify(node.property) + " is not allowed in an expression");
+      }
+      return (target as Record<string, unknown>)[node.property];
+    }
+    case "optionalIndex": {
+      const target = evaluateNode(node.object, env, text, start);
+      if (target === null || target === undefined) {
+        return undefined;
+      }
+      const key = evaluateNode(node.property, env, text, start);
+      if (typeof key !== "string" && typeof key !== "number") {
+        return failAt(node.at, "an index must be a string or a number");
+      }
+      const name = String(key);
+      if (FORBIDDEN.has(name)) {
+        return failAt(node.at, "reading " + JSON.stringify(name) + " is not allowed in an expression");
+      }
+      return (target as Record<string, unknown>)[name];
+    }
+    case "optionalCall": {
+      const callee = evaluateNode(node.callee, env, text, start);
+      if (callee === null || callee === undefined) {
+        return undefined;
+      }
+      if (typeof callee !== "function") {
+        return failAt(node.at, "this value is not callable: " + describeValue(callee));
+      }
+      const receiver =
+        node.callee.kind === "member" || node.callee.kind === "index"
+          ? evaluateNode(node.callee.object, env, text, start)
+          : undefined;
+      const args = spreadArguments(node.args, env, text, start);
+      try {
+        return receiver === undefined
+          ? (callee as (...rest: unknown[]) => unknown)(...args)
+          : (callee as (...rest: unknown[]) => unknown).apply(receiver, args);
+      } catch (error) {
+        if (error instanceof MdxError) {
+          throw error;
+        }
+        return failAt(
+          node.at,
+          "this call threw: " + (error instanceof Error ? error.message : String(error)),
+        );
+      }
+    }
+    case "new": {
+      const target = evaluateNode(node.callee, env, text, start);
+      if (typeof target !== "function") {
+        return failAt(node.at, "new needs a constructor from the scope, got " + describeValue(target));
+      }
+      const args = spreadArguments(node.args, env, text, start);
+      try {
+        return Reflect.construct(target, args);
+      } catch (error) {
+        if (error instanceof MdxError) {
+          throw error;
+        }
+        return failAt(
+          node.at,
+          "new threw: " + (error instanceof Error ? error.message : String(error)),
+        );
+      }
+    }
+    case "array": {
+      const value: unknown[] = [];
+      for (const item of node.items) {
+        if (item.kind === "spread") {
+          const spread = evaluateNode(item.value, env, text, start);
+          if (!Array.isArray(spread)) {
+            return failAt(
+              item.at,
+              "a spread in an array needs an array, got " + describeValue(spread),
+            );
+          }
+          value.push(...spread);
+          continue;
+        }
+        value.push(evaluateNode(item, env, text, start));
+      }
+      return value;
+    }
     case "object": {
       const value: Record<string, unknown> = {};
       for (const entry of node.entries) {
+        if ("spread" in entry) {
+          const spread = evaluateNode(entry.spread, env, text, start);
+          if (spread === null || typeof spread !== "object") {
+            return failAt(
+              entry.spread.at,
+              "a spread in an object needs an object, got " + describeValue(spread),
+            );
+          }
+          Object.assign(value, spread);
+          continue;
+        }
         value[entry.key] = evaluateNode(entry.value, env, text, start);
       }
       return value;
     }
+    case "regex":
+      return new RegExp(node.pattern, node.flags);
+    case "fragment":
+      return createElement(
+        Fragment,
+        null,
+        ...node.children.map((child) => evaluateNode(child, env, text, start) as ReactNode),
+      );
     case "template": {
       let out = node.parts[0] ?? "";
       node.expressions.forEach((expression, at) => {
@@ -981,6 +1388,12 @@ function evaluateNode(node: ExpressionNode, env: Env, text: string, start: TextL
       const value = evaluateNode(node.arg, env, text, start);
       if (node.op === "!") {
         return !value;
+      }
+      if (node.op === "typeof") {
+        return typeof value;
+      }
+      if (node.op === "void") {
+        return undefined;
       }
       if (typeof value !== "number") {
         return failAt(node.at, "unary - needs a number, got " + describeValue(value));
@@ -1019,6 +1432,37 @@ function evaluateNode(node: ExpressionNode, env: Env, text: string, start: TextL
           return (left as number) / (right as number);
         case "%":
           return (left as number) % (right as number);
+        case "in": {
+          if (right === null || typeof right !== "object") {
+            return failAt(
+              node.at,
+              "in needs an object on its right, got " + describeValue(right),
+            );
+          }
+          if (typeof left !== "string" && typeof left !== "number") {
+            return failAt(
+              node.at,
+              "in needs a string or number on its left, got " + describeValue(left),
+            );
+          }
+          return String(left) in (right as Record<string, unknown>);
+        }
+        case "instanceof": {
+          if (typeof right !== "function") {
+            return failAt(
+              node.at,
+              "instanceof needs a constructor on its right, got " + describeValue(right),
+            );
+          }
+          try {
+            return left instanceof (right as new (...args: unknown[]) => unknown);
+          } catch (error) {
+            return failAt(
+              node.at,
+              "instanceof threw: " + (error instanceof Error ? error.message : String(error)),
+            );
+          }
+        }
         default:
           return failAt(node.at, "unsupported operator " + JSON.stringify(node.op));
       }
@@ -1049,6 +1493,11 @@ function evaluateNode(node: ExpressionNode, env: Env, text: string, start: TextL
       const type = resolveTag(node.name, env, node.at, text, start);
       return createElement(type, props, ...children);
     }
+    case "spread":
+      return failAt(
+        node.at,
+        "a spread is only allowed in an array, an object or an argument list",
+      );
     default:
       return failAt(0, "unsupported expression");
   }
@@ -1108,8 +1557,9 @@ export function evaluateExpression(
   text: string,
   location: TextLocation,
   scope: Readonly<Record<string, unknown>>,
+  report?: (feature: ExpressionFeature) => void,
 ): unknown {
-  const node = parseExpression(text, location);
+  const node = parseExpression(text, location, report);
   return evaluateNode(node, envFrom(scope), text, location);
 }
 
@@ -1196,16 +1646,6 @@ function parseImportStatement(text: string, line: number, column: number): Impor
     };
   }
   const specifier = specifierMatch[2] ?? "";
-  if (!specifier.startsWith(".")) {
-    return {
-      ok: false,
-      reason:
-        "only relative imports are supported (got " +
-        JSON.stringify(specifier) +
-        "); the compiler will not resolve packages",
-      column: start + body.indexOf(source, fromAt),
-    };
-  }
 
   let namespace: string | undefined;
   let defaultName: string | undefined;
@@ -1295,11 +1735,20 @@ function parseExportStatement(text: string, line: number, column: number): Expor
   }
   const body = rest.trim();
   const onlyConst = "only export const name = expression is supported";
-  if (body.startsWith("default")) {
+  if (/^default(?=[ \t]|$|[{[])/u.test(body)) {
+    const rest = body.slice("default".length).trim();
+    const expression = rest.endsWith(";") ? rest.slice(0, -1).trim() : rest;
+    if (expression === "") {
+      return { ok: false, reason: "export default needs a value", column: start };
+    }
     return {
-      ok: false,
-      reason: "export default is not supported; export a named value with export const",
-      column: start,
+      ok: true,
+      value: {
+        name: "default",
+        expression,
+        line,
+        column: column + text.indexOf(expression),
+      },
     };
   }
   if (!body.startsWith("const ")) {
@@ -1413,6 +1862,59 @@ export function listImportSpecifiers(source: string): string[] {
 }
 
 // ---------------------------------------------------------------------------
+// Assets: the images a document points at
+// ---------------------------------------------------------------------------
+
+const IMAGE_PATTERN = /!\[[^\]]*\]\(([^)\s]+)\)/gu;
+
+/**
+ * Whether an image src names a file beside the .mdx rather than a URL the
+ * browser can fetch on its own. A relative source is the loader's job; an
+ * absolute path, a protocol-relative URL, a full URL and a fragment are left as
+ * attributes.
+ */
+export function isRelativeAssetSource(source: string): boolean {
+  if (source === "" || source.startsWith("/") || source.startsWith("//")) {
+    return false;
+  }
+  if (source.startsWith("#") || source.startsWith("?")) {
+    return false;
+  }
+  return !/^[A-Za-z][A-Za-z0-9+.-]*:/u.test(source);
+}
+
+/**
+ * The relative image sources one .mdx file names, without compiling it, so a
+ * loader can resolve them before the (synchronous) compile runs. Fenced code is
+ * skipped and inline code spans are dropped: an image written in code is code,
+ * not an asset. This is a scan, not the markdown parser - the compile remains
+ * the authority on whether the image syntax is valid.
+ */
+export function listImageSources(source: string): string[] {
+  const normalized = source.replace(/\r\n?/gu, "\n");
+  const found: string[] = [];
+  let inFence = false;
+  for (const line of normalized.split("\n")) {
+    if (/^ {0,3}(?:\u0060{3,}|~{3,})/u.test(line)) {
+      inFence = !inFence;
+      continue;
+    }
+    if (inFence) {
+      continue;
+    }
+    const withoutInlineCode = line.replace(/(\u0060+)[^\u0060]*\1/gu, "");
+    IMAGE_PATTERN.lastIndex = 0;
+    for (let match = IMAGE_PATTERN.exec(withoutInlineCode); match !== null; match = IMAGE_PATTERN.exec(withoutInlineCode)) {
+      const src = match[1] ?? "";
+      if (isRelativeAssetSource(src) && !found.includes(src)) {
+        found.push(src);
+      }
+    }
+  }
+  return found;
+}
+
+// ---------------------------------------------------------------------------
 // Module emission: one .mdx as an ES module
 // ---------------------------------------------------------------------------
 
@@ -1441,14 +1943,28 @@ export function emitMdxModule(source: string, options: MdxModuleOptions): string
   const entries = specifiers.map(
     (specifier, at) => JSON.stringify(specifier) + ": __mdxModule" + at,
   );
-  const modules = entries.length === 0 ? "undefined" : "{ " + entries.join(", ") + " }";
+  // A relative image is resolved by the module graph, exactly like an import:
+  // Vite turns new URL("shot.png", import.meta.url) into the emitted asset URL,
+  // and the compiler receives the resolved value through the assets map.
+  const assets = listImageSources(source);
+  const assetEntries = assets.map(
+    (src) => JSON.stringify(src) + ": new URL(" + JSON.stringify(src) + ", import.meta.url).href",
+  );
+  const optionParts: string[] = [];
+  if (entries.length > 0) {
+    optionParts.push("modules: { " + entries.join(", ") + " }");
+  }
+  if (assetEntries.length > 0) {
+    optionParts.push("assets: { " + assetEntries.join(", ") + " }");
+  }
+  const compileOptions = optionParts.length === 0 ? "" : ", { " + optionParts.join(", ") + " }";
   return [
     "// Generated from " + options.file + " by @ui-kit/docs lib/mdx-runtime.ts.",
     "// Edit the .mdx file, not this module.",
     "import { compileMdx, docsScope } from " + JSON.stringify(options.runtime) + ";",
     ...imports,
     "const __source = " + JSON.stringify(source) + ";",
-    "const __compiled = compileMdx(__source, docsScope, { modules: " + modules + " });",
+    "const __compiled = compileMdx(__source, docsScope" + compileOptions + ");",
     "export default __compiled;",
     "export const frontmatter = __compiled.frontmatter;",
     "export const blocks = __compiled.blocks;",

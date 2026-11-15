@@ -19,12 +19,22 @@ import { emitMdxModule } from "./src/lib/mdx-runtime";
  * its content imports nothing; this plugin is the door for content that does.
  *
  * HMR: a .mdx file is watched by Vite already (it is imported, either as raw
- * text or as a module). On a change Vite invalidates the changed module and
- * walks its importers, and because the docs app has no React Fast Refresh
- * boundary the update ends in a page reload rather than an in-place re-render.
- * That is still no manual refresh; an in-place update would need the app's
- * content modules to accept the change, which is app code, not this plugin.
+ * text or as a module), and an edit has to update the page rather than reload
+ * it. Vite's own update path cannot get there: a raw module is plain text,
+ * nothing accepts it, and propagation walks through the content module to the
+ * page entry, which ends in a full reload. So this plugin does the propagating
+ * itself: it suppresses Vite's update (`return []`) and sends the file's new
+ * text as a custom event, which the app's boundary (src/hmr.ts) handles by
+ * recompiling the content in place and re-rendering. A code change - the mdx
+ * compiler, a scope component - is still a normal Vite update and still reloads.
  */
+
+/**
+ * The custom HMR event an edited .mdx file is announced with. The boundary
+ * (src/hmr.ts) listens for it; both sides spell the string because this file is
+ * Node config code and cannot import the app's modules.
+ */
+const CONTENT_EVENT = "ui-kit:content";
 function mdxModules(): Plugin {
   // Set by configResolved before any transform runs. Paths here are Vite's own
   // ids and root, which are forward-slash strings on every platform, so the two
@@ -51,19 +61,50 @@ function mdxModules(): Plugin {
       const runtime = importSpecifier(dirOf(file), root + "/src/lib/mdx.ts");
       return { code: emitMdxModule(code, { file, runtime }), map: null };
     },
-    handleHotUpdate(context) {
+    async handleHotUpdate(context) {
       if (!context.file.endsWith(".mdx")) {
         return undefined;
       }
-      // Compile-on-evaluate means an edit has to reach the document, not a
-      // cached block tree: invalidate the module this plugin emitted, then let
-      // Vite update whoever imported it.
-      for (const module of context.modules) {
-        context.server.moduleGraph.invalidateModule(module);
+      let source: string;
+      try {
+        source = await context.read();
+      } catch {
+        // Deleted (or unreadable): the content list is what the glob was
+        // transformed into, so only a fresh page can drop the document.
+        context.server.ws.send({ type: "full-reload", path: "*" });
+        return [];
       }
-      return context.modules;
+      // Invalidate the raw module with an HMR timestamp. Vite then serves the
+      // .mdx import of any module it re-transforms with a ?t= of its own, which
+      // is what lets the boundary re-import a page that compiles its source at
+      // module load (pages/Authoring.tsx) and get the new text, not the copy the
+      // browser already has.
+      for (const module of context.modules) {
+        context.server.moduleGraph.invalidateModule(module, new Set(), context.timestamp, true);
+      }
+      // The update itself is the text: the content modules compile in app code,
+      // so no module in the graph is able to accept a new raw .mdx. Sending the
+      // source also means the boundary does not have to fetch or import anything
+      // for the common case (a guide).
+      context.server.ws.send({
+        type: "custom",
+        event: CONTENT_EVENT,
+        data: { file: context.file, source, timestamp: context.timestamp },
+      });
+      context.server.config.logger.info(
+        "ui-kit docs: content update " + relativeTo(root, context.file),
+        { timestamp: true },
+      );
+      // [] stops Vite from propagating: every path from a raw module ends at the
+      // page entry, so Vite's answer would be a full reload instead of an update.
+      return [];
     },
   };
+}
+
+/** A file's path relative to the project root, for the update log line. */
+function relativeTo(root: string, file: string): string {
+  return file.startsWith(root + "/") ? file.slice(root.length + 1) : file;
 }
 
 /** The directory part of a forward-slash path. */

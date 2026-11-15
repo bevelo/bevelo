@@ -89,8 +89,10 @@ Each component is a subpath of @ui-kit/core, and a page at #<name> in the docs s
 
 - `snapshot(scope?)` (from `@ui-kit/core`) describes what is on screen: role, name, ARIA state, a field's value, focus, and `outline` when text is easier than a tree. A node from a kit component carries `component` and the api `actions` it offers.
 - `query({ text, kind, within, limit })` finds nodes by words without listing the page. It never opens anything.
-- `act(step)` or `act([steps])` does the one thing a user would do next: `click`, `focus`, `press` (a key) and `type` (text into a field), each named by `ref` or by `target` (the words on it). A batch stops at the first refusal. It dispatches the events the components already handle, then settles the render.
-- Failures are answers, not silence: `{ ok: false, reason }` with `unknown-ref`, `unknown-target`, `disabled`, `not-a-field`, `read-only`, `nothing-focused`, `confirmation-required`.
+- `act(step)` or `act([steps])` does the one thing a user would do next: `click`, `focus`, `press` (a key) and `type` (text into a field), each named by `ref` or by `target` (the words on it). `invoke` calls one of the api methods the node lists, with `args`, when a gesture cannot express it in one step. A batch stops at the first refusal. It dispatches the events the components already handle, then settles the render.
+- Every action returns `changes`: value, checked, selected, expanded, pressed, disabled, focus, added, removed — so a caller does not need another snapshot to know what happened.
+- A component that left the page is still described with `offPage: true` and the state it had, as memory rather than a handle: acting on it answers `off-page`.
+- Failures are answers, not silence: `{ ok: false, reason }` with `unknown-ref`, `unknown-target`, `off-page`, `no-component`, `unknown-action`, `action-failed`, `disabled`, `not-a-field`, `read-only`, `nothing-focused`, `confirmation-required`.
 - Policy lives on the markup: `data-agent-confirm` makes a step need `confirmed: true`, `data-agent-secret` redacts a value, `data-agent-ignore` hides a subtree. Hidden, `inert` and `aria-hidden` subtrees are never described, a password is never described, and a removed node's ref stops resolving.
 - `agentTools` is the same three calls as JSON Schema, for a model API that takes tool definitions.
 

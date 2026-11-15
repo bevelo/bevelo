@@ -52,9 +52,83 @@ export function registerAgentComponent(element: Element, info: AgentComponentInf
   components.set(element, info);
 }
 
-/** Called by the runtime when an instance is disposed. */
+/** One component that left the page, as it was when it did. */
+interface OffPageRecord {
+  readonly sequence: number;
+  readonly component: string;
+  readonly role: string;
+  readonly name: string;
+  readonly value?: string;
+  readonly states?: AgentStates;
+}
+
+/** Remembered components, oldest first, bounded: a page that mounts and unmounts a
+ * list row per keystroke must not grow this without limit. */
+const offPageRecords: OffPageRecord[] = [];
+const MAX_OFF_PAGE = 20;
+let offPageSequence = 0;
+/** Whether anything has asked the agent for a view of the page yet. Recording what
+ * a component held costs a name and a state read on every teardown, and a host that
+ * never uses the agent should not pay for it. */
+let agentUsed = false;
+
+/**
+ * Called by the runtime when an instance is disposed.
+ *
+ * A disposed component is gone from the DOM, but a person can still ask "what was
+ * the field in that closed tab set to?" — so a described, named component leaves a
+ * record behind: what it was, what it held, and the state it had. Acting on one is
+ * refused with `off-page`; it is memory, not a handle.
+ */
 export function unregisterAgentComponent(element: Element): void {
+  const info = components.get(element);
   components.delete(element);
+  if (info === undefined || !agentUsed) {
+    return;
+  }
+  // A component's root is often a wrapper with no role (an input's box, a
+  // checkbox's label): the thing worth remembering is the first element inside it
+  // that the snapshot would have described.
+  const described = describedRoot(element);
+  if (described === undefined) {
+    return;
+  }
+  const role = accessibleRole(described);
+  const name = accessibleName(described);
+  if (role === undefined || name === "" || !DESCRIBED_ROLES.has(role)) {
+    return;
+  }
+  const states = statesOf(described);
+  const secret = policyFor(described, "data-agent-secret") !== undefined;
+  const rawValue = valueOf(described, role, states);
+  offPageSequence += 1;
+  offPageRecords.push({
+    sequence: offPageSequence,
+    component: info.component,
+    role,
+    name,
+    ...(rawValue === undefined ? {} : { value: secret ? "[redacted]" : rawValue }),
+    ...(states === undefined ? {} : { states }),
+  });
+  if (offPageRecords.length > MAX_OFF_PAGE) {
+    offPageRecords.shift();
+  }
+}
+
+/** The element of a component that a snapshot would describe: itself when it has a
+ * described role, else the first descendant that does. */
+function describedRoot(element: Element): Element | undefined {
+  const own = accessibleRole(element);
+  if (own !== undefined && DESCRIBED_ROLES.has(own)) {
+    return element;
+  }
+  for (const candidate of [element, ...element.querySelectorAll("*")]) {
+    const role = accessibleRole(candidate);
+    if (role !== undefined && DESCRIBED_ROLES.has(role) && isExposed(candidate)) {
+      return candidate;
+    }
+  }
+  return undefined;
 }
 
 /** ARIA state an agent reads before deciding what to do. */
@@ -95,6 +169,9 @@ export interface AgentNode {
    * is refused until the caller passes `confirmed: true`, which is how a person
    * stays in the loop for a destructive change. */
   readonly confirm?: string;
+  /** True for a component that left the page: the state it had when it went. It is
+   * memory, not a handle — acting on it answers `off-page`. */
+  readonly offPage?: boolean;
   readonly children?: readonly AgentNode[];
 }
 
@@ -131,6 +208,13 @@ export type AgentAction = AgentTarget &
     | { readonly kind: "focus" }
     | { readonly kind: "press"; readonly key: string }
     | { readonly kind: "type"; readonly text: string }
+    /**
+     * Calls one of the component's own api methods — the verb in its `actions`
+     * list — with `args`. The escape hatch for what a gesture cannot express in one
+     * step (setting a value outright, opening a panel): still the component's own
+     * code, never a second implementation of it.
+     */
+    | { readonly kind: "invoke"; readonly action: string; readonly args?: readonly unknown[] }
   );
 
 /** What an action did, or why it did nothing. */
@@ -146,6 +230,35 @@ export interface AgentResult {
   readonly value?: string;
   /** The ref the action ran against, so a caller can snapshot or act on it again. */
   readonly ref?: string;
+  /** What the action actually changed. Empty when it changed nothing visible. */
+  readonly changes?: readonly AgentChange[];
+}
+
+/**
+ * One thing an action changed, as the state it left behind.
+ *
+ * A model that just acted should not have to snapshot to find out what happened,
+ * and a host that logged the action should be able to say what it did. The list is
+ * short on purpose: only state a person could see change — a value, a checked box,
+ * an expanded panel, a selection, focus, and nodes that came or went.
+ */
+export interface AgentChange {
+  readonly ref: string;
+  readonly role: string;
+  readonly name: string;
+  readonly component?: string;
+  readonly change:
+    | "value"
+    | "checked"
+    | "selected"
+    | "expanded"
+    | "pressed"
+    | "disabled"
+    | "focus"
+    | "added"
+    | "removed";
+  readonly from?: string | boolean;
+  readonly to?: string | boolean;
 }
 
 /** What `query` answers: described nodes, without the rest of the page. */
@@ -275,6 +388,22 @@ function policyFor(element: Element, attribute: string): { element: Element; val
   }
   const value = found.getAttribute(attribute) ?? "";
   return { element: found, value };
+}
+
+/** The component that owns an element: the element itself, or the nearest ancestor
+ * the runtime registered. A component's root is often a wrapper, and the described
+ * node is a role-bearing child of it (a tablist inside a div), so without the walk
+ * a model would see a role with no component behind it. */
+function componentInfoFor(element: Element): AgentComponentInfo | undefined {
+  let current: Element | null = element;
+  while (current !== null) {
+    const info = components.get(current);
+    if (info !== undefined) {
+      return info;
+    }
+    current = current.parentElement;
+  }
+  return undefined;
 }
 
 function isOffLimitsForAgent(element: Element): boolean {
@@ -443,7 +572,7 @@ function describeElement(element: Element): AgentNode | null {
   const secret = policyFor(element, "data-agent-secret");
   const rawValue = valueOf(element, role, states);
   const value = rawValue === undefined ? undefined : secret === undefined ? rawValue : "[redacted]";
-  const info = components.get(element);
+  const info = componentInfoFor(element);
   const actions = info === undefined
     ? undefined
     : Object.keys(info.api).filter((key) => typeof info.api[key] === "function").sort();
@@ -497,6 +626,9 @@ function outlineOf(node: AgentNode, depth = 0): string[] {
   if (states?.level !== undefined && node.role === "heading") {
     parts.push(`level=${String(states.level)}`);
   }
+  if (node.offPage === true) {
+    parts.push("off-page");
+  }
   if (node.confirm !== undefined) {
     parts.push(`confirm="${node.confirm}"`);
   }
@@ -519,6 +651,7 @@ function outlineOf(node: AgentNode, depth = 0): string[] {
  * which is the honest answer for "what is inside this component".
  */
 export function snapshot(scope: Element | Document = document.body): AgentSnapshot {
+  agentUsed = true;
   prune(scope);
   const rootElement =
     scope instanceof Document ? (scope.body ?? scope.documentElement) : scope;
@@ -542,12 +675,135 @@ export function snapshot(scope: Element | Document = document.body): AgentSnapsh
       current = current.parentElement;
     }
   }
+  // Memory comes after the page: components that left it, in the order they went.
+  const remembered: AgentNode[] = offPageRecords.map((record) => ({
+    ref: "off-" + String(record.sequence),
+    role: record.role,
+    name: record.name,
+    component: record.component,
+    offPage: true,
+    ...(record.value === undefined ? {} : { value: record.value }),
+    ...(record.states === undefined ? {} : { states: record.states }),
+  }));
+  const described: AgentNode =
+    remembered.length === 0
+      ? tree
+      : { ...tree, children: [...(tree.children ?? []), ...remembered] };
   return {
-    role: tree.role,
-    tree,
+    role: described.role,
+    tree: described,
     focus,
-    outline: outlineOf(tree),
+    outline: outlineOf(described),
   };
+}
+
+/** The state a described node has right now, for comparing what an action changed. */
+interface NodeState {
+  readonly ref: string;
+  readonly role: string;
+  readonly name: string;
+  readonly component?: string;
+  readonly value?: string;
+  readonly checked?: boolean | "mixed";
+  readonly selected?: boolean;
+  readonly expanded?: boolean;
+  readonly pressed?: boolean | "mixed";
+  readonly disabled?: boolean;
+}
+
+function stateOf(node: AgentNode): NodeState {
+  return {
+    ref: node.ref,
+    role: node.role,
+    name: node.name,
+    ...(node.component === undefined ? {} : { component: node.component }),
+    ...(node.value === undefined ? {} : { value: node.value }),
+    ...(node.states?.checked === undefined ? {} : { checked: node.states.checked }),
+    ...(node.states?.selected === undefined ? {} : { selected: node.states.selected }),
+    ...(node.states?.expanded === undefined ? {} : { expanded: node.states.expanded }),
+    ...(node.states?.pressed === undefined ? {} : { pressed: node.states.pressed }),
+    ...(node.states?.disabled === undefined ? {} : { disabled: node.states.disabled }),
+  };
+}
+
+function fingerprint(scope: Element | Document = document.body): Map<string, NodeState> {
+  const rootElement = scope instanceof Document ? (scope.body ?? scope.documentElement) : scope;
+  const tree = describeElement(rootElement);
+  const map = new Map<string, NodeState>();
+  const walk = (node: AgentNode): void => {
+    map.set(node.ref, stateOf(node));
+    for (const child of node.children ?? []) {
+      walk(child);
+    }
+  };
+  if (tree !== null) {
+    walk(tree);
+  }
+  return map;
+}
+
+/** The ref of whatever has focus, or null. */
+function focusedRef(scope: Element | Document = document.body): string | null {
+  const doc = scope instanceof Document ? scope : scope.ownerDocument;
+  const active = doc?.activeElement;
+  if (!(active instanceof Element)) {
+    return null;
+  }
+  let current: Element | null = active;
+  while (current !== null) {
+    const ref = refs.get(current);
+    if (ref !== undefined && registry.get(ref) === current) {
+      return ref;
+    }
+    current = current.parentElement;
+  }
+  return null;
+}
+
+/** What changed between two fingerprints, plus the focus move. */
+function diffStates(
+  before: Map<string, NodeState>,
+  after: Map<string, NodeState>,
+  focusBefore: string | null,
+  focusAfter: string | null,
+): AgentChange[] {
+  const changes: AgentChange[] = [];
+  const base = (state: NodeState) => ({
+    ref: state.ref,
+    role: state.role,
+    name: state.name,
+    ...(state.component === undefined ? {} : { component: state.component }),
+  });
+  for (const [ref, previous] of before) {
+    const next = after.get(ref);
+    if (next === undefined) {
+      changes.push({ ...base(previous), change: "removed" });
+      continue;
+    }
+    for (const field of ["value", "checked", "selected", "expanded", "pressed", "disabled"] as const) {
+      if (previous[field] === next[field]) {
+        continue;
+      }
+      changes.push({
+        ...base(next),
+        change: field,
+        ...(previous[field] === undefined ? {} : { from: previous[field] }),
+        ...(next[field] === undefined ? {} : { to: next[field] }),
+      });
+    }
+  }
+  for (const [ref, next] of after) {
+    if (!before.has(ref)) {
+      changes.push({ ...base(next), change: "added" });
+    }
+  }
+  if (focusBefore !== focusAfter) {
+    const target = focusAfter === null ? undefined : after.get(focusAfter);
+    if (target !== undefined) {
+      changes.push({ ...base(target), change: "focus", to: true });
+    }
+  }
+  return changes;
 }
 
 /** The element a ref names, when it is still in the document. */
@@ -651,6 +907,10 @@ function findNode(tree: AgentNode, target: string): AgentNode | undefined {
 /** The element to act on: a ref, or the node the words name. */
 function resolveActionTarget(action: AgentTarget): { element: Element } | { reason: string } {
   if (action.ref !== undefined) {
+    if (action.ref.startsWith("off-")) {
+      // Memory of a component that left the page: readable, not operable.
+      return { reason: "off-page" };
+    }
     const element = resolve(action.ref);
     return element === undefined ? { reason: "unknown-ref" } : { element };
   }
@@ -674,6 +934,8 @@ function resolveActionTarget(action: AgentTarget): { element: Element } | { reas
  * …) instead of silently doing nothing. A batch stops at the first refusal and
  * says which step it was.
  */
+export function act(action: AgentAction): AgentResult;
+export function act(steps: readonly AgentAction[]): AgentResult[];
 export function act(action: AgentAction | readonly AgentAction[]): AgentResult | AgentResult[] {
   if (Array.isArray(action)) {
     const results: AgentResult[] = [];
@@ -689,7 +951,29 @@ export function act(action: AgentAction | readonly AgentAction[]): AgentResult |
   return actOne(action as AgentAction);
 }
 
+/**
+ * Runs one action and reports what changed around it.
+ *
+ * The fingerprints are taken of the described tree, not of the DOM: the same walk
+ * that produced the snapshot, so "changed" means "something a screen reader would
+ * now say differently" rather than "an attribute moved".
+ */
 function actOne(action: AgentAction): AgentResult {
+  const scope = document.body;
+  const before = fingerprint(scope);
+  const focusBefore = focusedRef(scope);
+  const result = runOne(action);
+  if (result.ok) {
+    const after = fingerprint(scope);
+    return {
+      ...result,
+      changes: diffStates(before, after, focusBefore, focusedRef(scope)),
+    };
+  }
+  return result;
+}
+
+function runOne(action: AgentAction): AgentResult {
   if (action.kind === "press" && action.ref === undefined && action.target === undefined) {
     // Press without a target goes to whatever has focus, like a real keystroke.
     const active = document.activeElement;
@@ -741,6 +1025,38 @@ function actOne(action: AgentAction): AgentResult {
     }
     case "press": {
       return withRef(pressOn(element, action.key));
+    }
+    case "invoke": {
+      // The component's own verb. It has to be one the runtime published, so a
+      // model cannot reach a private helper by guessing its name.
+      const info = componentInfoFor(element);
+      if (info === undefined) {
+        return withRef({ ok: false, reason: "no-component" });
+      }
+      const method = info.api[action.action];
+      if (typeof method !== "function") {
+        return withRef({ ok: false, reason: "unknown-action" });
+      }
+      try {
+        const returned = (method as (...args: unknown[]) => unknown)(...(action.args ?? []));
+        flush();
+        if (returned instanceof Promise) {
+          // A component may return a promise (a button's pending action). The
+          // caller gets the result now; the promise is reported, not awaited, so
+          // one slow action cannot stall an agent's turn.
+          return withRef({ ok: true });
+        }
+        return withRef({
+          ok: true,
+          ...(typeof returned === "string" ? { value: returned } : {}),
+        });
+      } catch (error) {
+        return withRef({
+          ok: false,
+          reason: "action-failed",
+          value: error instanceof Error ? error.message : String(error),
+        });
+      }
     }
     case "type": {
       if (
@@ -849,8 +1165,10 @@ function pressOn(element: Element, key: string): AgentResult {
   return { ok: true };
 }
 
-/** Forgets every ref. A host calls this when it tears a page down; refs are also
- * pruned on each snapshot, so this is only needed to release the registry. */
+/** Forgets every ref and the memory of components that left the page. A host calls
+ * this when it tears a page down; refs are also pruned on each snapshot, so this is
+ * only needed to release the registry and to start a session clean. */
 export function resetAgentRefs(): void {
   registry.clear();
+  offPageRecords.length = 0;
 }

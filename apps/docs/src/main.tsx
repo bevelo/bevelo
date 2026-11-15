@@ -6,11 +6,11 @@ import type { ComponentDoc } from "@ui-kit/examples";
 import prerendered from "./prerendered.json";
 import { guides, guideBySlug, guideBlocks, guideHeadings } from "./content/guides";
 import type { Guide } from "./content/guides";
+import { authoringPage, contentVersion, subscribe as subscribeContent } from "./hmr";
 import { renderMdx } from "./lib/mdx";
 import { referenceRows } from "./lib/reference";
 import { componentOfUrl, createSearchIndex, searchIndex, siteSearchPages } from "./lib/search";
 import type { SearchResult } from "./lib/search";
-import { AuthoringPage } from "./pages/Authoring";
 import { ChangelogPage } from "./pages/Changelog";
 import { CoreReferencePage } from "./pages/CoreReference";
 import { DataAttributesPage } from "./pages/DataAttributes";
@@ -622,7 +622,13 @@ const REFERENCE_PAGES = [
     route: "authoring",
     title: "Authoring MDX",
     summary: "The subset the docs compiler accepts, described in the subset and rendered by it live.",
-    render: () => <AuthoringPage />,
+    // The page compiles its own .mdx at module load, so an edit has to reach a
+    // fresh copy of the module rather than a new block tree. The boundary
+    // re-imports it and bumps; this reads whichever copy is current.
+    render: () => {
+      const Page = authoringPage();
+      return <Page />;
+    },
   },
   {
     route: "changelog",
@@ -740,6 +746,11 @@ function App() {
   // reader of the location - it parses pathname, keeps the back button and the
   // legacy # links working - and its snapshot is what this component renders.
   const route = useSyncExternalStore(router.subscribe, router.current);
+  // A content edit recompiles the guide list in place and bumps this version. The
+  // route does not change, so the page is patched rather than navigated to: the
+  // scroll position and every open panel survive the edit. Reading the version is
+  // what makes React render again; the guide page then finds the recompiled guide.
+  const contentUpdates = useSyncExternalStore(subscribeContent, contentVersion);
 
   const doc =
     route.kind === "component"
@@ -777,11 +788,12 @@ function App() {
     document.title = pageTitle;
   }, [pageTitle]);
   // Search is one index over the registry, the guides and the reference pages,
-  // scored by lib/search.ts. It is built once: the content cannot change while
-  // the app is open.
+  // scored by lib/search.ts. A production build builds it once; while a dev server
+  // is running, an edited guide rebuilds it, because a hit must not quote a
+  // sentence the page no longer says.
   const searchPages = useMemo(
     () => siteSearchPages(components, REFERENCE_SEARCH_PAGES),
-    [],
+    [contentUpdates],
   );
   const searchIndexEntries = useMemo(() => createSearchIndex(searchPages), [searchPages]);
   const results = useMemo(

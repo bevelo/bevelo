@@ -37,9 +37,13 @@ The four things the previous pass listed as "not fixed" were reopened:
   kind, or inside a node), addressing by `target` ("Open settings") as well as by `ref`, batches that
   stop at the first refusal, per-node `component` + `actions` from a live-instance registry, the
   `data-agent-confirm` / `data-agent-secret` / `data-agent-ignore` policy, and `agentTools` as JSON
-  Schema. Still not ported from the reference, and named in docs/GAP-ANALYSIS.md: the change feed,
-  `offPage` memory for components that left the page, `registerTools` for WebMCP, and an approval flow
-  with a timeout.
+  Schema.
+- **The three agent items that were still behind are in.** `act` returns `changes` (value, checked,
+  selected, expanded, pressed, disabled, focus, added, removed) from the same described tree a snapshot
+  walks; `act({ kind: "invoke", action, args })` calls one of the api methods the node lists, so a model
+  can set a value in one step like the reference; and a component that leaves the page becomes an
+  `offPage` record with the state it had (bounded to twenty, cleared by `resetAgentRefs`), acting on
+  which answers `off-page`. Only `registerTools` (WebMCP) is left, and it cannot be tested here.
 
 Still blocked, and now by evidence rather than assumption: vue/solid/svelte and
 `@vitest/coverage-v8` are not in the offline store (`pnpm add --offline` fails for all four). The

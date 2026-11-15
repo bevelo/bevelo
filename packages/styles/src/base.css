@@ -1380,7 +1380,10 @@ div:has(> [data-picker-toggle]) > input {
    The viewport and crop geometry are inline (measured pixels); this file paints
    the frame and the dimmed outside.
    ========================================================================== */
-[data-viewport] {
+/* Scoped to the cropper: scroll-area also marks a viewport, and it must keep its
+   own scrolling behaviour instead of inheriting the cropper's clipping frame. */
+[data-crop] [data-viewport],
+[data-viewport][data-image] {
   position: relative;
   overflow: hidden;
   border-radius: var(--ui-radius-control);

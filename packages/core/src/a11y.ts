@@ -20,22 +20,37 @@ function normalizeName(text: string): string {
   return text.replace(/\s+/gu, " ").trim();
 }
 
-/** Resolves an id in the tree the element lives in: the document when it is
- * connected, its own root when it is detached. */
+/**
+ * Resolves an id in the tree the element lives in.
+ *
+ * Asked of the node's own shapes rather than with `instanceof Document`: this runs
+ * on a server too (the agent describes what a disposed component held, and a build
+ * step may have a partial DOM), and a missing global constructor would turn a
+ * description into a crash.
+ */
 function elementById(element: Element, id: string): Element | undefined {
-  const rootNode = element.getRootNode();
-  if (rootNode instanceof Document) {
-    return rootNode.getElementById(id) ?? undefined;
+  const rootNode = element.getRootNode() as Node & {
+    getElementById?: (value: string) => Element | null;
+    querySelectorAll?: (selector: string) => ArrayLike<Element>;
+  };
+  if (typeof rootNode.getElementById === "function") {
+    const found = rootNode.getElementById(id);
+    if (found !== null && found !== undefined) {
+      return found;
+    }
   }
-  if (rootNode instanceof Element && rootNode.id === id) {
-    return rootNode;
+  if (typeof rootNode.querySelectorAll === "function") {
+    for (const candidate of Array.from(rootNode.querySelectorAll("[id]"))) {
+      if (candidate.id === id) {
+        return candidate;
+      }
+    }
   }
-  const scope =
-    rootNode instanceof Element || rootNode instanceof DocumentFragment ? rootNode : undefined;
-  if (scope === undefined) {
-    return undefined;
+  // A detached element is its own scope.
+  if (element.id === id) {
+    return element;
   }
-  for (const candidate of scope.querySelectorAll("[id]")) {
+  for (const candidate of Array.from(element.querySelectorAll("[id]"))) {
     if (candidate.id === id) {
       return candidate;
     }
