@@ -8,7 +8,7 @@ those attributes. It ships no build step and no JavaScript: three CSS files.
 
 | file | what it is |
 |---|---|
-| `src/tokens.css` | Design tokens as CSS custom properties: colour, geometry, type, motion. Light values on `:root`, dark values under `prefers-color-scheme: dark` and `[data-theme="dark"]`. |
+| `src/tokens.css` | Design tokens as CSS custom properties: colour, shadow, geometry, size, type, motion. One `light-dark()` pair per colour, one value per theme. |
 | `src/base.css` | The look of every component the kit ships, written against the attributes the components emit. Tokens only — no colour or size of its own. |
 | `src/index.css` | The entry point: `@import` tokens, then base. Import this one file unless you own the tokens already. |
 
@@ -43,6 +43,52 @@ The package exposes exactly three subpaths, in that order of granularity:
 Import tokens before base if you import them separately: `base.css` reads the variables
 and does not declare them, so a base-first import paints one frame of browser defaults.
 
+## The token table
+
+The values are the reference kit's design language: a warm near-black paper, light-dark
+pairs, a four-step shadow scale with line rings, four radii, three control sizes and a
+20px leading.
+
+| group | token | value |
+|---|---|---|
+| ink / paper | `--ui-color-ink` | `light-dark(#171717, #dedcd7)` |
+| | `--ui-color-paper` | `light-dark(#fff, #141413)` |
+| surfaces | `--ui-color-surface-1` | `light-dark(#fff, #1a1a19)` |
+| | `--ui-color-surface-2` | `light-dark(#fff, #212120)` |
+| | `--ui-color-surface-3` | `light-dark(#fff, #282827)` |
+| lines | `--ui-color-line` | `light-dark(#a2a2a0, #6f6e6b)` |
+| | `--ui-color-line-faint` | `light-dark(#e2e2e0, #3a3937)` |
+| | `--ui-color-line-disabled` | `light-dark(#a8a8a6, #5f5e5b)` |
+| tint / muted | `--ui-color-tint` | `light-dark(#f4f4f3, #262625)` |
+| | `--ui-color-muted` | `light-dark(#6f6f6c, #9a9893)` |
+| accent | `--ui-color-accent` | `var(--ui-color-ink)` |
+| | `--ui-color-halo` | `color-mix(in oklab, accent 22%, transparent)` |
+| | `--ui-color-accent-text` | `var(--ui-color-paper)` |
+| | `--ui-color-backdrop` | `light-dark(rgb(23 23 23 / 40%), rgb(0 0 0 / 60%))` |
+| danger | `--ui-color-danger` | `light-dark(#d60020, #ec7a72)` |
+| shadows | `--ui-shadow-drop` | `0 2px 3px -1px` (16% ink light / 60% black dark) |
+| | `--ui-shadow-drop-pressed` | `0 1px 1px -1px` (same mix) |
+| | `--ui-shadow-float` | `0 2px 4px -1px 6%, 0 9px 22px -6px 16%` |
+| | `--ui-shadow-2` | `0 0 0 1px var(--ui-color-line), var(--ui-shadow-float)` |
+| | `--ui-shadow-3` | ring + `0 4px 8px -2px 6% + 0 22px 46px -12px 26%` |
+| radii | `--ui-radius-row` | `7px` |
+| | `--ui-radius-control` | `8px` |
+| | `--ui-radius-surface` | `10px` |
+| | `--ui-radius-popup` | `12px` |
+| space | `--ui-space-1` … `--ui-space-6` | `4 / 8 / 12 / 16 / 24 / 32px` (`7` = 40, `8` = 48, kept for layouts that need the wider steps) |
+| sizes | `--ui-size-control-sm` | `28px` |
+| | `--ui-size-control-md` | `34px` |
+| | `--ui-size-control-lg` | `38px` |
+| | `--ui-size-item` | `32px` |
+| | `--ui-size-icon` | `16px` |
+| type | `--ui-text-xs` … `--ui-text-2xl` | `12 / 13 / 14 / 16 / 20 / 24px` |
+| | `--ui-leading` | `20px` |
+| motion | `--ui-duration` | `0.15s`, `0s` under `prefers-reduced-motion: reduce` |
+| | `--ui-ease-standard` / `--ui-ease-out` | `cubic-bezier(0.2, 0, 0, 1)` / `cubic-bezier(0, 0, 0.2, 1)` |
+
+The full list, including the legacy aliases, is at the top and bottom of
+`src/tokens.css`.
+
 ## Theming
 
 A theme is a set of token values. Override them after the import, on `:root` or on any
@@ -51,17 +97,20 @@ subtree; a component never needs a second class name.
 ```css
 :root {
   --ui-color-accent: oklch(0.55 0.2 300);
-  --ui-color-surface: oklch(0.99 0.005 300);
-  --ui-space-1: 0.25rem; /* the whole 4px scale shifts with this one */
+  --ui-color-surface-1: oklch(0.99 0.005 300);
+  --ui-space-3: 0.75rem; /* the whole 4px scale shifts with this one */
 }
 ```
 
-Dark mode has two triggers, and both switch only the colour group:
+Every colour is one `light-dark()` pair, and a theme is the `color-scheme` that pair
+resolves against. That gives two triggers:
 
-- **system preference** — `prefers-color-scheme: dark` applies while no theme is forced;
+- **system preference** — `prefers-color-scheme` applies while no theme is forced;
 - **explicit choice** — put `data-theme="dark"` (or `"light"`) on `<html>` or on any
   subtree. `data-theme="light"` forces light even inside a dark subtree, which is what
-  makes a per-section override (a code sample that must stay dark, a preview pane) work.
+  makes a per-section override (a code sample that must stay dark, a preview pane) work:
+  `light-dark()` resolves against the element's own `color-scheme`, and the forced
+  blocks re-declare it.
 
 The files also set `color-scheme`, so the browser's own scrollbars, form controls and
 canvas follow the theme instead of staying white on a dark page.
@@ -72,17 +121,26 @@ attribute; it has no opinion about where the preference comes from.
 
 ### Token groups
 
-Colour: `--ui-color-surface`, `-surface-raised`, `-border`, `-border-strong`, `-text`,
-`-text-muted`, `-accent`, `-accent-text`, `-danger`, `-success`, `-warning`.
-`-accent-text` is the ink on an accent fill, not another accent.
+Colour: `--ui-color-ink`, `-paper`, `-surface-1|2|3`, `-line`, `-line-faint`,
+`-line-disabled`, `-tint`, `-muted`, `-accent`, `-accent-text`, `-halo`,
+`-backdrop`, `-danger`, `-success`, `-warning`. `-accent-text` is the ink on an accent
+fill, not another accent; `-halo` is the focus ring.
 
-Geometry: `--ui-space-1` … `--ui-space-8` (a 4px-based rem scale), `--ui-radius-sm|md|lg|full`,
-`--ui-border-width`, `--ui-shadow-1|2`, `--ui-z-layer|dropdown|overlay`.
+Shadow: `--ui-shadow-drop`, `-drop-pressed`, `-float`, `-2`, `-3`. `2` and `3` are a
+line ring plus a float, so a popup and a dialog get their edge from the shadow rather
+than from a border.
 
-Type: `--ui-font-sans`, `--ui-font-mono`, `--ui-size-xs|sm|base|lg|xl|2xl`,
-`--ui-line-tight|base|loose`, `--ui-weight-normal|medium|semibold`.
+Geometry: `--ui-space-1` … `--ui-space-8` (a 4px-based rem scale),
+`--ui-radius-row|control|surface|popup|full`, `--ui-border-width`,
+`--ui-z-layer|dropdown|overlay`.
 
-Motion: `--ui-duration-fast|base`, `--ui-ease-standard|out`.
+Size: `--ui-size-control-sm|md|lg` (control heights), `--ui-size-item` (a row in a menu,
+list or toolbar), `--ui-size-icon` (the box an icon or check mark fits in).
+
+Type: `--ui-font-sans`, `--ui-font-mono`, `--ui-text-xs|sm|md|lg|xl|2xl`,
+`--ui-leading`, `--ui-line-tight|base|loose`, `--ui-weight-normal|medium|semibold`.
+
+Motion: `--ui-duration`, `--ui-ease-standard|out`.
 
 ## What base.css assumes about a host
 
@@ -94,18 +152,21 @@ Motion: `--ui-duration-fast|base`, `--ui-ease-standard|out`.
 - **Specificity is low on purpose.** Shared resets are wrapped in `:where()`; component
   groups use plain attribute selectors. A host overrides with a class, an id, or its own
   token values.
-- **Reduced motion is honoured.** At the end of the file, `prefers-reduced-motion: reduce`
-  removes the transitions and animations; the state changes remain, only the interpolation
-  between them goes. An indeterminate progress bar becomes a static half-full bar.
+- **Reduced motion is honoured.** `--ui-duration` becomes `0s` under
+  `prefers-reduced-motion: reduce`, so every transition declared against it is already
+  off; the state changes remain, only the interpolation between them goes. The end of the
+  file also pins the few animations (the indeterminate progress bar becomes a static
+  half-full bar).
 - **Shadow DOM cannot be crossed.** These are element selectors, so a host that renders a
   component inside a shadow root must import the same CSS into that root (the tokens
   inherit through the boundary; the selectors do not).
 
 ## Compatibility notes
 
-- Tokens use plain custom properties per theme rather than `light-dark()`; `light-dark()`
-  is not in every browser the kit supports, and a token file that silently does nothing
-  there is worse than one that writes the values three times.
+- Colours use `light-dark()`, which needs Chrome 123+, Safari 17.5+ or Firefox 120+.
+  The file is one pair per colour rather than three blocks per theme; a browser without
+  `light-dark()` would paint the light value in both themes, so the kit's browser floor
+  moved to the versions above when the values moved.
 - `base.css` reads two runtime values as numbers with typed `attr()`
   (`attr(data-percent type(<number>), 0)`), for the progress/meter fill and the slider
   thumb. Browsers without typed `attr()` paint an empty track at 0%; everything else on
@@ -132,42 +193,52 @@ paints as text. So the check is a fixture built from the components' own markup:
    `examples/scripts/prerender.mjs` (same globals, same stubs), mounts one example per
    component, clicks the triggers that open panels, and serialises what the components
    actually produced — including the markup they portal into `[data-ui-kit-layer-root]`.
-   Every fragment is embedded in `/tmp/fixture.html` with `tokens.css` and `base.css`
+   Every fragment is embedded in a fixture HTML with `tokens.css` and `base.css`
    inlined, plus a thin fixture-only layer that puts anchored panels in flow (jsdom has no
    layout, so a fixed panel would sit at 0,0) and caps scrolling regions to a visible
    height. None of that fixture CSS ships.
-2. **Screenshot 1280 wide, light and dark.** Headless Chrome, one capture of the page and
-   one per component section, plus a `data-theme="dark"` page (`/tmp/fixture-dark.html`)
-   and an "open state" page (`/tmp/fixture-open.html`) where panels the components mount
-   hidden are revealed so their shape can be judged.
+2. **Screenshot 1280 wide, light and dark, at 2x DPR.** Headless Chrome, one capture of
+   the page and one per component section, plus a `data-theme="dark"` page.
 3. **Measure, not only look.** A second pass reads back `getComputedStyle` and
-   `getBoundingClientRect` for every kit element in every section: indicator boxes are
-   16×16, the switch track is 40×24 with a 20px thumb, panels carry a background, a border,
-   a radius and a shadow, table headers are semibold with row separators, and nothing with
-   `overflow: visible` scrolls wider than its box. A rule that silently matches nothing
-   shows up here as a default (16px) font size and no border.
-4. **Fix until both passes are clean**, then re-run `check-css`, the examples typecheck and
-   `pnpm build`.
+   `getBoundingClientRect` for the kit's controls: a default button is 34px and a large
+   one 38px (`data-size`), a text field is 34px, a menu row is 32px, the focus ring is a
+   3px halo, the radii resolve to 7/8/10/12, and a popup and a dialog carry the two- and
+   three-step shadows. A rule that silently matches nothing shows up here as a default
+   (16px) font size and no border.
+4. **Fix until both passes are clean**, then re-run `check-css` and `pnpm build`.
 
-`docs/specs/styles-truth.md` is the spec for this method and records the before/after
-screenshots and the rules that changed. The method exists because the first version of this
-file was written from the components' names rather than their output; roughly a third of it
-keyed on attributes nothing emitted, and `examples/src/styles.css` (a second, older copy of
-the look) overrode the rest in the docs app. Both are why the look lives in one file now.
+`docs/specs/visual-tokens.md` is the spec for this change and records the before/after
+measurements and the rules that changed. The method exists because the first version of
+this file was written from the components' names rather than their output; roughly a third
+of it keyed on attributes nothing emitted, and `examples/src/styles.css` (a second, older
+copy of the look) overrode the rest in the docs app. Both are why the look lives in one
+file now.
 
 The package still has no script and no build of its own: the two checks above run from the
 repo root and from the apps that consume the file.
 
 ## Deviations from the spec
 
-- `tokens.css` adds a fourth token group, **motion** (`--ui-duration-*`, `--ui-ease-*`).
-  The styles spec enumerates three groups; `docs/PLAN-PARITY.md` lists motion with the
-  other token groups, and `base.css` cannot honour reduced motion without durations and
-  easings to switch off. Keeping the values in `base.css` would have broken its
-  tokens-only rule.
-- Token names are namespaced per group (`--ui-color-*`, `--ui-space-*`, `--ui-size-*`)
-  rather than the bare member names the spec lists. A group prefix keeps a host's own
-  `--ui-accent` or `--ui-radius` from being reinterpreted as a kit token by accident.
+- **Two new token groups beyond the spec's names.** The spec adds `--ui-size-sm|lg` for
+  control heights, but `--ui-size-sm` and `--ui-size-lg` were already the font-size names
+  base.css was written against. Renaming them to control heights would have broken the
+  "keep the old names as aliases" rule for every host that themed type, so the control
+  heights are `--ui-size-control-sm|md|lg` (plus `--ui-size-item` and `--ui-size-icon`,
+  which did not collide) and the type scale moved to `--ui-text-*`. The old
+  `--ui-size-*` names all remain as aliases of the text scale, with their old values, so
+  nothing that referenced them changes size.
+- **The alias direction is old → new.** `base.css` reads the old colour names
+  (`--ui-color-border`, `--ui-color-text`, `--ui-color-surface`, …) which alias the new
+  ones, so a host that overrides one of the documented old names still reaches every rule
+  that used it. New names are the source of truth for values; old names are the public
+  surface.
+- **Motion is a fourth token group the spec does not list.** `base.css` cannot honour
+  reduced motion without durations and easings to switch off, and keeping the values in
+  `base.css` would have broken its tokens-only rule.
+- Token names are namespaced per group (`--ui-color-*`, `--ui-space-*`,
+  `--ui-size-*`) rather than the bare member names the spec lists. A group prefix keeps a
+  host's own `--ui-accent` or `--ui-radius` from being reinterpreted as a kit token by
+  accident.
 - The colour picker's field and hue ramp are drawn from token colours
   (`--ui-color-surface` → `--ui-color-accent`, with `--ui-color-text` for the shading), not
   from a literal spectrum. A true hue ramp needs six or more colour literals, which the
@@ -176,6 +247,8 @@ repo root and from the apps that consume the file.
 - `[data-preview]` in the colour picker paints the accent token. The component never
   writes the picked colour to that element (it writes it to the trigger's swatch), so the
   stylesheet has no value to read.
+- The kit's success and warning hues are not in the reference table, so they keep the
+  previous OKLCH values, now as `light-dark()` pairs.
 
 ## Not in this package
 

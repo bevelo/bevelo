@@ -6,24 +6,28 @@
    names, so a host that overrides one token changes every component that used
    it, in every state.
 
-   The tokens come in four groups:
+   The values are the reference kit's design language, measured from its
+   tokens.css and adopted wholesale: a warm near-black paper, light-dark pairs,
+   a four-step shadow scale with line rings, four radii, three control sizes and
+   a 20px leading. Only the values are new — the token names are the ones
+   base.css was written against, and every old name is kept as an alias at the
+   bottom of this file, so a host that themed the neutral system keeps working.
+
+   The tokens come in seven groups:
    - colour: semantic roles, never raw palette values in base.css
-   - geometry: spacing, radii, border width, shadows and stacking
-   - type: families, sizes, line heights and weights
-   - motion: durations and easings (PLAN-PARITY lists motion with the other
-     token groups; the styles spec only enumerated three, so this fourth group
-     is the documented deviation)
+   - shadow: the four-step scale (drop, drop-pressed, float, 2, 3)
+   - geometry: spacing, radii, border width and stacking
+   - size: control heights and the icon box
+   - type: families, a fixed type scale, leading and weights
+   - motion: one duration and two easings
 
-   Dark mode has two triggers and both switch exactly the colour group: the
-   operating-system preference (prefers-color-scheme: dark) when the host has
-   not forced a theme, and an explicit data-theme attribute on any ancestor
-   (normally <html>). [data-theme="light"] forces light even inside a dark
-   subtree, which is what makes a per-section override possible.
-
-   Plain custom properties per theme rather than light-dark(), because a host
-   may run on a browser that has the @media query but not light-dark(), and a
-   token file that silently does nothing on that browser is worse than a file
-   with the values written twice. */
+   Dark mode has two triggers and both only change color-scheme: every colour is
+   one light-dark() pair, so the operating-system preference
+   (prefers-color-scheme) applies while no theme is forced, and an explicit
+   data-theme attribute on any ancestor (normally <html>) forces a theme.
+   [data-theme="light"] inside a dark subtree re-declares color-scheme: light,
+   which is what makes a per-section override possible: light-dark() resolves
+   against the element's own color-scheme. */
 
 :root {
   /* The browser's own widgets (scrollbars, native form controls, the canvas)
@@ -32,50 +36,73 @@
   color-scheme: light dark;
 
   /* ---------------------------------------------------------------------
-     Colour — light
-     Values are OKLCH so equal lightness steps look equal on every hue; the
-     accent is the kit's blue, and surface-raised is the one step off the page
-     colour that controls and panels use.
+     Colour
+     One light-dark() pair per role. ink is the text and the accent (the kit is
+     monochrome on purpose: accent, ink and the focus halo share one value);
+     paper is the page; surface-1..3 are the steps a control or panel lifts off
+     it; line is a control border, line-faint a divider and line-disabled the
+     border a disabled control keeps; tint is a subtle fill, muted is secondary
+     text, danger is the one red.
      --------------------------------------------------------------------- */
-  --ui-color-surface: oklch(1 0 0);
-  --ui-color-surface-raised: oklch(0.98 0.002 255);
-  --ui-color-border: oklch(0.89 0.004 255);
-  --ui-color-border-strong: oklch(0.78 0.008 255);
-  --ui-color-text: oklch(0.23 0.015 255);
-  --ui-color-text-muted: oklch(0.52 0.012 255);
-  --ui-color-accent: oklch(0.55 0.16 255);
+  --ui-color-ink: light-dark(#171717, #dedcd7);
+  --ui-color-paper: light-dark(#ffffff, #141413);
+  --ui-color-surface-1: light-dark(#ffffff, #1a1a19);
+  --ui-color-surface-2: light-dark(#ffffff, #212120);
+  --ui-color-surface-3: light-dark(#ffffff, #282827);
+  --ui-color-line: light-dark(#a2a2a0, #6f6e6b);
+  --ui-color-line-faint: light-dark(#e2e2e0, #3a3937);
+  --ui-color-line-disabled: light-dark(#a8a8a6, #5f5e5b);
+  --ui-color-tint: light-dark(#f4f4f3, #262625);
+  --ui-color-muted: light-dark(#6f6f6c, #9a9893);
+  --ui-color-accent: var(--ui-color-ink);
+  /* The focus ring, and any other glow around the accent. */
+  --ui-color-halo: color-mix(in oklab, var(--ui-color-accent) 22%, transparent);
+  --ui-color-backdrop: light-dark(rgb(23 23 23 / 40%), rgb(0 0 0 / 60%));
+  --ui-color-danger: light-dark(#d60020, #ec7a72);
+  --ui-color-success: light-dark(oklch(0.52 0.13 155), oklch(0.75 0.12 155));
+  --ui-color-warning: light-dark(oklch(0.66 0.14 75), oklch(0.82 0.13 80));
   /* Text and glyphs drawn on top of --ui-color-accent, not the accent itself. */
-  --ui-color-accent-text: oklch(1 0 0);
-  --ui-color-danger: oklch(0.55 0.19 25);
-  --ui-color-success: oklch(0.52 0.13 155);
-  --ui-color-warning: oklch(0.66 0.14 75);
+  --ui-color-accent-text: var(--ui-color-paper);
+
+  /* ---------------------------------------------------------------------
+     Shadow
+     A four-step scale, each step a light source plus a hairline ring rather
+     than a drawn border: drop for a control at rest, drop-pressed for the same
+     control held down, float for something that hovers above the page, 2 adds
+     the ring to float (a popup) and 3 is the dialog step (a deeper, wider
+     float). Light mixes a warm black into the shadow; dark uses pure black,
+     because a shadow mixed from the light ink turns into a glow.
+     --------------------------------------------------------------------- */
+  --ui-shadow-drop: 0 2px 3px -1px light-dark(rgb(23 23 23 / 16%), rgb(0 0 0 / 60%));
+  --ui-shadow-drop-pressed: 0 1px 1px -1px light-dark(rgb(23 23 23 / 16%), rgb(0 0 0 / 60%));
+  --ui-shadow-float: 0 2px 4px -1px light-dark(rgb(23 23 23 / 6%), rgb(0 0 0 / 24%)),
+    0 9px 22px -6px light-dark(rgb(23 23 23 / 16%), rgb(0 0 0 / 56%));
+  --ui-shadow-2: 0 0 0 1px var(--ui-color-line), 0 2px 4px -1px light-dark(rgb(23 23 23 / 6%), rgb(0 0 0 / 24%)),
+    0 9px 22px -6px light-dark(rgb(23 23 23 / 16%), rgb(0 0 0 / 56%));
+  --ui-shadow-3: 0 0 0 1px var(--ui-color-line), 0 4px 8px -2px light-dark(rgb(23 23 23 / 6%), rgb(0 0 0 / 24%)),
+    0 22px 46px -12px light-dark(rgb(23 23 23 / 26%), rgb(0 0 0 / 64%));
 
   /* ---------------------------------------------------------------------
      Geometry
      A 4px-based spacing scale in rem (so browser zoom and a host's changed root
-     font size both scale the kit), four radii, one border width and two
-     shadows. Shadows mix the themed text colour instead of using black: a
-     shadow tuned for a white page is a bruise on a dark one.
+     font size both scale the kit), four radii, one border width, stacking.
      --------------------------------------------------------------------- */
   --ui-space-1: 0.25rem;
   --ui-space-2: 0.5rem;
   --ui-space-3: 0.75rem;
   --ui-space-4: 1rem;
-  --ui-space-5: 1.25rem;
-  --ui-space-6: 1.5rem;
-  --ui-space-7: 2rem;
+  --ui-space-5: 1.5rem;
+  --ui-space-6: 2rem;
+  --ui-space-7: 2.5rem;
   --ui-space-8: 3rem;
 
-  --ui-radius-sm: 0.25rem;
-  --ui-radius-md: 0.5rem;
-  --ui-radius-lg: 0.75rem;
+  --ui-radius-row: 7px;
+  --ui-radius-control: 8px;
+  --ui-radius-surface: 10px;
+  --ui-radius-popup: 12px;
   --ui-radius-full: 9999px;
 
   --ui-border-width: 1px;
-
-  --ui-shadow-1: 0 0.0625rem 0.125rem color-mix(in oklab, var(--ui-color-text) 12%, transparent);
-  --ui-shadow-2: 0 0.25rem 0.75rem color-mix(in oklab, var(--ui-color-text) 16%, transparent),
-    0 0.0625rem 0.25rem color-mix(in oklab, var(--ui-color-text) 10%, transparent);
 
   /* Stacking. Layer is the portal root's own level, dropdown is an anchored
      panel, overlay is a modal layer (dialog, drawer, command palette). */
@@ -84,23 +111,37 @@
   --ui-z-overlay: 200;
 
   /* ---------------------------------------------------------------------
+     Size
+     Control heights are the height a control is drawn at, not a font size:
+     small, default and large, plus the row an item occupies in a menu, list or
+     toolbar and the square an icon (a check mark, a glyph button) fits in.
+     --------------------------------------------------------------------- */
+  --ui-size-control-sm: 28px;
+  --ui-size-control-md: 34px;
+  --ui-size-control-lg: 38px;
+  --ui-size-item: 32px;
+  --ui-size-icon: 16px;
+
+  /* ---------------------------------------------------------------------
      Type
      A system stack keeps the kit free of web-font loading; the mono stack is
-     for kbd hints, timestamps and code. Sizes are rem and line heights are
-     unitless so they scale with the font size they are applied to.
+     for kbd hints, timestamps and code. The scale is fixed in px so a control
+     and the text inside it keep their 20px leading, and the leading is a token
+     because control padding is computed from it.
      --------------------------------------------------------------------- */
   --ui-font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
     sans-serif;
   --ui-font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
     "Liberation Mono", monospace;
 
-  --ui-size-xs: 0.75rem;
-  --ui-size-sm: 0.875rem;
-  --ui-size-base: 1rem;
-  --ui-size-lg: 1.125rem;
-  --ui-size-xl: 1.25rem;
-  --ui-size-2xl: 1.5rem;
+  --ui-text-xs: 12px;
+  --ui-text-sm: 13px;
+  --ui-text-md: 14px;
+  --ui-text-lg: 16px;
+  --ui-text-xl: 20px;
+  --ui-text-2xl: 24px;
 
+  --ui-leading: 20px;
   --ui-line-tight: 1.2;
   --ui-line-base: 1.5;
   --ui-line-loose: 1.75;
@@ -111,69 +152,62 @@
 
   /* ---------------------------------------------------------------------
      Motion
-     Fast is for state changes a pointer causes (hover, press, checked); base is
-     for something appearing or moving (a panel, a thumb). base.css turns both
-     off under prefers-reduced-motion: reduce.
+     One duration for every state change a pointer causes and every panel that
+     appears; the two easings still separate "this responds to me" from "this
+     arrived". Reduced motion sets the duration itself to 0s, so the transitions
+     stay declared and every consumer (including base.css) inherits the switch.
      --------------------------------------------------------------------- */
-  --ui-duration-fast: 120ms;
-  --ui-duration-base: 180ms;
+  --ui-duration: 0.15s;
   --ui-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ui-ease-out: cubic-bezier(0, 0, 0.2, 1);
+
+  /* ---------------------------------------------------------------------
+     Aliases
+     The old names. Everything that referenced them keeps working: a host's
+     override of --ui-color-border still reaches the rules that read it, and the
+     new names above are the same values. The two exceptions are --ui-size-sm and
+     --ui-size-lg, whose values moved to the size group; see the README.
+     --------------------------------------------------------------------- */
+  --ui-color-surface: var(--ui-color-paper);
+  --ui-color-surface-raised: var(--ui-color-surface-1);
+  --ui-color-border: var(--ui-color-line-faint);
+  --ui-color-border-strong: var(--ui-color-line);
+  --ui-color-text: var(--ui-color-ink);
+  --ui-color-text-muted: var(--ui-color-muted);
+
+  --ui-radius-sm: var(--ui-radius-row);
+  --ui-radius-md: var(--ui-radius-control);
+  --ui-radius-lg: var(--ui-radius-popup);
+
+  --ui-shadow-1: var(--ui-shadow-drop);
+
+  --ui-size-xs: var(--ui-text-xs);
+  --ui-size-sm: var(--ui-text-md);
+  --ui-size-base: var(--ui-text-lg);
+  --ui-size-lg: var(--ui-text-lg);
+  --ui-size-xl: var(--ui-text-xl);
+  --ui-size-2xl: var(--ui-text-2xl);
+
+  --ui-duration-fast: var(--ui-duration);
+  --ui-duration-base: var(--ui-duration);
 }
 
-/* Dark by system preference, unless the host forced light. The :not() is what
-   makes [data-theme="light"] win over the media query rather than tie with it. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-
-    --ui-color-surface: oklch(0.17 0.008 255);
-    --ui-color-surface-raised: oklch(0.22 0.01 255);
-    --ui-color-border: oklch(0.33 0.012 255);
-    --ui-color-border-strong: oklch(0.45 0.014 255);
-    --ui-color-text: oklch(0.96 0.004 255);
-    --ui-color-text-muted: oklch(0.72 0.01 255);
-    --ui-color-accent: oklch(0.75 0.13 255);
-    --ui-color-accent-text: oklch(0.17 0.01 255);
-    --ui-color-danger: oklch(0.72 0.16 25);
-    --ui-color-success: oklch(0.75 0.12 155);
-    --ui-color-warning: oklch(0.82 0.13 80);
-  }
-}
-
-/* Dark by explicit choice: on <html> it covers the page, on a subtree it covers
-   that subtree. Declared after the media query so an explicit attribute is the
-   later, winning rule at equal specificity. */
-[data-theme="dark"] {
-  color-scheme: dark;
-
-  --ui-color-surface: oklch(0.17 0.008 255);
-  --ui-color-surface-raised: oklch(0.22 0.01 255);
-  --ui-color-border: oklch(0.33 0.012 255);
-  --ui-color-border-strong: oklch(0.45 0.014 255);
-  --ui-color-text: oklch(0.96 0.004 255);
-  --ui-color-text-muted: oklch(0.72 0.01 255);
-  --ui-color-accent: oklch(0.75 0.13 255);
-  --ui-color-accent-text: oklch(0.17 0.01 255);
-  --ui-color-danger: oklch(0.72 0.16 25);
-  --ui-color-success: oklch(0.75 0.12 155);
-  --ui-color-warning: oklch(0.82 0.13 80);
-}
-
-/* Forced light, including inside a dark subtree. The light values are the ones
-   declared on :root above; this block exists so a section can opt back out. */
+/* Forced light, including inside a dark subtree. light-dark() resolves against
+   the element's own color-scheme, so re-declaring it is the whole theme. */
 [data-theme="light"] {
   color-scheme: light;
+}
 
-  --ui-color-surface: oklch(1 0 0);
-  --ui-color-surface-raised: oklch(0.98 0.002 255);
-  --ui-color-border: oklch(0.89 0.004 255);
-  --ui-color-border-strong: oklch(0.78 0.008 255);
-  --ui-color-text: oklch(0.23 0.015 255);
-  --ui-color-text-muted: oklch(0.52 0.012 255);
-  --ui-color-accent: oklch(0.55 0.16 255);
-  --ui-color-accent-text: oklch(1 0 0);
-  --ui-color-danger: oklch(0.55 0.19 25);
-  --ui-color-success: oklch(0.52 0.13 155);
-  --ui-color-warning: oklch(0.66 0.14 75);
+/* Forced dark: on <html> it covers the page, on a subtree it covers that
+   subtree. */
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Reduced motion: the duration token itself goes to zero, so every transition
+   declared against it is already off before base.css gets a say. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ui-duration: 0s;
+  }
 }

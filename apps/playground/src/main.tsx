@@ -32,13 +32,15 @@ function App() {
   const doc = components.find((candidate) => candidate.name === active) ?? components[0];
   return (
     <div className="app">
-      <nav>
-        <h1>ui-kit</h1>
+      <nav aria-label="Components">
+        <p className="brand">ui-kit</p>
+        <p className="nav-label">Playground</p>
         {components.map((candidate) => (
           <button
             key={candidate.name}
             type="button"
             className={candidate.name === doc?.name ? "active" : undefined}
+            aria-current={candidate.name === doc?.name ? "page" : undefined}
             onClick={() => setActive(candidate.name)}
           >
             {candidate.title}
@@ -49,7 +51,8 @@ function App() {
         {doc ? (
           <>
             <header className="page">
-              <h2>{doc.title}</h2>
+              <p className="eyebrow">Component</p>
+              <h1>{doc.title}</h1>
               <p>{doc.description}</p>
             </header>
             {doc.examples.map((example) => (

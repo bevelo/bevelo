@@ -79,6 +79,11 @@ function apiRows(name: string): ApiRow[] {
  * The home screen: what the kit is, how many components there are, and how to
  * reach them. It is derived from the same registry the pages are, so the counts
  * cannot drift from the content.
+ *
+ * The page a reader lands on is deliberate: a short intro, the counts as one
+ * quiet meta row, then the component grid — every card is a real destination
+ * with its package subpath and its own one-line description, because a list of
+ * names is a table of contents, not a front page.
  */
 function Overview({
   onOpen,
@@ -91,7 +96,8 @@ function Overview({
   const withPattern = components.filter((doc) => doc.spec).length;
   return (
     <article className="overview">
-      <header>
+      <header className="overview-intro">
+        <p className="eyebrow">Component kit</p>
         <h1>ui-kit</h1>
         <p className="lead">
           A component kit with its own kernel: a signal graph, a state machine runtime, a
@@ -100,7 +106,8 @@ function Overview({
           supplies behaviour to markup the host already wrote.
         </p>
       </header>
-      <dl className="stats">
+
+      <dl className="meta-row">
         <div>
           <dt>Components</dt>
           <dd>{components.length}</dd>
@@ -110,12 +117,32 @@ function Overview({
           <dd>{exampleCount}</dd>
         </div>
         <div>
-          <dt>Following an APG pattern</dt>
+          <dt>APG patterns</dt>
           <dd>{withPattern}</dd>
         </div>
+        <div>
+          <dt>Guides</dt>
+          <dd>{guides.length}</dd>
+        </div>
       </dl>
+
       <section className="block">
-        <h3>Guides</h3>
+        <h2 className="section-label">Components</h2>
+        <ul className="card-grid">
+          {components.map((doc) => (
+            <li key={doc.name}>
+              <button type="button" className="card" onClick={() => onOpen(doc.name)}>
+                <span className="card-title">{doc.title}</span>
+                <code className="card-path">{doc.name}</code>
+                <span className="card-desc">{doc.description}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="block">
+        <h2 className="section-label">Guides</h2>
         <p className="hint">
           The parts that are decisions rather than facts about one component: how to install it,
           how the keyboard model works, how to style and theme it, what SSR does and does not
@@ -134,24 +161,6 @@ function Overview({
                 <span>{guide.title}</span>
                 <span className="hint">{guide.summary}</span>
               </a>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="block">
-        <h3>Every component</h3>
-        <p className="hint">
-          Each page has live examples, its keyboard contract, and an API table generated from the
-          component's own prop schema.
-        </p>
-        <ul className="component-index">
-          {components.map((doc) => (
-            <li key={doc.name}>
-              <button type="button" onClick={() => onOpen(doc.name)}>
-                <span>{doc.title}</span>
-                <code>{doc.name}</code>
-              </button>
             </li>
           ))}
         </ul>
@@ -224,66 +233,46 @@ class ExampleBoundary extends Component<
 /**
  * The module that produced an example, as text, with a way to take it away.
  *
- * A <details> rather than a tab or a toggle: the source is supporting evidence,
- * not a second view of the page, so it stays collapsed until a reader asks for
- * it. The text is the module itself, loaded at build time by sources.ts — the
- * same file the example came from, so the panel cannot show code that never ran.
+ * The example frame's footer owns the SOURCE toggle and the module's file path;
+ * this is what the toggle reveals, so the code stays supporting evidence rather
+ * than a second view of the page. The text is the module itself, loaded at build
+ * time by sources.ts — the same file the example came from, so the panel cannot
+ * show code that never ran.
+ *
+ * The copy button sits in the code block's own top-right corner rather than in
+ * a head row: it copies the block, so it belongs to the block.
  */
-function ExampleSource({ component, source }: { component: string; source: string }) {
-  const [copied, setCopied] = useState(false);
-
-  // "Copied" is feedback, not state the page keeps: it reverts on its own.
-  useEffect(() => {
-    if (!copied) {
-      return;
-    }
-    const timer = window.setTimeout(() => setCopied(false), 1600);
-    return () => window.clearTimeout(timer);
-  }, [copied]);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(source);
-    } catch {
-      // The async clipboard needs a secure context and a permission; the
-      // selection copy is the fallback where it is unavailable.
-      const area = document.createElement("textarea");
-      area.value = source;
-      area.setAttribute("readonly", "");
-      area.style.position = "fixed";
-      area.style.opacity = "0";
-      document.body.append(area);
-      area.select();
-      document.execCommand("copy");
-      area.remove();
-    }
-    setCopied(true);
+async function copyText(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    // The async clipboard needs a secure context and a permission; the
+    // selection copy is the fallback where it is unavailable.
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.append(area);
+    area.select();
+    document.execCommand("copy");
+    area.remove();
   }
-
-  return (
-    <details className="source-panel">
-      <summary>Source</summary>
-      <div className="code-head">
-        <code>{sourcePath(component)}</code>
-        <button type="button" className="copy" onClick={copy} aria-live="polite">
-          {copied ? "Copied" : "Copy"}
-        </button>
-      </div>
-      <pre tabIndex={0}>
-        <code>{source}</code>
-      </pre>
-    </details>
-  );
 }
 
 /**
  * One example, mounted.
  *
- * The block renders the example's real code straight into `.stage`; the error
- * boundary above catches a mount failure and swaps in the prerendered snapshot
- * for that id. The boundary is keyed by the example so a failure cannot outlive
- * its example when the route changes. The heading carries the example's own
- * anchor, so a reader can link one variant rather than the whole page.
+ * An example is a frame, and the frame has three parts: a head row with the
+ * title and the example's own id in mono, the stage the real code renders into,
+ * and a footer with the SOURCE toggle and the module's file path. The head row's
+ * heading carries the example's own anchor, so a reader can link one variant
+ * rather than the whole page.
+ *
+ * The stage renders the example's real code; the error boundary above catches a
+ * mount failure and swaps in the prerendered snapshot for that id. The boundary
+ * is keyed by the example so a failure cannot outlive its example when the route
+ * changes.
  */
 function ExampleBlock({
   example,
@@ -295,21 +284,76 @@ function ExampleBlock({
   source: string | undefined;
 }) {
   const markup = prerenderedMarkup[example.id];
+  const [sourceOpen, setSourceOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const codeId = `${example.id}-source`;
+
+  // "Copied" is feedback, not state the page keeps: it reverts on its own.
+  useEffect(() => {
+    if (!copied) {
+      return;
+    }
+    const timer = window.setTimeout(() => setCopied(false), 1600);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  async function copy() {
+    if (source === undefined) {
+      return;
+    }
+    await copyText(source);
+    setCopied(true);
+  }
+
   return (
     <section className="example" id={example.id}>
-      <h3>
-        <span>{example.title}</span>
-        <a className="anchor" href={`#${example.id}`} aria-label={`Link to ${example.title}`}>
-          #
-        </a>
-      </h3>
-      <p className="example-description">{example.description}</p>
-      <ExampleBoundary key={example.id} id={example.id} markup={markup}>
-        <div className="stage">
-          <example.render />
+      <figure className="frame">
+        <div className="frame-head">
+          <h3>
+            <span>{example.title}</span>
+            <a className="anchor" href={`#${example.id}`} aria-label={`Link to ${example.title}`}>
+              #
+            </a>
+          </h3>
+          <code className="frame-id">{example.id}</code>
         </div>
-      </ExampleBoundary>
-      {source === undefined ? null : <ExampleSource component={component} source={source} />}
+        <p className="frame-desc">{example.description}</p>
+        <ExampleBoundary key={example.id} id={example.id} markup={markup}>
+          <div className="stage">
+            <example.render />
+          </div>
+        </ExampleBoundary>
+        <div className="frame-foot">
+          {source === undefined ? (
+            <span className="frame-path" />
+          ) : (
+            <>
+              <button
+                type="button"
+                className="source-toggle"
+                aria-expanded={sourceOpen}
+                aria-controls={codeId}
+                onClick={() => setSourceOpen((open) => !open)}
+              >
+                Source
+              </button>
+              <code className="frame-path">{sourcePath(component)}</code>
+            </>
+          )}
+        </div>
+        {source === undefined ? null : (
+          <div className="frame-code" id={codeId} hidden={!sourceOpen}>
+            <div className="code-block">
+              <button type="button" className="copy" onClick={copy} aria-live="polite">
+                {copied ? "Copied" : "Copy"}
+              </button>
+              <pre tabIndex={0}>
+                <code>{source}</code>
+              </pre>
+            </div>
+          </div>
+        )}
+      </figure>
     </section>
   );
 }
@@ -551,28 +595,27 @@ function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <a
-          href="#"
-          className="brand"
-          onClick={(event) => {
-            event.preventDefault();
-            open("");
-          }}
-        >
-          ui-kit
-        </a>
-        <span className="topbar-note">
-          {components.length} components · {guides.length} guides
-        </span>
-        <input
-          type="search"
-          className="search"
-          placeholder="Search components"
-          aria-label="Search components"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        <ThemeToggle />
+        <div className="topbar-inner">
+          <a
+            href="#"
+            className="brand"
+            onClick={(event) => {
+              event.preventDefault();
+              open("");
+            }}
+          >
+            ui-kit
+          </a>
+          <input
+            type="search"
+            className="search"
+            placeholder="Search components"
+            aria-label="Search components"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <ThemeToggle />
+        </div>
       </header>
       <div className="docs">
         <aside>

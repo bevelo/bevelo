@@ -41,20 +41,27 @@
   font-family: var(--ui-font-sans);
 }
 
-/* A control inherits the page's font size and colour instead of the browser's
-   13px default, which is what makes an unstyled <input> next to kit markup look
-   like a different product. */
+/* A control inherits the page's type and colour instead of the browser's 13px
+   default, which is what makes an unstyled <input> next to kit markup look like a
+   different product. 13px on a 20px leading is the reference kit's control text:
+   every control below computes its padding from those two tokens, which is how a
+   default control lands on exactly 34px. */
 :where(button, input, textarea, select) {
-  font-size: var(--ui-size-sm);
-  line-height: var(--ui-line-base);
+  font-size: var(--ui-text-sm);
+  line-height: var(--ui-leading);
   color: var(--ui-color-text);
 }
 
 /* Shared — the focus ring.
    One ring for every focusable thing the kit renders. :focus-visible, not
-   :focus, so a pointer press does not leave a ring behind; the offset keeps the
-   ring off the border it would otherwise blend into. */
-:where(
+   :focus, so a pointer press does not leave a ring behind. The ring is a 3px
+   halo drawn as an outer shadow rather than an outline with an offset: it hugs
+   the control's own radius, it does not change the box's size, and a control
+   that already draws a shadow (a thumb, a raised surface) keeps its own value
+   because this is a single, deliberate override. The list is :is() rather than
+   :where() so the ring outranks the widget rules below that reset a box-shadow,
+   and the two widgets that own their shadow restate it themselves. */
+:is(
   button,
   input,
   textarea,
@@ -76,8 +83,8 @@
   [role="tree"],
   [tabindex]:not([tabindex="-1"])
 ):focus-visible {
-  outline: calc(var(--ui-border-width) * 2) solid var(--ui-color-accent);
-  outline-offset: var(--ui-border-width);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--ui-color-halo);
 }
 
 /* Shared — invalid. */
@@ -130,6 +137,14 @@
   opacity: 0.5;
 }
 
+/* A disabled control that still draws a box keeps a border: the line-disabled
+   step, so it is visibly there but visibly not available. */
+:where(button, input, textarea, select, [role="button"], [role="combobox"])[aria-disabled="true"],
+:where(button, input, textarea, select, [role="button"], [role="combobox"])[data-disabled] {
+  border-color: var(--ui-color-line-disabled);
+  box-shadow: none;
+}
+
 /* Shared — hidden.
    The components keep a closed panel in the DOM (a tooltip must stay
    aria-describedby-addressable, and a scroll area's hidden bar is load-bearing),
@@ -153,10 +168,17 @@
   [data-part="panel"]
 ) {
   background: var(--ui-color-surface-raised);
-  border: var(--ui-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-radius-lg);
+  border: 0;
+  border-radius: var(--ui-radius-popup);
+  /* The ring is part of the shadow scale now, so a popup has no drawn border:
+     the 1px line ring and the two-step float are one value. */
   box-shadow: var(--ui-shadow-2);
   color: var(--ui-color-text);
+}
+
+/* A dialog is the deepest step of the same scale. */
+:where([data-ui-kit-layer-root] > [role="dialog"], [data-ui-kit-layer-root] > [role="alertdialog"]) {
+  box-shadow: var(--ui-shadow-3);
 }
 
 /* Shared — transitions.
@@ -178,10 +200,10 @@
   [role="radio"]
 ) {
   transition:
-    background-color var(--ui-duration-fast) var(--ui-ease-standard),
-    border-color var(--ui-duration-fast) var(--ui-ease-standard),
-    color var(--ui-duration-fast) var(--ui-ease-standard),
-    opacity var(--ui-duration-fast) var(--ui-ease-standard);
+    background-color var(--ui-duration) var(--ui-ease-standard),
+    border-color var(--ui-duration) var(--ui-ease-standard),
+    color var(--ui-duration) var(--ui-ease-standard),
+    opacity var(--ui-duration) var(--ui-ease-standard);
 }
 
 /* Shared — text fields.
@@ -206,13 +228,32 @@
 ) {
   display: block;
   inline-size: 100%;
-  padding: var(--ui-space-2) var(--ui-space-3);
+  padding-inline: var(--ui-space-3);
   border: var(--ui-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
+  border-radius: var(--ui-radius-control);
   background: var(--ui-color-surface-raised);
   color: var(--ui-color-text);
   font-family: inherit;
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
+  line-height: var(--ui-leading);
+}
+
+/* A single-line field is a control: one height from the size scale and no
+   block padding, so the 20px leading centres inside it. A textarea keeps its
+   own block padding and grows. */
+:where(
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(
+      [type="hidden"]
+    ),
+  select
+) {
+  block-size: var(--ui-size-control-md);
+  padding-block: 0;
+}
+
+:where(textarea) {
+  padding-block: var(--ui-space-2);
+  min-block-size: calc(var(--ui-size-control-md) * 2);
   line-height: var(--ui-line-base);
 }
 
@@ -234,7 +275,7 @@ textarea::placeholder {
 div[data-orientation][data-type]:not([role]) {
   display: block;
   border: var(--ui-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
+  border-radius: var(--ui-radius-surface);
   overflow: hidden;
 }
 
@@ -254,11 +295,14 @@ div[data-orientation][data-type]:not([role]) > [data-value] > :is(h1, h2, h3, h4
 div[data-orientation][data-type]:not([role]) > [data-value] > :is(h1, h2, h3, h4, h5, h6) > button {
   inline-size: 100%;
   justify-content: space-between;
+  /* A disclosure row is as tall as its padding makes it, not a control: it
+     spans the full card, so the control height would crop its 12px padding. */
+  block-size: auto;
   padding: var(--ui-space-3) var(--ui-space-4);
   background: transparent;
   border: 0;
   border-radius: 0;
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
   font-weight: var(--ui-weight-medium);
   text-align: start;
 }
@@ -272,8 +316,8 @@ div[data-orientation][data-type]:not([role]) button[aria-expanded]:hover {
 div[data-orientation][data-type]:not([role]) button[aria-expanded]::after {
   content: "\25BE";
   color: var(--ui-color-text-muted);
-  font-size: var(--ui-size-xs);
-  transition: transform var(--ui-duration-fast) var(--ui-ease-standard);
+  font-size: var(--ui-text-xs);
+  transition: transform var(--ui-duration) var(--ui-ease-standard);
 }
 
 div[data-orientation][data-type]:not([role]) button[aria-expanded="true"]::after {
@@ -282,7 +326,7 @@ div[data-orientation][data-type]:not([role]) button[aria-expanded="true"]::after
 
 div[data-orientation][data-type]:not([role]) [role="region"][data-value] {
   padding: var(--ui-space-3) var(--ui-space-4) var(--ui-space-4);
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
   color: var(--ui-color-text-muted);
 }
 
@@ -373,8 +417,8 @@ div[data-orientation][data-type]:not([role]) [role="region"][data-value] {
   display: flex;
   align-items: center;
   padding: var(--ui-space-2) var(--ui-space-3);
-  border-radius: var(--ui-radius-sm);
-  font-size: var(--ui-size-sm);
+  border-radius: var(--ui-radius-row);
+  font-size: var(--ui-text-sm);
   cursor: pointer;
 }
 
@@ -389,7 +433,7 @@ div[data-orientation][data-type]:not([role]) [role="region"][data-value] {
 [data-part="loading"],
 [data-part="empty"] {
   padding: var(--ui-space-2) var(--ui-space-3);
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
   color: var(--ui-color-text-muted);
 }
 
@@ -410,20 +454,20 @@ div[data-orientation][data-type]:not([role]) [role="region"][data-value] {
   border-radius: var(--ui-radius-full);
   background: var(--ui-color-surface-raised);
   color: var(--ui-color-text-muted);
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
   font-weight: var(--ui-weight-medium);
 }
 
 [data-part="avatar"][data-size="sm"] {
   inline-size: calc(var(--ui-space-1) * 6);
   block-size: calc(var(--ui-space-1) * 6);
-  font-size: var(--ui-size-xs);
+  font-size: var(--ui-text-xs);
 }
 
 [data-part="avatar"][data-size="lg"] {
   inline-size: calc(var(--ui-space-1) * 11);
   block-size: calc(var(--ui-space-1) * 11);
-  font-size: var(--ui-size-base);
+  font-size: var(--ui-text-lg);
 }
 
 [data-part="avatar"] [data-part="image"] {
@@ -443,16 +487,48 @@ button,
   align-items: center;
   justify-content: center;
   gap: var(--ui-space-2);
-  padding: var(--ui-space-2) var(--ui-space-3);
+  /* A control's height is a token, not the sum of its padding: 34px is the
+     default, 28 and 38 are the small and large steps (data-size below). No
+     block padding, so the 20px leading sits dead centre. */
+  block-size: var(--ui-size-control-md);
+  padding: 0 var(--ui-space-3);
   background: var(--ui-color-surface-raised);
   border: var(--ui-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
-  font-size: var(--ui-size-sm);
+  border-radius: var(--ui-radius-control);
+  box-shadow: var(--ui-shadow-drop);
+  font-size: var(--ui-text-sm);
   font-weight: var(--ui-weight-medium);
-  line-height: var(--ui-line-tight);
+  line-height: var(--ui-leading);
   color: var(--ui-color-text);
   cursor: pointer;
   white-space: nowrap;
+}
+
+/* The control size scale, exposed as data-size the way the avatar already
+   publishes it. Anything that takes a control height takes these three, so a
+   large button and a large select line up without a second class vocabulary. */
+:where(button, [role="button"], select, [role="combobox"])[data-size="sm"] {
+  block-size: var(--ui-size-control-sm);
+}
+
+:where(button, [role="button"], select, [role="combobox"])[data-size="lg"] {
+  block-size: var(--ui-size-control-lg);
+}
+
+:where(
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(
+      [type="hidden"]
+    )
+)[data-size="sm"] {
+  block-size: var(--ui-size-control-sm);
+}
+
+:where(
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(
+      [type="hidden"]
+    )
+)[data-size="lg"] {
+  block-size: var(--ui-size-control-lg);
 }
 
 button:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled]),
@@ -460,9 +536,11 @@ button:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled]),
   border-color: var(--ui-color-border-strong);
 }
 
+/* Pressed: the same control, its light source now closer to the page. */
 button:active:not(:disabled):not([aria-disabled="true"]):not([data-disabled]),
 [role="button"]:active:not([aria-disabled="true"]):not([data-disabled]) {
-  background: color-mix(in oklab, var(--ui-color-text) 8%, var(--ui-color-surface-raised));
+  background: var(--ui-color-tint);
+  box-shadow: var(--ui-shadow-drop-pressed);
 }
 
 /* A pressed toggle and a checked checkbox-button share the "on" look: accent
@@ -493,6 +571,23 @@ button[aria-disabled="true"] {
   cursor: not-allowed;
 }
 
+/* Chrome buttons: drawn flat inside a larger control or on the page — a stepper
+   arrow, a reveal toggle, a carousel dot, a page number. They keep the button's
+   interaction model but take neither the control's lift nor its shadow. */
+[data-controls] button,
+[data-calendar-nav] button,
+[data-picker-toggle],
+[data-clear],
+[data-action="toggle-reveal"],
+[data-action="remove"],
+[data-token] [data-remove],
+[data-preset],
+[data-part="dot"],
+[data-stepper] button,
+[data-toggle] {
+  box-shadow: none;
+}
+
 /* ==========================================================================
    calendar — role=grid / row / columnheader / gridcell, data-date, data-outside,
    data-today, data-selected, data-disabled, aria-current=date. The cell is the
@@ -506,7 +601,7 @@ div[role="grid"] {
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--ui-space-1);
   min-inline-size: calc(var(--ui-space-1) * 64);
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
 }
 
 /* A row is presentation for the grid: display: contents makes the cells the
@@ -521,7 +616,7 @@ div[role="grid"] [role="columnheader"] {
   align-items: center;
   justify-content: center;
   padding-block: var(--ui-space-1);
-  font-size: var(--ui-size-xs);
+  font-size: var(--ui-text-xs);
   font-weight: var(--ui-weight-medium);
   color: var(--ui-color-text-muted);
 }
@@ -530,8 +625,9 @@ div[role="grid"] [role="gridcell"] {
   display: flex;
   align-items: center;
   justify-content: center;
+  block-size: auto;
   aspect-ratio: 1;
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--ui-radius-row);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
@@ -576,12 +672,12 @@ div[role="grid"] [role="gridcell"][data-disabled] {
 [data-part="viewport"] {
   position: relative;
   overflow: hidden;
-  border-radius: var(--ui-radius-md);
+  border-radius: var(--ui-radius-control);
 }
 
 [data-part="track"] {
   display: flex;
-  transition: transform var(--ui-duration-base) var(--ui-ease-standard);
+  transition: transform var(--ui-duration) var(--ui-ease-standard);
   will-change: transform;
 }
 
@@ -605,7 +701,7 @@ div[role="grid"] [role="gridcell"][data-disabled] {
   padding: 0;
   border-radius: var(--ui-radius-full);
   background: var(--ui-color-surface-raised);
-  box-shadow: var(--ui-shadow-1);
+  box-shadow: var(--ui-shadow-drop);
 }
 
 [data-part="previous"] {
@@ -665,7 +761,7 @@ label[data-state] {
   align-items: center;
   gap: var(--ui-space-2);
   min-block-size: calc(var(--ui-space-1) * 4);
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
   cursor: pointer;
   user-select: none;
 }
@@ -700,9 +796,8 @@ label[data-state]:has(> [data-indicator]) > input[type="checkbox"] {
 
 /* The focused element is invisible, so the ring goes on the row it belongs to. */
 label[data-state]:has(> input:focus-visible) {
-  outline: calc(var(--ui-border-width) * 2) solid var(--ui-color-accent);
-  outline-offset: var(--ui-border-width);
-  border-radius: var(--ui-radius-sm);
+  box-shadow: 0 0 0 3px var(--ui-color-halo);
+  border-radius: var(--ui-radius-row);
 }
 
 /* The drawn shape. A button keeps its own padding reset here because the shared
@@ -713,12 +808,13 @@ span[role="checkbox"],
   display: inline-grid;
   place-items: center;
   flex: none;
-  inline-size: calc(var(--ui-space-1) * 4);
-  block-size: calc(var(--ui-space-1) * 4);
+  inline-size: var(--ui-size-icon);
+  block-size: var(--ui-size-icon);
   padding: 0;
   border: var(--ui-border-width) solid var(--ui-color-border-strong);
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--ui-radius-row);
   background: var(--ui-color-surface-raised);
+  box-shadow: none;
   color: var(--ui-color-accent-text);
   cursor: pointer;
 }
@@ -764,7 +860,7 @@ span[role="checkbox"]:has(> [data-indicator]) {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 0 var(--ui-space-2);
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
   cursor: pointer;
 }
 
@@ -777,7 +873,7 @@ span[role="checkbox"]:has(> [data-indicator]) {
 [role="group"]:has(> [data-state] > [role="checkbox"][data-value]) [data-description] {
   grid-column: 2;
   color: var(--ui-color-text-muted);
-  font-size: var(--ui-size-xs);
+  font-size: var(--ui-text-xs);
 }
 
 /* The glyph is presentation, so it is a pseudo-element: the component emits the
@@ -853,7 +949,7 @@ button[aria-expanded]:not([aria-haspopup]):not([role]):not([data-value]) {
 
 [role="region"][aria-labelledby]:not([data-value]) {
   padding-block-start: var(--ui-space-2);
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
 }
 
 /* ==========================================================================
@@ -875,12 +971,12 @@ button[aria-expanded]:not([aria-haspopup]):not([role]):not([data-value]) {
   inline-size: calc(var(--ui-space-1) * 5);
   block-size: calc(var(--ui-space-1) * 5);
   border: var(--ui-border-width) solid var(--ui-color-border-strong);
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--ui-radius-row);
 }
 
 [data-trigger] > [data-value] {
   font-family: var(--ui-font-mono);
-  font-size: var(--ui-size-xs);
+  font-size: var(--ui-text-xs);
   color: var(--ui-color-text-muted);
 }
 
@@ -900,7 +996,7 @@ button[aria-expanded]:not([aria-haspopup]):not([role]):not([data-value]) {
 [data-square] {
   inline-size: calc(var(--ui-space-1) * 60);
   block-size: calc(var(--ui-space-1) * 40);
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--ui-radius-row);
   cursor: crosshair;
   border: var(--ui-border-width) solid var(--ui-color-border);
   background:
@@ -932,14 +1028,14 @@ button[aria-expanded]:not([aria-haspopup]):not([role]):not([data-value]) {
   inline-size: 100%;
   block-size: calc(var(--ui-space-1) * 8);
   border: var(--ui-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--ui-radius-row);
 }
 
 [data-preset] {
   inline-size: calc(var(--ui-space-1) * 6);
   block-size: calc(var(--ui-space-1) * 6);
   padding: 0;
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--ui-radius-row);
 }
 
 /* ==========================================================================
@@ -996,20 +1092,21 @@ div[data-state]:has(> input[role="combobox"]) {
 
 [data-part="group-label"] {
   padding: var(--ui-space-2) var(--ui-space-3) var(--ui-space-1);
-  font-size: var(--ui-size-xs);
+  font-size: var(--ui-text-xs);
   font-weight: var(--ui-weight-semibold);
   text-transform: uppercase;
-  letter-spacing: calc(var(--ui-size-xs) * 0.06);
+  letter-spacing: calc(var(--ui-text-xs) * 0.06);
   color: var(--ui-color-text-muted);
 }
 
 [data-part="option"] {
   display: flex;
   align-items: center;
+  min-block-size: var(--ui-size-item);
   gap: var(--ui-space-2);
-  padding: var(--ui-space-2) var(--ui-space-3);
-  border-radius: var(--ui-radius-sm);
-  font-size: var(--ui-size-sm);
+  padding: 0 var(--ui-space-3);
+  border-radius: var(--ui-radius-row);
+  font-size: var(--ui-text-sm);
   cursor: pointer;
 }
 
@@ -1023,7 +1120,7 @@ div[data-state]:has(> input[role="combobox"]) {
 
 [data-part="option"] [data-part="option-shortcut"] {
   font-family: var(--ui-font-mono);
-  font-size: var(--ui-size-xs);
+  font-size: var(--ui-text-xs);
   color: var(--ui-color-text-muted);
 }
 
@@ -1061,7 +1158,7 @@ div:has(> [data-picker-toggle]) > input {
 
 [data-picker-icon]::before {
   content: "\25A6";
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
 }
 
 /* ==========================================================================
@@ -1115,7 +1212,7 @@ div:has(> [data-picker-toggle]) > input {
 
 [data-ui-kit-layer-root] > [role="dialog"][data-role] [data-part="description"] {
   margin: 0 0 var(--ui-space-4);
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
   color: var(--ui-color-text-muted);
 }
 
@@ -1123,7 +1220,7 @@ div:has(> [data-picker-toggle]) > input {
   position: fixed;
   inset: 0;
   z-index: var(--ui-z-layer);
-  background: color-mix(in oklab, var(--ui-color-text) 40%, transparent);
+  background: var(--ui-color-backdrop);
 }
 
 /* ==========================================================================
@@ -1176,12 +1273,12 @@ div:has(> [data-picker-toggle]) > input {
    data-required and data-disabled on the root.
    ========================================================================== */
 [data-hint]:not([data-visually-hidden]) {
-  font-size: var(--ui-size-xs);
+  font-size: var(--ui-text-xs);
   color: var(--ui-color-text-muted);
 }
 
 [data-error] {
-  font-size: var(--ui-size-xs);
+  font-size: var(--ui-text-xs);
   color: var(--ui-color-danger);
 }
 
@@ -1211,14 +1308,14 @@ div:has(> [data-picker-toggle]) > input {
   gap: var(--ui-space-2);
   padding: var(--ui-space-6);
   border: calc(var(--ui-border-width) * 2) dashed var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
+  border-radius: var(--ui-radius-control);
   background: color-mix(in oklab, var(--ui-color-text) 3%, var(--ui-color-surface));
   text-align: center;
 }
 
 [data-dropzone]:not([role="group"]) {
   color: var(--ui-color-text-muted);
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
 }
 
 [role="group"][data-dragover],
@@ -1241,8 +1338,8 @@ div:has(> [data-picker-toggle]) > input {
   gap: var(--ui-space-2);
   padding: var(--ui-space-1) var(--ui-space-2);
   border: var(--ui-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-radius-sm);
-  font-size: var(--ui-size-sm);
+  border-radius: var(--ui-radius-row);
+  font-size: var(--ui-text-sm);
 }
 
 [data-file-name] {
@@ -1253,7 +1350,7 @@ div:has(> [data-picker-toggle]) > input {
 }
 
 [data-file-size] {
-  font-size: var(--ui-size-xs);
+  font-size: var(--ui-text-xs);
   font-variant-numeric: tabular-nums;
   color: var(--ui-color-text-muted);
 }
@@ -1263,7 +1360,7 @@ div:has(> [data-picker-toggle]) > input {
   border: 0;
   background: transparent;
   color: var(--ui-color-text-muted);
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
 }
 
 /* ==========================================================================
@@ -1286,7 +1383,7 @@ div:has(> [data-picker-toggle]) > input {
 [data-viewport] {
   position: relative;
   overflow: hidden;
-  border-radius: var(--ui-radius-md);
+  border-radius: var(--ui-radius-control);
   background: color-mix(in oklab, var(--ui-color-text) 8%, var(--ui-color-surface));
   touch-action: none;
 }
@@ -1319,7 +1416,7 @@ div:has(> [data-picker-toggle]) > input {
   inline-size: calc(var(--ui-space-1) * 9);
   block-size: calc(var(--ui-space-1) * 9);
   padding: 0;
-  font-size: var(--ui-size-lg);
+  font-size: var(--ui-text-lg);
   line-height: 1;
 }
 
@@ -1369,14 +1466,14 @@ input[type="range"] {
   block-size: calc(var(--ui-space-1) * 7);
   padding: 0;
   border: 0;
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--ui-radius-row);
   background: transparent;
   color: var(--ui-color-text-muted);
 }
 
 [data-clear-icon]::before {
   content: "\00D7";
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
   line-height: 1;
 }
 
@@ -1387,7 +1484,7 @@ label {
   display: inline-flex;
   align-items: center;
   gap: var(--ui-space-1);
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
   font-weight: var(--ui-weight-medium);
   color: var(--ui-color-text);
 }
@@ -1415,8 +1512,9 @@ label[data-disabled] {
   padding: var(--ui-space-1);
   list-style: none;
   border: var(--ui-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
+  border-radius: var(--ui-radius-surface);
   background: var(--ui-color-surface-raised);
+  box-shadow: var(--ui-shadow-drop);
   min-inline-size: calc(var(--ui-space-1) * 50);
 }
 
@@ -1440,14 +1538,17 @@ label[data-disabled] {
 }
 
 [role="option"] {
-  padding: var(--ui-space-2) var(--ui-space-3);
-  border-radius: var(--ui-radius-sm);
-  font-size: var(--ui-size-sm);
+  display: flex;
+  align-items: center;
+  block-size: var(--ui-size-item);
+  padding: 0 var(--ui-space-3);
+  border-radius: var(--ui-radius-row);
+  font-size: var(--ui-text-sm);
   cursor: pointer;
 }
 
 [role="option"]:hover:not([aria-disabled="true"]) {
-  background: color-mix(in oklab, var(--ui-color-text) 6%, transparent);
+  background: var(--ui-color-tint);
 }
 
 [role="option"][data-active] {
@@ -1490,12 +1591,12 @@ label[data-disabled] {
   z-index: var(--ui-z-dropdown);
   margin: 0;
   padding: var(--ui-space-1);
-  border: var(--ui-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-radius-lg);
+  border: 0;
+  border-radius: var(--ui-radius-popup);
   background: var(--ui-color-surface-raised);
   box-shadow: var(--ui-shadow-2);
   color: var(--ui-color-text);
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
 }
 
 [role="menu"] > [role="group"] {
@@ -1507,11 +1608,13 @@ label[data-disabled] {
 [role="menu"] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]) {
   display: flex;
   align-items: center;
+  block-size: var(--ui-size-item);
   gap: var(--ui-space-2);
-  padding: var(--ui-space-2) var(--ui-space-3);
+  padding: 0 var(--ui-space-3);
   border: 0;
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--ui-radius-row);
   background: transparent;
+  box-shadow: none;
   color: inherit;
   font: inherit;
   text-align: start;
@@ -1523,7 +1626,13 @@ label[data-disabled] {
 [role="menu"] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]):hover:not([aria-disabled="true"]),
 [role="menu"] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]):focus-visible,
 [role="menu"] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"])[data-active] {
-  background: color-mix(in oklab, var(--ui-color-text) 7%, transparent);
+  background: var(--ui-color-tint);
+}
+
+/* The row owns no shadow, so the ring is restated here rather than inherited
+   from the shared focus rule (a row's own box-shadow: none would erase it). */
+[role="menu"] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]):focus-visible {
+  box-shadow: 0 0 0 3px var(--ui-color-halo);
 }
 
 [role="menu"] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"])[aria-disabled="true"] {
@@ -1547,7 +1656,7 @@ label[data-disabled] {
   transform: translateY(-50%);
   inline-size: calc(var(--ui-space-1) * 3);
   block-size: calc(var(--ui-space-1) * 3);
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--ui-radius-row);
   box-shadow: inset 0 0 0 var(--ui-border-width) var(--ui-color-border-strong);
 }
 
@@ -1578,13 +1687,13 @@ label[data-disabled] {
 [data-menu-shortcut] {
   margin-inline-start: auto;
   font-family: var(--ui-font-mono);
-  font-size: var(--ui-size-xs);
+  font-size: var(--ui-text-xs);
   color: var(--ui-color-text-muted);
 }
 
 [data-menu-arrow] {
   color: var(--ui-color-text-muted);
-  font-size: var(--ui-size-xs);
+  font-size: var(--ui-text-xs);
 }
 
 [data-menu-separator] {
@@ -1611,7 +1720,7 @@ div[role="menubar"] {
   gap: var(--ui-space-1);
   padding: var(--ui-space-1);
   border: var(--ui-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
+  border-radius: var(--ui-radius-control);
   background: var(--ui-color-surface-raised);
 }
 
@@ -1630,9 +1739,11 @@ ul[role="menubar"] > li {
 
 [role="menubar"] > button,
 [role="menubar"] [role="menuitem"] {
+  block-size: var(--ui-size-item);
   border: 0;
   background: transparent;
-  padding: var(--ui-space-1) var(--ui-space-3);
+  box-shadow: none;
+  padding: 0 var(--ui-space-3);
 }
 
 [role="menubar"] [aria-expanded="true"] {
@@ -1708,15 +1819,18 @@ div:has(> [data-step="up"]) > [role="spinbutton"] {
 
 div:has(> [data-step="up"]) > [data-step] {
   inline-size: calc(var(--ui-space-1) * 8);
+  /* The pair splits the field's height rather than declaring one of its own. */
+  block-size: auto;
   padding: 0;
   border-radius: 0;
-  font-size: var(--ui-size-sm);
+  box-shadow: none;
+  font-size: var(--ui-text-sm);
   line-height: 1;
 }
 
 div:has(> [data-step="up"]) > [data-step]:last-child {
-  border-start-end-radius: var(--ui-radius-md);
-  border-end-end-radius: var(--ui-radius-md);
+  border-start-end-radius: var(--ui-radius-control);
+  border-end-end-radius: var(--ui-radius-control);
 }
 
 /* ==========================================================================
@@ -1735,7 +1849,7 @@ div:has(> [data-step="up"]) > [data-step]:last-child {
   padding: 0;
   border-color: var(--ui-color-border-strong);
   font-family: var(--ui-font-mono);
-  font-size: var(--ui-size-lg);
+  font-size: var(--ui-text-lg);
   text-align: center;
 }
 
@@ -1762,9 +1876,11 @@ nav[data-page-count] li {
 
 nav[data-page-count] button {
   min-inline-size: calc(var(--ui-space-1) * 8);
-  padding: var(--ui-space-1);
+  block-size: var(--ui-size-item);
+  padding: 0 var(--ui-space-1);
   border: 0;
   background: transparent;
+  box-shadow: none;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1779,7 +1895,7 @@ nav[data-page-count] button[data-current]:hover {
 
 [data-ellipsis] {
   color: var(--ui-color-text-muted);
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
   padding-inline: var(--ui-space-1);
 }
 
@@ -1809,7 +1925,7 @@ div:has(> [data-action="toggle-reveal"]) > input {
   block-size: calc(var(--ui-space-1) * 7);
   padding: 0;
   border: 0;
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--ui-radius-row);
   background: transparent;
   color: var(--ui-color-text-muted);
 }
@@ -1855,12 +1971,12 @@ div:has(> [data-action="toggle-reveal"]) > input {
   inline-size: calc(attr(data-percent type(<number>), 0) * 1%);
   border-radius: inherit;
   background: var(--ui-color-accent);
-  transition: inline-size var(--ui-duration-base) var(--ui-ease-standard);
+  transition: inline-size var(--ui-duration) var(--ui-ease-standard);
 }
 
 [role="progressbar"][data-indeterminate]::after {
   inline-size: 40%;
-  animation: ui-kit-indeterminate calc(var(--ui-duration-base) * 6) var(--ui-ease-standard) infinite;
+  animation: ui-kit-indeterminate calc(var(--ui-duration) * 6) var(--ui-ease-standard) infinite;
 }
 
 @keyframes ui-kit-indeterminate {
@@ -1878,7 +1994,7 @@ div:has(> [data-action="toggle-reveal"]) > input {
   inset-block-start: 100%;
   inset-inline-start: 0;
   padding-block-start: var(--ui-space-1);
-  font-size: var(--ui-size-xs);
+  font-size: var(--ui-text-xs);
   color: var(--ui-color-text-muted);
   white-space: nowrap;
 }
@@ -1903,7 +2019,9 @@ div:has(> [data-action="toggle-reveal"]) > input {
   display: inline-flex;
   align-items: center;
   gap: var(--ui-space-2);
-  font-size: var(--ui-size-sm);
+  min-block-size: var(--ui-size-item);
+  font-size: var(--ui-text-sm);
+  box-shadow: none;
   cursor: pointer;
 }
 
@@ -1948,7 +2066,7 @@ div:has(> [data-action="toggle-reveal"]) > input {
 
 [role="radio"] > [data-description] {
   color: var(--ui-color-text-muted);
-  font-size: var(--ui-size-xs);
+  font-size: var(--ui-text-xs);
 }
 
 /* ==========================================================================
@@ -1970,7 +2088,7 @@ div:has(> [data-action="toggle-reveal"]) > input {
   all: unset;
   display: inline-block;
   color: var(--ui-color-border-strong);
-  font-size: var(--ui-size-xl);
+  font-size: var(--ui-text-xl);
   line-height: 1;
 }
 
@@ -2115,7 +2233,7 @@ div:has(> [data-action="toggle-reveal"]) > input {
   gap: calc(var(--ui-space-1) / 2);
   padding: calc(var(--ui-space-1) / 2);
   border: var(--ui-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
+  border-radius: var(--ui-radius-control);
   background: color-mix(in oklab, var(--ui-color-text) 5%, var(--ui-color-surface));
 }
 
@@ -2125,17 +2243,27 @@ div:has(> [data-action="toggle-reveal"]) > input {
 }
 
 [role="group"][data-count] > [role="radio"] {
-  padding: var(--ui-space-1) var(--ui-space-3);
-  border-radius: var(--ui-radius-sm);
-  font-size: var(--ui-size-sm);
+  block-size: var(--ui-size-control-sm);
+  padding: 0 var(--ui-space-3);
+  border-radius: var(--ui-radius-row);
+  border-color: transparent;
+  box-shadow: none;
+  font-size: var(--ui-text-sm);
   cursor: pointer;
+}
+
+/* The segmented row owns no shadow of its own (the checked state adds the
+   lift), so the ring is restated for it. */
+[role="group"][data-count] > [role="radio"]:focus-visible {
+  box-shadow: 0 0 0 3px var(--ui-color-halo);
 }
 
 [role="group"][data-count] > [role="radio"][aria-checked="true"] {
   background: var(--ui-color-surface-raised);
+  border-color: var(--ui-color-border);
   color: var(--ui-color-text);
   font-weight: var(--ui-weight-medium);
-  box-shadow: var(--ui-shadow-1);
+  box-shadow: var(--ui-shadow-drop);
 }
 
 [role="group"][data-count] > [role="radio"][aria-disabled="true"] {
@@ -2179,7 +2307,7 @@ button[role="combobox"]::after {
   content: "\25BE";
   flex: none;
   color: var(--ui-color-text-muted);
-  font-size: var(--ui-size-xs);
+  font-size: var(--ui-text-xs);
   line-height: 1;
 }
 
@@ -2237,7 +2365,7 @@ button[role="combobox"]::after {
   padding-inline: var(--ui-space-2);
   background: var(--ui-color-surface);
   color: var(--ui-color-text-muted);
-  font-size: var(--ui-size-xs);
+  font-size: var(--ui-text-xs);
   white-space: nowrap;
 }
 
@@ -2280,7 +2408,7 @@ button[role="combobox"]::after {
   border: calc(var(--ui-border-width) * 2) solid var(--ui-color-accent);
   border-radius: var(--ui-radius-full);
   background: var(--ui-color-surface);
-  box-shadow: var(--ui-shadow-1);
+  box-shadow: var(--ui-shadow-drop);
 }
 
 [role="slider"][data-orientation="vertical"][data-percent] {
@@ -2330,9 +2458,9 @@ button[role="combobox"]::after {
 [role="list"][data-state] > [role="listitem"] {
   padding: var(--ui-space-2) var(--ui-space-3);
   border: var(--ui-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
+  border-radius: var(--ui-radius-control);
   background: var(--ui-color-surface-raised);
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
   cursor: grab;
 }
 
@@ -2375,13 +2503,14 @@ button[role="combobox"]::after {
   align-items: center;
   flex: none;
   gap: var(--ui-space-2);
-  min-block-size: calc(var(--ui-space-1) * 6);
+  block-size: var(--ui-size-item);
   padding: 0 0 0 calc(var(--ui-space-1) * 12);
   border: 0;
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--ui-radius-row);
   background: transparent;
+  box-shadow: none;
   color: var(--ui-color-text);
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
   font-weight: var(--ui-weight-normal);
   text-align: start;
   cursor: pointer;
@@ -2407,8 +2536,8 @@ button[role="combobox"]::after {
   border-radius: var(--ui-radius-full);
   background: color-mix(in oklab, var(--ui-color-text) 15%, transparent);
   transition:
-    background-color var(--ui-duration-fast) var(--ui-ease-standard),
-    border-color var(--ui-duration-fast) var(--ui-ease-standard);
+    background-color var(--ui-duration) var(--ui-ease-standard),
+    border-color var(--ui-duration) var(--ui-ease-standard);
 }
 
 [role="switch"][aria-checked="true"]::before {
@@ -2430,8 +2559,8 @@ button[role="combobox"]::after {
   block-size: calc(var(--ui-space-1) * 5);
   border-radius: var(--ui-radius-full);
   background: var(--ui-color-surface);
-  box-shadow: var(--ui-shadow-1);
-  transition: transform var(--ui-duration-fast) var(--ui-ease-standard);
+  box-shadow: var(--ui-shadow-drop);
+  transition: transform var(--ui-duration) var(--ui-ease-standard);
 }
 
 [role="switch"][aria-checked="true"] [data-thumb] {
@@ -2455,8 +2584,8 @@ button[role="combobox"]::after {
   border-radius: var(--ui-radius-full);
   background: var(--ui-color-surface);
   color: var(--ui-color-text);
-  box-shadow: var(--ui-shadow-1);
-  transition: transform var(--ui-duration-fast) var(--ui-ease-standard);
+  box-shadow: var(--ui-shadow-drop);
+  transition: transform var(--ui-duration) var(--ui-ease-standard);
 }
 
 [role="switch"][aria-checked="true"] > [data-indicator] {
@@ -2475,7 +2604,7 @@ table[role="grid"],
 table[role="treegrid"] {
   border-collapse: collapse;
   inline-size: 100%;
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
 }
 
 table[role="table"] caption,
@@ -2483,7 +2612,7 @@ table[role="grid"] caption,
 table[role="treegrid"] caption {
   padding-block-end: var(--ui-space-1);
   color: var(--ui-color-text-muted);
-  font-size: var(--ui-size-xs);
+  font-size: var(--ui-text-xs);
   text-align: start;
 }
 
@@ -2503,9 +2632,9 @@ table[role="table"] thead th,
 table[role="grid"] thead th,
 table[role="treegrid"] thead th {
   color: var(--ui-color-text-muted);
-  font-size: var(--ui-size-xs);
+  font-size: var(--ui-text-xs);
   font-weight: var(--ui-weight-semibold);
-  letter-spacing: calc(var(--ui-size-xs) * 0.06);
+  letter-spacing: calc(var(--ui-text-xs) * 0.06);
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -2538,18 +2667,17 @@ th button[data-sort] {
 }
 
 th button[data-sort]:focus-visible {
-  outline: calc(var(--ui-border-width) * 2) solid var(--ui-color-accent);
-  outline-offset: calc(var(--ui-border-width) * 2);
+  box-shadow: 0 0 0 3px var(--ui-color-halo);
 }
 
 th[aria-sort="ascending"] button[data-sort]::after {
   content: "\2191";
-  font-size: var(--ui-size-xs);
+  font-size: var(--ui-text-xs);
 }
 
 th[aria-sort="descending"] button[data-sort]::after {
   content: "\2193";
-  font-size: var(--ui-size-xs);
+  font-size: var(--ui-text-xs);
 }
 
 tbody tr[data-selected] {
@@ -2588,13 +2716,15 @@ tr[data-empty] td,
 }
 
 :is([role="tab"], [data-tab]) {
-  padding: var(--ui-space-2) var(--ui-space-3);
+  block-size: var(--ui-size-item);
+  padding: 0 var(--ui-space-3);
   border: 0;
   border-block-end: calc(var(--ui-border-width) * 2) solid transparent;
   border-radius: 0;
   background: transparent;
+  box-shadow: none;
   color: var(--ui-color-text-muted);
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
   font-weight: var(--ui-weight-medium);
   cursor: pointer;
 }
@@ -2615,7 +2745,7 @@ tr[data-empty] td,
 
 :is([role="tabpanel"], [data-tab-panel]) {
   padding: var(--ui-space-4) 0;
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
 }
 
 /* ==========================================================================
@@ -2647,7 +2777,7 @@ div:has(> textarea) > [data-count] {
   inset-block-end: var(--ui-space-1);
   inset-inline-end: var(--ui-space-2);
   color: var(--ui-color-text-muted);
-  font-size: var(--ui-size-xs);
+  font-size: var(--ui-text-xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2665,7 +2795,7 @@ div:has(> textarea) > [data-clear] {
   block-size: calc(var(--ui-space-1) * 7);
   padding: 0;
   border: 0;
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--ui-radius-row);
   background: transparent;
   color: var(--ui-color-text-muted);
 }
@@ -2681,7 +2811,7 @@ div[data-step]:has(> [data-separator]) {
   gap: var(--ui-space-1);
   padding: var(--ui-space-1) var(--ui-space-2);
   border: var(--ui-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
+  border-radius: var(--ui-radius-control);
   background: var(--ui-color-surface-raised);
 }
 
@@ -2786,7 +2916,7 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
 [data-part="timeline"] [data-part="title"] {
   grid-column: 2;
   grid-row: 1;
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
   font-weight: var(--ui-weight-semibold);
 }
 
@@ -2795,21 +2925,21 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   grid-row: 1;
   justify-self: end;
   color: var(--ui-color-text-muted);
-  font-size: var(--ui-size-xs);
-  letter-spacing: calc(var(--ui-size-xs) * 0.06);
+  font-size: var(--ui-text-xs);
+  letter-spacing: calc(var(--ui-text-xs) * 0.06);
   text-transform: uppercase;
 }
 
 [data-part="timeline"] [data-part="description"] {
   grid-column: 2;
   color: var(--ui-color-text-muted);
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
 }
 
 [data-part="timeline"] [data-part="time"] {
   grid-column: 2;
   color: var(--ui-color-text-muted);
-  font-size: var(--ui-size-xs);
+  font-size: var(--ui-text-xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2884,7 +3014,7 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   padding: var(--ui-space-3);
   border: var(--ui-border-width) solid var(--ui-color-border);
   border-inline-start: calc(var(--ui-border-width) * 4) solid var(--ui-color-accent);
-  border-radius: var(--ui-radius-md);
+  border-radius: var(--ui-radius-surface);
   background: var(--ui-color-surface-raised);
   box-shadow: var(--ui-shadow-2);
   color: var(--ui-color-text);
@@ -2903,7 +3033,7 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
 }
 
 [role="region"][data-position] [data-part="title"] {
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
   font-weight: var(--ui-weight-semibold);
 }
 
@@ -2911,7 +3041,7 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   grid-column: 1;
   margin: 0;
   color: var(--ui-color-text-muted);
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
 }
 
 [role="region"][data-position] [data-part="close"] {
@@ -2956,13 +3086,13 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
 }
 
 [role="group"][data-type] > button[aria-pressed]:first-child {
-  border-start-start-radius: var(--ui-radius-md);
-  border-end-start-radius: var(--ui-radius-md);
+  border-start-start-radius: var(--ui-radius-control);
+  border-end-start-radius: var(--ui-radius-control);
 }
 
 [role="group"][data-type] > button[aria-pressed]:last-child {
-  border-start-end-radius: var(--ui-radius-md);
-  border-end-end-radius: var(--ui-radius-md);
+  border-start-end-radius: var(--ui-radius-control);
+  border-end-end-radius: var(--ui-radius-control);
   border-inline-end-width: var(--ui-border-width);
 }
 
@@ -2972,15 +3102,15 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
 }
 
 [role="group"][data-type][data-orientation="vertical"] > button[aria-pressed]:first-child {
-  border-start-start-radius: var(--ui-radius-md);
-  border-start-end-radius: var(--ui-radius-md);
+  border-start-start-radius: var(--ui-radius-control);
+  border-start-end-radius: var(--ui-radius-control);
   border-end-start-radius: 0;
 }
 
 [role="group"][data-type][data-orientation="vertical"] > button[aria-pressed]:last-child {
   border-start-end-radius: 0;
-  border-end-end-radius: var(--ui-radius-md);
-  border-end-start-radius: var(--ui-radius-md);
+  border-end-end-radius: var(--ui-radius-control);
+  border-end-start-radius: var(--ui-radius-control);
   border-block-end-width: var(--ui-border-width);
 }
 
@@ -3018,13 +3148,13 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
 }
 
 [role="group"][data-attached] > :is(button, [role="button"]):first-child {
-  border-start-start-radius: var(--ui-radius-md);
-  border-end-start-radius: var(--ui-radius-md);
+  border-start-start-radius: var(--ui-radius-control);
+  border-end-start-radius: var(--ui-radius-control);
 }
 
 [role="group"][data-attached] > :is(button, [role="button"]):last-child {
-  border-start-end-radius: var(--ui-radius-md);
-  border-end-end-radius: var(--ui-radius-md);
+  border-start-end-radius: var(--ui-radius-control);
+  border-end-end-radius: var(--ui-radius-control);
   border-inline-end-width: var(--ui-border-width);
 }
 
@@ -3034,15 +3164,15 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
 }
 
 [role="group"][data-attached][aria-orientation="vertical"] > :is(button, [role="button"]):first-child {
-  border-start-start-radius: var(--ui-radius-md);
-  border-start-end-radius: var(--ui-radius-md);
+  border-start-start-radius: var(--ui-radius-control);
+  border-start-end-radius: var(--ui-radius-control);
   border-end-start-radius: 0;
 }
 
 [role="group"][data-attached][aria-orientation="vertical"] > :is(button, [role="button"]):last-child {
   border-start-end-radius: 0;
-  border-end-end-radius: var(--ui-radius-md);
-  border-end-start-radius: var(--ui-radius-md);
+  border-end-end-radius: var(--ui-radius-control);
+  border-end-start-radius: var(--ui-radius-control);
   border-block-end-width: var(--ui-border-width);
 }
 
@@ -3059,7 +3189,7 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   gap: var(--ui-space-1);
   padding: var(--ui-space-1);
   border: var(--ui-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
+  border-radius: var(--ui-radius-control);
   background: var(--ui-color-surface-raised);
 }
 
@@ -3072,9 +3202,9 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   align-items: center;
   gap: calc(var(--ui-space-1) / 2);
   padding: calc(var(--ui-space-1) / 2) var(--ui-space-2);
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--ui-radius-row);
   background: color-mix(in oklab, var(--ui-color-accent) 14%, transparent);
-  font-size: var(--ui-size-xs);
+  font-size: var(--ui-text-xs);
 }
 
 [data-token] [data-remove] {
@@ -3088,7 +3218,7 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   border-radius: var(--ui-radius-full);
   background: transparent;
   color: var(--ui-color-text-muted);
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
   line-height: 1;
   cursor: pointer;
 }
@@ -3126,7 +3256,7 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   gap: var(--ui-space-1);
   padding: var(--ui-space-1);
   border: var(--ui-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
+  border-radius: var(--ui-radius-control);
   background: var(--ui-color-surface-raised);
 }
 
@@ -3161,10 +3291,10 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   z-index: var(--ui-z-dropdown);
   max-inline-size: calc(var(--ui-space-1) * 60);
   padding: var(--ui-space-1) var(--ui-space-2);
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--ui-radius-row);
   background: var(--ui-color-text);
   color: var(--ui-color-surface);
-  font-size: var(--ui-size-xs);
+  font-size: var(--ui-text-xs);
   line-height: var(--ui-line-base);
   box-shadow: var(--ui-shadow-2);
   pointer-events: none;
@@ -3180,8 +3310,9 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   margin: 0;
   padding: var(--ui-space-1);
   border: var(--ui-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
+  border-radius: var(--ui-radius-surface);
   background: var(--ui-color-surface-raised);
+  box-shadow: var(--ui-shadow-drop);
   list-style: none;
 }
 
@@ -3189,9 +3320,10 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   display: flex;
   align-items: center;
   gap: var(--ui-space-2);
+  min-block-size: var(--ui-size-item);
   padding: var(--ui-space-1) var(--ui-space-2);
-  border-radius: var(--ui-radius-sm);
-  font-size: var(--ui-size-sm);
+  border-radius: var(--ui-radius-row);
+  font-size: var(--ui-text-sm);
   cursor: pointer;
 }
 
@@ -3206,8 +3338,8 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
 [role="tree"] [role="treeitem"][aria-expanded]::before {
   content: "\25B8";
   color: var(--ui-color-text-muted);
-  font-size: var(--ui-size-xs);
-  transition: transform var(--ui-duration-fast) var(--ui-ease-standard);
+  font-size: var(--ui-text-xs);
+  transition: transform var(--ui-duration) var(--ui-ease-standard);
 }
 
 [role="tree"] [role="treeitem"][aria-expanded="true"]::before {
@@ -3243,15 +3375,15 @@ button[data-toggle] {
   inline-size: calc(var(--ui-space-1) * 4);
   block-size: calc(var(--ui-space-1) * 4);
   margin-inline-end: var(--ui-space-1);
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--ui-radius-row);
   color: var(--ui-color-text-muted);
   cursor: pointer;
 }
 
 button[data-toggle]::before {
   content: "\25B8";
-  font-size: var(--ui-size-xs);
-  transition: transform var(--ui-duration-fast) var(--ui-ease-standard);
+  font-size: var(--ui-text-xs);
+  transition: transform var(--ui-duration) var(--ui-ease-standard);
 }
 
 button[data-toggle][aria-expanded="true"]::before {
@@ -3292,14 +3424,14 @@ button[data-toggle][aria-disabled="true"] {
   position: relative;
   overflow: auto;
   border: var(--ui-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
+  border-radius: var(--ui-radius-control);
   background: var(--ui-color-surface-raised);
 }
 
 [role="list"][data-visible] > [role="listitem"] {
   padding: var(--ui-space-2) var(--ui-space-3);
   border-block-end: var(--ui-border-width) solid var(--ui-color-border);
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
 }
 
 [data-part="spacer"] {
@@ -3309,7 +3441,7 @@ button[data-toggle][aria-disabled="true"] {
 [role="list"][data-visible] > [data-empty] {
   padding: var(--ui-space-4);
   color: var(--ui-color-text-muted);
-  font-size: var(--ui-size-sm);
+  font-size: var(--ui-text-sm);
 }
 
 /* ==========================================================================
@@ -3321,7 +3453,7 @@ button[data-toggle][aria-disabled="true"] {
   position: relative;
   display: block;
   overflow: auto;
-  border-radius: var(--ui-radius-md);
+  border-radius: var(--ui-radius-control);
 }
 
 [data-part="container"] > [data-part="item"] {
@@ -3329,7 +3461,7 @@ button[data-toggle][aria-disabled="true"] {
   overflow: hidden;
   padding: var(--ui-space-2);
   border: var(--ui-border-width) solid var(--ui-color-border);
-  border-radius: var(--ui-radius-md);
+  border-radius: var(--ui-radius-control);
   background: var(--ui-color-surface-raised);
 }
 
@@ -3385,13 +3517,13 @@ button[data-toggle][aria-disabled="true"] {
 
 [role="group"][data-attached][aria-orientation="horizontal"] > div:first-of-type > button,
 [role="group"][data-attached][aria-orientation="horizontal"] > div:first-of-type > [role="button"] {
-  border-start-start-radius: var(--ui-radius-md);
-  border-end-start-radius: var(--ui-radius-md);
+  border-start-start-radius: var(--ui-radius-control);
+  border-end-start-radius: var(--ui-radius-control);
   margin-inline-start: 0;
 }
 
 [role="group"][data-attached][aria-orientation="horizontal"] > div:last-of-type > button,
 [role="group"][data-attached][aria-orientation="horizontal"] > div:last-of-type > [role="button"] {
-  border-start-end-radius: var(--ui-radius-md);
-  border-end-end-radius: var(--ui-radius-md);
+  border-start-end-radius: var(--ui-radius-control);
+  border-end-end-radius: var(--ui-radius-control);
 }
