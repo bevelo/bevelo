@@ -1,0 +1,194 @@
+# The repo's real gates on every push and pull request.
+#
+# Three jobs, because they answer three different questions and fail for
+# different reasons. They run in parallel: none of them needs another's output
+# (each builds what it tests), so a red docs build does not hide a red e2e run.
+#
+#   verify  pnpm verify   - typecheck, every unit suite, the capability
+#                           registry, exports, size, CSS, llms.txt, SSR, a11y,
+#                           all builds, the Chrome-driven browser gate, coverage
+#   e2e     pnpm test:e2e - builds the three apps, then runs the Playwright
+#                           suite against the built output
+#   docs    (filtered)    - only apps/docs-next's Next.js build, named on its own
+#                           so a broken docs build is one obvious red job
+#
+# What each job proves, measured durations, how to run the same commands
+# locally, and what a GitHub runner still cannot check: README.md here.
+
+name: ci
+
+on:
+  push:
+  pull_request:
+
+# A superseded run on the same ref is wasted runner minutes: cancel it. The
+# group is per workflow and ref, so two open PRs never cancel each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # e2e/playwright.config.ts disables server reuse, forbidOnly and retries
+  # when this is set, which is what a CI run wants.
+  CI: "true"
+  # The Next build writes a telemetry ping otherwise; it has nowhere useful to
+  # go on a runner.
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # version is omitted on purpose: pnpm/action-setup reads packageManager
+      # from package.json (pnpm@12.18.0), so CI runs the client that wrote the
+      # lockfile rather than a version someone has to remember to bump here.
+      - name: pnpm
+        uses: pnpm/action-setup@v6
+
+      # There is no .nvmrc, so this is the floor all of Next 16, Vite 7 and the
+      # workspace tooling support. setup-node's pnpm cache keeps the store
+      # between runs, keyed on pnpm-lock.yaml.
+      - name: Node 22 with the pnpm store cache
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # apps/docs-next is the only slow, incremental build in the chain; its
+      # cache turns a cold Next build into a warm one. The key is the lockfile
+      # plus the app's own sources, so editing packages/ does not evict it.
+      - name: Restore the Next build cache
+        uses: actions/cache@v6
+        with:
+          path: apps/docs-next/.next/cache
+          key: ${{ runner.os }}-next-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/docs-next/**.[jt]s', 'apps/docs-next/**/*.mdx') }}
+          restore-keys: |
+            ${{ runner.os }}-next-${{ hashFiles('pnpm-lock.yaml') }}-
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # One step on purpose: pnpm verify is the same chain a developer runs, and
+      # a failure in the middle is visible in the log with the gate's own name.
+      - name: Verify
+        timeout-minutes: 35
+        run: pnpm verify
+
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Node 22 with the pnpm store cache
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Restore the Next build cache
+        uses: actions/cache@v6
+        with:
+          path: apps/docs-next/.next/cache
+          key: ${{ runner.os }}-next-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/docs-next/**.[jt]s', 'apps/docs-next/**/*.mdx') }}
+          restore-keys: |
+            ${{ runner.os }}-next-${{ hashFiles('pnpm-lock.yaml') }}-
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # playwright.config.ts imports playwright/test, so the runner needs the
+      # suite's Node dependency plus the Linux libraries Chromium wants. This is
+      # the browser the suite can fall back to; the channel it actually launches
+      # is Chrome (see the next step).
+      - name: Install Chromium and its system libraries
+        run: pnpm exec playwright install --with-deps chromium
+
+      # e2e/playwright.config.ts pins channel: "chrome" - the suite drives the
+      # Chrome the machine already has, the same engine check-browser.mjs
+      # drives. The GitHub runner image ships Google Chrome, so this normally
+      # just prints its version; if an image ever drops it, install it instead
+      # of silently testing a browser the suite did not ask for.
+      - name: Ensure the Chrome channel the suite launches
+        run: |
+          if command -v google-chrome >/dev/null 2>&1; then
+            google-chrome --version
+          else
+            pnpm exec playwright install --with-deps chrome
+          fi
+
+      # Builds apps/docs, apps/playground and apps/docs-next, then runs the four
+      # Playwright projects. The suite picks four of its own ports and edits one
+      # source file (the Fast Refresh test), both of which need a real disk.
+      - name: End-to-end suite
+        timeout-minutes: 30
+        run: pnpm test:e2e
+
+      # traces are retain-on-failure and screenshots only-on-failure, written
+      # under e2e/test-results; without an upload the failure leaves no artefact.
+      - name: Upload traces and screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-test-results-attempt-${{ github.run_attempt }}
+          path: |
+            e2e/test-results
+            e2e/playwright-report
+          if-no-files-found: ignore
+          retention-days: 7
+
+  docs:
+    name: docs-next
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Node 22 with the pnpm store cache
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Restore the Next build cache
+        uses: actions/cache@v6
+        with:
+          path: apps/docs-next/.next/cache
+          key: ${{ runner.os }}-next-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/docs-next/**.[jt]s', 'apps/docs-next/**/*.mdx') }}
+          restore-keys: |
+            ${{ runner.os }}-next-${{ hashFiles('pnpm-lock.yaml') }}-
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # This is the app's own build script, which regenerates src/generated from
+      # the examples and the framework metadata before running next build; the
+      # same script runs inside pnpm verify. As its own job it is a fast, named
+      # signal when only the docs app breaks.
+      - name: Build the Next.js docs app
+        timeout-minutes: 25
+        run: pnpm --filter @ui-kit/docs-next build
+
+      # A build that produced no deployable output is a failure even when next
+      # build exits 0. BUILD_ID is what "next start" and a deployment read.
+      - name: Prove the build wrote a deployable app
+        run: |
+          test -f apps/docs-next/.next/BUILD_ID
+          echo "BUILD_ID: $(cat apps/docs-next/.next/BUILD_ID)"
