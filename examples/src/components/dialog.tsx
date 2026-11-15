@@ -1,5 +1,16 @@
 import { useRef, useState } from "react";
-import { Dialog } from "@ui-kit/react";
+// `Dialog` with its parts is the compound React API; `DialogData` is the
+// data-driven wrapper whose children are a description tree.
+import {
+  Dialog as DialogCompound,
+  DialogActions,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogData as Dialog,
+  DialogTitle,
+  DialogTrigger,
+} from "@ui-kit/react";
 import type { DialogApi } from "@ui-kit/core";
 import type { Child } from "@ui-kit/core";
 import type { ComponentDoc } from "../types";
@@ -42,7 +53,9 @@ export const doc: ComponentDoc = {
     "dismissible=false defers rather than blocks: Escape is left unprevented and an outside press is not swallowed, so a page shortcut or the page beneath still sees the gesture. Nothing closes and nothing is reported.",
     "initialFocus is \"first\" (the first tabbable inside, or the panel when there is none), \"panel\" (the panel itself) or \"none\" (focus stays where the host left it).",
     "The panel is portalled into the shared layer root, so the React container stays an empty div; a backdrop is rendered as a sibling for modal dialogs.",
-    "children is a description tree (Child[]), not ReactNode: give it { tag, attrs, on, children } objects, as in the variants below.",
+    "children is a description tree (Child[]), not ReactNode: give it { tag, attrs, on, children } objects. The compound Dialog accepts JSX instead and converts it; only DOM elements convert, because the panel belongs to the renderer.",
+    "Dialog is the compound API: DialogTrigger clones the host's element and writes aria-haspopup/aria-expanded onto it, while DialogContent, DialogTitle, DialogDescription and DialogActions are read into the panel. DialogTitle and DialogDescription are given ids and the panel's aria-labelledby/aria-describedby point at them, which the core schema cannot express as props.",
+    "A DialogClose inside DialogContent or DialogActions becomes the panel's own description button and closes with reason close-press; outside the panel it is a real React button that calls the same close. DialogData keeps the data-driven anchor/api shape and the same reasons.",
   ],
   examples: [
     {
@@ -201,31 +214,42 @@ export const doc: ComponentDoc = {
       },
     },
     {
-      id: "dialog-jsx-children",
-      title: "Authored with JSX",
+      id: "dialog-compound",
+      title: "The compound parts",
       description:
-        "The same panel, written as JSX. The React adapter converts elements into the description tree the component renders, so a host composes with ordinary markup — text, nested elements and their handlers — instead of hand-written description objects.",
+        "DialogTrigger is the host's own button. DialogTitle, DialogDescription and DialogActions are read into the panel, and the panel's aria-labelledby and aria-describedby point at the title and description; either DialogClose closes it.",
       render() {
-        const [open, setOpen] = useState(false);
+        const [log, setLog] = useState("closed");
         return (
-          <>
-            <button type="button" onClick={() => setOpen(true)}>
-              Open with JSX
-            </button>
-            <Dialog
-              open={open}
-              onOpenChange={(next) => setOpen(next)}
-              label="Written as JSX"
-            >
-              <p>
-                JSX children become the component's own DOM. A <strong>strong</strong>{" "}
-                element, a handler and plain text all survive the conversion.
-              </p>
-              <button type="button" onClick={() => setOpen(false)}>
-                Close
-              </button>
-            </Dialog>
-          </>
+          <div className="stack">
+            <div className="row">
+              <DialogCompound
+                onOpenChange={(open, reason) =>
+                  setLog((open ? "open" : "closed") + ' after "' + reason + '"')
+                }
+              >
+                <DialogTrigger>
+                  <button type="button">Open settings</button>
+                </DialogTrigger>
+                <DialogContent label="Settings">
+                  <DialogTitle>Settings</DialogTitle>
+                  <DialogDescription>These changes apply to this document only.</DialogDescription>
+                  <p>
+                    The title is the panel's accessible name through a generated id, and the
+                    description is its description. A <strong>strong</strong> element in the body
+                    survives the conversion too.
+                  </p>
+                  <DialogActions>
+                    <DialogClose>Cancel</DialogClose>
+                    <DialogClose>Save</DialogClose>
+                  </DialogActions>
+                </DialogContent>
+              </DialogCompound>
+            </div>
+            <p className="muted" data-log>
+              {log}
+            </p>
+          </div>
         );
       },
     },

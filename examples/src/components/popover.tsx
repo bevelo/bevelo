@@ -1,5 +1,12 @@
 import { useRef, useState } from "react";
-import { Popover } from "@ui-kit/react";
+// `Popover`/PopoverTrigger/PopoverContent is the compound React API;
+// `PopoverData` is the data-driven wrapper with an anchor callback.
+import {
+  Popover as PopoverCompound,
+  PopoverContent,
+  PopoverData as Popover,
+  PopoverTrigger,
+} from "@ui-kit/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {
@@ -29,6 +36,7 @@ export const doc: ComponentDoc = {
     "disabled is a veto over opens, not a second trigger: it closes an open panel and refuses open and toggle, while close always works so a panel can never get stuck. It does not disable the host's trigger.",
     "A closed panel stays in the layer root as a hidden dialog with no children. It cannot be focused and holds nothing, but the element itself is still in the DOM.",
     "Positioning belongs to the positioning engine, which writes transform and data-placement onto the panel and re-runs when the anchor or the props change; a stylesheet should set neither.",
+    "Popover is the compound API: PopoverTrigger clones the host's element, writes aria-haspopup, aria-expanded and aria-controls onto it, and toggles it before the host's own onClick runs. PopoverData is the equivalent with an anchor callback; its content is also a description tree, so JSX DOM elements convert but a React component cannot be mounted inside the panel either way.",
   ],
   examples: [
     {
@@ -205,6 +213,33 @@ export const doc: ComponentDoc = {
               ]}
             />
             <p data-log>{log}</p>
+          </div>
+        );
+      },
+    },
+    {
+      id: "popover-compound",
+      title: "The compound parts",
+      description:
+        "PopoverTrigger clones the host's button and writes its control state onto it; PopoverContent's JSX becomes the panel's content. The parts add no wrapper, so the trigger is the element the host wrote.",
+      render() {
+        const [log, setLog] = useState("nothing opened yet");
+        return (
+          <div className="stack">
+            <div className="row">
+              <PopoverCompound
+                onOpenChange={(next) => setLog(next ? "open" : "closed by the user")}
+              >
+                <PopoverTrigger>
+                  <button type="button">Show delivery details</button>
+                </PopoverTrigger>
+                <PopoverContent label="Delivery details">
+                  <p>Dispatched on Tuesday. Two of the three parcels are on the van.</p>
+                  <a href="#popover-compound">Track it</a>
+                </PopoverContent>
+              </PopoverCompound>
+            </div>
+            <p data-log>panel: {log}</p>
           </div>
         );
       },

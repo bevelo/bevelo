@@ -97,5 +97,22 @@ export const doc: ComponentDoc = {
         );
       },
     },
+    {
+      id: "button-on-click",
+      title: "The React event name",
+      description:
+        "onClick is the React spelling of onPress. The adapter feeds it to the component's own callback, so the handler receives the same event and details object, and the log shows which source the press came from.",
+      render() {
+        const [log, setLog] = useState("nothing pressed yet");
+        return (
+          <div className="stack">
+            <div className="row">
+              <Button label="Save" onClick={(_event, details) => setLog("pressed via " + details.source)} />
+            </div>
+            <p data-log>{log}</p>
+          </div>
+        );
+      },
+    },
   ],
 };

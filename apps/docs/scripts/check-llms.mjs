@@ -54,8 +54,8 @@ const ABOUT = [
   "A TypeScript component kit with its own kernel: a signal graph, a state machine runtime,",
   "a description renderer, and a platform layer that owns layers, dismissal, focus and inertness.",
   "Components own their DOM and put their state in ARIA and data attributes; the attaching layer",
-  "supplies the same behaviour to markup a host already wrote. 59 components, two adapters,",
-  "and foundation packages for motion, drag and drop, virtualisation and dates.",
+  "supplies the same behaviour to markup a host already wrote.",
+  "Packages: motion, drag and drop, virtualisation, dates, keyboard shortcuts, testing and styles.",
 ];
 
 /** The keyboard model in exactly three lines, because that is the whole contract. */
@@ -135,6 +135,7 @@ function generate(components) {
   lines.push("- `#guides/styling` — attributes as the API, @ui-kit/styles tokens, data-theme");
   lines.push("- `#guides/server-rendering` — what is promised about SSR and what the docs prerender");
   lines.push("- `#guides/accessibility` — the APG patterns, the test contract and the audit");
+  lines.push("- `#guides/using-react` — typed props, event aliases, compound menus and overlays");
   lines.push("- `#<component>` — live examples, keyboard table, notes and the API table");
   lines.push("- `#<component>/api` — the same page scrolled to its API section");
   lines.push("");

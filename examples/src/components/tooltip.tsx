@@ -1,5 +1,12 @@
 import { useRef, useState } from "react";
-import { Tooltip } from "@ui-kit/react";
+// `Tooltip`/TooltipTrigger/TooltipContent is the compound React API;
+// `TooltipData` is the data-driven wrapper the host drives through its api.
+import {
+  Tooltip as TooltipCompound,
+  TooltipContent,
+  TooltipData as Tooltip,
+  TooltipTrigger,
+} from "@ui-kit/react";
 import type { ComponentDoc } from "../types";
 
 /**
@@ -29,6 +36,7 @@ export const doc: ComponentDoc = {
     "The text is rendered even while closed, under hidden, so aria-describedby pointing at the panel's id keeps describing the anchor. Pass id when the anchor needs a stable aria-describedby; otherwise an id is generated per instance.",
     "A tooltip holds no interactive content and no tabindex: there is no focus trap and no initial focus. Use HoverCard or Popover when the panel must be reached with the keyboard.",
     "open makes the tooltip controlled: the component reports every open change through onOpenChange and a host that ignores it will leave the panel in the host's state, not the component's.",
+    "Tooltip is the compound API: TooltipTrigger clones the host's element and wires pointerenter, pointerleave, focus and Escape itself, so the host writes no show()/hide() calls. TooltipData is the equivalent the host drives through its instance api; both mount the same core tooltip.",
   ],
   examples: [
     {
@@ -158,6 +166,33 @@ export const doc: ComponentDoc = {
               defaultOpen
               anchor={() => anchor.current ?? undefined}
             />
+          </div>
+        );
+      },
+    },
+    {
+      id: "tooltip-compound",
+      title: "The compound parts",
+      description:
+        "TooltipTrigger clones the host's button and wires hover, focus and Escape itself; TooltipContent's text becomes the bubble's label. The delay is the tooltip's, and the log reports the open change it produces.",
+      render() {
+        const [log, setLog] = useState("closed");
+        return (
+          <div className="stack">
+            <div className="row">
+              <TooltipCompound
+                delayDuration={0}
+                onOpenChange={(open) => setLog(open ? "open" : "closed")}
+              >
+                <TooltipTrigger>
+                  <button type="button">Formatting help</button>
+                </TooltipTrigger>
+                <TooltipContent>F2 opens the formatting panel</TooltipContent>
+              </TooltipCompound>
+            </div>
+            <p data-log className="muted">
+              tooltip: {log}
+            </p>
           </div>
         );
       },

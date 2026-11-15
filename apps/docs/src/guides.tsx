@@ -86,6 +86,95 @@ handle.update({ defaultValue: "a" });
   );
 }
 
+function UsingFromReact() {
+  return (
+    <>
+      <p>
+        The wrapper never re-implements behaviour: it places the component's element and forwards
+        props. Where the schema takes content it accepts JSX, and where the schema names a callback
+        the wrapper offers the DOM event name as an alias. Import from the barrel when you use many
+        components, or from the component's own subpath when you want only that wrapper and its props
+        type.
+      </p>
+      <pre>
+        <code>{`import { Button } from "@ui-kit/react";
+import type { ButtonProps } from "@ui-kit/react";
+
+// the same component, and only what the button needs
+import { Button } from "@ui-kit/react/button";
+import type { ButtonProps } from "@ui-kit/react/button";
+
+const save: ButtonProps = { label: "Save", onClick: () => saveIt() };
+<Button {...save} />`}</code>
+      </pre>
+      <h3>Event aliases</h3>
+      <p>
+        The schema names callbacks the way the kit thinks about them, and the wrapper offers the
+        React name as an alias of the same type: <code>onClick</code> runs <code>onPress</code>,{" "}
+        <code>onChange</code> runs a value callback such as <code>onValueChange</code> or{" "}
+        <code>onCheckedChange</code>. Pass either, or pass both — the React name wins and the schema
+        name is ignored, so one press can never call two handlers.
+      </p>
+      <pre>
+        <code>{`<Button onPress={run} />   // the kit's name
+<Button onClick={run} />   // the same handler type
+<Slider onChange={setLevel} /> // onValueChange
+
+// both: onClick runs, onPress is ignored
+<Button onPress={one} onClick={two} />`}</code>
+      </pre>
+      <h3>JSX children, and the one thing that cannot be converted</h3>
+      <p>
+        Components that take content accept JSX and convert it to the description tree the renderer
+        owns. Text, DOM elements, nested elements and their handlers survive; a React component does
+        not. The kit's renderer builds and patches its own DOM, so a function component would have no
+        node to mount into. Render it next to the kit component instead.
+      </p>
+      <pre>
+        <code>{`<Dialog open={open}>
+  <p>Delete <strong>this project</strong>?</p>
+</Dialog>
+
+// refused: "Button" is a React component
+<Dialog><Button label="Delete" /></Dialog>`}</code>
+      </pre>
+      <h3>Compound parts, and the data-driven wrappers</h3>
+      <p>
+        Menu, Popover, Dialog and Tooltip each have a compound surface: a root, a trigger and the
+        panel's parts. The content parts are markers the root reads once, not a second DOM tree; the
+        trigger is the host's own element (for Menu, the one button the kit renders). Each of the
+        four also keeps its data-driven wrapper — <code>MenuData</code>, <code>PopoverData</code>,{" "}
+        <code>DialogData</code>, <code>TooltipData</code> — for the same behaviour described by props
+        and data, which suits server output or a command list built from state.
+      </p>
+      <pre>
+        <code>{`<Menu onAction={run}>
+  <MenuTrigger>File</MenuTrigger>
+  <MenuContent>
+    <MenuItem value="save" shortcut="Ctrl+S">Save</MenuItem>
+  </MenuContent>
+</Menu>
+
+<MenuData items={commands} anchor={() => trigger.current} onSelect={run} />`}</code>
+      </pre>
+      <h3>ButtonGroup or ToggleGroup?</h3>
+      <p>
+        ButtonGroup is a name and a layout: it renders a labelled <code>role=group</code>, does not
+        move focus and holds no state. ToggleGroup is a control: one tab stop, arrow keys, a list of
+        pressed values. Group plain actions with ButtonGroup; when the buttons are on/off, use
+        ToggleGroup.
+      </p>
+      <h3>Controlled or uncontrolled</h3>
+      <p>
+        An overlay or input is uncontrolled by default: it keeps its own value and reports changes
+        through its callback. Pass the value prop (<code>open</code>, <code>value</code>,{" "}
+        <code>checked</code>) and that prop becomes the truth — the component reports every request
+        but renders only what you pass back, so a handler that ignores the prop's write freezes it.
+      </p>
+    </>
+  );
+}
+
 function KeyboardAndFocus() {
   return (
     <>
@@ -308,6 +397,12 @@ export const guides: readonly Guide[] = [
     title: "Getting started",
     summary: "Install the packages, and choose between a component that owns its DOM and an attaching layer over yours.",
     body: <GettingStarted />,
+  },
+  {
+    slug: "using-react",
+    title: "Using it from React",
+    summary: "The barrel or a subpath, event aliases, JSX content, compound overlays, and which grouping component to use.",
+    body: <UsingFromReact />,
   },
   {
     slug: "keyboard-and-focus",

@@ -1,8 +1,8 @@
 # ui-kit
 
-> A TypeScript component kit with its own kernel: a signal graph, a state machine runtime, a description renderer, and a platform layer that owns layers, dismissal, focus and inertness. Components own their DOM and put their state in ARIA and data attributes; the attaching layer supplies the same behaviour to markup a host already wrote. 59 components, two adapters, and foundation packages for motion, drag and drop, virtualisation and dates.
+> A TypeScript component kit with its own kernel: a signal graph, a state machine runtime, a description renderer, and a platform layer that owns layers, dismissal, focus and inertness. Components own their DOM and put their state in ARIA and data attributes; the attaching layer supplies the same behaviour to markup a host already wrote. Packages: motion, drag and drop, virtualisation, dates, keyboard shortcuts, testing and styles.
 
-59 components, 260 examples, 12 workspace packages. This file is generated from the examples registry; do not edit it by hand.
+60 components, 268 examples, 12 workspace packages. This file is generated from the examples registry; do not edit it by hand.
 
 ## Packages
 
@@ -28,6 +28,7 @@ Each component is a subpath of @ui-kit/core, and a page at #<name> in the docs s
 - `@ui-kit/core/autocomplete` — Autocomplete: A text field with a suggestion list, for a value the host already holds as plain strings. Pattern: APG: Combobox (list autocomplete).
 - `@ui-kit/core/avatar` — Avatar: A person's picture with an initials fallback, driven by the image's own load and error events.
 - `@ui-kit/core/button` — Button: A button with one activation path, whether it was clicked, pressed from the keyboard or called through the instance api. Pattern: APG: Button.
+- `@ui-kit/core/button-group` — Button group: Several buttons as one labelled unit.
 - `@ui-kit/core/calendar` — Calendar: A month grid with one roving tab stop. Pattern: APG: Grid pattern (calendar).
 - `@ui-kit/core/carousel` — Carousel: Slides on one axis, moved by the arrow buttons, the dots, the keyboard and an optional timer. Pattern: APG: Carousel.
 - `@ui-kit/core/checkbox` — Checkbox: A checkbox in one of two host shapes: a native input inside a label, or a button with role=checkbox. Pattern: APG: Checkbox.
@@ -99,5 +100,6 @@ Serve the site with `pnpm docs` (http://localhost:5321); pages are hash routes.
 - `#guides/styling` — attributes as the API, @ui-kit/styles tokens, data-theme
 - `#guides/server-rendering` — what is promised about SSR and what the docs prerender
 - `#guides/accessibility` — the APG patterns, the test contract and the audit
+- `#guides/using-react` — typed props, event aliases, compound menus and overlays
 - `#<component>` — live examples, keyboard table, notes and the API table
 - `#<component>/api` — the same page scrolled to its API section

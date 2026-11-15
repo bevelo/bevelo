@@ -1,5 +1,5 @@
 {
-  "$comment": "Gzipped source per package, with headroom. See scripts/check-size.mjs for why source size and not a tree-shaken bundle.",
+  "$comment": "Gzipped source per package, with headroom. See scripts/check-size.mjs for why source size and not a tree-shaken bundle. react's budget grew when the compound menu/overlay families and the per-component event maps landed: that is a real surface increase, not drift.",
   "limitBytes": {
     "core": 250000,
     "motion": 24000,
@@ -7,7 +7,7 @@
     "virtual": 16000,
     "date": 23000,
     "date-fns": 8000,
-    "react": 12000,
+    "react": 34000,
     "web": 8000,
     "shortcuts": 12000,
     "testing": 14000

@@ -1,5 +1,20 @@
 import { useRef, useState } from "react";
-import { Menu } from "@ui-kit/react";
+// `Menu` is the compound React API: the parts below are markers the root reads
+// into the core menu's item model. `MenuData` is the same component with an
+// items array, kept for commands that already exist as data.
+import {
+  Menu,
+  MenuContent,
+  MenuData,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuSeparator,
+  MenuSub,
+  MenuSubContent,
+  MenuSubTrigger,
+  MenuTrigger,
+} from "@ui-kit/react";
 import type { ComponentDoc } from "../types";
 
 /** The instance the React wrapper hands to ref: its imperative api. */
@@ -15,7 +30,7 @@ export const doc: ComponentDoc = {
   name: "menu",
   title: "Menu",
   description:
-    "A panel of commands anchored to a trigger the host owns. The panel is portalled and positioned, so a trigger inside a clipping ancestor still gets a menu on screen; the same file also renders submenus and checkbox or radio items, because they are one behaviour with a flag.",
+    "A panel of commands anchored to a trigger the host owns. In React the host writes the menu as JSX — MenuTrigger, MenuContent, MenuItem and their siblings — and the root reads those parts once into the core menu's item model; the panel is portalled and positioned, so a trigger inside a clipping ancestor still gets a menu on screen.",
   spec: "APG: Menu and Menubar",
   keyboard: [
     { keys: "ArrowDown / ArrowUp", does: "Move focus to the next or previous enabled item, wrapping at the ends." },
@@ -27,54 +42,48 @@ export const doc: ComponentDoc = {
     { keys: "Escape", does: "Close the topmost open panel only, through the layer stack. A submenu returns focus to its trigger item; the root panel leaves focus where it was, because the trigger belongs to the host." },
   ],
   notes: [
-    "The host owns the trigger: a click on it calls api.open(), api.close() or api.toggle() through a ref. The panel is placed against the anchor callback, which is read again on every reposition, so a trigger that moves keeps its menu attached.",
-    "open makes the panel controlled; defaultOpen seeds the uncontrolled state. onOpenChange reports every change, and onSelect reports an activated item by id before the panel closes. closeOnSelect false keeps the panel open, which is what a checkbox or radio item needs.",
-    "Checkbox and radio items keep their own checked state unless the host passes checked on the item. Radio items update only their siblings in the same panel (or the same group), and the internal state is keyed by the item's path in the menu, so two menus do not share a checked item.",
-    "Submenus are separate layers, so Escape closes one level per press, and an outside press closes the submenu and the panel together when it lands outside both.",
-    "Hover opens a submenu through the injected schedule prop after hoverDelay, so a host or a test owns the clock. A pointer open does not move focus; a key or click open does.",
-    "There is no Tab or focus-out handling: Tab moves on and leaves the panel open until an outside press or Escape. There is also no close on scroll or resize beyond the position binding following the anchor.",
-    "Icons and other composed content are core description children (Child), not React nodes: they are written as tag, attrs and children objects.",
+    "The compound parts are markers, not DOM. MenuTrigger is the one part that renders an element — a real button — and the panel is the core menu's own portal; MenuContent, MenuGroup, MenuItem and the rest are read once into the item model and render nothing. Fragments and arrays are read through, and a wrapper the host invents around items is ignored.",
+    "Labels are text: the core model's label is also the accessible name and the typeahead haystack, so JSX inside a label is flattened to its text. The icon slot is where markup goes, because the model accepts it as description children.",
+    "The trigger's aria-expanded and the panel read one boolean. open makes the panel controlled; defaultOpen seeds the uncontrolled state; onOpenChange reports the trigger's request and the panel's own closes (selection, Escape, outside press, Tab).",
+    "closeOnSelect false keeps the panel open for checkbox and radio items. Without a checked prop the component keeps their state, and a radio item clears its siblings in the same panel or group.",
+    "Submenus are separate layers, so Escape closes one level per press and an outside press closes the submenu and the panel together. Hover opens a submenu through the injected schedule prop after hoverDelay.",
+    "MenuData is the data-driven equivalent: the same behaviour with an items array and an anchor callback instead of JSX. Use it when the commands come from server output or host state rather than from markup.",
   ],
   examples: [
     {
       id: "menu-basic",
-      title: "Basic",
+      title: "Grouped commands with shortcuts",
       description:
-        "A trigger button toggles the panel through the instance api. Selecting a command reports its id and closes the panel.",
+        "A trigger button opens a panel of commands. MenuGroup labels a related set, MenuItem takes a shortcut hint, and onAction reports the value of the chosen command before the panel closes.",
       render() {
-        const triggerRef = useRef<HTMLButtonElement>(null);
-        const menuRef = useRef<MenuHandle | null>(null);
-        const [open, setOpen] = useState(false);
-        const [log, setLog] = useState("nothing selected yet");
+        const [log, setLog] = useState("nothing chosen yet");
         return (
           <div className="stack">
             <div className="row">
-              <button
-                ref={triggerRef}
-                type="button"
-                aria-haspopup="menu"
-                aria-expanded={open}
-                onClick={() => menuRef.current?.api.toggle()}
-              >
-                Actions
-              </button>
-              <Menu
-                ref={menuRef}
-                label="Actions"
-                anchor={() => triggerRef.current ?? undefined}
-                items={[
-                  { id: "rename", label: "Rename", shortcut: "F2" },
-                  { id: "duplicate", label: "Duplicate", shortcut: "Ctrl+D" },
-                  { id: "archive", label: "Archive", shortcut: "Ctrl+Shift+A" },
-                  { id: "separator", label: "", kind: "separator" },
-                  { id: "delete", label: "Delete", disabled: true },
-                ]}
-                onSelect={(id) => setLog("selected " + id)}
-                onOpenChange={setOpen}
-              />
+              <Menu onAction={(value) => setLog("chose " + value)}>
+                <MenuTrigger>Actions</MenuTrigger>
+                <MenuContent>
+                  <MenuGroup label="Project">
+                    <MenuItem value="rename" shortcut="F2">
+                      Rename
+                    </MenuItem>
+                    <MenuItem value="duplicate" shortcut="Ctrl+D">
+                      Duplicate
+                    </MenuItem>
+                    <MenuItem value="archive" shortcut="Ctrl+Shift+A">
+                      Archive
+                    </MenuItem>
+                  </MenuGroup>
+                  <MenuSeparator />
+                  <MenuItem value="delete" disabled>
+                    Delete
+                  </MenuItem>
+                </MenuContent>
+              </Menu>
             </div>
-            <p data-log className="muted">{log}</p>
-            <p className="muted">open: {open ? "yes" : "no"}</p>
+            <p data-log className="muted">
+              {log}
+            </p>
           </div>
         );
       },
@@ -83,46 +92,42 @@ export const doc: ComponentDoc = {
       id: "menu-checkable",
       title: "Checkbox and radio items",
       description:
-        "closeOnSelect is off so the panel stays open while items toggle. Without a checked prop on every item the component keeps the state itself, and a radio item clears its siblings.",
+        "closeOnSelect is off so the panel stays open while items toggle. The component keeps the checked state itself: checkbox items are independent, and a radio item clears its group.",
       render() {
-        const triggerRef = useRef<HTMLButtonElement>(null);
-        const menuRef = useRef<MenuHandle | null>(null);
         const [log, setLog] = useState("no change yet");
         return (
           <div className="stack">
             <div className="row">
-              <button
-                ref={triggerRef}
-                type="button"
-                aria-haspopup="menu"
-                onClick={() => menuRef.current?.api.open()}
-              >
-                Format
-              </button>
-              <Menu
-                ref={menuRef}
-                label="Format"
-                anchor={() => triggerRef.current ?? undefined}
-                closeOnSelect={false}
-                items={[
-                  { id: "bold", label: "Bold", kind: "checkbox", checked: true, shortcut: "Ctrl+B" },
-                  { id: "italic", label: "Italic", kind: "checkbox", shortcut: "Ctrl+I" },
-                  { id: "separator", label: "", kind: "separator" },
-                  {
-                    id: "alignment",
-                    label: "Alignment",
-                    kind: "group",
-                    children: [
-                      { id: "left", label: "Left", kind: "radio", checked: true },
-                      { id: "centre", label: "Centre", kind: "radio" },
-                      { id: "right", label: "Right", kind: "radio" },
-                    ],
-                  },
-                ]}
-                onSelect={(id) => setLog("toggled " + id)}
-              />
+              <Menu closeOnSelect={false} onAction={(value) => setLog("toggled " + value)}>
+                <MenuTrigger>Format</MenuTrigger>
+                <MenuContent>
+                  <MenuGroup label="Style">
+                    <MenuItem value="bold" kind="checkbox" shortcut="Ctrl+B">
+                      Bold
+                    </MenuItem>
+                    <MenuItem value="italic" kind="checkbox" shortcut="Ctrl+I">
+                      Italic
+                    </MenuItem>
+                  </MenuGroup>
+                  <MenuSeparator />
+                  <MenuGroup>
+                    <MenuGroupLabel>Alignment</MenuGroupLabel>
+                    <MenuItem value="left" kind="radio">
+                      Left
+                    </MenuItem>
+                    <MenuItem value="centre" kind="radio">
+                      Centre
+                    </MenuItem>
+                    <MenuItem value="right" kind="radio">
+                      Right
+                    </MenuItem>
+                  </MenuGroup>
+                </MenuContent>
+              </Menu>
             </div>
-            <p data-log className="muted">{log}</p>
+            <p data-log className="muted">
+              {log}
+            </p>
           </div>
         );
       },
@@ -131,47 +136,42 @@ export const doc: ComponentDoc = {
       id: "menu-submenu",
       title: "Submenu",
       description:
-        "A submenu opens on hover after the delay, or from the keyboard with ArrowRight, and closes with ArrowLeft or its own Escape.",
+        "MenuSub holds a MenuSubTrigger and its MenuSubContent. The submenu opens on hover after the delay, or from the keyboard with ArrowRight, and Escape closes one level per press.",
       render() {
-        const triggerRef = useRef<HTMLButtonElement>(null);
-        const menuRef = useRef<MenuHandle | null>(null);
-        const [log, setLog] = useState("nothing selected yet");
+        const [log, setLog] = useState("nothing chosen yet");
         return (
           <div className="stack">
             <div className="row">
-              <button
-                ref={triggerRef}
-                type="button"
-                aria-haspopup="menu"
-                onClick={() => menuRef.current?.api.open()}
-              >
-                File
-              </button>
-              <Menu
-                ref={menuRef}
-                label="File"
-                anchor={() => triggerRef.current ?? undefined}
-                items={[
-                  { id: "new", label: "New file", shortcut: "Ctrl+N" },
-                  { id: "open", label: "Open", shortcut: "Ctrl+O" },
-                  {
-                    id: "recent",
-                    label: "Open recent",
-                    kind: "submenu",
-                    children: [
-                      { id: "report", label: "report.csv" },
-                      { id: "notes", label: "notes.md" },
-                      { id: "sep-recent", label: "", kind: "separator" },
-                      { id: "clear", label: "Clear list", disabled: true },
-                    ],
-                  },
-                  { id: "sep-file", label: "", kind: "separator" },
-                  { id: "save", label: "Save", shortcut: "Ctrl+S" },
-                ]}
-                onSelect={(id) => setLog("selected " + id)}
-              />
+              <Menu onAction={(value) => setLog("chose " + value)}>
+                <MenuTrigger>File</MenuTrigger>
+                <MenuContent>
+                  <MenuItem value="new" shortcut="Ctrl+N">
+                    New file
+                  </MenuItem>
+                  <MenuItem value="open" shortcut="Ctrl+O">
+                    Open
+                  </MenuItem>
+                  <MenuSub>
+                    <MenuSubTrigger value="recent">Open recent</MenuSubTrigger>
+                    <MenuSubContent>
+                      <MenuItem value="report">report.csv</MenuItem>
+                      <MenuItem value="notes">notes.md</MenuItem>
+                      <MenuSeparator />
+                      <MenuItem value="clear" disabled>
+                        Clear list
+                      </MenuItem>
+                    </MenuSubContent>
+                  </MenuSub>
+                  <MenuSeparator />
+                  <MenuItem value="save" shortcut="Ctrl+S">
+                    Save
+                  </MenuItem>
+                </MenuContent>
+              </Menu>
             </div>
-            <p data-log className="muted">{log}</p>
+            <p data-log className="muted">
+              {log}
+            </p>
           </div>
         );
       },
@@ -180,36 +180,65 @@ export const doc: ComponentDoc = {
       id: "menu-controlled",
       title: "Controlled, opening upward",
       description:
-        "With open passed in, the panel follows the host's value only. placement asks for the top and flips when there is no room, so a trigger near the bottom of the page still gets a usable panel.",
+        "With open passed in, the panel follows the host's value only. placement asks for the top and flips when there is no room, and onOpenChange reports the close the panel makes itself on Escape.",
       render() {
-        const triggerRef = useRef<HTMLButtonElement>(null);
         const [open, setOpen] = useState(false);
         return (
           <div className="stack">
             <div className="row">
+              <Menu open={open} onOpenChange={setOpen} placement="top-start" label="Sort by">
+                <MenuTrigger>Sort by</MenuTrigger>
+                <MenuContent>
+                  <MenuItem value="name">Name</MenuItem>
+                  <MenuItem value="modified">Last modified</MenuItem>
+                  <MenuItem value="size">Size</MenuItem>
+                </MenuContent>
+              </Menu>
+            </div>
+            <p className="muted">open: {open ? "yes" : "no"}</p>
+          </div>
+        );
+      },
+    },
+    {
+      id: "menu-data",
+      title: "Data-driven equivalent",
+      description:
+        "MenuData takes the same menu as an items array with an anchor callback. The behaviour, keyboard contract and layering are identical; only the way the host describes the commands changes.",
+      render() {
+        const trigger = useRef<HTMLButtonElement>(null);
+        const menu = useRef<MenuHandle | null>(null);
+        const [open, setOpen] = useState(false);
+        const [log, setLog] = useState("nothing chosen yet");
+        return (
+          <div className="stack">
+            <div className="row">
               <button
-                ref={triggerRef}
+                ref={trigger}
                 type="button"
                 aria-haspopup="menu"
                 aria-expanded={open}
-                onClick={() => setOpen((current) => !current)}
+                onClick={() => menu.current?.api.toggle()}
               >
-                Sort by
+                Actions
               </button>
-              <Menu
-                label="Sort by"
-                open={open}
-                onOpenChange={setOpen}
-                placement="top-start"
-                anchor={() => triggerRef.current ?? undefined}
+              <MenuData
+                ref={menu}
+                label="Actions"
+                anchor={() => trigger.current ?? undefined}
                 items={[
-                  { id: "name", label: "Name" },
-                  { id: "modified", label: "Last modified" },
-                  { id: "size", label: "Size" },
+                  { id: "rename", label: "Rename", shortcut: "F2" },
+                  { id: "duplicate", label: "Duplicate", shortcut: "Ctrl+D" },
+                  { id: "separator", label: "", kind: "separator" },
+                  { id: "delete", label: "Delete", disabled: true },
                 ]}
+                onSelect={(id) => setLog("chose " + id)}
+                onOpenChange={setOpen}
               />
             </div>
-            <p className="muted">open: {open ? "yes" : "no"}</p>
+            <p data-log className="muted">
+              {log}
+            </p>
           </div>
         );
       },

@@ -2974,3 +2974,29 @@ button[data-toggle][aria-disabled="true"] {
     inline-size: 50%;
   }
 }
+
+/* Attached groups must also reach through a wrapper: the React adapter gives every
+   kit component its own container, and the group demotes that container with
+   display: contents, so the shared-edge rules need the wrapped shape too. */
+[role="group"][data-attached] > div:has(> button) {
+  display: contents;
+}
+
+[role="group"][data-attached] > div > button,
+[role="group"][data-attached] > div > [role="button"] {
+  border-radius: 0;
+  margin-inline-start: -1px;
+}
+
+[role="group"][data-attached][aria-orientation="horizontal"] > div:first-of-type > button,
+[role="group"][data-attached][aria-orientation="horizontal"] > div:first-of-type > [role="button"] {
+  border-start-start-radius: var(--ui-radius-md);
+  border-end-start-radius: var(--ui-radius-md);
+  margin-inline-start: 0;
+}
+
+[role="group"][data-attached][aria-orientation="horizontal"] > div:last-of-type > button,
+[role="group"][data-attached][aria-orientation="horizontal"] > div:last-of-type > [role="button"] {
+  border-start-end-radius: var(--ui-radius-md);
+  border-end-end-radius: var(--ui-radius-md);
+}
