@@ -129,7 +129,7 @@ export function createPreferences<T>(options: PreferencesOptions<T>): Preference
   };
 
   const notify = (value: T): void => {
-    for (const listener of [...listeners]) {
+    for (const listener of listeners) {
       try {
         listener(value);
       } catch {

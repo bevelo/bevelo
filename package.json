@@ -14,7 +14,7 @@
     "build:apps": "pnpm --filter @ui-kit/playground build && pnpm --filter @ui-kit/docs build",
     "test:e2e": "pnpm build:apps && playwright test -c e2e/playwright.config.ts",
     "verify:e2e": "pnpm test:e2e",
-    "coverage": "pnpm --filter @ui-kit/core exec vp test run --coverage",
+    "coverage": "node scripts/coverage.mjs",
     "check:exports": "node scripts/check-public-exports.mjs",
     "check:size": "node scripts/check-size.mjs",
     "check:llms": "node apps/docs/scripts/check-llms.mjs --check",

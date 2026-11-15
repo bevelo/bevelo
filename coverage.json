@@ -1,0 +1,31 @@
+{
+  "_note": [
+    "The coverage gate: one threshold per metric per package, enforced by",
+    "scripts/coverage.mjs (which also hands them to vitest). Core keeps the",
+    "numbers it shipped with; every other package sits two points under its",
+    "measured number, so a normal edit does not fail on noise while a module or",
+    "a branch family going untested does. No threshold may go under 60: below",
+    "that the gate stops telling a reader anything, and the script refuses to",
+    "run. vue, solid and svelte measure their hand-written adapter only -- the",
+    "one-component wrappers scripts/generate-framework-adapters.mjs emits are a",
+    "hundred one-line files per package, and a gate over them would measure how",
+    "many components a suite mounts, not whether the adapter works. Their test",
+    "suites and the react package still cover the wrappers that matter."
+  ],
+  "packages": {
+    "@ui-kit/core": { "statements": 90, "branches": 80, "functions": 90, "lines": 90 },
+    "@ui-kit/date": { "statements": 92, "branches": 88, "functions": 98, "lines": 92 },
+    "@ui-kit/date-fns": { "statements": 82, "branches": 60, "functions": 91, "lines": 81 },
+    "@ui-kit/dnd": { "statements": 92, "branches": 86, "functions": 96, "lines": 96 },
+    "@ui-kit/icons": { "statements": 98, "branches": 98, "functions": 98, "lines": 98 },
+    "@ui-kit/motion": { "statements": 95, "branches": 92, "functions": 96, "lines": 97 },
+    "@ui-kit/react": { "statements": 84, "branches": 76, "functions": 86, "lines": 84 },
+    "@ui-kit/shortcuts": { "statements": 91, "branches": 83, "functions": 94, "lines": 91 },
+    "@ui-kit/solid": { "statements": 92, "branches": 78, "functions": 98, "lines": 91 },
+    "@ui-kit/svelte": { "statements": 98, "branches": 98, "functions": 98, "lines": 98 },
+    "@ui-kit/testing": { "statements": 84, "branches": 72, "functions": 91, "lines": 84 },
+    "@ui-kit/virtual": { "statements": 95, "branches": 85, "functions": 98, "lines": 98 },
+    "@ui-kit/vue": { "statements": 91, "branches": 79, "functions": 98, "lines": 91 },
+    "@ui-kit/web": { "statements": 92, "branches": 86, "functions": 98, "lines": 92 }
+  }
+}

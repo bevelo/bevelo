@@ -2,8 +2,10 @@
 
 The reference kit keeps one folder per component with one file per variant per
 framework (`examples/components/<name>/<framework>/<variant>.tsx`) plus a
-stylesheet. We keep the same information in one module per component, because only
-the React adapter exists so far:
+stylesheet. We keep the React side as one authored module per component, because
+that module is the source the registry, the docs and the playground all read; the
+Vue, Solid and Svelte trees are ports of the curated React variants and live in
+`components/<name>/{vue,solid,svelte}/` (see [README.md](./README.md#framework-ports)):
 
     examples/src/components/<name>.tsx     one ComponentDoc: prose, keyboard, variants
     examples/src/styles.css                one stylesheet: the look of every state

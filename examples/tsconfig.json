@@ -5,5 +5,11 @@
   // file per variant that names it, and mount/prerender/shortcuts are the
   // adapter ports. The generated tree is typechecked on purpose — a broken
   // reference file must fail here, not in the docs' source panel.
-  "include": ["src", "components", "mount", "prerender", "shortcuts"]
+  //
+  // Only the react/ variant directories are roots: this is a React program
+  // (jsx: react-jsx). The vue, solid and svelte ports under the same component
+  // directories are other frameworks' trees and cannot be in a React program.
+  // The Solid tree is checked by tsconfig.frameworks.json, and all three are
+  // compiled and mounted by each adapter package's test/examples.test.ts.
+  "include": ["src", "components/*/react", "components/variant.ts", "mount", "prerender", "shortcuts"]
 }

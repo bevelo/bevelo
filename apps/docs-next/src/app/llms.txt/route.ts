@@ -1,0 +1,77 @@
+import { families } from "@/lib/section-tree";
+import { SITE_DESCRIPTION } from "@/lib/site";
+import { source } from "@/lib/source";
+import { registryComponent } from "@/lib/registry";
+import { frameworks } from "@/lib/framework-meta";
+
+// llms.txt: the site map an agent reads before it opens a page. The component
+// part is the content registry, grouped the way the sidebar groups it, so a
+// component appears here by existing; the guides are the pages under
+// src/content/docs. Static: the whole file is known at build time.
+
+export const dynamic = "force-static";
+
+function line(title: string, url: string, description: string | undefined): string {
+  return "- [" + title + "](" + url + ")" + (description === undefined || description === "" ? "" : ": " + description);
+}
+
+export function GET() {
+  const guides = source
+    .getPages()
+    .filter((page) => page.slugs.length <= 1 && page.slugs[0] !== "components")
+    .map((page) =>
+      line(
+        page.data.title,
+        page.slugs.length === 0 ? "/docs" : "/docs/" + page.slugs[0],
+        page.data.description,
+      ),
+    );
+
+  const sections = families().map((family) => {
+    const entries = family.components.flatMap((name) => {
+      const doc = registryComponent(name);
+      if (doc === undefined) {
+        return [];
+      }
+      const spec = doc.spec === undefined ? "" : " Pattern: " + doc.spec + ".";
+      return [line(doc.title, "/docs/components/" + doc.name, doc.description + spec)];
+    });
+    if (entries.length === 0) {
+      return "";
+    }
+    return ["### " + family.label, "", ...entries, ""].join("\n");
+  });
+
+  const text = [
+    "# ui-kit",
+    "",
+    "> " + SITE_DESCRIPTION,
+    "",
+    "This file is the site map for agents. Every page below is also served as Markdown by appending",
+    "`.md` to its URL, for example [/docs/components/button.md](/docs/components/button.md). The",
+    "component pages are generated from the component registry, so this file cannot list a component",
+    "the site does not document.",
+    "",
+    "## Docs",
+    "",
+    ...guides,
+    "",
+    "## Components",
+    "",
+    "Each component is a subpath of `@ui-kit/core`, a subpath of the adapter you render it with, and a",
+    "page at `/docs/components/<name>`. The families below are the sidebar's.",
+    "",
+    ...sections,
+    "## Framework sections",
+    "",
+    ...frameworks.map((framework) => line("ui-kit for " + framework.label, "/for/" + framework.id, "The same component list with that adapter's example files.")),
+    "",
+  ].join("\n");
+
+  return new Response(text, {
+    headers: {
+      "content-type": "text/markdown; charset=utf-8",
+      "cache-control": "public, max-age=0, must-revalidate",
+    },
+  });
+}

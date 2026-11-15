@@ -26,7 +26,7 @@ import type {
   PointerEvent as ReactPointerEvent,
   ReactNode,
 } from "react";
-import { announce, formatNumber } from "@ui-kit/core";
+import { announce, formatFileSize, formatNumber } from "@ui-kit/core";
 import type {
   AnnouncePriority,
   TableColumn,
@@ -46,6 +46,7 @@ import {
   Checkbox,
   CheckboxGroup,
   Collapsible,
+  Combobox,
   Command,
   DateInput,
   DatePicker,
@@ -57,10 +58,20 @@ import {
   DialogTitle,
   DialogTrigger,
   Drawer,
+  FileInput,
   HoverCard,
   Input,
   Listbox,
+  Menu,
+  MenuContent,
   MenuData,
+  MenuGroup,
+  MenuItem,
+  MenuSeparator,
+  MenuSub,
+  MenuSubContent,
+  MenuSubTrigger,
+  MenuTrigger,
   Menubar,
   Meter,
   NavigationMenu,
@@ -2991,6 +3002,74 @@ function HotelSaved() {
    so neighbours come from different areas.
    --------------------------------------------------------------------------- */
 
+/* ---------------------------------------------------------------------------
+   forms-promo: the field a code goes into, and the sentence a bad one gets.
+   The caption, placeholder and error live on the Input itself because a field
+   in this kit renders descriptions, not a React tree: there is nowhere for a
+   kit Input to sit inside one, so the tile wires label and describedBy by hand.
+   --------------------------------------------------------------------------- */
+
+/** The codes the tile knows, and what each one takes off the fare. */
+const promoCodes: Readonly<Record<string, string>> = {
+  SPRING25: "25% off the fare",
+  FAMILY10: "10% off, two passengers or more",
+  NIGHT60: "60% off a departure after 22:00",
+};
+
+function Promo() {
+  const [code, setCode] = useState("");
+  const [applied, setApplied] = useState<string | null>(null);
+  const [error, setError] = useState("");
+
+  const apply = (): void => {
+    const key = code.trim().toUpperCase();
+    if (key === "") {
+      setApplied(null);
+      setError("Type a code first.");
+      return;
+    }
+    const offer = promoCodes[key];
+    if (offer === undefined) {
+      setApplied(null);
+      setError('"' + key + '" is not a code we know.');
+      return;
+    }
+    setError("");
+    setApplied(offer);
+  };
+
+  return (
+    <div className="tile-form">
+      <p className="tile-label">Promo code</p>
+      <div className="tile-row promo-row">
+        <Input
+          label="Promo code"
+          placeholder="SPRING25"
+          value={code}
+          invalid={error !== ""}
+          describedBy="promo-note"
+          onValueChange={(next) => {
+            setCode(next);
+            setApplied(null);
+            setError("");
+          }}
+          onEnter={apply}
+        />
+        <Button label="Apply" onPress={apply} />
+      </div>
+      {error === "" ? (
+        <p className="tile-note" id="promo-note" data-log>
+          {applied === null ? "No code applied yet." : applied}
+        </p>
+      ) : (
+        <p className="tile-note" id="promo-note" role="alert" data-log>
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 const forms: readonly Tile[] = [
   {
     id: "forms-checkout",
@@ -3109,7 +3188,256 @@ const forms: readonly Tile[] = [
     uses: ["NumberInput", "Checkbox"],
     Demo: Bags,
   },
+  {
+    id: "forms-promo",
+    title: "Apply a promo code.",
+    blurb: "Bad codes explain themselves inline.",
+    family: "forms",
+    size: "wide",
+    tone: "sage",
+    uses: ["Input", "Button"],
+    Demo: Promo,
+  },
 ];
+
+/* ---------------------------------------------------------------------------
+   overlays-deploys: a status list where every row owns its actions. The menu is
+   the compound one (the parts are markers; the core menu does the work), and the
+   tooltip sits on a separate button so the menu trigger keeps its own name.
+   --------------------------------------------------------------------------- */
+
+interface Deployment {
+  readonly id: string;
+  readonly env: string;
+  readonly commit: string;
+  readonly status: "live" | "building" | "failed";
+  readonly when: string;
+}
+
+const deploymentRows: readonly Deployment[] = [
+  { id: "web", env: "production", commit: "4f2c9a1", status: "live", when: "12m ago" },
+  { id: "api", env: "production", commit: "9d13be0", status: "building", when: "just now" },
+  { id: "worker", env: "staging", commit: "b7e0c44", status: "failed", when: "1h ago" },
+];
+
+/** What each command reports, for the ones that do not name their own effect. */
+const deployVerbs: Readonly<Record<string, string>> = {
+  redeploy: "redeploying",
+  logs: "opening the logs for",
+  rollback: "rolling back",
+  delete: "deleting",
+};
+
+function Deploys() {
+  const [note, setNote] = useState("Nothing chosen yet.");
+
+  const act = (row: Deployment, action: string): void => {
+    if (action.startsWith("promote-")) {
+      setNote(row.id + " promoted to " + action.slice("promote-".length));
+      return;
+    }
+    setNote((deployVerbs[action] ?? action) + " " + row.id);
+  };
+
+  return (
+    <div className="tile-form">
+      <p className="tile-label">Deployments</p>
+      <ul className="dp-list">
+        {deploymentRows.map((row) => (
+          <li key={row.id} className="dp-row" data-status={row.status}>
+            <span className="dp-what">
+              <span className="dp-name">{row.id}</span>
+              <span className="dp-env">{row.env}</span>
+            </span>
+            <span className="dp-meta">{row.commit + " · " + row.when}</span>
+            <Tooltip content={"Copy the hash " + row.commit}>
+              <TooltipTrigger>
+                <button
+                  type="button"
+                  className="dp-copy"
+                  aria-label={"Copy the hash " + row.commit}
+                  onClick={() => setNote("copied " + row.commit)}
+                >
+                  ⧉
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>{"Copy " + row.commit}</TooltipContent>
+            </Tooltip>
+            <Menu label={"Actions for " + row.id} onAction={(action) => act(row, action)}>
+              <MenuTrigger className="dp-more" aria-label={"Actions for " + row.id}>
+                ⋯
+              </MenuTrigger>
+              <MenuContent>
+                <MenuGroup label="This row">
+                  <MenuItem value="redeploy" shortcut="R">
+                    Redeploy
+                  </MenuItem>
+                  <MenuItem value="logs">Open logs</MenuItem>
+                </MenuGroup>
+                <MenuSeparator />
+                <MenuSub>
+                  <MenuSubTrigger value="promote">Promote to</MenuSubTrigger>
+                  <MenuSubContent>
+                    <MenuItem value="promote-staging">Staging</MenuItem>
+                    <MenuItem value="promote-production">Production</MenuItem>
+                  </MenuSubContent>
+                </MenuSub>
+                <MenuSeparator />
+                <MenuItem value="rollback" disabled={row.status === "live"}>
+                  Roll back
+                </MenuItem>
+                <MenuItem value="delete">Delete the environment</MenuItem>
+              </MenuContent>
+            </Menu>
+          </li>
+        ))}
+      </ul>
+      <p className="tile-note" data-log>
+        {note}
+      </p>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------------
+   overlays-inbox: a list beside a reading pane, with the divider you drag. The
+   split's content is a description tree, because the renderer owns that DOM, so
+   the rows and the archive button are plain elements with click handlers.
+   --------------------------------------------------------------------------- */
+
+interface Notice {
+  readonly id: string;
+  readonly from: string;
+  readonly subject: string;
+  readonly when: string;
+  readonly body: readonly string[];
+}
+
+/** A tuple, so the pane always has a notice and never falls back to a blank. */
+const noticeRows: readonly [Notice, ...Notice[]] = [
+  {
+    id: "invite",
+    from: "Ada",
+    subject: "Invite accepted",
+    when: "09:12",
+    body: [
+      "Bo accepted the invite and joined the trip.",
+      "Everyone on the trip can now edit the itinerary.",
+    ],
+  },
+  {
+    id: "refund",
+    from: "Billing",
+    subject: "Refund on its way",
+    when: "08:40",
+    body: ["£84.00 goes back to the card that paid for seat 14C.", "It lands within five working days."],
+  },
+  {
+    id: "gate",
+    from: "Operations",
+    subject: "Gate changed to B12",
+    when: "Yesterday",
+    body: ["The late arrival moved the departure to gate B12.", "Boarding starts at 18:05, not 17:50."],
+  },
+  {
+    id: "weather",
+    from: "Alerts",
+    subject: "Storms on the route",
+    when: "Monday",
+    body: ["A front is crossing the coast on Thursday.", "We will rebook free of charge if the flight slips."],
+  },
+];
+
+function ReadingInbox() {
+  const [selected, setSelected] = useState(noticeRows[0].id);
+  const [archived, setArchived] = useState<readonly string[]>([]);
+  const current = noticeRows.find((row) => row.id === selected) ?? noticeRows[0];
+  const isArchived = archived.includes(current.id);
+
+  const list = {
+    tag: "div",
+    attrs: { class: "ib-list", role: "group", "aria-label": "Notices" },
+    children: noticeRows.map((row) => ({
+      tag: "button",
+      key: row.id,
+      attrs: {
+        type: "button",
+        class: "ib-row",
+        "data-current": row.id === current.id ? "true" : undefined,
+        "data-archived": archived.includes(row.id) ? "true" : undefined,
+        "aria-pressed": String(row.id === current.id),
+      },
+      on: { click: () => setSelected(row.id) },
+      children: [
+        { tag: "span", attrs: { class: "ib-from" }, children: [row.from] },
+        { tag: "span", attrs: { class: "ib-subject" }, children: [row.subject] },
+        { tag: "span", attrs: { class: "ib-when" }, children: [row.when] },
+      ],
+    })),
+  };
+
+  const pane = {
+    tag: "div",
+    attrs: { class: "ib-read" },
+    children: [
+      {
+        tag: "p",
+        attrs: { class: "ib-read-head" },
+        children: [
+          { tag: "span", attrs: { class: "ib-read-subject" }, children: [current.subject] },
+          { tag: "span", attrs: { class: "ib-when" }, children: [current.from + " · " + current.when] },
+        ],
+      },
+      {
+        tag: "div",
+        attrs: { class: "ib-body" },
+        children: current.body.map((line, index) => ({
+          tag: "p",
+          key: String(index),
+          children: [line],
+        })),
+      },
+      {
+        tag: "button",
+        attrs: {
+          type: "button",
+          class: "ib-archive",
+          "data-archived": isArchived ? "true" : undefined,
+        },
+        on: {
+          click: () => {
+            setArchived((rows) =>
+              rows.includes(current.id)
+                ? rows.filter((id) => id !== current.id)
+                : [...rows, current.id],
+            );
+          },
+        },
+        children: [isArchived ? "Unarchive" : "Archive"],
+      },
+    ],
+  };
+
+  return (
+    <div className="tile-form">
+      <div className="ib-split">
+        <Resizable
+          label="Inbox split"
+          panels={[
+            { id: "notices", defaultSize: 42, min: 26 },
+            { id: "read", defaultSize: 58, min: 30 },
+          ]}
+          children={[list, pane]}
+        />
+      </div>
+      <p className="tile-note" data-log>
+        {archived.length === 0
+          ? "No notice archived."
+          : archived.length + " archived: " + archived.join(", ")}
+      </p>
+    </div>
+  );
+}
 
 const overlays: readonly Tile[] = [
   {
@@ -3200,7 +3528,165 @@ const overlays: readonly Tile[] = [
     uses: ["NavigationMenu", "Avatar"],
     Demo: WorkspaceSidebar,
   },
+  {
+    id: "overlays-deploys",
+    title: "Every row, its actions.",
+    blurb: "Menus with submenus, named by tooltips.",
+    family: "overlays",
+    size: "wide",
+    tone: "paper",
+    uses: ["Menu", "Tooltip"],
+    Demo: Deploys,
+  },
+  {
+    id: "overlays-inbox",
+    title: "Read the post.",
+    blurb: "A list beside a pane, split by drag.",
+    family: "overlays",
+    size: "large",
+    tone: "sky",
+    uses: ["Resizable"],
+    Demo: ReadingInbox,
+  },
 ];
+
+/* ---------------------------------------------------------------------------
+   collections-reading-goal: one number the stepper owns, the bar that follows
+   it, and the stars for the book that got you there.
+   --------------------------------------------------------------------------- */
+
+function ReadingGoal() {
+  const [target, setTarget] = useState<number | undefined>(24);
+  const [read, setRead] = useState(17);
+  const [stars, setStars] = useState(4);
+  const goal = Math.max(1, target ?? 1);
+  // Lowering the target under what is already read is allowed; the bar and the
+  // count stop at the goal rather than claiming more books than asked for.
+  const done = Math.min(read, goal);
+  return (
+    <div className="tile-form">
+      <p className="tile-big">
+        {done}
+        <span className="tile-unit"> of {goal} books</span>
+      </p>
+      <Progress
+        label="Reading goal"
+        value={done}
+        max={goal}
+        valueText={done + " of " + goal + " books"}
+        showValue
+      />
+      <div className="tile-row rg-controls">
+        <TileField label="Target">
+          <NumberInput
+            label="Books this year"
+            value={target}
+            min={1}
+            max={99}
+            onValueChange={setTarget}
+          />
+        </TileField>
+        <Button label="Finish one" onPress={() => setRead((count) => count + 1)} />
+      </div>
+      <TileField label="Last book">
+        <Rating label="Last book rating" value={stars} onValueChange={setStars} />
+      </TileField>
+      <p className="tile-note" data-log>
+        {done + " of " + goal + " read · " + stars + " of 5 stars"}
+      </p>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------------
+   collections-folder-import: the picker and the drop zone hand files to a tree
+   that sorts them into folders by type. The tree is the kit's own, so the arrow
+   keys and the disclosure state come with it.
+   --------------------------------------------------------------------------- */
+
+interface ImportedFile {
+  readonly id: string;
+  readonly name: string;
+  readonly size: number;
+  readonly folder: string;
+}
+
+/** Which folder a file lands in. A picked file's type is all there is to go on. */
+function folderFor(file: File): string {
+  if (file.type.startsWith("image/")) {
+    return "images";
+  }
+  if (file.type.startsWith("text/") || file.type === "application/pdf") {
+    return "documents";
+  }
+  if (file.type.startsWith("video/") || file.type.startsWith("audio/")) {
+    return "media";
+  }
+  return "other";
+}
+
+/** The folders the tree always offers, in this order. */
+const importFolders = ["images", "documents", "media", "other"] as const;
+
+function FolderImport() {
+  const [files, setFiles] = useState<readonly ImportedFile[]>([]);
+  const [note, setNote] = useState("Drop files or browse for them.");
+
+  // Every folder is rendered even while it is empty: the tree expands by id, and
+  // a folder node that only appears once a file arrives would arrive collapsed.
+  const tree: readonly TreeItem[] = [
+    {
+      id: "import",
+      label: files.length === 0 ? "no files yet" : files.length + (files.length === 1 ? " file" : " files"),
+      children: importFolders.map((folder) => ({
+        id: "folder-" + folder,
+        label: folder,
+        children: files
+          .filter((file) => file.folder === folder)
+          .map((file) => ({
+            id: file.id,
+            label: file.name + " · " + formatFileSize(file.size),
+          })),
+      })),
+    },
+  ];
+
+  return (
+    <div className="tile-form">
+      <FileInput
+        label="Files to import"
+        multiple
+        dropzone
+        onFilesChange={(chosen) => {
+          setFiles(
+            chosen.map((file, index) => ({
+              id: "f" + String(index),
+              name: file.name,
+              size: file.size,
+              folder: folderFor(file),
+            })),
+          );
+          setNote(
+            chosen.length === 0 ? "Nothing chosen yet." : chosen.length + " file(s) ready to import",
+          );
+        }}
+        onReject={(file, reason) => {
+          setNote(file.name + " refused: " + (reason === "type" ? "wrong type" : "too large"));
+        }}
+      />
+      <div className="fi-tree">
+        <Tree
+          label="Imported files"
+          items={tree}
+          defaultExpanded={["import", ...importFolders.map((folder) => "folder-" + folder)]}
+        />
+      </div>
+      <p className="tile-note" data-log>
+        {note}
+      </p>
+    </div>
+  );
+}
 
 const collections: readonly Tile[] = [
   {
@@ -3293,7 +3779,440 @@ const collections: readonly Tile[] = [
     uses: ["TokenInput", "Button"],
     Demo: ChapterPrompt,
   },
+  {
+    id: "collections-reading-goal",
+    title: "Reading goal.",
+    blurb: "A target, a bar and the stars for the book.",
+    family: "collections",
+    size: "wide",
+    tone: "butter",
+    uses: ["Progress", "NumberInput", "Rating", "Button"],
+    Demo: ReadingGoal,
+  },
+  {
+    id: "collections-folder-import",
+    title: "Import in progress.",
+    blurb: "Chosen files file themselves into a tree.",
+    family: "collections",
+    size: "large",
+    tone: "paper",
+    uses: ["FileInput", "Tree", "formatFileSize"],
+    Demo: FolderImport,
+  },
 ];
+
+/* ---------------------------------------------------------------------------
+   motion-stickies: sticky notes on a board. The pointer sensor is the kit's drag
+   reducer, and the landing is @ui-kit/motion, so a released note settles rather
+   than jumps to its snapped position.
+   --------------------------------------------------------------------------- */
+
+interface Sticky {
+  readonly id: string;
+  readonly text: string;
+  readonly x: number;
+  readonly y: number;
+}
+
+const stickySeed: readonly Sticky[] = [
+  { id: "ship", text: "Ship the audit", x: 12, y: 16 },
+  { id: "copy", text: "Rewrite the intro", x: 124, y: 58 },
+  { id: "call", text: "Call the printer", x: 232, y: 18 },
+];
+
+/** Notes land on a grid of this many pixels, so the board stays tidy. */
+const stickySnap = 8;
+
+function Stickies() {
+  const [notes, setNotes] = useState<readonly Sticky[]>(stickySeed);
+  const [active, setActive] = useState(stickySeed[0]?.id ?? "");
+  // One map of element references: the motion below writes scale straight onto
+  // the node, because a spring per frame through React state would re-render the
+  // board sixty times a second.
+  const nodes = useRef(new Map<string, HTMLElement>());
+  const sensor = useMemo(
+    () => createPointerSensor({ activationDistance: 3, clock: systemClock }),
+    [],
+  );
+  const driver = useMemo(
+    () => ({
+      scheduler: createScheduler(),
+      reducedMotion: () =>
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    }),
+    [],
+  );
+  const gesture = useRef<{
+    id: string;
+    pointerId: number;
+    state: PointerSensorState | undefined;
+    startX: number;
+    startY: number;
+    fromX: number;
+    fromY: number;
+  } | null>(null);
+
+  /** The note grows a little while held, which is what says "picked up". */
+  const lift = (id: string): void => {
+    const node = nodes.current.get(id);
+    if (node === undefined) {
+      return;
+    }
+    animate({
+      from: 1,
+      to: 1.06,
+      durationMs: 120,
+      easing: easeOutCubic,
+      driver,
+      onUpdate: (value) => {
+        node.style.transform = "scale(" + value.toFixed(4) + ")";
+      },
+    });
+  };
+
+  /** And lands on a spring once released. */
+  const settle = (id: string): void => {
+    const node = nodes.current.get(id);
+    if (node === undefined) {
+      return;
+    }
+    animate({
+      from: 1.06,
+      to: 1,
+      spring: { stiffness: 260, damping: 18 },
+      driver,
+      onUpdate: (value) => {
+        node.style.transform = "scale(" + value.toFixed(4) + ")";
+      },
+    });
+  };
+
+  const begin = (note: Sticky) => (event: ReactPointerEvent<HTMLElement>) => {
+    if (event.button !== 0) {
+      return;
+    }
+    setActive(note.id);
+    const started = sensor(undefined, {
+      type: "pointerdown",
+      id: note.id,
+      pointerId: event.pointerId,
+      at: { x: event.clientX, y: event.clientY },
+    });
+    gesture.current = {
+      id: note.id,
+      pointerId: event.pointerId,
+      state: started.state,
+      startX: event.clientX,
+      startY: event.clientY,
+      fromX: note.x,
+      fromY: note.y,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.preventDefault();
+    lift(note.id);
+  };
+
+  const move = (event: ReactPointerEvent<HTMLElement>): void => {
+    const current = gesture.current;
+    if (current === null || current.pointerId !== event.pointerId) {
+      return;
+    }
+    const result = sensor(current.state, {
+      type: "pointermove",
+      pointerId: event.pointerId,
+      at: { x: event.clientX, y: event.clientY },
+    });
+    current.state = result.state;
+    const dx = event.clientX - current.startX;
+    const dy = event.clientY - current.startY;
+    setNotes((list) =>
+      list.map((note) =>
+        note.id === current.id
+          ? {
+              ...note,
+              x: Math.max(0, current.fromX + dx),
+              y: Math.max(0, current.fromY + dy),
+            }
+          : note,
+      ),
+    );
+  };
+
+  const end = (event: ReactPointerEvent<HTMLElement>): void => {
+    const current = gesture.current;
+    if (current === null) {
+      return;
+    }
+    gesture.current = null;
+    sensor(current.state, {
+      type: event.type === "pointercancel" ? "pointercancel" : "pointerup",
+      pointerId: current.pointerId,
+      at: { x: event.clientX, y: event.clientY },
+    });
+    setNotes((list) =>
+      list.map((note) =>
+        note.id === current.id
+          ? {
+              ...note,
+              x: Math.round(note.x / stickySnap) * stickySnap,
+              y: Math.round(note.y / stickySnap) * stickySnap,
+            }
+          : note,
+      ),
+    );
+    settle(current.id);
+  };
+
+  const nudge = (event: ReactKeyboardEvent<HTMLButtonElement>, id: string): void => {
+    if (!event.altKey) {
+      return;
+    }
+    const dx = event.key === "ArrowRight" ? stickySnap : event.key === "ArrowLeft" ? -stickySnap : 0;
+    const dy = event.key === "ArrowDown" ? stickySnap : event.key === "ArrowUp" ? -stickySnap : 0;
+    if (dx === 0 && dy === 0) {
+      return;
+    }
+    event.preventDefault();
+    setNotes((list) =>
+      list.map((note) =>
+        note.id === id
+          ? { ...note, x: Math.max(0, note.x + dx), y: Math.max(0, note.y + dy) }
+          : note,
+      ),
+    );
+  };
+
+  const shown = notes.find((note) => note.id === active);
+
+  return (
+    <div className="tile-form">
+      <div className="mo-board">
+        {notes.map((note) => (
+          <button
+            key={note.id}
+            type="button"
+            className="mo-note"
+            data-note={note.id}
+            data-active={note.id === active ? "true" : undefined}
+            ref={(element) => {
+              if (element === null) {
+                nodes.current.delete(note.id);
+              } else {
+                nodes.current.set(note.id, element);
+              }
+            }}
+            style={{ left: note.x, top: note.y }}
+            onPointerDown={begin(note)}
+            onPointerMove={move}
+            onPointerUp={end}
+            onPointerCancel={end}
+            onKeyDown={(event) => nudge(event, note.id)}
+            onClick={() => setActive(note.id)}
+          >
+            {note.text}
+          </button>
+        ))}
+      </div>
+      <p className="tile-note" data-log>
+        {shown === undefined ? "No note picked." : shown.text + " at " + shown.x + ", " + shown.y}
+      </p>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------------
+   motion-frame: a canvas frame with eight handles. The kit has no free-resize
+   primitive — the reference's createResize is not ours — so the geometry is the
+   pointer sensor plus arithmetic, the same way DragWindows does one corner.
+   --------------------------------------------------------------------------- */
+
+interface Frame {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+const frameHandles = ["nw", "n", "ne", "e", "se", "s", "sw", "w"] as const;
+type FrameHandle = (typeof frameHandles)[number];
+
+/** Which edges a handle moves: -1 is the low edge, 1 the high one, 0 neither. */
+const handleEdges: Readonly<Record<FrameHandle, { x: -1 | 0 | 1; y: -1 | 0 | 1 }>> = {
+  nw: { x: -1, y: -1 },
+  n: { x: 0, y: -1 },
+  ne: { x: 1, y: -1 },
+  e: { x: 1, y: 0 },
+  se: { x: 1, y: 1 },
+  s: { x: 0, y: 1 },
+  sw: { x: -1, y: 1 },
+  w: { x: -1, y: 0 },
+};
+
+/** The smallest frame the handles allow: below this the frame is a line. */
+const frameMinWidth = 72;
+const frameMinHeight = 54;
+
+function FrameResize() {
+  const [frame, setFrame] = useState<Frame>({ x: 34, y: 22, w: 186, h: 118 });
+  const sensor = useMemo(
+    () => createPointerSensor({ activationDistance: 2, clock: systemClock }),
+    [],
+  );
+  const gesture = useRef<{
+    handle: FrameHandle;
+    pointerId: number;
+    state: PointerSensorState | undefined;
+    startX: number;
+    startY: number;
+    from: Frame;
+  } | null>(null);
+
+  const begin = (handle: FrameHandle) => (event: ReactPointerEvent<HTMLElement>) => {
+    if (event.button !== 0) {
+      return;
+    }
+    const started = sensor(undefined, {
+      type: "pointerdown",
+      id: handle,
+      pointerId: event.pointerId,
+      at: { x: event.clientX, y: event.clientY },
+    });
+    gesture.current = {
+      handle,
+      pointerId: event.pointerId,
+      state: started.state,
+      startX: event.clientX,
+      startY: event.clientY,
+      from: frame,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  };
+
+  const move = (event: ReactPointerEvent<HTMLElement>): void => {
+    const current = gesture.current;
+    if (current === null || current.pointerId !== event.pointerId) {
+      return;
+    }
+    const result = sensor(current.state, {
+      type: "pointermove",
+      pointerId: event.pointerId,
+      at: { x: event.clientX, y: event.clientY },
+    });
+    current.state = result.state;
+    const dx = event.clientX - current.startX;
+    const dy = event.clientY - current.startY;
+    const edges = handleEdges[current.handle];
+    const from = current.from;
+    let x = from.x;
+    let y = from.y;
+    let w = from.w;
+    let h = from.h;
+    if (edges.x === 1) {
+      w = Math.max(frameMinWidth, from.w + dx);
+    }
+    if (edges.x === -1) {
+      const next = Math.max(frameMinWidth, from.w - dx);
+      x = from.x + (from.w - next);
+      w = next;
+    }
+    if (edges.y === 1) {
+      h = Math.max(frameMinHeight, from.h + dy);
+    }
+    if (edges.y === -1) {
+      const next = Math.max(frameMinHeight, from.h - dy);
+      y = from.y + (from.h - next);
+      h = next;
+    }
+    setFrame({ x: Math.max(0, x), y: Math.max(0, y), w, h });
+  };
+
+  const end = (event: ReactPointerEvent<HTMLElement>): void => {
+    const current = gesture.current;
+    if (current === null) {
+      return;
+    }
+    gesture.current = null;
+    sensor(current.state, {
+      type: event.type === "pointercancel" ? "pointercancel" : "pointerup",
+      pointerId: current.pointerId,
+      at: { x: event.clientX, y: event.clientY },
+    });
+  };
+
+  /** Arrows size the frame, Shift moves it: one key set for both edits. */
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
+    const step = event.shiftKey ? 16 : 4;
+    const key = event.key;
+    if (
+      key !== "ArrowLeft" &&
+      key !== "ArrowRight" &&
+      key !== "ArrowUp" &&
+      key !== "ArrowDown"
+    ) {
+      return;
+    }
+    event.preventDefault();
+    setFrame((current) => {
+      if (event.shiftKey) {
+        if (key === "ArrowLeft") {
+          return { ...current, x: Math.max(0, current.x - step) };
+        }
+        if (key === "ArrowRight") {
+          return { ...current, x: current.x + step };
+        }
+        if (key === "ArrowUp") {
+          return { ...current, y: Math.max(0, current.y - step) };
+        }
+        return { ...current, y: current.y + step };
+      }
+      if (key === "ArrowLeft") {
+        return { ...current, w: Math.max(frameMinWidth, current.w - step) };
+      }
+      if (key === "ArrowRight") {
+        return { ...current, w: current.w + step };
+      }
+      if (key === "ArrowUp") {
+        return { ...current, h: Math.max(frameMinHeight, current.h - step) };
+      }
+      return { ...current, h: current.h + step };
+    });
+  };
+
+  return (
+    <div className="tile-form">
+      <div className="fr-stage">
+        <div
+          className="fr-frame"
+          style={{ left: frame.x, top: frame.y, width: frame.w, height: frame.h }}
+          tabIndex={0}
+          role="group"
+          aria-label={"Frame " + frame.w + " by " + frame.h}
+          onKeyDown={onKeyDown}
+        >
+          {frameHandles.map((handle) => (
+            <span
+              key={handle}
+              className="fr-handle"
+              data-handle={handle}
+              aria-hidden="true"
+              onPointerDown={begin(handle)}
+              onPointerMove={move}
+              onPointerUp={end}
+              onPointerCancel={end}
+            />
+          ))}
+          <span className="fr-bar">Frame</span>
+          <span className="fr-body">{frame.w + " × " + frame.h}</span>
+        </div>
+      </div>
+      <p className="tile-note" data-log>
+        {frame.w + " × " + frame.h + " at " + frame.x + ", " + frame.y}
+      </p>
+    </div>
+  );
+}
 
 const motion: readonly Tile[] = [
   {
@@ -3368,7 +4287,217 @@ const motion: readonly Tile[] = [
     uses: ["SegmentedControl"],
     Demo: PageTheme,
   },
+  {
+    id: "motion-stickies",
+    title: "Stick it anywhere.",
+    blurb: "Drag notes, or nudge with Alt and arrows.",
+    family: "motion",
+    size: "wide",
+    tone: "paper",
+    uses: ["createPointerSensor", "systemClock", "animate"],
+    Demo: Stickies,
+  },
+  {
+    id: "motion-frame",
+    title: "Size the frame.",
+    blurb: "Eight handles, plus the arrow keys.",
+    family: "motion",
+    size: "wide",
+    tone: "blueprint",
+    uses: ["createPointerSensor", "systemClock"],
+    Demo: FrameResize,
+  },
 ];
+
+/* ---------------------------------------------------------------------------
+   drag-timeline: a song-section rail. Dragging the playhead snaps it to the
+   nearest section, and the kit's timeline below reads the same position, so the
+   two cannot disagree about where the song is.
+   --------------------------------------------------------------------------- */
+
+interface SongSection {
+  readonly id: string;
+  readonly title: string;
+  readonly at: number;
+}
+
+const songSections: readonly [SongSection, ...SongSection[]] = [
+  { id: "intro", title: "Intro", at: 4 },
+  { id: "verse", title: "Verse", at: 24 },
+  { id: "chorus", title: "Chorus", at: 47 },
+  { id: "solo", title: "Solo", at: 69 },
+  { id: "outro", title: "Outro", at: 92 },
+];
+
+/** The song the rail scrubs, in seconds, for the labels. */
+const songLengthSeconds = 214;
+
+/** A position as a clock reading, since a rail's percent means nothing to a reader. */
+function timeAt(percent: number): string {
+  const seconds = Math.round((percent / 100) * songLengthSeconds);
+  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+}
+
+/** The section a position snaps to: the nearest one, not the one before it. */
+function nearestSection(position: number): SongSection {
+  let best = songSections[0];
+  for (const section of songSections) {
+    if (Math.abs(section.at - position) < Math.abs(best.at - position)) {
+      best = section;
+    }
+  }
+  return best;
+}
+
+function Scrub() {
+  // The chorus is where the tile opens, and it is found the same way a release
+  // finds it: by asking which section owns the position.
+  const [at, setAt] = useState(nearestSection(47).at);
+  const rail = useRef<HTMLDivElement | null>(null);
+  const sensor = useMemo(
+    () => createPointerSensor({ activationDistance: 2, clock: systemClock }),
+    [],
+  );
+  const gesture = useRef<{ pointerId: number; state: PointerSensorState | undefined } | null>(null);
+
+  /** A pointer position as a percentage of the rail, clamped to it. */
+  const positionOf = (clientX: number): number => {
+    const box = rail.current?.getBoundingClientRect();
+    if (box === undefined || box.width === 0) {
+      return at;
+    }
+    return Math.max(0, Math.min(100, ((clientX - box.left) / box.width) * 100));
+  };
+
+  const begin = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    if (event.button !== 0) {
+      return;
+    }
+    const started = sensor(undefined, {
+      type: "pointerdown",
+      id: "playhead",
+      pointerId: event.pointerId,
+      at: { x: event.clientX, y: event.clientY },
+    });
+    gesture.current = { pointerId: event.pointerId, state: started.state };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setAt(positionOf(event.clientX));
+    event.preventDefault();
+  };
+
+  const move = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    const current = gesture.current;
+    if (current === null || current.pointerId !== event.pointerId) {
+      return;
+    }
+    const result = sensor(current.state, {
+      type: "pointermove",
+      pointerId: event.pointerId,
+      at: { x: event.clientX, y: event.clientY },
+    });
+    current.state = result.state;
+    setAt(positionOf(event.clientX));
+  };
+
+  const end = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    const current = gesture.current;
+    if (current === null) {
+      return;
+    }
+    gesture.current = null;
+    sensor(current.state, {
+      type: event.type === "pointercancel" ? "pointercancel" : "pointerup",
+      pointerId: current.pointerId,
+      at: { x: event.clientX, y: event.clientY },
+    });
+    // Letting go is the snap: the playhead lands on the nearest section even if
+    // the pointer stopped between two of them.
+    setAt(nearestSection(at).at);
+  };
+
+  const step = (direction: -1 | 1): void => {
+    const index = songSections.findIndex((section) => section.id === nearestSection(at).id);
+    const next = songSections[Math.max(0, Math.min(songSections.length - 1, index + direction))];
+    if (next !== undefined) {
+      setAt(next.at);
+    }
+  };
+
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
+    if (event.key === "ArrowRight" || event.key === "ArrowUp") {
+      event.preventDefault();
+      step(1);
+      return;
+    }
+    if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
+      event.preventDefault();
+      step(-1);
+      return;
+    }
+    if (event.key === "Home") {
+      event.preventDefault();
+      setAt(songSections[0].at);
+      return;
+    }
+    if (event.key === "End") {
+      event.preventDefault();
+      setAt(nearestSection(100).at);
+    }
+  };
+
+  const current = nearestSection(at);
+  const currentIndex = songSections.findIndex((section) => section.id === current.id);
+  const items: TimelineItem[] = songSections.map((section, index) => ({
+    id: section.id,
+    title: section.title,
+    description: timeAt(section.at),
+    status: index < currentIndex ? "complete" : index === currentIndex ? "active" : "pending",
+  }));
+
+  return (
+    <div className="tile-form">
+      <div className="dt">
+        <div
+          className="dt-rail"
+          ref={rail}
+          role="slider"
+          tabIndex={0}
+          aria-label="Playhead"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(at)}
+          aria-valuetext={current.title + " at " + timeAt(at)}
+          onPointerDown={begin}
+          onPointerMove={move}
+          onPointerUp={end}
+          onPointerCancel={end}
+          onKeyDown={onKeyDown}
+        >
+          {songSections.map((section) => (
+            <span
+              key={section.id}
+              className="dt-tick"
+              style={{ left: section.at + "%" }}
+              aria-hidden="true"
+            >
+              <span className="dt-tick-label">{section.title}</span>
+            </span>
+          ))}
+          <span
+            className="dt-playhead"
+            data-section={current.id}
+            style={{ left: at + "%" }}
+            aria-hidden="true"
+          />
+        </div>
+        <p className="dt-time" data-log>
+          {timeAt(at) + " · " + current.title}
+        </p>
+      </div>
+      <Timeline label="Song sections" items={items} />
+    </div>
+  );
+}
 
 const drag: readonly Tile[] = [
   {
@@ -3418,7 +4547,346 @@ const drag: readonly Tile[] = [
     uses: ["Resizable", "createPointerSensor", "systemClock"],
     Demo: DragWindows,
   },
+  {
+    id: "drag-timeline",
+    title: "Scrub to the chorus.",
+    blurb: "The playhead snaps to each section.",
+    family: "drag",
+    size: "wide",
+    tone: "paper",
+    uses: ["Timeline", "createPointerSensor", "systemClock"],
+    Demo: Scrub,
+  },
 ];
+
+/* ---------------------------------------------------------------------------
+   language-typeahead: a combobox over the currency list, and a windowed rate
+   table of the same list. Picking a currency scrolls the table to it, so the two
+   primitives report the same selection two ways.
+   --------------------------------------------------------------------------- */
+
+interface CurrencyRow {
+  readonly code: string;
+  readonly name: string;
+}
+
+const currencyRows: readonly CurrencyRow[] = [
+  { code: "AED", name: "UAE dirham" },
+  { code: "ARS", name: "Argentine peso" },
+  { code: "AUD", name: "Australian dollar" },
+  { code: "BGN", name: "Bulgarian lev" },
+  { code: "BRL", name: "Brazilian real" },
+  { code: "CAD", name: "Canadian dollar" },
+  { code: "CHF", name: "Swiss franc" },
+  { code: "CLP", name: "Chilean peso" },
+  { code: "CNY", name: "Chinese yuan" },
+  { code: "COP", name: "Colombian peso" },
+  { code: "CZK", name: "Czech koruna" },
+  { code: "DKK", name: "Danish krone" },
+  { code: "EGP", name: "Egyptian pound" },
+  { code: "EUR", name: "Euro" },
+  { code: "GBP", name: "Pound sterling" },
+  { code: "HKD", name: "Hong Kong dollar" },
+  { code: "HUF", name: "Hungarian forint" },
+  { code: "IDR", name: "Indonesian rupiah" },
+  { code: "ILS", name: "Israeli shekel" },
+  { code: "INR", name: "Indian rupee" },
+  { code: "ISK", name: "Icelandic krona" },
+  { code: "JPY", name: "Japanese yen" },
+  { code: "KRW", name: "South Korean won" },
+  { code: "MAD", name: "Moroccan dirham" },
+  { code: "MXN", name: "Mexican peso" },
+  { code: "MYR", name: "Malaysian ringgit" },
+  { code: "NGN", name: "Nigerian naira" },
+  { code: "NOK", name: "Norwegian krone" },
+  { code: "NZD", name: "New Zealand dollar" },
+  { code: "PHP", name: "Philippine peso" },
+  { code: "PLN", name: "Polish zloty" },
+  { code: "RON", name: "Romanian leu" },
+  { code: "SEK", name: "Swedish krona" },
+  { code: "SGD", name: "Singapore dollar" },
+  { code: "THB", name: "Thai baht" },
+  { code: "TRY", name: "Turkish lira" },
+  { code: "USD", name: "US dollar" },
+  { code: "VND", name: "Vietnamese dong" },
+  { code: "ZAR", name: "South African rand" },
+];
+
+/**
+ * A stable number for the rate column: a hash of the code, not a quote. The tile
+ * is about finding a row, and a fixed pseudo-rate keeps the rows distinct without
+ * shipping an exchange-rate table that would be wrong by next week.
+ */
+function rateFor(code: string): string {
+  let hash = 7;
+  for (const character of code) {
+    hash = (hash * 31 + character.charCodeAt(0)) % 9973;
+  }
+  return (0.5 + (hash % 2000) / 1000).toFixed(3);
+}
+
+function Typeahead() {
+  const list = useRef<VirtualListHandle | null>(null);
+  const [value, setValue] = useState("GBP");
+  const [rendered, setRendered] = useState("");
+
+  // The window is the component's own state; the tile reads its data-visible
+  // attribute rather than keeping a second copy of the range.
+  useEffect(() => {
+    const root = list.current?.element;
+    if (root === undefined) {
+      return;
+    }
+    const read = (): void => setRendered(root.getAttribute("data-visible") ?? "");
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(root, { attributes: true, attributeFilter: ["data-visible"] });
+    return () => observer.disconnect();
+  }, []);
+
+  const choose = (next: string): void => {
+    setValue(next);
+    const index = currencyRows.findIndex((row) => row.code === next);
+    if (index >= 0) {
+      list.current?.api.scrollToIndex(index, "center");
+    }
+  };
+
+  return (
+    <div className="tile-form">
+      <TileField label="Currency">
+        <Combobox
+          label="Currency"
+          value={value}
+          options={currencyRows.map((row) => ({ value: row.code, label: row.code + " · " + row.name }))}
+          onValueChange={choose}
+        />
+      </TileField>
+      <VirtualList
+        ref={list}
+        label="Currencies"
+        count={currencyRows.length}
+        itemSize={24}
+        height={120}
+        renderRow={(index) => {
+          const row = currencyRows[index];
+          if (row === undefined) {
+            return undefined;
+          }
+          return (
+            <span className="cur-row">
+              <b>{row.code}</b>
+              <span className="cur-name">{row.name}</span>
+              <em className="cur-rate">{rateFor(row.code)}</em>
+            </span>
+          );
+        }}
+      />
+      <p className="tile-note" data-log>
+        {value + " · " + (rendered === "" ? "window not measured yet" : "rows " + rendered)}
+      </p>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------------
+   language-keyboard: a key grid you can reach with the arrows, where "up" from
+   B lands on the key that looks above it, and the sheet under it is the live
+   shortcut registry — the same chords work when pressed on the page.
+   --------------------------------------------------------------------------- */
+
+/** Three rows, with the gaps QWERTY has. */
+const keyRows: readonly (readonly string[])[] = [
+  ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
+  ["A", "S", "D", "F", "G", "H", "J", "K", "L"],
+  ["Z", "X", "C", "V", "B", "N", "M"],
+];
+
+interface KeyCommand {
+  readonly keys: string;
+  readonly description: string;
+}
+
+/**
+ * Which keys carry a command, and the chord the registry knows each by. None of
+ * these chords is mod+k: language-shortcuts registers that one on the same page,
+ * and two registries claiming one chord would both fire.
+ */
+const keyCommands: Readonly<Record<string, KeyCommand>> = {
+  K: { keys: "alt+k", description: "Open the palette" },
+  S: { keys: "mod+s", description: "Save the draft" },
+  J: { keys: "mod+j", description: "Toggle the sidebar" },
+  B: { keys: "alt+b", description: "Bold the selection" },
+};
+
+const keyDirections: Readonly<Record<string, "up" | "down" | "left" | "right">> = {
+  ArrowUp: "up",
+  ArrowDown: "down",
+  ArrowLeft: "left",
+  ArrowRight: "right",
+};
+
+/**
+ * The nearest key in one direction, by the keys' own boxes: the lateral distance
+ * counts double, so Up from B lands on G rather than on V or N.
+ */
+function nearestInDirection(
+  from: HTMLElement,
+  direction: "up" | "down" | "left" | "right",
+  keys: readonly HTMLElement[],
+): HTMLElement | undefined {
+  const origin = from.getBoundingClientRect();
+  const originX = origin.left + origin.width / 2;
+  const originY = origin.top + origin.height / 2;
+  let best: HTMLElement | undefined;
+  let bestScore = Number.POSITIVE_INFINITY;
+  for (const key of keys) {
+    if (key === from) {
+      continue;
+    }
+    const box = key.getBoundingClientRect();
+    const dx = box.left + box.width / 2 - originX;
+    const dy = box.top + box.height / 2 - originY;
+    const forward =
+      direction === "left" ? -dx : direction === "right" ? dx : direction === "up" ? -dy : dy;
+    if (forward <= 1) {
+      continue;
+    }
+    const lateral = direction === "left" || direction === "right" ? Math.abs(dy) : Math.abs(dx);
+    const score = forward + lateral * 2;
+    if (score < bestScore) {
+      bestScore = score;
+      best = key;
+    }
+  }
+  return best;
+}
+
+function KeyGrid() {
+  const [last, setLast] = useState("no command run yet");
+  const [flash, setFlash] = useState("");
+  const [rows, setRows] = useState<readonly ShortcutInfo[]>([]);
+  const [editorOn, setEditorOn] = useState(true);
+  const registry = useRef<Shortcuts | null>(null);
+  const grid = useRef<HTMLDivElement | null>(null);
+
+  // The registry lives in an effect for the same reason the shortcut sheet's
+  // does: a render-phase instance would survive a StrictMode remount that
+  // disposed it, leaving the tile reading a dead registry.
+  useEffect(() => {
+    const instance = createShortcuts();
+    instance.setScope("editor", true);
+    for (const [key, command] of Object.entries(keyCommands)) {
+      instance.register(
+        command.keys,
+        () => {
+          setFlash(key);
+          setLast(command.description + " · " + key);
+        },
+        { id: "key-" + key.toLowerCase(), description: command.description, scope: "editor" },
+      );
+    }
+    registry.current = instance;
+    setRows(instance.list());
+    return () => {
+      registry.current = null;
+      instance.dispose();
+    };
+  }, []);
+
+  useEffect(() => {
+    const instance = registry.current;
+    if (instance === null) {
+      return;
+    }
+    instance.setScope("editor", editorOn);
+    setRows(instance.list());
+  }, [editorOn]);
+
+  // The flash is a moment, not a state: it goes out on its own.
+  useEffect(() => {
+    if (flash === "") {
+      return;
+    }
+    const timer = setTimeout(() => setFlash(""), 420);
+    return () => clearTimeout(timer);
+  }, [flash]);
+
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
+    const direction = keyDirections[event.key];
+    const active = document.activeElement;
+    if (
+      direction === undefined ||
+      !(active instanceof HTMLElement) ||
+      active.dataset["key"] === undefined
+    ) {
+      return;
+    }
+    const keys = Array.from(grid.current?.querySelectorAll<HTMLElement>("[data-key]") ?? []);
+    const next = nearestInDirection(active, direction, keys);
+    if (next === undefined) {
+      return;
+    }
+    event.preventDefault();
+    next.focus();
+  };
+
+  return (
+    <div className="tile-form">
+      <div className="shortcut-head">
+        <span className="tile-label">Editor scope</span>
+        <Switch ariaLabel="Editor scope" checked={editorOn} onCheckedChange={setEditorOn} />
+      </div>
+      <div className="kb-grid" ref={grid} role="group" aria-label="Keyboard" onKeyDown={onKeyDown}>
+        {keyRows.map((row, rowIndex) => (
+          <div key={rowIndex} className="kb-row">
+            {row.map((letter) => {
+              const command = keyCommands[letter];
+              return (
+                <button
+                  key={letter}
+                  type="button"
+                  className="kb-key"
+                  data-key={letter}
+                  data-bound={command === undefined ? undefined : "true"}
+                  data-flash={flash === letter ? "true" : undefined}
+                  aria-label={command === undefined ? letter : letter + ", " + command.description}
+                  onClick={() => {
+                    if (command === undefined) {
+                      setLast(letter + " has no command");
+                      return;
+                    }
+                    setFlash(letter);
+                    setLast(command.description + " · " + letter);
+                  }}
+                >
+                  {letter}
+                  {command === undefined ? null : <span className="kb-dot" aria-hidden="true" />}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      <div className="shortcut-sheet" data-shortcut-sheet="">
+        {rows.map((row) => (
+          <div
+            key={(row.id ?? row.keys) + row.keys}
+            className="shortcut-row"
+            data-shortcut={row.id ?? row.keys}
+            data-enabled={row.enabled ? "true" : "false"}
+          >
+            <span className="shortcut-text">{row.description ?? row.keys}</span>
+            <kbd className="shortcut-keys">{formatShortcut(row.keys)}</kbd>
+          </div>
+        ))}
+      </div>
+      <p className="tile-note" data-log>
+        {last}
+      </p>
+    </div>
+  );
+}
 
 const language: readonly Tile[] = [
   {
@@ -3501,6 +4969,25 @@ const language: readonly Tile[] = [
     uses: ["SegmentedControl"],
     Demo: SchemeScope,
   },
+  {
+    id: "language-typeahead",
+    title: "Type to jump.",
+    blurb: "Letters find the currency.",
+    family: "language",
+    size: "wide",
+    tone: "paper",
+    uses: ["Combobox", "VirtualList"],
+    Demo: Typeahead,
+  },
+  {
+    id: "language-keyboard",
+    title: "Keys by position.",
+    blurb: "Up from B lands where it looks.",
+    family: "language",
+    size: "large",
+    uses: ["createShortcuts", "formatShortcut", "Switch"],
+    Demo: KeyGrid,
+  },
 ];
 
 const reference: readonly Tile[] = [
@@ -3552,7 +5039,7 @@ const reference: readonly Tile[] = [
 
 /* ---------------------------------------------------------------------------
    The planned slots. The sink carries 115 tiles across these seven families;
-   this kit builds 60 of them and the remaining 55 stay in the grid empty and
+   this kit builds 70 of them and the remaining 45 stay in the grid empty and
    badged, because the sink exists to show the taxonomy, and a taxonomy with its
    unimplemented half deleted reads as a smaller kit than it is.
    Reference titles, blurbs and primitive lists are copied from
@@ -3596,14 +5083,6 @@ const planned: readonly Tile[] = [
     blurb: "Reset brings back the saved name.",
     family: "forms",
     uses: ["Field", "Input"],
-    planned: true,
-  },
-  {
-    id: "forms-promo",
-    title: "Apply a promo code.",
-    blurb: "Bad codes explain themselves inline.",
-    family: "forms",
-    uses: ["Button", "Field", "Input"],
     planned: true,
   },
   {
@@ -3656,27 +5135,11 @@ const planned: readonly Tile[] = [
     planned: true,
   },
   {
-    id: "overlays-deploys",
-    title: "Every row, its actions.",
-    blurb: "Menus with submenus, named by tooltips.",
-    family: "overlays",
-    uses: ["Menu", "Tooltip"],
-    planned: true,
-  },
-  {
     id: "overlays-branch",
     title: "Menu, then dialog.",
     blurb: "Rename opens a dialog from the menu.",
     family: "overlays",
     uses: ["Dialog", "Menu", "createDialogController"],
-    planned: true,
-  },
-  {
-    id: "overlays-inbox",
-    title: "Undo anything.",
-    blurb: "Archived notices stack up with Undo.",
-    family: "overlays",
-    uses: ["Toast", "createToaster"],
     planned: true,
   },
   {
@@ -3746,22 +5209,6 @@ const planned: readonly Tile[] = [
     planned: true,
   },
   {
-    id: "collections-folder-import",
-    title: "Import in progress.",
-    blurb: "Known sizes fill; unknown ones pulse.",
-    family: "collections",
-    uses: ["Progress"],
-    planned: true,
-  },
-  {
-    id: "collections-reading-goal",
-    title: "Reading goal.",
-    blurb: "A meter drawn as a ring.",
-    family: "collections",
-    uses: ["Meter"],
-    planned: true,
-  },
-  {
     id: "collections-club-note",
     title: "Tag the club.",
     blurb: "Type @ to mention a reader.",
@@ -3825,14 +5272,6 @@ const planned: readonly Tile[] = [
     planned: true,
   },
   {
-    id: "motion-stickies",
-    title: "Stick it anywhere.",
-    blurb: "Drag notes, or nudge with Alt and arrows.",
-    family: "motion",
-    uses: ["createChange", "createMove", "createParts", "css", "definePrimitive", "live"],
-    planned: true,
-  },
-  {
     id: "motion-day",
     title: "Stack the day.",
     blurb: "Overlapping events share the width.",
@@ -3862,14 +5301,6 @@ const planned: readonly Tile[] = [
       "css",
       "definePrimitive",
     ],
-    planned: true,
-  },
-  {
-    id: "motion-frame",
-    title: "Size the frame.",
-    blurb: "Eight handles, plus the arrow keys.",
-    family: "motion",
-    uses: ["createChange", "createParts", "createResize", "css", "definePrimitive"],
     planned: true,
   },
   {
@@ -3961,14 +5392,6 @@ const planned: readonly Tile[] = [
     planned: true,
   },
   {
-    id: "drag-timeline",
-    title: "Scrub to the chorus.",
-    blurb: "The playhead snaps to each section.",
-    family: "drag",
-    uses: ["Slider", "scrubTo", "stepBy", "stepFromKey"],
-    planned: true,
-  },
-  {
     id: "drag-band",
     title: "Pull past the end.",
     blurb: "It resists, then springs home.",
@@ -4000,21 +5423,6 @@ const planned: readonly Tile[] = [
     planned: true,
   },
   // language, 10 of the reference's 19.
-  {
-    id: "language-typeahead",
-    title: "Type to jump.",
-    blurb: "Letters find the currency.",
-    family: "language",
-    uses: [
-      "createParts",
-      "createRovingFocus",
-      "createTypeahead",
-      "definePrimitive",
-      "isTypeaheadKey",
-      "labelOf",
-    ],
-    planned: true,
-  },
   {
     id: "language-seats",
     title: "Choose a seat.",
@@ -4069,14 +5477,6 @@ const planned: readonly Tile[] = [
     blurb: "The nearest city that way wins.",
     family: "language",
     uses: ["nearestInDirection"],
-    planned: true,
-  },
-  {
-    id: "language-keyboard",
-    title: "Keys by position.",
-    blurb: "Up from B lands where it looks.",
-    family: "language",
-    uses: ["createParts", "createRovingFocus", "definePrimitive", "spatialMove"],
     planned: true,
   },
   {

@@ -200,7 +200,7 @@ export function sequence(steps: readonly Step[], options: SequenceOptions): Prom
  * nothing to change beyond being part of the shared options shape.
  */
 export function parallel(steps: readonly Step[], options: ParallelOptions): Promise<void> {
-  const delays = new Array<number>(steps.length).fill(0);
+  const delays = Array.from({ length: steps.length }, () => 0);
   return runConcurrently(steps, delays, options.scheduler);
 }
 
@@ -230,7 +230,7 @@ function delaysFor(
   from: StaggerFrom,
   reducedMotion: boolean,
 ): number[] {
-  const delays = new Array<number>(count);
+  const delays = Array.from<number>({ length: count });
   for (let index = 0; index < count; index += 1) {
     if (reducedMotion) {
       delays[index] = 0;

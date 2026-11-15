@@ -9,6 +9,9 @@ render. The layout is the reference kit's, as far as this stack allows.
       src/index.ts                         generated registry: one list, 61 components
       components/variant.ts                generated: the variant look-up
       components/<name>/react/<variant>.tsx generated: one file per variant (277)
+      components/<name>/vue/<variant>.vue   generated: the curated 15 Vue ports
+      components/<name>/solid/<variant>.tsx generated: the curated 15 Solid ports
+      components/<name>/svelte/<variant>.svelte generated: the curated 15 Svelte ports
       components/<name>/<name>.css         generated stub, only when a variant needs
                                           component-local CSS
       mount/react.ts, mount/web.ts         the adapters' mount helpers
@@ -16,6 +19,7 @@ render. The layout is the reference kit's, as far as this stack allows.
       shortcuts/react.ts                   the shortcuts example module
       styles/tokens.css, styles/base.css   re-exports of @ui-kit/styles
       scripts/split.mjs                    generates the tree above
+      scripts/generate-framework-examples.mjs  generates the vue/solid/svelte trees
       scripts/registry.mjs                 generates src/index.ts
       scripts/prerender.mjs                generates apps/docs/src/prerendered.json
 
@@ -58,6 +62,48 @@ modules no longer produce is removed.
 
 It refuses to guess. A module with no examples, an id that does not start with
 `<name>-`, or two variants that would land in the same file is an error.
+
+## Framework ports
+
+The adapters are real, so the reference layout gets its other three trees:
+`components/<name>/vue/<variant>.vue`, `.../solid/<variant>.tsx` and
+`.../svelte/<variant>.svelte`. A port is **not** a reference to the React file
+the way the `react/` tree is one: it is a small component written in that
+framework, using `@ui-kit/vue`, `@ui-kit/solid` or `@ui-kit/svelte`, with the
+same props and the same visible behaviour as the React variant it mirrors.
+
+The curated set is fifteen components — button, input, checkbox, radio, switch,
+slider, select, tabs, dialog, menu, table, toast, tooltip, progress, avatar — and
+for table and avatar the port is the variant the docs show (the sortable table and
+the picture with a name) because neither has a `basic` variant. That is 45 files.
+
+    cd /Users/milo/work/ui-next
+    node examples/scripts/generate-framework-examples.mjs
+
+The script is the template table: it reads each React variant file to learn the
+variant id it mirrors, writes the three ports from a hand-written template, and
+fails loudly if a curated variant has no template, a template has no curated
+variant, or the React file it names does not exist. Like `split.mjs` it is
+idempotent — a second run writes nothing — and it removes the port of a variant
+that is no longer curated.
+
+Two limits are worth knowing, because they are why some ports are not a
+line-for-line translation:
+
+- No adapter exposes the instance's imperative api, which the React variants reach
+  through a ref (`api.show()`, `api.open()`). Those variants become the controlled
+  form instead: the host owns the prop and writes the reported value back. That is
+  the slider, tooltip, dialog and menu ports.
+- The compound `MenuTrigger`/`MenuContent`/`MenuItem` parts exist only in the React
+  adapter. The menu port feeds the same commands through the schema's `items`
+  prop and owns its own trigger element.
+
+The typecheck is split along the same line. `tsconfig.json` is a React program,
+so its roots are `components/*/react`; the Solid ports are checked by
+`tsconfig.frameworks.json` (`pnpm --filter @ui-kit/examples typecheck:framework`),
+and all three trees are compiled and mounted by
+`packages/{vue,solid,svelte}/test/examples.test.ts` through each adapter's own
+build plugin.
 
 ## Component stylesheets
 

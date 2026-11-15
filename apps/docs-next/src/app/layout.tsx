@@ -1,6 +1,7 @@
 import { RootProvider } from "fumadocs-ui/provider/next";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
+import { SITE_DESCRIPTION } from "@/lib/site";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 // The kit's tokens and base layer first, then the examples' layout classes, then
@@ -9,12 +10,19 @@ import "@ui-kit/styles/index.css";
 import "@ui-kit/examples/styles.css";
 import "./global.css";
 
-const DESCRIPTION =
-  "A component kit with its own kernel: a signal graph, a state machine runtime, a description renderer and a platform layer, with motion, drag and drop, virtualisation and dates as packages of their own.";
-
 export const metadata: Metadata = {
+  // The docs app has no production origin of its own yet; a deployment sets
+  // this so the Open Graph URLs are absolute, and the dev port is the fallback
+  // Next uses for metadata that needs one.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:5322"),
   title: { default: "ui-kit", template: "%s · ui-kit" },
-  description: DESCRIPTION,
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: "ui-kit",
+    title: "ui-kit",
+    description: SITE_DESCRIPTION,
+  },
 };
 
 export default function Layout({ children }: { children: ReactNode }) {

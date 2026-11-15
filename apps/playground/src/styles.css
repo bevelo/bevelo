@@ -1179,7 +1179,13 @@ input[type="checkbox"].controls-input {
 .sp-amount,
 .tl-slot,
 .ol-name,
-.ws-link {
+.ws-link,
+.dp-copy,
+.dp-more,
+.ib-row,
+.ib-archive,
+.kb-key,
+.mo-note {
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -1846,6 +1852,561 @@ input[type="checkbox"].controls-input {
 .sc-meta {
   font: 500 10px/1 var(--sink-mono);
   color: var(--ui-color-muted);
+}
+
+/* ---------------------------------------------------------------------------
+   The second batch of filled slots — overlays-deploys, overlays-inbox,
+   collections-reading-goal, collections-folder-import, motion-stickies,
+   motion-frame, drag-timeline, language-typeahead, language-keyboard and
+   forms-promo. Each block is one tile's own geometry; the ground, the caption and
+   the note come from the shared vocabulary above.
+   --------------------------------------------------------------------------- */
+
+/* forms-promo: the field and its button share a line, and the note under them is
+   the error channel as well as the log. */
+.promo-row {
+  justify-content: stretch;
+}
+
+.promo-row > :first-child {
+  flex: 1;
+}
+
+/* overlays-deploys: a status list where each row ends in its own actions. */
+.dp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 9px;
+  border-radius: 8px;
+  background: var(--tile-surface-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* The status dot is the row's own state, so it is drawn from data-status rather
+   than repeated as a badge in the markup. */
+.dp-row::before {
+  content: "";
+  flex: none;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 999px;
+  background: var(--tile-ink-3);
+}
+
+.dp-row[data-status="live"]::before {
+  background: light-dark(oklch(0.62 0.15 150), oklch(0.78 0.13 150));
+}
+
+.dp-row[data-status="building"]::before {
+  background: light-dark(oklch(0.66 0.13 75), oklch(0.82 0.12 80));
+}
+
+.dp-row[data-status="failed"]::before {
+  background: light-dark(oklch(0.56 0.19 25), oklch(0.72 0.16 25));
+}
+
+.dp-what {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.dp-name {
+  font-weight: 600;
+  color: var(--tile-ink);
+}
+
+.dp-env {
+  font: 500 9.5px/1 var(--sink-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--tile-ink-3);
+}
+
+.dp-meta {
+  margin-inline-start: auto;
+  font: 500 10px/1 var(--sink-mono);
+  color: var(--tile-ink-3);
+  white-space: nowrap;
+}
+
+.dp-copy,
+.dp-more {
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 6px;
+  color: var(--tile-ink-2);
+  cursor: pointer;
+}
+
+.dp-copy {
+  font-size: 11px;
+}
+
+.dp-more {
+  font-size: 14px;
+}
+
+.dp-copy:hover,
+.dp-more:hover {
+  background: color-mix(in oklab, var(--tile-ink) 10%, transparent);
+  color: var(--tile-ink);
+}
+
+.dp-copy:focus-visible,
+.dp-more:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 1px;
+}
+
+/* overlays-inbox: the split's own height, with a list that scrolls and a pane
+   that reads. */
+.ib-split {
+  display: flex;
+  block-size: 190px;
+  overflow: hidden;
+  border: 1px solid var(--tile-rule);
+  border-radius: 12px;
+  background: var(--tile-surface);
+}
+
+.ib-split > * {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.ib-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  overflow: auto;
+}
+
+.ib-row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  font-size: 12px;
+  line-height: 15px;
+  text-align: start;
+  color: var(--tile-ink);
+  cursor: pointer;
+}
+
+.ib-row:hover {
+  background: var(--tile-surface-2);
+}
+
+.ib-row[data-current="true"] {
+  background: var(--tile-surface-2);
+  box-shadow: inset 2px 0 0 var(--tile-accent);
+}
+
+.ib-row[data-archived="true"] {
+  opacity: 0.55;
+}
+
+.ib-from {
+  font-weight: 600;
+}
+
+.ib-subject,
+.ib-when {
+  font-size: 11px;
+  color: var(--tile-ink-3);
+}
+
+.ib-row:focus-visible,
+.ib-archive:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: -1px;
+}
+
+.ib-read {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  overflow: auto;
+  border-inline-start: 1px solid var(--tile-rule);
+}
+
+.ib-read-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+
+.ib-read-subject {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ib-body {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--tile-ink-2);
+}
+
+.ib-body p {
+  margin: 0;
+}
+
+.ib-archive {
+  align-self: flex-start;
+  margin-block-start: auto;
+  justify-content: center;
+  padding: 4px 10px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 999px;
+  background: var(--tile-surface-2);
+  font: 500 11px/1 var(--sink-sans);
+  color: var(--tile-ink);
+  cursor: pointer;
+}
+
+.ib-archive[data-archived="true"] {
+  color: var(--tile-ink-3);
+}
+
+/* collections-reading-goal: the stepper sits beside the button that moves the
+   count, and the stars get their own line. */
+.rg-controls {
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+/* collections-folder-import: the tree gets its own scroller, so a long import
+   does not stretch the tile. */
+.fi-tree {
+  max-block-size: 190px;
+  padding: 4px;
+  overflow: auto;
+  border: 1px solid var(--tile-rule);
+  border-radius: 10px;
+  background: var(--tile-surface);
+}
+
+/* motion-stickies: a board of notes, positioned in its own pixels. */
+.mo-board {
+  position: relative;
+  block-size: 174px;
+  overflow: hidden;
+  border: 1px solid var(--tile-rule);
+  border-radius: 12px;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      color-mix(in oklab, var(--tile-ink) 6%, transparent) 0 1px,
+      transparent 1px 16px
+    ),
+    var(--tile-surface-2);
+}
+
+.mo-note {
+  position: absolute;
+  inline-size: 96px;
+  block-size: 66px;
+  padding: 8px;
+  border: 1px solid color-mix(in oklab, var(--tile-ink) 20%, transparent);
+  border-radius: 6px;
+  background: light-dark(oklch(0.95 0.09 95), oklch(0.74 0.11 92));
+  color: light-dark(oklch(0.32 0.05 70), oklch(0.24 0.05 70));
+  font: 500 11.5px/15px var(--sink-sans);
+  text-align: start;
+  cursor: grab;
+  touch-action: none;
+  transform-origin: center;
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--tile-ink) 14%, transparent);
+}
+
+.mo-note[data-active="true"] {
+  box-shadow: 0 8px 16px -8px color-mix(in oklab, var(--tile-ink) 50%, transparent);
+}
+
+.mo-note:active {
+  cursor: grabbing;
+}
+
+.mo-note:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 2px;
+}
+
+/* motion-frame: a stage with the frame's eight handles. */
+.fr-stage {
+  position: relative;
+  block-size: 186px;
+  overflow: hidden;
+  border: 1px dashed var(--tile-rule);
+  border-radius: 12px;
+  background: var(--tile-surface-2);
+}
+
+.fr-frame {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px;
+  border: 1px solid color-mix(in oklab, var(--tile-ink) 30%, transparent);
+  border-radius: 8px;
+  background: var(--tile-surface);
+  box-shadow: 0 2px 6px -3px color-mix(in oklab, var(--tile-ink) 40%, transparent);
+  touch-action: none;
+}
+
+.fr-frame:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 2px;
+}
+
+.fr-bar {
+  font: 500 9.5px/1 var(--sink-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tile-ink-3);
+}
+
+.fr-body {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  background: var(--tile-surface-2);
+  font: 600 13px/1 var(--sink-sans);
+  color: var(--tile-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.fr-handle {
+  position: absolute;
+  inline-size: 9px;
+  block-size: 9px;
+  border: 1px solid color-mix(in oklab, var(--tile-ink) 32%, transparent);
+  border-radius: 2px;
+  background: var(--tile-surface);
+}
+
+.fr-handle[data-handle="nw"] {
+  left: -5px;
+  top: -5px;
+  cursor: nwse-resize;
+}
+
+.fr-handle[data-handle="n"] {
+  left: 50%;
+  top: -5px;
+  margin-inline-start: -4px;
+  cursor: ns-resize;
+}
+
+.fr-handle[data-handle="ne"] {
+  right: -5px;
+  top: -5px;
+  cursor: nesw-resize;
+}
+
+.fr-handle[data-handle="e"] {
+  right: -5px;
+  top: 50%;
+  margin-block-start: -4px;
+  cursor: ew-resize;
+}
+
+.fr-handle[data-handle="se"] {
+  right: -5px;
+  bottom: -5px;
+  cursor: nwse-resize;
+}
+
+.fr-handle[data-handle="s"] {
+  left: 50%;
+  bottom: -5px;
+  margin-inline-start: -4px;
+  cursor: ns-resize;
+}
+
+.fr-handle[data-handle="sw"] {
+  left: -5px;
+  bottom: -5px;
+  cursor: nesw-resize;
+}
+
+.fr-handle[data-handle="w"] {
+  left: -5px;
+  top: 50%;
+  margin-block-start: -4px;
+  cursor: ew-resize;
+}
+
+/* drag-timeline: the rail, its ticks and the playhead. */
+.dt {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dt-rail {
+  position: relative;
+  block-size: 32px;
+  margin-block-start: 14px;
+  border-radius: 8px;
+  background: var(--tile-surface-2);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.dt-rail:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 3px;
+}
+
+.dt-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inline-size: 1px;
+  background: color-mix(in oklab, var(--tile-ink) 22%, transparent);
+}
+
+.dt-tick-label {
+  position: absolute;
+  top: -13px;
+  left: 0;
+  transform: translateX(-50%);
+  font: 500 9.5px/1 var(--sink-mono);
+  white-space: nowrap;
+  color: var(--tile-ink-3);
+}
+
+.dt-playhead {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  inline-size: 3px;
+  margin-inline-start: -1px;
+  border-radius: 2px;
+  background: var(--tile-accent);
+}
+
+.dt-time {
+  margin: 0;
+  font: 600 19px/1 var(--sink-sans);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--tile-ink);
+}
+
+/* language-typeahead: one rate row in the windowed table. */
+.cur-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* The row is exactly the list's itemSize (24px). A percentage height here
+     resolves against the row's own content box before the virtual list writes
+     its inline height, which clips the glyphs, so the height is written out. */
+  block-size: 24px;
+  padding: 0 16px 0 8px;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--tile-ink-2);
+}
+
+.cur-row b {
+  flex: none;
+  inline-size: 34px;
+  font: 500 10.5px/1 var(--sink-mono);
+  color: var(--tile-ink);
+}
+
+.cur-name {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cur-rate {
+  flex: none;
+  font: 500 10px/1 var(--sink-mono);
+  font-style: normal;
+  color: var(--tile-ink-3);
+}
+
+/* language-keyboard: the key grid above the sheet's live rows. */
+.kb-grid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.kb-row {
+  display: flex;
+  gap: 4px;
+}
+
+.kb-key {
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  inline-size: 26px;
+  block-size: 26px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 6px;
+  background: var(--tile-surface);
+  font: 500 11px/1 var(--sink-mono);
+  color: var(--tile-ink-3);
+  cursor: pointer;
+}
+
+.kb-key[data-bound="true"] {
+  border-color: color-mix(in oklab, var(--tile-ink) 32%, transparent);
+  color: var(--tile-ink);
+}
+
+/* A command that just ran keeps the tile's own contrast: the flash is a ring,
+   not a filled key, so it reads on every ground. */
+.kb-key[data-flash="true"] {
+  box-shadow: inset 0 0 0 2px var(--tile-accent);
+}
+
+.kb-key:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 2px;
+}
+
+.kb-dot {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  inline-size: 3px;
+  block-size: 3px;
+  border-radius: 999px;
+  background: var(--tile-accent);
 }
 
 /* ---------------------------------------------------------------------------

@@ -293,3 +293,123 @@ kbd {
   font-size: 0.8125rem;
   color: var(--color-fd-muted-foreground);
 }
+
+/* A component's example in each framework: one tab per adapter. */
+.docs-framework {
+  min-width: 0;
+  max-width: 100%;
+  margin: 1.25rem 0 2rem;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: var(--color-fd-card);
+}
+
+.docs-framework-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.375rem 0.5rem;
+  border-bottom: 1px solid var(--color-fd-border);
+  background: var(--color-fd-muted);
+}
+
+.docs-framework-tablist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem;
+}
+
+.docs-framework-tab {
+  padding: 0.3125rem 0.625rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--color-fd-muted-foreground);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.docs-framework-tab:hover {
+  color: var(--color-fd-foreground);
+}
+
+.docs-framework-tab[aria-selected="true"] {
+  background: var(--color-fd-background);
+  color: var(--color-fd-foreground);
+  box-shadow: 0 0 0 1px var(--color-fd-border);
+}
+
+.docs-framework-tab:focus-visible {
+  outline: 2px solid var(--color-fd-primary);
+  outline-offset: 1px;
+}
+
+.docs-framework-language {
+  margin-inline-start: auto;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-fd-muted-foreground);
+}
+
+.docs-framework-code {
+  margin: 0;
+  max-height: 30rem;
+  overflow: auto;
+  padding: 1rem 1.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  tab-size: 2;
+}
+
+.docs-framework-code:focus-visible {
+  outline: 2px solid var(--color-fd-primary);
+  outline-offset: -2px;
+}
+
+.docs-framework-note {
+  margin: 0;
+  padding: 0.625rem 1rem;
+  border-top: 1px solid var(--color-fd-border);
+  font-size: 0.8125rem;
+  color: var(--color-fd-muted-foreground);
+  background: var(--color-fd-muted);
+}
+
+/* The framework section's gallery: one component's tabs after another. */
+.docs-framework-gallery {
+  display: grid;
+  gap: 1.25rem;
+  margin: 1.5rem 0;
+  min-width: 0;
+}
+
+.docs-framework-gallery > section {
+  min-width: 0;
+}
+
+.docs-framework-gallery > section > h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.docs-framework-gallery > section > h3 a {
+  color: var(--color-fd-foreground);
+  text-decoration: none;
+}
+
+.docs-framework-gallery > section > h3 a:hover {
+  text-decoration: underline;
+}
+
+.docs-framework-gallery > section > p {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--color-fd-muted-foreground);
+}

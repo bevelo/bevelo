@@ -1,0 +1,14 @@
+{
+  "extends": "../tsconfig.base.json",
+  // The Solid half of the generated example tree: components/*/solid/*.tsx.
+  //
+  // examples/tsconfig.json is a React program and cannot typecheck Solid JSX,
+  // so the generated ports get their own program here: jsx preserve plus the
+  // solid-js runtime types. Run it with "pnpm --filter @ui-kit/examples
+  // typecheck:framework" (the package's main typecheck stays the React tree).
+  "compilerOptions": {
+    "jsx": "preserve",
+    "jsxImportSource": "solid-js"
+  },
+  "include": ["components/*/solid/**/*.tsx"]
+}
