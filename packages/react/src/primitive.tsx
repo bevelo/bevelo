@@ -19,9 +19,15 @@
 //    the element from it, and this module reads it back off the element (the
 //    renderer keeps the current description on the node it owns). That gives the
 //    host exactly what the component puts on its root - ARIA, data-state,
-//    listeners - without a second declaration that could drift. A part other
-//    than the root is found by its data-part attribute; today the kit renders
-//    one root part per component, so "root" is the one every primitive has.
+//    listeners - without a second declaration that could drift.
+//
+//    A part other than the root is the element the component rendered for it:
+//    anything under the instance's element carrying data-part="<name>". Its
+//    attributes and listeners are read off that element exactly as the root's
+//    are, so a host that owns a slider's thumb gets the thumb's own role, value
+//    attributes and listeners, not the root's. The marker is core's contract,
+//    not this module's: anything that names its parts can be taken over part by
+//    part, and no component list lives here.
 //
 // 3. Attributes become React props, listeners become React event props. A host
 //    spreads them on its own element, so the names have to be the ones React
@@ -31,21 +37,35 @@
 //    rather than becoming "programmatic" (a React synthetic event is not an
 //    instance of MouseEvent).
 //
+// 4. The component's content is the fallback content. A host that owns a part
+//    and writes no children gets the content the component rendered for that
+//    part (a thumb, a progress value, a button's label), mapped through the same
+//    description-to-React path the server render uses. The precedence is: host
+//    children win, then the part's own content, then nothing. A host that wants
+//    an empty part writes children: null, which is content it chose.
+//
 // The default wrapper path does not use any of this: a component without a
 // render prop is still the generated component it was. This is the escape hatch,
 // and it costs what an escape hatch costs.
 //
 // What this layer does not do, so a host picks it for the right component:
 //
-// - Only the root is a part; a component whose value is its inner markup (a
-//   slider's track and thumb) is not reproduced by replacing the root.
 // - The instance's element is not inserted, so its inner DOM is not on screen.
-//   The host element carries the root's attributes, listeners and state, which is
-//   what a flat control (button, checkbox, switch, avatar, link-shaped triggers)
-//   needs.
-// - The component's children are not moved: a host writes content itself, or
-//   passes it as children for the render function to receive. Description-shaped
-//   children still reach the instance.
+//   A part's element is not moved either: the host renders an element of its own
+//   and the kit's attributes and listeners land on it. That is what a part the
+//   host wants to own needs, but the host also owns the composition: it places
+//   the parts in order, because this module never renders the component's tree
+//   around them.
+// - A part's content is the component's own content for that element only; the
+//   rest of the component's markup is not reproduced. Host React content still
+//   reaches the component through its slot, not through here.
+// - A duplicate part name resolves to the first match in document order, and a
+//   part that lives in a portal (an overlay's panel) is found through the
+//   description rather than the live element, so it carries the description's
+//   attributes and listeners rather than whatever is attached to that node.
+// - A listener React has no event prop for is attached through the root's ref
+//   only; a part has no ref of its own, so such a listener is dropped for a
+//   non-root part.
 // - Prop changes reach the part props one commit late (the instance patches its
 //   own DOM in a layout effect; the observer re-renders before paint). A test
 //   asserting the host element after a sync rerender should flush a microtask.
@@ -67,10 +87,17 @@ import type {
   ReactNode,
   Ref,
 } from "react";
-import type { AttrValue, ComponentInstance, Description, PropSpec, PropsOf } from "@ui-kit/core";
+import type {
+  AttrValue,
+  Child,
+  ComponentInstance,
+  Description,
+  PropSpec,
+  PropsOf,
+} from "@ui-kit/core";
 import type { ComponentFactory } from "./use-component";
 import { useComponent, useIsomorphicLayoutEffect } from "./use-component";
-import { reactAttributes } from "./describe";
+import { descriptionNodes, reactAttributes } from "./describe";
 
 type Schema = Record<string, PropSpec<unknown, readonly string[]>>;
 
@@ -214,7 +241,7 @@ export interface PrimitiveHandle<
  */
 const DESCRIPTION_SYMBOL = "ui-kit.desc.description";
 
-function descriptionOf(element: HTMLElement): Description | undefined {
+function descriptionOf(element: Element): Description | undefined {
   for (const symbol of Object.getOwnPropertySymbols(element)) {
     if (symbol.description === DESCRIPTION_SYMBOL) {
       return (element as unknown as Record<symbol, Description | undefined>)[symbol];
@@ -314,11 +341,51 @@ interface PartStore {
   version(): number;
   /** Notifies only when the element's description changed. */
   sync(): void;
+  /**
+   * Starts comparing the marked part elements as well as the root.
+   *
+   * Called the first time a host asks for a part other than the root: scanning
+   * the subtree costs a walk, and a host that never names a part (the wrapper's
+   * render path, a flat control) should not pay for one on every patch.
+   */
+  watchParts(): void;
+}
+
+/** One part element and the description it carried at the last sync. */
+type PartEntry = readonly [Element, Description | undefined];
+
+/** The marked parts under a root, in document order. */
+function partEntries(root: Element): PartEntry[] {
+  const entries: PartEntry[] = [];
+  for (const element of root.querySelectorAll("[data-part]")) {
+    entries.push([element, descriptionOf(element)]);
+  }
+  return entries;
+}
+
+function partEntriesChanged(previous: readonly PartEntry[], next: readonly PartEntry[]): boolean {
+  if (previous.length !== next.length) {
+    return true;
+  }
+  for (let index = 0; index < next.length; index += 1) {
+    const [element, description] = next[index] as PartEntry;
+    const [wasElement, wasDescription] = previous[index] as PartEntry;
+    if (element !== wasElement || description !== wasDescription) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function createPartStore(element: HTMLElement | undefined): PartStore {
   let version = 0;
   let current = element === undefined ? undefined : descriptionOf(element);
+  // A part is a node the renderer patches like any other, so its description is
+  // replaced on every patch; a host that patches a part element itself changes
+  // the node instead. Comparing both is what makes a part re-render. Off until a
+  // part is asked for, so a root-only host pays nothing.
+  let trackParts = false;
+  let parts: readonly PartEntry[] = [];
   const listeners = new Set<() => void>();
   let observer: MutationObserver | undefined;
 
@@ -333,11 +400,22 @@ function createPartStore(element: HTMLElement | undefined): PartStore {
     if (element === undefined) {
       return;
     }
+    let changed = false;
     const next = descriptionOf(element);
-    if (next === current) {
+    if (next !== current) {
+      current = next;
+      changed = true;
+    }
+    if (trackParts) {
+      const nextParts = partEntries(element);
+      if (partEntriesChanged(parts, nextParts)) {
+        parts = nextParts;
+        changed = true;
+      }
+    }
+    if (!changed) {
       return;
     }
-    current = next;
     notify();
   };
 
@@ -363,6 +441,14 @@ function createPartStore(element: HTMLElement | undefined): PartStore {
     },
     version: () => version,
     sync,
+    watchParts() {
+      if (trackParts || element === undefined) {
+        return;
+      }
+      trackParts = true;
+      // The snapshot starts now, so enabling the watch is not itself a change.
+      parts = partEntries(element);
+    },
   };
 }
 
@@ -527,6 +613,40 @@ function findPart(description: Description, name: string): Description | undefin
   return undefined;
 }
 
+/** The element with data-part="<name>", depth-first through the live DOM. */
+function findPartElement(root: Element, name: string): Element | undefined {
+  // Not a querySelector on the name: it is a component's own part name, and
+  // building an attribute selector from it would need CSS escaping the server
+  // does not have (jsdom has no CSS.escape). The list is short.
+  for (const element of root.querySelectorAll("[data-part]")) {
+    if (element.getAttribute("data-part") === name) {
+      return element;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * A part element's current description.
+ *
+ * The renderer stores each node's current description on the node it owns, so a
+ * part is read exactly like the root: attributes, listeners and all. An element
+ * the kit did not create (host content placed in a slot) has no description; its
+ * attributes still become props, so the part keeps its ARIA and state and loses
+ * only listeners that were never attached to it.
+ */
+function livePartDescription(element: Element): Description {
+  const described = descriptionOf(element);
+  if (described !== undefined) {
+    return described;
+  }
+  const attrs: Record<string, AttrValue> = {};
+  for (const attribute of [...element.attributes]) {
+    attrs[attribute.name] = attribute.value === "" ? true : attribute.value;
+  }
+  return { tag: element.tagName.toLowerCase(), attrs };
+}
+
 function partViewOf(description: Description, store: PartStore): PartView {
   return {
     tag: description.tag,
@@ -646,6 +766,19 @@ export function usePrimitive<Schema_ extends Schema, Api>(
       if (name === "root" || name === "Root") {
         return { tag: part.tag, props: part.props, state: part.state, description: part.description };
       }
+      part.store.watchParts();
+      // The live element first: it is the one the component patched, so it
+      // carries the listeners the component attached and the attributes as they
+      // are now, not as this render's description remembers them.
+      const element = instance?.element;
+      if (element !== undefined) {
+        const live = findPartElement(element, name);
+        if (live !== undefined) {
+          return partViewOf(livePartDescription(live), part.store);
+        }
+      }
+      // Then the description: a server render has no element at all, and a part
+      // a component portals (an overlay's panel) is not under the root element.
       if (part.description === undefined) {
         return undefined;
       }
@@ -668,11 +801,47 @@ export function usePrimitive<Schema_ extends Schema, Api>(
 // ---------------------------------------------------------------------------
 
 /**
+ * A part's own content, as React nodes.
+ *
+ * The description the component produced for the part still holds what it
+ * rendered inside it, and describe.tsx already turns a description into React
+ * elements (the server render's path, so the two agree). A slot placeholder is
+ * not content: it is the element the host's own children are portalled into, and
+ * rendering an empty one here would add a node the component never meant to own.
+ */
+function partContent(description: Description | undefined): ReactNode {
+  const children = (description?.children ?? []).filter(isOwnContent);
+  if (children.length === 0) {
+    return undefined;
+  }
+  return descriptionNodes(children);
+}
+
+function isOwnContent(child: Child): boolean {
+  if (child === null || child === undefined || child === false) {
+    return false;
+  }
+  if (typeof child !== "object") {
+    return true;
+  }
+  const described = child as Description;
+  const isSlot = described.attrs !== undefined && "data-slot" in described.attrs;
+  // An empty slot is the host's, not the component's; a slot that carries
+  // fallback content is the component's own and is rendered like any other.
+  return !isSlot || (described.children !== undefined && described.children.length > 0);
+}
+
+/**
  * The default view of one part: the component's own tag, the kit's attributes,
  * the host's props merged on top. render replaces the element entirely; children
  * may be content or a function of the state. Either way the element the host ends
  * up with carries the kit's ARIA and listeners, so behaviour and the
  * accessibility tree do not depend on the tag choice.
+ *
+ * Content has a precedence, and it is the same one the wrapper's children have:
+ * the host's children win, then the content the component rendered for that part,
+ * then nothing. A host that wants an empty part passes children: null (or an
+ * empty fragment): that is content it chose, and it is not overridden.
  */
 export function usePart<Api = unknown>(
   name: string,
@@ -695,10 +864,20 @@ export function usePart<Api = unknown>(
         '". Use the "root" part, or add data-part to the element the component renders for that part.',
     );
   }
-  const merged =
+  const merged = (
     props === undefined
-      ? view.props
-      : (mergeProps(view.props, props as Record<string, unknown>) as PartHostProps<PrimitiveState>);
+      ? { ...view.props }
+      : mergeProps(view.props, props as Record<string, unknown>)
+  ) as PartHostProps<PrimitiveState>;
+  // Host children were merged on top already; the component's own content is the
+  // fallback when the host supplied none. undefined means "host said nothing",
+  // which is why null (an explicit "no content") is not overwritten.
+  if (merged.children === undefined) {
+    const content = partContent(view.description);
+    if (content !== undefined) {
+      merged.children = content;
+    }
+  }
   const override =
     render ?? (props?.render as RenderProp<PartElementProps, PrimitiveState> | undefined);
   return renderElement(view.tag, merged, override, view.state);

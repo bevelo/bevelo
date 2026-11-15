@@ -850,6 +850,12 @@ export const menu = defineComponent({
         role,
         "data-kind": kind,
         "data-menu-key": key,
+        // The item is the part a host may want to own (its own row markup, its
+        // own icon slot). The panel is the component's root and keeps no marker;
+        // a submenu panel is a panel too, but marking it "panel" would match
+        // base.css's command-palette [data-part="panel"] rule and resize every
+        // submenu, so it keeps its data-menu-panel hook instead.
+        "data-part": "item",
         "data-value": item.id,
         "aria-disabled": disabled ? "true" : undefined,
         "aria-checked": checked === undefined ? undefined : checked ? "true" : "false",

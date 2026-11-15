@@ -165,7 +165,7 @@
   [data-combobox-panel],
   [data-calendar-panel],
   [data-part="popup"],
-  [data-part="panel"]
+  [role="dialog"][data-part="panel"]
 ) {
   background: var(--ui-color-surface-raised);
   border: 0;
@@ -1068,7 +1068,10 @@ div[data-state]:has(> input[role="combobox"]) {
    The panel's position and z-index are inline (it is centred on the viewport),
    so only its paint and its inner layout belong here.
    ========================================================================== */
-[data-part="panel"] {
+/* Scoped to the command palette's own panel. `data-part` is a shared namespace
+   (see docs/DATA-PARTS.md), and an unscoped [data-part="panel"] here resized
+   every tab panel and every submenu that adopted the name. */
+[role="dialog"][data-part="panel"] {
   display: grid;
   gap: var(--ui-space-2);
   inline-size: min(calc(100vw - var(--ui-space-8)), calc(var(--ui-space-1) * 140));
@@ -1076,11 +1079,11 @@ div[data-state]:has(> input[role="combobox"]) {
   overflow: hidden;
 }
 
-[data-part="panel"] > [data-part="input"] {
+[role="dialog"][data-part="panel"] > [data-part="input"] {
   inline-size: 100%;
 }
 
-[data-part="list"] {
+[role="dialog"][data-part="panel"] > [data-part="list"] {
   display: flex;
   flex-direction: column;
   gap: var(--ui-space-1);

@@ -1,5 +1,5 @@
 {
-  "$comment": "Gzipped source per package, with headroom. See scripts/check-size.mjs for why source size and not a tree-shaken bundle. Growth is a deliberate surface increase, not drift: react's budget grew for the compound menu/overlay families and the per-component event maps; core's and react's grew again for the server renderer (core: describe + markup + a11y; react: the description-to-React mapping) and the agent surface (snapshot/act), which are new public API rather than refactoring; testing's grew for checkDirection and checkServer, the two checks that only exist because the server renderer does; react's grew for the parts/render layer (usePrimitive, usePart, renderElement, mergeProps) and the fourteen helper subpaths, both new public surfaces a host composes with; core's and motion's and dnd's grew again for the two-axis grid engine, the cell-range helpers, the timeline model and the reorder maths, each a new public surface with its own subpath.",
+  "$comment": "Gzipped source per package, with headroom. See scripts/check-size.mjs for why source size and not a tree-shaken bundle. Growth is a deliberate surface increase, not drift: react's budget grew for the compound menu/overlay families and the per-component event maps; core's and react's grew again for the server renderer (core: describe + markup + a11y; react: the description-to-React mapping) and the agent surface (snapshot/act), which are new public API rather than refactoring; testing's grew for checkDirection and checkServer, the two checks that only exist because the server renderer does; react's grew for the parts/render layer (usePrimitive, usePart, renderElement, mergeProps) and the fourteen helper subpaths, both new public surfaces a host composes with; core's and motion's and dnd's grew again for the two-axis grid engine, the cell-range helpers, the timeline model and the reorder maths, each a new public surface with its own subpath. react grew again for the parts/render layer on the compound overlays and the part resolution in the primitive layer (named parts are read off the live element, so the adapter now carries the code that maps a description to a part).",
   "limitBytes": {
     "core": 276000,
     "motion": 27000,
@@ -7,7 +7,7 @@
     "virtual": 16000,
     "date": 23000,
     "date-fns": 8000,
-    "react": 52000,
+    "react": 60000,
     "web": 8000,
     "shortcuts": 12000,
     "testing": 18000,

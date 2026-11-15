@@ -120,8 +120,18 @@ export const checkbox = defineComponent({
     // a standalone checkbox has always had. Custom content replaces only what
     // would be drawn inside it, so the accessible name is untouched and the
     // state hooks (data-state) keep working with a custom mark.
+    //
+    // The wrapper is also the drawn box, so it is the component's one named
+    // part: `data-part="indicator"` names the element a host may want to own.
+    // The box and the indicator are this same element — there is nothing else to
+    // mark and no new node to add.
     const indicator = (state: CheckboxState, custom: readonly Child[]): Description => {
-      const attrs = { "aria-hidden": "true", "data-indicator": "", "data-state": state };
+      const attrs = {
+        "aria-hidden": "true",
+        "data-indicator": "",
+        "data-part": "indicator",
+        "data-state": state,
+      };
       return custom.length > 0
         ? { tag: "span", attrs, children: [...custom] }
         : { tag: "span", attrs };

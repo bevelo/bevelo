@@ -4,6 +4,13 @@
 // These tests are about the seam: what the parts contribute (nothing but the
 // trigger), what the root reads out of the tree, and that the open value the
 // host sets is the same value aria-expanded and the panel show.
+//
+// The final sections cover the `render` escape hatch on the compound families:
+// the same (props, state) contract the generated wrappers offer (see
+// primitive.test.tsx), on the elements this hand-written layer owns - the
+// triggers and the button group. There is one section per family; the overlay
+// sections stay in this file because compound-overlays.test.tsx has its own
+// owner, and they are self-contained if they move.
 
 import { act } from "react";
 import type { ReactNode } from "react";
@@ -22,7 +29,12 @@ import {
   MenuSubTrigger,
   MenuTrigger,
 } from "../src/compound/menu";
-import type { MenuProps } from "../src/compound/menu";
+import type { MenuProps, MenuSubTriggerProps } from "../src/compound/menu";
+import type { Schedule } from "@ui-kit/core";
+import { ButtonGroup } from "../src/button-group";
+import { Popover, PopoverContent, PopoverTrigger } from "../src/compound/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../src/compound/tooltip";
+import type { PartElementProps, PrimitiveState } from "../src/primitive";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -465,6 +477,360 @@ describe("no DOM from the parts", () => {
     await press(trigger());
     await press(trigger());
     expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+    view.unmount();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// `render` on the compound families
+// ---------------------------------------------------------------------------
+
+/** What a render function saw, captured for assertions. */
+type Seen = { props: PartElementProps<PrimitiveState>; state: PrimitiveState };
+
+// The type is the documentation for the parts that own no element: render is not
+// accepted where core builds the DOM (a submenu's trigger row, the panels), so a
+// host cannot write a function nothing would call.
+// @ts-expect-error MenuSubTrigger is a model entry; core renders its element.
+const submenuTriggerRender: MenuSubTriggerProps = { value: "help", render: () => null };
+void submenuTriggerRender;
+
+/** The bubble a tooltip renders, found by role. */
+function tooltipBubble(): HTMLElement {
+  const element = document.querySelector<HTMLElement>('[role="tooltip"]');
+  if (!element) {
+    throw new Error("no tooltip bubble");
+  }
+  return element;
+}
+
+interface ManualScheduler {
+  schedule: Schedule;
+  jobs: { run: () => void; delay: number; cancelled: boolean }[];
+  pending(): { run: () => void; delay: number; cancelled: boolean }[];
+}
+
+/** A clock the tooltip's delays run on, exactly as compound-overlays.test.tsx does. */
+function manualScheduler(): ManualScheduler {
+  const jobs: { run: () => void; delay: number; cancelled: boolean }[] = [];
+  return {
+    jobs,
+    schedule(run, delay) {
+      const job = { run, delay, cancelled: false };
+      jobs.push(job);
+      return {
+        cancel() {
+          job.cancelled = true;
+        },
+      };
+    },
+    pending() {
+      return jobs.filter((job) => !job.cancelled);
+    },
+  };
+}
+
+describe("render on MenuTrigger", () => {
+  function MenuWithRender(render: (props: PartElementProps, state: PrimitiveState) => ReactNode) {
+    return (
+      <Menu>
+        <MenuTrigger render={render}>Open menu</MenuTrigger>
+        <MenuContent>
+          <MenuItem value="overview">Overview</MenuItem>
+        </MenuContent>
+      </Menu>
+    );
+  }
+
+  it("receives the kit's props and state, and the host's element replaces the button", async () => {
+    let seen: Seen | undefined;
+    const view = render(
+      MenuWithRender((props, state) => {
+        seen = { props, state };
+        return <a data-anchor="" {...props} />;
+      }),
+    );
+    expect(container?.querySelector("button")).toBeNull();
+    const anchor = container?.querySelector<HTMLAnchorElement>("[data-anchor]");
+    expect(anchor?.tagName).toBe("A");
+    expect(anchor?.getAttribute("aria-haspopup")).toBe("menu");
+    expect(anchor?.getAttribute("aria-expanded")).toBe("false");
+    expect(anchor?.getAttribute("data-state")).toBe("closed");
+    // The trigger's children travel with the props, like the wrapper render path.
+    expect(anchor?.textContent).toBe("Open menu");
+    // What the function was handed, not only what reached the DOM.
+    expect(seen?.props["aria-haspopup"]).toBe("menu");
+    expect(seen?.props["aria-expanded"]).toBe("false");
+    expect(seen?.props["data-state"]).toBe("closed");
+    expect(seen?.props["type"]).toBe("button");
+    expect(typeof seen?.props["ref"]).toBe("function");
+    expect(typeof seen?.props["onClick"]).toBe("function");
+    expect(seen?.state.state).toBe("closed");
+    expect(seen?.state.open).toBe(false);
+    expect(seen?.state.expanded).toBe(false);
+    expect(seen?.state.disabled).toBe(false);
+
+    await press(anchor as Element);
+    expect(panelOpen()).toBe(true);
+    expect(anchor?.getAttribute("aria-expanded")).toBe("true");
+    expect(anchor?.getAttribute("data-state")).toBe("open");
+    expect(seen?.state.open).toBe(true);
+    view.unmount();
+  });
+
+  it("keeps keyboard activation by handing the host a real button", async () => {
+    const view = render(
+      MenuWithRender((props) => <button data-anchor="" {...props} />),
+    );
+    const button = container?.querySelector<HTMLButtonElement>("[data-anchor]");
+    expect(button?.tagName).toBe("BUTTON");
+    expect(button?.getAttribute("type")).toBe("button");
+    // A browser turns Enter/Space on a focused button into a click; jsdom does
+    // not implement that activation behaviour, so the test dispatches the click
+    // the user agent would produce for the same key press.
+    await act(async () => {
+      button?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+    await press(button as Element);
+    expect(panelOpen()).toBe(true);
+    expect(button?.getAttribute("aria-expanded")).toBe("true");
+    view.unmount();
+  });
+
+  it("announces a disabled trigger through the props and refuses to open", async () => {
+    let seen: Seen | undefined;
+    const view = render(
+      <Menu>
+        <MenuTrigger
+          disabled
+          render={(props, state) => {
+            seen = { props, state };
+            return <button data-anchor="" {...props} />;
+          }}
+        >
+          Open
+        </MenuTrigger>
+        <MenuContent>
+          <MenuItem value="overview">Overview</MenuItem>
+        </MenuContent>
+      </Menu>,
+    );
+    const button = container?.querySelector<HTMLElement>("[data-anchor]");
+    expect(button?.getAttribute("aria-disabled")).toBe("true");
+    expect(button?.getAttribute("data-disabled")).toBe("");
+    expect(seen?.state.disabled).toBe(true);
+    await press(button as Element);
+    expect(panelOpen()).toBe(false);
+    expect(button?.getAttribute("aria-expanded")).toBe("false");
+    view.unmount();
+  });
+
+  it("renders the same trigger button when render is absent", () => {
+    const view = render(<Sample />);
+    const button = trigger();
+    expect(container?.querySelectorAll("button")).toHaveLength(1);
+    expect(container?.querySelector("a")).toBeNull();
+    expect(button.tagName).toBe("BUTTON");
+    expect(button.getAttribute("type")).toBe("button");
+    expect(button.getAttribute("aria-haspopup")).toBe("menu");
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(button.getAttribute("data-state")).toBe("closed");
+    expect(button.hasAttribute("aria-disabled")).toBe(false);
+    expect(button.hasAttribute("data-disabled")).toBe(false);
+    view.unmount();
+  });
+});
+
+describe("render on ButtonGroup", () => {
+  it("replaces the container element with the group's props and state", () => {
+    let seen: Seen | undefined;
+    const view = render(
+      <ButtonGroup
+        label="Text style"
+        orientation="vertical"
+        attached={false}
+        className="toolbar"
+        data-test-group=""
+        render={(props, state) => {
+          seen = { props, state };
+          return <ul data-layout="" {...props} />;
+        }}
+      >
+        <button data-child="">Bold</button>
+      </ButtonGroup>,
+    );
+    expect(container?.querySelector("div")).toBeNull();
+    const group = container?.querySelector<HTMLElement>("[data-layout]");
+    expect(group?.tagName).toBe("UL");
+    expect(group?.getAttribute("role")).toBe("group");
+    expect(group?.getAttribute("aria-label")).toBe("Text style");
+    expect(group?.getAttribute("aria-orientation")).toBe("vertical");
+    // attached={false} drops the flag rather than writing "false".
+    expect(group?.hasAttribute("data-attached")).toBe(false);
+    expect(group?.className).toBe("toolbar");
+    expect(group?.getAttribute("data-test-group")).toBe("");
+    // The children travel with the props, as they do for a wrapper's render.
+    expect(group?.querySelector("[data-child]")?.textContent).toBe("Bold");
+    expect(seen?.state["orientation"]).toBe("vertical");
+    expect(seen?.state["attached"]).toBe(false);
+    expect(seen?.state.open).toBe(false);
+    view.unmount();
+  });
+
+  it("renders the same div when render is absent", () => {
+    const view = render(
+      <ButtonGroup label="Text style" attached>
+        <button>Bold</button>
+      </ButtonGroup>,
+    );
+    const group = container?.querySelector<HTMLElement>("div");
+    expect(group?.getAttribute("role")).toBe("group");
+    expect(group?.getAttribute("aria-label")).toBe("Text style");
+    expect(group?.getAttribute("aria-orientation")).toBe("horizontal");
+    expect(group?.getAttribute("data-attached")).toBe("");
+    expect(container?.querySelector("ul")).toBeNull();
+    view.unmount();
+  });
+});
+
+describe("render on the popover trigger", () => {
+  it("renders the host's element and keeps the panel's control attributes current", async () => {
+    let seen: Seen | undefined;
+    const view = render(
+      <Popover>
+        <PopoverTrigger
+          render={(props, state) => {
+            seen = { props, state };
+            return <button data-anchor="" {...props}>Details</button>;
+          }}
+        />
+        <PopoverContent label="Details">
+          <p>Body</p>
+        </PopoverContent>
+      </Popover>,
+    );
+    // No element of the kit's own: the trigger is the render function's.
+    expect(container?.querySelectorAll("button")).toHaveLength(1);
+    const button = container?.querySelector<HTMLElement>("[data-anchor]");
+    expect(button?.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(button?.getAttribute("aria-expanded")).toBe("false");
+    const controls = button?.getAttribute("aria-controls") ?? "";
+    expect(controls).not.toBe("");
+    // The id resolves to the portalled panel, so aria-controls points somewhere.
+    expect(document.getElementById(controls)).not.toBeNull();
+    expect(seen?.props["aria-haspopup"]).toBe("dialog");
+    expect(seen?.state.open).toBe(false);
+    expect(typeof seen?.props["ref"]).toBe("function");
+
+    // Enter on the focused trigger is a click in a browser; jsdom implements no
+    // user-agent activation, so the test dispatches the click it would produce.
+    await act(async () => {
+      button?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+    await press(button as Element);
+    expect(document.getElementById(controls)?.hasAttribute("hidden")).toBe(false);
+    expect(button?.getAttribute("aria-expanded")).toBe("true");
+    expect(button?.getAttribute("data-state")).toBe("open");
+    expect(seen?.state.open).toBe(true);
+    expect(seen?.props["aria-expanded"]).toBe("true");
+    view.unmount();
+  });
+
+  it("rejects a child element and render together", () => {
+    expect(() =>
+      render(
+        <Popover>
+          <PopoverTrigger render={() => <button />}>
+            <button>Details</button>
+          </PopoverTrigger>
+          <PopoverContent>Body</PopoverContent>
+        </Popover>,
+      ),
+    ).toThrow(/either one child element or render/);
+  });
+
+  it("keeps the host's child as the trigger when render is absent", () => {
+    const view = render(
+      <Popover>
+        <PopoverTrigger>
+          <button data-anchor="">Details</button>
+        </PopoverTrigger>
+        <PopoverContent>Body</PopoverContent>
+      </Popover>,
+    );
+    expect(container?.querySelectorAll("button")).toHaveLength(1);
+    // Cloned in place: nothing wraps the host's element.
+    expect(container?.querySelector("[data-anchor]")?.parentElement).toBe(container);
+    expect(container?.querySelector("[data-anchor]")?.getAttribute("aria-haspopup")).toBe(
+      "dialog",
+    );
+    view.unmount();
+  });
+});
+
+describe("render on the tooltip trigger", () => {
+  it("renders the host's element and keeps aria-describedby current while open", async () => {
+    const scheduler = manualScheduler();
+    let seen: Seen | undefined;
+    const view = render(
+      <Tooltip content="Copy to clipboard" schedule={scheduler.schedule}>
+        <TooltipTrigger
+          render={(props, state) => {
+            seen = { props, state };
+            return <button data-anchor="" {...props} />;
+          }}
+        />
+        <TooltipContent>Copy to clipboard</TooltipContent>
+      </Tooltip>,
+    );
+    const button = container?.querySelector<HTMLElement>("[data-anchor]");
+    expect(container?.querySelectorAll("button")).toHaveLength(1);
+    // Closed: nothing to describe yet, and the state says so.
+    expect(seen?.props["aria-describedby"]).toBeUndefined();
+    expect(seen?.state.open).toBe(false);
+    expect(button?.getAttribute("aria-describedby")).toBeNull();
+
+    // Keyboard activation: focusing the trigger is the keyboard path (a button is
+    // focusable, and Tab reaches it), and it opens after the delay.
+    await act(async () => {
+      button?.dispatchEvent(new FocusEvent("focus"));
+    });
+    await settle();
+    const job = scheduler.pending()[0];
+    expect(job).toBeDefined();
+    await act(async () => {
+      job?.run();
+    });
+    await settle();
+    expect(seen?.state.open).toBe(true);
+    expect(seen?.props["aria-describedby"]).toBe(tooltipBubble().id);
+    expect(button?.getAttribute("aria-describedby")).toBe(tooltipBubble().id);
+    view.unmount();
+  });
+
+  it("rejects a child element and render together", () => {
+    expect(() =>
+      render(
+        <Tooltip content="Help">
+          <TooltipTrigger render={() => <button />}>
+            <button>Help</button>
+          </TooltipTrigger>
+        </Tooltip>,
+      ),
+    ).toThrow(/either one child element or render/);
+  });
+
+  it("keeps the host's child as the trigger when render is absent", () => {
+    const view = render(
+      <Tooltip content="Help">
+        <TooltipTrigger>
+          <button data-anchor="">Help</button>
+        </TooltipTrigger>
+      </Tooltip>,
+    );
+    expect(container?.querySelectorAll("button")).toHaveLength(1);
+    // Cloned in place: nothing wraps the host's element.
+    expect(container?.querySelector("[data-anchor]")?.parentElement).toBe(container);
     view.unmount();
   });
 });

@@ -236,6 +236,12 @@ export const tabs = defineComponent({
         const stop = tabStopOf(current, active, focus());
         const prefix = idPrefix();
 
+        // The tab is the part a host may want to own: one element per tab, the
+        // one carrying role=tab, marked without touching the tag or the role.
+        // The tablist and the panels are marked too. They used to be left
+        // unmarked because base.css styled [data-part="list"] and
+        // [data-part="panel"] for the command palette; those rules are scoped to
+        // the palette's own panel now, so the names are safe for any component.
         const tabView = (item: TabItem): Description => {
           const selected = item.value === active;
           const disabled = current.disabled || item.disabled === true;
@@ -261,6 +267,7 @@ export const tabs = defineComponent({
               "data-state": selected ? "active" : "inactive",
               "data-disabled": disabled ? "" : undefined,
               "data-value": item.value,
+              "data-part": "tab",
               tabindex: stop === item.value ? 0 : -1,
             },
             on: {
@@ -289,6 +296,7 @@ export const tabs = defineComponent({
             key: "panel:" + item.value,
             attrs: {
               role: "tabpanel",
+              "data-part": "panel",
               id: prefix + "-panel-" + item.value,
               "aria-labelledby": prefix + "-tab-" + item.value,
               // The panel is a focus destination of its own, per the pattern:
@@ -313,6 +321,7 @@ export const tabs = defineComponent({
               tag: "div",
               attrs: {
                 role: "tablist",
+                "data-part": "list",
                 "aria-orientation": current.orientation,
                 "aria-label": current.label || undefined,
                 "data-orientation": current.orientation,

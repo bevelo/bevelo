@@ -13,8 +13,19 @@
 // together. Adding the keys here would take them away from a host whose buttons
 // do their own thing (an editor toolbar, a split button, a group of links), and
 // a group that announces itself as one control would then be lying.
+//
+// `render` replaces the container element. The props it receives are built the
+// same way a generated wrapper's render path builds them - reactAttributes over
+// the group's role, name, orientation and data-attached - so a host that spreads
+// them keeps exactly the attributes the stylesheet and the accessibility tree
+// key on, and loses nothing but the div. The state is the primitive layer's
+// snapshot with the group's own facts (`orientation`, `attached`) alongside it;
+// a group has no machine, so the rest of the snapshot is the empty value.
 
 import type { ReactElement, ReactNode, Ref } from "react";
+import { reactAttributes } from "./describe";
+import { renderElement } from "./primitive";
+import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
 
 /**
  * Attributes a host may pass through. `data-*` is the stylesheet's API (there is
@@ -46,6 +57,19 @@ export interface ButtonGroupProps extends DataAttributes {
   children?: ReactNode;
   /** The group element, for measuring or anchoring a popover to the group. */
   ref?: Ref<HTMLDivElement> | undefined;
+  /**
+   * Replaces the container element, exactly as the generated wrappers' `render`
+   * does: it receives `role`, `aria-label`, `aria-orientation`, the
+   * `data-attached` flag, the host's `data-*` and `className`, the `ref` and the
+   * children, and decides the tag. The state is the primitive layer's snapshot;
+   * a group has no machine, so `state.state` is undefined and the group's own
+   * facts are `orientation` and `attached` (read through the index signature).
+   *
+   * The group is ARIA and layout, so there is no behaviour to forward: a host
+   * that spreads these props keeps the name and the orientation the stylesheet
+   * keys on, which is the whole contract.
+   */
+  render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
 }
 
 /**
@@ -62,6 +86,7 @@ export function ButtonGroup({
   className,
   children,
   ref,
+  render,
   ...data
 }: ButtonGroupProps): ReactElement {
   // `label` is required by the type, but JavaScript (or a spread from
@@ -69,17 +94,38 @@ export function ButtonGroup({
   // empty name rather than a missing one, so it is omitted when empty: the
   // failure stays visible in the DOM and in the accessibility tree instead of
   // being silently papered over.
-  return (
-    <div
-      {...data}
-      ref={ref}
-      role="group"
-      aria-label={label === "" ? undefined : label}
-      aria-orientation={orientation}
-      data-attached={attached ? "" : undefined}
-      className={className}
-    >
-      {children}
-    </div>
-  );
+  //
+  // The host's `data-*` keep React's own attribute semantics (they are spread
+  // first, as the JSX spread was); the kit's attributes go through
+  // reactAttributes, which is the translation the server renderer and the
+  // generated wrappers' render path use. The kit's values win where a name
+  // collides - the group cannot stop being a group - and both paths read one
+  // list.
+  const part: PartHostProps<PrimitiveState> = {
+    ...data,
+    ...reactAttributes("div", {
+      role: "group",
+      ...(label === "" ? {} : { "aria-label": label }),
+      "aria-orientation": orientation,
+      ...(attached ? { "data-attached": "" } : {}),
+      ...(className === undefined ? {} : { class: className }),
+    }),
+    ...(ref === undefined ? {} : { ref }),
+    children,
+  };
+  const state: PrimitiveState = {
+    state: undefined,
+    disabled: false,
+    pending: false,
+    busy: false,
+    open: false,
+    pressed: false,
+    checked: false,
+    selected: false,
+    expanded: false,
+    value: undefined,
+    orientation,
+    attached,
+  };
+  return renderElement("div", part, render, state) as ReactElement;
 }

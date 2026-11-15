@@ -96,16 +96,31 @@ const switchControl = defineComponent({
         // indicator hook. Custom content *replaces* the thumb rather than sitting
         // beside it, because "an icon instead of a thumb" is the request; the
         // track and the travel rules stay the host's to style.
+        //
+        // The mark is also the switch's one named part: `data-part="thumb"` on
+        // the element the component already draws, whatever it holds. There is no
+        // track element to mark — the stylesheet draws the track as the button's
+        // ::before — so the row keeps no marker and hosts reach it as the root.
         const mark: Description =
           p.indicator.length > 0
             ? {
                 tag: "span",
-                attrs: { "aria-hidden": "true", "data-indicator": "", "data-state": state },
+                attrs: {
+                  "aria-hidden": "true",
+                  "data-indicator": "",
+                  "data-part": "thumb",
+                  "data-state": state,
+                },
                 children: [...p.indicator],
               }
             : {
                 tag: "span",
-                attrs: { "aria-hidden": "true", "data-thumb": "", "data-state": state },
+                attrs: {
+                  "aria-hidden": "true",
+                  "data-thumb": "",
+                  "data-part": "thumb",
+                  "data-state": state,
+                },
               };
         const text: Description | null = p.label
           ? { tag: "span", attrs: { "data-label": "" }, children: [p.label] }

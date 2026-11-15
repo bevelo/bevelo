@@ -60,6 +60,10 @@ export const progress = defineComponent({
           return read().clamped;
         },
       },
+      // Parts: none. The track is this element (role=progressbar) and the fill is
+      // its ::after, so a bar or track marker would need a node the component
+      // does not render; the one element it does add (the value label) already
+      // carries data-part="value" below.
       view() {
         const { p, min, max, clamped, percent } = read();
         const indeterminate = clamped === undefined;

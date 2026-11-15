@@ -191,3 +191,34 @@ pnpm --filter @ui-kit/react typecheck   # the subpath types, and the barrel agai
 pnpm check:exports                      # every name a subpath exports appears in the root barrel
 pnpm --filter @ui-kit/docs build        # this page renders, and the route is prerendered
 ```
+
+## Parts, and taking one over
+
+A component's inner elements are named by `data-part` (the same names `docs/DATA-ATTRIBUTES` describes),
+so a host can own one without owning the whole component:
+
+```tsx
+import { usePrimitive, usePart } from "@ui-kit/react/primitive"
+import { switch as switchFactory } from "@ui-kit/core"
+
+function Thumb() {
+  const handle = usePrimitive(switchFactory, { checked: true, label: "Wi-Fi" })
+  return usePart("thumb", handle)   // the marked element, with the kit's own attributes
+}
+```
+
+Three rules make this predictable:
+
+- `usePart(name, handle, props?, render?)` resolves the name off the live element, so a part carries
+  **its own** attributes and listeners, not the root's. A name that does not exist fails loudly.
+- With no host `children`, a part renders the component's own content (host children win, then the
+  part's own, then nothing), so `<ConfirmButton>Save</ConfirmButton>` no longer has to pass
+  `children: "Save"` a second time.
+- `render` replaces an element wherever an element is the host's: every generated wrapper, plus the
+  compound `MenuTrigger`, `PopoverTrigger`, `TooltipTrigger` and `ButtonGroup`. A panel is core-owned
+  DOM and says so in its type instead of pretending.
+
+Which components expose which parts today: `switch` (thumb), `checkbox` (indicator), `tabs` (list, tab,
+panel), `menu` (item), `select` (button, listbox, option), `progress` (value), `dialog` (description).
+Slider and progress geometry are CSS pseudo-elements on the root, so their track/fill/thumb are not
+takeable yet - marking them means giving those components real child elements first.

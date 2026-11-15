@@ -495,6 +495,10 @@ export const select = defineComponent({
             key: option.value,
             attrs: {
               role: "option",
+              // The option row is a part a host may want to own. Its name is the
+              // listbox family's ("option", as autocomplete and command use it),
+              // so base.css's row rule reaches it the same way it reaches theirs.
+              "data-part": "option",
               id: optionDomId(instanceId(), entry.index),
               "aria-selected": optionSelected ? "true" : "false",
               "aria-disabled": optionDisabled ? "true" : undefined,
@@ -545,6 +549,10 @@ export const select = defineComponent({
               attrs: {
                 role: "listbox",
                 id: listboxId(),
+                // The panel's list is a part (the panel div around it keeps its
+                // data-select-panel hook and stays unmarked: the names a part
+                // takes are the ones the stylesheet and the docs already use).
+                "data-part": "listbox",
                 // Focus stays on the trigger, so the list itself is not a tab
                 // stop; aria-activedescendant on the trigger names the row.
                 tabindex: -1,
@@ -593,6 +601,9 @@ export const select = defineComponent({
               attrs: {
                 type: "button",
                 role: "combobox",
+                // The trigger is the part a host may want to own: it is the
+                // element a select looks like, and the one a host wraps.
+                "data-part": "button",
                 "aria-haspopup": "listbox",
                 "aria-expanded": open ? "true" : "false",
                 // Only while the listbox exists: a combobox must not reference

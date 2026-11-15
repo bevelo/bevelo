@@ -45,6 +45,18 @@
 //    Escape closes the topmost level, Tab leaves), so the trigger adds no
 //    keydown handler: a native button already turns Enter/Space into a click,
 //    and a second keyboard path would toggle twice.
+// 7. `render` is on the one part that owns a host-visible element: MenuTrigger.
+//    The render function receives the same bag the generated wrappers' render
+//    path hands out - the kit's attributes translated through reactAttributes,
+//    the ref that registers the anchor, the click that toggles, and the
+//    trigger's children - and decides the tag. Removing the button does not
+//    remove the contract: the props still carry the ARIA and the activation, but
+//    the host now owns the keyboard behaviour a native button used to supply
+//    (Enter/Space produce a click), which is why the prop's documentation says
+//    so. MenuSubTrigger has no render on purpose: core builds the submenu's row
+//    inside its own panel, so there is no element in this layer to replace. The
+//    panels are core DOM for the same reason, and their prop types say that
+//    instead of accepting a function nothing would call.
 
 import {
   Fragment,
@@ -61,9 +73,18 @@ import type {
   ReactNode,
   Ref,
 } from "react";
-import type { MenuItem as MenuItemData, MenuItemKind, Placement, Schedule } from "@ui-kit/core";
+import type {
+  AttrValue,
+  MenuItem as MenuItemData,
+  MenuItemKind,
+  Placement,
+  Schedule,
+} from "@ui-kit/core";
 import { Menu as MenuSurface } from "../menu";
 import { toChildren } from "../children";
+import { reactAttributes } from "../describe";
+import { renderElement } from "../primitive";
+import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "../primitive";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -110,9 +131,32 @@ export interface MenuProps {
 export interface MenuTriggerProps extends Omit<ComponentPropsWithoutRef<"button">, "type"> {
   readonly children?: ReactNode;
   readonly ref?: Ref<HTMLButtonElement> | undefined;
+  /**
+   * Replaces the trigger button with the host's own element.
+   *
+   * It receives the primitive layer's part props - the kit's ARIA
+   * (`aria-haspopup`, `aria-expanded`, `aria-disabled`), `data-state`,
+   * `type="button"`, the ref that registers the menu's anchor and the click that
+   * toggles the panel - plus the trigger's children, and decides the tag. The
+   * state is the primitive layer's snapshot, so `open`/`expanded`/`state` read
+   * the same value the panel is driven by.
+   *
+   * What the host takes on by replacing the button is the keyboard: Enter and
+   * Space reach a click because the element is a native button, so a host that
+   * renders an `<a>` or a `<div>` has to make it focusable and activate it.
+   * The kit keeps everything it owns - ARIA, the toggle and the anchor.
+   */
+  readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
 }
 
-/** Props of the panel content marker. The root reads its children. */
+/**
+ * Props of the panel content marker. The root reads its children.
+ *
+ * No `render`: the panel is core's DOM. Core creates the `role="menu"` element,
+ * keeps it in the layer root and patches it as the model changes, so there is no
+ * element here for a host to replace. Changing the panel's element is a core
+ * change, not a compound-layer one.
+ */
 export interface MenuContentProps {
   readonly children?: ReactNode;
 }
@@ -153,7 +197,15 @@ export interface MenuSubProps {
   readonly children?: ReactNode;
 }
 
-/** Props of the command that opens a submenu. */
+/**
+ * Props of the command that opens a submenu.
+ *
+ * No `render`: this part is a model entry, not an element. Core builds the
+ * submenu's row inside its own panel from the data this part describes (label,
+ * icon, disabled) along with the item's own markup, so there is no host-visible
+ * element in this layer to replace - a `render` here would be a function nothing
+ * calls. A host that needs different submenu-trigger markup needs it in core.
+ */
 export interface MenuSubTriggerProps {
   /** What onAction would report for the submenu (the core model's id). */
   readonly value: string;
@@ -161,7 +213,12 @@ export interface MenuSubTriggerProps {
   readonly icon?: ReactNode;
 }
 
-/** Props of a submenu's content marker. */
+/**
+ * Props of a submenu's content marker.
+ *
+ * No `render`, for the same reason as MenuContent: the submenu panel is core's
+ * DOM, built when the submenu opens.
+ */
 export interface MenuSubContentProps {
   readonly children?: ReactNode;
 }
@@ -484,6 +541,33 @@ function assignRef<T>(ref: Ref<T> | undefined, value: T | null): void {
   (ref as { current: T | null }).current = value;
 }
 
+/** The trigger's click handler, as React types it for a button. */
+type TriggerClick = NonNullable<ComponentPropsWithoutRef<"button">["onClick"]>;
+
+/**
+ * The state a render function reads for a trigger.
+ *
+ * A trigger is not a core component - there is no machine whose description
+ * could be snapshotted - so the two facts the element carries are the root's
+ * open value and the host's `disabled`. The shape is the primitive layer's on
+ * purpose: a host writes one render function for a kit trigger and a generated
+ * wrapper alike, and reads `state.open`/`state.disabled` in both.
+ */
+function triggerState(open: boolean, disabled: boolean): PrimitiveState {
+  return {
+    state: open ? "open" : "closed",
+    disabled,
+    pending: false,
+    busy: false,
+    open,
+    pressed: false,
+    checked: false,
+    selected: false,
+    expanded: open,
+    value: undefined,
+  };
+}
+
 /**
  * The trigger: a real `button[aria-haspopup="menu"][aria-expanded]`.
  *
@@ -497,35 +581,53 @@ function assignRef<T>(ref: Ref<T> | undefined, value: T | null): void {
  * the same) is that a disabled control stays focusable and announced, and the
  * parts' button blocks opening rather than going unfocusable. A trigger that is
  * disabled still forwards every other button prop.
+ *
+ * The default path and the render path are built from one bag of props so the
+ * two cannot drift: `render` receives exactly what the button would have
+ * received, and `renderElement` decides which of the two runs (the same helper
+ * the generated wrappers' render path uses).
  */
 export function MenuTrigger(props: MenuTriggerProps): ReactElement {
   const root = useMenuRoot("MenuTrigger");
-  const { ref: forwardedRef, id, disabled, children, onClick, ...rest } = props;
+  const { ref: forwardedRef, id, disabled, children, onClick, render, ...rest } = props;
   const setRef = (element: HTMLButtonElement | null): void => {
     root.registerTrigger(element);
     assignRef(forwardedRef, element);
   };
-  return (
-    <button
-      {...rest}
-      ref={setRef}
-      type="button"
-      id={id ?? root.triggerId}
-      aria-haspopup="menu"
-      aria-expanded={root.open ? "true" : "false"}
-      aria-disabled={disabled ? "true" : undefined}
-      data-disabled={disabled ? "" : undefined}
-      data-state={root.open ? "open" : "closed"}
-      onClick={(event) => {
-        if (!disabled) {
-          root.toggle();
-        }
-        onClick?.(event);
-      }}
-    >
-      {children}
-    </button>
-  );
+  // The kit's own attributes, spelled the way the description channel spells
+  // them: reactAttributes turns them into React props, so a render function
+  // receives the names React writes (and the server path spells them the same
+  // way) rather than a second, hand-maintained list.
+  const attrs: Record<string, AttrValue> = {
+    type: "button",
+    id: id ?? root.triggerId,
+    "aria-haspopup": "menu",
+    "aria-expanded": root.open ? "true" : "false",
+    ...(disabled === true ? { "aria-disabled": "true", "data-disabled": "" } : {}),
+    "data-state": root.open ? "open" : "closed",
+  };
+  const handleClick: TriggerClick = (event) => {
+    if (!disabled) {
+      root.toggle();
+    }
+    onClick?.(event);
+  };
+  // The host's own props go under the kit's, exactly as the JSX spread did
+  // (kit attributes were written after the spread): a host can restyle the
+  // trigger, not redefine what it announces.
+  const part: PartHostProps<PrimitiveState> = {
+    ...rest,
+    ...reactAttributes("button", attrs),
+    ref: setRef,
+    onClick: handleClick,
+    children,
+  };
+  return renderElement(
+    "button",
+    part,
+    render,
+    triggerState(root.open, disabled === true),
+  ) as ReactElement;
 }
 MenuTrigger.displayName = "MenuTrigger";
 

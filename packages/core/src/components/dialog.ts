@@ -409,6 +409,11 @@ export function setupDialog<S extends DialogSchema>(
         hidden: open ? undefined : true,
         ...options.panelAttrs?.(current),
       };
+      // Parts: the description paragraph is the only one this component can
+      // mark. The panel is the root (the component is the panel, so a marker
+      // there would say nothing), and a title is not an element here - the name
+      // comes from the label prop as aria-label - so neither can be marked
+      // without adding DOM, which the part contract does not allow.
       const body: Child[] = [contentSlot(slots, "content", "div")];
       if (described) {
         body.push({

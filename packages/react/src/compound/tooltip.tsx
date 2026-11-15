@@ -40,6 +40,14 @@
 //    rendered twice (once from the portal, once from the label fallback). A
 //    `content` prop on the root is read the same way and is the fallback when
 //    there is no TooltipContent.
+//
+// 6. TooltipTrigger also accepts `render`, replacing the host's child element
+//    rather than adding anything: the trigger is the only element this layer
+//    owns, and the bubble is core DOM. The function receives the attributes the
+//    trigger would have carried (aria-describedby while open, plus the ref that
+//    registers the anchor) and must spread them; the native hover/focus
+//    listeners are unchanged, so keyboard (focus) activation still opens the
+//    bubble. TooltipContent therefore has no `render`, and its type says why.
 
 import {
   Fragment,
@@ -56,6 +64,8 @@ import {
 import type { ReactElement, ReactNode, Ref } from "react";
 import type { Placement, Schedule } from "@ui-kit/core";
 import { Tooltip as TooltipSurface } from "../tooltip";
+import { reactAttributes } from "../describe";
+import type { PartElementProps, PrimitiveState, RenderProp } from "../primitive";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -87,10 +97,38 @@ export interface TooltipProps {
 
 /** Props of the trigger: exactly one child element, the host's own. */
 export interface TooltipTriggerProps {
+  /** The host's trigger element; ignored when `render` is present. */
   readonly children?: ReactNode;
+  /**
+   * Replaces the host's trigger element instead of cloning a child.
+   *
+   * It receives the primitive layer's part props - `aria-describedby` pointing
+   * at the bubble while it is open, and the ref that registers the anchor - and
+   * the state snapshot (`open`/`expanded`/`state`). It must spread them: the
+   * ref is how the root learns what the bubble is positioned against, and
+   * `aria-describedby` is how the trigger is described.
+   *
+   * Hover and focus are the native listeners the child path already attaches to
+   * the resolved element (pointerenter/pointerleave/focus/blur plus Escape), so
+   * the bag carries no pointer or key props and a host's own handlers still run.
+   * Keyboard activation is therefore unchanged: focusing the rendered element
+   * shows the bubble after delayDuration, exactly as focusing a child element
+   * does - the element only has to be focusable.
+   *
+   * Giving both a child element and `render` is a wiring mistake with no honest
+   * resolution (two candidate anchors), so it throws rather than picking one.
+   */
+  readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
 }
 
-/** Props of the bubble's text marker. */
+/**
+ * Props of the bubble's text marker.
+ *
+ * No `render`: the bubble is core's DOM. Core creates the `role="tooltip"`
+ * element, keeps it in the layer root and decides when it is shown, so this
+ * layer has no element to replace. Its content is the host's - text is the
+ * label, JSX is portalled into the bubble's content slot.
+ */
 export interface TooltipContentProps {
   readonly children?: ReactNode;
 }
@@ -227,6 +265,22 @@ type TooltipInstance = { readonly api: TooltipApi; readonly element: HTMLElement
 // The parts
 // ---------------------------------------------------------------------------
 
+/** The state a trigger's render function reads; a trigger has no machine. */
+function triggerState(open: boolean): PrimitiveState {
+  return {
+    state: open ? "open" : "closed",
+    disabled: false,
+    pending: false,
+    busy: false,
+    open,
+    pressed: false,
+    checked: false,
+    selected: false,
+    expanded: open,
+    value: undefined,
+  };
+}
+
 /**
  * The trigger: the host's element, cloned, wired for hover and focus.
  *
@@ -234,12 +288,25 @@ type TooltipInstance = { readonly api: TooltipApi; readonly element: HTMLElement
  * are attached to the resolved element rather than passed as props because a kit
  * child would consume (and drop) them; Escape hides early so a pending show is
  * cancelled before the bubble ever exists.
+ *
+ * With `render` the element is the host's render function's instead of a cloned
+ * child, and the same ref and the same native listeners still land on it - the
+ * two paths differ only in who writes the tag. The render function also receives
+ * the attributes as props (translated by reactAttributes, like the generated
+ * wrappers' render path): aria-describedby while the bubble is open, so the
+ * description is current in the same pass that React renders.
  */
 export function TooltipTrigger(props: TooltipTriggerProps): ReactElement {
   const root = useTooltipRoot("TooltipTrigger");
-  const child = onlyChild("TooltipTrigger", props.children);
+  const render = props.render;
+  if (render !== undefined && props.children !== undefined) {
+    throw new Error(
+      "<TooltipTrigger> takes either one child element or render, not both: both would be the anchor.",
+    );
+  }
+  const child = render === undefined ? onlyChild("TooltipTrigger", props.children) : undefined;
   const hostRef = useRef<Ref<unknown> | undefined>(undefined);
-  hostRef.current = (child.props as { ref?: Ref<unknown> }).ref;
+  hostRef.current = child === undefined ? undefined : (child.props as { ref?: Ref<unknown> }).ref;
   const latest = useRef(root);
   latest.current = root;
 
@@ -298,7 +365,18 @@ export function TooltipTrigger(props: TooltipTriggerProps): ReactElement {
     };
   }, [element]);
 
-  return cloneElement(child, { ref: setRef });
+  if (render !== undefined) {
+    // No pointer or key props in the bag: the native listeners above are the one
+    // activation path, so a host's own handlers and this layer cannot disagree.
+    const part: PartElementProps<PrimitiveState> = {
+      ...reactAttributes("button", {
+        "aria-describedby": root.open ? root.panelId : undefined,
+      }),
+      ref: setRef,
+    };
+    return render(part, triggerState(root.open)) as ReactElement;
+  }
+  return cloneElement(child as ReactElement<Record<string, unknown>>, { ref: setRef });
 }
 TooltipTrigger.displayName = "TooltipTrigger";
 

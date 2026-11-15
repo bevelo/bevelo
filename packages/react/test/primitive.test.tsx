@@ -13,7 +13,7 @@ import { createRoot, hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { button } from "@ui-kit/core";
+import { button, progress, rating, slider, switchControl } from "@ui-kit/core";
 import { Button } from "../src/button";
 import type { ButtonProps } from "../src/button";
 import { Slider } from "../src/slider";
@@ -32,6 +32,30 @@ import {
 import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "../src/primitive";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+// jsdom has no PointerEvent, and the kit's drag path ignores a plain MouseEvent
+// (`event instanceof PointerEvent` is how a slider decides a press is a pointer
+// press). The core suite installs this polyfill in its setup file; this package
+// has no setup file, so the one test that drags a part brings its own.
+if (typeof globalThis.PointerEvent === "undefined") {
+  class PointerEventPolyfill extends MouseEvent {
+    readonly pointerId: number;
+    readonly pointerType: string;
+    readonly isPrimary: boolean;
+
+    constructor(type: string, init: PointerEventInit = {}) {
+      super(type, init);
+      this.pointerId = init.pointerId ?? 0;
+      this.pointerType = init.pointerType ?? "mouse";
+      this.isPrimary = init.isPrimary ?? true;
+    }
+  }
+  globalThis.PointerEvent = PointerEventPolyfill as unknown as typeof PointerEvent;
+}
+if (typeof Element !== "undefined" && !Element.prototype.setPointerCapture) {
+  Element.prototype.setPointerCapture = () => {};
+  Element.prototype.releasePointerCapture = () => {};
+}
 
 let container: HTMLDivElement | undefined;
 
@@ -298,6 +322,209 @@ describe("usePrimitive + usePart", () => {
   });
 });
 
+// ---------------------------------------------------------------------------
+// usePart: a named part, and the component's own content
+// ---------------------------------------------------------------------------
+
+/** A host that owns the rated star, not the rating's own markup around it. */
+function HostStar(): ReactNode {
+  const handle = usePrimitive(rating, { value: 0, max: 5, label: "Score" });
+  return (
+    <div>
+      <span data-testid="api" data-value={String(handle.api?.value)} />
+      {usePart("star", handle, { className: "own" })}
+    </div>
+  );
+}
+
+describe("usePart: a named part", () => {
+  it("takes over a part element with its own attributes, listeners and content", async () => {
+    const view = render(<HostStar />);
+    const star = bySelector<HTMLButtonElement>(view, "[data-part=star]");
+    expect(star.className).toBe("own");
+    expect(star.getAttribute("data-index")).toBe("0");
+    expect(star.getAttribute("data-state")).toBe("empty");
+    expect(star.getAttribute("aria-label")).toBe("1 of 5");
+    expect(star.getAttribute("tabindex")).toBe("-1");
+    // The component's own content for the part, not the component's whole tree.
+    expect(star.textContent).toBe("\u2605");
+
+    // The part's own listeners came with it: the click goes through the kit.
+    await act(async () => star.click());
+    expect(star.getAttribute("data-state")).toBe("filled");
+    expect(bySelector<HTMLElement>(view, "[data-testid=api]").getAttribute("data-value")).toBe("1");
+    view.unmount();
+  });
+
+  it("lets the host replace the part's element and keeps it current", () => {
+    function HostThumb(): ReactNode {
+      const handle = usePrimitive(switchControl, { defaultChecked: true, label: "Wifi" });
+      return usePart("root", handle, { "data-testid": "host" }, (props) => (
+        <span {...props} />
+      ));
+    }
+    const view = render(<HostThumb />);
+    const host = bySelector<HTMLElement>(view, "[data-testid=host]");
+    expect(host.tagName).toBe("SPAN");
+    expect(host.getAttribute("role")).toBe("switch");
+    expect(host.getAttribute("aria-checked")).toBe("true");
+    expect(host.getAttribute("data-state")).toBe("on");
+    // The switch's own label is its root's content, and the host wrote none.
+    expect(host.textContent).toBe("Wifi");
+    view.unmount();
+  });
+
+  it("prefers the host's children, then the component's content, then nothing", () => {
+    function HostProgress(): ReactNode {
+      const handle = usePrimitive(progress, { value: 40, showValue: true });
+      return (
+        <div>
+          {usePart("value", handle, { "data-testid": "own" })}
+          {usePart("value", handle, { "data-testid": "host", children: "custom" })}
+          {usePart("value", handle, { "data-testid": "cleared", children: null })}
+        </div>
+      );
+    }
+    const view = render(<HostProgress />);
+    expect(bySelector<HTMLElement>(view, "[data-testid=own]").textContent).toBe("40%");
+    expect(bySelector<HTMLElement>(view, "[data-testid=host]").textContent).toBe("custom");
+    // null is a decision, not an absence: the host asked for an empty part.
+    expect(bySelector<HTMLElement>(view, "[data-testid=cleared]").textContent).toBe("");
+    view.unmount();
+  });
+
+  it("gives the root part the component's label when the host writes no children", () => {
+    function BareButton(): ReactNode {
+      const handle = usePrimitive(button, { label: "Save" });
+      return usePart("root", handle);
+    }
+    function BareSwitch(): ReactNode {
+      const handle = usePrimitive(switchControl, { label: "Wifi" });
+      return usePart("root", handle);
+    }
+    const view = render(
+      <div>
+        <BareButton />
+        <BareSwitch />
+      </div>,
+    );
+    const [generated] = [...view.container.querySelectorAll("button")];
+    if (generated === undefined) {
+      throw new Error("the button should be rendered");
+    }
+    expect(generated.textContent).toBe("Save");
+    // The switch's label is not the whole switch: its thumb and its label span
+    // both come from the component, and the host wrote none of them.
+    const control = bySelector<HTMLButtonElement>(view, "[role=switch]");
+    expect(control.textContent).toBe("Wifi");
+    expect(control.querySelector("[data-thumb]")).not.toBeNull();
+    view.unmount();
+  });
+
+  it("takes over a thumb part, which is the element the component already draws", async () => {
+    function HostThumb(props: { checked: boolean }): ReactNode {
+      const handle = usePrimitive(switchControl, { checked: props.checked, label: "Wifi" });
+      return usePart("thumb", handle, { className: "own" });
+    }
+    const view = render(<HostThumb checked={false} />);
+    const thumb = bySelector<HTMLElement>(view, "[data-part=thumb]");
+    expect(thumb.tagName).toBe("SPAN");
+    expect(thumb.className).toBe("own");
+    expect(thumb.getAttribute("aria-hidden")).toBe("true");
+    expect(thumb.getAttribute("data-state")).toBe("off");
+    // The switch patch reaches the part element, so the host's thumb follows.
+    await view.rerenderAsync(<HostThumb checked />);
+    expect(thumb.getAttribute("data-state")).toBe("on");
+    view.unmount();
+  });
+
+  it("keeps the slider's role, its drag and its value when the host owns the element", async () => {
+    // A slider here has no thumb element to take over: the stylesheet draws the
+    // thumb and the fill as the root's ::after and ::before, and the root is the
+    // element role="slider" names. So the element a host owns *is* the thumb, and
+    // it is the root part; the contract to keep is role, drag and value.
+    let instanceElement: HTMLElement | undefined;
+    function HostSlider(): ReactNode {
+      const handle = usePrimitive(slider, {
+        defaultValue: 50,
+        min: 0,
+        max: 100,
+        label: "Volume",
+      });
+      instanceElement = handle.instance?.element;
+      return usePart("root", handle, { "data-testid": "slider" });
+    }
+    const view = render(<HostSlider />);
+    const element = bySelector<HTMLElement>(view, "[data-testid=slider]");
+    expect(element.getAttribute("role")).toBe("slider");
+    expect(element.getAttribute("aria-valuenow")).toBe("50");
+    expect(element.getAttribute("data-state")).toBe("idle");
+    if (instanceElement === undefined) {
+      throw new Error("the slider instance should exist");
+    }
+    // The kit measures its own element; jsdom has no layout, so give it one.
+    instanceElement.getBoundingClientRect = () => ({
+      left: 0,
+      top: 0,
+      width: 100,
+      height: 20,
+      right: 100,
+      bottom: 20,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    await act(async () => {
+      element.dispatchEvent(
+        new PointerEvent("pointerdown", {
+          bubbles: true,
+          cancelable: true,
+          clientX: 75,
+          clientY: 5,
+          pointerId: 1,
+        }),
+      );
+    });
+    expect(element.getAttribute("data-state")).toBe("dragging");
+    expect(element.getAttribute("aria-valuenow")).toBe("75");
+
+    await act(async () => {
+      element.dispatchEvent(
+        new PointerEvent("pointerup", {
+          bubbles: true,
+          cancelable: true,
+          clientX: 75,
+          clientY: 5,
+          pointerId: 1,
+        }),
+      );
+    });
+    expect(element.getAttribute("data-state")).toBe("idle");
+
+    await act(async () => {
+      element.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }),
+      );
+    });
+    expect(element.getAttribute("aria-valuenow")).toBe("76");
+    view.unmount();
+  });
+
+  it("re-reads a part when the component patches the part element", async () => {
+    function HostProgress(props: { value: number }): ReactNode {
+      const handle = usePrimitive(progress, { value: props.value, showValue: true });
+      return usePart("value", handle, { "data-testid": "value" });
+    }
+    const view = render(<HostProgress value={10} />);
+    const value = bySelector<HTMLElement>(view, "[data-testid=value]");
+    expect(value.textContent).toBe("10%");
+    await view.rerenderAsync(<HostProgress value={80} />);
+    expect(value.textContent).toBe("80%");
+    view.unmount();
+  });
+});
+
 describe("mergeProps / mergeRefs", () => {
   it("joins className, merges style, wraps handlers kit-first and keeps defaults", () => {
     const calls: string[] = [];
@@ -476,6 +703,16 @@ describe("server rendering", () => {
     expect(html).toContain("<button");
     expect(html).toContain('data-state="idle"');
     expect(html).toContain(">Save<");
+  });
+
+  it("renders a named part from the description when there is no DOM to read", () => {
+    function ServerProgress(): ReactNode {
+      const handle = usePrimitive(progress, { value: 25, showValue: true });
+      return usePart("value", handle);
+    }
+    const html = renderToString(<ServerProgress />);
+    expect(html).toContain('data-part="value"');
+    expect(html).toContain("25%");
   });
 
   it("hydrates the host's element without a mismatch, and it still presses", async () => {

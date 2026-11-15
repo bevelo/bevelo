@@ -194,6 +194,11 @@ export const slider = defineComponent({
       );
     };
 
+    // Parts: none, on purpose. A slider here is one element that role=slider
+    // names, and the sizes the table calls track, fill and thumb are its two
+    // pseudo-elements (::before is the fill, ::after is the thumb), so there is
+    // no child node to put a marker on. Marking the root would say nothing: the
+    // root is the component, which is the part a host already gets.
     return {
       api: {
         /** The value in effect, controlled prop included. */

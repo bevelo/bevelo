@@ -609,6 +609,72 @@ describe("Dialog", () => {
     view.unmount();
   });
 
+  it("keeps the host's trigger mounted and identity-stable across open and close", async () => {
+    const view = render(<Sample />);
+    // The reference a host (or a compat test) holds on to.
+    const hostTrigger = trigger();
+    expect(document.contains(hostTrigger)).toBe(true);
+    expect(hostTrigger.isConnected).toBe(true);
+
+    // Cycle one, all mouse: open on the trigger, close on the trigger again.
+    await click(hostTrigger);
+    expect(dialogPanel().hasAttribute("hidden")).toBe(false);
+    expect(document.contains(hostTrigger)).toBe(true);
+    expect(hostTrigger.isConnected).toBe(true);
+    expect(trigger()).toBe(hostTrigger);
+    expect(hostTrigger.getAttribute("aria-expanded")).toBe("true");
+
+    await click(hostTrigger);
+    expect(dialogPanel().hasAttribute("hidden")).toBe(true);
+    expect(document.contains(hostTrigger)).toBe(true);
+    expect(hostTrigger.isConnected).toBe(true);
+    expect(trigger()).toBe(hostTrigger);
+    expect(hostTrigger.getAttribute("aria-expanded")).toBe("false");
+
+    // Cycle two: open on the trigger, close with Escape, and focus comes home
+    // to the same element it left from.
+    hostTrigger.focus();
+    await click(hostTrigger);
+    expect(dialogPanel().hasAttribute("hidden")).toBe(false);
+    expect(document.contains(hostTrigger)).toBe(true);
+    expect(hostTrigger.isConnected).toBe(true);
+    expect(trigger()).toBe(hostTrigger);
+
+    await escape();
+    expect(dialogPanel().hasAttribute("hidden")).toBe(true);
+    expect(document.contains(hostTrigger)).toBe(true);
+    expect(hostTrigger.isConnected).toBe(true);
+    expect(trigger()).toBe(hostTrigger);
+    expect(hostTrigger.getAttribute("aria-expanded")).toBe("false");
+    // The control attributes belong to the trigger for as long as it exists.
+    expect(hostTrigger.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(document.activeElement).toBe(hostTrigger);
+    view.unmount();
+  });
+
+  it("keeps the trigger node when a controlled open value changes", async () => {
+    const onOpenChange = vi.fn();
+    const view = render(<Sample open={false} onOpenChange={onOpenChange} />);
+    const hostTrigger = trigger();
+    expect(hostTrigger.isConnected).toBe(true);
+
+    // The host answers the request: no click, just a new value and a re-render.
+    await view.rerender(<Sample open onOpenChange={onOpenChange} />);
+    expect(dialogPanel().hasAttribute("hidden")).toBe(false);
+    expect(document.contains(hostTrigger)).toBe(true);
+    expect(hostTrigger.isConnected).toBe(true);
+    expect(trigger()).toBe(hostTrigger);
+    expect(hostTrigger.getAttribute("aria-expanded")).toBe("true");
+
+    await view.rerender(<Sample open={false} onOpenChange={onOpenChange} />);
+    expect(dialogPanel().hasAttribute("hidden")).toBe(true);
+    expect(document.contains(hostTrigger)).toBe(true);
+    expect(hostTrigger.isConnected).toBe(true);
+    expect(trigger()).toBe(hostTrigger);
+    expect(hostTrigger.getAttribute("aria-expanded")).toBe("false");
+    view.unmount();
+  });
+
   it("still throws when a part is used outside its family", () => {
     expect(() => render(<DialogClose>Close</DialogClose>)).toThrow(
       "<DialogClose> must be rendered inside <Dialog>.",

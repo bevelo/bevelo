@@ -51,6 +51,18 @@
 // PopoverContent is a marker. Markers must be direct children of <Popover> or of
 // a fragment/array directly under it; anything else among the children is
 // ignored, as Menu does.
+//
+// 6. PopoverTrigger also accepts `render`, and it replaces the host's child
+//    element rather than being rendered in addition to it. The trigger is the
+//    one element this layer owns (the panel is core's portalled dialog), so it
+//    is the only place a render function can apply. The function receives the
+//    attributes the trigger would have written - aria-haspopup/aria-expanded/
+//    aria-controls, data-state - plus the ref that registers the anchor, and it
+//    must spread them (a trigger nobody can register is a panel with no anchor).
+//    The click that toggles is still the capture-phase listener the child path
+//    uses, not a second prop: one activation path, so a host that also writes
+//    its own handler cannot double-toggle. The panel is core DOM, so
+//    PopoverContent has no `render` and its type says so.
 
 import {
   Fragment,
@@ -67,6 +79,8 @@ import {
 import type { ReactElement, ReactNode, Ref } from "react";
 import type { Placement } from "@ui-kit/core";
 import { Popover as PopoverSurface } from "../popover";
+import { reactAttributes } from "../describe";
+import type { PartElementProps, PrimitiveState, RenderProp } from "../primitive";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -92,10 +106,33 @@ export interface PopoverProps {
 
 /** Props of the trigger: exactly one child element, the host's own. */
 export interface PopoverTriggerProps {
+  /** The host's trigger element; ignored when `render` is present. */
   readonly children?: ReactNode;
+  /**
+   * Replaces the host's trigger element instead of cloning a child.
+   *
+   * It receives the primitive layer's part props - `aria-haspopup="dialog"`,
+   * `aria-expanded`, `aria-controls` (the panel's id), `data-state` and the ref
+   * that registers the anchor - and the state snapshot (`open`/`expanded`/
+   * `state`). It must spread those props: the ref is how the root learns what to
+   * position the panel against, and without it the panel has no anchor. The
+   * toggle is the capture-phase click listener the child path already attaches,
+   * so the bag carries no click handler and a host's own onClick still runs
+   * after the toggle, exactly once.
+   *
+   * Giving both a child element and `render` is a wiring mistake with no honest
+   * resolution (two candidate anchors), so it throws rather than picking one.
+   */
+  readonly render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
 }
 
-/** Props of the panel content marker. */
+/**
+ * Props of the panel content marker.
+ *
+ * No `render`: the panel is core's DOM. It is a portalled dialog core creates,
+ * keeps in the layer root and patches itself, so this layer never owns an
+ * element to replace. The panel's content, however, is the host's React tree.
+ */
 export interface PopoverContentProps {
   readonly children?: ReactNode;
   /** Accessible name of the panel. */
@@ -215,6 +252,22 @@ type PopoverInstance = { readonly element: HTMLElement };
 // The parts
 // ---------------------------------------------------------------------------
 
+/** The state a trigger's render function reads; a trigger has no machine. */
+function triggerState(open: boolean): PrimitiveState {
+  return {
+    state: open ? "open" : "closed",
+    disabled: false,
+    pending: false,
+    busy: false,
+    open,
+    pressed: false,
+    checked: false,
+    selected: false,
+    expanded: open,
+    value: undefined,
+  };
+}
+
 /**
  * The trigger: the host's element, cloned, with the popover's control state.
  *
@@ -222,12 +275,25 @@ type PopoverInstance = { readonly element: HTMLElement };
  * learns the anchor; the attributes and the click listener are written onto the
  * resolved element because a kit component would consume (and drop) them as
  * props. The host's own onClick is untouched and runs after the toggle.
+ *
+ * With `render` the element is the host's render function's instead of a cloned
+ * child, and the same ref, attributes and listener still land on it - so the two
+ * paths differ only in who writes the tag. The render function also receives the
+ * attributes as props (translated by reactAttributes, like the generated
+ * wrappers' render path), which is what makes the state visible in a single
+ * pass rather than only after the layout effect writes it.
  */
 export function PopoverTrigger(props: PopoverTriggerProps): ReactElement {
   const root = usePopoverRoot("PopoverTrigger");
-  const child = onlyChild("PopoverTrigger", props.children);
+  const render = props.render;
+  if (render !== undefined && props.children !== undefined) {
+    throw new Error(
+      "<PopoverTrigger> takes either one child element or render, not both: both would be the anchor.",
+    );
+  }
+  const child = render === undefined ? onlyChild("PopoverTrigger", props.children) : undefined;
   const hostRef = useRef<Ref<unknown> | undefined>(undefined);
-  hostRef.current = (child.props as { ref?: Ref<unknown> }).ref;
+  hostRef.current = child === undefined ? undefined : (child.props as { ref?: Ref<unknown> }).ref;
   const latest = useRef(root);
   latest.current = root;
 
@@ -272,7 +338,20 @@ export function PopoverTrigger(props: PopoverTriggerProps): ReactElement {
     return () => element.removeEventListener("click", onClick, true);
   }, [element]);
 
-  return cloneElement(child, { ref: setRef });
+  if (render !== undefined) {
+    // No click in the bag: the capture listener above is the one activation path.
+    const part: PartElementProps<PrimitiveState> = {
+      ...reactAttributes("button", {
+        "aria-haspopup": "dialog",
+        "aria-expanded": root.open ? "true" : "false",
+        "aria-controls": root.panelId,
+        "data-state": root.open ? "open" : "closed",
+      }),
+      ref: setRef,
+    };
+    return render(part, triggerState(root.open)) as ReactElement;
+  }
+  return cloneElement(child as ReactElement<Record<string, unknown>>, { ref: setRef });
 }
 PopoverTrigger.displayName = "PopoverTrigger";
 
