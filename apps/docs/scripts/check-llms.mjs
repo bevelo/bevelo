@@ -35,7 +35,7 @@ const outputFile = join(appRoot, "public", "llms.txt");
  * written here once and appears the moment it lands.
  */
 const PACKAGES = [
-  ["@ui-kit/core", "the kernel (signals, machines, description renderer), the platform layer, the engines, and every component"],
+  ["@ui-kit/core", "the kernel (signals, machines, description renderer, string renderer, agent surface), the platform layer, the engines, and every component"],
   ["@ui-kit/react", "the React adapter: places a component's element and forwards props"],
   ["@ui-kit/web", "the custom element adapter: one element per component, attributes to props"],
   ["@ui-kit/motion", "clock, easings, closed-form springs, keyframes, presence, FLIP and orchestration"],
@@ -45,7 +45,7 @@ const PACKAGES = [
   ["@ui-kit/date-fns", "the token format/parse engine behind the @ui-kit/date contract"],
   ["@ui-kit/styles", "design tokens, the base layer for every component's attributes, and the theme entry point"],
   ["@ui-kit/shortcuts", "one key listener, named scopes, layer awareness, platform modifier mapping, aria-keyshortcuts"],
-  ["@ui-kit/testing", "mount, checkAria, checkPattern and renderMarkup for tests"],
+  ["@ui-kit/testing", "mount with input drivers, checkAria, checkPattern (APG sequences, aria-activedescendant), checkDirection (RTL arrows), checkServer (a render with no DOM) and renderMarkup"],
   ["@ui-kit/examples", "runnable examples and the registry this file and the docs site are generated from"],
 ];
 
@@ -56,6 +56,24 @@ const ABOUT = [
   "Components own their DOM and put their state in ARIA and data attributes; the attaching layer",
   "supplies the same behaviour to markup a host already wrote.",
   "Packages: motion, drag and drop, virtualisation, dates, keyboard shortcuts, testing and styles.",
+];
+
+/** The agent surface, in order. */
+const AGENT = [
+  "`snapshot(scope?)` (from `@ui-kit/core`) describes what is on screen: role, name, ARIA state, a field's value, focus, and `outline` when text is easier than a tree. A node from a kit component carries `component` and the api `actions` it offers.",
+  "`query({ text, kind, within, limit })` finds nodes by words without listing the page. It never opens anything.",
+  "`act(step)` or `act([steps])` does the one thing a user would do next: `click`, `focus`, `press` (a key) and `type` (text into a field), each named by `ref` or by `target` (the words on it). A batch stops at the first refusal. It dispatches the events the components already handle, then settles the render.",
+  "Failures are answers, not silence: `{ ok: false, reason }` with `unknown-ref`, `unknown-target`, `disabled`, `not-a-field`, `read-only`, `nothing-focused`, `confirmation-required`.",
+  "Policy lives on the markup: `data-agent-confirm` makes a step need `confirmed: true`, `data-agent-secret` redacts a value, `data-agent-ignore` hides a subtree. Hidden, `inert` and `aria-hidden` subtrees are never described, a password is never described, and a removed node's ref stops resolving.",
+  "`agentTools` is the same three calls as JSON Schema, for a model API that takes tool definitions.",
+];
+
+/** What server rendering does and does not promise, in order. */
+const SERVER = [
+  "`describe(definition, props)` gives one component's description with no DOM, and `toMarkup(description)` serialises it; both are exports of `@ui-kit/core`.",
+  "`@ui-kit/react` renders that description as React elements during a server render, so `renderToString` returns the component's markup and hydration agrees with it. Host React children arrive on the client (they go through a slot, which is a portal).",
+  "Pass `id` for any component that owns ids when server rendering: generated ids come from a counter, and a server and a client allocate different numbers.",
+  "Only initial state is rendered: a machine is in its `initial` state, signals hold their seeds, and `mount()` has not run.",
 ];
 
 /** The keyboard model in exactly three lines, because that is the whole contract. */
@@ -118,6 +136,18 @@ function generate(components) {
   for (const doc of components) {
     const pattern = doc.spec ? ` Pattern: ${doc.spec}.` : "";
     lines.push(`- \`@ui-kit/core/${doc.name}\` — ${doc.title}: ${firstSentence(doc.description)}${pattern}`);
+  }
+  lines.push("");
+
+  lines.push("## Operating it from a model", "");
+  for (const line of AGENT) {
+    lines.push(`- ${line}`);
+  }
+  lines.push("");
+
+  lines.push("## Server rendering", "");
+  for (const line of SERVER) {
+    lines.push(`- ${line}`);
   }
   lines.push("");
 

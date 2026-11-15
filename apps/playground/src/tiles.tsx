@@ -19,15 +19,16 @@
 // than dropped, so the taxonomy stays whole. See the planned block before the
 // registry.
 
-import { Component, useMemo, useState } from "react";
-import type { ComponentType, ReactNode } from "react";
-import type { TableColumn, TableRow } from "@ui-kit/core";
+import { Component, useEffect, useMemo, useRef, useState } from "react";
+import type { ComponentType, PointerEvent as ReactPointerEvent, ReactNode } from "react";
+import type { TableColumn, TableRow, VirtualListAlign } from "@ui-kit/core";
 import {
   Accordion,
   AlertDialog,
   Autocomplete,
   Button,
   Carousel,
+  Checkbox,
   CheckboxGroup,
   Collapsible,
   Command,
@@ -70,7 +71,22 @@ import {
   TooltipContent,
   TooltipTrigger,
   Tree,
+  VirtualList,
 } from "@ui-kit/react";
+// This app declares its dependencies on the adapters, not on the primitive
+// packages, so the demos reach the primitives the way the kit does internally:
+// through their source modules, the same relative-import seam the docs site uses
+// for packages/styles.
+// be the other way, and is out of this change's file scope.
+import { animate, createScheduler, easeOutCubic } from "@ui-kit/motion";
+import {
+  createPointerSensor,
+  rectIntersection,
+  systemClock,
+} from "@ui-kit/dnd";
+import type { Point, PointerSensorState } from "@ui-kit/dnd";
+import { createShortcuts, formatShortcut } from "@ui-kit/shortcuts";
+import type { ShortcutInfo, Shortcuts } from "@ui-kit/shortcuts";
 import { Filter, matches } from "./filter";
 
 /** How much of the grid a tile takes: one cell, two columns, two rows, or two by two. */
@@ -462,6 +478,93 @@ function RequestNote() {
   );
 }
 
+/** Cabin fares, in the order the reference offered them. */
+const cabinFares: Readonly<Record<string, number>> = {
+  inside: 240,
+  balcony: 310,
+  suite: 420,
+};
+
+function Cabin() {
+  const [cabin, setCabin] = useState("balcony");
+  const label = cabinOptions.find((option) => option.value === cabin)?.label ?? "Cabin";
+  return (
+    <div className="tile-form">
+      <TileField label="Cabin">
+        <SegmentedControl
+          label="Cabin"
+          value={cabin}
+          items={cabinOptions}
+          onValueChange={setCabin}
+        />
+      </TileField>
+      <p className="tile-big">
+        {"£" + (cabinFares[cabin] ?? 0)}
+        <span className="tile-unit"> a night</span>
+      </p>
+      <p className="tile-note" data-log>
+        {label + " cabin, priced as you pick"}
+      </p>
+    </div>
+  );
+}
+
+const roomOptions = [
+  { value: "single", label: "Single · £96" },
+  { value: "double", label: "Double · £128" },
+  { value: "suite", label: "Suite · £210" },
+];
+
+const roomRates: Readonly<Record<string, number>> = { single: 96, double: 128, suite: 210 };
+
+function RoomType() {
+  const [room, setRoom] = useState("double");
+  const label = roomOptions.find((option) => option.value === room)?.label ?? "Room";
+  return (
+    <div className="tile-form">
+      <TileField label="Room">
+        <Select
+          label="Room"
+          options={roomOptions}
+          value={room}
+          onValueChange={(value) => {
+            if (typeof value === "string") {
+              setRoom(value);
+            }
+          }}
+        />
+      </TileField>
+      <p className="tile-big">{"£" + (roomRates[room] ?? 0)}</p>
+      <p className="tile-note" data-log>
+        {label + " picked"}
+      </p>
+    </div>
+  );
+}
+
+function Bags() {
+  const [bags, setBags] = useState(1);
+  const [priority, setPriority] = useState(false);
+  const fee = bags * 24 + (priority ? 18 : 0);
+  return (
+    <div className="tile-form">
+      <TileField label="Checked bags">
+        <NumberInput
+          label="Checked bags"
+          value={bags}
+          min={0}
+          max={4}
+          onValueChange={(value) => setBags(value ?? 0)}
+        />
+      </TileField>
+      <Checkbox label="Priority handling" checked={priority} onCheckedChange={setPriority} />
+      <p className="tile-note" data-log>
+        {"£" + fee + " for " + bags + (bags === 1 ? " bag" : " bags")}
+      </p>
+    </div>
+  );
+}
+
 /* ---------------------------------------------------------------------------
    overlays — adapted from the reference's tiles/overlays.tsx
    --------------------------------------------------------------------------- */
@@ -770,6 +873,83 @@ function Stops() {
   return <Timeline label="Stops" items={stops} />;
 }
 
+/** The part of VirtualList's instance API this tile uses. */
+interface VirtualListHandle {
+  element: HTMLElement;
+  api: { scrollToIndex(index: number, align?: VirtualListAlign): void };
+}
+
+/** Ten thousand tracks, named from a short rotation of artists. */
+const trackArtists = [
+  "Aphex Twin",
+  "Autechre",
+  "Boards of Canada",
+  "Burial",
+  "Four Tet",
+  "Jon Hopkins",
+];
+
+function TenThousand() {
+  const list = useRef<VirtualListHandle | null>(null);
+  const [draft, setDraft] = useState("1");
+  const [rendered, setRendered] = useState("");
+
+  // The component owns its window; the host only reads it. Watching the
+  // scroller's own data-visible attribute is how the tile proves the maths
+  // without a second copy of the range.
+  useEffect(() => {
+    const root = list.current?.element;
+    if (root === undefined) {
+      return;
+    }
+    const read = (): void => setRendered(root.getAttribute("data-visible") ?? "");
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(root, { attributes: true, attributeFilter: ["data-visible"] });
+    return () => observer.disconnect();
+  }, []);
+
+  const jump = (): void => {
+    const parsed = Number.parseInt(draft, 10);
+    if (!Number.isFinite(parsed)) {
+      return;
+    }
+    const index = Math.min(9999, Math.max(0, parsed - 1));
+    list.current?.api.scrollToIndex(index, "start");
+  };
+
+  return (
+    <div className="tile-form">
+      <div className="tile-row" style={{ justifyContent: "stretch" }}>
+        <Input
+          label="Jump to track"
+          value={draft}
+          inputMode="numeric"
+          onValueChange={setDraft}
+          onEnter={jump}
+        />
+        <Button label="Jump" onPress={jump} />
+      </div>
+      <VirtualList
+        ref={list}
+        label="Tracks"
+        count={10000}
+        itemSize={26}
+        height={150}
+        renderRow={(index) => (
+          <span className="tile-track">
+            <b>{String(index + 1).padStart(4, "0")}</b>
+            {" " + (trackArtists[index % trackArtists.length] ?? "Unknown")}
+          </span>
+        )}
+      />
+      <p className="tile-note" data-log>
+        {rendered === "" ? "window not measured yet" : "rendered rows " + rendered}
+      </p>
+    </div>
+  );
+}
+
 /* ---------------------------------------------------------------------------
    motion — adapted from the reference's tiles/motion.tsx
    --------------------------------------------------------------------------- */
@@ -846,6 +1026,132 @@ function Dock() {
   );
 }
 
+/** The three cards on the canvas, in the order they are laid out. */
+const canvasCards = ["a", "b", "c"] as const;
+
+function MotionCanvas() {
+  const [picked, setPicked] = useState<string>("a");
+  const [radius, setRadius] = useState(14);
+  const canvas = useRef<HTMLDivElement | null>(null);
+  // The values the last motion landed on, so the next one starts where the eye
+  // last saw the card instead of snapping back to the stylesheet's default.
+  const scales = useRef<Record<string, number>>({ a: 1, b: 0.78, c: 0.78 });
+  const shownRadius = useRef(14);
+
+  // The driver is the only piece that knows the user's motion preference, which
+  // is why animate takes one instead of reading matchMedia itself.
+  const driver = useMemo(
+    () => ({
+      scheduler: createScheduler(),
+      reducedMotion: () =>
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    }),
+    [],
+  );
+
+  const cards = (): HTMLElement[] => {
+    const root = canvas.current;
+    return root === null
+      ? []
+      : Array.from(root.querySelectorAll<HTMLElement>("[data-shape]"));
+  };
+
+  useEffect(() => {
+    for (const card of cards()) {
+      const id = card.dataset.shape ?? "";
+      const target = id === picked ? 1 : 0.78;
+      const from = scales.current[id] ?? 1;
+      scales.current[id] = target;
+      animate({
+        from,
+        to: target,
+        spring: { stiffness: 320, damping: 24 },
+        driver,
+        onUpdate: (value) => {
+          card.style.transform = "scale(" + value.toFixed(4) + ")";
+        },
+      });
+    }
+  }, [driver, picked]);
+
+  useEffect(() => {
+    const from = shownRadius.current;
+    shownRadius.current = radius;
+    const nodes = cards();
+    animate({
+      from,
+      to: radius,
+      durationMs: 180,
+      easing: easeOutCubic,
+      driver,
+      onUpdate: (value) => {
+        for (const node of nodes) {
+          node.style.borderRadius = value.toFixed(2) + "px";
+        }
+      },
+    });
+  }, [driver, radius]);
+
+  const board = {
+    tag: "div",
+    attrs: { class: "motion-canvas-board" },
+    children: canvasCards.map((id) => ({
+      tag: "button",
+      key: id,
+      attrs: {
+        type: "button",
+        class: "motion-canvas-shape",
+        "data-shape": id,
+        "data-selected": id === picked ? "true" : undefined,
+        "aria-pressed": id === picked ? "true" : "false",
+        "aria-label": "Card " + id.toUpperCase(),
+      },
+      on: {
+        click: () => setPicked(id),
+      },
+      children: [id.toUpperCase()],
+    })),
+  };
+
+  const inspector = {
+    tag: "div",
+    attrs: { class: "motion-canvas-inspector" },
+    children: [
+      { tag: "span", attrs: { class: "tile-label" }, children: ["Selected"] },
+      { tag: "span", attrs: { class: "motion-canvas-name" }, children: [picked.toUpperCase()] },
+      { tag: "span", attrs: { class: "tile-note" }, children: [radius + "px radius"] },
+    ],
+  };
+
+  return (
+    <div className="tile-form">
+      <div className="motion-canvas" ref={canvas}>
+        <Resizable
+          label="Canvas split"
+          panels={[
+            { id: "board", defaultSize: 66, min: 40 },
+            { id: "inspector", defaultSize: 34, min: 20 },
+          ]}
+          children={[board, inspector]}
+        />
+      </div>
+      <TileField label="Corner radius">
+        <Slider
+          label="Corner radius"
+          min={2}
+          max={28}
+          value={radius}
+          onValueChange={setRadius}
+        />
+      </TileField>
+      <p className="tile-note" data-log>
+        {picked.toUpperCase() + " selected · " + radius + "px"}
+      </p>
+    </div>
+  );
+}
+
 /* ---------------------------------------------------------------------------
    drag — adapted from the reference's tiles/drag.tsx
    --------------------------------------------------------------------------- */
@@ -893,6 +1199,357 @@ function Rank() {
           setRows((current) => ids.flatMap((id) => current.filter((row) => row.id === id)))
         }
       />
+    </div>
+  );
+}
+
+/** Two mini windows: where they sit, and how big they are. */
+interface MiniWindow {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+const initialWindows: readonly MiniWindow[] = [
+  { id: "notes", x: 8, y: 10, w: 172, h: 104 },
+  { id: "preview", x: 132, y: 92, w: 176, h: 102 },
+];
+
+/** Keeps one window on the stage without letting it collapse. */
+function clampWindow(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function DragWindows() {
+  const [windows, setWindows] = useState<readonly MiniWindow[]>(initialWindows);
+  const [activeId, setActiveId] = useState(initialWindows[0]?.id ?? "");
+  // The sensor is a pure reducer: it turns pointer events into drag events, so
+  // the tile feeds it and applies the deltas itself instead of wiring a listener
+  // per window.
+  const sensor = useMemo(
+    () => createPointerSensor({ activationDistance: 3, clock: systemClock }),
+    [],
+  );
+  const gesture = useRef<{
+    kind: "move" | "resize";
+    id: string;
+    pointerId: number;
+    state: PointerSensorState | undefined;
+  } | null>(null);
+
+  const begin =
+    (kind: "move" | "resize", id: string) => (event: ReactPointerEvent<HTMLElement>) => {
+      if (event.button !== 0) {
+        return;
+      }
+      const at = { x: event.clientX, y: event.clientY };
+      const started = sensor(undefined, {
+        type: "pointerdown",
+        id,
+        pointerId: event.pointerId,
+        at,
+      });
+      gesture.current = {
+        kind,
+        id,
+        pointerId: event.pointerId,
+        state: started.state,
+      };
+      setActiveId(id);
+      event.currentTarget.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    };
+
+  const move = (event: ReactPointerEvent<HTMLElement>): void => {
+    const current = gesture.current;
+    if (current === null || current.pointerId !== event.pointerId) {
+      return;
+    }
+    const result = sensor(current.state, {
+      type: "pointermove",
+      pointerId: event.pointerId,
+      at: { x: event.clientX, y: event.clientY },
+    });
+    current.state = result.state;
+    for (const emitted of result.emit ?? []) {
+      if (emitted.type !== "move") {
+        continue;
+      }
+      setWindows((list) =>
+        list.map((item) => {
+          if (item.id !== current.id) {
+            return item;
+          }
+          if (current.kind === "move") {
+            // The stage is 210px tall and starts empty; keep the window inside it
+            // without letting it slide under the clipped edge.
+            return {
+              ...item,
+              x: clampWindow(item.x + emitted.by.x, 0, Math.max(0, 354 - item.w)),
+              y: clampWindow(item.y + emitted.by.y, 0, Math.max(0, 202 - item.h)),
+            };
+          }
+          return {
+            ...item,
+            w: clampWindow(item.w + emitted.by.x, 150, 260),
+            h: clampWindow(item.h + emitted.by.y, 84, 190),
+          };
+        }),
+      );
+    }
+  };
+
+  const end = (event: ReactPointerEvent<HTMLElement>): void => {
+    const current = gesture.current;
+    if (current === null) {
+      return;
+    }
+    gesture.current = null;
+    sensor(current.state, {
+      type: event.type === "pointercancel" ? "pointercancel" : "pointerup",
+      pointerId: current.pointerId,
+      at: { x: event.clientX, y: event.clientY },
+    });
+  };
+
+  return (
+    <div className="tile-form">
+      <div className="drag-stage">
+        {windows.map((item) => (
+          <div
+            key={item.id}
+            className="drag-window"
+            data-window={item.id}
+            data-active={item.id === activeId ? "true" : undefined}
+            style={{
+              left: item.x,
+              top: item.y,
+              width: item.w,
+              height: item.h,
+              zIndex: item.id === activeId ? 2 : 1,
+            }}
+          >
+            <div
+              className="drag-window-bar"
+              data-handle="move"
+              onPointerDown={begin("move", item.id)}
+              onPointerMove={move}
+              onPointerUp={end}
+              onPointerCancel={end}
+            >
+              <span>{item.id}</span>
+              <span className="drag-window-dots" aria-hidden="true" />
+            </div>
+            <div className="drag-window-body">
+              <Resizable
+                direction="vertical"
+                label={item.id + " panes"}
+                panels={[
+                  { id: "body", defaultSize: 68, min: 40 },
+                  { id: "foot", defaultSize: 32, min: 18 },
+                ]}
+                children={["Preview", "Log"]}
+              />
+            </div>
+            <span
+              className="drag-window-resize"
+              data-handle="resize"
+              onPointerDown={begin("resize", item.id)}
+              onPointerMove={move}
+              onPointerUp={end}
+              onPointerCancel={end}
+            />
+          </div>
+        ))}
+      </div>
+      <p className="tile-note" data-log>
+        {"two windows · " + activeId + " in front"}
+      </p>
+    </div>
+  );
+}
+
+/** A marquee's rectangle, in the stage's own coordinates. */
+interface LassoBox {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+const lassoCards = Array.from({ length: 24 }, (_, index) => "p" + String(index + 1));
+
+function Lasso() {
+  const [selected, setSelected] = useState<readonly string[]>([]);
+  const [box, setBox] = useState<LassoBox | null>(null);
+  const surface = useRef<HTMLDivElement | null>(null);
+  const sensor = useMemo(
+    () => createPointerSensor({ activationDistance: 3, clock: systemClock }),
+    [],
+  );
+  const drag = useRef<{
+    pointerId: number;
+    state: PointerSensorState | undefined;
+    start: Point;
+    last: Point;
+    keep: boolean;
+  } | null>(null);
+
+  /** The rectangle between two points, relative to the stage's top-left corner. */
+  const boxBetween = (from: Point, to: Point): LassoBox => {
+    const origin = surface.current?.getBoundingClientRect();
+    const left = origin?.left ?? 0;
+    const top = origin?.top ?? 0;
+    return {
+      x: Math.min(from.x, to.x) - left,
+      y: Math.min(from.y, to.y) - top,
+      width: Math.abs(from.x - to.x),
+      height: Math.abs(from.y - to.y),
+    };
+  };
+
+  const down = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    if (event.button !== 0) {
+      return;
+    }
+    const at = { x: event.clientX, y: event.clientY };
+    const started = sensor(undefined, {
+      type: "pointerdown",
+      id: "lasso",
+      pointerId: event.pointerId,
+      at,
+    });
+    drag.current = {
+      pointerId: event.pointerId,
+      state: started.state,
+      start: at,
+      last: at,
+      keep: event.shiftKey,
+    };
+    setBox(null);
+    if (!event.shiftKey) {
+      setSelected([]);
+    }
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  };
+
+  const move = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    const current = drag.current;
+    if (current === null || current.pointerId !== event.pointerId) {
+      return;
+    }
+    const result = sensor(current.state, {
+      type: "pointermove",
+      pointerId: event.pointerId,
+      at: { x: event.clientX, y: event.clientY },
+    });
+    current.state = result.state;
+    for (const emitted of result.emit ?? []) {
+      if (emitted.type !== "move") {
+        continue;
+      }
+      current.last = {
+        x: current.last.x + emitted.by.x,
+        y: current.last.y + emitted.by.y,
+      };
+    }
+    if (current.state?.phase !== "active") {
+      return;
+    }
+    setBox(boxBetween(current.start, current.last));
+  };
+
+  const up = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    const current = drag.current;
+    if (current === null || current.pointerId !== event.pointerId) {
+      return;
+    }
+    drag.current = null;
+    sensor(current.state, {
+      type: event.type === "pointercancel" ? "pointercancel" : "pointerup",
+      pointerId: event.pointerId,
+      at: { x: event.clientX, y: event.clientY },
+    });
+    setBox(null);
+    const root = surface.current;
+    if (root === null) {
+      return;
+    }
+    const rect = boxBetween(current.start, current.last);
+    if (rect.width < 3 || rect.height < 3) {
+      return;
+    }
+    const origin = root.getBoundingClientRect();
+    const candidates = Array.from(root.querySelectorAll<HTMLElement>("[data-card]")).map(
+      (node) => {
+        const bounds = node.getBoundingClientRect();
+        return {
+          id: node.dataset.card ?? "",
+          rect: {
+            x: bounds.left - origin.left,
+            y: bounds.top - origin.top,
+            width: bounds.width,
+            height: bounds.height,
+          },
+        };
+      },
+    );
+    const hits: string[] = [];
+    for (const candidate of candidates) {
+      // rectIntersection ranks a list and answers with the winner, because a drag
+      // picks one drop target. A lasso asks a different question — "is this card
+      // in the box at all" — so every card is asked alone and a returned
+      // collision means membership.
+      const hit = rectIntersection({
+        active: { id: "lasso", rect },
+        candidates: [candidate],
+      });
+      if (hit !== undefined) {
+        hits.push(hit.id);
+      }
+    }
+    setSelected((previous) => (current.keep ? [...new Set([...previous, ...hits])] : hits));
+  };
+
+  return (
+    <div className="tile-form">
+      <div
+        className="lasso-stage"
+        ref={surface}
+        data-lasso-surface=""
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={up}
+      >
+        <div className="lasso-grid">
+          {lassoCards.map((id) => (
+            <span
+              key={id}
+              className="lasso-card"
+              data-card={id}
+              data-selected={selected.includes(id) ? "true" : undefined}
+            >
+              {id.slice(1)}
+            </span>
+          ))}
+        </div>
+        {box === null ? null : (
+          <span
+            className="lasso-box"
+            aria-hidden="true"
+            style={{ left: box.x, top: box.y, width: box.width, height: box.height }}
+          />
+        )}
+      </div>
+      <p className="tile-note" data-log>
+        {selected.length === 0
+          ? "drag a box across the cards"
+          : selected.length + " cards selected"}
+      </p>
     </div>
   );
 }
@@ -1026,6 +1683,82 @@ function Departure() {
       </TileField>
       <p className="tile-note" data-log>
         {typed}
+      </p>
+    </div>
+  );
+}
+
+function ShortcutSheet() {
+  const [paletteOn, setPaletteOn] = useState(true);
+  const [last, setLast] = useState("nothing pressed yet");
+  const [rows, setRows] = useState<readonly ShortcutInfo[]>([]);
+  // The registry owns a document listener, so it lives in an effect rather than
+  // in render: a render-phase instance would survive a StrictMode remount that
+  // disposes it, leaving the sheet reading a dead registry.
+  const registry = useRef<Shortcuts | null>(null);
+
+  useEffect(() => {
+    const instance = createShortcuts();
+    instance.setScope("palette", true);
+    instance.register("mod+k", () => setLast("opened the palette"), {
+      id: "palette-open",
+      description: "Open the palette",
+      scope: "palette",
+    });
+    instance.register("mod+shift+p", () => setLast("ran a command"), {
+      id: "command",
+      description: "Run a command",
+      scope: "palette",
+    });
+    instance.register("escape", () => setLast("dismissed the sheet"), {
+      id: "dismiss",
+      description: "Dismiss the sheet",
+      scope: "palette",
+    });
+    instance.register("mod+enter", () => setLast("sent the message"), {
+      id: "send",
+      description: "Send the message",
+    });
+    registry.current = instance;
+    setRows(instance.list());
+    return () => {
+      registry.current = null;
+      instance.dispose();
+    };
+  }, []);
+
+  useEffect(() => {
+    const instance = registry.current;
+    if (instance === null) {
+      return;
+    }
+    instance.setScope("palette", paletteOn);
+    // Scope is registry state, not React state, so the sheet re-reads what the
+    // registry would actually dispatch after the toggle moves.
+    setRows(instance.list());
+  }, [paletteOn]);
+
+  return (
+    <div className="tile-form">
+      <div className="shortcut-head">
+        <span className="tile-label">Palette scope</span>
+        <Switch ariaLabel="Palette scope" checked={paletteOn} onCheckedChange={setPaletteOn} />
+      </div>
+      <div className="shortcut-sheet" data-shortcut-sheet="">
+        {rows.map((row) => (
+          <div
+            key={(row.id ?? row.keys) + row.keys}
+            className="shortcut-row"
+            data-shortcut={row.id ?? row.keys}
+            data-enabled={row.enabled ? "true" : "false"}
+          >
+            <span className="shortcut-text">{row.description ?? row.keys}</span>
+            <kbd className="shortcut-keys">{formatShortcut(row.keys)}</kbd>
+          </div>
+        ))}
+      </div>
+      <p className="tile-note" data-log>
+        {last}
       </p>
     </div>
   );
@@ -1232,6 +1965,33 @@ const forms: readonly Tile[] = [
     uses: ["Textarea"],
     Demo: RequestNote,
   },
+  {
+    id: "forms-cabin",
+    title: "Choose your cabin.",
+    blurb: "Whole cards select, arrows included.",
+    family: "forms",
+    size: "wide",
+    uses: ["SegmentedControl"],
+    Demo: Cabin,
+  },
+  {
+    id: "forms-room-type",
+    title: "Choose a room.",
+    blurb: "Prices ride along in the list.",
+    family: "forms",
+    size: "wide",
+    tone: "paper",
+    uses: ["Select"],
+    Demo: RoomType,
+  },
+  {
+    id: "forms-bags",
+    title: "Add checked bags.",
+    blurb: "Extras price themselves as you count.",
+    family: "forms",
+    uses: ["NumberInput", "Checkbox"],
+    Demo: Bags,
+  },
 ];
 
 const overlays: readonly Tile[] = [
@@ -1362,6 +2122,16 @@ const collections: readonly Tile[] = [
     uses: ["Timeline"],
     Demo: Stops,
   },
+  {
+    id: "collections-ten-thousand",
+    title: "Ten thousand tracks.",
+    blurb: "Only the rows in view render.",
+    family: "collections",
+    size: "tall",
+    tone: "paper",
+    uses: ["VirtualList", "Input", "Button"],
+    Demo: TenThousand,
+  },
 ];
 
 const motion: readonly Tile[] = [
@@ -1401,6 +2171,16 @@ const motion: readonly Tile[] = [
     uses: ["SegmentedControl"],
     Demo: Dock,
   },
+  {
+    id: "motion-canvas",
+    title: "Move a shape.",
+    blurb: "Select a card; the slider rounds it and the spring follows.",
+    family: "motion",
+    size: "wide",
+    tone: "blueprint",
+    uses: ["Resizable", "Slider", "animate"],
+    Demo: MotionCanvas,
+  },
 ];
 
 const drag: readonly Tile[] = [
@@ -1431,6 +2211,25 @@ const drag: readonly Tile[] = [
     tone: "butter",
     uses: ["Sortable"],
     Demo: Rank,
+  },
+  {
+    id: "drag-lasso",
+    title: "Lasso a few cards.",
+    blurb: "Drag a box; Shift adds to the set.",
+    family: "drag",
+    size: "large",
+    uses: ["createPointerSensor", "systemClock", "rectIntersection"],
+    Demo: Lasso,
+  },
+  {
+    id: "drag-windows",
+    title: "Resize the windows.",
+    blurb: "Grab a bar to move one, the corner to resize it.",
+    family: "drag",
+    size: "large",
+    tone: "sage",
+    uses: ["Resizable", "createPointerSensor", "systemClock"],
+    Demo: DragWindows,
   },
 ];
 
@@ -1489,6 +2288,15 @@ const language: readonly Tile[] = [
     uses: ["DateInput"],
     Demo: Departure,
   },
+  {
+    id: "language-shortcuts",
+    title: "Shortcuts per platform.",
+    blurb: "⌘ on a Mac, Ctrl elsewhere.",
+    family: "language",
+    size: "tall",
+    uses: ["createShortcuts", "formatShortcut", "Switch"],
+    Demo: ShortcutSheet,
+  },
 ];
 
 const reference: readonly Tile[] = [
@@ -1539,10 +2347,10 @@ const reference: readonly Tile[] = [
 ];
 
 /* ---------------------------------------------------------------------------
-   The planned slots. The reference's sink has 108 tiles across these seven
-   families and this kit can build 42 of them; the remaining 73 stay in the grid
-   empty and badged, because the sink exists to show the taxonomy, and a taxonomy
-   with its unimplemented half deleted reads as a smaller kit than it is.
+   The planned slots. The sink carries 115 tiles across these seven families;
+   this kit builds 50 of them and the remaining 65 stay in the grid empty and
+   badged, because the sink exists to show the taxonomy, and a taxonomy with its
+   unimplemented half deleted reads as a smaller kit than it is.
    Reference titles, blurbs and primitive lists are copied from
    ui-sdk-repo/apps/docs/app/sink/tiles/*.tsx and its bento/uses.generated.ts; the
    ids are the reference's, so every empty slot can be traced back to its demo.
@@ -1561,15 +2369,7 @@ const reference: readonly Tile[] = [
  * rather than as a gap.
  */
 const planned: readonly Tile[] = [
-  // forms, 9 of the reference's 20.
-  {
-    id: "forms-cabin",
-    title: "Choose your cabin.",
-    blurb: "Whole cards select, arrows included.",
-    family: "forms",
-    uses: ["Radio"],
-    planned: true,
-  },
+  // forms, 6 of the reference's 20.
   {
     id: "forms-seat-map",
     title: "Pick a seat.",
@@ -1600,22 +2400,6 @@ const planned: readonly Tile[] = [
     blurb: "Bad codes explain themselves inline.",
     family: "forms",
     uses: ["Button", "Field", "Input"],
-    planned: true,
-  },
-  {
-    id: "forms-room-type",
-    title: "Choose a room.",
-    blurb: "Prices ride along in the list.",
-    family: "forms",
-    uses: ["Field", "Select"],
-    planned: true,
-  },
-  {
-    id: "forms-bags",
-    title: "Add checked bags.",
-    blurb: "Extras price themselves as you count.",
-    family: "forms",
-    uses: ["Checkbox", "NumberInput"],
     planned: true,
   },
   {
@@ -1748,15 +2532,7 @@ const planned: readonly Tile[] = [
     uses: ["Command", "Popover"],
     planned: true,
   },
-  // collections, 15 of the reference's 19.
-  {
-    id: "collections-ten-thousand",
-    title: "Ten thousand tracks.",
-    blurb: "Only the rows in view render.",
-    family: "collections",
-    uses: ["ScrollArea", "createVirtualizer"],
-    planned: true,
-  },
+  // collections, 14 of the reference's 19.
   {
     id: "collections-offline-sync",
     title: "Pick what syncs.",
@@ -1869,24 +2645,7 @@ const planned: readonly Tile[] = [
     uses: ["bindFindable", "hiddenAttrs", "supportsHiddenUntilFound"],
     planned: true,
   },
-  // motion, 17 of the reference's 19.
-  {
-    id: "motion-canvas",
-    title: "Wire the flow.",
-    blurb: "Pan, zoom, move nodes, connect ports.",
-    family: "motion",
-    uses: [
-      "createChange",
-      "createConnect",
-      "createMove",
-      "createParts",
-      "createViewport",
-      "css",
-      "definePrimitive",
-      "live",
-    ],
-    planned: true,
-  },
+  // motion, 16 of the reference's 19.
   {
     id: "motion-board",
     title: "Plan the week.",
@@ -2074,7 +2833,7 @@ const planned: readonly Tile[] = [
     uses: ["Resizable"],
     planned: true,
   },
-  // drag, 6 of the reference's 8.
+  // drag, 4 of the reference's 8.
   {
     id: "drag-toasts",
     title: "Swipe a toast away.",
@@ -2122,23 +2881,7 @@ const planned: readonly Tile[] = [
     ],
     planned: true,
   },
-  {
-    id: "drag-lasso",
-    title: "Lasso a few photos.",
-    blurb: "Locked ones stay out; Shift adds more.",
-    family: "drag",
-    uses: ["createChange", "createLasso", "createParts", "definePrimitive", "live"],
-    planned: true,
-  },
-  {
-    id: "drag-windows",
-    title: "Resize the windows.",
-    blurb: "Grab any edge or corner.",
-    family: "drag",
-    uses: ["createChange", "createParts", "createResize", "definePrimitive"],
-    planned: true,
-  },
-  // language, 13 of the reference's 19.
+  // language, 12 of the reference's 19.
   {
     id: "language-typeahead",
     title: "Type to jump.",
@@ -2232,14 +2975,6 @@ const planned: readonly Tile[] = [
     blurb: "Move a word, keep your place.",
     family: "language",
     uses: ["keepFocus"],
-    planned: true,
-  },
-  {
-    id: "language-shortcuts",
-    title: "Shortcuts per platform.",
-    blurb: "⌘ on a Mac, Ctrl elsewhere.",
-    family: "language",
-    uses: ["ariaKeyshortcuts", "formatShortcut", "matchesShortcut", "useShortcutHint"],
     planned: true,
   },
   {

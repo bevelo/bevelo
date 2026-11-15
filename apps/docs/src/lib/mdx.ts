@@ -1,7 +1,18 @@
-import { createElement } from "react";
+import { createContext, createElement, Fragment, useContext, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
 import { components, examples } from "@ui-kit/examples";
+import {
+  INLINE_ELEMENTS,
+  MdxError,
+  describeValue,
+  evaluateExpression,
+  scanModuleStatements,
+} from "./mdx-runtime";
+import type { MdxExport, MdxImport, MdxScope, SourceLine, TextLocation } from "./mdx-runtime";
 import { slug } from "./markdown";
+
+export { MdxError } from "./mdx-runtime";
+export type { MdxExport, MdxImport, MdxScope, SourceLine, TextLocation } from "./mdx-runtime";
 
 /**
  * The MDX compiler: a real pipeline for the subset this documentation authors in.
@@ -13,18 +24,25 @@ import { slug } from "./markdown";
  * block components the content may use) and the renderer for the blocks it
  * produces.
  *
- * The subset is exactly what the Authoring page documents:
+ * The grammar, which the Authoring page documents construct by construct:
  *
  *   frontmatter, ATX headings, paragraphs, bullet and ordered lists,
  *   blockquotes, fenced code with a language, horizontal rules, GFM pipe
- *   tables; inline code, bold, italic and links; and one-line JSX block
- *   components whose props are quoted strings, brace expressions (JSON
- *   literals, or identifiers from the scope) or bare scope identifiers.
+ *   tables; inline code, bold, italic, inline links, reference links, inline
+ *   JSX elements and brace expressions; MDX comments; JSX block components
+ *   with quoted, brace, bare-identifier or boolean props, which may span
+ *   lines, take markdown children as blocks, and nest.
+ *
+ * A brace expression is parsed and evaluated by lib/mdx-runtime.ts against a
+ * scope, not by new Function: literals, arrays, objects, template strings,
+ * member access, calls, arrow functions and JSX, and nothing that reaches a
+ * global object. A document may also import values from relative modules and
+ * export its own, which is what makes an .mdx file a module rather than text.
  *
  * Everything else is an error with the line and column it was found at. The
- * compiler never drops a construct silently: a setext heading, raw HTML, a
- * reference link, an image, a nested list or an unclosed inline marker throws
- * MdxError instead of being rendered as its literal text.
+ * compiler never drops a construct silently: a setext heading, raw HTML, an
+ * image, a nested list or an unclosed inline marker throws MdxError instead of
+ * being rendered as its literal text.
  *
  * Kept free of JSX on purpose: check-mdx.mjs loads this file through
  * vite-plus/register in plain Node, and the build validates content with the
@@ -33,13 +51,22 @@ import { slug } from "./markdown";
 
 const BACKTICK = "\u0060";
 
-/** A run inside a line: text, or one of the four inline spans the content uses. */
+/** A run inside a line: text, or one of the inline spans the content uses. */
 export type MdxInline =
   | { readonly type: "text"; readonly text: string }
   | { readonly type: "code"; readonly text: string }
   | { readonly type: "strong"; readonly text: string }
   | { readonly type: "em"; readonly text: string }
-  | { readonly type: "link"; readonly text: string; readonly href: string };
+  | { readonly type: "link"; readonly text: string; readonly href: string }
+  | { readonly type: "expression"; readonly value: unknown }
+  | {
+      readonly type: "element";
+      readonly name: string;
+      /** The scope component the name resolved to, or the intrinsic tag name. */
+      readonly component: string | MdxComponent;
+      readonly props: Readonly<Record<string, unknown>>;
+      readonly children: readonly MdxInline[];
+    };
 
 /** Column alignment a GFM table asks for, from the delimiter row's colons. */
 export type MdxAlign = "left" | "center" | "right";
@@ -75,7 +102,10 @@ export type MdxBlock =
       readonly props: Readonly<Record<string, unknown>>;
       /** One-line children, parsed as inline markdown, when the tag had them. */
       readonly children?: readonly MdxInline[];
-    };
+      /** Block children: markdown blocks and nested components, when it had those. */
+      readonly blocks?: readonly MdxBlock[];
+    }
+  | { readonly type: "expression"; readonly value: unknown };
 
 /** A block component: anything the scope exposes for a tag name to resolve to. */
 export type MdxComponent = ComponentType<Record<string, unknown>>;
@@ -97,36 +127,72 @@ export interface CompiledMdx {
   readonly headings: readonly MdxHeading[];
 }
 
-/** The scope map: component names and identifiers a document may resolve. */
-export type MdxScope = Readonly<Record<string, unknown>>;
+/** What a compile needs beyond the scope: the modules an import names. */
+export interface MdxCompileOptions {
+  /**
+   * The namespace of every relative module an import statement names, keyed by
+   * the specifier exactly as written. A compile without a loader (the Vite
+   * ?raw path) cannot resolve an import and says so.
+   */
+  readonly modules?: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+}
 
-/**
- * Anything the compiler refuses. Carries the 1-based line and column so a
- * caller can print file:line:column: reason without re-deriving them, and so
- * the browser throws something a reader can act on.
- */
-export class MdxError extends Error {
-  /** The one-line reason, without the location. */
-  readonly reason: string;
-  readonly line: number;
-  readonly column: number;
+/** What one compiled document used, for a validator's report. */
+export interface MdxDocumentInfo {
+  readonly imports: readonly MdxImport[];
+  readonly exports: readonly MdxExport[];
+  /** How many of each construct the document used, by name. */
+  readonly constructs: Readonly<Record<string, number>>;
+}
 
-  constructor(reason: string, line: number, column: number) {
-    super(reason + " (line " + line + ", column " + column + ")");
-    this.name = "MdxError";
-    this.reason = reason;
-    this.line = line;
-    this.column = column;
-  }
+/** What each compiled document used, kept out of its shape on purpose. */
+const documentInfo = new WeakMap<CompiledMdx, MdxDocumentInfo>();
+
+/** The imports, exports and construct counts one compiled document had. */
+export function documentOf(compiled: CompiledMdx): MdxDocumentInfo {
+  return documentInfo.get(compiled) ?? { imports: [], exports: [], constructs: {} };
+}
+
+/** The places a parse increments a construct count. */
+interface ConstructCounts extends Record<string, number> {
+  imports: number;
+  exports: number;
+  expressions: number;
+  templateStrings: number;
+  inlineElements: number;
+  blockChildren: number;
+  inlineChildren: number;
+  multilineTags: number;
+  comments: number;
+  referenceLinks: number;
+  referenceDefinitions: number;
+}
+
+/** Start the count at zero for every construct a validator reports. */
+function emptyCounts(): ConstructCounts {
+  return {
+    imports: 0,
+    exports: 0,
+    expressions: 0,
+    templateStrings: 0,
+    inlineElements: 0,
+    blockChildren: 0,
+    inlineChildren: 0,
+    multilineTags: 0,
+    comments: 0,
+    referenceLinks: 0,
+    referenceDefinitions: 0,
+  };
 }
 
 /** One source line, with where its content starts in the file. */
-interface SourceLine {
-  readonly text: string;
-  /** 1-based line in the original document. */
-  readonly line: number;
-  /** 1-based column of text[0] in the original document. */
-  readonly column: number;
+type Line = SourceLine;
+
+/** What every parse function needs: the scope, the link targets, the counts. */
+interface ParseContext {
+  readonly env: Readonly<Record<string, unknown>>;
+  readonly references: ReadonlyMap<string, string>;
+  readonly counts: ConstructCounts;
 }
 
 const headingPattern = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$/;
@@ -138,24 +204,12 @@ const hrPattern = /^ {0,3}(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$/
 const blockquotePattern = /^ {0,3}>[ \t]?(.*)$/;
 const setextPattern = /^ {0,3}=+[ \t]*$/;
 const frontmatterLinePattern = /^([A-Za-z][A-Za-z0-9_-]*)[ \t]*:[ \t]*(.*)$/;
+const referenceDefinitionPattern = /^ {0,3}\[([^\]]+)\]:[ \t]*(\S+)[ \t]*$/;
 
 const isBlank = (text: string): boolean => text.trim() === "";
 
 function leadingSpaces(text: string): number {
   return text.length - text.trimStart().length;
-}
-
-function describe(value: unknown): string {
-  if (typeof value === "string") {
-    return JSON.stringify(value);
-  }
-  if (Array.isArray(value)) {
-    return "an array";
-  }
-  if (value === null) {
-    return "null";
-  }
-  return typeof value;
 }
 
 /** A scope value is a component if React could create an element for it. */
@@ -169,52 +223,494 @@ function isComponent(value: unknown): value is MdxComponent {
 }
 
 /**
- * Compile one document. The scope is the map every block component tag and
- * every bare identifier in a prop expression is resolved against; an unknown
- * name is an error rather than an empty element.
+ * The body lines as one string, with a map back to file coordinates. A JSX
+ * element or a brace expression can run over several lines, so its scanner
+ * works on offsets into this text and asks for the line and column of one.
  */
-export function compileMdx(source: string, scope: MdxScope): CompiledMdx {
-  const normalized = source.replace(/\r\n?/gu, "\n");
-  const lines = normalized.split("\n");
-  const { frontmatter, firstBlockLine } = parseFrontmatter(lines);
-  const body: SourceLine[] = lines
-    .slice(firstBlockLine)
-    .map((text, at) => ({ text, line: firstBlockLine + at + 1, column: 1 }));
-  const blocks = parseBlocks(body, scope);
-  return { frontmatter, blocks, headings: headingsOf(blocks) };
+class FlatText {
+  readonly text: string;
+  private readonly lines: readonly Line[];
+  private readonly starts: number[];
+
+  constructor(lines: readonly Line[]) {
+    const starts: number[] = [];
+    let offset = 0;
+    for (const line of lines) {
+      if (starts.length > 0) {
+        offset += 1;
+      }
+      starts.push(offset);
+      offset += line.text.length;
+    }
+    this.lines = lines;
+    this.starts = starts;
+    this.text = lines.map((line) => line.text).join("\n");
+  }
+
+  offsetOf(lineIndex: number, columnOffset: number): number {
+    return (this.starts[lineIndex] ?? 0) + columnOffset;
+  }
+
+  lineIndexAt(offset: number): number {
+    let low = 0;
+    let high = Math.max(0, this.starts.length - 1);
+    while (low < high) {
+      const mid = Math.ceil((low + high) / 2);
+      if ((this.starts[mid] ?? 0) <= offset) {
+        low = mid;
+      } else {
+        high = mid - 1;
+      }
+    }
+    return low;
+  }
+
+  locationAt(offset: number): TextLocation {
+    const index = this.lineIndexAt(offset);
+    const line = this.lines[index];
+    const start = this.starts[index] ?? 0;
+    return {
+      line: line?.line ?? 1,
+      column: (line?.column ?? 1) + (offset - start),
+    };
+  }
+
+  /** The lines covering the character range [from, to). */
+  linesBetween(from: number, to: number): Line[] {
+    const out: Line[] = [];
+    let at = from;
+    while (at <= to) {
+      const location = this.locationAt(at);
+      const newline = this.text.indexOf("\n", at);
+      const end = newline === -1 ? this.text.length : newline;
+      out.push({ text: this.text.slice(at, Math.min(end, to)), line: location.line, column: location.column });
+      if (end >= to) {
+        break;
+      }
+      at = end + 1;
+    }
+    return out;
+  }
 }
 
-/** The document's headings, in order, for a table of contents. */
-export function headingsOf(blocks: readonly MdxBlock[]): MdxHeading[] {
-  return blocks.flatMap((block) =>
-    block.type === "heading" ? [{ id: block.id, depth: block.depth, text: block.text }] : [],
+/** Dispose of the indentation a JSX element's children were written with. */
+function dedent(lines: readonly Line[]): Line[] {
+  let min = Number.POSITIVE_INFINITY;
+  for (const line of lines) {
+    if (isBlank(line.text)) {
+      continue;
+    }
+    min = Math.min(min, leadingSpaces(line.text));
+  }
+  if (!Number.isFinite(min) || min === 0) {
+    return [...lines];
+  }
+  return lines.map((line) =>
+    isBlank(line.text)
+      ? { text: "", line: line.line, column: line.column }
+      : { text: line.text.slice(min), line: line.line, column: line.column + min },
   );
 }
 
-/** The document's prose as plain lines, for a search index. Code is left out. */
-export function textOf(blocks: readonly MdxBlock[]): string[] {
-  const inlineText = (inline: readonly MdxInline[]): string =>
-    inline.map((run) => run.text).join("");
-  return blocks.flatMap((block) => {
-    switch (block.type) {
-      case "paragraph":
-        return [inlineText(block.inline)];
-      case "list":
-        return block.items.map(inlineText);
-      case "blockquote":
-        return textOf(block.blocks);
-      case "table":
-        return [
-          block.head.map(inlineText).join(" "),
-          ...block.rows.map((row) => row.map(inlineText).join(" ")),
-        ];
-      case "heading":
-      case "code":
-      case "hr":
-      case "component":
-        return [];
+// ---------------------------------------------------------------------------
+// Scanning helpers shared by the block and inline JSX readers
+// ---------------------------------------------------------------------------
+
+/** The offset after a quoted string that starts at offset. */
+function skipQuoted(text: string, offset: number, flat: FlatText): number {
+  const quote = text[offset] ?? "";
+  let at = offset + 1;
+  while (at < text.length) {
+    const char = text[at] ?? "";
+    if (char === "\\") {
+      at += 2;
+      continue;
     }
-  });
+    if (char === quote) {
+      return at + 1;
+    }
+    at += 1;
+  }
+  const where = flat.locationAt(offset);
+  throw new MdxError("the quoted value is not closed", where.line, where.column);
+}
+
+/** The offset after a template literal that starts at offset. */
+function skipTemplate(text: string, offset: number, flat: FlatText): number {
+  let at = offset + 1;
+  while (at < text.length) {
+    const char = text[at] ?? "";
+    if (char === "\\") {
+      at += 2;
+      continue;
+    }
+    if (char === BACKTICK) {
+      return at + 1;
+    }
+    if (char === "$" && (text[at + 1] ?? "") === "{") {
+      at = skipBraces(text, at + 1, flat);
+      continue;
+    }
+    at += 1;
+  }
+  const where = flat.locationAt(offset);
+  throw new MdxError("the template string is not closed", where.line, where.column);
+}
+
+/** The offset after the "}" that closes the "{" at open. */
+function skipBraces(text: string, open: number, flat: FlatText): number {
+  let depth = 0;
+  let at = open;
+  while (at < text.length) {
+    const char = text[at] ?? "";
+    if (char === '"' || char === "'") {
+      at = skipQuoted(text, at, flat);
+      continue;
+    }
+    if (char === BACKTICK) {
+      at = skipTemplate(text, at, flat);
+      continue;
+    }
+    if (char === "{") {
+      depth += 1;
+      at += 1;
+      continue;
+    }
+    if (char === "}") {
+      depth -= 1;
+      at += 1;
+      if (depth === 0) {
+        return at;
+      }
+      continue;
+    }
+    at += 1;
+  }
+  const where = flat.locationAt(open);
+  throw new MdxError("the brace expression is not closed with }", where.line, where.column);
+}
+
+/** The offset after a run of backticks and its closing run, or after the run. */
+function skipBacktickRun(text: string, offset: number, flat: FlatText): number {
+  let run = 0;
+  while ((text[offset + run] ?? "") === BACKTICK) {
+    run += 1;
+  }
+  const marker = BACKTICK.repeat(run);
+  const close = text.indexOf(marker, offset + run);
+  if (close === -1) {
+    const where = flat.locationAt(offset);
+    throw new MdxError("the code span is not closed", where.line, where.column);
+  }
+  return close + run;
+}
+
+/** Where one JSX tag starts and ends, without evaluating its props. */
+interface TagShape {
+  readonly name: string;
+  readonly nameAt: number;
+  readonly selfClosing: boolean;
+  readonly end: number;
+}
+
+/** The structure of the opening tag at offset, for balancing a scan. */
+function readTagShape(flat: FlatText, offset: number): TagShape {
+  const text = flat.text;
+  let at = offset;
+  if ((text[at] ?? "") !== "<") {
+    const where = flat.locationAt(at);
+    throw new MdxError("expected a JSX element", where.line, where.column);
+  }
+  at += 1;
+  const match = /^[A-Za-z][A-Za-z0-9_.:-]*/u.exec(text.slice(at));
+  if (match === null) {
+    const where = flat.locationAt(at);
+    throw new MdxError("expected a tag name after <", where.line, where.column);
+  }
+  const name = match[0];
+  const nameAt = at;
+  at += name.length;
+  for (;;) {
+    while (at < text.length && /[ \t\n\r]/u.test(text[at] ?? "")) {
+      at += 1;
+    }
+    if (at >= text.length) {
+      const where = flat.locationAt(offset);
+      throw new MdxError("<" + name + "> is not closed", where.line, where.column);
+    }
+    if (text.startsWith("/>", at)) {
+      return { name, nameAt, selfClosing: true, end: at + 2 };
+    }
+    if ((text[at] ?? "") === ">") {
+      return { name, nameAt, selfClosing: false, end: at + 1 };
+    }
+    const propMatch = /^[A-Za-z_][A-Za-z0-9_.:-]*/u.exec(text.slice(at));
+    if (propMatch === null) {
+      const where = flat.locationAt(at);
+      throw new MdxError("expected a prop name or > in <" + name + ">", where.line, where.column);
+    }
+    at += propMatch[0].length;
+    while (at < text.length && /[ \t\n\r]/u.test(text[at] ?? "")) {
+      at += 1;
+    }
+    if ((text[at] ?? "") !== "=") {
+      continue;
+    }
+    at += 1;
+    while (at < text.length && /[ \t\n\r]/u.test(text[at] ?? "")) {
+      at += 1;
+    }
+    const value = text[at] ?? "";
+    if (value === '"' || value === "'") {
+      at = skipQuoted(text, at, flat);
+      continue;
+    }
+    if (value === "{") {
+      at = skipBraces(text, at, flat);
+      continue;
+    }
+    const identifier = /^[A-Za-z_$][A-Za-z0-9_$]*/u.exec(text.slice(at));
+    if (identifier === null) {
+      const where = flat.locationAt(at);
+      throw new MdxError("a prop value is a quoted string, a brace expression or a scope identifier", where.line, where.column);
+    }
+    at += identifier[0].length;
+  }
+}
+
+/** The closing tag at offset: its name and the offset after ">". */
+function readCloseTag(flat: FlatText, offset: number): { name: string; end: number } {
+  const text = flat.text;
+  let at = offset + 2;
+  while (at < text.length && /[ \t\n\r]/u.test(text[at] ?? "")) {
+    at += 1;
+  }
+  const match = /^[A-Za-z][A-Za-z0-9_.:-]*/u.exec(text.slice(at));
+  if (match === null) {
+    const where = flat.locationAt(at);
+    throw new MdxError("expected a tag name after </", where.line, where.column);
+  }
+  const name = match[0];
+  at += name.length;
+  while (at < text.length && /[ \t\n\r]/u.test(text[at] ?? "")) {
+    at += 1;
+  }
+  if ((text[at] ?? "") !== ">") {
+    const where = flat.locationAt(at);
+    throw new MdxError("expected > after </" + name, where.line, where.column);
+  }
+  return { name, end: at + 1 };
+}
+
+/** One opening tag with its props evaluated. */
+interface TagRead {
+  readonly name: string;
+  readonly nameAt: number;
+  readonly props: Record<string, unknown>;
+  readonly selfClosing: boolean;
+  readonly end: number;
+}
+
+/** Read the tag at offset and evaluate its props against the scope. */
+function readTag(flat: FlatText, offset: number, ctx: ParseContext): TagRead {
+  const text = flat.text;
+  const shape = readTagShape(flat, offset);
+  const startLine = flat.locationAt(offset).line;
+  let at = shape.nameAt + shape.name.length;
+  const props: Record<string, unknown> = {};
+
+  const skipSpace = (): void => {
+    while (at < text.length && /[ \t\n\r]/u.test(text[at] ?? "")) {
+      at += 1;
+    }
+  };
+
+  for (;;) {
+    skipSpace();
+    if (at >= text.length) {
+      const where = flat.locationAt(offset);
+      throw new MdxError("<" + shape.name + "> is not closed", where.line, where.column);
+    }
+    if (text.startsWith("/>", at)) {
+      if (flat.locationAt(at).line > startLine) {
+        ctx.counts.multilineTags += 1;
+      }
+      return { name: shape.name, nameAt: shape.nameAt, props, selfClosing: true, end: at + 2 };
+    }
+    if ((text[at] ?? "") === ">") {
+      if (flat.locationAt(at).line > startLine) {
+        ctx.counts.multilineTags += 1;
+      }
+      return { name: shape.name, nameAt: shape.nameAt, props, selfClosing: false, end: at + 1 };
+    }
+    const propAt = at;
+    const propMatch = /^[A-Za-z_][A-Za-z0-9_.:-]*/u.exec(text.slice(at));
+    if (propMatch === null) {
+      const where = flat.locationAt(at);
+      throw new MdxError("expected a prop name or > in <" + shape.name + ">", where.line, where.column);
+    }
+    const propName = propMatch[0];
+    at += propName.length;
+    if (Object.hasOwn(props, propName)) {
+      const where = flat.locationAt(propAt);
+      throw new MdxError("duplicate prop " + JSON.stringify(propName), where.line, where.column);
+    }
+    skipSpace();
+    if ((text[at] ?? "") !== "=") {
+      props[propName] = true;
+      continue;
+    }
+    at += 1;
+    skipSpace();
+    if (at >= text.length) {
+      const where = flat.locationAt(propAt);
+      throw new MdxError("prop " + JSON.stringify(propName) + " has no value", where.line, where.column);
+    }
+    const char = text[at] ?? "";
+    if (char === '"' || char === "'") {
+      const quote = char;
+      const valueAt = at;
+      at += 1;
+      let value = "";
+      let closed = false;
+      while (at < text.length) {
+        const current = text[at] ?? "";
+        if (current === "\\") {
+          const escaped = text[at + 1] ?? "";
+          const map: Record<string, string> = {
+            n: "\n",
+            t: "\t",
+            r: "\r",
+            '"': '"',
+            "'": "'",
+            "\\": "\\",
+            "/": "/",
+          };
+          if (!Object.hasOwn(map, escaped)) {
+            const where = flat.locationAt(at);
+            throw new MdxError("unsupported escape backslash-" + escaped + " in a quoted prop value", where.line, where.column);
+          }
+          value += map[escaped] ?? "";
+          at += 2;
+          continue;
+        }
+        if (current === quote) {
+          at += 1;
+          closed = true;
+          break;
+        }
+        value += current;
+        at += 1;
+      }
+      if (!closed) {
+        const where = flat.locationAt(valueAt);
+        throw new MdxError("quoted prop value is not closed", where.line, where.column);
+      }
+      props[propName] = value;
+    } else if (char === "{") {
+      const end = skipBraces(text, at, flat);
+      const inner = text.slice(at + 1, end - 1);
+      const where = flat.locationAt(at + 1);
+      if (inner.trim() === "") {
+        throw new MdxError("prop " + JSON.stringify(propName) + " has an empty expression", where.line, where.column);
+      }
+      ctx.counts.expressions += 1;
+      if (/\u0060/u.test(inner)) {
+        ctx.counts.templateStrings += 1;
+      }
+      props[propName] = evaluateExpression(inner, where, ctx.env);
+      at = end;
+    } else {
+      const identifier = /^[A-Za-z_$][A-Za-z0-9_$]*/u.exec(text.slice(at));
+      if (identifier === null) {
+        const where = flat.locationAt(at);
+        throw new MdxError(
+          "a prop value must be a quoted string, a brace expression or a scope identifier",
+          where.line,
+          where.column,
+        );
+      }
+      const key = identifier[0];
+      if (!(key in ctx.env)) {
+        const where = flat.locationAt(at);
+        throw new MdxError("unknown scope identifier " + JSON.stringify(key), where.line, where.column);
+      }
+      props[propName] = ctx.env[key];
+      at += key.length;
+    }
+
+    if (at < text.length && !/[ \t\n\r/>]/u.test(text[at] ?? "")) {
+      const where = flat.locationAt(at);
+      throw new MdxError(
+        "expected whitespace, / or > after a prop value",
+        where.line,
+        where.column,
+      );
+    }
+  }
+}
+
+/**
+ * The children of the element opened by the tag that ends at childrenStart:
+ * where they end, and where the element ends. Nested tags are matched by name;
+ * code spans, brace expressions and nested elements are skipped whole so a
+ * "<" inside any of them is not read as a tag.
+ */
+function scanChildren(
+  flat: FlatText,
+  childrenStart: number,
+  name: string,
+): { childrenEnd: number; afterClose: number } {
+  const text = flat.text;
+  const stack: string[] = [];
+  let at = childrenStart;
+  while (at < text.length) {
+    const char = text[at] ?? "";
+    if (char === BACKTICK) {
+      at = skipBacktickRun(text, at, flat);
+      continue;
+    }
+    if (char === "{") {
+      at = skipBraces(text, at, flat);
+      continue;
+    }
+    if (char !== "<") {
+      at += 1;
+      continue;
+    }
+    if (text.startsWith("</", at)) {
+      const close = readCloseTag(flat, at);
+      if (stack.length === 0) {
+        if (close.name !== name) {
+          const where = flat.locationAt(at);
+          throw new MdxError(
+            "</" + close.name + "> closes <" + name + ">",
+            where.line,
+            where.column,
+          );
+        }
+        return { childrenEnd: at, afterClose: close.end };
+      }
+      const open = stack.pop();
+      if (open !== close.name) {
+        const where = flat.locationAt(at);
+        throw new MdxError(
+          "</" + close.name + "> closes <" + String(open) + ">",
+          where.line,
+          where.column,
+        );
+      }
+      at = close.end;
+      continue;
+    }
+    const shape = readTagShape(flat, at);
+    if (!shape.selfClosing) {
+      stack.push(shape.name);
+    }
+    at = shape.end;
+  }
+  const where = flat.locationAt(childrenStart);
+  throw new MdxError("<" + name + "> is not closed with </" + name + ">", where.line, where.column);
 }
 
 // ---------------------------------------------------------------------------
@@ -273,11 +769,272 @@ function unquote(value: string): string {
 }
 
 // ---------------------------------------------------------------------------
+// One document
+// ---------------------------------------------------------------------------
+
+/**
+ * Compile one document. The scope is the map every block component tag, every
+ * inline element name and every identifier in a brace expression is resolved
+ * against; an unknown name is an error rather than an empty element. The
+ * options carry the modules a relative import names - a compile without them
+ * cannot resolve an import and says so.
+ */
+export function compileMdx(
+  source: string,
+  scope: MdxScope,
+  options: MdxCompileOptions = {},
+): CompiledMdx {
+  const normalized = source.replace(/\r\n?/gu, "\n");
+  const lines = normalized.split("\n");
+  const { frontmatter, firstBlockLine } = parseFrontmatter(lines);
+  const body: Line[] = lines
+    .slice(firstBlockLine)
+    .map((text, at) => ({ text, line: firstBlockLine + at + 1, column: 1 }));
+
+  const { statements, bodyStart } = scanModuleStatements(body);
+  const counts = emptyCounts();
+  const bindings: Record<string, unknown> = {};
+  const imports: MdxImport[] = [];
+  const exports: MdxExport[] = [];
+
+  const declare = (name: string, value: unknown, line: number, column: number): void => {
+    if (Object.hasOwn(bindings, name)) {
+      throw new MdxError("duplicate module binding " + JSON.stringify(name), line, column);
+    }
+    if (Object.hasOwn(scope, name)) {
+      throw new MdxError(
+        "module binding " + JSON.stringify(name) + " is already provided by the docs scope",
+        line,
+        column,
+      );
+    }
+    bindings[name] = value;
+  };
+
+  for (const statement of statements) {
+    if (statement.kind === "import") {
+      const imported = statement.statement;
+      counts.imports += 1;
+      imports.push(imported);
+      const namespace = options.modules?.[imported.specifier];
+      if (namespace === undefined) {
+        throw new MdxError(
+          "cannot resolve import " +
+            JSON.stringify(imported.specifier) +
+            ": this compile was given no module loader for it",
+          imported.line,
+          imported.column,
+        );
+      }
+      if (imported.namespace !== undefined) {
+        declare(imported.namespace, namespace, imported.line, imported.column);
+      }
+      if (imported.defaultName !== undefined) {
+        if (!("default" in namespace)) {
+          throw new MdxError(
+            JSON.stringify(imported.specifier) + " has no default export",
+            imported.line,
+            imported.column,
+          );
+        }
+        declare(imported.defaultName, namespace.default, imported.line, imported.column);
+      }
+      for (const binding of imported.named) {
+        if (!Object.hasOwn(namespace, binding.imported)) {
+          throw new MdxError(
+            JSON.stringify(imported.specifier) +
+              " has no export named " +
+              JSON.stringify(binding.imported),
+            imported.line,
+            imported.column,
+          );
+        }
+        declare(binding.local, namespace[binding.imported], imported.line, imported.column);
+      }
+      continue;
+    }
+    const exported = statement.statement;
+    counts.exports += 1;
+    if (exported.expression.includes("\u0060")) {
+      counts.templateStrings += 1;
+    }
+    const env: Record<string, unknown> = { ...scope, ...bindings };
+    const value = evaluateExpression(
+      exported.expression,
+      { line: exported.line, column: exported.column },
+      env,
+    );
+    exports.push(exported);
+    declare(exported.name, value, exported.line, exported.column);
+  }
+
+  const env: Record<string, unknown> = { ...scope, ...bindings };
+  const withReferences = collectReferences(body.slice(bodyStart), counts);
+  const ctx: ParseContext = { env, references: withReferences.references, counts };
+  const blocks = parseBlocks(withReferences.lines, ctx);
+  const compiled: CompiledMdx = { frontmatter, blocks, headings: headingsOf(blocks) };
+  documentInfo.set(compiled, { imports, exports, constructs: { ...counts } });
+  return compiled;
+}
+
+/**
+ * Pull the reference-link definitions out of the body, leaving blank lines
+ * where they were, so a definition is not also read as prose. Fenced code is
+ * copied untouched: a definition inside code is code.
+ */
+function collectReferences(
+  lines: readonly Line[],
+  counts: ConstructCounts,
+): {
+  references: Map<string, string>;
+  lines: Line[];
+} {
+  const references = new Map<string, string>();
+  const out: Line[] = [];
+  let index = 0;
+  while (index < lines.length) {
+    const line = lines[index];
+    if (line === undefined) {
+      break;
+    }
+    if (fenceOpenPattern.test(line.text)) {
+      out.push(line);
+      index += 1;
+      while (index < lines.length) {
+        const inner = lines[index];
+        if (inner === undefined) {
+          break;
+        }
+        out.push(inner);
+        index += 1;
+        if (fenceClosePattern.test(inner.text)) {
+          break;
+        }
+      }
+      continue;
+    }
+    const match = referenceDefinitionPattern.exec(line.text);
+    if (match === null) {
+      out.push(line);
+      index += 1;
+      continue;
+    }
+    const label = (match[1] ?? "").trim().toLowerCase();
+    if (references.has(label)) {
+      throw new MdxError(
+        "duplicate reference definition [" + label + "]",
+        line.line,
+        leadingSpaces(line.text) + 1,
+      );
+    }
+    references.set(label, match[2] ?? "");
+    counts.referenceDefinitions += 1;
+    out.push({ text: "", line: line.line, column: line.column });
+    index += 1;
+  }
+  return { references, lines: out };
+}
+
+/** The document's headings, in order, for a table of contents. */
+export function headingsOf(blocks: readonly MdxBlock[]): MdxHeading[] {
+  return blocks.flatMap((block) =>
+    block.type === "heading" ? [{ id: block.id, depth: block.depth, text: block.text }] : [],
+  );
+}
+
+function inlineText(inline: readonly MdxInline[]): string {
+  return inline
+    .map((run) => {
+      switch (run.type) {
+        case "text":
+        case "code":
+        case "strong":
+        case "em":
+        case "link":
+          return run.text;
+        case "element":
+          return inlineText(run.children);
+        case "expression":
+          return typeof run.value === "string" || typeof run.value === "number"
+            ? String(run.value)
+            : "";
+      }
+    })
+    .join("");
+}
+
+/** The document's prose as plain lines, for a search index. Code is left out. */
+export function textOf(blocks: readonly MdxBlock[]): string[] {
+  return blocks.flatMap((block) => {
+    switch (block.type) {
+      case "paragraph":
+        return [inlineText(block.inline)];
+      case "list":
+        return block.items.map(inlineText);
+      case "blockquote":
+        return textOf(block.blocks);
+      case "table":
+        return [
+          block.head.map(inlineText).join(" "),
+          ...block.rows.map((row) => row.map(inlineText).join(" ")),
+        ];
+      case "heading":
+      case "code":
+      case "hr":
+      case "component":
+      case "expression":
+        return [];
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Blocks
 // ---------------------------------------------------------------------------
 
-function parseBlocks(lines: readonly SourceLine[], scope: MdxScope): MdxBlock[] {
+function isModuleStatementLine(head: string): boolean {
+  if (/^import\s/u.test(head)) {
+    return /^import\s.*from\s+["']/u.test(head) || /^import\s+["']/u.test(head);
+  }
+  if (/^export\s/u.test(head)) {
+    return /^export\s+(?:const|default|function|class|\{|\*)/u.test(head);
+  }
+  return false;
+}
+
+/** The element name when a line starts with an inline element, else undefined. */
+function inlineElementStart(head: string): string | undefined {
+  const match = /^<([A-Za-z][A-Za-z0-9_.:-]*)/u.exec(head);
+  if (match === null) {
+    return undefined;
+  }
+  const name = match[1] ?? "";
+  return !/^[A-Z]/u.test(name) && INLINE_ELEMENTS.has(name) ? name : undefined;
+}
+
+/** Whether the line at index starts a block, so a paragraph has to stop. */
+function startsBlock(lines: readonly Line[], index: number): boolean {
+  const line = lines[index];
+  if (line === undefined) {
+    return false;
+  }
+  const head = line.text.trimStart();
+  return (
+    fenceOpenPattern.test(line.text) ||
+    headingPattern.test(line.text) ||
+    hrPattern.test(line.text) ||
+    blockquotePattern.test(line.text) ||
+    bulletPattern.test(line.text) ||
+    orderedPattern.test(line.text) ||
+    isTableStart(lines, index) ||
+    (head.startsWith("<") && inlineElementStart(head) === undefined) ||
+    head.startsWith("{")
+  );
+}
+
+function parseBlocks(lines: readonly Line[], ctx: ParseContext): MdxBlock[] {
   const blocks: MdxBlock[] = [];
+  const flat = new FlatText(lines);
   let index = 0;
 
   while (index < lines.length) {
@@ -322,33 +1079,185 @@ function parseBlocks(lines: readonly SourceLine[], scope: MdxScope): MdxBlock[] 
     }
 
     if (blockquotePattern.test(text)) {
-      index = parseBlockquote(lines, index, scope, blocks);
+      index = parseBlockquote(lines, index, ctx, blocks);
       continue;
     }
 
     if (isTableStart(lines, index)) {
-      index = parseTable(lines, index, blocks);
+      index = parseTable(lines, index, ctx, blocks);
       continue;
     }
 
     if (bulletPattern.test(text) || orderedPattern.test(text)) {
-      index = parseList(lines, index, blocks);
+      index = parseList(lines, index, ctx, blocks);
       continue;
     }
 
-    if (text.trimStart().startsWith("<")) {
-      blocks.push(parseComponentLine(text, current, scope));
-      index += 1;
+    const head = text.trimStart();
+    if (head.startsWith("<")) {
+      // A line may open with an inline element and still be prose; only a tag
+      // that is not one of the inline elements is a block component.
+      if (inlineElementStart(head) !== undefined) {
+        index = parseParagraph(lines, index, ctx, blocks);
+      } else {
+        index = parseJsxBlock(lines, flat, index, ctx, blocks);
+      }
       continue;
     }
+    if (head.startsWith("{")) {
+      index = parseBraceBlock(lines, flat, index, ctx, blocks);
+      continue;
+    }
+    if (isModuleStatementLine(head)) {
+      throw new MdxError(
+        "module statements (import, export) must come before the document body",
+        current.line,
+        indent + 1,
+      );
+    }
 
-    index = parseParagraph(lines, index, blocks);
+    index = parseParagraph(lines, index, ctx, blocks);
   }
 
   return blocks;
 }
 
-function parseFence(lines: readonly SourceLine[], start: number, blocks: MdxBlock[]): number {
+/** A block component: one tag, possibly multi-line, possibly with block children. */
+function parseJsxBlock(
+  lines: readonly Line[],
+  flat: FlatText,
+  index: number,
+  ctx: ParseContext,
+  blocks: MdxBlock[],
+): number {
+  const line = lines[index];
+  if (line === undefined) {
+    return index;
+  }
+  const offset = flat.offsetOf(index, leadingSpaces(line.text));
+  const tag = readTag(flat, offset, ctx);
+  const nameAt = flat.locationAt(tag.nameAt);
+  if (!/^[A-Z]/u.test(tag.name)) {
+    throw new MdxError(
+      "raw HTML is not supported: a block component name starts with an uppercase letter",
+      nameAt.line,
+      nameAt.column,
+    );
+  }
+  const component = resolveComponent(tag.name, ctx, nameAt);
+
+  let childBlocks: MdxBlock[] | undefined;
+  let childInline: readonly MdxInline[] | undefined;
+  let after = tag.end;
+  if (!tag.selfClosing) {
+    const scanned = scanChildren(flat, tag.end, tag.name);
+    childBlocks = parseBlocks(dedent(flat.linesBetween(tag.end, scanned.childrenEnd)), ctx);
+    if (childBlocks.length === 0) {
+      throw new MdxError(
+        "<" + tag.name + "> has empty children; use /> for a component without children",
+        nameAt.line,
+        nameAt.column,
+      );
+    }
+    // One paragraph of children is inline children, as the one-line form always
+    // was: a component like Code authors its text this way. Anything more (a
+    // second paragraph, a list, a nested component) is block children.
+    const only = childBlocks[0];
+    if (childBlocks.length === 1 && only !== undefined && only.type === "paragraph") {
+      childInline = only.inline;
+      childBlocks = undefined;
+      ctx.counts.inlineChildren += 1;
+    } else {
+      ctx.counts.blockChildren += 1;
+    }
+    after = scanned.afterClose;
+  }
+
+  const afterLine = flat.lineIndexAt(after);
+  const trailing = (lines[afterLine]?.text ?? "").slice(after - flat.offsetOf(afterLine, 0)).trim();
+  if (trailing !== "") {
+    const where = flat.locationAt(after);
+    throw new MdxError("a block component must end its line", where.line, where.column);
+  }
+
+  if (childInline !== undefined) {
+    blocks.push({ type: "component", name: tag.name, component, props: tag.props, children: childInline });
+  } else if (childBlocks !== undefined) {
+    blocks.push({ type: "component", name: tag.name, component, props: tag.props, blocks: childBlocks });
+  } else {
+    blocks.push({ type: "component", name: tag.name, component, props: tag.props });
+  }
+  return afterLine + 1;
+}
+
+/** A brace expression or a comment on a line of its own. */
+function parseBraceBlock(
+  lines: readonly Line[],
+  flat: FlatText,
+  index: number,
+  ctx: ParseContext,
+  blocks: MdxBlock[],
+): number {
+  const line = lines[index];
+  if (line === undefined) {
+    return index;
+  }
+  const offset = flat.offsetOf(index, leadingSpaces(line.text));
+  let after: number;
+  if (flat.text.startsWith("{/*", offset)) {
+    const end = flat.text.indexOf("*/}", offset + 1);
+    if (end === -1) {
+      throw new MdxError(
+        "the MDX comment is not closed with */}",
+        line.line,
+        leadingSpaces(line.text) + 1,
+      );
+    }
+    after = end + 3;
+    ctx.counts.comments += 1;
+  } else {
+    after = skipBraces(flat.text, offset, flat);
+    const inner = flat.text.slice(offset + 1, after - 1);
+    if (inner.trim() === "") {
+      throw new MdxError("the brace expression is empty", line.line, leadingSpaces(line.text) + 1);
+    }
+    ctx.counts.expressions += 1;
+    if (/\u0060/u.test(inner)) {
+      ctx.counts.templateStrings += 1;
+    }
+    const value = evaluateExpression(inner, flat.locationAt(offset + 1), ctx.env);
+    blocks.push({ type: "expression", value });
+  }
+
+  const afterLine = flat.lineIndexAt(after);
+  const trailing = (lines[afterLine]?.text ?? "").slice(after - flat.offsetOf(afterLine, 0)).trim();
+  if (trailing !== "") {
+    const where = flat.locationAt(after);
+    throw new MdxError(
+      "a brace expression on its own line must be the whole line",
+      where.line,
+      where.column,
+    );
+  }
+  return afterLine + 1;
+}
+
+function resolveComponent(name: string, ctx: ParseContext, where: TextLocation): MdxComponent {
+  if (!(name in ctx.env)) {
+    throw new MdxError("unknown block component <" + name + ">", where.line, where.column);
+  }
+  const value = ctx.env[name];
+  if (!isComponent(value)) {
+    throw new MdxError(
+      "scope value " + JSON.stringify(name) + " is " + describeValue(value) + ", not a component",
+      where.line,
+      where.column,
+    );
+  }
+  return value;
+}
+
+function parseFence(lines: readonly Line[], start: number, blocks: MdxBlock[]): number {
   const opening = lines[start];
   if (opening === undefined) {
     return start;
@@ -384,12 +1293,12 @@ function parseFence(lines: readonly SourceLine[], start: number, blocks: MdxBloc
 }
 
 function parseBlockquote(
-  lines: readonly SourceLine[],
+  lines: readonly Line[],
   start: number,
-  scope: MdxScope,
+  ctx: ParseContext,
   blocks: MdxBlock[],
 ): number {
-  const inner: SourceLine[] = [];
+  const inner: Line[] = [];
   let index = start;
   while (index < lines.length) {
     const line = lines[index];
@@ -405,7 +1314,7 @@ function parseBlockquote(
     inner.push({ text: content, line: line.line, column });
     index += 1;
   }
-  const innerBlocks = parseBlocks(inner, scope);
+  const innerBlocks = parseBlocks(inner, ctx);
   if (innerBlocks.length === 0) {
     throw new MdxError("blockquote has no content", lines[start]?.line ?? 1, 1);
   }
@@ -413,7 +1322,7 @@ function parseBlockquote(
   return index;
 }
 
-function isTableStart(lines: readonly SourceLine[], index: number): boolean {
+function isTableStart(lines: readonly Line[], index: number): boolean {
   const header = lines[index];
   const delimiter = lines[index + 1];
   if (header === undefined || delimiter === undefined) {
@@ -451,12 +1360,7 @@ function tableAlign(text: string): MdxAlign[] | undefined {
   return align;
 }
 
-/**
- * Split a table row into cells, keeping the column each cell starts at so an
- * inline error points at the right character. A pipe inside a code span does
- * not split the row.
- */
-function splitRow(line: SourceLine, label: string): { inline: MdxInline[] }[] {
+function splitRow(line: Line, label: string, ctx: ParseContext): { inline: MdxInline[] }[] {
   const text = line.text;
   const cells: { start: number; end: number }[] = [];
   let start = 0;
@@ -474,7 +1378,6 @@ function splitRow(line: SourceLine, label: string): { inline: MdxInline[] }[] {
   }
   cells.push({ start, end: text.length });
 
-  // Leading and trailing pipes are cell separators, not empty cells.
   if (cells.length > 0 && (cells[0]?.end ?? 0) === 0) {
     cells.shift();
   }
@@ -489,7 +1392,13 @@ function splitRow(line: SourceLine, label: string): { inline: MdxInline[] }[] {
     if (value === "") {
       throw new MdxError(label + " has an empty cell", line.line, line.column + cell.start + 1);
     }
-    return { inline: parseInline(value, line.line, line.column + cell.start + trimStart) };
+    return {
+      inline: parseInline(
+        value,
+        { line: line.line, column: line.column + cell.start + trimStart },
+        ctx,
+      ),
+    };
   });
 }
 
@@ -497,7 +1406,12 @@ function cells(count: number): string {
   return count === 1 ? "1 cell" : count + " cells";
 }
 
-function parseTable(lines: readonly SourceLine[], start: number, blocks: MdxBlock[]): number {
+function parseTable(
+  lines: readonly Line[],
+  start: number,
+  ctx: ParseContext,
+  blocks: MdxBlock[],
+): number {
   const header = lines[start];
   const delimiter = lines[start + 1];
   if (header === undefined || delimiter === undefined) {
@@ -507,7 +1421,7 @@ function parseTable(lines: readonly SourceLine[], start: number, blocks: MdxBloc
   if (align === undefined) {
     return start;
   }
-  const head = splitRow(header, "table header").map((cell) => cell.inline);
+  const head = splitRow(header, "table header", ctx).map((cell) => cell.inline);
   if (head.length !== align.length) {
     throw new MdxError(
       "table header has " + cells(head.length) + " but the delimiter row has " + cells(align.length),
@@ -522,7 +1436,7 @@ function parseTable(lines: readonly SourceLine[], start: number, blocks: MdxBloc
     if (line === undefined || isBlank(line.text) || !line.text.includes("|")) {
       break;
     }
-    const row = splitRow(line, "table row").map((cell) => cell.inline);
+    const row = splitRow(line, "table row", ctx).map((cell) => cell.inline);
     if (row.length !== head.length) {
       throw new MdxError(
         "table row has " + cells(row.length) + " but the header has " + cells(head.length),
@@ -540,7 +1454,6 @@ function parseTable(lines: readonly SourceLine[], start: number, blocks: MdxBloc
   return index;
 }
 
-/** If the line is a list item, its kind, marker indent and content column. */
 function listItem(
   text: string,
 ): { ordered: boolean; indent: number; content: string; column: number } | undefined {
@@ -558,7 +1471,12 @@ function listItem(
   return undefined;
 }
 
-function parseList(lines: readonly SourceLine[], start: number, blocks: MdxBlock[]): number {
+function parseList(
+  lines: readonly Line[],
+  start: number,
+  ctx: ParseContext,
+  blocks: MdxBlock[],
+): number {
   const first = lines[start];
   const firstItem = first === undefined ? undefined : listItem(first.text);
   if (first === undefined || firstItem === undefined) {
@@ -568,7 +1486,7 @@ function parseList(lines: readonly SourceLine[], start: number, blocks: MdxBlock
   const baseIndent = firstItem.indent;
   const items: MdxInline[][] = [];
   let index = start;
-  let lastItem: SourceLine | undefined;
+  let lastItem: Line | undefined;
 
   while (index < lines.length) {
     const line = lines[index];
@@ -602,25 +1520,20 @@ function parseList(lines: readonly SourceLine[], start: number, blocks: MdxBlock
     if (content === "") {
       throw new MdxError("list item has no text", line.line, item.column);
     }
-    items.push(parseInline(content, line.line, item.column + leadingSpaces(item.content)));
+    items.push(
+      parseInline(
+        content,
+        { line: line.line, column: item.column + leadingSpaces(item.content) },
+        ctx,
+      ),
+    );
     lastItem = line;
     index += 1;
   }
 
-  // A plain continuation line would be joined into the last item by markdown;
-  // refusing it keeps the block tree honest instead of flattening the line.
   const next = lines[index];
   if (next !== undefined && !isBlank(next.text) && lastItem !== undefined) {
-    const startsBlock =
-      fenceOpenPattern.test(next.text) ||
-      headingPattern.test(next.text) ||
-      hrPattern.test(next.text) ||
-      blockquotePattern.test(next.text) ||
-      bulletPattern.test(next.text) ||
-      orderedPattern.test(next.text) ||
-      next.text.trimStart().startsWith("<") ||
-      isTableStart(lines, index);
-    if (!startsBlock) {
+    if (!startsBlock(lines, index)) {
       throw new MdxError(
         "a list item cannot continue on the next line; separate the list with a blank line",
         next.line,
@@ -634,11 +1547,12 @@ function parseList(lines: readonly SourceLine[], start: number, blocks: MdxBlock
 }
 
 function parseParagraph(
-  lines: readonly SourceLine[],
+  lines: readonly Line[],
   start: number,
+  ctx: ParseContext,
   blocks: MdxBlock[],
 ): number {
-  const collected: SourceLine[] = [];
+  const collected: Line[] = [];
   let index = start;
 
   while (index < lines.length) {
@@ -660,16 +1574,7 @@ function parseParagraph(
         leadingSpaces(line.text) + 1,
       );
     }
-    if (
-      collected.length > 0 &&
-      (fenceOpenPattern.test(line.text) ||
-        headingPattern.test(line.text) ||
-        blockquotePattern.test(line.text) ||
-        bulletPattern.test(line.text) ||
-        orderedPattern.test(line.text) ||
-        isTableStart(lines, index) ||
-        line.text.trimStart().startsWith("<"))
-    ) {
+    if (collected.length > 0 && startsBlock(lines, index)) {
       break;
     }
     collected.push(line);
@@ -686,7 +1591,7 @@ function parseParagraph(
     if (inline.length > 0) {
       inline.push({ type: "text", text: " " });
     }
-    inline.push(...parseInline(value, line.line, line.column + indent));
+    inline.push(...parseInline(value, { line: line.line, column: line.column + indent }, ctx));
   }
   blocks.push({ type: "paragraph", inline });
   return index;
@@ -696,12 +1601,14 @@ function parseParagraph(
 // Inline
 // ---------------------------------------------------------------------------
 
-function parseInline(text: string, line: number, column: number): MdxInline[] {
+function parseInline(text: string, location: TextLocation, ctx: ParseContext): MdxInline[] {
+  // One line, so a single-line FlatText gives every offset a real location.
+  const flat = new FlatText([{ text, line: location.line, column: location.column }]);
   const runs: MdxInline[] = [];
   let plain = "";
   let at = 0;
 
-  const where = (offset: number): number => column + offset;
+  const where = (offset: number): number => location.column + offset;
   const flush = (): void => {
     if (plain !== "") {
       runs.push({ type: "text", text: plain });
@@ -716,11 +1623,11 @@ function parseInline(text: string, line: number, column: number): MdxInline[] {
     if (char === BACKTICK) {
       const close = text.indexOf(BACKTICK, at + 1);
       if (close === -1) {
-        throw new MdxError("inline code is not closed", line, where(at));
+        throw new MdxError("inline code is not closed", location.line, where(at));
       }
       const value = text.slice(at + 1, close);
       if (value === "") {
-        throw new MdxError("inline code is empty", line, where(at));
+        throw new MdxError("inline code is empty", location.line, where(at));
       }
       flush();
       runs.push({ type: "code", text: value });
@@ -732,13 +1639,13 @@ function parseInline(text: string, line: number, column: number): MdxInline[] {
       if (text.startsWith("**", at)) {
         const close = text.indexOf("**", at + 2);
         if (close === -1) {
-          throw new MdxError("bold is not closed", line, where(at));
+          throw new MdxError("bold is not closed", location.line, where(at));
         }
         const value = text.slice(at + 2, close);
         if (value === "") {
-          throw new MdxError("bold is empty", line, where(at));
+          throw new MdxError("bold is empty", location.line, where(at));
         }
-        assertPlainSpan(value, "bold", line, where(at + 2));
+        assertPlainSpan(value, "bold", location.line, where(at + 2));
         flush();
         runs.push({ type: "strong", text: value });
         at = close + 2;
@@ -746,13 +1653,13 @@ function parseInline(text: string, line: number, column: number): MdxInline[] {
       }
       const close = text.indexOf("*", at + 1);
       if (close === -1) {
-        throw new MdxError("italic is not closed", line, where(at));
+        throw new MdxError("italic is not closed", location.line, where(at));
       }
       const value = text.slice(at + 1, close);
       if (value === "") {
-        throw new MdxError("italic is empty", line, where(at));
+        throw new MdxError("italic is empty", location.line, where(at));
       }
-      assertPlainSpan(value, "italic", line, where(at + 1));
+      assertPlainSpan(value, "italic", location.line, where(at + 1));
       flush();
       runs.push({ type: "em", text: value });
       at = close + 1;
@@ -760,51 +1667,96 @@ function parseInline(text: string, line: number, column: number): MdxInline[] {
     }
 
     if (char === "!" && (text[at + 1] ?? "") === "[") {
-      throw new MdxError("images are not supported", line, where(at));
+      throw new MdxError("images are not supported", location.line, where(at));
     }
 
     if (char === "[") {
       if ((text[at + 1] ?? "") === "^") {
-        throw new MdxError("footnotes are not supported", line, where(at));
+        throw new MdxError("footnotes are not supported", location.line, where(at));
       }
       const match = /^\[([^\]]*)\]\(([^)\s]+)\)/u.exec(rest);
       if (match !== null) {
         const label = match[1] ?? "";
         const href = match[2] ?? "";
         if (label === "") {
-          throw new MdxError("link text is empty", line, where(at));
+          throw new MdxError("link text is empty", location.line, where(at));
         }
-        if (label.includes("*") || label.includes(BACKTICK) || label.includes("<")) {
-          throw new MdxError("inline markup inside link text is not supported", line, where(at + 1));
-        }
+        assertPlainSpan(label, "link text", location.line, where(at + 1));
         flush();
         runs.push({ type: "link", text: label, href });
         at += match[0].length;
         continue;
       }
-      if (rest.includes("](")) {
-        throw new MdxError("malformed link; use [text](href) with no spaces", line, where(at));
+      const reference = /^\[([^\]]+)\]\[([^\]]*)\]/u.exec(rest);
+      if (reference !== null) {
+        const label = reference[1] ?? "";
+        const target = (reference[2] ?? "") === "" ? label : (reference[2] ?? "");
+        const href = ctx.references.get(target.trim().toLowerCase());
+        if (href === undefined) {
+          throw new MdxError(
+            "unknown reference link [" + target + "]; add a definition like [" + target + "]: <url>",
+            location.line,
+            where(at),
+          );
+        }
+        assertPlainSpan(label, "link text", location.line, where(at + 1));
+        ctx.counts.referenceLinks += 1;
+        flush();
+        runs.push({ type: "link", text: label, href });
+        at += reference[0].length;
+        continue;
       }
-      // A bare bracket is prose, not a construct.
+      if (rest.includes("](") || rest.includes("][")) {
+        throw new MdxError(
+          "malformed link; use [text](href) with no spaces, or [text][ref] with a definition",
+          location.line,
+          where(at),
+        );
+      }
       plain += char;
       at += 1;
       continue;
     }
 
+    if (char === "{") {
+      if (text.startsWith("{/*", at)) {
+        const end = text.indexOf("*/}", at + 1);
+        if (end === -1) {
+          throw new MdxError("the MDX comment is not closed with */}", location.line, where(at));
+        }
+        ctx.counts.comments += 1;
+        at = end + 3;
+        continue;
+      }
+      const end = skipBraces(text, at, flat);
+      const inner = text.slice(at + 1, end - 1);
+      if (inner.trim() === "") {
+        throw new MdxError("the brace expression is empty", location.line, where(at));
+      }
+      ctx.counts.expressions += 1;
+      if (inner.includes(BACKTICK)) {
+        ctx.counts.templateStrings += 1;
+      }
+      flush();
+      runs.push({ type: "expression", value: evaluateExpression(inner, flat.locationAt(at + 1), ctx.env) });
+      at = end;
+      continue;
+    }
+
     if (char === "<") {
-      throw new MdxError(
-        "raw HTML and autolinks are not supported; use a block component or an inline code span",
-        line,
-        where(at),
-      );
+      const element = parseInlineElement(text, at, flat, ctx);
+      flush();
+      runs.push(element.run);
+      at = element.next;
+      continue;
     }
 
     if (char === "~" && (text[at + 1] ?? "") === "~") {
-      throw new MdxError("strikethrough is not supported", line, where(at));
+      throw new MdxError("strikethrough is not supported", location.line, where(at));
     }
 
     if (char === "\\") {
-      throw new MdxError("backslash escapes are not supported", line, where(at));
+      throw new MdxError("backslash escapes are not supported", location.line, where(at));
     }
 
     plain += char;
@@ -815,6 +1767,59 @@ function parseInline(text: string, line: number, column: number): MdxInline[] {
   return runs;
 }
 
+/** One inline JSX element: an intrinsic element or a scope component. */
+function parseInlineElement(
+  text: string,
+  at: number,
+  flat: FlatText,
+  ctx: ParseContext,
+): { run: MdxInline; next: number } {
+  const tag = readTag(flat, at, ctx);
+  ctx.counts.inlineElements += 1;
+  const nameAt = flat.locationAt(tag.nameAt);
+  let component: string | MdxComponent;
+  if (/^[A-Z]/u.test(tag.name)) {
+    component = resolveComponent(tag.name, ctx, nameAt);
+  } else if (INLINE_ELEMENTS.has(tag.name)) {
+    component = tag.name;
+  } else {
+    throw new MdxError(
+      "raw HTML <" +
+        tag.name +
+        "> is not supported; the elements allowed inline are " +
+        [...INLINE_ELEMENTS].join(", "),
+      nameAt.line,
+      nameAt.column,
+    );
+  }
+
+  if (tag.selfClosing) {
+    return {
+      run: { type: "element", name: tag.name, component, props: tag.props, children: [] },
+      next: tag.end,
+    };
+  }
+
+  const closing = "</" + tag.name + ">";
+  const close = text.indexOf(closing, tag.end);
+  if (close === -1) {
+    throw new MdxError(
+      "an inline element must be closed on the same line with " + closing,
+      nameAt.line,
+      nameAt.column,
+    );
+  }
+  const inner = text.slice(tag.end, close);
+  const children =
+    inner.trim() === ""
+      ? []
+      : parseInline(inner.trim(), flat.locationAt(tag.end + leadingSpaces(inner)), ctx);
+  return {
+    run: { type: "element", name: tag.name, component, props: tag.props, children },
+    next: close + closing.length,
+  };
+}
+
 function assertPlainSpan(value: string, kind: string, line: number, column: number): void {
   for (const marker of ["*", BACKTICK, "[", "<", "~"]) {
     const at = value.indexOf(marker);
@@ -823,411 +1828,6 @@ function assertPlainSpan(value: string, kind: string, line: number, column: numb
     }
   }
 }
-
-// ---------------------------------------------------------------------------
-// One-line JSX block components
-// ---------------------------------------------------------------------------
-
-function parseComponentLine(text: string, source: SourceLine, scope: MdxScope): MdxBlock {
-  const indent = leadingSpaces(text);
-  let at = indent;
-  const where = (offset: number): number => source.column + offset;
-  const fail = (reason: string, offset: number): never => {
-    throw new MdxError(reason, source.line, where(offset));
-  };
-
-  if ((text[at] ?? "") !== "<") {
-    return fail("expected a component", at);
-  }
-  at += 1;
-  const nameStart = at;
-  while (at < text.length && /[A-Za-z0-9_$]/u.test(text[at] ?? "")) {
-    at += 1;
-  }
-  const name = text.slice(nameStart, at);
-  if (name === "") {
-    return fail("expected a component name after <", at);
-  }
-  if (!/^[A-Z]/u.test(name)) {
-    return fail(
-      "raw HTML is not supported: a block component name starts with an uppercase letter",
-      nameStart,
-    );
-  }
-
-  const props: Record<string, unknown> = {};
-  let children: MdxInline[] | undefined;
-
-  for (;;) {
-    const spacedFrom = at;
-    while (at < text.length && /[ \t]/u.test(text[at] ?? "")) {
-      at += 1;
-    }
-    if (at >= text.length) {
-      return fail("component is not closed on its own line with />", at);
-    }
-    if (text.startsWith("/>", at)) {
-      at += 2;
-      break;
-    }
-    if ((text[at] ?? "") === ">") {
-      const closing = "</" + name + ">";
-      const close = text.indexOf(closing, at + 1);
-      if (close === -1) {
-        return fail(
-          "component children must be on the same line as the component, closed with </" +
-            name +
-            ">",
-          at,
-        );
-      }
-      const inner = text.slice(at + 1, close);
-      if (inner.trim() === "") {
-        return fail("component children are empty", at + 1);
-      }
-      const nested = inner.indexOf("<");
-      if (nested !== -1) {
-        return fail("raw HTML and nested components inside children are not supported", at + 1 + nested);
-      }
-      const inlineIndent = leadingSpaces(inner);
-      children = parseInline(inner.trim(), source.line, where(at + 1 + inlineIndent));
-      at = close + closing.length;
-      break;
-    }
-    if ((text[at] ?? "") === "/") {
-      return fail("expected />", at);
-    }
-    if (at === spacedFrom) {
-      return fail("expected whitespace between props", at);
-    }
-
-    const propStart = at;
-    while (at < text.length && /[A-Za-z0-9_:-]/u.test(text[at] ?? "")) {
-      at += 1;
-    }
-    const propName = text.slice(propStart, at);
-    if (propName === "" || !/^[A-Za-z_]/u.test(propName)) {
-      return fail("expected a prop name or />, got " + describe(text[at] ?? ""), at);
-    }
-    if (Object.hasOwn(props, propName)) {
-      return fail("duplicate prop " + JSON.stringify(propName), propStart);
-    }
-
-    let valueAt = at;
-    while (valueAt < text.length && /[ \t]/u.test(text[valueAt] ?? "")) {
-      valueAt += 1;
-    }
-    if ((text[valueAt] ?? "") !== "=") {
-      props[propName] = true;
-      continue;
-    }
-    at = valueAt + 1;
-    while (at < text.length && /[ \t]/u.test(text[at] ?? "")) {
-      at += 1;
-    }
-    if (at >= text.length) {
-      return fail("prop " + JSON.stringify(propName) + " has no value", at);
-    }
-
-    const char = text[at] ?? "";
-    if (char === '"') {
-      const { value, next } = readQuoted(text, at, source, where);
-      props[propName] = value;
-      at = next;
-    } else if (char === "{") {
-      const expression = new ExpressionReader(text, at + 1, source, where, scope);
-      props[propName] = expression.readBraced();
-      at = expression.pos;
-    } else {
-      const identifier = /^[A-Za-z_$][A-Za-z0-9_$]*/u.exec(text.slice(at));
-      if (identifier === null) {
-        return fail(
-          "a prop value must be a quoted string, a brace expression or a scope identifier",
-          at,
-        );
-      }
-      const key = identifier[0];
-      if (!Object.hasOwn(scope, key)) {
-        return fail("unknown scope identifier " + JSON.stringify(key), at);
-      }
-      props[propName] = scope[key];
-      at += key.length;
-    }
-
-    if (at < text.length && !/[ \t/>]/u.test(text[at] ?? "")) {
-      return fail("expected whitespace, / or > after a prop value", at);
-    }
-  }
-
-  const trailing = text.slice(at).trim();
-  if (trailing !== "") {
-    throw new MdxError(
-      "a component must be on a line of its own",
-      source.line,
-      where(at + leadingSpaces(text.slice(at))),
-    );
-  }
-
-  const resolved = scope[name];
-  if (resolved === undefined) {
-    throw new MdxError("unknown block component <" + name + ">", source.line, where(nameStart));
-  }
-  if (!isComponent(resolved)) {
-    throw new MdxError(
-      "scope value " + JSON.stringify(name) + " is " + describe(resolved) + ", not a component",
-      source.line,
-      where(nameStart),
-    );
-  }
-
-  return children === undefined
-    ? { type: "component", name, component: resolved, props }
-    : { type: "component", name, component: resolved, props, children };
-}
-
-function readQuoted(
-  text: string,
-  start: number,
-  source: SourceLine,
-  where: (offset: number) => number,
-): { value: string; next: number } {
-  let value = "";
-  let at = start + 1;
-  while (at < text.length) {
-    const char = text[at] ?? "";
-    if (char === '"') {
-      return { value, next: at + 1 };
-    }
-    if (char === "\\") {
-      const escaped = text[at + 1] ?? "";
-      const map: Record<string, string> = {
-        n: "\n",
-        t: "\t",
-        '"': '"',
-        "\\": "\\",
-      };
-      if (!Object.hasOwn(map, escaped)) {
-        throw new MdxError(
-          "unsupported escape backslash-" + escaped + " in a quoted prop value",
-          source.line,
-          where(at),
-        );
-      }
-      value += map[escaped] ?? "";
-      at += 2;
-      continue;
-    }
-    value += char;
-    at += 1;
-  }
-  throw new MdxError("quoted prop value is not closed", source.line, where(start));
-}
-
-/**
- * Reads the expression inside one {...} prop value. Only literals and scope
- * identifiers are supported: {3}, {"x"}, {[a, b]}, {{kind: "data"}}. Anything
- * that looks like code (calls, operators, template strings) is an error rather
- * than a guess.
- */
-class ExpressionReader {
-  private readonly text: string;
-  private readonly source: SourceLine;
-  private readonly where: (offset: number) => number;
-  private readonly scope: MdxScope;
-  pos: number;
-
-  constructor(
-    text: string,
-    pos: number,
-    source: SourceLine,
-    where: (offset: number) => number,
-    scope: MdxScope,
-  ) {
-    this.text = text;
-    this.pos = pos;
-    this.source = source;
-    this.where = where;
-    this.scope = scope;
-  }
-
-  readBraced(): unknown {
-    const value = this.readValue();
-    this.skipSpace();
-    if ((this.text[this.pos] ?? "") !== "}") {
-      this.fail("expected } to close the prop expression");
-    }
-    this.pos += 1;
-    return value;
-  }
-
-  private fail(reason: string, at = this.pos): never {
-    throw new MdxError(reason, this.source.line, this.where(at));
-  }
-
-  private skipSpace(): void {
-    while (this.pos < this.text.length && /[ \t]/u.test(this.text[this.pos] ?? "")) {
-      this.pos += 1;
-    }
-  }
-
-  private readValue(): unknown {
-    this.skipSpace();
-    if (this.pos >= this.text.length) {
-      return this.fail("prop expression is empty");
-    }
-    const char = this.text[this.pos] ?? "";
-    if (char === '"' || char === "'") {
-      return this.readString(char);
-    }
-    if (char === "[") {
-      return this.readArray();
-    }
-    if (char === "{") {
-      return this.readObject();
-    }
-    if (char === "-" || /[0-9]/u.test(char)) {
-      return this.readNumber();
-    }
-    const identifier = /^[A-Za-z_$][A-Za-z0-9_$]*/u.exec(this.text.slice(this.pos));
-    if (identifier === null) {
-      return this.fail(
-        "unsupported expression " + describe(char) + "; use a literal or a scope identifier",
-      );
-    }
-    const word = identifier[0];
-    this.pos += word.length;
-    if (word === "true") {
-      return true;
-    }
-    if (word === "false") {
-      return false;
-    }
-    if (word === "null") {
-      return null;
-    }
-    if (!Object.hasOwn(this.scope, word)) {
-      return this.fail("unknown scope identifier " + JSON.stringify(word), this.pos - word.length);
-    }
-    return this.scope[word];
-  }
-
-  private readString(quote: string): string {
-    const start = this.pos;
-    this.pos += 1;
-    let value = "";
-    while (this.pos < this.text.length) {
-      const char = this.text[this.pos] ?? "";
-      if (char === quote) {
-        this.pos += 1;
-        return value;
-      }
-      if (char === "\\") {
-        const escaped = this.text[this.pos + 1] ?? "";
-        const map: Record<string, string> = {
-          n: "\n",
-          t: "\t",
-          '"': '"',
-          "'": "'",
-          "\\": "\\",
-        };
-        if (!Object.hasOwn(map, escaped)) {
-          return this.fail("unsupported escape in a string", this.pos);
-        }
-        value += map[escaped] ?? "";
-        this.pos += 2;
-        continue;
-      }
-      value += char;
-      this.pos += 1;
-    }
-    return this.fail("string is not closed", start);
-  }
-
-  private readNumber(): number {
-    const match = /^-?\d+(?:\.\d+)?/u.exec(this.text.slice(this.pos));
-    if (match === null) {
-      return this.fail("malformed number");
-    }
-    this.pos += match[0].length;
-    return Number(match[0]);
-  }
-
-  private readArray(): unknown[] {
-    this.pos += 1;
-    const values: unknown[] = [];
-    for (;;) {
-      this.skipSpace();
-      if ((this.text[this.pos] ?? "") === "]") {
-        this.pos += 1;
-        return values;
-      }
-      if (this.pos >= this.text.length) {
-        return this.fail("array is not closed");
-      }
-      values.push(this.readValue());
-      this.skipSpace();
-      const separator = this.text[this.pos] ?? "";
-      if (separator === ",") {
-        this.pos += 1;
-        continue;
-      }
-      if (separator === "]") {
-        this.pos += 1;
-        return values;
-      }
-      return this.fail("expected , or ] in an array");
-    }
-  }
-
-  private readObject(): Record<string, unknown> {
-    this.pos += 1;
-    const values: Record<string, unknown> = {};
-    for (;;) {
-      this.skipSpace();
-      if ((this.text[this.pos] ?? "") === "}") {
-        this.pos += 1;
-        return values;
-      }
-      if (this.pos >= this.text.length) {
-        return this.fail("object is not closed");
-      }
-      const char = this.text[this.pos] ?? "";
-      let key: string;
-      if (char === '"' || char === "'") {
-        key = this.readString(char);
-      } else {
-        const identifier = /^[A-Za-z_$][A-Za-z0-9_$]*/u.exec(this.text.slice(this.pos));
-        if (identifier === null) {
-          return this.fail("object keys must be strings or identifiers");
-        }
-        key = identifier[0];
-        this.pos += key.length;
-      }
-      if (Object.hasOwn(values, key)) {
-        return this.fail("duplicate object key " + JSON.stringify(key));
-      }
-      this.skipSpace();
-      if ((this.text[this.pos] ?? "") !== ":") {
-        return this.fail("expected : after an object key");
-      }
-      this.pos += 1;
-      values[key] = this.readValue();
-      this.skipSpace();
-      const separator = this.text[this.pos] ?? "";
-      if (separator === ",") {
-        this.pos += 1;
-        continue;
-      }
-      if (separator === "}") {
-        this.pos += 1;
-        return values;
-      }
-      return this.fail("expected , or } in an object");
-    }
-  }
-}
-
-// ---------------------------------------------------------------------------
 // The docs scope: the block components the content may use
 // ---------------------------------------------------------------------------
 
@@ -1438,9 +2038,102 @@ function Code(props: ScopeProps): ReactNode {
 }
 
 /**
+ * The selected tab, for the panels inside one <Tabs>. It is a context rather
+ * than a prop because the panels are authored as block children: the Tabs
+ * element does not know which panels it has until it renders, and a panel is
+ * still a block component the content writes.
+ */
+const TabSelection = createContext<{ readonly active: string; readonly select: (id: string) => void } | undefined>(
+  undefined,
+);
+
+/**
+ * A tab set whose panels are block children: the reference docs author
+ * framework-specific content this way. The panels stay mounted and are hidden
+ * rather than removed, so a panel's markup is in the prerendered page too.
+ */
+function Tabs(props: ScopeProps): ReactNode {
+  const items = arrayProp<Record<string, unknown>>(props, "items");
+  const first = items[0];
+  const [active, setActive] = useState(typeof first?.id === "string" ? first.id : "");
+  const selection = { active, select: setActive };
+  return createElement(
+    TabSelection.Provider,
+    { value: selection },
+    createElement(
+      "div",
+      { className: "tabs" },
+      createElement(
+        "div",
+        {
+          role: "tablist",
+          className: "tabs-list",
+          style: {
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "1rem",
+            borderBottom: "1px solid var(--ui-docs-border, #d8d8d8)",
+            marginBottom: "0.75rem",
+          },
+        },
+        items.map((item, at) => {
+          const id = String(item.id ?? "");
+          const selected = id === active;
+          return createElement(
+            "button",
+            {
+              key: id === "" ? String(at) : id,
+              type: "button",
+              role: "tab",
+              id: "tab-" + id,
+              "aria-selected": selected,
+              "aria-controls": "tab-panel-" + id,
+              tabIndex: selected ? 0 : -1,
+              onClick: () => setActive(id),
+              style: {
+                appearance: "none",
+                background: "none",
+                border: "0",
+                borderBottom: selected ? "2px solid currentColor" : "2px solid transparent",
+                padding: "0.4rem 0.1rem",
+                marginBottom: "-1px",
+                font: "inherit",
+                cursor: "pointer",
+                opacity: selected ? 1 : 0.65,
+              },
+            },
+            String(item.label ?? id),
+          );
+        }),
+      ),
+      childrenOf(props),
+    ),
+  );
+}
+
+/** One panel of a <Tabs>. Without a Tabs around it, it is always visible. */
+function TabPanel(props: ScopeProps): ReactNode {
+  const id = stringProp(props, "id") ?? "";
+  const selection = useContext(TabSelection);
+  const active = selection === undefined || selection.active === id;
+  return createElement(
+    "div",
+    {
+      className: "tab-panel",
+      role: "tabpanel",
+      id: "tab-panel-" + id,
+      "aria-labelledby": "tab-" + id,
+      hidden: !active,
+    },
+    childrenOf(props),
+  );
+}
+
+/**
  * The scope a document is compiled against. Names are block components; the
  * lower-case entries are the values the Authoring page passes as bare
- * identifiers, so the prop grammar's third form is exercised by real content.
+ * identifiers and brace expressions, so the expression grammar is exercised by
+ * real content.
  */
 export const docsScope: MdxScope = Object.freeze({
   Callout,
@@ -1451,6 +2144,12 @@ export const docsScope: MdxScope = Object.freeze({
   ExampleRef,
   KeyTable,
   Code,
+  Tabs,
+  TabPanel,
+  tabItems: [
+    { id: "react", label: "React" },
+    { id: "web", label: "Web components" },
+  ],
   calloutTone: "warn",
   specItems: [
     ["Width", "320px"],
@@ -1553,11 +2252,18 @@ function renderBlock(block: MdxBlock, key: number): ReactNode {
       );
     case "component": {
       const props: Record<string, unknown> = { key, ...block.props };
+      if (block.blocks !== undefined) {
+        return createElement(block.component, props, renderMdx(block.blocks));
+      }
       if (block.children === undefined) {
         return createElement(block.component, props);
       }
       return createElement(block.component, props, renderInline(block.children));
     }
+    case "expression":
+      // The expression evaluated to a node (or a list of them) at compile time.
+      // A fragment carries the position key so a list stays a list.
+      return createElement(Fragment, { key }, block.value as ReactNode);
   }
 }
 
@@ -1578,6 +2284,14 @@ function renderInline(inline: readonly MdxInline[]): ReactNode {
         return createElement("em", { key: at }, run.text);
       case "link":
         return createElement("a", { key: at, href: run.href }, run.text);
+      case "expression":
+        return createElement(Fragment, { key: at }, run.value as ReactNode);
+      case "element":
+        return createElement(
+          run.component,
+          { key: at, ...run.props },
+          run.children.length === 0 ? undefined : renderInline(run.children),
+        );
     }
   });
 }

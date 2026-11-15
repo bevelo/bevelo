@@ -1,11 +1,13 @@
 ---
 title: Authoring MDX
-summary: The subset the docs compiler accepts, described in the subset, each construct rendered live by the same compiler.
+summary: The grammar the docs compiler accepts, described in that grammar and rendered live by the same compiler, including what it will not evaluate and why.
 ---
 
-This page is an .mdx document. The six guides are .mdx documents as well, and the running app compiled all seven with the same compiler described here: `apps/docs/src/lib/mdx.ts`, run over the files in `apps/docs/src/content`. There is no MDX runtime in the browser — the pipeline is a build step, and every block below is the block tree the compiler produced.
+export const authoringMeta = { rows: [{ name: "density", type: "'compact' | 'roomy'", note: "Set once per surface." }], version: 2 };
 
-The frontmatter block above is data, available to the app as `frontmatter.title` and `frontmatter.summary`. It is the one construct that only makes sense at the top of a file.
+This page is an .mdx file. The six guides are .mdx files as well, and the running app compiled all of them with the same two modules described here: `src/lib/mdx.ts` parses the document and builds the block tree, and `src/lib/mdx-runtime.ts` evaluates the expressions and the module scope. There is no MDX runtime in the browser — the pipeline is a build step, and every block below is the block tree the compiler produced.
+
+The runtime shape is one object: `{ frontmatter, blocks, headings }`. The sidebar, the search index and the prerenderer read it, so a construct that does not compile cannot ship as a page that quietly reads wrong.
 
 ## Blocks
 
@@ -55,9 +57,11 @@ A horizontal rule needs a blank line before it; directly after a paragraph it wo
 | tables | yes | GFM pipes |
 | setext | no | use ATX |
 
+A cell is inline markdown too, so it can hold an expression or an inline element: the tone is {calloutTone}, and this is `code` styled by the table.
+
 ## Block components
 
-A component tag on its own line is resolved from the scope at compile time. An unknown name — or a name that is not a component — is a compile error, not an empty element.
+A component tag on a line of its own is resolved from the scope at compile time. An unknown name — or a name that is not a component — is a compile error, not an empty element.
 
 <Callout title="Children are inline markdown">This sentence is authored inside the tag, and **bold** is parsed from it.</Callout>
 
@@ -75,7 +79,7 @@ A component tag on its own line is resolved from the scope at compile time. An u
 
 <KeyTable rows={keyRows} />
 
-<Code lang="ts">const { blocks } = compileMdx(source, docsScope);</Code>
+<Code lang="ts">const compiled = compileMdx(source, docsScope);</Code>
 
 The example below is not a copy: ExampleRef looks the id up in the examples registry and mounts the real example, so the docs cannot show code that never ran.
 
@@ -83,25 +87,142 @@ The example below is not a copy: ExampleRef looks the id up in the examples regi
 
 <ExampleRef id={exampleId} />
 
-## Prop grammar
+## Components that span lines
 
-There are three prop value forms and one shorthand:
+A block component may open on one line and close on another. Its children are parsed as markdown blocks, so they can hold paragraphs, lists and other components; a nested component is one of those blocks, not a string.
 
-- A double-quoted string: `title="A callout"`.
-- A brace expression: JSON literals and arrays, objects and numbers, for example `count={3}` or `rows={typeRows}`.
-- A bare identifier from the scope: `tone={calloutTone}`, or `items={[specItems]}` when a literal array is not the point.
-- A prop with no value is true: `flag`.
+<Callout tone="warn" title="A block component over several lines">
+  The children of this callout are **markdown blocks**. That makes this a paragraph, and the
+  newline above is a space.
 
-A brace expression is deliberately not a JavaScript evaluator: calls, operators and template strings are errors, because content that needs code belongs in a component, not in a string that looks like code.
+  <ExampleRef id="button-basic" />
+</Callout>
+
+<Callout title="A block component inside a block component">
+  <Callout tone="note" title="Nested, and rendered by the same compiler">
+    The inner component is a block child of the outer one. Both names resolve from the same scope.
+  </Callout>
+</Callout>
+
+Props may span lines as well, and a quoted value keeps a newline it is written with:
+
+<Callout
+  tone="note"
+  title="Props across
+lines"
+>
+  The tag above has one prop per line; children start after the closing >.
+</Callout>
+
+Two rules keep this unambiguous: the opening tag starts the line, and nothing but whitespace follows the closing tag on its final line. One paragraph of children is inline children (that is how `Code` authors its text); a second block makes them block children.
+
+Inline elements are the other direction: a lower-case tag in prose renders as that element, so <kbd>Tab</kbd> and <code>space</code> are markup rather than characters, and a line may open with one without becoming a block component. Everything else lower-case is raw HTML and an error.
+
+## Expressions
+
+A brace in content or in a prop is an expression, parsed by `lib/mdx-runtime.ts` and evaluated against the docs scope. Notably **not** `new Function`: the grammar is a small expression language, and the environment contains only the values this page is allowed to name.
+
+- literals: `{3}`, `{"a string"}`, `{true}`, `{null}`;
+- arrays and objects: `{[["Width", "320px"]]}`, `{{ kind: "note" }}`;
+- template strings: an interpolating string literal, so the computed title further down reads `rows: 3`;
+- member access and indexing: `{specItems[0]}`, `{typeRows.length}`;
+- calls and arrow functions: `{gridNames.map((name) => <code key={name}>{name}</code>)}`;
+- operators: `{typeRows.length > 2 ? "more than two" : "two"}`.
+
+The tone from the scope is {calloutTone}, this page's scope has {specItems.length} spec rows, and the first row is {specItems[0][1]}.
+
+A component may mix markdown and expressions in its children, and an expression may return JSX:
+
+<Callout tone="note" title="An expression as an inline child">
+  The three grid names are {gridNames.map((name) => <code key={name} style={{ marginRight: "0.4rem" }}>{name}</code>)} — each one an element this expression made, with a key so React can diff the list.
+</Callout>
+
+<TypeTable rows={typeRows.slice(0, 2)} />
+
+An expression on a line of its own is a block, and its value is rendered as the block: here it returns a list, so here is a list.
+
+{<ul className="demo-list">{gridNames.map((name) => <li key={name}><code>{name}</code></li>)}</ul>}
+
+A template string works in a prop, so this title is computed rather than written:
+
+<Callout title={`rows: ${typeRows.length}`}>
+  The title above was a brace expression, not a quoted string.
+</Callout>
+
+## Imports and exports
+
+An .mdx file is a module. `export const name = <expression>;` at the top of the file binds a value the body and later exports can use — this page exports one in its first lines, and the type table near the end of this section is that exported array.
+
+An `import` binds a value from a relative module. Only relative specifiers are accepted; the compiler will not resolve a package.
+
+```mdx
+import { ThemeToggle } from "../theme.tsx";
+import { specItems } from "../lib/mdx.ts";
+
+<SpecList items={specItems} />
+
+<Callout title="An imported component">
+  <ThemeToggle />
+</Callout>
+```
+
+Two loaders satisfy that import, and they are the two that have a module graph: the Vite plugin in `vite.config.ts` turns an .mdx import into a module whose relative imports are real imports, and `scripts/check-mdx.mjs` loads them through a Node hook and hands the namespaces to the same compiler. A compile with no loader — this page's own, which reads its text through Vite's `?raw` glob — cannot resolve an import and fails with file, line and column instead of guessing. That is why the guides import nothing.
+
+An export is evaluated where it is written, so it can only name the scope and the bindings above it; like an import, it belongs before the body, and this page's own export is in the first lines of the file.
+
+This page exports `authoringMeta`, version {authoringMeta.version}. The table below is `authoringMeta.rows`, a value the content itself declared:
+
+<TypeTable rows={authoringMeta.rows} />
+
+## Tabs and framework content
+
+`Tabs` takes its panels as block children, so the same construct authors framework-specific prose: one block of content per framework, all of it compiled, one panel visible at a time. The panels stay mounted and are hidden, not removed, so the prerendered HTML contains every panel.
+
+<Tabs items={tabItems}>
+  <TabPanel id="react">
+    ### The React adapter
+
+    The adapter renders the component's description as React elements, so a server pass and a hydrate pass agree.
+
+    - `<Button onPress={…} />` maps to a button element.
+    - Children go through a slot, which is a portal.
+  </TabPanel>
+  <TabPanel id="web">
+    ### The custom element
+
+    The element API is attributes and properties: `label="Save"`, `data-variant`, and a `press` event.
+
+    Press <kbd>Tab</kbd> to move to the element, then <kbd>Space</kbd> to activate it.
+  </TabPanel>
+</Tabs>
+
+The panel ids match the `items` ids: that is the whole contract between `Tabs` and `TabPanel`, and a mismatch simply leaves a panel hidden.
+
+## Comments and reference links
+
+An MDX comment is ignored wherever it appears, and it can sit on a line of its own between blocks:
+
+{/* The compiler reads this comment and drops it; it is not rendered. */}
+
+A reference link is written once and points at a definition line; the definition is removed from the body, so it does not also read as prose. This is [the MDX specification][mdx-spec], and this is [the pipeline's own source][mdx-source] — one absolute link and one local path, defined the same way.
+
+[mdx-spec]: https://mdxjs.com/docs/what-is-mdx/
+[mdx-source]: /authoring
+
+## The trust model
+
+Expressions evaluate against a scope, not against a JavaScript engine, and the scope is a curated object: the block components of the docs, the values above, and whatever this document imported or exported. There is no `window`, `document`, `fetch`, `process` or `Function` in the environment, reading `constructor` or `__proto__` from any value is an error, and there is no `eval` or `new Function` in the compiler at all — the expression language is parsed, then walked.
+
+That is an authoring convenience, not a sandbox. Content lives in this repository and is compiled by the build, so an author who can write an expression can already edit the components it renders; the point of the restricted scope is that a typo fails with a location, that a content file cannot quietly touch the browser, and that the grammar stays something a reader can predict. Do not use it to render content from outside the repository.
 
 ## What is an error
 
-Everything outside the subset fails with file, line and column, both in the build and in `check-mdx.mjs`; nothing is silently rendered as its literal text. That includes:
+Everything outside the grammar fails with file, line and column, both in the build and in `check-mdx.mjs`; nothing is silently rendered as its literal text. That includes:
 
-- indented code blocks, raw HTML and autolinks in prose;
-- setext headings, nested lists and reference-style links;
-- images, footnotes and strikethrough;
-- a component split across lines, or a component with block children;
-- an unclosed inline marker, and a horizontal rule directly after a paragraph.
-
-The compiler refuses rather than guesses, so an authoring mistake is a build failure with a location instead of a page that quietly reads wrong.
+- indented code blocks, and raw HTML in markdown: only these inline elements are written directly — `a`, `b`, `br`, `code`, `em`, `i`, `kbd`, `mark`, `s`, `samp`, `small`, `span`, `strong`, `sub`, `sup`, `u`, `var` — and a block component name starts with an uppercase letter;
+- setext headings and nested lists;
+- images, footnotes, strikethrough and backslash escapes;
+- an unclosed inline marker, and a horizontal rule directly after a paragraph;
+- a block component that does not start its line, does not close, or leaves text after its closing tag;
+- a module statement after the body has started, a non-relative or unresolvable import, or an `export default`;
+- an unknown identifier, a missing component, an expression with an unsupported operator (`new`, `typeof`, optional chaining, spread, `async`), or a brace that never closes.

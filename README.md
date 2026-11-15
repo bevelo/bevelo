@@ -123,52 +123,111 @@ on it; the layer is what a page with existing HTML uses instead of a component.
 
 | package | what it owns | tests |
 |---|---|---|
-| `@ui-kit/core` | the kernel (signals, machines, renderer, components), the platform layer, two engines (roving, positioning), **61 components**, the attaching layer and six foundation modules | 1,795 |
+| `@ui-kit/core` | the kernel (signals, machines, description and string renderers, the agent surface), the platform layer, two engines (roving, positioning), **61 components**, the attaching layer and six foundation modules | 1,810 |
 | `@ui-kit/motion` | clock, easing, closed-form springs, keyframes, presence, FLIP layout, orchestration | 194 |
 | `@ui-kit/dnd` | geometry, collision, sensors, gestures, drag session, sortable maths, modifiers, multi-container | 206 |
 | `@ui-kit/virtual` | range maths, Fenwick size index, anchoring, headers and column windowing | 113 |
 | `@ui-kit/date` | integer civil dates, calendar, ranges, Intl formatting, IANA zone arithmetic | 106 |
 | `@ui-kit/date-fns` | the token format/parse engine, delegated behind the date contract | 28 |
-| `@ui-kit/react` | the React adapter, including JSX-to-description children and row renderers | 135 |
+| `@ui-kit/react` | the React adapter, including JSX-to-description children, row renderers and the server pass | 152 |
 | `@ui-kit/web` | the custom element adapter | 22 |
 | `@ui-kit/shortcuts` | one key listener, named scopes, layer-aware dispatch, platform-correct chords | 38 |
-| `@ui-kit/testing` | mount, aria invariants, APG pattern runner (active-descendant included), markup round-trip | 56 |
+| `@ui-kit/testing` | mount and input drivers, aria invariants, APG pattern runner (active-descendant included), RTL direction check, server-render check, markup round-trip | 72 |
 | `@ui-kit/styles` | tokens, the base layer, light and dark (no JS, no build step) | — |
 | `@ui-kit/icons` | 54 icons as description data, so any adapter (or a table cell) can use them | 20 |
 
-Against the reference kit the measured state is in docs/GAP-ANALYSIS.md: ahead on components and
-on the two DOM contracts, level on styling/shortcuts/testing/prerender, behind only on framework
-breadth (vue/solid/svelte are not installable offline) and on release engineering (coverage, e2e).
+Against the reference kit the measured state is in docs/GAP-ANALYSIS.md: ahead on components, on the
+two DOM contracts and on the agent surface, later equal on server rendering, behind only on
+framework breadth (vue/solid/svelte are not installable offline, re-verified on this machine) and on
+a coverage report (its runner dependency is not in the offline store either).
 
-That is 2,663 tests. `pnpm verify` runs the gates in order: typecheck every project, run every
-suite, validate the capability registry, check public exports, size budgets, the stylesheet, the
-generated `llms.txt`, the accessibility of every example, and build both apps.
+That is 2,775 tests. `pnpm verify` runs the gates in order: typecheck every project, run every
+suite, validate the capability registry (including that every export a capability names exists),
+check public exports, size budgets, the stylesheet, the generated `llms.txt`, server-render every
+example with no DOM, check the accessibility of every example, build both apps, and drive the built
+docs in Chrome.
 
-The accessibility gate (`pnpm check:a11y`) mounts all 277 examples in jsdom and asks the questions
-no single component test owns: ids that collide, `aria-controls`/`aria-describedby` that do not
-resolve, focusable content inside something `aria-hidden`, controls that require a name and have
-none, and focusable controls nested in a role whose children are presentational. It was written
-because 2,600 hand-written assertions had missed exactly those.
+Three of those gate things a unit test cannot:
 
-### Two things a host needs to know
+- **`pnpm check:ssr`** renders all 277 examples with React's server renderer in a process with no
+  `document`. Any DOM access during render throws, which is the only way to keep "components own
+  their DOM" honest on a server.
+- **`pnpm check:a11y`** mounts every example in jsdom and asks the questions no single component test
+  owns: colliding ids, `aria-controls`/`aria-describedby` that do not resolve, focusable content
+  inside something `aria-hidden`, controls that require a name and have none, focusable controls
+  nested in a role whose children are presentational. It was written because 2,600 hand-written
+  assertions had missed exactly those.
+- **`pnpm check:browser`** drives real Chrome over the DevTools protocol (no Playwright: it is not
+  installable offline) against the built docs: icons paint a real box, a pointer drag moves a
+  slider, a modal makes the page `inert` and locks its scroll, Escape closes it and returns focus.
+  jsdom reports zero for every one of those.
 
-**Server rendering.** Components own their DOM, so there is no server renderer: a server render
-emits the container a component is placed in, and the component appears on the client render that
-follows hydration. The React adapter makes that safe — it asks React for its server snapshot
-rather than checking for a `document`, so nothing is built and no portal is rendered during a
-server pass (even one that runs with a jsdom in scope) — but it is still not SSR, and a host that
-needs component markup in the response should render it at build time, which is what `apps/docs`
-does with jsdom.
+### Server rendering
 
-**Instance ids.** Every component that owns ids takes an `id` prop, and generated ids follow one
-format (`ui-kit-<component>-<n>`) and are allocated lazily, so a host that passes `id` consumes no
-counter value. Two renders that mount different sets of components allocate different numbers, so
-a server-rendered page should pass `id`.
+There is a server renderer, and it is made of two small pieces rather than a second implementation:
 
-Capabilities are declared, not assumed: `capabilities.json` lists **30 owned and 3 adapted, none
-absent** — the three adapted ones name the package that owns them (date-fns for token formatting,
-the two adapters for framework bindings, dnd for gesture recognition) — and `pnpm capabilities`
-fails the build when a claim and the code disagree.
+```ts
+// core: one component's description, with no document, and the same tree as text
+const pass = button.describe({ label: "Save" });   // .description, .api, .dispose()
+toMarkup(pass.description);                         // '<button type="button" …>Save</button>'
+```
+
+`@ui-kit/react` uses exactly that. On a server pass (and in the pass React hydrates with) the adapter
+renders the component's initial description as React elements, so the response contains the real
+markup and hydration agrees with it; on the client render that follows, the live instance takes the
+container over. It asks React for its server snapshot instead of checking for a `document`, so it is
+correct even when a DOM global exists for another reason (a jsdom prerender, a test).
+
+Three things it does not do, all of them structural:
+
+- **Host React children are not in the response.** They reach the component through a content slot,
+  which is a portal, and React's server renderer cannot render a portal. They appear on the client.
+- **Generated ids need help.** Ids come from a counter, so pass `id` when a component owns one
+  (`dialog`, `tabs`, `tooltip`, `select`, …) or the two passes will disagree and React will fall back
+  to a client render. Same props + same ids = same markup.
+- **Only the initial state.** A machine is in its `initial`, signals hold their seeds, `mount()`
+  never ran. That is the same first paint a browser gets, which is what hydration needs — a dialog
+  that opens from an effect is closed in the response.
+
+### Driving it from an agent
+
+`@ui-kit/core` exports one way for a model to operate a UI, built on the same role/name computation
+a screen reader uses:
+
+```ts
+import { snapshot, query, act, agentTools } from "@ui-kit/core";
+
+const view = snapshot();                    // roles, names, state, values, focus, plus an outline
+act({ kind: "click", target: "Open settings" });  // by the words on it, no snapshot needed
+const [field] = query({ text: "Email", kind: "textbox" });
+act({ kind: "type", ref: field.ref, text: "hello@example.com" });
+act([{ kind: "click", target: "Save" }]);   // a batch stops at the first refusal
+agentTools;                                 // the same three calls as JSON Schema for a model API
+```
+
+A node carries the kit component behind it and the api methods it offers (`component: "slider"`,
+`actions: ["setValue", "focus", …]`), so a model can pick the component's own verb instead of guessing
+at a click.
+
+Actions dispatch the events a user produces — `click`, `keydown`, `input` — so the component's own
+machine decides what happens; there is no second definition of "pressing". Policy lives on the markup:
+
+| mark | effect |
+|---|---|
+| `data-agent-confirm="Delete account"` | the node reports `confirm`; acting on it answers `confirmation-required` until the caller passes `confirmed: true` |
+| `data-agent-secret` | the value reads `[redacted]`; it never enters the outline |
+| `data-agent-ignore` | the subtree is not described at all |
+
+Hidden, `inert` and `aria-hidden` subtrees are not described; a password is never printed; a disabled
+control answers `{ ok: false, reason: "disabled" }`; a ref to a node that left the document answers
+`unknown-ref`; an unknown or ambiguous `target` answers `unknown-target` rather than acting on the
+wrong thing.
+
+Capabilities are declared, not assumed: `capabilities.json` lists **41 owned and 3 adapted, none
+absent**, and `pnpm capabilities` loads each package and fails the build when a capability names an
+export that is not there (it caught one entry claiming a `sortable` export that dnd does not have).
+The three adapted ones name the package that owns them: date-fns for token formatting, the two
+adapters for framework bindings, and dnd for gesture recognition.
 ### Using it from React
 
 Every component is exported twice: from the package root and from its own subpath, with its props

@@ -24,6 +24,7 @@ export { defineComponent, prop } from "./component";
 export type {
   ComponentDefinition,
   ComponentInstance,
+  Described,
   MachineHandle,
   PropSpec,
   PropsOf,
@@ -31,6 +32,34 @@ export type {
   SetupContext,
   SetupResult,
 } from "./component";
+
+// The agent surface: describe what is on screen, and do the one thing a user
+// would do next.
+export {
+  act,
+  agentTools,
+  query,
+  registerAgentComponent,
+  resetAgentRefs,
+  snapshot,
+  unregisterAgentComponent,
+} from "./agent";
+export type {
+  AgentAction,
+  AgentComponentInfo,
+  AgentNode,
+  AgentQuery,
+  AgentResult,
+  AgentSnapshot,
+  AgentStates,
+} from "./agent";
+
+// Accessible role and name: what a screen reader says about an element. Core owns
+// them because the agent layer and the test toolkit must agree.
+export { accessibleName, accessibleRole } from "./a11y";
+
+// The string renderer: the same description tree, serialised, with no document.
+export { childrenToMarkup, toMarkup } from "./markup";
 
 // Instance ids: one counter and one format for every component that owns ids.
 export { createInstanceId, instanceIdFor, lazyInstanceId } from "./id";

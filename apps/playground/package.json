@@ -14,7 +14,10 @@
     "@ui-kit/react": "workspace:*",
     "react": "19.1.1",
     "react-dom": "19.1.1",
-    "@ui-kit/styles": "workspace:*"
+    "@ui-kit/styles": "workspace:*",
+    "@ui-kit/dnd": "workspace:*",
+    "@ui-kit/motion": "workspace:*",
+    "@ui-kit/shortcuts": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "19.3.0",

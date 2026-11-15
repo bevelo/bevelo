@@ -27,6 +27,12 @@ export type {
   AriaReport,
 } from "./aria";
 
+export { checkDirection } from "./direction";
+export type { DirectionOptions, DirectionReader, DirectionReport } from "./direction";
+
+export { checkServer } from "./server";
+export type { ServerCheckable, ServerReport } from "./server";
+
 export { checkPattern, PatternError } from "./pattern";
 export type {
   PatternExpectation,

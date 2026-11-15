@@ -60,7 +60,7 @@
       {
         "id": "motion.layout",
         "status": "owned",
-        "summary": "FLIP layout animation: measure, run the layout change, invert, animate back — on the injected clock, reduced-motion aware.",
+        "summary": "FLIP layout animation: measure, run the layout change, invert, animate back \u2014 on the injected clock, reduced-motion aware.",
         "exports": [
           "measure",
           "flipTransform",
@@ -82,7 +82,7 @@
       {
         "id": "motion.orchestration",
         "status": "owned",
-        "summary": "Stagger, sequence and parallel over the injected clock, plus a value tween — reduced-motion aware and cancellable.",
+        "summary": "Stagger, sequence and parallel over the injected clock, plus a value tween \u2014 reduced-motion aware and cancellable.",
         "exports": [
           "stagger",
           "sequence",
@@ -189,10 +189,11 @@
       {
         "id": "dnd.sortable-animation",
         "status": "owned",
-        "summary": "Animated gaps while dragging: displaced rows tween to their slot on the injected scheduler, superseding from the visible offset, reduced-motion aware.",
+        "summary": "Animated gaps while dragging, provided by the sortable component over the pure ordering: displaced rows tween to their slot on the injected scheduler, superseding from the visible offset, reduced-motion aware.",
         "exports": [
           "sortable"
-        ]
+        ],
+        "package": "@ui-kit/core"
       }
     ],
     "virtual": [
@@ -386,6 +387,113 @@
           "icons",
           "iconNames",
           "hasIcon"
+        ]
+      }
+    ],
+    "core": [
+      {
+        "id": "core.kernel",
+        "status": "owned",
+        "summary": "Signals, machines, the DOM renderer and the component runtime: state as signals, interaction as a graph, a description tree patched by identity.",
+        "exports": [
+          "atom",
+          "computed",
+          "effect",
+          "createMachine",
+          "defineComponent",
+          "prop",
+          "createElement"
+        ],
+        "package": "@ui-kit/core"
+      },
+      {
+        "id": "core.platform",
+        "status": "owned",
+        "summary": "The only module that touches the document: the layer stack, dismissal, focus trap and restore, inertness, scroll lock, announcements, the portal root and focus reads.",
+        "exports": [
+          "pushLayer",
+          "bindDismissals",
+          "trapFocus",
+          "rememberFocus",
+          "restoreFocus",
+          "setInertOuter",
+          "lockScroll",
+          "announce",
+          "activeElement",
+          "isFocused"
+        ],
+        "package": "@ui-kit/core"
+      },
+      {
+        "id": "core.attaching",
+        "status": "owned",
+        "summary": "Behaviour onto markup the host wrote: roles discovered through data attributes, attributes and listeners restored on dispose.",
+        "exports": [
+          "attach",
+          "attachedTabs"
+        ],
+        "package": "@ui-kit/core"
+      },
+      {
+        "id": "core.markup",
+        "status": "owned",
+        "summary": "The string renderer: a component's description serialised to HTML with no document, which is what server rendering is made of.",
+        "exports": [
+          "toMarkup",
+          "childrenToMarkup"
+        ],
+        "package": "@ui-kit/core"
+      },
+      {
+        "id": "core.ids",
+        "status": "owned",
+        "summary": "One id contract for every component that owns ids: a host id wins, generated ids follow one format, allocation is lazy.",
+        "exports": [
+          "createInstanceId",
+          "instanceIdFor",
+          "lazyInstanceId"
+        ],
+        "package": "@ui-kit/core"
+      },
+      {
+        "id": "core.a11y",
+        "status": "owned",
+        "summary": "Accessible role and accessible name, computed once for the agent layer and the test toolkit so the two cannot disagree.",
+        "exports": [
+          "accessibleName",
+          "accessibleRole"
+        ],
+        "package": "@ui-kit/core"
+      },
+      {
+        "id": "core.agent",
+        "status": "owned",
+        "summary": "An agent operates the UI the way a user does: snapshot (roles, names, state, values, focus, kit component and its actions), query by words, and click/focus/press/type actions that dispatch the events the components already handle, with confirm/secret/off-limits marks and JSON-Schema tool definitions.",
+        "exports": [
+          "snapshot",
+          "act",
+          "query",
+          "agentTools",
+          "resetAgentRefs",
+          "registerAgentComponent",
+          "unregisterAgentComponent"
+        ],
+        "package": "@ui-kit/core"
+      }
+    ],
+    "testing": [
+      {
+        "id": "testing.toolkit",
+        "status": "owned",
+        "summary": "The four checks a component's contract needs and one implementation of each: mount with input drivers, checkAria (ids, references, hidden-focusable), checkPattern (APG key sequences, aria-activedescendant), checkDirection (RTL arrows) and checkServer (a render with no DOM, clock or randomness).",
+        "exports": [
+          "mount",
+          "checkAria",
+          "checkPattern",
+          "checkDirection",
+          "checkServer",
+          "accessibleName",
+          "accessibleRole"
         ]
       }
     ]

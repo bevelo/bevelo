@@ -32,6 +32,7 @@ import type { Description } from "./render";
 import { create as createDom, update as updateDom } from "./render";
 import type { Machine, MachineSpec, Send, StateName } from "./machine";
 import { createMachine } from "./machine";
+import { registerAgentComponent, unregisterAgentComponent } from "./agent";
 
 /** A prop declaration. The phantom field carries the value type. */
 export interface PropSpec<Value> {
@@ -251,6 +252,30 @@ export interface ComponentDefinition<
   setup(context: SetupContext<Schema_>): Result;
 }
 
+/**
+ * One component's description, produced without a DOM.
+ *
+ * This is the server half of `create`: it runs `setup` and calls `view()` once,
+ * so a host can serialise the result (`toMarkup`) or map it to its own renderer
+ * (the React adapter does). Nothing mounts, no listener attaches, no element is
+ * created — which is exactly why it can run where there is no document.
+ *
+ * The state is the initial state: a machine is in its `initial`, the signals hold
+ * their seeds, and an effect that would have moved them has not run. That is the
+ * same first paint a browser gets, so a server render and a hydrate agree on the
+ * markup — provided the props agree and every id that a component generates is
+ * passed in (ids come from a counter, and a server and a client allocate
+ * different numbers).
+ */
+export interface Described<Api> {
+  readonly description: Description;
+  readonly slots: Slots | undefined;
+  readonly api: Api;
+  /** Releases the signals and machines this pass created. The description stays
+   * valid: it is plain data by then. */
+  dispose(): void;
+}
+
 type ApiOf<Result> = Result extends SetupResult<infer Api> ? Api : never;
 
 /**
@@ -262,6 +287,38 @@ export function defineComponent<
   Result extends SetupResult<unknown>,
 >(definition: ComponentDefinition<Schema_, Result>) {
   type Api = ApiOf<Result>;
+
+  function describeWith(given: PropsOf<Schema_> = {}): Described<Api> {
+    const scope = createScope();
+    const propsAtom = atom(resolveProps(definition.props, given));
+
+    const context: SetupContext<Schema_> = {
+      props: propsAtom,
+      scope,
+      signal: atom,
+      machine(spec) {
+        const handle = makeMachine(spec);
+        scope.add(handle[DISPOSE]);
+        return handle;
+      },
+    };
+
+    const result = definition.setup(context);
+    const description = untrack(() => result.view());
+    let disposed = false;
+    return {
+      description,
+      slots: result.slots,
+      api: result.api as Api,
+      dispose() {
+        if (disposed) {
+          return;
+        }
+        disposed = true;
+        scope.dispose();
+      },
+    };
+  }
 
   function create(given: PropsOf<Schema_> = {}): ComponentInstance<Schema_, Api> {
     const scope = createScope();
@@ -302,6 +359,13 @@ export function defineComponent<
       scope.add(mounted);
     }
 
+    // The agent layer reads this to tell a kit component from host markup and to
+    // list the api methods a model may call.
+    registerAgentComponent(element, {
+      component: definition.name,
+      api: (result.api ?? {}) as Record<string, unknown>,
+    });
+
     return {
       element,
       api: result.api as Api,
@@ -318,6 +382,7 @@ export function defineComponent<
           return;
         }
         disposed = true;
+        unregisterAgentComponent(element);
         scope.dispose();
       },
     };
@@ -326,5 +391,5 @@ export function defineComponent<
   // `name` on a function is read-only, so it takes defineProperty; adapters
   // and diagnostics read it from the factory.
   Object.defineProperty(create, "name", { value: definition.name });
-  return Object.assign(create, { props: definition.props });
+  return Object.assign(create, { props: definition.props, describe: describeWith });
 }

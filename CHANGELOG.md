@@ -1,5 +1,52 @@
 # Changelog
 
+## Working tree (uncommitted): server rendering, the agent surface, and three gates
+
+The four things the previous pass listed as "not fixed" were reopened:
+
+- **Real SSR.** Core gained `describe(definition, props)` (one render's description with no DOM) and
+  `toMarkup(description)` (the string renderer). The React adapter renders that description as React
+  elements on its server pass and during hydration, so `renderToString` returns the component's own
+  markup and hydration agrees with it. `pnpm check:ssr` renders all 277 examples in a process with no
+  `document`. Two structural limits documented in the README: host React children are client-only
+  (they arrive through a portal), and a component that generates ids needs `id` passed.
+- **The agent surface.** `@ui-kit/core` exports `snapshot()`, `act()` and `resetAgentRefs()`: roles,
+  names, ARIA state, values, focus and a text outline, plus click/focus/press/type actions that
+  dispatch the events the components already handle. Accessible name and role moved from
+  `@ui-kit/testing` into core so the agent and the checker cannot disagree.
+- **A browser gate.** `pnpm check:browser` drives real Chrome over the DevTools protocol (no
+  Playwright: not installable offline) against the built docs and asserts the four things jsdom
+  cannot: an SVG paints a real box, a pointer drag moves a slider, a modal makes the page `inert` and
+  locks scroll, Escape closes it and returns focus.
+- **The capability registry verifies itself.** `pnpm capabilities` now loads each package and fails
+  when a capability names an export that is not there. It immediately caught one false claim
+  (`dnd.sortable-animation` naming a `sortable` export dnd does not have — the animation is the
+  component's, in core). The registry also gained the seven core capabilities it never described.
+
+### Parity pass on the two surfaces the reference sells
+
+- **`@ui-kit/testing` now has the reference's four checks**, and each one is used:
+  `mount` (unchanged), `checkAria` (the repo-wide gate), `checkPattern` (APG sequences for tabs,
+  accordion and listbox, now able to assert `aria-activedescendant`), **`checkDirection`** (mounts a
+  component in both reading directions and requires the mirrored arrow to do the same thing — six
+  components covered, and a direction-blind control is a test fixture that proves it fails), and
+  **`checkServer`** (traps `document`, `window`, observers, `Date.now` and `Math.random`, renders, and
+  names the global a component reached for; it is only possible because core now has a render pass with
+  no DOM).
+- **The agent surface grew the parts a model needs beyond `snapshot`/`act`:** `query` (find by words,
+  kind, or inside a node), addressing by `target` ("Open settings") as well as by `ref`, batches that
+  stop at the first refusal, per-node `component` + `actions` from a live-instance registry, the
+  `data-agent-confirm` / `data-agent-secret` / `data-agent-ignore` policy, and `agentTools` as JSON
+  Schema. Still not ported from the reference, and named in docs/GAP-ANALYSIS.md: the change feed,
+  `offPage` memory for components that left the page, `registerTools` for WebMCP, and an approval flow
+  with a timeout.
+
+Still blocked, and now by evidence rather than assumption: vue/solid/svelte and
+`@vitest/coverage-v8` are not in the offline store (`pnpm add --offline` fails for all four). The
+roving engine consolidation remains a refactor rather than a fix: eight flat groups run on
+`engines/roving.ts`, and the grid-shaped ones still own their arrow handling, which the roadmap now
+says instead of claiming one engine.
+
 ## Working tree (uncommitted): the third audit pass
 
 Three defects the gates could not see, and the gate that now catches their class:

@@ -6,11 +6,18 @@
 // "adapted", and every non-owned entry must say why (so "we do not have this" is
 // a recorded decision, not an omission).
 //
+// A claim is only a claim if the code agrees: every export a capability names is
+// looked up in the package it points at (a `.css` export is looked up as a file).
+// That is the whole reason this is a script and not a paragraph in a README.
+//
 // Exit code 1 means the registry is invalid, which is what CI runs.
 
-import { readFileSync } from "node:fs";
+import "../examples/scripts/ts-hooks.mjs";
+
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const path = join(here, "..", "capabilities.json");
@@ -58,6 +65,48 @@ for (const row of rows) {
   console.log(
     row[0].padEnd(widths[0]) + "  " + row[1].padEnd(widths[1]) + "  " + row[2].padEnd(7) + "  " + row[3],
   );
+}
+
+// Verify the claims. Each capability names a package when it is not the domain's
+// own (date tokens live in date-fns, core capabilities in core), and every export
+// must actually be there.
+const packages = new Map();
+for (const [domain, entries] of Object.entries(registry.domains)) {
+  for (const entry of entries) {
+    if (entry.status !== "owned") {
+      continue;
+    }
+    const packageName = entry.package ?? "@ui-kit/" + domain;
+    let loaded = packages.get(packageName);
+    if (loaded === undefined) {
+      const packageDir = join(here, "..", "packages", packageName.replace("@ui-kit/", ""));
+      const entryPoint = join(packageDir, "src", "index.ts");
+      try {
+        loaded = existsSync(entryPoint) ? await import(pathToFileURL(entryPoint).href) : null;
+      } catch (error) {
+        problems.push(
+          packageName + ": could not be loaded to check its exports (" + String(error).split("\n")[0] + ")",
+        );
+        loaded = null;
+      }
+      packages.set(packageName, loaded);
+    }
+    for (const name of entry.exports ?? []) {
+      if (name.endsWith(".css")) {
+        const file = join(here, "..", "packages", packageName.replace("@ui-kit/", ""), "src", name);
+        if (!existsSync(file)) {
+          problems.push(entry.id + ": " + name + " is not a stylesheet in " + packageName);
+        }
+        continue;
+      }
+      if (loaded === null) {
+        continue;
+      }
+      if (!(name in loaded)) {
+        problems.push(entry.id + ": " + packageName + " has no export named " + name);
+      }
+    }
+  }
 }
 
 const counts = { owned: 0, adapted: 0, absent: 0 };

@@ -33,7 +33,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { flush } from "@ui-kit/core";
-import type { ComponentInstance, PropsOf } from "@ui-kit/core";
+import type { ComponentInstance, Described, PropsOf } from "@ui-kit/core";
 import type { PropSpec } from "@ui-kit/core";
 
 type Schema = Record<string, PropSpec<unknown>>;
@@ -43,6 +43,8 @@ export interface ComponentFactory<Schema_ extends Schema, Api> {
   (props?: PropsOf<Schema_>): ComponentInstance<Schema_, Api>;
   readonly name: string;
   readonly props: Schema_;
+  /** One render's description, without a DOM: the server and hydration pass. */
+  readonly describe: (props?: PropsOf<Schema_>) => Described<Api>;
 }
 
 /** Layout effect on the client, effect on the server (where neither runs). */

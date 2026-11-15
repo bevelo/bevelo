@@ -1,45 +1,76 @@
-// The half of a server render that actually runs: the server sent an empty
-// container, the client builds the component into it.
+// The half of a server render that actually runs: the server sent the component's
+// markup, React hydrates it, and then the live instance takes the container over.
 //
-// This is a real browser path (jsdom environment), unlike server.test.tsx, which
-// runs with no DOM at all. If hydration throws, "safe to server render" is
-// worthless, so it is asserted here rather than reasoned about.
+// A hydration mismatch would be worse than no SSR: React 19 throws away the server
+// markup when it disagrees with the client render, which both loses the SSR win and
+// prints an error. So this file asserts the console stays quiet, not just that the
+// button exists.
 
 import { act, createElement } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.body.innerHTML = "";
+});
+
+/** Every console.error React emits while the callback runs. */
+async function consoleErrors(run: () => Promise<void> | void): Promise<string[]> {
+  const messages: string[] = [];
+  const spy = vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
+    messages.push(args.map((arg) => String(arg)).join(" "));
+  });
+  try {
+    await run();
+  } finally {
+    spy.mockRestore();
+  }
+  return messages;
+}
+
 describe("hydration", () => {
-  it("builds the component into the container the server sent", async () => {
+  it("hydrates the server's markup and hands the element to the live instance", async () => {
     const { Button } = await import("../src/button");
-    const markup = renderToString(createElement(Button, { label: "Save" }));
+    const onPress = vi.fn();
+    const markup = renderToString(createElement(Button, { label: "Save", onPress }));
+    // The response really contains the component, not an empty container.
+    expect(markup).toContain("<button");
 
     const container = document.createElement("div");
     container.innerHTML = markup;
     document.body.append(container);
-    expect(container.querySelector("button")).toBeNull();
+    const serverButton = container.querySelector("button");
+    expect(serverButton?.textContent).toBe("Save");
 
     let root: ReturnType<typeof hydrateRoot> | undefined;
-    await act(async () => {
-      root = hydrateRoot(container, createElement(Button, { label: "Save" }));
+    const errors = await consoleErrors(async () => {
+      await act(async () => {
+        root = hydrateRoot(container, createElement(Button, { label: "Save", onPress }));
+      });
     });
+    expect(errors).toEqual([]);
 
+    // The live instance owns the element now: hydration is not a second copy.
     expect(container.querySelectorAll("button")).toHaveLength(1);
-    expect(container.querySelector("button")?.textContent).toBe("Save");
+    act(() => {
+      container.querySelector("button")!.click();
+    });
+    expect(onPress).toHaveBeenCalledTimes(1);
 
     await act(async () => root?.unmount());
-    container.remove();
   });
 
-  it("hydrates React content that goes into a content slot", async () => {
-    const { Button } = await import("../src/button");
-    const { Icon } = await import("../src/icon");
-    const tree = createElement(Button, { label: "Download" }, createElement(Icon, { name: "download" }));
-    // Server markup for a slot is the container: React children are portalled on
-    // the client, so none of them are in the response.
+  it("hydrates a component that owns ids when the host passes them", async () => {
+    const { Dialog } = await import("../src/dialog");
+    const tree = createElement(
+      Dialog,
+      { id: "signin", label: "Sign in", description: "Use your account.", defaultOpen: true },
+      "Body",
+    );
     const markup = renderToString(tree);
 
     const container = document.createElement("div");
@@ -47,22 +78,46 @@ describe("hydration", () => {
     document.body.append(container);
 
     let root: ReturnType<typeof hydrateRoot> | undefined;
-    await act(async () => {
-      root = hydrateRoot(container, tree);
+    const errors = await consoleErrors(async () => {
+      await act(async () => {
+        root = hydrateRoot(container, tree);
+      });
     });
+    // Same props, same ids: the two passes agree, so React keeps the server markup.
+    expect(errors).toEqual([]);
+
+    const panel = document.querySelector('[role="dialog"]');
+    expect(panel?.getAttribute("aria-label")).toBe("Sign in");
+    expect(panel?.textContent).toContain("Body");
+
+    await act(async () => root?.unmount());
+  });
+
+  it("hydrates React content into the content slot after the client render", async () => {
+    const { Button } = await import("../src/button");
+    const { Icon } = await import("../src/icon");
+    const tree = createElement(Button, { label: "Download" }, createElement(Icon, { name: "download" }));
+    // A slot is a portal, which React cannot server-render: the response has the
+    // button and its own label, and the host's node arrives on the client.
+    const markup = renderToString(tree);
+    expect(markup).toContain("<button");
+
+    const container = document.createElement("div");
+    container.innerHTML = markup;
+    document.body.append(container);
+
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    const errors = await consoleErrors(async () => {
+      await act(async () => {
+        root = hydrateRoot(container, tree);
+      });
+    });
+    expect(errors).toEqual([]);
 
     const button = container.querySelector("button");
     expect(button).not.toBeNull();
-    // The host's node landed in the slot the component rendered for it.
     expect(button?.querySelector('[data-slot="content"] [data-icon="download"]')).not.toBeNull();
 
     await act(async () => root?.unmount());
-    container.remove();
   });
 });
-
-// A component whose root is portalled (dialog, drawer, menu) is not asserted here:
-// running renderToString in a DOM environment makes the *server* pass create a real
-// instance, and its portalled panel is appended to the layer root with nothing to
-// dispose it. A real server has no DOM, so it creates no instance and leaks
-// nothing — the artifact belongs to the test environment, not to the adapter.

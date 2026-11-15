@@ -11,13 +11,13 @@ component rows had drifted.
 |---|---|---|---|
 | components | 51 | **61** | ahead: table, tree-grid, virtual-list, sortable, calendar, time-input, waterfall, attaching behaviours |
 | adapters | react, solid, svelte, vue, web | react, web | **gap**: vue/solid/svelte are not in the offline store (verified by a failed `pnpm add --offline`); the adapters are each ~40 lines over the instance contract |
-| SSR / prerender | per-framework prerender to HTML, shown until mount | a build-time prerender (jsdom + React) of all 277 examples, static by default in the docs with a Live toggle | **gap, documented**: there is no server renderer, because components create their own DOM. A server render now emits an empty container instead of throwing, so a host app starts, but nothing is server-rendered. A host that needs markup in the response prerenders at build time, as `apps/docs` does |
+| SSR / prerender | per-framework prerender to HTML, shown until mount | `describe()` + `toMarkup()` in core, and the React adapter renders that description on its server pass: every one of the 277 examples server-renders with no DOM (`pnpm check:ssr`) and hydrates with no console error | **closed, differently**: one server renderer for every adapter instead of one per framework. Two limits are structural and documented: host React children go through a portal and so are client-only, and a component that generates ids needs `id` passed for the two passes to agree |
 | shortcuts | foundation/shortcuts | `@ui-kit/shortcuts` (38 tests): one listener, named scopes, layer-aware, platform chords, typing guard, aria-keyshortcuts — and the command palette registers its chord through it | closed |
 | testing toolkit | core/testing (mount, checkAria, checkPattern, checkServer, markup), run per component | `@ui-kit/testing` (56 tests): mount, checkAria (four invariants), checkPattern (APG runner, including `aria-activedescendant`), markup round-trip | closed, and now actually used: `pnpm check:a11y` runs `checkAria` over every example, `checkPattern` runs APG sequences for tabs, accordion and listbox. Missing `checkDirection` (no RTL sweep) and `checkServer` |
 | foundation modules | 21 modules | 6 extracted: colour (with WCAG contrast), number, text, image, gauge, storage/preferences — the components that owned that maths now import it | **partial**: canvas, direct-manipulation, focus, lists, selection, popups, disclosure stay inside the platform/engines/components that use them |
 | styles | tokens.css + base.css | `@ui-kit/styles` (47 tokens, 2,914 lines of base layer over 60 component groups, dark by preference or data-theme) | closed |
 | docs | prerendered pages, guides, llms.txt, per-component API, OG images | prerendered example markup, five guides, `llms.txt` generated + checked, per-component API anchor, theme toggle | **partial**: no OG images, no per-page static HTML (the app is a client SPA with static *example* markup) |
-| repo checks | public exports, size budget, coverage, comment checks | public-exports, size budget, CSS parse, llms staleness, an accessibility gate over every example, plus typecheck/test/capabilities/build in `pnpm verify` | **partial**: no coverage threshold, no comment checker, no Playwright e2e, no perf harness |
+| repo checks | public exports, size budget, coverage, comment checks | public-exports, size budget, CSS parse, llms staleness, capabilities (validated against the packages' real exports), SSR over every example, an accessibility gate over every example, a Chrome-driven browser gate, plus typecheck/test/build in `pnpm verify` | **partial**: no coverage report (the runner's `@vitest/coverage-v8` is not in the offline store — re-verified), no comment checker, no perf harness. The browser gate replaces Playwright for four checks, not for a full e2e suite |
 
 ## What is blocked, precisely
 
@@ -35,7 +35,8 @@ An external review compared this kit against the reference and ran its own check
 were real and are fixed; the rest are recorded above.
 
 1. **The React adapter did not survive React.** A StrictMode remount disposed the instance React
-   still held, and a server render threw. Both have regression tests now.
+   still held, and a server render threw. Both have regression tests now, and the server render is
+   now a real one: `describe()` → `toMarkup()` in core, React elements in the adapter.
 2. **The renderer had no SVG namespace**, so icon descriptions painted nothing outside React's
    `Icon` (which used `dangerouslySetInnerHTML` to sidestep it). Found by asking for
    `namespaceURI`, not by reading the code: no jsdom test could have seen a missing pixel.
@@ -47,6 +48,34 @@ were real and are fixed; the rest are recorded above.
 
 The lesson to keep: a claim in a document is not a check. Every finding above survived a green
 `pnpm verify` before it was made into a test.
+
+## The agent surface
+
+| the reference's agent | here |
+|---|---|
+| `snapshot` of every live *kit component*, with its kind, label, row text, value, items, text, buttons, pending/error | `snapshot()` of the *document*: roles, names, ARIA state, values, focus, plus the kit component and its api `actions` on each node. Broader reach (host markup is described too), narrower on per-component convenience fields (`items`, `buttons`, `row`) |
+| `act({ steps })`: steps addressed by ref **or by label/row/kind**, action = the component's api method or `press` | `act(step \| steps)`: addressed by `ref` or `target` (name or component), actions are the four user gestures (`click`/`focus`/`press`/`type`). The component's api methods are listed on the node but not callable through `act` — a model's lever is the gesture a user has |
+| `query` (text/within/kind), never opens anything | `query` (text/within/kind/limit), same contract |
+| `guard`: `data-agent-confirm` marks, a person approves through `allow` (with timeout, abort signal) | `data-agent-confirm` → `confirmation-required` until the caller passes `confirmed: true`; `data-agent-secret` redacts; `data-agent-ignore` hides. The approval UI is the host's |
+| `agentTools` JSON Schema + `registerTools` for WebMCP | `agentTools` JSON Schema; no `registerTools` (nothing on this machine implements WebMCP to test against) |
+| change feed (`AgentChange`), `offPage` memory of components that left the page, `observe` registry shared with the page | **not ported.** `act` returns what it did; the caller snapshots again. Off-page memory needs a lifetime the kit does not have (a closed tab's instance is disposed) |
+
+So the two agree on the shape — read a described UI, address nodes by what is on them, act through the
+same events — and differ on convenience: the reference knows each primitive's own vocabulary, this one
+knows the DOM's. The reference is ahead on `offPage`, the change feed and WebMCP; this one is ahead on
+reach (any DOM, not only kit components) and on not inventing a second action vocabulary.
+
+## What is deliberately left, in writing
+
+- **One focus engine for every group.** Eight flat groups run on `engines/roving.ts`; the grid and
+  tree groups still own their arrow handling, and eleven components keep their own element map for
+  focus. The numbers, the proposed `createItemRegistry` / `createGridFocus` APIs, the migration order
+  and the acceptance criteria are in [specs/roving-consolidation.md](./specs/roving-consolidation.md).
+  It is a 13-component refactor whose failure mode is subtle, so it is a planned change rather than a
+  fix bundled with one.
+- **Framework adapters and a coverage report.** Re-verified on this machine: `pnpm add --offline`
+  fails for `vue`, `solid-js`, `svelte` and `@vitest/coverage-v8` (no metadata in the store). An
+  adapter that cannot be installed cannot be tested, and an untested adapter is a guess.
 
 ## The honest summary
 

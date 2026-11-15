@@ -58,6 +58,7 @@ import type { Child, Description, PropsOf, PropSpec } from "@ui-kit/core";
 import type { ComponentFactory } from "./use-component";
 import { useComponent, useIsClient, useIsomorphicLayoutEffect } from "./use-component";
 import { toChildren } from "./children";
+import { descriptionNode } from "./describe";
 
 type Schema = Record<string, PropSpec<unknown>>;
 
@@ -323,11 +324,11 @@ export function createReactComponent<
     // above. A component with no slot keeps today's behaviour and refuses content
     // it cannot convert, with ./children's message.
     //
-    // `instance` is undefined on a host with no DOM (a server render). Nothing
-    // is built there: the server emits the empty container and the client builds
-    // the component on its first render after hydration. That is the honest
-    // contract — this kit has no server renderer, so a host must not expect
-    // component markup in the server response.
+    // On the server (and in the pass React hydrates with) there is no instance,
+    // so the component's initial description is rendered as React elements: real
+    // markup in the response, and the same markup React hydrates against. It is a
+    // one-commit stand-in — the layout effect below replaces it with the live
+    // element as soon as the component exists.
     const slot = instance?.slots?.content;
     const portalled =
       isClient && convertsChildren && !descriptionChannel && content !== undefined && slot !== undefined
@@ -382,7 +383,20 @@ export function createReactComponent<
       };
     });
 
-    return reactCreateElement(container, { ref: host }, portalled);
+    // The described pass is synchronous and throwaway: `describe` runs setup and
+    // `view` once, the description is plain data after that, and the scope is
+    // released immediately so nothing it created outlives this render.
+    let described: ReactNode | undefined;
+    if (!isClient) {
+      const pass = factory.describe(instanceProps);
+      try {
+        described = descriptionNode(pass.description);
+      } finally {
+        pass.dispose();
+      }
+    }
+
+    return reactCreateElement(container, { ref: host }, isClient ? portalled : described);
   }
 
   Component.displayName = factory.name;

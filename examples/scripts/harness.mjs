@@ -1,4 +1,4 @@
-// The harness the build-time checks share: a jsdom, the module hooks the
+// The jsdom harness the DOM-based checks share: a jsdom, the module hooks the
 // workspace's TypeScript needs, and one function that mounts an example.
 //
 // Two build-time scripts use it and they must see the same DOM:
@@ -6,73 +6,15 @@
 //   ../../scripts/check-a11y.mjs  mounts each example and checks its ARIA
 // A second copy of the jsdom setup would drift, and then the markup the docs
 // ship and the markup the accessibility gate inspects would not be the same
-// markup.
+// markup. The SSR gate deliberately does *not* use this file: it renders with no
+// DOM at all, which is the only way to prove the server path works.
 //
 // Import order matters: the globals below have to exist before react-dom and
 // the kit are loaded, so both are dynamic imports at the bottom of this module.
 
-import { registerHooks } from "node:module";
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, extname, join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import "./ts-hooks.mjs";
+
 import { JSDOM } from "jsdom";
-import ts from "typescript";
-
-const RESOLVE_SUFFIXES = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".json"];
-
-/** The file a relative specifier would name if Node allowed the omissions TS does. */
-function candidatesFor(baseDir, specifier) {
-  const absolute = resolve(baseDir, specifier);
-  const found = [];
-  if (extname(absolute)) {
-    found.push(absolute);
-  }
-  for (const suffix of RESOLVE_SUFFIXES) {
-    found.push(absolute + suffix);
-    found.push(join(absolute, "index" + suffix));
-  }
-  return found;
-}
-
-const transpileOptions = {
-  target: ts.ScriptTarget.ES2022,
-  module: ts.ModuleKind.ESNext,
-  moduleResolution: ts.ModuleResolutionKind.Bundler,
-  jsx: ts.JsxEmit.ReactJSX,
-  esModuleInterop: true,
-  isolatedModules: true,
-  sourceMap: false,
-  inlineSourceMap: false,
-};
-
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    try {
-      return nextResolve(specifier, context);
-    } catch (error) {
-      // Only the relative, extensionless imports the packages actually use.
-      if (!specifier.startsWith(".") || context.parentURL === undefined) {
-        throw error;
-      }
-      const baseDir = dirname(fileURLToPath(context.parentURL));
-      for (const candidate of candidatesFor(baseDir, specifier)) {
-        if (existsSync(candidate)) {
-          return { url: pathToFileURL(candidate).href, shortCircuit: true };
-        }
-      }
-      throw error;
-    }
-  },
-  load(url, context, nextLoad) {
-    if (!url.endsWith(".ts") && !url.endsWith(".tsx")) {
-      return nextLoad(url, context);
-    }
-    const fileName = fileURLToPath(url);
-    const source = readFileSync(fileName, "utf8");
-    const output = ts.transpileModule(source, { fileName, compilerOptions: transpileOptions });
-    return { format: "module", source: output.outputText, shortCircuit: true };
-  },
-});
 
 // A component that schedules work on a timer or a promise, and is unmounted
 // before it settles, produces a rejection long after its example was serialised.

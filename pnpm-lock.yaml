@@ -209,12 +209,21 @@ importers:
       '@ui-kit/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@ui-kit/dnd':
+        specifier: workspace:*
+        version: link:../../packages/dnd
       '@ui-kit/examples':
         specifier: workspace:*
         version: link:../../examples
+      '@ui-kit/motion':
+        specifier: workspace:*
+        version: link:../../packages/motion
       '@ui-kit/react':
         specifier: workspace:*
         version: link:../../packages/react
+      '@ui-kit/shortcuts':
+        specifier: workspace:*
+        version: link:../../packages/shortcuts
       '@ui-kit/styles':
         specifier: workspace:*
         version: link:../../packages/styles
