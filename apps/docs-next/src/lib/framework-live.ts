@@ -12,9 +12,11 @@ import { frameworks, type FrameworkId } from "./framework-meta";
 // lib/frameworks.ts, which reads the adapter files themselves.
 //
 // The map is keyed by (component, framework, variant) because the tab shows the
-// same variant the React example shows. When a component's port is a different
-// variant (table's "sortable", avatar's "image"), the lookup is exact and the
-// other example sections simply have no framework tabs.
+// same variant the React example shows. A component's examples tree ports one
+// variant per framework today (button/basic.vue, table's "sortable", avatar's
+// "image"), so the lookup is exact: the ported variant gets a live framework
+// tab, and every other variant's tab is present but says it has no port. The
+// registry's 277 variants are all rendered; 183 of them run in a second runtime.
 
 /** The variant part of an example id, e.g. "sortable" for table-sortable. */
 export function exampleVariantOf(component: string, id: string): string {
@@ -35,7 +37,8 @@ export function liveEntry(
 /**
  * Every framework tab for one variant: one per framework in the kit, with the
  * ones that have no compiled example marked so the tab can say so rather than
- * claim a component it cannot run.
+ * claim a component it cannot run. React is not a tab of its own - it is the
+ * panel every variant renders first (components/example.tsx).
  */
 export interface FrameworkTabEntry {
   framework: FrameworkId;
@@ -62,6 +65,21 @@ export function frameworkTabs(component: string, variant: string): FrameworkTabE
 /** Whether any framework has a compiled example for this component and variant. */
 export function hasLiveFrameworks(component: string, variant: string): boolean {
   return frameworkExamples.some((entry) => entry.component === component && entry.variant === variant);
+}
+
+/**
+ * The variants of a component that at least one framework ports, in the order
+ * the map lists them. The framework pages use it to say how many of a
+ * component's variants run in that adapter before the reader scrolls.
+ */
+export function portedVariants(component: string): string[] {
+  const variants: string[] = [];
+  for (const entry of frameworkExamples) {
+    if (entry.component === component && !variants.includes(entry.variant)) {
+      variants.push(entry.variant);
+    }
+  }
+  return variants;
 }
 
 /**

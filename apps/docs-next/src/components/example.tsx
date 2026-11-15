@@ -13,12 +13,15 @@ import type { ErrorInfo, ReactNode } from "react";
 // because examples hold state; the server pass still renders their markup, so a
 // component page is readable before JavaScript arrives.
 //
-// The same example also exists in each other framework, compiled from
-// examples/components/<name>/<framework>/ (see scripts/generate-framework-examples.mjs).
-// Where that port exists, the figure becomes tabs: React's live example, then
-// the same example mounted from the generated module in Vue, Solid or Svelte,
-// with the adapter file still one toggle away. Where no framework ports the
-// variant this section documents, the figure stays React's alone.
+// The registry has one entry per variant, and every one of them is its own
+// figure: the page shows all of a component's variants, in registry order, not
+// one example standing in for the component. Each figure carries the framework
+// tabs, and a tab mounts the same variant from the compiled Vue, Solid or Svelte
+// module when the examples tree ports it (see
+// scripts/generate-framework-examples.mjs). A variant with no port keeps React's
+// live example as the only running tab - the other tabs stay in place and say
+// plainly that this variant is not ported, rather than pretending or hiding the
+// adapter's existence.
 
 function exampleIn(
   component: string,
@@ -61,14 +64,20 @@ class ExampleBoundary extends Component<{ id: string; children: ReactNode }, { f
   }
 }
 
-/** The example id a framework code panel starts on, when the page asks for one. */
+/**
+ * The framework tab a page opens on: the page's framework when this variant has
+ * a compiled port, and React (the first panel) when it does not. A framework
+ * page is framework-first per figure; the fallback is stated by the tab itself.
+ */
 function initialFramework(initial: string | undefined, panels: FrameworkPanelData[]): string | undefined {
-  return panels.some((panel) => panel.id === initial) ? initial : undefined;
+  return panels.some((panel) => panel.id === initial && panel.available) ? initial : undefined;
 }
 
 /**
- * The live frame: the example, then the sentence that says what it shows. The
- * sentence is the registry's own, so a variant cannot ship without one.
+ * One variant of one component: its live React example, and the framework tabs
+ * that mount the same variant when an adapter ports it. Every variant gets the
+ * tabs - the port is a property of the variant, so the lookup is made for this
+ * variant and no other.
  */
 export function Example({
   component,
@@ -91,8 +100,8 @@ export function Example({
 
   const variant = exampleVariantOf(component, id);
   const tabs = frameworkTabs(component, variant);
-  // A framework without an example keeps its tab and says so (FrameworkTabs);
-  // the tabs only exist at all when some framework has an example to run.
+  // A framework without a port keeps its tab and says so (FrameworkTabs); the
+  // tabs exist for every variant, and only the ported ones have a live module.
   const frameworkPanels: FrameworkPanelData[] = tabs.map((tab) => ({
     id: tab.framework,
     label: tab.label,
@@ -107,15 +116,6 @@ export function Example({
       <Stage key={id} render={example.render} />
     </ExampleBoundary>
   );
-
-  if (!tabs.some((tab) => tab.live !== undefined)) {
-    return (
-      <figure className="docs-example" data-example={id}>
-        <div className="docs-example-stage">{react}</div>
-        <figcaption className="docs-example-caption">{example.description}</figcaption>
-      </figure>
-    );
-  }
 
   const panels: FrameworkPanelData[] = [
     {
@@ -133,7 +133,10 @@ export function Example({
     <FrameworkTabs
       component={component}
       variant={variant}
-      title={doc.title}
+      // The variant's own title is part of the tab list's accessible name: a
+      // page has one tab list per variant, so "Button example by framework"
+      // would name six identical lists.
+      title={doc.title + " · " + example.title}
       exampleId={id}
       react={react}
       caption={example.description}

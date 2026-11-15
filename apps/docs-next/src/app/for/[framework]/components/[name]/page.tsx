@@ -1,5 +1,5 @@
 import { Example } from "@/components/example";
-import { frameworkTabs, exampleVariantOf, portedExampleId } from "@/lib/framework-live";
+import { frameworkTabs, exampleVariantOf } from "@/lib/framework-live";
 import { frameworkLabel, frameworks, isFramework, type FrameworkId } from "@/lib/framework-meta";
 import { ogImageSize } from "@/lib/og";
 import { registryComponent, registryComponents } from "@/lib/registry";
@@ -8,15 +8,24 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 // One component, one framework: the page a reader lands on from the framework
-// section, and the page that says plainly when an adapter example has not been
-// written yet. It is static: every framework x component pair is generated, so
+// section, and the page that says plainly which of the component's variants the
+// adapter ports. It is static: every framework x component pair is generated, so
 // the route list is the whole matrix rather than whatever happened to be linked.
 //
-// The example is the docs' own <Example> tab block, starting on the framework
-// the page is about, so the React one is right there next to it and the source
-// for every framework is one toggle away.
+// Every variant of the component is on the page, in registry order, each with
+// the docs' own <Example> tab block: the figures open on the framework this page
+// is about where that variant is ported, and on React where it is not, so a
+// variant without a port is never hidden and never claimed.
 
 export const dynamicParams = false;
+
+interface PageExample {
+  id: string;
+  title: string;
+  description: string;
+  /** The adapter file this framework runs for the variant; undefined when not ported. */
+  path: string | undefined;
+}
 
 interface PageData {
   component: string;
@@ -24,9 +33,11 @@ interface PageData {
   label: string;
   title: string;
   description: string;
-  /** The example id this component's framework ports, when one exists. */
-  exampleId: string | undefined;
-  /** The adapter file, when one exists. */
+  /** Every variant of the component, in registry order. */
+  examples: PageExample[];
+  /** How many of them this framework ports. */
+  ported: number;
+  /** The adapter file for the ported variant, when one exists. */
   path: string | undefined;
 }
 
@@ -35,21 +46,26 @@ function pageData(framework: FrameworkId, component: string): PageData | undefin
   if (doc === undefined) {
     return undefined;
   }
-  const ids = doc.examples.map((entry) => entry.id);
-  const exampleId = portedExampleId(component, ids);
-  const variant = exampleId === undefined ? undefined : exampleVariantOf(component, exampleId);
-  const tab =
-    variant === undefined
-      ? undefined
-      : frameworkTabs(component, variant).find((entry) => entry.framework === framework);
+  const examples: PageExample[] = doc.examples.map((example) => {
+    const variant = exampleVariantOf(component, example.id);
+    const tab = frameworkTabs(component, variant).find((entry) => entry.framework === framework);
+    return {
+      id: example.id,
+      title: example.title,
+      description: example.description,
+      path: tab?.live === undefined ? undefined : tab.path,
+    };
+  });
+  const firstPorted = examples.find((example) => example.path !== undefined);
   return {
     component,
     framework,
     label: frameworkLabel(framework),
     title: doc.title,
     description: doc.description,
-    exampleId,
-    path: tab?.live === undefined ? undefined : tab.path,
+    examples,
+    ported: examples.filter((example) => example.path !== undefined).length,
+    path: firstPorted?.path,
   };
 }
 
@@ -92,19 +108,21 @@ export default async function FrameworkComponentPage({
       </p>
 
       <section className="docs-home-section">
-        <h2>Example</h2>
-        {data.exampleId === undefined ? (
-          <p className="docs-example-error" role="note">
-            There is no {data.label} example for {data.title} yet, so this page has nothing to mount. The
-            component ships for {data.label} — the adapter is in <code>@ui-kit/{data.component}</code> — but
-            nothing under <code>examples/components/{data.component}/{framework}/</code> is compiled yet.
-            <br />
-            <Link href={"/docs/components/" + data.component}>The React example</Link> is on the component
-            page.
-          </p>
-        ) : (
-          <Example component={data.component} id={data.exampleId} initial={framework} />
-        )}
+        <h2>Examples</h2>
+        <p className="docs-muted">
+          {data.ported} of {data.examples.length} variants {data.ported === 1 ? "has" : "have"} a {data.label}{" "}
+          example. Each figure below opens on the {data.label} tab where the port exists and on React where it
+          does not; React&apos;s example runs in every one.
+        </p>
+        <div className="docs-framework-gallery">
+          {data.examples.map((example) => (
+            <section key={example.id}>
+              <h3>{example.title}</h3>
+              <p>{example.description}</p>
+              <Example component={data.component} id={example.id} initial={data.framework} />
+            </section>
+          ))}
+        </div>
       </section>
 
       <section className="docs-home-section">
@@ -149,6 +167,8 @@ export default async function FrameworkComponentPage({
 export function generateStaticParams() {
   // React keeps the component page itself, so the framework x component matrix
   // only needs the adapters that have their own examples: 3 x 61 = 183 pages.
+  // The variant count does not add routes: every variant of a component is a
+  // figure on that component's one page, not a page of its own.
   return frameworks
     .filter((framework) => framework.id !== "react")
     .flatMap((framework) => registryComponents.map((doc) => ({ framework: framework.id, name: doc.name })));

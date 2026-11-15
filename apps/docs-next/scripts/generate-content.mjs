@@ -7,6 +7,11 @@
 // component page cannot drift from the component. The guides next to them are
 // authored Markdown and this script does not touch them.
 //
+// A component page lists every variant the registry has, as one heading and one
+// <Example /> marker each. The page, not the marker, decides which component the
+// markers render (the route's own), so the MDX stays a list of variants - the
+// full list, in registry order - rather than a copy of the example code.
+//
 // Run by the build and dev scripts before Next starts; also runnable alone with
 // "pnpm generate". Adding a component means adding its examples module and
 // rerunning this, not writing a page.
@@ -117,13 +122,14 @@ function componentPage(doc) {
     "",
   ];
 
+  // One marker per variant, in registry order, and nothing else: the example
+  // itself (its live React tree, its framework tabs, its caption) is rendered by
+  // components/example.tsx, and the docs route supplies the component these
+  // markers belong to (app/docs/[[...slug]]/page.tsx). Writing the component
+  // name 277 times would be the same string repeated, so the marker carries the
+  // variant id only and the generated files stay small.
   for (const example of doc.examples) {
-    lines.push(
-      "### " + prose(example.title),
-      "",
-      '<Example component="' + doc.name + '" id="' + example.id + '" />',
-      "",
-    );
+    lines.push("### " + prose(example.title), "", '<Example id="' + example.id + '" />', "");
   }
 
   if (doc.keyboard !== undefined && doc.keyboard.length > 0) {

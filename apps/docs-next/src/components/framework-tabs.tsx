@@ -110,11 +110,14 @@ export function FrameworkTabs({
     }
   }
 
+  // The tabs are per variant now (components/example.tsx renders them on every
+  // one), so an unavailable tab is about this variant, not the whole component:
+  // the basic variant of a component may well be ported while this one is not.
   const missing = panels.filter((panel) => panel.id !== "react" && !panel.available).map((panel) => panel.label);
   const note =
     missing.length === 0
       ? undefined
-      : "No " + sentenceList(missing) + " example for this component yet.";
+      : "No " + sentenceList(missing) + " example for this variant yet.";
 
   return (
     <figure className="docs-framework" data-component={component} data-variant={variant} data-example={exampleId}>
@@ -144,15 +147,20 @@ export function FrameworkTabs({
           ))}
         </div>
         <span className="docs-framework-language">{current.language}</span>
-        <button
-          type="button"
-          className="docs-framework-tab docs-framework-toggle"
-          aria-expanded={sourceOpen}
-          aria-controls={base + "-" + current.id + "-source"}
-          onClick={() => setSourceOpen((open) => !open)}
-        >
-          {sourceOpen ? "Hide source" : "Show source"}
-        </button>
+        {/* React's source is generated for the variants an adapter ports; a
+            variant with no port has only its live example here, so a toggle
+            with nothing behind it would be a dead control. */}
+        {current.code === "" ? null : (
+          <button
+            type="button"
+            className="docs-framework-tab docs-framework-toggle"
+            aria-expanded={sourceOpen}
+            aria-controls={base + "-" + current.id + "-source"}
+            onClick={() => setSourceOpen((open) => !open)}
+          >
+            {sourceOpen ? "Hide source" : "Show source"}
+          </button>
+        )}
       </div>
       <div
         role="tabpanel"
@@ -168,7 +176,7 @@ export function FrameworkTabs({
           <FrameworkExample component={component} framework={current.id} variant={variant} />
         ) : (
           <p className="docs-example-error" role="note">
-            There is no {current.label} example for this component yet, so this tab only has the note.
+            There is no {current.label} example for this variant yet, so this tab only has the note.
           </p>
         )}
       </div>
