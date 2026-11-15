@@ -268,11 +268,15 @@ export const tooltip = defineComponent({
       view() {
         const p = props();
         const open = isOpen();
+        // Parts: none. The bubble is the panel and the panel is the root, so it
+        // keeps no marker; the text inside is the panel's own content, not a
+        // title part, and a tooltip has no close control to name.
         return {
           tag: "div",
           portal: true,
           attrs: {
             role: "tooltip",
+            "data-slot": "tooltip-content",
             id: instanceIdFor(p.id, autoId),
             "data-state": open ? "open" : "closed",
             // Referenced by aria-describedby: hidden while closed, still part

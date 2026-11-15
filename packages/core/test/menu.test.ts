@@ -168,7 +168,9 @@ describe("menu rendering", () => {
     expect(panel.getAttribute("aria-label")).toBe("Edit");
     expect(panel.getAttribute("data-state")).toBe("closed");
     expect(panel.hasAttribute("hidden")).toBe(true);
-    expect(panel.children).toHaveLength(0);
+    // The panel slot is the only child while closed; the items appear on open.
+    expect(panel.children).toHaveLength(1);
+    expect(panel.firstElementChild?.getAttribute("data-slot")).toBe("panel-content");
     expect(panel.parentElement?.hasAttribute("data-ui-kit-layer-root")).toBe(true);
     expect(panel.style.position).toBe("fixed");
     expect(instance.api.isOpen()).toBe(false);

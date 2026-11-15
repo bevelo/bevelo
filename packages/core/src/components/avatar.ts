@@ -164,6 +164,7 @@ export const avatar = defineComponent({
               decoding: "async",
               draggable: "false",
               "data-part": "image",
+              "data-slot": "avatar-image",
             },
             ref: imageRef,
           });
@@ -174,6 +175,7 @@ export const avatar = defineComponent({
             tag: "span",
             attrs: {
               "data-part": "initials",
+              "data-slot": "avatar-fallback",
               // The initials repeat the label the root (or the image) already
               // carries, so they are never announced twice.
               "aria-hidden": "true",
@@ -186,6 +188,7 @@ export const avatar = defineComponent({
           tag: "div",
           attrs: {
             "data-part": "avatar",
+            "data-slot": "avatar",
             "data-state": current,
             "data-size": p.size,
             role: labelledRoot ? "img" : undefined,

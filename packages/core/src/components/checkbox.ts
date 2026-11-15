@@ -1,13 +1,27 @@
 // A checkbox, in either of its two host shapes.
 //
-// Native (`<label><input type=checkbox>…</label>`): the browser owns the toggle,
-// the form value and Space; the component only reads the `change` event and
-// keeps the `indeterminate` *property* in step, because that state has no
-// attribute and a stylesheet cannot see it.
+// Native (`input[type=checkbox]`): the browser owns the toggle, the form value
+// and Space; the component only reads the `change` event and keeps the
+// `indeterminate` *property* in step, because that state has no attribute and a
+// stylesheet cannot see it.
 //
 // Button (`button[role=checkbox]`): the component owns the toggle and its
 // keyboard path, since a button's native activation would otherwise turn Enter
 // into a toggle where APG says Space is the key.
+//
+// Markup, in both modes, is the reference's: `[data-slot="checkbox"]` is the
+// drawn box and holds the `[data-slot="checkbox-indicator"]` mark (and, in the
+// native mode, the input that carries the state); the visible label is outside
+// it. The ported reference stylesheet clamps `[data-slot="checkbox"]` to the
+// 16px box, so label text inside it would be clipped — the box is the control
+// and the text is a row around it.
+//
+// The outer label is the convenience shape (`label` given): the component
+// renders `label[data-slot="label"]` > box + text, and the label's own
+// activation makes the whole row a target for the native input or the button.
+// Without `label` the component renders the bare control as its root, the shape
+// a host gets when it composes its own label around it
+// (`<label data-slot="label"><Checkbox/></label>`).
 //
 // The shape is a creation-time choice: the runtime replaces an element whose
 // root tag changes, so an instance keeps the shape it was built with.
@@ -38,7 +52,7 @@ export const checkbox = defineComponent({
      * there (a tick or a dash). It renders inside the same
      * `span[data-indicator][aria-hidden=true]` wrapper, so a host can put an
      * icon or an SVG in the mark without it becoming part of the checkbox's
-     * accessible name — the name still comes from `label`. */
+     * accessible name — the name still comes from the label. */
     indicator: prop.list<Child>([]),
     onChange: prop.fn<(checked: boolean) => void>().aliasedAs("onCheckedChange"),
   },
@@ -47,6 +61,10 @@ export const checkbox = defineComponent({
     let control: HTMLInputElement | undefined;
 
     const asButton = props.peek().renderAsButton;
+    // The outer label is the convenience shape; without it the control is the
+    // root. Fixed for the instance, like `renderAsButton`: the root tag cannot
+    // change across patches.
+    const labelled = props.peek().label !== "";
 
     const internalChecked = signal(props.peek().checked ?? props.peek().defaultChecked);
     const internalIndeterminate = signal(props.peek().indeterminate);
@@ -121,15 +139,15 @@ export const checkbox = defineComponent({
     // would be drawn inside it, so the accessible name is untouched and the
     // state hooks (data-state) keep working with a custom mark.
     //
-    // The wrapper is also the drawn box, so it is the component's one named
+    // The wrapper is also the drawn mark, so it is the component's one named
     // part: `data-part="indicator"` names the element a host may want to own.
-    // The box and the indicator are this same element — there is nothing else to
-    // mark and no new node to add.
+    // The box is the element around it and carries the reference slot.
     const indicator = (state: CheckboxState, custom: readonly Child[]): Description => {
       const attrs = {
         "aria-hidden": "true",
         "data-indicator": "",
         "data-part": "indicator",
+        "data-slot": "checkbox-indicator",
         "data-state": state,
       };
       return custom.length > 0
@@ -147,7 +165,14 @@ export const checkbox = defineComponent({
         },
         toggle,
         focus() {
-          (asButton ? root : control)?.focus();
+          if (asButton) {
+            (root?.matches('[role="checkbox"]')
+              ? root
+              : root?.querySelector<HTMLElement>('[role="checkbox"]')
+            )?.focus();
+            return;
+          }
+          control?.focus();
         },
       },
       mount(element) {
@@ -178,11 +203,12 @@ export const checkbox = defineComponent({
           : null;
 
         if (asButton) {
-          return {
+          const box: Description = {
             tag: "button",
             attrs: {
               type: "button",
               role: "checkbox",
+              "data-slot": "checkbox",
               "aria-checked": indeterminate ? "mixed" : checked ? "true" : "false",
               name: p.name || undefined,
               value: p.value || undefined,
@@ -210,13 +236,31 @@ export const checkbox = defineComponent({
                 }
               },
             },
-            children: [indicator(state, p.indicator), text],
+            // The mark is inside the box: the box is what the stylesheet sizes
+            // and paints, the indicator is only the glyph.
+            children: [indicator(state, p.indicator)],
+          };
+          if (!labelled) {
+            return box;
+          }
+          return {
+            tag: "label",
+            attrs: {
+              "data-slot": "label",
+              "data-state": state,
+              "data-disabled": p.disabled ? "" : undefined,
+            },
+            children: [box, text],
           };
         }
 
-        return {
-          tag: "label",
+        // The native shape: the box is a span around the input and the mark; the
+        // input is the labelled control, so a click anywhere on the wrapping
+        // label (or on the host's own label) still reaches it.
+        const box: Description = {
+          tag: "span",
           attrs: {
+            "data-slot": "checkbox",
             "data-state": state,
             "data-disabled": p.disabled ? "" : undefined,
             "data-required": p.required ? "" : undefined,
@@ -228,6 +272,7 @@ export const checkbox = defineComponent({
               tag: "input",
               attrs: {
                 type: "checkbox",
+                "data-slot": "checkbox-input",
                 checked: checked ? true : undefined,
                 disabled: p.disabled ? true : undefined,
                 required: p.required ? true : undefined,
@@ -251,8 +296,20 @@ export const checkbox = defineComponent({
               },
             },
             indicator(state, p.indicator),
-            text,
           ],
+        };
+
+        if (!labelled) {
+          return box;
+        }
+        return {
+          tag: "label",
+          attrs: {
+            "data-slot": "label",
+            "data-state": state,
+            "data-disabled": p.disabled ? "" : undefined,
+          },
+          children: [box, text],
         };
       },
     };

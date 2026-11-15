@@ -495,6 +495,7 @@ export const listbox = defineComponent({
               "data-selected": optionSelected ? "" : undefined,
               "data-disabled": optionDisabled ? "" : undefined,
               "data-active": isActive ? "" : undefined,
+              "data-slot": "listbox-item",
             },
             ...(Object.keys(click).length === 0 ? {} : { on: click }),
             children: [option.label],
@@ -512,7 +513,7 @@ export const listbox = defineComponent({
           children.push({
             tag: "div",
             key: `section:${sectionIndex}`,
-            attrs: { role: "group", "aria-label": section.group },
+            attrs: { role: "group", "data-slot": "listbox-group", "aria-label": section.group },
             children: section.options.map(optionDescription),
           });
         });
@@ -522,6 +523,7 @@ export const listbox = defineComponent({
           ref: rootRef,
           attrs: {
             role: "listbox",
+            "data-slot": "listbox",
             "aria-multiselectable": p.multiple ? "true" : "false",
             "aria-label": p.label === "" ? undefined : p.label,
             "aria-disabled": disabled ? "true" : undefined,

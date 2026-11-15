@@ -405,14 +405,22 @@ export const autocomplete = defineComponent({
           popupChildren.push({
             tag: "div",
             key: "loading",
-            attrs: { role: "status", "data-part": "loading" },
+            attrs: {
+              role: "status",
+              "data-part": "loading",
+              "data-slot": "autocomplete-status",
+            },
             children: ["Loading"],
           });
         } else if (visible.length === 0) {
           popupChildren.push({
             tag: "div",
             key: "empty",
-            attrs: { role: "status", "data-part": "empty" },
+            attrs: {
+              role: "status",
+              "data-part": "empty",
+              "data-slot": "autocomplete-empty",
+            },
             children: ["No suggestions"],
           });
         } else {
@@ -431,6 +439,7 @@ export const autocomplete = defineComponent({
                 "aria-selected": index === activeIndex ? "true" : "false",
                 "data-value": option,
                 "data-part": "option",
+                "data-slot": "autocomplete-item",
                 "data-active": index === activeIndex ? "" : undefined,
               },
               on: {
@@ -446,6 +455,7 @@ export const autocomplete = defineComponent({
               id: listboxId(),
               role: "listbox",
               "aria-label": current.label === "" ? "Suggestions" : current.label + " suggestions",
+              "data-slot": "autocomplete-list",
             },
             children: rows,
           });
@@ -460,6 +470,7 @@ export const autocomplete = defineComponent({
           },
           attrs: {
             "data-part": "root",
+            "data-slot": "autocomplete",
             "data-state": open ? "open" : "closed",
             "data-disabled": current.disabled ? "" : undefined,
           },
@@ -486,6 +497,7 @@ export const autocomplete = defineComponent({
                 autocomplete: "off",
                 spellcheck: false,
                 "data-part": "input",
+                "data-slot": "autocomplete-input",
               },
               on: {
                 input: onInput,
@@ -497,6 +509,7 @@ export const autocomplete = defineComponent({
               attrs: {
                 id: popupId(),
                 "data-part": "popup",
+                "data-slot": "autocomplete-content",
                 "data-state": open ? "open" : "closed",
                 hidden: open ? undefined : true,
               },

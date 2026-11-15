@@ -74,12 +74,13 @@ export const progress = defineComponent({
         const children: Child[] = [
           {
             tag: "span",
-            attrs: { "data-part": "track", "aria-hidden": "true" },
+            attrs: { "data-part": "track", "data-slot": "progress-track", "aria-hidden": "true" },
             children: [
               {
                 tag: "span",
                 attrs: {
                   "data-part": "bar",
+                  "data-slot": "progress-indicator",
                   "aria-hidden": "true",
                   "data-percent": percent,
                 },
@@ -90,7 +91,7 @@ export const progress = defineComponent({
         if (p.showValue && !indeterminate) {
           children.push({
             tag: "span",
-            attrs: { "data-part": "value", "aria-hidden": "true" },
+            attrs: { "data-part": "value", "data-slot": "progress-value", "aria-hidden": "true" },
             children: [shown],
           });
         }
@@ -99,6 +100,7 @@ export const progress = defineComponent({
           tag: "div",
           attrs: {
             role: "progressbar",
+            "data-slot": "progress",
             "aria-valuemin": min,
             "aria-valuemax": max,
             // Deliberately absent while indeterminate: a made-up number would

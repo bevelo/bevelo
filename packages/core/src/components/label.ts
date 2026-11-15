@@ -19,6 +19,12 @@ export interface LabelPartsOptions {
   readonly labelId?: string;
   readonly required: boolean;
   readonly disabled: boolean;
+  /**
+   * The reference slot name this label answers to. A standalone label is
+   * `label`; the same element inside a field is the field's caption, which the
+   * ported stylesheets select as `field-label`.
+   */
+  readonly slot?: string;
 }
 
 /** Builds a `<label>` description. Exported so `field` renders the same label
@@ -27,6 +33,7 @@ export function labelParts(options: LabelPartsOptions): Description {
   return {
     tag: "label",
     attrs: {
+      "data-slot": options.slot ?? "label",
       for: options.controlId || undefined,
       id: options.labelId || undefined,
       "data-disabled": options.disabled ? "" : undefined,

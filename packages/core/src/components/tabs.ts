@@ -268,6 +268,7 @@ export const tabs = defineComponent({
               "data-disabled": disabled ? "" : undefined,
               "data-value": item.value,
               "data-part": "tab",
+              "data-slot": "tabs-tab",
               tabindex: stop === item.value ? 0 : -1,
             },
             on: {
@@ -297,6 +298,7 @@ export const tabs = defineComponent({
             attrs: {
               role: "tabpanel",
               "data-part": "panel",
+              "data-slot": "tabs-panel",
               id: prefix + "-panel-" + item.value,
               "aria-labelledby": prefix + "-tab-" + item.value,
               // The panel is a focus destination of its own, per the pattern:
@@ -313,6 +315,7 @@ export const tabs = defineComponent({
         return {
           tag: "div",
           attrs: {
+            "data-slot": "tabs",
             "data-orientation": current.orientation,
             "data-disabled": current.disabled ? "" : undefined,
           },
@@ -322,6 +325,7 @@ export const tabs = defineComponent({
               attrs: {
                 role: "tablist",
                 "data-part": "list",
+                "data-slot": "tabs-list",
                 "aria-orientation": current.orientation,
                 "aria-label": current.label || undefined,
                 "data-orientation": current.orientation,

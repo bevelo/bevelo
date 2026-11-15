@@ -341,6 +341,61 @@ describe("dialog focus", () => {
   });
 });
 
+describe("dialog nesting", () => {
+  it("opens a second modal dialog over the first without bouncing focus", () => {
+    // jsdom reports a listener's throw on window rather than throwing from the
+    // dispatch, so a trap overflow would otherwise pass silently.
+    const uncaught: string[] = [];
+    const onError = (event: ErrorEvent): void => {
+      uncaught.push(event.message);
+      event.preventDefault();
+    };
+    window.addEventListener("error", onError);
+
+    const app = document.createElement("div");
+    document.body.append(app);
+    const opener = trigger();
+    opener.focus();
+
+    const first = mount({ defaultOpen: true, children: [button("First action")] });
+    flush();
+    const firstPanel = panel();
+    const firstAction = firstPanel?.querySelector("button") ?? null;
+
+    const second = mount({ defaultOpen: true, children: [button("Second action")] });
+    flush();
+    window.removeEventListener("error", onError);
+
+    const secondPanel = document.querySelectorAll<HTMLElement>('[role="dialog"]')[1];
+    const secondAction = secondPanel?.querySelector("button") ?? null;
+
+    // Opening the second modal used to make the two traps re-focus each other
+    // until the stack overflowed.
+    expect(uncaught).toEqual([]);
+    expect(document.activeElement).toBe(secondAction);
+    expect(app.hasAttribute("inert")).toBe(true);
+    expect(layers()).toHaveLength(2);
+
+    // Escape closes the top dialog only, and focus returns to the layer below.
+    const escape = key(document, "Escape");
+    flush();
+    expect(escape.defaultPrevented).toBe(true);
+    expect(secondPanel?.hasAttribute("hidden")).toBe(true);
+    expect(firstPanel?.hasAttribute("hidden")).toBe(false);
+    expect(document.activeElement).toBe(firstAction);
+    expect(app.hasAttribute("inert")).toBe(true);
+
+    // Closing the last one restores the opener and gives the page back.
+    first.api.close();
+    flush();
+    expect(document.activeElement).toBe(opener);
+    expect(app.hasAttribute("inert")).toBe(false);
+    expect(layers()).toEqual([]);
+    expect(document.documentElement.style.overflow).toBe("");
+    expect(uncaught).toEqual([]);
+  });
+});
+
 describe("dialog api", () => {
   it("opens and closes, reporting through onOpenChange", () => {
     const onOpenChange = vi.fn();

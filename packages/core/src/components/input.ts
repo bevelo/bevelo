@@ -137,6 +137,7 @@ export const input = defineComponent({
             "aria-label": p.label || undefined,
             "aria-invalid": p.invalid ? "true" : undefined,
             "aria-describedby": p.describedBy || undefined,
+            "data-slot": "input",
             "data-state": empty ? "empty" : "filled",
             "data-disabled": p.disabled ? "" : undefined,
             "data-invalid": p.invalid ? "" : undefined,
@@ -179,6 +180,7 @@ export const input = defineComponent({
                   type: "button",
                   "aria-label": "Clear",
                   "data-clear": "",
+                  "data-slot": "input-clear",
                   disabled: p.disabled || p.readOnly ? true : undefined,
                 },
                 on: {
@@ -204,6 +206,9 @@ export const input = defineComponent({
           tag: "div",
           attrs: {
             "data-part": "input-wrapper",
+            // The wrapper groups the control with its clear button, which is the
+            // reference's input-group (its clear button alone is input-clear).
+            "data-slot": "input-group",
             "data-state": empty ? "empty" : "filled",
             "data-disabled": p.disabled ? "" : undefined,
             "data-invalid": p.invalid ? "" : undefined,

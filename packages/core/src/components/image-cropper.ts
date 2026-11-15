@@ -392,6 +392,7 @@ export const imageCropper = defineComponent({
         return {
           tag: "div",
           attrs: {
+            "data-slot": "image-cropper",
             "data-state": m.state(),
             "data-disabled": disabled ? "" : undefined,
             "data-zoom": context.zoom,
@@ -404,6 +405,7 @@ export const imageCropper = defineComponent({
               ref: viewportRef,
               attrs: {
                 "data-viewport": "",
+                "data-slot": "image-cropper-viewport",
                 "data-dragging": m.state() === "dragging" ? "" : undefined,
               },
               children: [
@@ -420,6 +422,7 @@ export const imageCropper = defineComponent({
                     alt: "",
                     draggable: "false",
                     "data-image": "",
+                    "data-slot": "image-cropper-image",
                   },
                 },
                 {
@@ -441,6 +444,7 @@ export const imageCropper = defineComponent({
                     "aria-valuetext": `Zoom ${context.zoom}x`,
                     "aria-disabled": disabled ? "true" : undefined,
                     "data-crop": "",
+                    "data-slot": "image-cropper-selection",
                   },
                   on: {
                     keydown: (event) => {
@@ -488,6 +492,7 @@ export const imageCropper = defineComponent({
                     value: context.zoom,
                     disabled: disabled ? true : undefined,
                     "data-zoom-slider": "",
+                    "data-slot": "image-cropper-zoom",
                   },
                   on: {
                     input: (event) => {

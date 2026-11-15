@@ -9,22 +9,37 @@
 // `tabindex=-1`), the pattern the button component uses for the same reason: a
 // switch that becomes disabled under the pointer should not throw focus away.
 //
-// `label` is visible text, so an icon-only switch would have no name at all.
-// `ariaLabel` names it without inventing visible text, and `labelledBy` lets the
-// name come from a shared element (a form row's label, say). A visible label
-// stays the text content; the two attributes only supply the accessible name.
+// Two host shapes, and the label is what picks between them:
+//
+// - `label` given (our convenience form): the root is a
+//   `label[data-slot="label"]` carrying the visible words, and the switch is a
+//   `button[role=switch][data-slot="switch"]` beside it that contains only the
+//   moving mark. The ported reference stylesheet sizes `[data-slot="switch"]`
+//   to the 38x22 track and expects the text to live in the label, so the text
+//   has to be outside the button or the track rule clips it.
+// - `label` empty (the reference form): the control is the root and the host
+//   owns the text, as in `<label data-slot="label">Wi-Fi <Switch/></label>`.
+//   The host's content for the track is the `indicator` prop.
+//
+// The shape is a creation-time choice: the runtime refuses a root tag change, so
+// a `label` that appears or disappears later keeps the shape the instance was
+// built with (the same rule the checkbox's button/native shape follows).
+//
+// `ariaLabel` names an icon-only switch without inventing visible text, and
+// `labelledBy` lets the name come from a shared element (a form row's label,
+// say). A visible label stays the label element; the two attributes only supply
+// the accessible name and are written on the control.
 //
 // Form association: a button that is not a submitter never contributes to a
 // form submission, so `name`/`value` on the visible button would be dead
 // props. The value is carried by a hidden checkbox rendered inside the control
-// whenever a name is given — one root element, one control to style, and the
-// value a form reads is the checked state the switch shows. The hidden input is
-// a companion, not a second control: it is hidden from the accessibility tree,
-// out of the tab order, and disabled with the switch so a disabled switch
-// submits nothing. It sits inside the control but inside no `<label>` wrapper —
-// this component adds no label element of its own, so a click has exactly one
-// activation path (the button's toggle) and the checkbox is only ever read by
-// form submission.
+// whenever a name is given — one control to style, and the value a form reads is
+// the checked state the switch shows. The hidden input is a companion, not a
+// second control: it is hidden from the accessibility tree, out of the tab
+// order, and disabled with the switch so a disabled switch submits nothing. It
+// sits inside the control but inside no extra `<label>` wrapper — in the
+// convenience shape the label is the root, and a click on it reaches the button
+// through the label's own activation, so there is exactly one activation path.
 
 import { defineComponent, prop } from "../component";
 import type { Child, Description } from "../render";
@@ -57,7 +72,11 @@ const switchControl = defineComponent({
     onChange: prop.fn<(checked: boolean) => void>().aliasedAs("onCheckedChange"),
   },
   setup({ props, signal }) {
-    let root: HTMLButtonElement | undefined;
+    let control: HTMLButtonElement | undefined;
+
+    // The shape the instance was built with. A host that composes its own label
+    // gets the control as the root; one that passes `label` gets the label row.
+    const labelled = props.peek().label !== "";
 
     const internal = signal(props.peek().checked ?? props.peek().defaultChecked);
     const readChecked = (): boolean => props.peek().checked ?? internal.peek();
@@ -79,13 +98,16 @@ const switchControl = defineComponent({
         },
         toggle,
         focus() {
-          root?.focus();
+          control?.focus();
         },
       },
       mount(element) {
-        root = element instanceof HTMLButtonElement ? element : undefined;
+        control =
+          element instanceof HTMLButtonElement
+            ? element
+            : (element.querySelector<HTMLButtonElement>('[role="switch"]') ?? undefined);
         return () => {
-          root = undefined;
+          control = undefined;
         };
       },
       view() {
@@ -98,9 +120,7 @@ const switchControl = defineComponent({
         // track and the travel rules stay the host's to style.
         //
         // The mark is also the switch's one named part: `data-part="thumb"` on
-        // the element the component already draws, whatever it holds. There is no
-        // track element to mark — the stylesheet draws the track as the button's
-        // ::before — so the row keeps no marker and hosts reach it as the root.
+        // the element the component already draws, whatever it holds.
         const mark: Description =
           p.indicator.length > 0
             ? {
@@ -109,6 +129,7 @@ const switchControl = defineComponent({
                   "aria-hidden": "true",
                   "data-indicator": "",
                   "data-part": "thumb",
+                  "data-slot": "switch-thumb",
                   "data-state": state,
                 },
                 children: [...p.indicator],
@@ -119,12 +140,10 @@ const switchControl = defineComponent({
                   "aria-hidden": "true",
                   "data-thumb": "",
                   "data-part": "thumb",
+                  "data-slot": "switch-thumb",
                   "data-state": state,
                 },
               };
-        const text: Description | null = p.label
-          ? { tag: "span", attrs: { "data-label": "" }, children: [p.label] }
-          : null;
         // The form value. Rendered only when the host names the control: without
         // a name a checkbox submits nothing, so the element would be noise.
         // `value` is omitted rather than empty when the host gives none, which
@@ -144,16 +163,25 @@ const switchControl = defineComponent({
                   checked,
                   disabled: p.disabled ? true : undefined,
                   "data-form-value": "",
+                  "data-slot": "switch-input",
                 },
               };
-        return {
+        // The control alone: the track the reference stylesheet clamps to 38x22,
+        // holding only the moving mark (and the form companion). No label text
+        // lives in here in either shape, which is what lets the track rule hold.
+        const button: Description = {
           tag: "button",
           attrs: {
             type: "button",
             role: "switch",
+            "data-slot": "switch",
+            // The track is a part only when it is not the root: in the
+            // reference shape the root *is* the track, and a root carries no
+            // part marker.
+            "data-part": labelled ? "switch" : undefined,
             "aria-checked": checked ? "true" : "false",
-            // The visible label stays the text content; these are the two other
-            // channels a host can name the control through.
+            // The label element in the convenience shape names the control
+            // implicitly; these are the two other channels a host can use.
             "aria-label": p.ariaLabel || undefined,
             "aria-labelledby": p.labelledBy || undefined,
             // No name/value here: a type=button element does not submit, so the
@@ -181,7 +209,28 @@ const switchControl = defineComponent({
               }
             },
           },
-          children: [mark, text, formValue],
+          children: [mark, formValue],
+        };
+
+        if (!labelled) {
+          return button;
+        }
+
+        // The convenience shape: the label is the row, the switch is the track.
+        // The text is a `[data-label]` span so the label keeps the hook a host
+        // styles, and the state mirrors onto the row so a stylesheet can paint
+        // the whole line (the row is what a disabled switch greys out).
+        return {
+          tag: "label",
+          attrs: {
+            "data-slot": "label",
+            "data-state": state,
+            "data-disabled": p.disabled ? "" : undefined,
+          },
+          children: [
+            { tag: "span", attrs: { "data-label": "" }, children: [p.label] },
+            button,
+          ],
         };
       },
     };

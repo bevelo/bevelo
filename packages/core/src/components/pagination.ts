@@ -242,6 +242,7 @@ export const pagination = defineComponent({
               "data-current": active ? "" : undefined,
               "aria-current": active ? "page" : undefined,
               "aria-label": "Page " + number,
+              "data-slot": "pagination-link",
               "aria-disabled": p.disabled ? "true" : undefined,
               disabled: p.disabled ? true : undefined,
             },
@@ -259,6 +260,7 @@ export const pagination = defineComponent({
               type: "button",
               "aria-label": label,
               "data-direction": direction,
+              "data-slot": direction === "previous" ? "pagination-previous" : "pagination-next",
               "data-state": disabled ? "disabled" : "idle",
               "aria-disabled": disabled ? "true" : undefined,
               disabled: disabled ? true : undefined,
@@ -273,6 +275,7 @@ export const pagination = defineComponent({
         const listItem = (key: string, children: readonly Description[]): Description => ({
           tag: "li",
           key,
+          attrs: { "data-slot": "pagination-item" },
           children,
         });
 
@@ -282,7 +285,7 @@ export const pagination = defineComponent({
             : {
                 tag: "li",
                 key: "ellipsis:" + item.side,
-                attrs: { "data-ellipsis": item.side },
+                attrs: { "data-ellipsis": item.side, "data-slot": "pagination-ellipsis" },
                 children: [
                   {
                     tag: "span",
@@ -296,6 +299,7 @@ export const pagination = defineComponent({
         return {
           tag: "nav",
           attrs: {
+            "data-slot": "pagination",
             "aria-label": p.label,
             "aria-disabled": p.disabled ? "true" : undefined,
             "data-page": page,
@@ -335,6 +339,7 @@ export const pagination = defineComponent({
           children: [
             {
               tag: "ul",
+              attrs: { "data-slot": "pagination-list" },
               ref: (element) => {
                 if (element instanceof HTMLElement) {
                   list = element;

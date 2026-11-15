@@ -48,6 +48,38 @@
 // render prop is still the generated component it was. This is the escape hatch,
 // and it costs what an escape hatch costs.
 //
+// What a part follows, and when - the three things a host is most likely to be
+// surprised by:
+//
+// 1. A part is current in the same commit the host renders, not the one after.
+//    The instance still patches its own DOM in a layout effect, after the render
+//    that read it, so the hook subscribes to that patch and re-renders once
+//    before paint: when the commit ends, the host's element carries the current
+//    description. That costs one extra render per prop change and it is what
+//    lets a test assert straight after a synchronous rerender. The order is
+//    fixed by hook order - useComponent's update+flush effect runs first, then
+//    the store's settle effect - and the MutationObserver stays as the backstop
+//    for what the instance changes outside a React commit (a timer, a gesture).
+//    A portalled part is watched the same way, which is why the store also
+//    observes the layer container such a part was resolved from.
+//
+// 2. A name a component renders more than once takes options. { index } picks one
+//    in document order (the second option, the third star), { scope } restricts
+//    the search to the inside of one of the component's own elements (the row of
+//    a specific item). Neither changes the default: the first match in document
+//    order, which is what every usePart call meant before the options existed.
+//
+// 3. A portalled part (an overlay's panel) is resolved from its live node under
+//    the document's layer root, not from the description, so a patch to it -
+//    opening, closing, a new label - is visible to the host in the same commit.
+//    What identifies a layer: the element marked data-ui-kit-layer-root (one per
+//    document, created lazily as the last child of body) that the platform
+//    appends portalled nodes to, plus the elements the platform's layer stack
+//    holds; the platform's layerRoot() and layers() are the source of truth for
+//    both, and this module only reads them. A part is matched to its node by the
+//    description identity the renderer stores on the node, so two instances of
+//    the same overlay cannot read each other's panel.
+//
 // What this layer does not do, so a host picks it for the right component:
 //
 // - The instance's element is not inserted, so its inner DOM is not on screen.
@@ -55,20 +87,19 @@
 //   and the kit's attributes and listeners land on it. That is what a part the
 //   host wants to own needs, but the host also owns the composition: it places
 //   the parts in order, because this module never renders the component's tree
-//   around them.
+//   around them. (A component whose root is portalled still has its own root
+//   placed in the layer root by the renderer; a host that owns that root should
+//   expect the kit's element to be there.)
 // - A part's content is the component's own content for that element only; the
 //   rest of the component's markup is not reproduced. Host React content still
 //   reaches the component through its slot, not through here.
-// - A duplicate part name resolves to the first match in document order, and a
-//   part that lives in a portal (an overlay's panel) is found through the
-//   description rather than the live element, so it carries the description's
-//   attributes and listeners rather than whatever is attached to that node.
+// - A part is read from the description the renderer stored on its node, not
+//   from a fresh scan of that node's attributes: a DOM fact a component writes
+//   outside its description (a positioning engine's transform) is on the live
+//   node but not in the part's props. The root part works the same way.
 // - A listener React has no event prop for is attached through the root's ref
 //   only; a part has no ref of its own, so such a listener is dropped for a
 //   non-root part.
-// - Prop changes reach the part props one commit late (the instance patches its
-//   own DOM in a layout effect; the observer re-renders before paint). A test
-//   asserting the host element after a sync rerender should flush a microtask.
 
 import {
   createContext,
@@ -94,7 +125,9 @@ import type {
   Description,
   PropSpec,
   PropsOf,
+  Slots,
 } from "@ui-kit/core";
+import { layers } from "@ui-kit/core";
 import type { ComponentFactory } from "./use-component";
 import { useComponent, useIsomorphicLayoutEffect } from "./use-component";
 import { descriptionNodes, reactAttributes } from "./describe";
@@ -342,6 +375,20 @@ interface PartStore {
   /** Notifies only when the element's description changed. */
   sync(): void;
   /**
+   * The same-commit sync point: called by a layout effect after the instance has
+   * patched its DOM, it re-renders a subscriber before paint when the patch
+   * changed anything on screen.
+   *
+   * It has to be the *DOM* that answers "did anything change", not the
+   * description object: the instance replaces its description on every flush
+   * (even a flush whose props did not move), so identity alone would re-render
+   * on every commit and never settle. The MutationObserver already sees the real
+   * mutations, and its records can be drained synchronously here, which is the
+   * one signal that distinguishes "this commit changed the DOM" from "this
+   * commit restated it".
+   */
+  settle(): void;
+  /**
    * Starts comparing the marked part elements as well as the root.
    *
    * Called the first time a host asks for a part other than the root: scanning
@@ -349,6 +396,16 @@ interface PartStore {
    * render path, a flat control) should not pay for one on every patch.
    */
   watchParts(): void;
+  /**
+   * Watches a container a resolved part lives in, so a patch to that part is a
+   * change this store can see.
+   *
+   * A portalled part is not in the instance's subtree, so the subtree observer
+   * cannot report its patches; the layer root it lives under can. Only called
+   * when a part had to be resolved outside the instance, so a host with local
+   * parts never pays for a document-wide observer.
+   */
+  watchNode(node: Element): void;
 }
 
 /** One part element and the description it carried at the last sync. */
@@ -388,6 +445,34 @@ function createPartStore(element: HTMLElement | undefined): PartStore {
   let parts: readonly PartEntry[] = [];
   const listeners = new Set<() => void>();
   let observer: MutationObserver | undefined;
+  // Where a part can be patched: the instance's element, and any layer container
+  // a portalled part was resolved from. Kept across a disconnect so the next
+  // subscriber observes the same nodes again.
+  const watchTargets = new Set<Element>();
+  const observedTargets = new Set<Element>();
+
+  const OBSERVED: MutationObserverInit = {
+    attributes: true,
+    childList: true,
+    characterData: true,
+    subtree: true,
+  };
+
+  const observeTargets = (): void => {
+    if (observer === undefined) {
+      return;
+    }
+    if (element !== undefined) {
+      watchTargets.add(element);
+    }
+    for (const target of watchTargets) {
+      if (observedTargets.has(target)) {
+        continue;
+      }
+      observedTargets.add(target);
+      observer.observe(target, OBSERVED);
+    }
+  };
 
   const notify = (): void => {
     version += 1;
@@ -396,9 +481,10 @@ function createPartStore(element: HTMLElement | undefined): PartStore {
     }
   };
 
-  const sync = (): void => {
+  /** Takes the current descriptions as read, and says whether they moved. */
+  const refresh = (): boolean => {
     if (element === undefined) {
-      return;
+      return false;
     }
     let changed = false;
     const next = descriptionOf(element);
@@ -413,34 +499,51 @@ function createPartStore(element: HTMLElement | undefined): PartStore {
         changed = true;
       }
     }
-    if (!changed) {
-      return;
+    return changed;
+  };
+
+  const sync = (): void => {
+    if (refresh()) {
+      notify();
     }
-    notify();
   };
 
   return {
     subscribe(listener) {
       listeners.add(listener);
-      if (element !== undefined && observer === undefined) {
+      if (observer === undefined) {
         observer = new MutationObserver(sync);
-        observer.observe(element, {
-          attributes: true,
-          childList: true,
-          characterData: true,
-          subtree: true,
-        });
+        observedTargets.clear();
+        observeTargets();
       }
       return () => {
         listeners.delete(listener);
         if (listeners.size === 0 && observer !== undefined) {
           observer.disconnect();
           observer = undefined;
+          observedTargets.clear();
         }
       };
     },
     version: () => version,
     sync,
+    settle() {
+      if (element === undefined) {
+        return;
+      }
+      // No observer means no subscriber (it is created by subscribe and dropped
+      // with the last listener), so there is nothing to tell before paint; the
+      // snapshots are still taken so a later sync does not report a phantom
+      // change.
+      if (observer === undefined || observer.takeRecords().length === 0) {
+        refresh();
+        return;
+      }
+      // The instance's flush mutated its DOM in this commit. That is a change
+      // the host's element was not built from yet, and it is being asked for
+      // before the browser paints.
+      sync();
+    },
     watchParts() {
       if (trackParts || element === undefined) {
         return;
@@ -448,6 +551,13 @@ function createPartStore(element: HTMLElement | undefined): PartStore {
       trackParts = true;
       // The snapshot starts now, so enabling the watch is not itself a change.
       parts = partEntries(element);
+    },
+    watchNode(node) {
+      if (watchTargets.has(node)) {
+        return;
+      }
+      watchTargets.add(node);
+      observeTargets();
     },
   };
 }
@@ -584,8 +694,10 @@ interface PartView {
 
 interface PrimitiveInternals {
   readonly store: PartStore;
+  /** The instance's content slots; see PrimitivePart.slots. */
+  readonly slots: Slots | undefined;
   /** The part's view, or undefined when the component has no part by that name. */
-  part(name: string): PartView | undefined;
+  part(name: string, options?: PartOptions | undefined): PartView | undefined;
 }
 
 const INTERNAL = Symbol("ui-kit.primitive.internal");
@@ -596,34 +708,424 @@ function internalsOf(handle: PrimitiveHandle): PrimitiveInternals {
   return (handle as InternalHandle)[INTERNAL];
 }
 
-/** The element with data-part="<name>", depth-first through the description. */
-function findPart(description: Description, name: string): Description | undefined {
-  for (const child of description.children ?? []) {
-    if (typeof child !== "object" || child === null || !("tag" in child)) {
-      continue;
-    }
-    if (child.attrs?.["data-part"] === name) {
-      return child;
-    }
-    const nested = findPart(child, name);
-    if (nested !== undefined) {
-      return nested;
-    }
-  }
-  return undefined;
+// ---------------------------------------------------------------------------
+// Choosing which part: document order, options, and the layer root
+// ---------------------------------------------------------------------------
+
+/**
+ * Which match to take when a component renders one part name more than once.
+ *
+ * A part name is a role, not an identity: a rating renders five stars, a
+ * timeline one title per item, a listbox one option per row. Before this every
+ * one of those resolved to the first match in document order, which meant a host
+ * could only own the first star. The options are how a host says which one it
+ * meant, and both are optional: with neither, the answer is unchanged.
+ *
+ * They apply to a named part. The "root" part has one element by definition and
+ * ignores them.
+ */
+export interface PartOptions {
+  /**
+   * Which match to take, 0-based, in document order.
+   *
+   * { index: 2 } is the third element carrying the part's data-part marker, so
+   * on a rating { index: 2 } is its third star. An index past the last match is
+   * a wiring mistake and throws with the count, rather than rendering part of
+   * the component with the wrong element.
+   */
+  readonly index?: number;
+  /**
+   * A CSS selector the part must be inside of.
+   *
+   * It is matched against the elements the component itself rendered - the chain
+   * between the part and the instance's own element - not against the host's
+   * document, so a host can scope by a row the component drew. On a live host
+   * this is ordinary CSS, evaluated by the browser (Element.matches). When there
+   * is no live DOM (a server render, or a portalled part with no node yet) only a
+   * single compound selector is meaningful, because a description is plain
+   * attributes: a tag, .class, #id, [attr] and [attr=value]; a combinator or a
+   * pseudo-class throws instead of silently matching nothing.
+   *
+   * With both options the scope narrows the list and the index picks from what
+   * is left.
+   */
+  readonly scope?: string;
 }
 
-/** The element with data-part="<name>", depth-first through the live DOM. */
-function findPartElement(root: Element, name: string): Element | undefined {
+/** One element carrying data-part="<name>", the instance's own element first. */
+function partElements(root: Element, name: string): Element[] {
+  const elements: Element[] = [];
+  // The root can carry a part marker too (a command palette's portalled panel is
+  // its own root and is marked "panel"), and it is the first element in document
+  // order, so it is read before its descendants.
+  if (root.getAttribute("data-part") === name) {
+    elements.push(root);
+  }
   // Not a querySelector on the name: it is a component's own part name, and
   // building an attribute selector from it would need CSS escaping the server
   // does not have (jsdom has no CSS.escape). The list is short.
   for (const element of root.querySelectorAll("[data-part]")) {
     if (element.getAttribute("data-part") === name) {
-      return element;
+      elements.push(element);
     }
   }
-  return undefined;
+  return elements;
+}
+
+/**
+ * Whether the part has an ancestor matching scope.
+ *
+ * The walk is the DOM's own ancestry, so it includes the instance's element
+ * (whose parent is null in the primitive path: the kit's DOM is never inserted)
+ * and, for a portalled part, the elements between it and the layer root. The
+ * part itself is not a scope anchor: "inside" means an ancestor.
+ */
+function insideScope(element: Element, scope: string): boolean {
+  for (let current = element.parentElement; current !== null; current = current.parentElement) {
+    if (matchesScope(current, scope)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Element.matches, with a typo in the selector reported as the host's mistake. */
+function matchesScope(element: Element, scope: string): boolean {
+  try {
+    return element.matches(scope);
+  } catch {
+    throw new Error(
+      'usePart scope "' + scope + '" is not a valid CSS selector for this element.',
+    );
+  }
+}
+
+/** One description carrying data-part="<name>", with its ancestor descriptions. */
+interface DescribedPart {
+  readonly description: Description;
+  readonly ancestors: readonly Description[];
+}
+
+/**
+ * Every description carrying data-part="<name>", in document order.
+ *
+ * This is the description tree's equivalent of partElements: the root is
+ * included when it is marked (a portalled panel can be the root), and the walk
+ * keeps the ancestor chain so a scope selector can be evaluated without a DOM.
+ * The chain is only materialised for matches; a walk over a big component pays
+ * one array push per node.
+ */
+function describedParts(root: Description, name: string): DescribedPart[] {
+  const found: DescribedPart[] = [];
+  const path: Description[] = [];
+  const visit = (description: Description): void => {
+    if (description.attrs?.["data-part"] === name) {
+      found.push({ description, ancestors: [...path] });
+    }
+    path.push(description);
+    for (const child of description.children ?? []) {
+      if (typeof child === "object" && child !== null && "tag" in child) {
+        visit(child);
+      }
+    }
+    path.pop();
+  };
+  visit(root);
+  return found;
+}
+
+/** A description test compiled from a scope selector, for the no-DOM path. */
+type ScopeTest = (description: Description) => boolean;
+
+const SCOPE_COMPOUND = /^(?:[a-zA-Z][a-zA-Z0-9-]*)?(?:[.#][A-Za-z0-9_-]+|\[[^\]]*\])*$/u;
+
+function scopeNeedsDomError(scope: string): Error {
+  return new Error(
+    'usePart scope "' +
+      scope +
+      '" needs a live DOM: a description is plain attributes, so only a single compound selector can be matched there (a tag, .class, #id, [attr] or [attr="value"]). A combinator or pseudo-class is only meaningful against a browser. ' +
+      "Render with a DOM, or use a selector a description can answer.",
+  );
+}
+
+function attributeText(value: AttrValue | undefined): string | undefined {
+  if (value === undefined || value === null || value === false) {
+    return undefined;
+  }
+  return value === true ? "" : String(value);
+}
+
+/**
+ * Compiles a scope selector into a test over descriptions.
+ *
+ * Only the subset a description can answer: one compound of a tag, classes, an
+ * id and attribute presence/equality tests. Anything a browser needs layout or
+ * a tree walk for (a combinator, a pseudo-class) is refused with a message that
+ * says so, because silently matching nothing would be worse than an error.
+ */
+function compileScope(scope: string): ScopeTest {
+  const text = scope.trim();
+  if (text === "" || !SCOPE_COMPOUND.test(text)) {
+    throw scopeNeedsDomError(scope);
+  }
+  let tag: string | undefined;
+  const classes: string[] = [];
+  let id: string | undefined;
+  const attributes: { name: string; value?: string }[] = [];
+  let rest = text;
+  const tagMatch = /^[a-zA-Z][a-zA-Z0-9-]*/u.exec(rest);
+  if (tagMatch !== null) {
+    tag = tagMatch[0].toLowerCase();
+    rest = rest.slice(tagMatch[0].length);
+  }
+  while (rest !== "") {
+    const marker = rest[0];
+    if (marker === "." || marker === "#") {
+      const match = /^[.#]([A-Za-z0-9_-]+)/u.exec(rest);
+      if (match === null || match[1] === undefined) {
+        throw scopeNeedsDomError(scope);
+      }
+      if (marker === ".") {
+        classes.push(match[1]);
+      } else {
+        id = match[1];
+      }
+      rest = rest.slice(match[0].length);
+      continue;
+    }
+    const end = rest.indexOf("]");
+    if (marker !== "[" || end === -1) {
+      throw scopeNeedsDomError(scope);
+    }
+    const body = rest.slice(1, end);
+    const equals = body.indexOf("=");
+    if (equals === -1) {
+      attributes.push({ name: body.trim() });
+    } else {
+      const name = body.slice(0, equals).trim();
+      let value = body.slice(equals + 1).trim();
+      if (
+        (value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'"))
+      ) {
+        value = value.slice(1, -1);
+      }
+      attributes.push({ name, value });
+    }
+    rest = rest.slice(end + 1);
+  }
+  return (description) => {
+    if (tag !== undefined && description.tag.toLowerCase() !== tag) {
+      return false;
+    }
+    const attrs = description.attrs;
+    if (id !== undefined && attributeText(attrs?.["id"]) !== id) {
+      return false;
+    }
+    if (classes.length > 0) {
+      const names = (attributeText(attrs?.["class"]) ?? "").split(/\s+/u);
+      for (const name of classes) {
+        if (!names.includes(name)) {
+          return false;
+        }
+      }
+    }
+    for (const attribute of attributes) {
+      const value = attributeText(attrs?.[attribute.name]);
+      if (value === undefined) {
+        return false;
+      }
+      if (attribute.value !== undefined && value !== attribute.value) {
+        return false;
+      }
+    }
+    return true;
+  };
+}
+
+/** The attribute that marks the element the platform appends portalled nodes to. */
+const LAYER_ROOT_ATTRIBUTE = "data-ui-kit-layer-root";
+
+/**
+ * The containers a portalled part can live in.
+ *
+ * Two sources, because a layer can be pointed somewhere else: the document's
+ * layer root (the styled [data-ui-kit-layer-root] element the platform creates
+ * as the last child of body) and the elements the platform's layer stack holds
+ * (pushLayer's panels, which also carry the stack order). Neither is created
+ * here: reading a part must not append a layer root to a document that has none.
+ */
+function layerContainers(doc: Document): Element[] {
+  const containers: Element[] = [];
+  const root = doc.querySelector("[" + LAYER_ROOT_ATTRIBUTE + "]");
+  if (root !== null) {
+    containers.push(root);
+  }
+  for (const element of layers()) {
+    if (element.ownerDocument === doc && !containers.includes(element)) {
+      containers.push(element);
+    }
+  }
+  return containers;
+}
+
+/**
+ * The live node of every portalled part in this document, keyed by description.
+ *
+ * Identity is what makes this safe: the renderer stores each node's current
+ * description on the node it owns, and the description a component renders for
+ * its portalled part is the very object stored there, so two instances of the
+ * same overlay open at once cannot read each other's panel. A node whose
+ * description is not ours is skipped.
+ */
+function liveLayerIndex(containers: readonly Element[]): Map<Description, Element> {
+  const index = new Map<Description, Element>();
+  const record = (element: Element): void => {
+    const description = descriptionOf(element);
+    if (description !== undefined && !index.has(description)) {
+      index.set(description, element);
+    }
+  };
+  for (const container of containers) {
+    if (container.hasAttribute("data-part")) {
+      record(container);
+    }
+    for (const element of container.querySelectorAll("[data-part]")) {
+      record(element);
+    }
+  }
+  return index;
+}
+
+/** One candidate for a named part: a live node, a description, or both. */
+interface PartCandidate {
+  readonly element: Element | undefined;
+  readonly description: Description;
+  /** Ancestor descriptions, only filled for a description the DOM cannot show. */
+  readonly ancestors: readonly Description[];
+}
+
+function partIndexError(name: string, count: number, index: number): Error {
+  return new Error(
+    'usePart("' +
+      name +
+      '", { index: ' +
+      index +
+      " }): the component renders " +
+      count +
+      (count === 1 ? " element" : " elements") +
+      ' with data-part="' +
+      name +
+      '", and indices are 0-based, so ' +
+      index +
+      " is out of range. Pass an index from 0 to " +
+      (count - 1) +
+      ", or leave the option out for document order.",
+  );
+}
+
+function partScopeError(name: string, scope: string, count: number): Error {
+  return new Error(
+    'usePart("' +
+      name +
+      '", { scope: "' +
+      scope +
+      '" }): the component renders ' +
+      count +
+      (count === 1 ? " element" : " elements") +
+      ' with data-part="' +
+      name +
+      '", but none of them is inside an element matching "' +
+      scope +
+      "\". The selector is matched against the elements the component rendered, not against the host's document.",
+  );
+}
+
+/**
+ * Resolves one named part of an instance: the live node when there is one, the
+ * description when there is not.
+ *
+ * The candidate list is document order with the instance's own DOM first, then
+ * the portalled parts the component rendered (those under the layer root, in the
+ * order the component rendered them). Scope narrows the list, index picks from
+ * it, and a selector or index that matches nothing throws: a host that asked for
+ * the third option of a two-option list asked for something that does not exist,
+ * and rendering the first one instead would hide the mistake.
+ */
+function resolvePart(
+  name: string,
+  element: Element | undefined,
+  rootDescription: Description | undefined,
+  store: PartStore,
+  options: PartOptions | undefined,
+): PartView | undefined {
+  const local = element === undefined ? [] : partElements(element, name);
+  const described = rootDescription === undefined ? [] : describedParts(rootDescription, name);
+  const candidates: PartCandidate[] = [];
+  const liveDescriptions = new Set<Description | undefined>();
+  for (const partElement of local) {
+    const description = descriptionOf(partElement);
+    liveDescriptions.add(description);
+    candidates.push({
+      element: partElement,
+      description: description ?? livePartDescription(partElement),
+      ancestors: [],
+    });
+  }
+  // A description that already resolved to one of the instance's own elements
+  // must not be offered twice; what is left is a portalled part (not in the
+  // instance's subtree) or a part with no node at all (a server render).
+  const portalled = described.filter((entry) => !liveDescriptions.has(entry.description));
+  if (portalled.length > 0) {
+    let index: Map<Description, Element> = new Map();
+    if (element !== undefined) {
+      const containers = layerContainers(element.ownerDocument);
+      // The store has to see a patch to these: the layer root is outside the
+      // instance's subtree, so without it a portalled part's prop change would
+      // wait for the next unrelated render.
+      for (const container of containers) {
+        store.watchNode(container);
+      }
+      index = liveLayerIndex(containers);
+    }
+    for (const entry of portalled) {
+      candidates.push({
+        element: index.get(entry.description),
+        description: entry.description,
+        ancestors: entry.ancestors,
+      });
+    }
+  }
+  if (candidates.length === 0) {
+    return undefined;
+  }
+
+  const scope = options?.scope;
+  let scopeTest: ScopeTest | undefined;
+  const scoped =
+    scope === undefined
+      ? candidates
+      : candidates.filter((candidate) => {
+          if (candidate.element !== undefined) {
+            return insideScope(candidate.element, scope);
+          }
+          // No live node: the description tree still holds the ancestors, and
+          // they can answer the compound-selector subset a description supports.
+          scopeTest ??= compileScope(scope);
+          return candidate.ancestors.some((ancestor) => scopeTest?.(ancestor) === true);
+        });
+  if (scope !== undefined && scoped.length === 0) {
+    throw partScopeError(name, scope, candidates.length);
+  }
+  const wanted = options?.index ?? 0;
+  const chosen = scoped[wanted];
+  if (chosen === undefined) {
+    throw partIndexError(name, scoped.length, wanted);
+  }
+  return partViewOf(
+    chosen.element === undefined ? chosen.description : livePartDescription(chosen.element),
+    store,
+  );
 }
 
 /**
@@ -667,6 +1169,13 @@ export interface PrimitivePart {
   readonly state: PrimitiveState;
   readonly store: PartStore;
   readonly description: Description | undefined;
+  /**
+   * The instance's content slots, or undefined when it offers none.
+   *
+   * usePart needs it to tell a slot placeholder from the components' data-slot
+   * compatibility alias of the same name; see isSlotPlaceholder.
+   */
+  readonly slots: Slots | undefined;
 }
 
 /**
@@ -695,10 +1204,16 @@ export function usePrimitivePart<Schema_ extends Schema, Api>(
   useSyncExternalStore(store.subscribe, store.version, store.version);
 
   let description = element === undefined ? undefined : descriptionOf(element);
+  let slots = instance?.slots;
   if (description === undefined) {
+    // No live description: a server render, or hydration's first pass. The
+    // described pass produces the same description the wrapper serialises, and
+    // its slots map (empty until refs run, which they never do here) is what
+    // tells a slot placeholder from a component's data-slot alias.
     const pass = factory.describe(props);
     try {
       description = pass.description;
+      slots = pass.slots;
     } finally {
       pass.dispose();
     }
@@ -737,7 +1252,18 @@ export function usePrimitivePart<Schema_ extends Schema, Api>(
     };
   });
 
-  return { tag, props: partProps, state: stateOf(description?.attrs), store, description };
+  // The same-commit sync point. This effect is declared after useComponent's
+  // update+flush effect, so by the time it runs the instance has already patched
+  // the description this render read (React runs a component's layout effects in
+  // declaration order). settle() then re-renders before paint when that patch
+  // changed the DOM, which is what makes the host's element current in the commit
+  // that carried the prop change, not the one after it. On a commit that only
+  // restated the same DOM it does nothing, so it cannot loop.
+  useIsomorphicLayoutEffect(() => {
+    store.settle();
+  });
+
+  return { tag, props: partProps, state: stateOf(description?.attrs), store, description, slots };
 }
 
 // ---------------------------------------------------------------------------
@@ -762,28 +1288,17 @@ export function usePrimitive<Schema_ extends Schema, Api>(
 
   const internals: PrimitiveInternals = {
     store: part.store,
-    part(name) {
+    slots: part.slots,
+    part(name, options) {
       if (name === "root" || name === "Root") {
         return { tag: part.tag, props: part.props, state: part.state, description: part.description };
       }
       part.store.watchParts();
-      // The live element first: it is the one the component patched, so it
-      // carries the listeners the component attached and the attributes as they
-      // are now, not as this render's description remembers them.
-      const element = instance?.element;
-      if (element !== undefined) {
-        const live = findPartElement(element, name);
-        if (live !== undefined) {
-          return partViewOf(livePartDescription(live), part.store);
-        }
-      }
-      // Then the description: a server render has no element at all, and a part
-      // a component portals (an overlay's panel) is not under the root element.
-      if (part.description === undefined) {
-        return undefined;
-      }
-      const found = findPart(part.description, name);
-      return found === undefined ? undefined : partViewOf(found, part.store);
+      // The live element first, then the layer root (a portalled panel), then
+      // the description (a server render has no element at all). resolvePart
+      // owns that order and the index/scope choice, and throws for an index or a
+      // scope that matches nothing.
+      return resolvePart(name, instance?.element, part.description, part.store, options);
     },
   };
 
@@ -809,15 +1324,29 @@ export function usePrimitive<Schema_ extends Schema, Api>(
  * not content: it is the element the host's own children are portalled into, and
  * rendering an empty one here would add a node the component never meant to own.
  */
-function partContent(description: Description | undefined): ReactNode {
-  const children = (description?.children ?? []).filter(isOwnContent);
+function partContent(description: Description | undefined, slots: Slots | undefined): ReactNode {
+  const children = (description?.children ?? []).filter((child) => isOwnContent(child, slots));
   if (children.length === 0) {
     return undefined;
   }
   return descriptionNodes(children);
 }
 
-function isOwnContent(child: Child): boolean {
+/**
+ * Whether a description child is the component's own content rather than a slot
+ * placeholder for the host's.
+ *
+ * A slot is the element core marks with data-slot and records in the instance's
+ * slots map (component.ts's contentSlot); the adapter ports the host's nodes into
+ * it. The marker alone cannot answer this any more: components also emit
+ * data-slot as the compatibility alias for the reference stylesheets' slot names
+ * (switch-thumb, field-description, ...), so a real part element carries the same
+ * marker. The instance's slots map is the authoritative answer on a client
+ * render. With no keys to consult - a server render, where the ref callbacks that
+ * fill the map never ran - the marker's shape is the fallback: a placeholder
+ * carries nothing but data-slot.
+ */
+function isOwnContent(child: Child, slots: Slots | undefined): boolean {
   if (child === null || child === undefined || child === false) {
     return false;
   }
@@ -825,10 +1354,33 @@ function isOwnContent(child: Child): boolean {
     return true;
   }
   const described = child as Description;
-  const isSlot = described.attrs !== undefined && "data-slot" in described.attrs;
+  if (!isSlotPlaceholder(described, slots)) {
+    return true;
+  }
   // An empty slot is the host's, not the component's; a slot that carries
   // fallback content is the component's own and is rendered like any other.
-  return !isSlot || (described.children !== undefined && described.children.length > 0);
+  return described.children !== undefined && described.children.length > 0;
+}
+
+/** Whether this description is the element a host's content is portalled into. */
+function isSlotPlaceholder(description: Description, slots: Slots | undefined): boolean {
+  const attrs = description.attrs;
+  if (attrs === undefined || !("data-slot" in attrs)) {
+    return false;
+  }
+  const name = attrs["data-slot"];
+  if (typeof name !== "string") {
+    return false;
+  }
+  // No map at all means the component offers no slots: every data-slot marker in
+  // its tree is the compatibility alias, so all of it is the component's content.
+  if (slots === undefined) {
+    return false;
+  }
+  if (name in slots) {
+    return true;
+  }
+  return Object.keys(slots).length === 0 && Object.keys(attrs).length === 1;
 }
 
 /**
@@ -842,16 +1394,25 @@ function isOwnContent(child: Child): boolean {
  * the host's children win, then the content the component rendered for that part,
  * then nothing. A host that wants an empty part passes children: null (or an
  * empty fragment): that is content it chose, and it is not overridden.
+ *
+ * options picks which match when the component rendered that name more than once
+ * ({ index } in document order, { scope } inside one of the component's own
+ * elements), and it is how a portalled part is named at all: a part the component
+ * portals lives under the layer root, and it is read from its live node there.
+ * The view is current in the same commit the host renders: a prop change re-renders
+ * through the store's settle effect before paint, so a host may assert the
+ * element's attributes straight after a synchronous rerender.
  */
 export function usePart<Api = unknown>(
   name: string,
   handle: PrimitiveHandle<Schema, Api>,
   props?: PartHostProps<PrimitiveState> | undefined,
   render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined,
+  options?: PartOptions | undefined,
 ): ReactNode {
   const internals = internalsOf(handle);
   useSyncExternalStore(internals.store.subscribe, internals.store.version, internals.store.version);
-  const view = internals.part(name);
+  const view = internals.part(name, options);
   if (view === undefined) {
     const available = internals.part("root") === undefined ? "no parts" : "a root part";
     throw new Error(
@@ -873,7 +1434,7 @@ export function usePart<Api = unknown>(
   // fallback when the host supplied none. undefined means "host said nothing",
   // which is why null (an explicit "no content") is not overwritten.
   if (merged.children === undefined) {
-    const content = partContent(view.description);
+    const content = partContent(view.description, internals.slots);
     if (content !== undefined) {
       merged.children = content;
     }

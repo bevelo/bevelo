@@ -242,6 +242,7 @@ export const accordion = defineComponent({
             tag: "div",
             key: item.value,
             attrs: {
+              "data-slot": "accordion-item",
               "data-value": item.value,
               "data-state": state,
               "data-disabled": disabled ? "" : undefined,
@@ -253,11 +254,13 @@ export const accordion = defineComponent({
                 // the button owns the state and still names the panel, so
                 // aria-labelledby never points at the heading.
                 tag: headingTag(current.headingLevel),
+                attrs: { "data-slot": "accordion-header" },
                 children: [
                   {
                     tag: "button",
                     attrs: {
                       type: "button",
+                      "data-slot": "accordion-trigger",
                       id: triggerId,
                       "aria-expanded": isOpen ? "true" : "false",
                       // Written only while the panel exists: a reference that does
@@ -295,6 +298,7 @@ export const accordion = defineComponent({
                 ? {
                     tag: "div",
                     attrs: {
+                      "data-slot": "accordion-panel",
                       id: panelId,
                       role: "region",
                       "aria-labelledby": triggerId,
@@ -312,6 +316,9 @@ export const accordion = defineComponent({
         return {
           tag: "div",
           attrs: {
+            // The reference name for the root, beside our own data attributes:
+            // a ported stylesheet selects [data-slot="accordion"].
+            "data-slot": "accordion",
             // An accordion is a vertical stack: the arrows are Up/Down and the
             // attribute is what a stylesheet switches its gaps on. There is no
             // orientation prop because a horizontal accordion is a carousel.

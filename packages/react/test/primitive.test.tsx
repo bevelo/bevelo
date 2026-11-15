@@ -13,7 +13,18 @@ import { createRoot, hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { button, progress, rating, slider, switchControl } from "@ui-kit/core";
+import {
+  button,
+  command,
+  defineComponent,
+  dialog,
+  progress,
+  prop,
+  rating,
+  slider,
+  switchControl,
+  timeline,
+} from "@ui-kit/core";
 import { Button } from "../src/button";
 import type { ButtonProps } from "../src/button";
 import { Meter } from "../src/meter";
@@ -31,7 +42,13 @@ import {
   usePart,
   usePrimitive,
 } from "../src/primitive";
-import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "../src/primitive";
+import type {
+  PartElementProps,
+  PartHostProps,
+  PartOptions,
+  PrimitiveState,
+  RenderProp,
+} from "../src/primitive";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -360,7 +377,8 @@ describe("usePart: a named part", () => {
 
   it("lets the host replace the part's element and keeps it current", () => {
     function HostThumb(): ReactNode {
-      const handle = usePrimitive(switchControl, { defaultChecked: true, label: "Wifi" });
+      // No `label`: the reference shape, where the control itself is the root.
+      const handle = usePrimitive(switchControl, { defaultChecked: true, ariaLabel: "Wifi" });
       return usePart("root", handle, { "data-testid": "host" }, (props) => (
         <span {...props} />
       ));
@@ -371,8 +389,10 @@ describe("usePart: a named part", () => {
     expect(host.getAttribute("role")).toBe("switch");
     expect(host.getAttribute("aria-checked")).toBe("true");
     expect(host.getAttribute("data-state")).toBe("on");
-    // The switch's own label is its root's content, and the host wrote none.
-    expect(host.textContent).toBe("Wifi");
+    // The host's span took the track over, so the component's own moving mark is
+    // its content and there is no label text inside the control.
+    expect(host.querySelector("[data-thumb]")).not.toBeNull();
+    expect(host.textContent).toBe("");
     view.unmount();
   });
 
@@ -415,11 +435,32 @@ describe("usePart: a named part", () => {
       throw new Error("the button should be rendered");
     }
     expect(generated.textContent).toBe("Save");
-    // The switch's label is not the whole switch: its thumb and its label span
-    // both come from the component, and the host wrote none of them.
+    // The switch's label is the row, not the control: the component's own
+    // content for the root is the label text plus the track, and the host wrote
+    // neither. The track itself holds only its moving mark.
+    const row = bySelector<HTMLElement>(view, "label[data-slot=label]");
+    expect(row.textContent).toBe("Wifi");
     const control = bySelector<HTMLButtonElement>(view, "[role=switch]");
-    expect(control.textContent).toBe("Wifi");
+    expect(control.textContent).toBe("");
     expect(control.querySelector("[data-thumb]")).not.toBeNull();
+    view.unmount();
+  });
+
+  it("keeps an element that carries a data-slot alias and drops an empty content slot", () => {
+    // data-slot is two things at once now: the marker of the element a host's own
+    // content is portalled into (a slot placeholder), and the compatibility alias
+    // every component emits for the reference stylesheets. The root part's
+    // fallback content has to keep the second and drop the first.
+    function BareButton(): ReactNode {
+      const handle = usePrimitive(button, { label: "Save" });
+      return usePart("root", handle);
+    }
+    const view = render(<BareButton />);
+    const element = bySelector<HTMLButtonElement>(view, "button");
+    // The button's content slot is empty and the host's, so it is not content...
+    expect(element.querySelector("[data-slot=content]")).toBeNull();
+    // ...while the label the component rendered is.
+    expect(element.textContent).toBe("Save");
     view.unmount();
   });
 
@@ -908,5 +949,373 @@ describe("server rendering", () => {
     act(() => root.unmount());
     container.remove();
     container = undefined;
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Same-commit updates: a prop change reaches the part before the commit ends
+// ---------------------------------------------------------------------------
+
+describe("same-commit updates", () => {
+  it("follows a prop change in the commit that carried it, with no microtask", () => {
+    let renders = 0;
+    function HostProgress(props: { value: number }): ReactNode {
+      renders += 1;
+      const handle = usePrimitive(progress, { value: props.value, showValue: true });
+      // The part is read in this render, before useComponent's layout effect has
+      // applied the prop the render itself carried. The store's settle effect
+      // re-renders through the subscriber before paint, so the assertions below
+      // hold without an await.
+      return (
+        <div>
+          {usePart("value", handle, { "data-testid": "value" })}
+          <span data-testid="handle" data-value={String(handle.state.value)} />
+        </div>
+      );
+    }
+
+    const view = render(<HostProgress value={10} />);
+    const value = bySelector<HTMLElement>(view, "[data-testid=value]");
+    const handle = bySelector<HTMLElement>(view, "[data-testid=handle]");
+    expect(value.textContent).toBe("10%");
+    expect(handle.getAttribute("data-value")).toBe("10");
+
+    const before = renders;
+    view.rerender(<HostProgress value={80} />);
+    // No await: the host's element already carries the new value, and so does
+    // the handle's state, in the commit that changed the prop.
+    expect(value.textContent).toBe("80%");
+    expect(handle.getAttribute("data-value")).toBe("80");
+
+    // The sync costs one extra render, and it does not become a loop: a rerender
+    // whose props did not move settles with the host's own render.
+    const synced = renders;
+    view.rerender(<HostProgress value={80} />);
+    expect(value.textContent).toBe("80%");
+    expect(renders - synced).toBe(1);
+    expect(renders - before).toBeLessThanOrEqual(3);
+    view.unmount();
+  });
+
+  it("keeps the generated wrapper's render props current in the same commit", () => {
+    const own = (part: PartElementProps): ReactNode => <div data-testid="own" {...part} />;
+    const view = render(<Progress value={10} showValue render={own} />);
+    const element = bySelector<HTMLElement>(view, "[data-testid=own]");
+    expect(element.getAttribute("aria-valuenow")).toBe("10");
+    view.rerender(<Progress value={80} showValue render={own} />);
+    // The wrapper's render path reads the same instance DOM; it is fixed by the
+    // same sync point, not only the usePrimitive hook.
+    expect(element.getAttribute("aria-valuenow")).toBe("80");
+    expect(element.getAttribute("role")).toBe("progressbar");
+    view.unmount();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Choosing which match: { index } and { scope }
+// ---------------------------------------------------------------------------
+
+describe("choosing which match", () => {
+  it("takes the third star for { index: 2 } and the first without options", async () => {
+    function HostStars(): ReactNode {
+      const handle = usePrimitive(rating, { value: 0, max: 5, label: "Score" });
+      return (
+        <div>
+          {usePart("star", handle, { "data-testid": "third" }, undefined, { index: 2 })}
+          {usePart("star", handle, { "data-testid": "first" })}
+        </div>
+      );
+    }
+    const view = render(<HostStars />);
+    const third = bySelector<HTMLElement>(view, "[data-testid=third]");
+    expect(third.getAttribute("data-index")).toBe("2");
+    expect(third.getAttribute("aria-label")).toBe("3 of 5");
+    expect(third.getAttribute("data-part")).toBe("star");
+    // Document order is still the default.
+    expect(bySelector<HTMLElement>(view, "[data-testid=first]").getAttribute("data-index")).toBe(
+      "0",
+    );
+
+    // The element is the third part for real: pressing it rates three stars.
+    await act(async () => third.click());
+    expect(third.getAttribute("data-state")).toBe("filled");
+    expect(bySelector<HTMLElement>(view, "[data-testid=first]").getAttribute("data-state")).toBe(
+      "filled",
+    );
+    view.unmount();
+  });
+
+  it("restricts the search with { scope } to the component's own elements", () => {
+    const items = [
+      { id: "draft", title: "Drafted" },
+      { id: "ship", title: "Shipped" },
+    ];
+    function HostTitles(): ReactNode {
+      const handle = usePrimitive(timeline, { items, label: "Release" });
+      return (
+        <div>
+          {usePart("title", handle, { "data-testid": "scoped" }, undefined, {
+            scope: '[data-id="ship"]',
+          })}
+          {usePart("title", handle, { "data-testid": "first" })}
+        </div>
+      );
+    }
+    const view = render(<HostTitles />);
+    // The timeline renders one title per item; the scope takes the one inside
+    // the item it names, which is "the row of a specific item".
+    expect(bySelector<HTMLElement>(view, "[data-testid=scoped]").textContent).toBe("Shipped");
+    expect(bySelector<HTMLElement>(view, "[data-testid=first]").textContent).toBe("Drafted");
+    view.unmount();
+  });
+
+  it("evaluates a scope selector as ordinary CSS on a live host", () => {
+    const items = [
+      { id: "draft", title: "Drafted" },
+      { id: "ship", title: "Shipped" },
+    ];
+    function HostTitle(): ReactNode {
+      const handle = usePrimitive(timeline, { items, label: "Release" });
+      // A descendant combinator is CSS the browser answers; the description path
+      // (no DOM) refuses it rather than guessing, which the server test below
+      // pins down.
+      return usePart("title", handle, { "data-testid": "title" }, undefined, {
+        scope: '[data-part="timeline"] > [data-id="ship"]',
+      });
+    }
+    const view = render(<HostTitle />);
+    expect(bySelector<HTMLElement>(view, "[data-testid=title]").textContent).toBe("Shipped");
+    view.unmount();
+  });
+
+  it("reports an index past the last match", () => {
+    function TooFar(): ReactNode {
+      const handle = usePrimitive(rating, { value: 0, max: 5, label: "Score" });
+      return usePart("star", handle, undefined, undefined, { index: 5 });
+    }
+    expect(() => render(<TooFar />)).toThrow(/5 is out of range/u);
+    expect(() => render(<TooFar />)).toThrow(/data-part="star"/u);
+  });
+
+  it("reports a scope selector that is not valid CSS", () => {
+    const items = [{ id: "ship", title: "Shipped" }];
+    function Broken(): ReactNode {
+      const handle = usePrimitive(timeline, { items });
+      return usePart("title", handle, undefined, undefined, { scope: "##" });
+    }
+    // A live host asks the browser, and a broken selector is the host's typo:
+    // it is reported as one rather than swallowed as "no match".
+    expect(() => render(<Broken />)).toThrow(/is not a valid CSS selector/u);
+  });
+
+  it("reports a scope that matches nothing", () => {
+    const items = [{ id: "draft", title: "Drafted" }];
+    function NoRow(): ReactNode {
+      const handle = usePrimitive(timeline, { items });
+      return usePart("title", handle, undefined, undefined, { scope: '[data-id="ship"]' });
+    }
+    expect(() => render(<NoRow />)).toThrow(/none of them is inside an element matching/u);
+  });
+
+  it("resolves index and scope from the description when there is no DOM", () => {
+    const items = [
+      { id: "draft", title: "Drafted" },
+      { id: "ship", title: "Shipped" },
+    ];
+    // The component's props are the part options, so a render is the options.
+    function ServerTitle(options: PartOptions): ReactNode {
+      const handle = usePrimitive(timeline, { items });
+      return usePart("title", handle, undefined, undefined, options);
+    }
+    // A server render has no elements, so the description's own order answers
+    // the index...
+    expect(renderToString(<ServerTitle index={1} />)).toContain("Shipped");
+    // ...and its ancestor chain answers a compound scope selector.
+    expect(renderToString(<ServerTitle scope={'[data-id="ship"]'} />)).toContain("Shipped");
+  });
+
+  it("refuses a scope selector a description cannot answer", () => {
+    const items = [{ id: "ship", title: "Shipped" }];
+    function ServerScoped(): ReactNode {
+      const handle = usePrimitive(timeline, { items });
+      return usePart("title", handle, undefined, undefined, {
+        scope: '[data-id="ship"] [data-x]',
+      });
+    }
+    expect(() => renderToString(<ServerScoped />)).toThrow(/needs a live DOM/u);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Portalled parts: the live layer root
+// ---------------------------------------------------------------------------
+
+// A minimal overlay: the root is the element a host can own, and the panel the
+// component renders is portalled into the layer root. The panel is therefore not
+// under the instance element at all, which is exactly the shape the primitive
+// layer used to read from the description.
+const overlay = defineComponent({
+  name: "test-overlay",
+  props: { open: prop.boolean(false), label: prop.text("Panel") },
+  setup({ props }) {
+    return {
+      view() {
+        const current = props();
+        return {
+          tag: "div",
+          attrs: { "data-testid": "mount" },
+          children: [
+            { tag: "span", attrs: { "data-part": "trigger" }, children: ["open"] },
+            {
+              tag: "div",
+              portal: true,
+              attrs: {
+                "data-part": "panel",
+                role: "dialog",
+                "data-state": current.open ? "open" : "closed",
+                hidden: current.open ? undefined : true,
+              },
+              children: [
+                { tag: "p", attrs: { "data-part": "body" }, children: [current.label] },
+              ],
+            },
+          ],
+        };
+      },
+    };
+  },
+});
+
+describe("a portalled part", () => {
+  function HostOverlay(props: { open: boolean; label?: string }): ReactNode {
+    const handle = usePrimitive(overlay, { open: props.open, label: props.label ?? "Sign in" });
+    return (
+      <div>
+        {usePart("panel", handle, { "data-testid": "panel" })}
+        <div data-testid="body-host">{usePart("body", handle)}</div>
+      </div>
+    );
+  }
+
+  it("is resolved from the live node under the layer root", () => {
+    const view = render(<HostOverlay open={false} />);
+    const panel = bySelector<HTMLElement>(view, "[data-testid=panel]");
+    expect(panel.getAttribute("role")).toBe("dialog");
+    expect(panel.getAttribute("data-state")).toBe("closed");
+    expect(panel.hasAttribute("hidden")).toBe(true);
+
+    // The component's own panel is portalled, so it is not under the instance
+    // element: it lives under the layer root, and that is the node the part is
+    // read from. Host and node agree because they are the same part.
+    const live = document.querySelector<HTMLElement>("[data-ui-kit-layer-root] [data-part=panel]");
+    expect(live).not.toBeNull();
+    expect(live?.closest("[data-ui-kit-layer-root]")).not.toBeNull();
+    expect(live?.getAttribute("data-state")).toBe(panel.getAttribute("data-state"));
+    expect(live?.hasAttribute("hidden")).toBe(panel.hasAttribute("hidden"));
+    expect(live?.getAttribute("role")).toBe(panel.getAttribute("role"));
+    view.unmount();
+  });
+
+  it("keeps two instances' portalled panels apart", () => {
+    // Both instances put a data-part="panel" element in the same layer root, so
+    // resolving by the marker alone would cross them. The part is matched to its
+    // node through the description identity the renderer stores on the node.
+    function TwoOverlays(props: { first: boolean; second: boolean }): ReactNode {
+      const first = usePrimitive(overlay, { open: props.first, label: "One" });
+      const second = usePrimitive(overlay, { open: props.second, label: "Two" });
+      return (
+        <div>
+          <div data-testid="one">{usePart("panel", first)}</div>
+          <div data-testid="two">{usePart("panel", second)}</div>
+        </div>
+      );
+    }
+    const view = render(<TwoOverlays first second={false} />);
+    const stateOf = (testId: string): string | null =>
+      bySelector<HTMLElement>(view, "[data-testid=" + testId + "] [data-part=panel]").getAttribute(
+        "data-state",
+      );
+    expect(stateOf("one")).toBe("open");
+    expect(stateOf("two")).toBe("closed");
+
+    view.rerender(<TwoOverlays first={false} second />);
+    expect(stateOf("one")).toBe("closed");
+    expect(stateOf("two")).toBe("open");
+    view.unmount();
+  });
+
+  it("follows the open state in the same commit", () => {
+    const view = render(<HostOverlay open={false} />);
+    const panel = bySelector<HTMLElement>(view, "[data-testid=panel]");
+    expect(panel.getAttribute("data-state")).toBe("closed");
+
+    // The store watches the layer root for this part, so the patch that opening
+    // makes is seen before paint and the host's panel is current in this commit.
+    view.rerender(<HostOverlay open />);
+    expect(panel.getAttribute("data-state")).toBe("open");
+    expect(panel.hasAttribute("hidden")).toBe(false);
+
+    // A part nested inside the portalled panel follows its content too.
+    expect(bySelector<HTMLElement>(view, "[data-testid=body-host]").textContent).toBe("Sign in");
+    view.rerender(<HostOverlay open label="Sign out" />);
+    expect(bySelector<HTMLElement>(view, "[data-testid=body-host]").textContent).toBe("Sign out");
+    view.unmount();
+  });
+
+  it("resolves a component's marked, portalled panel: a command palette", () => {
+    function HostCommand(props: { open: boolean }): ReactNode {
+      const handle = usePrimitive(command, {
+        open: props.open,
+        label: "Commands",
+        groups: [{ id: "g", label: "Group", items: [{ id: "a", label: "Alpha" }] }],
+      });
+      return usePart("panel", handle, { "data-testid": "panel" });
+    }
+    const view = render(<HostCommand open />);
+    const panel = bySelector<HTMLElement>(view, "[data-testid=panel]");
+    // The palette's panel is its root (marked data-part="panel") and it is
+    // portalled: the part is the live panel, read through the layer root.
+    expect(panel.getAttribute("data-part")).toBe("panel");
+    expect(panel.getAttribute("role")).toBe("dialog");
+    expect(panel.getAttribute("data-state")).toBe("open");
+    expect(panel.hasAttribute("hidden")).toBe(false);
+
+    view.rerender(<HostCommand open={false} />);
+    expect(panel.getAttribute("data-state")).toBe("closed");
+    expect(panel.hasAttribute("hidden")).toBe(true);
+    view.unmount();
+  });
+
+  it("follows a dialog's portalled panel, which is the component's root", () => {
+    function HostDialog(props: { open: boolean }): ReactNode {
+      const handle = usePrimitive(dialog, {
+        open: props.open,
+        label: "Settings",
+        description: "Change things",
+      });
+      return (
+        <div>
+          {usePart("root", handle, { "data-testid": "panel" })}
+          <div data-testid="desc">{usePart("description", handle)}</div>
+        </div>
+      );
+    }
+    const view = render(<HostDialog open />);
+    const panel = bySelector<HTMLElement>(view, "[data-testid=panel]");
+    expect(panel.getAttribute("role")).toBe("dialog");
+    expect(panel.getAttribute("aria-label")).toBe("Settings");
+    expect(panel.getAttribute("data-state")).toBe("open");
+    // The dialog's panel is the instance element and it lives under the layer
+    // root, so the live node is the one on screen.
+    expect(
+      document
+        .querySelector('[data-ui-kit-layer-root] [role=dialog][aria-label="Settings"]')
+        ?.getAttribute("data-state"),
+    ).toBe("open");
+
+    view.rerender(<HostDialog open={false} />);
+    expect(panel.getAttribute("data-state")).toBe("closed");
+    expect(bySelector<HTMLElement>(view, "[data-testid=desc]").textContent).toBe("Change things");
+    view.unmount();
   });
 });

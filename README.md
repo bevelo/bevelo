@@ -17,7 +17,8 @@ packages/styles   @ui-kit/styles   design tokens and the base layer, light and d
 packages/icons    @ui-kit/icons    54 icons as plain description data, no dependency
 examples          @ui-kit/examples runnable examples, one file per component
 apps/playground   the examples, with a nav — the place to poke at behaviour
-apps/docs         the same examples as documentation
+apps/docs-next    the docs site: Next.js + fumadocs — component pages, guides, reference
+apps/docs         the older Vite docs app, kept as a preview and Fast Refresh surface
 ```
 
 Dependency direction is enforced by the workspace: core depends on no other package,
@@ -36,11 +37,22 @@ children so a host can write `<Dialog><p>text</p></Dialog>`.
 pnpm install
 pnpm typecheck     # every workspace package
 pnpm test          # core + react
-pnpm build         # both apps
+pnpm build         # every app
 
-pnpm playground    # http://localhost:5320
-pnpm docs          # http://localhost:5321
+pnpm playground    # http://localhost:5320, the examples with a nav
+pnpm run docs      # http://localhost:5321, the docs site (apps/docs-next)
+pnpm docs:vite     # http://localhost:5323, the old Vite docs app
 ```
+
+`pnpm run docs` rather than `pnpm docs`: pnpm ships a `docs` command of its own
+(`pnpm docs <package>` opens a package's page), so a script of that name is only
+reachable through `run`.
+
+[apps/docs-next](./apps/docs-next) is the docs site. Its component pages are generated
+from the registry and its tokens, data-attribute, web-element and changelog pages are
+generated from their sources, so a docs page cannot disagree with the code it
+documents. [docs/README.md](./docs/README.md) explains that layout, why the two docs
+apps exist, and the one surface only the Vite app still owns.
 
 ## Using it
 
@@ -143,7 +155,7 @@ framework breadth and on a coverage report. The environment has network access. 
 That is 2,775 tests. `pnpm verify` runs the gates in order: typecheck every project, run every
 suite, validate the capability registry (including that every export a capability names exists),
 check public exports, size budgets, the stylesheet, the generated `llms.txt`, server-render every
-example with no DOM, check the accessibility of every example, build both apps, and drive the built
+example with no DOM, check the accessibility of every example, build every app, and drive the built
 docs in Chrome.
 
 Three of those gate things a unit test cannot:

@@ -324,7 +324,15 @@ export interface SetupContext<Schema_ extends Schema> {
 }
 
 /** Host content slots: the elements a component rendered for the host to fill,
- * keyed by the name the component gave the slot. */
+ * keyed by the name the component gave the slot. Two names are core's own and
+ * mean the same thing in every component that offers them:
+ *
+ * - `content` - the whole content region, the adapter's target (`contentSlot`).
+ * - `panel` - the panel body, where a host composes the panel's parts
+ *   (`panelSlot`). Only overlays have a panel, and only the ones whose body is a
+ *   composition seam offer it.
+ *
+ * Any other name is a component's private convention. */
 export type Slots = Record<string, HTMLElement | undefined>;
 
 export interface SetupResult<Api> {
@@ -383,6 +391,48 @@ export function contentSlot(slots: Slots, name: string, tag = "span"): Descripti
     attrs: { "data-slot": name },
     ref: refFor(slots, name),
   };
+}
+
+/** The slot name a panel body is always recorded under. */
+export const PANEL_SLOT = "panel";
+
+/**
+ * Renders the element a panel exposes for the host's own parts, recorded on
+ * `instance.slots.panel`.
+ *
+ * Why a second slot kind rather than another `contentSlot` name: the content
+ * slot is the adapter's target and takes the host's *whole* content, so an
+ * adapter that fills it replaces or precedes what is there. A panel's body is a
+ * different thing - the reference composes a panel out of sibling parts
+ * (`<ColorPickerArea/><ColorPickerSlider/><ColorPickerSwatches/>`) and the
+ * component's generated content (presets, a calendar, a list) still has to
+ * render beside them. That seam is this slot: it sits in the panel body, it is
+ * empty until a host fills it, and it never stands in for content the component
+ * renders itself.
+ *
+ * The slot element owns no box (`display: contents`). A panel body is usually a
+ * flex or grid with a gap, so a wrapper that generated a box would add a gap
+ * when the slot is empty and would nest the host's parts inside a box instead of
+ * letting them lay out as the panel's children - which is exactly what the
+ * reference gets by writing the parts as the panel's children. The element stays
+ * a real element so the host has one stable node to fill.
+ *
+ * `key` is for a panel whose own children appear and disappear (a closed
+ * popover renders the slot alone, an open one renders host content after it).
+ * The patch only reuses an element across a length change when it can match the
+ * child by key; without one, the slot's element would be reused for a sibling
+ * and the host's nodes would be detached with it.
+ */
+export function panelSlot(slots: Slots, tag = "div", key?: string): Description {
+  const description: Description = {
+    tag,
+    attrs: { "data-slot": "panel-content", style: "display: contents" },
+    ref: refFor(slots, PANEL_SLOT),
+  };
+  if (key !== undefined) {
+    description.key = key;
+  }
+  return description;
 }
 
 export interface ComponentInstance<Schema_ extends Schema, Api> {

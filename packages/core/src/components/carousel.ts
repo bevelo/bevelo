@@ -62,6 +62,7 @@ import { defineComponent, prop } from "../component";
 import type { Child } from "../render";
 import { scheduleWithTimeout } from "./tooltip";
 import type { Schedule } from "./tooltip";
+import type { Description } from "../render";
 
 /** How long one slide takes to travel, in milliseconds. */
 const SLIDE_MS = 300;
@@ -149,6 +150,31 @@ interface CarouselDrag {
 export function carouselSlideCount(slideCount: number, children: readonly Child[]): number {
   const declared = Number.isFinite(slideCount) ? Math.floor(slideCount) : 0;
   return declared > 0 ? declared : children.length;
+}
+
+/** The arrow glyph: an inline chevron, decorative, so the button name is its aria-label. */
+function chevron(direction: "previous" | "next"): Description {
+  return {
+    tag: "svg",
+    attrs: {
+      viewBox: "0 0 16 16",
+      width: "16",
+      height: "16",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "1.5",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      "aria-hidden": "true",
+      focusable: "false",
+    },
+    children: [
+      {
+        tag: "path",
+        attrs: { d: direction === "previous" ? "M9.5 3.5 5 8l4.5 4.5" : "M6.5 3.5 11 8l-4.5 4.5" },
+      },
+    ],
+  };
 }
 
 export const carousel = defineComponent({
@@ -715,6 +741,7 @@ export const carousel = defineComponent({
               inert: position === index ? undefined : true,
               "data-index": position,
               "data-part": "slide",
+              "data-slot": "carousel-item",
               "data-active": position === index ? "" : undefined,
               style: vertical ? "flex: 0 0 100%; height: 100%" : "flex: 0 0 100%; width: 100%",
             },
@@ -734,6 +761,7 @@ export const carousel = defineComponent({
               "data-index": position,
               "data-active": position === index ? "" : undefined,
               "data-part": "dot",
+              "data-slot": "carousel-indicator",
             },
             on: { click: () => goTo(position, "dot") },
           });
@@ -768,6 +796,7 @@ export const carousel = defineComponent({
             "data-loop": current.loop ? "" : undefined,
             "data-swipe": current.swipe ? "" : undefined,
             "data-part": "region",
+            "data-slot": "carousel",
             style: regionStyle,
           },
           on: { keydown: onKeyDown },
@@ -777,7 +806,7 @@ export const carousel = defineComponent({
               ref: (element) => {
                 viewport = element instanceof HTMLElement ? element : undefined;
               },
-              attrs: { "data-part": "viewport", style: "overflow: hidden" },
+              attrs: { "data-part": "viewport", "data-slot": "carousel-viewport", style: "overflow: hidden" },
               children: [
                 {
                   tag: "div",
@@ -794,6 +823,7 @@ export const carousel = defineComponent({
                   },
                   attrs: {
                     "data-part": "track",
+                    "data-slot": "carousel-content",
                     style: [
                       "display: flex",
                       "flex-direction: " + (vertical ? "column" : "row"),
@@ -811,6 +841,7 @@ export const carousel = defineComponent({
                 type: "button",
                 "aria-label": "Previous slide",
                 "data-part": "previous",
+                "data-slot": "carousel-previous",
                 "data-disabled": atStart ? "" : undefined,
                 disabled: atStart ? true : undefined,
               },
@@ -821,7 +852,7 @@ export const carousel = defineComponent({
                   }
                 },
               },
-              children: ["Previous"],
+              children: [chevron("previous")],
             },
             {
               tag: "button",
@@ -829,6 +860,7 @@ export const carousel = defineComponent({
                 type: "button",
                 "aria-label": "Next slide",
                 "data-part": "next",
+                "data-slot": "carousel-next",
                 "data-disabled": atEnd ? "" : undefined,
                 disabled: atEnd ? true : undefined,
               },
@@ -839,7 +871,7 @@ export const carousel = defineComponent({
                   }
                 },
               },
-              children: ["Next"],
+              children: [chevron("next")],
             },
             current.autoplayMs > 0
               ? {
@@ -851,6 +883,7 @@ export const carousel = defineComponent({
                     // only a screen reader hears.
                     "aria-label": controlPaused ? "Play" : "Pause",
                     "data-part": "autoplay",
+                    "data-slot": "carousel-play-toggle",
                     "data-state": controlPaused ? "paused" : "playing",
                   },
                   on: { click: toggleAutoplay },
@@ -859,7 +892,12 @@ export const carousel = defineComponent({
               : null,
             {
               tag: "div",
-              attrs: { "data-part": "dots", role: "group", "aria-label": "Choose a slide" },
+              attrs: {
+                "data-part": "dots",
+                "data-slot": "carousel-indicator-group",
+                role: "group",
+                "aria-label": "Choose a slide",
+              },
               children: dots,
             },
           ],

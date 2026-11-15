@@ -2434,6 +2434,49 @@
       ]
     },
     {
+      "name": "slider-ported",
+      "title": "Slider (reference port)",
+      "description": "The reference kit's slider examples, composed out of parts: the control, the track, the indicator, the thumb and the value, placed by the host. This page exists to prove the part API against the reference, so it is the reference's markup rather than a second tutorial.",
+      "spec": "APG: Slider",
+      "keyboard": [
+        {
+          "keys": "ArrowRight / ArrowLeft",
+          "does": "Moves one step up or down (the pair swaps in RTL)."
+        },
+        {
+          "keys": "PageUp / PageDown",
+          "does": "Moves ten steps."
+        },
+        {
+          "keys": "Home / End",
+          "does": "Jumps to min or max."
+        }
+      ],
+      "notes": [
+        "Ported from the reference's examples/components/slider/react: the markup, the part names and the order are the reference's; only the import path changed.",
+        "Deviation: the reference wraps the slider in <Field> and names it with <FieldLabel>. Our Field owns its content slot, so the port keeps a plain row and passes the name as the slider's label prop; the accessible name still lands on role=slider.",
+        "Deviation: the reference's step example passes format={{ useGrouping: false }} to SliderValue. Our slider has no format prop, so the port leaves the value in the kit's own rendering.",
+        "Composing a slider moves the role=slider element into the host's tree; the part layer points the instance's own measurements (size, direction, focus, pointer capture) at that element, which is what keeps a drag honest."
+      ],
+      "examples": [
+        {
+          "id": "slider-ported-basic",
+          "title": "Basic",
+          "description": "The reference's basic example: a row with the value, then a control whose track holds the indicator and the thumb."
+        },
+        {
+          "id": "slider-ported-step",
+          "title": "Step",
+          "description": "The reference's step example: two sliders with a step and a tick row under each, from 1990 to 2030 by 5 and from 0 to 1 by 0.05."
+        },
+        {
+          "id": "slider-ported-disabled",
+          "title": "Disabled",
+          "description": "The reference's disabled example: the control keeps its value and its parts, loses the tab stop and refuses both pointer and key input."
+        }
+      ]
+    },
+    {
       "name": "sortable",
       "title": "Sortable",
       "description": "A list whose rows reorder by pointer or keyboard, with the gap between rows animated closed. The order is controlled: a drag only shows a prospective order and onReorder tells the host what to render next.",
@@ -2698,6 +2741,48 @@
           "id": "tabs-missing-value",
           "title": "Controlled value that names no tab",
           "description": "A controlled value matching no enabled tab selects nothing: no tab is selected and no panel is shown. The tablist is still reachable, because the first enabled tab carries the tab stop."
+        }
+      ]
+    },
+    {
+      "name": "tabs-ported",
+      "title": "Tabs (reference port)",
+      "description": "The reference kit's tabs examples, composed out of a list, tabs and panels. This page exists to prove the part API against the reference: the examples are the reference's markup, not a second tutorial.",
+      "spec": "APG: Tabs",
+      "keyboard": [
+        {
+          "keys": "ArrowRight / ArrowLeft",
+          "does": "Moves focus (and selection) along a horizontal tablist."
+        },
+        {
+          "keys": "ArrowDown / ArrowUp",
+          "does": "The same on a vertical tablist."
+        },
+        {
+          "keys": "Home / End",
+          "does": "Moves to the first or last enabled tab."
+        },
+        {
+          "keys": "Enter Space",
+          "does": "Selects the focused tab in manual activation."
+        }
+      ],
+      "notes": [
+        "Ported from the reference's examples/components/tabs/react: the markup, the part names and the copy are the reference's; only the import path changed.",
+        "The tabs name themselves: the values the TabsTab parts carry are the component's items, so a composed tablist needs no items prop. Passing items still works and wins, for a tablist whose panel content is a description tree.",
+        "The reference's activation prop is activationMode here, so the manual-activation variant was not ported; the keyboard table says which keys the component implements.",
+        "A disabled tab is skipped by the arrows and refuses a press, because the part's disabled flag becomes the item's."
+      ],
+      "examples": [
+        {
+          "id": "tabs-ported-basic",
+          "title": "Basic",
+          "description": "The reference's basic example: two tabs over two panels, the account tab selected first."
+        },
+        {
+          "id": "tabs-ported-disabled",
+          "title": "Disabled tab",
+          "description": "The reference's disabled example: the third tab is disabled, so the arrows skip it and a press does nothing."
         }
       ]
     },

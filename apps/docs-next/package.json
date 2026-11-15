@@ -4,11 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "generate": "node scripts/generate-content.mjs && node scripts/generate-framework-examples.mjs",
+    "generate": "node scripts/generate-content.mjs && node scripts/generate-framework-examples.mjs && node scripts/generate-reference.mjs",
     "generate:frameworks": "node scripts/generate-framework-examples.mjs",
-    "dev": "node scripts/generate-content.mjs && node scripts/generate-framework-examples.mjs && next dev -p 5322",
-    "build": "node scripts/generate-content.mjs && node scripts/generate-framework-examples.mjs && next build",
-    "start": "next start -p 5322",
+    "dev": "node scripts/generate-content.mjs && node scripts/generate-framework-examples.mjs && node scripts/generate-reference.mjs && next dev -p 5321",
+    "build": "node scripts/generate-content.mjs && node scripts/generate-framework-examples.mjs && node scripts/generate-reference.mjs && next build",
+    "start": "next start -p 5321",
     "typecheck": "next typegen && tsc -p tsconfig.json"
   },
   "dependencies": {

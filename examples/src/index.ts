@@ -48,24 +48,26 @@ import { doc as doc39 } from "./components/segmented-control";
 import { doc as doc40 } from "./components/select";
 import { doc as doc41 } from "./components/separator";
 import { doc as doc42 } from "./components/slider";
-import { doc as doc43 } from "./components/sortable";
-import { doc as doc44 } from "./components/switch";
-import { doc as doc45 } from "./components/table";
-import { doc as doc46 } from "./components/tabs";
-import { doc as doc47 } from "./components/textarea";
-import { doc as doc48 } from "./components/time-input";
-import { doc as doc49 } from "./components/timeline";
-import { doc as doc50 } from "./components/toast";
-import { doc as doc51 } from "./components/toggle";
-import { doc as doc52 } from "./components/toggle-group";
-import { doc as doc53 } from "./components/token-input";
-import { doc as doc54 } from "./components/toolbar";
-import { doc as doc55 } from "./components/tooltip";
-import { doc as doc56 } from "./components/tree";
-import { doc as doc57 } from "./components/tree-grid";
-import { doc as doc58 } from "./components/trigger-menu";
-import { doc as doc59 } from "./components/virtual-list";
-import { doc as doc60 } from "./components/waterfall";
+import { doc as doc43 } from "./components/slider-ported";
+import { doc as doc44 } from "./components/sortable";
+import { doc as doc45 } from "./components/switch";
+import { doc as doc46 } from "./components/table";
+import { doc as doc47 } from "./components/tabs";
+import { doc as doc48 } from "./components/tabs-ported";
+import { doc as doc49 } from "./components/textarea";
+import { doc as doc50 } from "./components/time-input";
+import { doc as doc51 } from "./components/timeline";
+import { doc as doc52 } from "./components/toast";
+import { doc as doc53 } from "./components/toggle";
+import { doc as doc54 } from "./components/toggle-group";
+import { doc as doc55 } from "./components/token-input";
+import { doc as doc56 } from "./components/toolbar";
+import { doc as doc57 } from "./components/tooltip";
+import { doc as doc58 } from "./components/tree";
+import { doc as doc59 } from "./components/tree-grid";
+import { doc as doc60 } from "./components/trigger-menu";
+import { doc as doc61 } from "./components/virtual-list";
+import { doc as doc62 } from "./components/waterfall";
 
 export type { ComponentDoc, ComponentRegistry, Example, KeyboardEntry } from "./types";
 
@@ -132,6 +134,8 @@ export const components: readonly ComponentDoc[] = [
   doc58,
   doc59,
   doc60,
+  doc61,
+  doc62,
 ];
 
 /** Every example across every component, for a flat index or a search page. */

@@ -245,6 +245,7 @@ export const numberInput = defineComponent({
         return {
           tag: "div",
           attrs: {
+            "data-slot": "number-input",
             "data-state": value === undefined ? "empty" : "filled",
             "data-disabled": p.disabled ? "" : undefined,
             "data-readonly": p.readOnly ? "" : undefined,
@@ -269,6 +270,7 @@ export const numberInput = defineComponent({
                 readonly: p.readOnly ? true : undefined,
                 "data-disabled": p.disabled ? "" : undefined,
                 "data-readonly": p.readOnly ? "" : undefined,
+                "data-slot": "number-input-control",
               },
               on: {
                 focus: () => {
@@ -335,6 +337,7 @@ export const numberInput = defineComponent({
                 disabled: canDecrease ? undefined : true,
                 tabindex: "-1",
                 "data-step": "down",
+                "data-slot": "number-input-decrement",
               },
               on: {
                 click: (event) => {
@@ -353,6 +356,7 @@ export const numberInput = defineComponent({
                 disabled: canIncrease ? undefined : true,
                 tabindex: "-1",
                 "data-step": "up",
+                "data-slot": "number-input-increment",
               },
               on: {
                 click: (event) => {

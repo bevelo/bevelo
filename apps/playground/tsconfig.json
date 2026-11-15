@@ -1,4 +1,10 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "vite.config.ts"],
+  // Solid's .tsx is not React's: it compiles against solid-js's JSX runtime, so
+  // it cannot be in a React program. The reference kit gives it its own program
+  // (tsconfig.solid.json); here the Solid fixtures are compiled and run by the
+  // Vite build and the browser specs, and this program stays the harness, the
+  // React fixtures and the Vue/Svelte fixture modules.
+  "exclude": ["src/fixtures/*/solid.tsx"]
 }

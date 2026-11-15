@@ -54,7 +54,8 @@
 // It composes with menubar rather than replacing it: a menubar is a bar of
 // triggers (one tab stop, no popup), and this is the popup each trigger opens.
 
-import { defineComponent, prop } from "../component";
+import { PANEL_SLOT, defineComponent, panelSlot, prop } from "../component";
+import type { Slots } from "../component";
 import { PLACEMENTS, positionElement } from "../engines/positioning";
 import type { Placement, PositionBinding } from "../engines/positioning";
 import { createRovingFocus } from "../engines/roving";
@@ -191,6 +192,7 @@ export const menu = defineComponent({
     schedule: prop.fn<Schedule>(),
   },
   setup({ props, scope, signal, machine }) {
+    const slots: Slots = {};
     const m = machine<MenuStates, NoContext, MenuEvents>({
       initial: props.peek().defaultOpen ? "open" : "closed",
       create: () => ({}),
@@ -810,6 +812,7 @@ export const menu = defineComponent({
           role: "menu",
           "aria-label": item.label,
           "data-state": "open",
+          "data-slot": "menu-content",
           "data-menu-panel": key,
           "data-depth": String(path.length),
           tabindex: -1,
@@ -848,13 +851,22 @@ export const menu = defineComponent({
         kind === "checkbox" ? "menuitemcheckbox" : kind === "radio" ? "menuitemradio" : "menuitem";
       const attrs: Record<string, string | undefined> = {
         role,
+        // The kind decides the reference part: a plain row is menu-item, a
+        // checked one is menu-checkbox-item or menu-radio-item.
+        "data-slot":
+          kind === "checkbox"
+            ? "menu-checkbox-item"
+            : kind === "radio"
+              ? "menu-radio-item"
+              : "menu-item",
         "data-kind": kind,
         "data-menu-key": key,
         // The item is the part a host may want to own (its own row markup, its
-        // own icon slot). The panel is the component's root and keeps no marker;
-        // a submenu panel is a panel too, but marking it "panel" would match
-        // base.css's command-palette [data-part="panel"] rule and resize every
-        // submenu, so it keeps its data-menu-panel hook instead.
+        // own icon slot). The panel is the component's root and keeps no marker,
+        // and a submenu panel is not the menu's panel: naming it "panel" would
+        // make usePart("panel") resolve to a submenu - or throw while none is
+        // open - so submenus keep the data-menu-panel hook the stylesheet and
+        // the positioner already read.
         "data-part": "item",
         "data-value": item.id,
         "aria-disabled": disabled ? "true" : undefined,
@@ -872,7 +884,7 @@ export const menu = defineComponent({
       if (item.shortcut !== undefined && item.shortcut !== "") {
         children.push({
           tag: "span",
-          attrs: { "data-menu-shortcut": "" },
+          attrs: { "data-menu-shortcut": "", "data-slot": "menu-shortcut" },
           children: [item.shortcut],
         });
       }
@@ -933,7 +945,11 @@ export const menu = defineComponent({
           out.push({
             tag: "div",
             key: "separator:" + key,
-            attrs: { role: "separator", "data-menu-separator": "" },
+            attrs: {
+              role: "separator",
+              "data-slot": "menu-separator",
+              "data-menu-separator": "",
+            },
           });
           continue;
         }
@@ -941,7 +957,12 @@ export const menu = defineComponent({
           out.push({
             tag: "div",
             key: "group:" + key,
-            attrs: { role: "group", "aria-label": item.label, "data-menu-group": "" },
+            attrs: {
+              role: "group",
+              "aria-label": item.label,
+              "data-slot": "menu-group",
+              "data-menu-group": "",
+            },
             children: renderItems(item.children ?? [], path),
           });
           continue;
@@ -952,6 +973,7 @@ export const menu = defineComponent({
     };
 
     return {
+      slots,
       api: {
         /** Opens the panel and moves focus to its first enabled item. */
         open(): void {
@@ -994,16 +1016,25 @@ export const menu = defineComponent({
         const open = isOpen();
         const attrs: Record<string, string | number | boolean | undefined> = {
           role: "menu",
+          "data-slot": "menu-content",
           "aria-label": p.label === "" ? undefined : p.label,
           "data-state": open ? "open" : "closed",
           tabindex: -1,
           hidden: open ? undefined : true,
         };
+        // Slots: the panel is the menu's own root, and its body is the item
+        // list, so the host's parts are extra rows appended after the items. The
+        // slot renders in both states and is keyed, because the list around it
+        // changes length on open/close and only a key keeps the host's nodes
+        // attached through that. Submenu panels get no slot: a host composes one
+        // menu, and a submenu's body is the component's own.
+        const children: Child[] = open ? renderItems(p.items, []) : [];
+        children.push(panelSlot(slots, "div", PANEL_SLOT));
         const description: Description = {
           tag: "div",
           portal: true,
           attrs,
-          children: open ? renderItems(p.items, []) : [],
+          children,
         };
         if (open) {
           description.on = {

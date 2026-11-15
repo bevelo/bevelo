@@ -220,6 +220,7 @@ export const rating = defineComponent({
               key: `star:${index}`,
               attrs: {
                 "data-part": "star",
+                "data-slot": "rating-item",
                 "data-index": index,
                 "data-state": state,
                 "aria-hidden": "true",
@@ -234,6 +235,7 @@ export const rating = defineComponent({
             attrs: {
               type: "button",
               "data-part": "star",
+              "data-slot": "rating-item",
               "data-index": index,
               "data-state": state,
               // Not a tab stop of its own: the slider is the tab stop, and the
@@ -261,6 +263,7 @@ export const rating = defineComponent({
             "aria-disabled": p.disabled ? "true" : undefined,
             tabindex: p.disabled ? undefined : 0,
             "data-part": "rating",
+            "data-slot": "rating",
             "data-value": current,
             "data-max": count,
             "data-state": p.disabled ? "disabled" : p.readOnly ? "readonly" : "idle",

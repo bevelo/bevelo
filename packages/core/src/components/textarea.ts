@@ -152,6 +152,7 @@ export const textarea = defineComponent({
         const controlDescription: Description = {
           tag: "textarea",
           attrs: {
+            "data-slot": "textarea",
             rows: p.rows,
             cols: p.cols > 0 ? p.cols : undefined,
             maxlength: p.maxLength > 0 ? p.maxLength : undefined,

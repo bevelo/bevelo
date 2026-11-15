@@ -3,22 +3,23 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /**
- * The e2e suite's own configuration: three built apps in preview mode, plus one
+ * The e2e suite's own configuration: the built apps in preview mode, plus one
  * dev server for the Fast Refresh check.
  *
- * Everything here is measured against the built apps, not against source: the
- * preview servers serve apps/docs/dist, apps/playground/dist and the Next app's
- * .next build, so the tests see what a static host would serve - the prerendered
- * HTML on a route before any JavaScript, and the client render after it. The one
- * exception is the Fast Refresh test, which needs a Vite dev server because a
- * production build has no HMR runtime; it gets its own port and does not touch
- * the previews.
+ * Everything here is measured against built output, not source: the preview
+ * servers serve apps/playground/dist and the Next app's .next build, so the tests
+ * see what a static host would serve - the prerendered HTML on a route before any
+ * JavaScript, and the client render after it. The one exception is the Fast
+ * Refresh test, which needs a Vite dev server because a production build has no
+ * HMR runtime; it gets its own port and does not touch the previews.
  *
- * The Next app is not a static dist: "next start" serves its prebuilt output and
- * is the only way to exercise its route handlers and rewrites (llms.txt, the
- * "*.md" pages), so it gets its own project and its own port.
+ * apps/docs-next is the docs site (see docs/README.md): "next start" serves its
+ * prebuilt pages and is the only way to exercise its route handlers and rewrites
+ * (llms.txt, the "*.md" pages), so it gets its own project and its own port.
+ * apps/docs is the older Vite docs app, kept as a preview/test surface: its only
+ * unique browser property is Vite's Fast Refresh over an editable source file.
  *
- * Ports are deliberately not the apps' dev/preview defaults (5320/5321/5322): a
+ * Ports are deliberately not the apps' dev/preview defaults (5320/5321/5323): a
  * developer often has one of those running while working, and this suite must not
  * depend on, or disturb, that server.
  */
@@ -27,12 +28,11 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "..");
 
 const HOST = "127.0.0.1";
-const DOCS_PREVIEW_PORT = 5421;
 const PLAYGROUND_PREVIEW_PORT = 5420;
 const DOCS_DEV_PORT = 5422;
-const DOCS_NEXT_PREVIEW_PORT = 5423;
+const DOCS_PREVIEW_PORT = 5423;
 
-/** One app's preview server, started by Playwright before the tests run. */
+/** One app's Vite preview server, started by Playwright before the tests run. */
 function previewServer(packageName: string, port: number) {
   return {
     // pnpm --filter ... exec runs the workspace's own vp binary from the package,
@@ -46,7 +46,7 @@ function previewServer(packageName: string, port: number) {
 }
 
 /**
- * The Next app's prebuilt server. "next start" is the app's own start script
+ * The docs site's prebuilt server. "next start" is the app's own start script
  * without its hard-coded dev port, which is why the port is a CLI flag here: one
  * process serves the built pages, the route handlers and the ".md" rewrites.
  */
@@ -61,6 +61,9 @@ function nextPreviewServer(port: number) {
     timeout: 60_000,
   };
 }
+
+/** The dev server the Fast Refresh test edits sources under. */
+export const docsDevUrl = `http://${HOST}:${DOCS_DEV_PORT}`;
 
 export default defineConfig({
   testDir: resolve(here, "tests"),
@@ -91,6 +94,10 @@ export default defineConfig({
   },
   projects: [
     {
+      // The docs site, read the way a reader meets it: the prerendered document,
+      // the reference pages generated from source, the sidebar and the search
+      // index. docs-next.spec.ts covers the same app's framework tabs, route
+      // handlers and theme; both are the docs site's own projects.
       name: "docs",
       testMatch: /docs\.spec\.ts/,
       use: { baseURL: `http://${HOST}:${DOCS_PREVIEW_PORT}` },
@@ -103,15 +110,22 @@ export default defineConfig({
     {
       name: "docs-next",
       testMatch: /docs-next\.spec\.ts/,
-      use: { baseURL: `http://${HOST}:${DOCS_NEXT_PREVIEW_PORT}` },
+      use: { baseURL: `http://${HOST}:${DOCS_PREVIEW_PORT}` },
+    },
+    {
+      // The one property only the Vite docs app can still answer: Fast Refresh
+      // over an editable source file, on a dev server. Everything a reader sees
+      // is the fumadocs app's, so this project is not called "docs".
+      name: "docs-vite",
+      testMatch: /docs-vite\.spec\.ts/,
+      use: { baseURL: docsDevUrl },
     },
   ],
   webServer: [
-    previewServer("@ui-kit/docs", DOCS_PREVIEW_PORT),
     previewServer("@ui-kit/playground", PLAYGROUND_PREVIEW_PORT),
-    nextPreviewServer(DOCS_NEXT_PREVIEW_PORT),
+    nextPreviewServer(DOCS_PREVIEW_PORT),
     {
-      // The Fast Refresh check: the docs app's dev server, on its own port.
+      // The Fast Refresh check: the Vite docs app's dev server, on its own port.
       command: `pnpm --filter @ui-kit/docs exec vp dev --port ${DOCS_DEV_PORT} --strictPort --host ${HOST}`,
       cwd: repoRoot,
       url: `http://${HOST}:${DOCS_DEV_PORT}/`,
@@ -120,6 +134,3 @@ export default defineConfig({
     },
   ],
 });
-
-/** The dev server the Fast Refresh test edits sources under. */
-export const docsDevUrl = `http://${HOST}:${DOCS_DEV_PORT}`;

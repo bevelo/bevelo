@@ -50,6 +50,7 @@ export type {
   PrimitivePart,
   PrimitiveState,
   RenderProp,
+  PartOptions,
 } from "./primitive";
 // The hook createReactComponent's render path shares with usePrimitive. Exported
 // so the subpath module is reachable from the barrel (the package's rule); it is
@@ -203,16 +204,24 @@ export { Select } from "./select";
 export type { SelectProps } from "./select";
 export { Separator } from "./separator";
 export type { SeparatorProps } from "./separator";
-export { Slider } from "./slider";
-export type { SliderProps } from "./slider";
+export {
+  Slider,
+  SliderControl,
+  SliderFill,
+  SliderIndicator,
+  SliderThumb,
+  SliderTrack,
+  SliderValue,
+} from "./slider";
+export type { ComposedSliderProps, SliderPartProps, SliderProps } from "./slider";
 export { Sortable } from "./sortable";
 export type { SortableProps } from "./sortable";
 export { Switch } from "./switch";
 export type { SwitchProps } from "./switch";
 export { Table } from "./table";
 export type { TableProps } from "./table";
-export { Tabs } from "./tabs";
-export type { TabsProps } from "./tabs";
+export { Tabs, TabsList, TabsPanel, TabsTab, TabsTrigger } from "./tabs";
+export type { ComposedTabsProps, TabsNamedPartProps, TabsPartProps, TabsProps } from "./tabs";
 export { Textarea } from "./textarea";
 export type { TextareaProps } from "./textarea";
 export { TimeInput } from "./time-input";

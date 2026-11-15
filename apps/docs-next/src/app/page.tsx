@@ -36,6 +36,29 @@ const guides = [
   },
 ];
 
+const reference = [
+  {
+    url: "/docs/tokens",
+    title: "Tokens",
+    summary: "Every --ui-* custom property in the token file, with both halves of each light-dark() pair.",
+  },
+  {
+    url: "/docs/data-attributes",
+    title: "Data attributes",
+    summary: "The data-* and aria-* contract per family and per component, and the parts each component names.",
+  },
+  {
+    url: "/docs/web-elements",
+    title: "Web elements",
+    summary: "Tags, attributes and properties from the custom-element adapter, derived from each prop schema.",
+  },
+  {
+    url: "/docs/changelog",
+    title: "Changelog",
+    summary: "CHANGELOG.md rendered as a page: the milestones the git history closed.",
+  },
+];
+
 export default function Home() {
   return (
     <main className="docs-home">
@@ -78,9 +101,19 @@ export default function Home() {
 
       <section className="docs-home-section">
         <h2>Reference</h2>
+        <ul className="docs-home-guides">
+          {reference.map((entry) => (
+            <li key={entry.url}>
+              <Link href={entry.url}>
+                <span>{entry.title}</span>
+                <span>{entry.summary}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
         <p className="docs-muted">
-          {source.getPages().length} pages are generated from the component registry and the markdown in{" "}
-          <code>src/content/docs</code>.
+          {source.getPages().length} pages are generated from the component registry, the token file,
+          the attribute contract and the markdown in <code>src/content/docs</code>.
         </p>
       </section>
     </main>

@@ -1,0 +1,77 @@
+/* adapted: [data-slot="row"] -> :is([data-slot="row"], .row) (4); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (3). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
+@scope ([data-example]) {
+  [data-slot="separator"] {
+    flex-shrink: 0;
+    border: 0;
+    background: var(--line-faint);
+
+    &[data-orientation="horizontal"] {
+      width: 100%;
+      height: 1px;
+    }
+
+    &[data-orientation="vertical"] {
+      align-self: stretch;
+      width: 1px;
+    }
+  }
+
+  :is([data-slot="row"], .row):has(
+    > [data-slot="separator"][data-orientation="horizontal"],
+    > :not([data-slot]) > [data-slot="separator"][data-orientation="horizontal"]
+  ) {
+    flex-wrap: nowrap;
+    gap: var(--space-3);
+    width: 20rem;
+    max-width: 100%;
+    color: var(--muted);
+    font-size: var(--text-sm);
+
+    & > [data-slot="separator"],
+    & > :not([data-slot]) > [data-slot="separator"] {
+      flex: 1;
+    }
+  }
+
+  :is([data-slot="row"], .row):has(
+    > [data-slot="separator"][data-orientation="vertical"],
+    > :not([data-slot]) > [data-slot="separator"][data-orientation="vertical"]
+  ) {
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: var(--space-4);
+  }
+
+  /* adapted: the React adapter wraps Separator in a plain div, so the reference's
+     direct-child checks also look through that wrapper. */
+  :is([data-slot="stack"], .stack):has(
+    > [data-slot="separator"],
+    > :not([data-slot]) > [data-slot="separator"],
+    > :is([data-slot="row"], .row) > [data-slot="separator"][data-orientation="horizontal"]
+  ) {
+    align-items: stretch;
+    width: 20rem;
+    max-width: 100%;
+
+    & > :is([data-slot="stack"], .stack) {
+      gap: var(--space-1);
+    }
+  }
+
+  /* Plan details: each label at the start of its row, its value at the end. */
+  :scope[data-example="separator/list"] dd {
+    text-align: end;
+  }
+
+  /* Profile stats: equal columns, each number over its label. */
+  :scope[data-example="separator/menu"] :is([data-slot="row"], .row) {
+    width: 20rem;
+    max-width: 100%;
+
+    & > :is([data-slot="stack"], .stack) > :first-child {
+      font-size: var(--text-lg);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}

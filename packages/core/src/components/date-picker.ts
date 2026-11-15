@@ -21,8 +21,8 @@
 
 import { addMonths, parseDate, startOfMonth } from "@ui-kit/date";
 import type { CivilDate, Weekday } from "@ui-kit/date";
-import { defineComponent, prop } from "../component";
-import type { ResolvedProps } from "../component";
+import { defineComponent, panelSlot, prop } from "../component";
+import type { ResolvedProps, Slots } from "../component";
 import type { Description } from "../render";
 import { DEFAULT_TODAY, calendar } from "./calendar";
 import { dateFieldText, isDateInRange } from "./date-input";
@@ -75,6 +75,7 @@ export const datePicker = defineComponent({
   name: "date-picker",
   props: datePickerProps,
   setup({ props, scope, signal, machine }) {
+    const slots: Slots = {};
     let field: HTMLInputElement | undefined;
     let pickerButton: HTMLButtonElement | undefined;
     let panelHost: HTMLElement | undefined;
@@ -305,6 +306,7 @@ export const datePicker = defineComponent({
         "aria-modal": "false",
         "aria-label": p.label === "" ? "Choose date" : `${p.label} calendar`,
         "data-calendar-panel": "",
+        "data-slot": "date-picker-content",
       },
       ref: panelRef,
       children: [
@@ -314,7 +316,11 @@ export const datePicker = defineComponent({
           children: [
             {
               tag: "button",
-              attrs: { type: "button", "aria-label": "Previous month" },
+              attrs: {
+                type: "button",
+                "aria-label": "Previous month",
+                "data-slot": "calendar-previous",
+              },
               on: {
                 click: (event) => {
                   event.preventDefault();
@@ -327,7 +333,11 @@ export const datePicker = defineComponent({
             },
             {
               tag: "button",
-              attrs: { type: "button", "aria-label": "Next month" },
+              attrs: {
+                type: "button",
+                "aria-label": "Next month",
+                "data-slot": "calendar-next",
+              },
               on: {
                 click: (event) => {
                   event.preventDefault();
@@ -341,6 +351,12 @@ export const datePicker = defineComponent({
           ],
         },
         { tag: "div", attrs: { "data-calendar-host": "" } },
+        // Slots: the panel's body is the calendar, so the host's parts are a row
+        // under it - the reference's presets example writes its presets as the
+        // last child of the content. The panel is only rendered while open and
+        // its first two children never change, so the slot's index is stable and
+        // no key is needed.
+        panelSlot(slots, "div"),
       ],
     });
 
@@ -379,6 +395,7 @@ export const datePicker = defineComponent({
     });
 
     return {
+      slots,
       api: {
         /** The date currently in effect. */
         value(): CivilDate | undefined {
@@ -434,6 +451,7 @@ export const datePicker = defineComponent({
             "aria-expanded": open ? "true" : "false",
             "aria-invalid": invalid ? "true" : undefined,
             "data-invalid": invalid ? "" : undefined,
+            "data-slot": "date-picker-input",
           },
           on: {
             input: (event) => {
@@ -477,6 +495,7 @@ export const datePicker = defineComponent({
             "aria-haspopup": "dialog",
             "aria-expanded": open ? "true" : "false",
             "data-picker-toggle": "",
+            "data-slot": "date-picker-trigger",
             disabled: p.disabled ? true : undefined,
           },
           ref: pickerRef,
@@ -498,6 +517,7 @@ export const datePicker = defineComponent({
         return {
           tag: "div",
           attrs: {
+            "data-slot": "date-picker",
             "data-state": open ? "open" : "closed",
             "data-disabled": p.disabled ? "" : undefined,
             "data-invalid": invalid ? "" : undefined,

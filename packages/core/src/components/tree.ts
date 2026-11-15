@@ -358,6 +358,7 @@ export const tree = defineComponent({
           ref: elementRef(row.item.id),
           attrs: {
             role: "treeitem",
+            "data-slot": "tree-item",
             "aria-level": row.level,
             // aria-expanded belongs to rows that own a subtree; on a leaf it
             // would claim children that do not exist.
@@ -389,6 +390,7 @@ export const tree = defineComponent({
           tag: "ul",
           attrs: {
             role: "tree",
+            "data-slot": "tree",
             "aria-label": p.label === "" ? undefined : p.label,
             "data-disabled": p.disabled ? "" : undefined,
           },

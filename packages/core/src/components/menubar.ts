@@ -102,6 +102,7 @@ export const menubar = defineComponent({
             attrs: {
               type: "button",
               role: "menuitem",
+              "data-slot": "menu-trigger",
               "aria-haspopup": "menu",
               "aria-expanded": open ? "true" : "false",
               "aria-disabled": disabled ? "true" : undefined,
@@ -119,6 +120,7 @@ export const menubar = defineComponent({
           tag: "div",
           attrs: {
             role: "menubar",
+            "data-slot": "menubar",
             "aria-label": p.label,
             "data-orientation": "horizontal",
             "data-count": p.items.length,

@@ -509,6 +509,132 @@ describe("trapFocus", () => {
   });
 });
 
+describe("trapFocus with nested modal layers", () => {
+  interface OpenModal {
+    readonly element: HTMLElement;
+    closed: boolean;
+    close(): void;
+  }
+
+  /**
+   * Opens a modal the way the overlay components do it: a portalled panel, a
+   * pushed modal layer, dismissals bound to it, its own focus trap and the
+   * layer's remembered focus. Two of these at once is the reported repro.
+   */
+  function openModal(html: string): OpenModal {
+    const element = document.createElement("div");
+    element.setAttribute("tabindex", "-1");
+    element.innerHTML = html;
+    layerRoot().append(element);
+    const releaseMemory = rememberFocus();
+    const layer = pushLayer(element, { modal: true });
+    const state: OpenModal = {
+      element,
+      closed: false,
+      close() {
+        if (state.closed) {
+          return;
+        }
+        state.closed = true;
+        untrap();
+        unbind();
+        element.remove();
+        layer.release();
+        releaseMemory();
+      },
+    };
+    const unbind = bindDismissals(element, () => {
+      state.close();
+      return true;
+    });
+    const untrap = trapFocus(element);
+    focusFirst(element);
+    return state;
+  }
+
+  /** jsdom reports a listener's throw on window instead of throwing from the
+   * dispatch, so an overflowing trap would otherwise look like a pass. */
+  function collectUncaught(): string[] {
+    const messages: string[] = [];
+    const onError = (event: ErrorEvent): void => {
+      messages.push(event.message);
+      // Keep the virtual console quiet: the assertion should be what fails.
+      event.preventDefault();
+    };
+    window.addEventListener("error", onError);
+    track(() => window.removeEventListener("error", onError));
+    return messages;
+  }
+
+  it("opens a second modal over the first without bouncing focus between traps", () => {
+    const page = document.createElement("main");
+    const opener = document.createElement("button");
+    opener.textContent = "open";
+    page.append(opener);
+    document.body.append(page);
+    opener.focus();
+    const uncaught = collectUncaught();
+
+    const outer = openModal('<button id="outer">outer</button>');
+    track(outer.close);
+    const outerButton = outer.element.querySelector("#outer");
+    expect(document.activeElement).toBe(outerButton);
+    expect(page.hasAttribute("inert")).toBe(true);
+
+    const inner = openModal('<button id="inner">inner</button>');
+    track(inner.close);
+    const innerButton = inner.element.querySelector("#inner");
+
+    // The two traps used to re-focus each other until the stack overflowed.
+    expect(uncaught).toEqual([]);
+    expect(document.activeElement).toBe(innerButton);
+    expect(page.hasAttribute("inert")).toBe(true);
+
+    // Escape belongs to the top layer and gives focus back to the layer below.
+    const escape = key(document, "Escape");
+    expect(escape.defaultPrevented).toBe(true);
+    expect(inner.closed).toBe(true);
+    expect(outer.closed).toBe(false);
+    expect(document.activeElement).toBe(outerButton);
+    expect(page.hasAttribute("inert")).toBe(true);
+
+    // Closing the last layer restores the original focus and leaves no inert.
+    outer.close();
+    expect(document.activeElement).toBe(opener);
+    expect(page.hasAttribute("inert")).toBe(false);
+    expect(layers()).toEqual([]);
+    expect(document.documentElement.style.overflow).toBe("");
+    expect(uncaught).toEqual([]);
+  });
+
+  it("gives Tab to the innermost trap when a second modal opens", () => {
+    const outer = openModal('<button id="outer">outer</button>');
+    track(outer.close);
+    const inner = openModal(
+      '<button id="inner-first">first</button><button id="inner-last">last</button>',
+    );
+    track(inner.close);
+    const innerFirst = inner.element.querySelector("#inner-first") as HTMLElement;
+    const innerLast = inner.element.querySelector("#inner-last") as HTMLElement;
+    innerLast.focus();
+
+    const moves: Element[] = [];
+    const onFocusIn = (event: FocusEvent): void => {
+      if (event.target instanceof Element) {
+        moves.push(event.target);
+      }
+    };
+    document.addEventListener("focusin", onFocusIn, true);
+    track(() => document.removeEventListener("focusin", onFocusIn, true));
+
+    const event = key(innerLast, "Tab");
+    expect(event.defaultPrevented).toBe(true);
+    // One move, into the inner trap: the outer trap must not steal Tab first.
+    expect(moves).toEqual([innerFirst]);
+    expect(document.activeElement).toBe(innerFirst);
+  });
+});
+
 describe("rememberFocus and restoreFocus", () => {
   it("gives focus back when the release runs", () => {
     const trigger = make("button");

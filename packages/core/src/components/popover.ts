@@ -32,7 +32,7 @@
 //   refuses open()/toggle(), while close() always works so an open panel can
 //   never get stuck. It does not disable the host's trigger for it.
 
-import { contentSlot, defineComponent, prop } from "../component";
+import { PANEL_SLOT, contentSlot, defineComponent, panelSlot, prop } from "../component";
 import type { Slots } from "../component";
 import { PLACEMENTS, positionElement } from "../engines/positioning";
 import type { Placement, PositionBinding } from "../engines/positioning";
@@ -296,6 +296,12 @@ export const popover = defineComponent({
       view() {
         const p = props();
         const open = isOpen();
+        // Parts: none. The panel is the root - the element the host already
+        // holds - so a marker on it would be a root marker, and "panel" is
+        // base.css's name for the command palette's own dialog root
+        // ([role="dialog"][data-part="panel"]), which would restyle every
+        // popover. A host reaches the panel as the root part and through the
+        // layer root the platform keeps it in.
         return {
           tag: "div",
           portal: true,
@@ -306,6 +312,7 @@ export const popover = defineComponent({
             role: open ? "dialog" : undefined,
             "aria-label": open && p.label !== "" ? p.label : undefined,
             "aria-modal": open && p.modal ? "true" : undefined,
+            "data-slot": "popover-content",
             "data-state": open ? "open" : "closed",
             "data-disabled": p.disabled ? "" : undefined,
             // Focus may enter the panel when it holds nothing tabbable: the
@@ -313,10 +320,18 @@ export const popover = defineComponent({
             tabindex: -1,
             hidden: open ? undefined : true,
           },
-          // Slot first, then the description children the schema still accepts.
+          // Slots first, then the description children the schema still accepts.
+          // The panel slot is last and keyed: it renders in both states, so an
+          // open/close cycle changes the children's length around it, and only a
+          // key lets the patch keep the host's part nodes instead of reusing the
+          // slot's element for the first content child.
           children: open
-            ? [contentSlot(slots, "content", "div"), ...p.children]
-            : [contentSlot(slots, "content", "div")],
+            ? [
+                contentSlot(slots, "content", "div"),
+                ...p.children,
+                panelSlot(slots, "div", PANEL_SLOT),
+              ]
+            : [contentSlot(slots, "content", "div"), panelSlot(slots, "div", PANEL_SLOT)],
         };
       },
       mount(element) {

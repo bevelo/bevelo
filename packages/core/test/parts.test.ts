@@ -15,20 +15,38 @@
 // component can only mark an element it renders, and a switch's track or a
 // checkbox's box is the root's ::before. Those absences are asserted too - they
 // are the contract, not an oversight.
+//
+// The overlay panels are the same limit in its sharpest form: a dialog, popover,
+// tooltip, hover-card, drawer and menu *are* their panel. The portalled element
+// the host receives is the panel itself, so "panel" cannot be a part of them
+// without putting a marker on a root - and a dialog panel marked "panel" would
+// also pick up base.css's command-palette [role="dialog"][data-part="panel"]
+// layout rules. A title or a close control only a host's own content renders is
+// not invented either. What those components can do is be *reached*: the panel
+// is the root part, and the platform keeps the same element in its layer stack.
+// Both facts are asserted below, because that reachability is what lets a
+// portalled part be found at all.
 
 import { afterEach, describe, expect, it } from "vite-plus/test";
+import { alertDialog } from "../src/components/alert-dialog";
 import { checkbox } from "../src/components/checkbox";
 import { dialog } from "../src/components/dialog";
+import { drawer } from "../src/components/drawer";
+import { hoverCard } from "../src/components/hover-card";
 import { menu } from "../src/components/menu";
 import type { MenuItem } from "../src/components/menu";
+import { popover } from "../src/components/popover";
 import { progress } from "../src/components/progress";
 import { select } from "../src/components/select";
 import { slider } from "../src/components/slider";
 import { switch as switchControl } from "../src/components/switch";
 import { tabs } from "../src/components/tabs";
 import type { TabItem } from "../src/components/tabs";
+import { toast } from "../src/components/toast";
+import type { ToastMessage } from "../src/components/toast";
+import { tooltip } from "../src/components/tooltip";
 import { flush } from "../src/signal";
-import { layerRoot } from "../src/platform";
+import { layerRoot, layers } from "../src/platform";
 
 const settle = (): void => flush();
 
@@ -145,12 +163,19 @@ describe("slider parts", () => {
 });
 
 describe("switch parts", () => {
-  it("marks the built-in thumb, and only it", () => {
+  it("marks the track and the built-in thumb inside it", () => {
     const instance = track(switchControl({ label: "Wifi", defaultChecked: true }));
     document.body.append(instance.element);
     settle();
 
-    expect(partSet(instance.element)).toEqual(["thumb"]);
+    // The control is a real element (the track) now that the label is outside
+    // it, so the track is nameable; the root label still carries no marker.
+    expect(partSet(instance.element)).toEqual(["switch", "thumb"]);
+    const trackPart = part(instance.element, "switch");
+    expect(trackPart.getAttribute("role")).toBe("switch");
+    expect(trackPart.parentElement).toBe(instance.element);
+    expect(instance.element.tagName).toBe("LABEL");
+    expect(instance.element.hasAttribute("data-part")).toBe(false);
     const thumb = part(instance.element, "thumb");
     // The marked element is the one the component already drew: the thumb hook,
     // hidden from the accessibility tree, carrying the state it shows.
@@ -158,7 +183,6 @@ describe("switch parts", () => {
     expect(thumb.getAttribute("aria-hidden")).toBe("true");
     expect(thumb.getAttribute("data-state")).toBe("on");
     expect(thumb.children).toHaveLength(0);
-    expect(instance.element.getAttribute("role")).toBe("switch");
   });
 
   it("marks the same thumb when the host supplies a custom indicator", () => {
@@ -171,7 +195,7 @@ describe("switch parts", () => {
     document.body.append(instance.element);
     settle();
 
-    expect(partSet(instance.element)).toEqual(["thumb"]);
+    expect(partSet(instance.element)).toEqual(["switch", "thumb"]);
     const thumb = part(instance.element, "thumb");
     expect(thumb).toBe(instance.element.querySelector("[data-indicator]"));
     expect(thumb.textContent).toBe("moon");
@@ -206,7 +230,11 @@ describe("checkbox parts", () => {
 
     expect(partSet(instance.element)).toEqual(["indicator"]);
     expect(part(instance.element, "indicator").getAttribute("data-state")).toBe("indeterminate");
-    expect(instance.element.getAttribute("role")).toBe("checkbox");
+    // The label is outside the control now, so the button box is the inner one.
+    const box = instance.element.querySelector('[data-slot="checkbox"]');
+    expect(box?.tagName).toBe("BUTTON");
+    expect(box?.getAttribute("role")).toBe("checkbox");
+    expect(instance.element.tagName).toBe("LABEL");
   });
 });
 
@@ -325,6 +353,31 @@ describe("dialog parts", () => {
     // without a description has no markable node at all.
     expect(partSet(instance.element)).toEqual([]);
   });
+
+  it("names no panel, title or close, and reaches the layer as the root", () => {
+    const instance = track(
+      dialog({ label: "Settings", description: "Change your preferences.", defaultOpen: true }),
+    );
+    settle();
+
+    // Three of the four names the table asks for have no element to sit on. The
+    // panel is the root, so a marker there would be a root marker (and would hand
+    // the panel the command palette's [role="dialog"][data-part="panel"] layout
+    // rules); the title is the label prop written as aria-label; the close
+    // control is the host's own content. None of the three is invented.
+    expect(partSet(instance.element)).toEqual(["description"]);
+    expect(instance.element.querySelector('[data-part="panel"]')).toBeNull();
+    expect(instance.element.querySelector('[data-part="title"]')).toBeNull();
+    expect(instance.element.querySelector('[data-part="close"]')).toBeNull();
+    expect(instance.element.getAttribute("aria-label")).toBe("Settings");
+
+    // What cannot be named can still be reached: the panel is the root element
+    // and the platform's layer element, which is where a portalled part is read
+    // from when it is not under the instance element.
+    expect(instance.element.getAttribute("role")).toBe("dialog");
+    expect(layerRoot().contains(instance.element)).toBe(true);
+    expect(layers()).toContain(instance.element);
+  });
 });
 
 describe("menu parts", () => {
@@ -349,6 +402,290 @@ describe("menu parts", () => {
       false,
     );
     expect(instance.element.querySelector('[role="group"]')?.hasAttribute("data-part")).toBe(false);
+  });
+
+  it("gives a submenu panel no part name, only its data-menu-panel hook", () => {
+    const submenuItems: MenuItem[] = [
+      { id: "undo", label: "Undo" },
+      {
+        id: "view",
+        label: "View",
+        kind: "submenu",
+        children: [{ id: "zoom-in", label: "Zoom in" }],
+      },
+    ];
+    const instance = track(menu({ label: "Edit", defaultOpen: true, items: submenuItems }));
+    settle();
+    const trigger = instance.element.querySelector<HTMLElement>('[data-value="view"]');
+    expect(trigger).not.toBeNull();
+    trigger?.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }),
+    );
+    settle();
+
+    const submenu = document.querySelector<HTMLElement>('[data-menu-panel="view"]');
+    expect(submenu).not.toBeNull();
+    expect(submenu?.getAttribute("role")).toBe("menu");
+    expect(submenu?.parentElement?.hasAttribute("data-ui-kit-layer-root")).toBe(true);
+    // A submenu panel is a panel too, and it keeps the hook the stylesheet and
+    // the positioner already read. It takes no part name: "panel" names the
+    // menu's own panel, which is the root, so the name would either resolve to a
+    // submenu or throw while none is open - a worse contract than no name.
+    expect(submenu?.hasAttribute("data-part")).toBe(false);
+  });
+});
+
+describe("alert-dialog parts", () => {
+  it("marks the button row, its two controls and the description", () => {
+    const instance = track(
+      alertDialog({
+        label: "Delete this file?",
+        description: "It cannot be undone.",
+        defaultOpen: true,
+      }),
+    );
+    settle();
+
+    expect(partSet(instance.element)).toEqual(["actions", "cancel", "confirm", "description"]);
+    expect(instance.element.getAttribute("role")).toBe("alertdialog");
+    expect(instance.element.hasAttribute("data-part")).toBe(false);
+
+    // The row is the documented element: the panel's last child, holding exactly
+    // the two answers in the order the family documents (Cancel first, so the
+    // alert dialog's initial focus lands on the way out).
+    const actions = part(instance.element, "actions");
+    expect(actions.tagName).toBe("DIV");
+    expect(actions.parentElement).toBe(instance.element);
+    expect(actions).toBe(instance.element.lastElementChild);
+    expect(actions.hasAttribute("role")).toBe(false);
+
+    const cancel = part(instance.element, "cancel");
+    const confirm = part(instance.element, "confirm");
+    expect([...actions.children]).toEqual([cancel, confirm]);
+    expect(cancel.tagName).toBe("BUTTON");
+    expect(confirm.tagName).toBe("BUTTON");
+    expect(cancel.getAttribute("type")).toBe("button");
+    expect(confirm.getAttribute("type")).toBe("button");
+    expect(cancel.getAttribute("data-action")).toBe("cancel");
+    expect(confirm.getAttribute("data-action")).toBe("confirm");
+    expect(cancel.textContent).toBe("Cancel");
+    expect(confirm.textContent).toBe("Confirm");
+
+    // The description is the element the panel's aria-describedby already named:
+    // the same part dialog has, rendered by the shared family.
+    const description = part(instance.element, "description");
+    expect(description.tagName).toBe("P");
+    expect(description.textContent).toBe("It cannot be undone.");
+    expect(instance.element.getAttribute("aria-describedby")).toBe(description.id);
+  });
+
+  it("has no close part: Cancel is the close control, already named cancel", () => {
+    const instance = track(alertDialog({ label: "Discard?" }));
+    settle();
+
+    // Without a description there is nothing beyond the row and its two buttons;
+    // no close button is invented, because Cancel already dismisses and is the
+    // element the stylesheet paints as the negative answer.
+    expect(partSet(instance.element)).toEqual(["actions", "cancel", "confirm"]);
+    expect(instance.element.querySelector('[data-part="close"]')).toBeNull();
+    expect(instance.element.querySelector('[data-part="panel"]')).toBeNull();
+    expect(instance.element.querySelector('[data-part="title"]')).toBeNull();
+    // The name is the label prop, exactly like dialog's.
+    expect(instance.element.getAttribute("aria-label")).toBe("Discard?");
+  });
+});
+
+describe("drawer parts", () => {
+  it("marks the description, the one part the dialog family gives it", () => {
+    const instance = track(
+      drawer({
+        label: "Filters",
+        description: "Pick a date range.",
+        defaultOpen: true,
+        side: "left",
+      }),
+    );
+    settle();
+
+    expect(partSet(instance.element)).toEqual(["description"]);
+    expect(instance.element.hasAttribute("data-part")).toBe(false);
+    expect(instance.element.getAttribute("role")).toBe("dialog");
+    expect(instance.element.getAttribute("data-side")).toBe("left");
+    expect(instance.element.getAttribute("data-size")).toBe("0");
+    const description = part(instance.element, "description");
+    expect(description.tagName).toBe("P");
+    expect(instance.element.getAttribute("aria-describedby")).toBe(description.id);
+    // The side and the size describe the root, not a part, and the panel is the
+    // root: the layer names the same element a host gets.
+    expect(layerRoot().contains(instance.element)).toBe(true);
+    expect(layers()).toContain(instance.element);
+    expect(instance.element.querySelector('[data-part="panel"]')).toBeNull();
+    expect(instance.element.querySelector('[data-part="title"]')).toBeNull();
+    expect(instance.element.querySelector('[data-part="close"]')).toBeNull();
+  });
+
+  it("renders no part when the drawer has no description", () => {
+    const instance = track(drawer({ label: "Filters", defaultOpen: true }));
+    settle();
+
+    expect(partSet(instance.element)).toEqual([]);
+  });
+});
+
+describe("popover parts", () => {
+  it("has no parts: the panel is the root", () => {
+    const anchorElement = document.createElement("button");
+    document.body.append(anchorElement);
+    const instance = track(
+      popover({ label: "Filters", defaultOpen: true, anchor: () => anchorElement }),
+    );
+    settle();
+
+    // The one name the table has for a popover is the panel, and the panel is the
+    // element the host already holds: the instance's root. Marking it would mark
+    // a root and would hand it the command palette's dialog-panel layout rules.
+    expect(partSet(instance.element)).toEqual([]);
+    expect(instance.element.hasAttribute("data-part")).toBe(false);
+    expect(instance.element.getAttribute("role")).toBe("dialog");
+    expect(layerRoot().contains(instance.element)).toBe(true);
+    expect(layers()).toContain(instance.element);
+  });
+
+  it("gives host children no part name either", () => {
+    const anchorElement = document.createElement("button");
+    document.body.append(anchorElement);
+    const instance = track(
+      popover({
+        label: "Filters",
+        defaultOpen: true,
+        anchor: () => anchorElement,
+        children: [{ tag: "p", attrs: { "data-marker": "" }, children: ["Body"] }],
+      }),
+    );
+    settle();
+
+    // Content is content: a host's nodes inside the panel are not parts, and the
+    // component adds no marker of its own around them.
+    expect(marked(instance.element)).toEqual([]);
+    expect(instance.element.querySelector("[data-marker]")?.textContent).toBe("Body");
+  });
+});
+
+describe("tooltip parts", () => {
+  it("has no parts: the bubble is the root and a tooltip has no title element", () => {
+    const anchorElement = document.createElement("button");
+    document.body.append(anchorElement);
+    const instance = track(
+      tooltip({ label: "Help", defaultOpen: true, anchor: () => anchorElement }),
+    );
+    settle();
+
+    expect(partSet(instance.element)).toEqual([]);
+    expect(instance.element.hasAttribute("data-part")).toBe(false);
+    expect(instance.element.getAttribute("role")).toBe("tooltip");
+    expect(instance.element.textContent).toContain("Help");
+    // The text is the panel's own content, not a title part: the table's "panel"
+    // is this element, which is the root the host already has.
+    expect(layerRoot().contains(instance.element)).toBe(true);
+    expect(layers()).toContain(instance.element);
+  });
+});
+
+describe("hover-card parts", () => {
+  it("has no parts: the card is the root", () => {
+    const anchorElement = document.createElement("button");
+    document.body.append(anchorElement);
+    const instance = track(
+      hoverCard({
+        label: "Ada Lovelace",
+        defaultOpen: true,
+        anchor: () => anchorElement,
+        children: [{ tag: "p", children: ["Mathematician"] }],
+      }),
+    );
+    settle();
+
+    expect(partSet(instance.element)).toEqual([]);
+    expect(instance.element.hasAttribute("data-part")).toBe(false);
+    expect(instance.element.getAttribute("role")).toBe("dialog");
+    expect(instance.element.getAttribute("aria-label")).toBe("Ada Lovelace");
+    expect(instance.element.textContent).toBe("Mathematician");
+    expect(layerRoot().contains(instance.element)).toBe(true);
+    expect(layers()).toContain(instance.element);
+  });
+});
+
+describe("toast parts", () => {
+  const messages: ToastMessage[] = [
+    { id: "saved", title: "Saved", description: "Your changes are stored." },
+    { id: "retrying", title: "Retrying", status: "error" },
+  ];
+
+  it("marks the title, the description and the close of each message", () => {
+    const instance = track(toast({ messages, dismissLabel: "Dismiss" }));
+    settle();
+
+    // The names repeat per message: two titles and two close buttons, one
+    // description because only one message has supporting text. The set is what
+    // the component names; the markers are one per element.
+    expect(partSet(instance.element)).toEqual(["close", "description", "title"]);
+    const markedElements = marked(instance.element);
+    const titles = markedElements.filter(
+      (element) => element.getAttribute("data-part") === "title",
+    );
+    const closes = markedElements.filter(
+      (element) => element.getAttribute("data-part") === "close",
+    );
+    expect(titles.map((element) => element.textContent)).toEqual(["Saved", "Retrying"]);
+    expect(closes).toHaveLength(2);
+
+    const rows = [...instance.element.querySelectorAll<HTMLElement>('[role="status"], [role="alert"]')];
+    expect(rows).toHaveLength(2);
+    const saved = rows[0];
+    const retrying = rows[1];
+    if (!saved || !retrying) {
+      throw new Error("both toast messages should have rendered");
+    }
+    expect(saved.getAttribute("role")).toBe("status");
+    expect(retrying.getAttribute("role")).toBe("alert");
+    // Each marked node is inside its own message and is the documented element:
+    // the title is the message's first child, the close control its last.
+    expect(saved.firstElementChild).toBe(titles[0]);
+    expect(saved.lastElementChild).toBe(closes[0]);
+    expect(retrying.firstElementChild).toBe(titles[1]);
+    for (const close of closes) {
+      expect(close.tagName).toBe("BUTTON");
+      expect(close.getAttribute("type")).toBe("button");
+      expect(close.getAttribute("aria-label")).toBe("Dismiss");
+    }
+
+    const description = part(instance.element, "description");
+    expect(description.tagName).toBe("P");
+    expect(description.textContent).toBe("Your changes are stored.");
+    expect(description.parentElement).toBe(saved);
+    expect(retrying.querySelector('[data-part="description"]')).toBeNull();
+    // The live region is the root and keeps no marker.
+    expect(instance.element.getAttribute("role")).toBe("region");
+    expect(instance.element.hasAttribute("data-part")).toBe(false);
+    expect(instance.element.getAttribute("aria-label")).toBe("Notifications");
+  });
+
+  it("dismisses through the marked close button, taking that message's parts with it", () => {
+    const instance = track(toast({ messages }));
+    settle();
+    const firstClose = marked(instance.element).find(
+      (element) => element.getAttribute("data-part") === "close",
+    );
+    expect(firstClose).toBeDefined();
+    firstClose?.click();
+    settle();
+
+    // The marked button is the real control, so the parts it owned leave with it.
+    const titles = marked(instance.element)
+      .filter((element) => element.getAttribute("data-part") === "title")
+      .map((element) => element.textContent);
+    expect(titles).toEqual(["Retrying"]);
+    expect(instance.element.querySelector('[data-id="saved"]')).toBeNull();
   });
 });
 
@@ -388,7 +725,7 @@ describe("select parts", () => {
 
 describe("the part contract, across components", () => {
   it("never marks a root, and never renames the role the element already had", () => {
-    const mounted = [
+    const inPage = [
       track(switchControl({ label: "Wifi" })),
       track(checkbox({ label: "Subscribe" })),
       track(slider({ label: "Volume" })),
@@ -396,12 +733,24 @@ describe("the part contract, across components", () => {
       track(tabs({ items: tabItems })),
       track(select({ options: [], label: "Empty" })),
     ];
-    for (const instance of mounted) {
+    // The overlays are their own root, and the renderer has already put each one
+    // in the layer root: appending them here would re-parent the portal.
+    const portalled = [
+      track(dialog({ label: "Settings", description: "Copy" })),
+      track(alertDialog({ label: "Sure?", description: "Copy" })),
+      track(drawer({ label: "Filters", description: "Copy" })),
+      track(menu({ label: "Edit", items: menuItems })),
+      track(popover({ label: "Filters" })),
+      track(tooltip({ label: "Help" })),
+      track(hoverCard({ label: "Preview" })),
+      track(toast({ messages: [{ id: "one", title: "Saved" }] })),
+    ];
+    for (const instance of inPage) {
       document.body.append(instance.element);
     }
     settle();
 
-    for (const instance of mounted) {
+    for (const instance of [...inPage, ...portalled]) {
       expect(instance.element.hasAttribute("data-part"), instance.element.tagName).toBe(false);
       // A marked element keeps whatever role it already carried: the marker is an
       // addition, never a replacement.
@@ -419,8 +768,19 @@ describe("the part contract, across components", () => {
       track(checkbox({ label: "Subscribe" })),
       track(tabs({ items: tabItems })),
       track(select({ options: [{ value: "a", label: "A" }], defaultOpen: true })),
+      // The three modal overlays stay closed here: their parts are rendered
+      // while closed, and opening several modal traps at once is not a state a
+      // host can be in (each makes the page inert), so the test does not ask for
+      // it. Menu, toast and the non-modal panels need their open state only when
+      // their parts do.
       track(dialog({ label: "Settings", description: "Copy" })),
+      track(alertDialog({ label: "Sure?", description: "Copy" })),
+      track(drawer({ label: "Filters", description: "Copy" })),
       track(menu({ label: "Edit", defaultOpen: true, items: menuItems })),
+      track(toast({ messages: [{ id: "one", title: "Saved", description: "Copy" }] })),
+      track(popover({ label: "Filters" })),
+      track(tooltip({ label: "Help" })),
+      track(hoverCard({ label: "Preview" })),
     ];
     // Read from each component's own element: a portalled root (dialog, menu)
     // must not be re-parented, and a part exists whether or not it is connected.
@@ -434,6 +794,30 @@ describe("the part contract, across components", () => {
     expect(names.length).toBeGreaterThan(0);
     for (const name of names) {
       expect(name).toMatch(/^[a-z]+$/);
+    }
+  });
+
+  it("keeps every overlay root in the layer root, where a portalled part is read from", () => {
+    const overlays = [
+      track(dialog({ label: "Settings", description: "Copy" })),
+      track(alertDialog({ label: "Sure?", description: "Copy" })),
+      track(drawer({ label: "Filters", description: "Copy" })),
+      track(menu({ label: "Edit", items: menuItems })),
+      track(popover({ label: "Filters" })),
+      track(tooltip({ label: "Help" })),
+      track(hoverCard({ label: "Preview" })),
+      track(toast({ messages: [{ id: "one", title: "Saved" }] })),
+    ];
+    settle();
+
+    for (const instance of overlays) {
+      // The instance's element is the portalled panel itself, and the platform
+      // keeps that same element as its layer - so a host (and the primitive
+      // layer's portalled-part lookup) can reach the panel from the layer root
+      // without a marker on it.
+      expect(instance.element.parentElement).toBe(layerRoot());
+      expect(document.body.contains(instance.element)).toBe(true);
+      expect(marked(instance.element).some((element) => element === instance.element)).toBe(false);
     }
   });
 });

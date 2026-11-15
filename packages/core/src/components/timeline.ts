@@ -69,6 +69,7 @@ export const timeline = defineComponent({
             "aria-label": p.label === "" ? undefined : p.label,
             "data-orientation": p.orientation,
             "data-part": "timeline",
+            "data-slot": "timeline",
           },
           children: p.items.map((item) => {
             const status = item.status ?? "pending";
@@ -84,7 +85,7 @@ export const timeline = defineComponent({
 
             children.push({
               tag: "span",
-              attrs: { "data-part": "title" },
+              attrs: { "data-part": "title", "data-slot": "timeline-title" },
               children: [item.title],
             });
 
@@ -99,7 +100,7 @@ export const timeline = defineComponent({
             if (item.description !== undefined) {
               children.push({
                 tag: "span",
-                attrs: { "data-part": "description" },
+                attrs: { "data-part": "description", "data-slot": "timeline-description" },
                 children: [item.description],
               });
             }
@@ -109,6 +110,7 @@ export const timeline = defineComponent({
                 tag: "time",
                 attrs: {
                   "data-part": "time",
+                  "data-slot": "timeline-time",
                   datetime: isISOTime(item.time) ? item.time : undefined,
                 },
                 children: [item.time],
@@ -120,6 +122,7 @@ export const timeline = defineComponent({
               key: item.id,
               attrs: {
                 "data-part": "item",
+                "data-slot": "timeline-item",
                 "data-id": item.id,
                 "data-status": status,
               },

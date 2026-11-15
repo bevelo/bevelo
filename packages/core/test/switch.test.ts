@@ -22,10 +22,29 @@ function key(element: Element, name: string): boolean {
 
 const checkedOf = (element: Element): string | null => element.getAttribute("aria-checked");
 
+/** The control in either shape: the root when the host owns the label, the
+ * button inside the label row when the component rendered the label. */
+function controlOf(instance: ReturnType<typeof switchControl>): HTMLButtonElement {
+  const root = instance.element;
+  if (root instanceof HTMLButtonElement && root.matches('[role="switch"]')) {
+    return root;
+  }
+  const control = root.querySelector<HTMLButtonElement>('[role="switch"]');
+  if (control === null) {
+    throw new Error("no switch control");
+  }
+  return control;
+}
+
+/** The label row, for the convenience shape's own assertions. */
+function labelOf(instance: ReturnType<typeof switchControl>): HTMLElement | null {
+  return instance.element.matches('label[data-slot="label"]') ? instance.element : null;
+}
+
 describe("switch", () => {
   it("renders a switch button, off, in the tab order", () => {
     const instance = mount({ label: "Wifi" });
-    const element = instance.element;
+    const element = controlOf(instance);
     expect(element.tagName).toBe("BUTTON");
     expect(element.getAttribute("type")).toBe("button");
     expect(element.getAttribute("role")).toBe("switch");
@@ -37,7 +56,9 @@ describe("switch", () => {
   it("takes its accessible name from its label", () => {
     const instance = mount({ label: "Wifi" });
     expect(instance.element.textContent).toBe("Wifi");
-    expect(instance.element.querySelector("[data-thumb]")?.getAttribute("aria-hidden")).toBe("true");
+    expect(controlOf(instance).querySelector("[data-thumb]")?.getAttribute("aria-hidden")).toBe(
+      "true",
+    );
   });
 
   it("starts on from the checked prop", () => {
@@ -141,8 +162,12 @@ describe("switch", () => {
     instance.update({ label: "After", disabled: true });
     settle();
     expect(instance.element.textContent).toBe("After");
-    expect(instance.element.getAttribute("aria-disabled")).toBe("true");
-    expect(instance.element.getAttribute("tabindex")).toBe("-1");
+    const control = controlOf(instance);
+    expect(control.getAttribute("aria-disabled")).toBe("true");
+    expect(control.getAttribute("tabindex")).toBe("-1");
+    // The row mirrors the state so a stylesheet can paint the whole line.
+    expect(instance.element.getAttribute("data-state")).toBe("off");
+    expect(instance.element.getAttribute("data-disabled")).toBe("");
   });
 
   it("stays inert after dispose", () => {
@@ -151,7 +176,93 @@ describe("switch", () => {
     instance.update({ label: "After", checked: true });
     settle();
     expect(instance.element.textContent).toBe("Before");
-    expect(checkedOf(instance.element)).toBe("false");
+    expect(checkedOf(controlOf(instance))).toBe("false");
+  });
+});
+
+// The two host shapes side by side: the convenience form the component labels
+// itself, and the reference form where the control is the root and the host
+// writes the label. Both must satisfy the ported stylesheet's track rule, which
+// is why neither puts text inside [data-slot="switch"].
+describe("switch shapes", () => {
+  it("renders the convenience shape as a label row around a bare track", () => {
+    const instance = mount({ label: "Wi-Fi" });
+    const row = labelOf(instance);
+    expect(row).not.toBeNull();
+    expect(row?.getAttribute("data-slot")).toBe("label");
+    expect(row?.querySelector(":scope > [data-label]")?.textContent).toBe("Wi-Fi");
+    const control = controlOf(instance);
+    expect(control.parentElement).toBe(row);
+    expect(control.getAttribute("data-slot")).toBe("switch");
+    expect(control.getAttribute("data-part")).toBe("switch");
+    // The explicit form of "text beside the control, not inside it".
+    expect(control.textContent).toBe("");
+    expect(control.querySelector("[data-label]")).toBeNull();
+  });
+
+  it("renders the reference shape as the control alone, with no label element", () => {
+    const instance = mount({ ariaLabel: "Wi-Fi" });
+    expect(instance.element).toBe(controlOf(instance));
+    expect(instance.element.tagName).toBe("BUTTON");
+    // The root is the control, so it carries the control's slot and nothing
+    // that belongs to the label row. A root carries no part marker, which is
+    // the one difference from the convenience shape's track.
+    expect(instance.element.getAttribute("data-slot")).toBe("switch");
+    expect(instance.element.hasAttribute("data-part")).toBe(false);
+    expect(instance.element.querySelector('[data-slot="label"]')).toBeNull();
+    expect(instance.element.querySelector("label")).toBeNull();
+  });
+
+  it("labels the control through the wrapping label in the convenience shape", () => {
+    const instance = mount({ label: "Wi-Fi" });
+    document.body.append(instance.element);
+    const control = controlOf(instance);
+    expect(control.labels?.length).toBe(1);
+    expect(control.labels?.[0]).toBe(instance.element);
+    expect(instance.element.textContent).toBe("Wi-Fi");
+  });
+
+  it("puts the track's content on the control in the reference shape", () => {
+    const instance = mount({ indicator: [STAR] });
+    const control = controlOf(instance);
+    expect(control.getAttribute("data-slot")).toBe("switch");
+    expect(control.querySelector("[data-indicator] [data-star]")).not.toBeNull();
+    // The mark is the track's content; no label text was invented beside it.
+    expect(control.querySelector("[data-label]")).toBeNull();
+  });
+
+  it("keeps the shape it was built with when label changes", () => {
+    const labelled = mount({ label: "Before" });
+    labelled.update({ label: "" });
+    settle();
+    expect(labelled.element.tagName).toBe("LABEL");
+    expect(controlOf(labelled).getAttribute("role")).toBe("switch");
+
+    const bare = mount({});
+    bare.update({ label: "After" });
+    settle();
+    expect(bare.element.tagName).toBe("BUTTON");
+    expect(controlOf(bare)).toBe(bare.element);
+  });
+
+  it("keeps one activation path when the label row is clicked", () => {
+    const onCheckedChange = vi.fn();
+    const instance = mount({ label: "Wi-Fi", onCheckedChange });
+    instance.element.click();
+    settle();
+    expect(onCheckedChange).toHaveBeenCalledTimes(1);
+    expect(checkedOf(controlOf(instance))).toBe("true");
+    expect(instance.element.getAttribute("data-state")).toBe("on");
+  });
+
+  it("focuses the control from its api in either shape", () => {
+    const labelled = mount({ label: "Wi-Fi" });
+    labelled.api.focus();
+    expect(document.activeElement).toBe(controlOf(labelled));
+
+    const bare = mount({});
+    bare.api.focus();
+    expect(document.activeElement).toBe(bare.element);
   });
 });
 
@@ -223,7 +334,7 @@ describe("switch form association", () => {
     const unnamed = mount({ label: "Wifi", value: "on" });
     expect(formValueOf(unnamed.element)).toBeNull();
     expect(unnamed.element.querySelector("input")).toBeNull();
-    expect(unnamed.element.getAttribute("role")).toBe("switch");
+    expect(controlOf(unnamed).getAttribute("role")).toBe("switch");
   });
 
   it("takes its form value out of the submission when disabled", () => {
@@ -296,16 +407,16 @@ describe("switch custom indicator", () => {
   it("still toggles on Space and click with a custom mark", () => {
     const onCheckedChange = vi.fn();
     const instance = mount({ label: "Wifi", indicator: [STAR], onCheckedChange });
-    expect(key(instance.element, " ")).toBe(true);
+    expect(key(controlOf(instance), " ")).toBe(true);
     settle();
     expect(onCheckedChange).toHaveBeenCalledWith(true);
     expect(instance.element.querySelector("[data-indicator]")?.getAttribute("data-state")).toBe(
       "on",
     );
 
-    instance.element.click();
+    controlOf(instance).click();
     settle();
-    expect(checkedOf(instance.element)).toBe("false");
+    expect(checkedOf(controlOf(instance))).toBe("false");
     expect(instance.element.querySelector("[data-indicator]")?.getAttribute("data-state")).toBe(
       "off",
     );

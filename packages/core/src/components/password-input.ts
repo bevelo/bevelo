@@ -159,6 +159,7 @@ export const passwordInput = defineComponent({
         return {
           tag: "div",
           attrs: {
+            "data-slot": "password-input",
             "data-revealed": shown ? "" : undefined,
             "data-disabled": p.disabled ? "" : undefined,
             "data-state": empty ? "empty" : "filled",
@@ -176,6 +177,7 @@ export const passwordInput = defineComponent({
                 disabled: p.disabled ? true : undefined,
                 "data-disabled": p.disabled ? "" : undefined,
                 "data-revealed": shown ? "" : undefined,
+                "data-slot": "password-input-control",
               },
               on: {
                 input: (event) => {
@@ -200,6 +202,7 @@ export const passwordInput = defineComponent({
                 disabled: p.disabled ? true : undefined,
                 tabindex: p.disabled ? "-1" : undefined,
                 "data-action": "toggle-reveal",
+                "data-slot": "password-input-toggle",
                 "data-revealed": shown ? "" : undefined,
               },
               on: {

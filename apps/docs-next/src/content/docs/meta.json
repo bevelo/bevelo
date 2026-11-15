@@ -10,6 +10,10 @@
     "server-rendering",
     "accessibility",
     "---Reference---",
+    "tokens",
+    "data-attributes",
+    "web-elements",
+    "changelog",
     "components"
   ]
 }

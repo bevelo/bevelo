@@ -183,11 +183,15 @@ function Thumb() {
 
 Three of the families are shapes rather than single elements: a slider is `track` > `fill` plus
 `thumb`, a progress bar is `track` > `bar` plus `value` when the value is shown, and a meter has the
-progress shape without the value label. Every other name is in the component/part table on the
-repository's React parity page (`docs/REACT-PARITY.md`), and `usePart` fails loudly on a name a
-component does not have. Taking a part over does not take the component's behaviour with it, but it
-does hand the composition to the host: the instance's own element is not inserted, so the host places
-the parts in order.
+progress shape without the value label. Every other name is in the generated component/part table: the
+[data attributes page](#data-attributes) renders it as its Parts section, and
+`docs/REACT-PARITY.md` carries the same table. Neither is written by hand - both are produced from the
+`data-part` markers in the component sources (`pnpm --filter @ui-kit/docs parts`), so a part that
+exists in code cannot be missing from them. An overlay's panel is usually the component's own root, and
+a root is not a part, so a dialog, tooltip or popover names no `panel`. `usePart` fails loudly on a
+name a component does not have. Taking a part over does not take the component's behaviour with it,
+but it does hand the composition to the host: the instance's own element is not inserted, so the host
+places the parts in order.
 
 ## What is missing, and why
 

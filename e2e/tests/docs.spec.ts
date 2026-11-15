@@ -1,189 +1,188 @@
 import { expect, test } from "playwright/test";
-import { readFileSync, writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { docsDevUrl } from "../playwright.config";
 
 /**
- * What only a browser can answer about the docs site.
+ * The docs site, read the way a reader meets it.
  *
- * The unit suites render components in jsdom, which has no layout and no module
- * graph: it cannot tell whether a route's prerendered HTML is readable before
- * JavaScript runs, whether a real click toggles a real checkbox, or whether an
- * edit to a component keeps state. These tests run the built site (a preview
- * server on dist/) and check exactly those things.
+ * apps/docs-next is the docs site (docs/README.md): Next.js + fumadocs, one
+ * prerendered page per route. The sibling docs-next.spec.ts covers the same app's
+ * framework tabs, route handlers and theme; this file covers what makes it a
+ * documentation site rather than a component gallery - the prerendered document a
+ * reader gets before any JavaScript, the four reference pages that are generated
+ * from source (tokens, the data-attribute contract, the web-elements adapter,
+ * and the changelog), the sidebar that points at them, and the search index.
+ *
+ * Everything asserted here exists only in a browser: the prerendered HTML, layout,
+ * and a real search request. The unit suites render in jsdom, which has neither.
  */
 
-test.describe("docs: a component page", () => {
-  test("loads with its title and its live examples", async ({ page }) => {
-    await page.goto("/components/button");
+/** The docs page's own heading, not a heading in the table of contents. */
+function pageHeading(page: import("playwright/test").Page) {
+  return page.locator("#nd-page h1").first();
+}
 
-    // The prerendered document's title, then the page's own heading.
-    await expect(page).toHaveTitle("Button · ui-kit docs");
-    await expect(page.locator("h1")).toContainText("Button");
-    await expect(page.locator(".tag")).toHaveText("button");
-
-    // Every example on the page is mounted for real (main.tsx mounts each one),
-    // so a section and the stage inside it exist per example.
-    const examples = page.locator(".example");
-    expect(await examples.count()).toBeGreaterThanOrEqual(5);
-    await expect(page.locator("#button-basic")).toBeVisible();
-    await expect(page.locator("#button-basic .stage button").first()).toBeVisible();
-
-    // The page's own controls: the filterable sidebar and the search field.
-    await expect(page.locator(".search-wrap input.search")).toBeVisible();
-    await expect(page.locator(".theme-toggle")).toBeVisible();
-  });
-
-  test("toggles a checkbox example on click", async ({ page }) => {
-    await page.goto("/components/checkbox");
-    await expect(page.locator("#checkbox-basic")).toBeVisible();
-
-    // The kit's checkbox is a real input inside a label; the example logs the
-    // value the component reported, which is the part a static snapshot cannot
-    // show and jsdom can only fake.
-    const label = page.locator("#checkbox-basic label");
-    const input = page.locator("#checkbox-basic input[type=checkbox]");
-    const log = page.locator('#checkbox-basic [data-log="true"]');
-
-    await expect(input).toBeChecked();
-    await expect(log).toHaveText("Last reported: checked");
-
-    await label.click();
-
-    await expect(input).not.toBeChecked();
-    await expect(label).toHaveAttribute("data-state", "unchecked");
-    await expect(log).toHaveText("Last reported: unchecked");
-
-    await label.click();
-
-    await expect(input).toBeChecked();
-    await expect(log).toHaveText("Last reported: checked");
-  });
-});
-
-test.describe("docs: search and theme", () => {
-  test("search finds Slider and ranks the sidebar to it", async ({ page }) => {
-    await page.goto("/");
-    const search = page.locator(".search-wrap input.search");
-    await search.fill("slider");
-
-    // A hit for the Slider page, with its legacy hash URL. (Clicking a hit is not
-    // asserted: that path goes through router.resolve() in main.tsx and lands back
-    // on "/" - see the report; the sidebar below is the route that works.)
-    const results = page.locator(".search-results .search-hit");
-    await expect(results.first()).toBeVisible();
-    const hit = results.filter({ hasText: "Slider" }).first();
-    await expect(hit).toBeVisible();
-    await expect(hit).toHaveAttribute("href", "#slider");
-
-    // The sidebar is ordered by the same ranked results, so the best match is the
-    // first entry there too, and a component that does not match is gone.
-    const sidebar = page.locator("aside nav");
-    await expect(sidebar.getByRole("link", { name: "Slider" })).toBeVisible();
-    await expect(sidebar.getByRole("link", { name: "Button" })).toHaveCount(0);
-
-    await sidebar.getByRole("link", { name: "Slider" }).click();
-    await expect(page).toHaveURL(/\/components\/slider$/);
-    await expect(page.locator("main h1")).toContainText("Slider");
-  });
-
-  test("the theme toggle flips data-theme and remembers it", async ({ page }) => {
-    await page.goto("/");
-    const html = page.locator("html");
-    const toggle = page.locator(".theme-toggle");
-
-    // The default is "system": the attribute is present even when following the OS,
-    // because the stylesheet treats "no preference" as a real value.
-    await expect(html).toHaveAttribute("data-theme", "system");
-    await expect(toggle).toHaveAttribute("data-theme-state", "system");
-
-    await toggle.click();
-    await expect(html).toHaveAttribute("data-theme", "light");
-    await expect(toggle).toHaveAttribute("data-theme-state", "light");
-    expect(await page.evaluate(() => window.localStorage.getItem("ui-kit-theme"))).toBe("light");
-
-    await toggle.click();
-    await expect(html).toHaveAttribute("data-theme", "dark");
-    expect(await page.evaluate(() => window.localStorage.getItem("ui-kit-theme"))).toBe("dark");
-
-    // The cycle is three states: dark goes back to system, not to light.
-    await toggle.click();
-    await expect(html).toHaveAttribute("data-theme", "system");
-  });
-});
+/** The docs sidebar, not the page's table of contents. */
+function sidebar(page: import("playwright/test").Page) {
+  return page.locator("#nd-sidebar");
+}
 
 test.describe("docs: without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
-  test("a component page is readable static HTML", async ({ page }) => {
-    const response = await page.goto("/components/button");
+  test("a component page is a readable prerendered document", async ({ page }) => {
+    const response = await page.goto("/docs/components/button");
     expect(response?.status()).toBe(200);
 
-    // Same title, heading and examples as with JavaScript: the build prerenders
-    // every route (apps/docs/scripts/prerender-pages.mjs), so a reader with no
-    // JavaScript gets the content, not an empty #root.
-    await expect(page).toHaveTitle("Button · ui-kit docs");
-    await expect(page.locator("h1")).toContainText("Button");
-    await expect(page.locator(".tag")).toHaveText("button");
-    expect(await page.locator(".example").count()).toBeGreaterThanOrEqual(5);
-    await expect(page.locator("#button-basic .stage button").first()).toBeVisible();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "system");
-    await expect(page.locator(".theme-toggle")).toBeVisible();
+    // The Next page's own metadata and heading come from the build, not from a
+    // client render: the document is what a crawler or a reader without
+    // JavaScript gets.
+    await expect(page).toHaveTitle("Button · ui-kit");
+    await expect(pageHeading(page)).toContainText("Button");
 
-    // The checkbox example's control is in the markup too; there is simply nothing
-    // listening to it, which is the difference this test is describing.
-    await page.goto("/components/checkbox");
-    await expect(page.locator("#checkbox-basic input[type=checkbox]")).toBeChecked();
+    // The page is the component's whole variant list, each variant a figure with
+    // its framework tabs and its example's server-rendered markup. React is the
+    // panel the page opens on; the live Vue/Solid/Svelte mounts are the only
+    // thing that needs script, and the tabs say so.
+    const figures = page.locator("figure.docs-framework");
+    expect(await figures.count()).toBe(6);
+    await expect(figures.first()).toHaveAttribute("data-example", "button-basic");
+    await expect(figures.first().locator('[data-framework-tab="react"]').first()).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(figures.first().locator("p[data-log]").first()).toHaveText("nothing pressed yet");
+
+    // The site chrome is prerendered too: the sidebar with its links, and the
+    // theme button a reader can use as soon as hydration runs.
+    await expect(sidebar(page)).toBeVisible();
+    await expect(sidebar(page).getByRole("link", { name: "Button", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Toggle Theme" })).toBeVisible();
   });
 });
 
-test.describe("docs: fast refresh", () => {
-  // A dev server, not a build: a preview has no HMR runtime.
-  test.use({ baseURL: docsDevUrl });
+test.describe("docs: the reference pages", () => {
+  test("tokens: every token file declaration, with both halves of each pair", async ({ page }) => {
+    await page.goto("/docs/tokens");
+    await expect(page).toHaveTitle("Tokens · ui-kit");
+    await expect(pageHeading(page)).toContainText("Tokens");
 
-  test("editing a component keeps typed state and does not reload", async ({ page }) => {
-    const file = fileURLToPath(new URL("../../apps/docs/src/pages/Sink.tsx", import.meta.url));
-    const original = readFileSync(file, "utf8");
-    const before = "Every family at once";
-    const after = "Every family at once, refreshed";
-    const edited = original.replace(before, after);
-    // If the source drifts, fail before touching the file.
-    expect(edited).not.toBe(original);
+    // The table is generated from packages/styles/src/tokens.css, so the count
+    // is the file's count (80 base tokens) and a swatch is painted for every
+    // colour half rather than described in prose.
+    const swatches = page.locator(".docs-swatch");
+    expect(await swatches.count()).toBeGreaterThan(90);
 
-    const heading = page.locator(".sink-page .hero h1");
-    await page.goto("/sink");
-    await expect(heading).toHaveText(before);
+    // One row per declaration, with the light and dark halves resolved out of
+    // light-dark() - the page can only show these by reading the source.
+    const ink = page.locator("tr", { hasText: "--ui-color-ink" }).first();
+    await expect(ink.locator("code")).toHaveCount(3);
+    await expect(ink).toContainText("#171717");
+    await expect(ink).toContainText("#dedcd7");
+    expect(await ink.locator(".docs-swatch").count()).toBe(2);
 
-    // Two pieces of state owned by different components: the docs app's search
-    // query, and the sink's own tile filter. Both must survive the edit.
-    await page.locator(".search-wrap input.search").fill("slider");
-    await page.locator(".sink-filter input[type=search]").fill("checkbox");
+    // The families are the page's sections and its jump nav.
+    await expect(page.locator(".docs-families a")).toHaveCount(9);
+    await expect(page.locator("h2", { hasText: "Motion" })).toBeVisible();
+  });
 
-    // A full reload would drop this sentinel.
-    await page.evaluate(() => {
-      (window as unknown as { __noReload?: string }).__noReload = "kept";
-    });
+  test("data attributes: families, the generated parts table, and per-component rows", async ({ page }) => {
+    await page.goto("/docs/data-attributes");
+    await expect(page).toHaveTitle("Data attributes · ui-kit");
+    await expect(pageHeading(page)).toContainText("Data attributes");
 
-    try {
-      writeFileSync(file, edited);
-      // The visible half of the edit landing: the page re-rendered in place.
-      await expect(heading).toHaveText(after, { timeout: 20_000 });
-      // The state half: the edit was applied without remounting the app.
-      await expect(page.locator(".search-wrap input.search")).toHaveValue("slider");
-      await expect(page.locator(".sink-filter input[type=search]")).toHaveValue("checkbox");
-      expect(
-        await page.evaluate(
-          () => (window as unknown as { __noReload?: string }).__noReload,
-        ),
-      ).toBe("kept");
-    } finally {
-      // Put the source back, so a failed assertion does not leave the working tree
-      // edited and the next run does not start against the marker text.
-      writeFileSync(file, original);
+    // A family section lists the attributes it groups and what each says.
+    await expect(page.locator("h2", { hasText: "State" })).toBeVisible();
+    await expect(page.locator("tr", { hasText: "data-state" }).first()).toBeVisible();
+
+    // The parts table is derived from the data-part markers in the component
+    // sources: a component that names parts appears, one that names none does not.
+    const parts = page.locator("#part-names");
+    await expect(parts).toBeVisible();
+    const slider = parts.locator("tr", { hasText: "slider" }).first();
+    for (const part of ["track", "fill", "thumb"]) {
+      await expect(slider.locator("code", { hasText: part }).first()).toBeVisible();
     }
+    // A component with no data-part marker has no row, rather than an empty one.
+    await expect(parts.locator("td:first-child code", { hasText: /^button$/ })).toHaveCount(0);
 
-    // The restore is itself an update; waiting for it proves the page is in step
-    // with the file when the test ends.
-    await expect(heading).toHaveText(before, { timeout: 20_000 });
+    // Every component's attribute list is on the page too, which is the table a
+    // stylesheet author searches: dialog's state and modality hooks are its own.
+    // (Scoped to the component cell: "dialog" is a substring of alert-dialog too.)
+    const dialog = page
+      .locator("#per-component tr")
+      .filter({ has: page.locator("td:first-child code", { hasText: /^dialog$/ }) });
+    await expect(dialog).toContainText("data-state");
+    await expect(dialog).toContainText("aria-modal");
+  });
+
+  test("web elements: the adapter's contract and a tag per component", async ({ page }) => {
+    await page.goto("/docs/web-elements");
+    await expect(page).toHaveTitle("Web elements · ui-kit");
+    await expect(pageHeading(page)).toContainText("Web elements");
+
+    // The contract rows are the adapter's own members, not a page's invention.
+    await expect(page.locator("tr", { hasText: "defineElement(factory" })).toContainText("tag");
+    await expect(page.locator("tr", { hasText: "property precedence" })).toBeVisible();
+
+    // One row per component: its tag, the props an attribute can express (named
+    // in kebab case) and the ones that are property-only. The rows come from the
+    // same prop schema a component page's API table uses.
+    const button = page.locator("tr", { hasText: "<ui-button>" }).first();
+    await expect(button).toContainText("ui-button");
+    const dialog = page.locator("tr", { hasText: "<ui-dialog>" }).first();
+    await expect(dialog).toContainText("ui-dialog");
+    await expect(dialog).toContainText("onOpenChange");
+
+    // The markup sample is the adapter's usage, from the page's own source.
+    await expect(page.locator("pre")).toContainText('defineElement(button, { tag: "ui-button" })');
+  });
+
+  test("changelog: CHANGELOG.md rendered as a page, not a second copy", async ({ page }) => {
+    await page.goto("/docs/changelog");
+    await expect(page).toHaveTitle("Changelog · ui-kit");
+    await expect(pageHeading(page)).toContainText("Changelog");
+
+    // The file's own milestone headings are the page's headings (the file's h1 is
+    // dropped, because the page's title is the h1).
+    await expect(
+      page.getByRole("heading", {
+        name: "Working tree (uncommitted): server rendering, the agent surface, and three gates",
+      }),
+    ).toBeVisible();
+    // Rendered as Markdown means list items and inline code, not the raw file.
+    await expect(page.locator("li").first()).toContainText("Real SSR");
+    await expect(page.locator("#nd-page")).not.toContainText("title: Changelog");
+  });
+});
+
+test.describe("docs: the sidebar and the search index", () => {
+  test("the reference pages are sidebar entries that navigate", async ({ page }) => {
+    await page.goto("/docs/components/button");
+    const nav = sidebar(page);
+    for (const name of ["Tokens", "Data attributes", "Web elements", "Changelog"]) {
+      await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
+    }
+    await nav.getByRole("link", { name: "Tokens", exact: true }).click();
+    await expect(page).toHaveURL(/\/docs\/tokens$/);
+    await expect(pageHeading(page)).toContainText("Tokens");
+    await expect(nav.getByRole("link", { name: "Tokens", exact: true })).toHaveAttribute("data-active", "true");
+  });
+
+  test("search finds a component page and a reference page", async ({ request }) => {
+    // The index is built from the same source the pages render, so a page is
+    // searchable as soon as it exists; this is the route the search dialog calls.
+    const slider = await request.get("/api/search?query=slider");
+    expect(slider.status()).toBe(200);
+    const sliderHits: { url: string; content: string }[] = await slider.json();
+    expect(sliderHits.some((hit) => hit.url === "/docs/components/slider")).toBe(true);
+
+    const tokens = await request.get("/api/search?query=tokens");
+    const tokenHits: { url: string }[] = await tokens.json();
+    expect(tokenHits.some((hit) => hit.url === "/docs/tokens")).toBe(true);
+
+    // The reference pages are indexed from their own prose and descriptions, so
+    // they are searchable the day they are added.
+    const attributes = await request.get("/api/search?query=attribute");
+    const attributeHits: { url: string }[] = await attributes.json();
+    expect(attributeHits.some((hit) => hit.url.startsWith("/docs/data-attributes"))).toBe(true);
   });
 });

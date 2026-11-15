@@ -88,10 +88,11 @@ describe("popover rendering", () => {
     expect(panel.getAttribute("data-state")).toBe("closed");
     expect(panel.hasAttribute("hidden")).toBe(true);
     expect(panel.getAttribute("aria-modal")).toBeNull();
-    // The only child is the (empty) content slot: a closed panel renders neither
-    // the host's content nor any chrome.
-    expect(panel.children).toHaveLength(1);
+    // The children are the two slots and nothing else: a closed panel renders
+    // neither the host's content nor any chrome.
+    expect(panel.children).toHaveLength(2);
     expect(panel.firstElementChild?.getAttribute("data-slot")).toBe("content");
+    expect(panel.lastElementChild?.getAttribute("data-slot")).toBe("panel-content");
     expect(panel.firstElementChild?.childNodes).toHaveLength(0);
     expect(panel.parentElement?.hasAttribute("data-ui-kit-layer-root")).toBe(true);
     expect(instance.api.isOpen()).toBe(false);
@@ -137,9 +138,10 @@ describe("popover rendering", () => {
     expect(panel.hasAttribute("aria-label")).toBe(false);
     expect(panel.hasAttribute("aria-modal")).toBe(false);
     expect(panel.hasAttribute("hidden")).toBe(true);
-    // The slot outlives the open period; the content inside it does not.
-    expect(panel.children).toHaveLength(1);
+    // The slots outlive the open period; the content inside them does not.
+    expect(panel.children).toHaveLength(2);
     expect(panel.firstElementChild?.getAttribute("data-slot")).toBe("content");
+    expect(panel.lastElementChild?.getAttribute("data-slot")).toBe("panel-content");
     expect(panel.firstElementChild?.childNodes).toHaveLength(0);
   });
 

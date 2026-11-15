@@ -557,6 +557,57 @@ export function focusFirst(
   return target;
 }
 
+interface TrapRecord {
+  readonly root: HTMLElement;
+  readonly doc: Document;
+  readonly onKeyDown: (event: KeyboardEvent) => void;
+  readonly onFocusIn: (event: FocusEvent) => void;
+}
+
+/**
+ * The active traps, outermost first: the order their layers opened in.
+ *
+ * A trap cannot decide alone whether a focus event is its business. Two modal
+ * layers open at once means two document-level traps and one focus event, and a
+ * trap that pulled focus back on every event it did not recognise would answer
+ * the other trap's move with a move of its own — the two would take turns until
+ * the stack overflowed. So only one trap per document may move focus, and every
+ * other trap watches and declines.
+ */
+const traps: TrapRecord[] = [];
+
+/** The trap allowed to move focus for a document: the last one still connected,
+ * which is the layer that opened last, so the innermost one wins. */
+function innermostTrap(doc: Document): TrapRecord | undefined {
+  for (let index = traps.length - 1; index >= 0; index -= 1) {
+    const record = traps[index];
+    if (record && record.doc === doc && record.root.isConnected) {
+      return record;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * True while the innermost trap is moving focus.
+ *
+ * `focus()` dispatches `focusin` synchronously, before the call returns, so
+ * every trap sees a second event while the first is still being answered.
+ * Reacting to it would schedule a move from inside a move, the other half of the
+ * bounce. The guard spans the whole turn rather than one layer, because the
+ * event that arrives mid-move was caused by us and is not the user's to answer.
+ */
+let movingFocus = false;
+
+function moveFocusInto(root: HTMLElement): void {
+  movingFocus = true;
+  try {
+    focusFirst(root);
+  } finally {
+    movingFocus = false;
+  }
+}
+
 /**
  * Keeps Tab inside a root and pulls back focus that escaped it.
  *
@@ -564,15 +615,23 @@ export function focusFirst(
  * root without a keydown inside it (a programmatic focus, or a pointer landing
  * on a page area that is not inert). Tab wraps only at the ends, so the browser
  * keeps its normal behaviour for every other tab stop.
+ *
+ * Each layer owns its trap, and the traps of a document share one rule: the
+ * innermost connected trap is the only one that may move focus or claim Tab.
+ * That is what keeps two modal overlays from calling each other's focus handler
+ * in a loop; a single modal behaves exactly as before, because it is the only
+ * trap and therefore the innermost one.
  */
 export function trapFocus(root: HTMLElement): () => void {
   const doc = root.ownerDocument;
+  let record: TrapRecord | undefined;
 
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.key !== "Tab" || event.defaultPrevented || event.isComposing) {
       return;
     }
-    if (!root.isConnected) {
+    if (!record || !root.isConnected || innermostTrap(doc) !== record) {
+      // Tab belongs to the innermost layer: an outer trap must not take it.
       return;
     }
     const items = focusables(root);
@@ -605,21 +664,36 @@ export function trapFocus(root: HTMLElement): () => void {
   };
 
   const onFocusIn = (event: FocusEvent): void => {
-    if (!root.isConnected) {
+    if (movingFocus || !record || !root.isConnected) {
       return;
     }
     const target = event.target;
     if (target instanceof Node && root.contains(target)) {
       return;
     }
-    focusFirst(root);
+    // Focus left this root, but a more innermost trap owns the move: it either
+    // already holds focus or is pulling it back on this same turn.
+    if (innermostTrap(doc) !== record) {
+      return;
+    }
+    moveFocusInto(root);
   };
 
+  record = { root, doc, onKeyDown, onFocusIn };
+  traps.push(record);
   doc.addEventListener("keydown", onKeyDown, true);
   doc.addEventListener("focusin", onFocusIn, true);
   return () => {
+    if (!record) {
+      return;
+    }
+    const index = traps.indexOf(record);
+    if (index !== -1) {
+      traps.splice(index, 1);
+    }
     doc.removeEventListener("keydown", onKeyDown, true);
     doc.removeEventListener("focusin", onFocusIn, true);
+    record = undefined;
   };
 }
 

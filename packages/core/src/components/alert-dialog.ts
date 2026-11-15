@@ -42,6 +42,11 @@ export const alertDialog = defineComponent({
   setup(context) {
     return setupDialog(context, {
       role: "alertdialog",
+      family: "alert-dialog",
+      // Parts: the row and its two answers (actions, cancel, confirm) beside the
+      // family's description. There is no separate close part: Cancel closes and
+      // is the negative answer, so it is already named for what it is, and the
+      // panel - the root - keeps no marker.
       actions(current, controls): readonly Child[] {
         return [
           {
@@ -53,6 +58,9 @@ export const alertDialog = defineComponent({
                 attrs: {
                   type: "button",
                   "data-part": "cancel",
+                  // The family's visible way out is the reference's close part:
+                  // a ported stylesheet paints [data-slot="alert-dialog-close"].
+                  "data-slot": "alert-dialog-close",
                   "data-action": "cancel",
                 },
                 on: {

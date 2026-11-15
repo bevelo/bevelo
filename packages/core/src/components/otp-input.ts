@@ -259,6 +259,7 @@ export const otpInput = defineComponent({
             readonly: p.readOnly ? true : undefined,
             tabindex: tabIndex(index),
             "data-index": index,
+            "data-slot": "otp-input-slot",
             "data-filled": cells[index] === "" ? undefined : "",
           },
           ref: (element) => {
@@ -329,6 +330,7 @@ export const otpInput = defineComponent({
           tag: "div",
           attrs: {
             role: "group",
+            "data-slot": "otp-input",
             "aria-label": p.label || undefined,
             "aria-disabled": p.disabled ? "true" : undefined,
             "data-state": complete ? "complete" : "incomplete",

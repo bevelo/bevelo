@@ -218,7 +218,18 @@ Three rules make this predictable:
   compound `MenuTrigger`, `PopoverTrigger`, `TooltipTrigger` and `ButtonGroup`. A panel is core-owned
   DOM and says so in its type instead of pretending.
 
-Every component that names its parts, and the names it uses (alphabetically within the cell):
+Every component that names its parts, and the names it uses (alphabetically within the cell).
+The table is generated, not written: `apps/docs/scripts/parts.mjs` reads the `data-part` markers
+out of `packages/core/src/components/*.ts`, and the docs build runs it before Vite compiles, so a
+component that starts naming a part appears here on the next build. Refresh it by hand with
+`pnpm --filter @ui-kit/docs parts`, or report a stale table without writing it with
+`pnpm --filter @ui-kit/docs parts:check`. The data attributes page renders the same table, from the
+same parse, as its Parts section, so the guide and the page cannot disagree.
+
+<!-- parts:begin -->
+<!-- Generated from the data-part markers in packages/core/src/components/*.ts by
+     apps/docs/scripts/parts.mjs. Do not edit this table by hand: the build rewrites it.
+     Refresh it with pnpm --filter @ui-kit/docs parts. -->
 
 | Component | Parts |
 | --- | --- |
@@ -244,6 +255,13 @@ Every component that names its parts, and the names it uses (alphabetically with
 | `toast` | `close`, `description`, `title` |
 | `virtual-list` | `spacer` |
 | `waterfall` | `container`, `item`, `spacer` |
+<!-- parts:end -->
+
+Overlay panels are the deliberate gap in that table. Where the panel is the component's own root -
+dialog, alert dialog, drawer, popover, tooltip, hover card - the root carries no marker, because a part
+names an element *inside* a component rather than the component itself, and panel is already base.css's
+name for the command palette's own dialog root. The part that does exist there is named: alert-dialog's
+row of answers, and the description dialog and drawer render.
 
 Three of those are families rather than single elements, and the shape is the contract:
 

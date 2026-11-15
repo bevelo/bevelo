@@ -2,7 +2,9 @@ import { useMemo, useState } from "react";
 import {
   ATTRIBUTES,
   COMPONENT_ATTRIBUTES,
+  COMPONENT_PARTS,
   FAMILIES,
+  PART_NAMES,
   attributesIn,
   componentsWith,
 } from "../lib/data-attributes";
@@ -19,9 +21,15 @@ import { jumpTo } from "./Tokens";
  * sources. Each row can be opened to the components that emit it, which is the
  * question a reader actually has: "can I style this on a dialog, or only on a
  * menu?"
+ *
+ * The Parts section is the one table on this page that is generated rather than
+ * authored: lib/parts.generated.ts is written by apps/docs/scripts/parts.mjs
+ * from the data-part markers in packages/core/src/components, and the same run
+ * writes docs/REACT-PARITY.md's table, so the two cannot disagree.
  */
 export function DataAttributesPage() {
   const [open, setOpen] = useState<string | undefined>(undefined);
+  const [partQuery, setPartQuery] = useState("");
   const families = useMemo(
     () =>
       FAMILIES.map((family) => ({
@@ -34,6 +42,18 @@ export function DataAttributesPage() {
       })),
     [],
   );
+  // The parts table is filterable: the names are what a reader arrives with
+  // ("who owns thumb?"), and there are more of them than fit on one screen.
+  const parts = useMemo(() => {
+    const needle = partQuery.trim().toLowerCase();
+    if (needle === "") {
+      return COMPONENT_PARTS;
+    }
+    return COMPONENT_PARTS.filter(
+      (row) =>
+        row.component.includes(needle) || row.parts.some((part) => part.includes(needle)),
+    );
+  }, [partQuery]);
   const componentCount = Object.keys(COMPONENT_ATTRIBUTES).length;
   const attributeCount = Object.keys(ATTRIBUTES).length;
 
@@ -65,6 +85,10 @@ export function DataAttributesPage() {
             <dd>{FAMILIES.length}</dd>
           </div>
           <div>
+            <dt>Parts</dt>
+            <dd>{PART_NAMES.length}</dd>
+          </div>
+          <div>
             <dt>Source</dt>
             <dd>
               <code>packages/core/src/components</code>
@@ -89,6 +113,11 @@ export function DataAttributesPage() {
           <li>
             <button type="button" onClick={() => jumpTo("by-component")}>
               By component <span className="count">{componentCount}</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" onClick={() => jumpTo("parts")}>
+              Parts by component <span className="count">{COMPONENT_PARTS.length}</span>
             </button>
           </li>
         </ul>
@@ -193,6 +222,63 @@ export function DataAttributesPage() {
             ))}
           </tbody>
         </table>
+      </section>
+
+      <section className="block" id="parts">
+        <h3>Parts</h3>
+        <p className="hint">
+          Every element a component names with <code>data-part</code>, read out of the component
+          sources: {COMPONENT_PARTS.length} components name {PART_NAMES.length} parts between them.
+          The value is the part's own name, so a rule can target a structural element without
+          knowing the tag the component chose — and a host can take that one element over without
+          taking the component with it. The <a href="#guides/react-parity">React parity guide</a>{" "}
+          has the <code>usePart</code> recipe.
+        </p>
+        <input
+          type="search"
+          className="search"
+          placeholder="Filter components and parts"
+          aria-label="Filter the parts table by component or part name"
+          value={partQuery}
+          onChange={(event) => setPartQuery(event.target.value)}
+        />
+        {parts.length === 0 ? (
+          <p className="hint">No component names a part like that.</p>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Component</th>
+                <th>Parts</th>
+              </tr>
+            </thead>
+            <tbody>
+              {parts.map((row) => (
+                <tr key={row.component}>
+                  <td>
+                    <a href={"#" + row.component}>{row.component}</a>
+                  </td>
+                  <td>
+                    <ul className="chips">
+                      {row.parts.map((part) => (
+                        <li key={part}>
+                          <code>{part}</code>
+                        </li>
+                      ))}
+                    </ul>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <p className="hint">
+          {parts.length === COMPONENT_PARTS.length
+            ? "Every component that names its parts; a component that names none is not listed."
+            : parts.length + " of " + COMPONENT_PARTS.length + " components match."}{" "}
+          An overlay's panel is usually the component's own root, and a root is not a part, so a
+          dialog, tooltip or popover names no <code>panel</code>.
+        </p>
       </section>
     </article>
   );

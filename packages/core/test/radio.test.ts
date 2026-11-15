@@ -36,6 +36,16 @@ const itemAt = (root: Element, value: string): HTMLElement => {
 const tabIndexAt = (root: Element, value: string): number =>
   itemAt(root, value).tabIndex;
 
+/** The label row around a radio: the host's label slot, which carries the text
+ * and the icon/description slots in the reference shape. */
+const rowAt = (root: Element, value: string): HTMLElement => {
+  const row = itemAt(root, value).closest<HTMLElement>('label[data-slot="label"]');
+  if (!row) {
+    throw new Error("missing radio row: " + value);
+  }
+  return row;
+};
+
 const checkedValues = (root: Element): string[] =>
   itemsOf(root)
     .filter((item) => item.getAttribute("aria-checked") === "true")
@@ -65,7 +75,11 @@ describe("radio group", () => {
     const items = itemsOf(instance.element);
     expect(items).toHaveLength(3);
     expect(items.map((item) => item.getAttribute("role"))).toEqual(["radio", "radio", "radio"]);
-    expect(items.map((item) => item.textContent)).toEqual(["Alpha", "Bravo", "Charlie"]);
+    expect(items.map((item) => rowAt(instance.element, item.getAttribute("data-value") ?? "").textContent)).toEqual([
+      "Alpha",
+      "Bravo",
+      "Charlie",
+    ]);
   });
 
   it("marks the selected radio with aria-checked and a data-state", () => {
@@ -285,11 +299,11 @@ describe("radio custom content", () => {
       { value: "b", label: "Bravo" },
     ];
     const instance = mount({ items, label: "Flavour" });
-    const icon = itemAt(instance.element, "a").querySelector("[data-icon]");
+    const icon = rowAt(instance.element, "a").querySelector("[data-icon]");
     expect(icon?.getAttribute("aria-hidden")).toBe("true");
     expect(icon?.querySelector("[data-star]")).not.toBeNull();
     // An item without an icon renders no icon hook at all.
-    expect(itemAt(instance.element, "b").querySelector("[data-icon]")).toBeNull();
+    expect(rowAt(instance.element, "b").querySelector("[data-icon]")).toBeNull();
   });
 
   it("renders an item's description in a data-description hook", () => {
@@ -298,12 +312,12 @@ describe("radio custom content", () => {
       { value: "b", label: "Bravo" },
     ];
     const instance = mount({ items, label: "Flavour" });
-    expect(itemAt(instance.element, "a").querySelector("[data-description]")?.textContent).toBe(
+    expect(rowAt(instance.element, "a").querySelector("[data-description]")?.textContent).toBe(
       "The first letter",
     );
-    expect(itemAt(instance.element, "b").querySelector("[data-description]")).toBeNull();
+    expect(rowAt(instance.element, "b").querySelector("[data-description]")).toBeNull();
     // The visible label keeps its own hook between the two slots.
-    expect(itemAt(instance.element, "a").querySelector("[data-label]")?.textContent).toBe("Alpha");
+    expect(rowAt(instance.element, "a").querySelector("[data-label]")?.textContent).toBe("Alpha");
   });
 
   it("keeps the accessible name to the label", () => {
@@ -355,5 +369,71 @@ describe("radio custom content", () => {
     expect(checkedValues(root)).toEqual(["b"]);
     expect(document.activeElement).toBe(itemAt(root, "b"));
     expect(onValueChange).toHaveBeenCalledWith("b");
+  });
+});
+// The reference's radio DOM: [data-slot="radio"] is the dot, and the label text
+// is a sibling inside the host's label row. The ported stylesheet sizes that
+// element to the 16px circle, so the text cannot be inside it.
+describe("radio shapes", () => {
+  it("puts the control and the text in a label row", () => {
+    const instance = mount({ items: THREE, label: "Flavour" });
+    const row = rowAt(instance.element, "a");
+    expect(row.tagName).toBe("LABEL");
+    expect(row.getAttribute("data-slot")).toBe("label");
+    expect(row.parentElement).toBe(instance.element);
+    const control = itemAt(instance.element, "a");
+    expect(control.tagName).toBe("SPAN");
+    expect(control.parentElement).toBe(row);
+    expect(control.getAttribute("data-slot")).toBe("radio");
+    // The dot carries no text; the row does.
+    expect(control.textContent).toBe("");
+    expect(control.querySelector("[data-label]")).toBeNull();
+    expect(row.querySelector(':scope > [data-label]')?.textContent).toBe("Alpha");
+  });
+
+  it("keeps the state on the control and mirrors it onto the row", () => {
+    const instance = mount({ items: THREE, defaultValue: "b" });
+    const control = itemAt(instance.element, "b");
+    expect(control.getAttribute("data-state")).toBe("checked");
+    expect(rowAt(instance.element, "b").getAttribute("data-state")).toBe("checked");
+    expect(rowAt(instance.element, "a").getAttribute("data-state")).toBe("unchecked");
+  });
+
+  it("selects from a click anywhere on the label row", () => {
+    const onValueChange = vi.fn();
+    const instance = mount({ items: THREE, onValueChange });
+    rowAt(instance.element, "c").click();
+    settle();
+    expect(checkedValues(instance.element)).toEqual(["c"]);
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders the reference shape when it composes: the dot alone answers the role", () => {
+    const instance = mount({ items: [{ value: "one", label: "One" }] });
+    // One element answers role=radio and data-slot=radio, and it is the dot the
+    // reference stylesheet clamps; a host can wrap it in a label of its own.
+    expect(instance.element.querySelectorAll('[role="radio"]')).toHaveLength(1);
+    const control = itemAt(instance.element, "one");
+    expect(control.getAttribute("data-slot")).toBe("radio");
+    expect(control.closest("label")?.getAttribute("data-slot")).toBe("label");
+  });
+
+  it("keeps a custom mark inside the dot, not beside it", () => {
+    const instance = mount({ items: THREE, indicator: [STAR], defaultValue: "a" });
+    const control = itemAt(instance.element, "a");
+    expect(control.querySelector("[data-indicator] [data-star]")).not.toBeNull();
+    expect(control.textContent).toBe("★");
+    expect(rowAt(instance.element, "a").querySelector("[data-label]")?.textContent).toBe("Alpha");
+  });
+
+  it("marks a disabled row as disabled and keeps it out of the tab order", () => {
+    const items: RadioItem[] = [
+      { value: "a", label: "A" },
+      { value: "b", label: "B", disabled: true },
+    ];
+    const instance = mount({ items, defaultValue: "a" });
+    expect(rowAt(instance.element, "b").getAttribute("data-disabled")).toBe("");
+    expect(itemAt(instance.element, "b").getAttribute("data-disabled")).toBe("");
+    expect(rowAt(instance.element, "a").hasAttribute("data-disabled")).toBe(false);
   });
 });

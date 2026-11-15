@@ -44,7 +44,7 @@
 // request is reported through `onOpenChange` so the host can update its own
 // state instead of fighting a second copy.
 
-import { contentSlot, defineComponent, prop } from "../component";
+import { contentSlot, defineComponent, panelSlot, prop } from "../component";
 import type { ResolvedProps, SetupContext, SetupResult, Slots } from "../component";
 import type { AttrValue, Child } from "../render";
 import { instanceIdFor, lazyInstanceId } from "../id";
@@ -139,6 +139,10 @@ export interface DialogApi {
 export interface DialogSetupOptions<S extends DialogSchema> {
   /** The panel's role; defaults to "dialog". */
   role?: DialogRole;
+  /** The reference this configuration ports, which is the stem of its
+   * `data-slot` names (`dialog-content`, `alert-dialog-content`,
+   * `drawer-content`). Defaults to "dialog". */
+  family?: string;
   /** Extra panel attributes, merged after the family's own. */
   panelAttrs?(props: ResolvedProps<S>): Record<string, AttrValue>;
   /** Extra children appended after the body, inside the panel. */
@@ -159,6 +163,10 @@ export function setupDialog<S extends DialogSchema>(
 ): SetupResult<DialogApi> {
   const { props, scope, machine } = context;
   const role: DialogRole = options.role ?? "dialog";
+  // The alias namespace is the ported reference's, not ours: its stylesheets
+  // select the family name, and the role is not always it (an alert dialog's
+  // role is "alertdialog").
+  const family = options.family ?? "dialog";
   // Lazy, so a host-supplied id costs no counter value: the panel's id is the
   // prefix its description derives from, which is what keeps the pair stable
   // across a server render and the hydration that follows it.
@@ -396,6 +404,7 @@ export function setupDialog<S extends DialogSchema>(
       const panelAttrs: Record<string, AttrValue> = {
         role,
         id: panelId(),
+        "data-slot": `${family}-content`,
         // A dialog root is a focus landing site, never a tab stop: tabindex -1
         // lets `focusFirst` fall back to it without adding it to the tab order.
         tabindex: -1,
@@ -411,14 +420,30 @@ export function setupDialog<S extends DialogSchema>(
       };
       // Parts: the description paragraph is the only one this component can
       // mark. The panel is the root (the component is the panel, so a marker
-      // there would say nothing), and a title is not an element here - the name
-      // comes from the label prop as aria-label - so neither can be marked
-      // without adding DOM, which the part contract does not allow.
-      const body: Child[] = [contentSlot(slots, "content", "div")];
+      // there would say nothing, and "panel" is the command palette's name for
+      // its own dialog root), a title is not an element here - the name comes
+      // from the label prop as aria-label - and no close control is rendered:
+      // dismissal is platform's, and a configuration that wants a visible way
+      // out renders it (alert-dialog's Cancel is marked "cancel"). So the other
+      // three names cannot be marked without adding DOM, which the part contract
+      // does not allow.
+      // Slots: the content slot is the adapter's target and stays first; the
+      // panel slot follows it, in the panel body, where a host composes the
+      // panel's own parts. Both slots sit before the generated chrome so a patch
+      // never has to move them, and the content slot keeps index 0 because the
+      // adapters and slots.test.ts read it from there.
+      const body: Child[] = [
+        contentSlot(slots, "content", "div"),
+        panelSlot(slots, "div"),
+      ];
       if (described) {
         body.push({
           tag: "p",
-          attrs: { id: descriptionId(), "data-part": "description" },
+          attrs: {
+            id: descriptionId(),
+            "data-part": "description",
+            "data-slot": `${family}-description`,
+          },
           children: [current.description],
         });
       }
@@ -435,6 +460,7 @@ export function setupDialog<S extends DialogSchema>(
             },
             attrs: {
               "data-dialog-backdrop": "",
+              "data-slot": `${family}-backdrop`,
               "data-state": state,
               "aria-hidden": "true",
               hidden: open ? undefined : true,

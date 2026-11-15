@@ -114,6 +114,7 @@ export const toolbar = defineComponent({
             attrs: {
               type: "button",
               role: "button",
+              "data-slot": "toolbar-button",
               disabled: disabled ? true : undefined,
               "aria-disabled": disabled ? "true" : undefined,
               "data-value": item.value,
@@ -129,6 +130,7 @@ export const toolbar = defineComponent({
           tag: "div",
           attrs: {
             role: "toolbar",
+            "data-slot": "toolbar",
             "aria-orientation": p.orientation,
             "aria-label": p.label,
             "aria-disabled": p.disabled ? "true" : undefined,

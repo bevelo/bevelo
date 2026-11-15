@@ -105,6 +105,69 @@ html.dark {
   border-bottom: 0;
 }
 
+/* A reference page's section, its family nav and the chips and swatches the
+   tokens and data-attributes tables are built from. */
+.docs-reference-section {
+  margin-top: 2.5rem;
+}
+
+.docs-families {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 1rem 0 1.5rem;
+}
+
+.docs-families a {
+  padding: 0.1875rem 0.5rem;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  color: var(--color-fd-foreground);
+  text-decoration: none;
+}
+
+.docs-families a:hover {
+  border-color: var(--color-fd-primary);
+}
+
+.docs-swatch {
+  display: inline-block;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-inline-end: 0.375rem;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 0.1875rem;
+  vertical-align: -0.125rem;
+  background: var(--color-fd-muted);
+}
+
+.docs-alias {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--color-fd-muted-foreground);
+}
+
+.docs-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.docs-chips .docs-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+}
+
+/* The web-elements page's markup sample reuses the framework code panel. */
+.docs-reference-section .docs-framework-code {
+  margin: 0.75rem 0;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 0.75rem;
+  background: var(--color-fd-card);
+}
+
 kbd {
   display: inline-block;
   margin-inline-end: 0.25rem;

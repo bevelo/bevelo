@@ -222,11 +222,16 @@ export const hoverCard = defineComponent({
       view() {
         const p = props();
         const open = isOpen();
+        // Parts: none. The card is the panel and the panel is the root, so it
+        // keeps no marker - "panel" would also hand it the command palette's
+        // [role="dialog"][data-part="panel"] layout rules - and its content is
+        // the host's own children rather than a part the component names.
         return {
           tag: "div",
           portal: true,
           attrs: {
             role: "dialog",
+            "data-slot": "hover-card-content",
             "aria-label": p.label === "" ? undefined : p.label,
             "data-state": open ? "open" : "closed",
             hidden: open ? undefined : true,

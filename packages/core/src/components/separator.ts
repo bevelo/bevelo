@@ -28,6 +28,7 @@ export const separator = defineComponent({
           tag: "div",
           attrs: {
             role: decorative ? "none" : "separator",
+            "data-slot": "separator",
             // A decorative separator carries no ARIA at all: aria-orientation
             // would announce a role the element does not have.
             "aria-orientation": decorative ? undefined : p.orientation,

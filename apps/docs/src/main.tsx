@@ -32,6 +32,10 @@ import type { Route } from "./router";
 import "@ui-kit/styles/index.css";
 // The examples' own layout classes (row, stack, muted) and their demo look.
 import "@ui-kit/examples/styles.css";
+// The reference kit's example style layer (tokens, base, per-component), scoped
+// to [data-example]: the stage is the scope, so the examples get that look and
+// this app's chrome keeps its own.
+import "@ui-kit/examples/styles/index.css";
 import "./styles.css";
 
 // The examples' markup, rendered at build time by
@@ -315,8 +319,10 @@ function ExampleBlock({
         </div>
         <p className="frame-desc">{example.description}</p>
         <ExampleBoundary key={example.id} id={example.id} markup={markup}>
-          <div className="stage">
-            <example.render />
+          <div className="stage" data-example={example.id}>
+            <div data-example-content>
+              <example.render />
+            </div>
           </div>
         </ExampleBoundary>
         <div className="frame-foot">

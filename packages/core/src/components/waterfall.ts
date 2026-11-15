@@ -273,6 +273,7 @@ export const waterfall = defineComponent({
             role: "list",
             "aria-label": current.label === "" ? undefined : current.label,
             "data-part": "container",
+            "data-slot": "waterfall",
             "data-columns": columns,
             "data-count": placements.length,
             style:

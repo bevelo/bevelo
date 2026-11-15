@@ -230,6 +230,7 @@ export const slider = defineComponent({
           tag: "div",
           attrs: {
             role: "slider",
+            "data-slot": "slider",
             "aria-valuemin": p.min,
             "aria-valuemax": p.max,
             "aria-valuenow": value,
@@ -247,12 +248,13 @@ export const slider = defineComponent({
           children: [
             {
               tag: "span",
-              attrs: { "data-part": "track", "aria-hidden": "true" },
+              attrs: { "data-part": "track", "data-slot": "slider-track", "aria-hidden": "true" },
               children: [
                 {
                   tag: "span",
                   attrs: {
                     "data-part": "fill",
+                    "data-slot": "slider-indicator",
                     "aria-hidden": "true",
                     "data-percent": share,
                   },
@@ -263,6 +265,7 @@ export const slider = defineComponent({
               tag: "span",
               attrs: {
                 "data-part": "thumb",
+                "data-slot": "slider-thumb",
                 "aria-hidden": "true",
                 "data-percent": share,
               },

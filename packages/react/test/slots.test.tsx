@@ -170,7 +170,7 @@ describe("content slot: description children still work", () => {
     // Field has no content slot: the span is converted to a description and
     // rendered by Field's own renderer.
     expect(view.container.querySelector("[data-part=icon]")?.textContent).toBe("@");
-    expect(view.container.querySelector("[data-slot]")).toBeNull();
+    expect(view.container.querySelector("[data-slot=content]")).toBeNull();
     view.unmount();
   });
 });

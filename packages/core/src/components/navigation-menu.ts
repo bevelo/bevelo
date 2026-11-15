@@ -287,6 +287,7 @@ export const navigationMenu = defineComponent({
       portal: true,
       attrs: {
         role: "region",
+        "data-slot": "navigation-menu-content",
         id: panelId(item.id),
         "aria-labelledby": buttonId(item.id),
         "data-state": open ? "open" : "closed",
@@ -318,6 +319,7 @@ export const navigationMenu = defineComponent({
             attrs: {
               type: "button",
               role: "menuitem",
+              "data-slot": "navigation-menu-trigger",
               id: buttonId(item.id),
               "aria-controls": panelId(item.id),
               "aria-expanded": open ? "true" : "false",
@@ -403,12 +405,13 @@ export const navigationMenu = defineComponent({
         };
         return {
           tag: "nav",
-          attrs,
+          attrs: { ...attrs, "data-slot": "navigation-menu" },
           children: [
             {
               tag: "ul",
               attrs: {
                 role: "menubar",
+                "data-slot": "navigation-menu-list",
                 "aria-orientation": p.orientation,
                 "data-orientation": p.orientation,
               },

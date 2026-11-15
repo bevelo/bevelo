@@ -507,6 +507,7 @@ export const select = defineComponent({
               "data-selected": optionSelected ? "" : undefined,
               "data-disabled": optionDisabled ? "" : undefined,
               "data-active": isActive ? "" : undefined,
+              "data-slot": "select-item",
             },
             ...(Object.keys(click).length === 0 ? {} : { on: click }),
             children: [option.label],
@@ -525,7 +526,7 @@ export const select = defineComponent({
           rows.push({
             tag: "div",
             key: `section:${sectionIndex}`,
-            attrs: { role: "group", "aria-label": section.group },
+            attrs: { role: "group", "data-slot": "select-group", "aria-label": section.group },
             children: section.options.map(optionDescription),
           });
         });
@@ -540,6 +541,7 @@ export const select = defineComponent({
           ref: panelRef,
           attrs: {
             "data-select-panel": "",
+            "data-slot": "select-content",
             "data-state": "open",
             "data-multiple": p.multiple ? "" : undefined,
           },
@@ -553,6 +555,7 @@ export const select = defineComponent({
                 // data-select-panel hook and stays unmarked: the names a part
                 // takes are the ones the stylesheet and the docs already use).
                 "data-part": "listbox",
+                "data-slot": "select-list",
                 // Focus stays on the trigger, so the list itself is not a tab
                 // stop; aria-activedescendant on the trigger names the row.
                 tabindex: -1,
@@ -573,6 +576,7 @@ export const select = defineComponent({
             "aria-label": "Clear",
             tabindex: -1,
             "data-clear": "",
+            "data-slot": "select-clear",
           },
           on: {
             click: (event) => {
@@ -589,6 +593,7 @@ export const select = defineComponent({
         return {
           tag: "div",
           attrs: {
+            "data-slot": "select",
             "data-state": open ? "open" : "closed",
             "data-disabled": p.disabled ? "" : undefined,
             "data-multiple": p.multiple ? "" : undefined,
@@ -604,6 +609,7 @@ export const select = defineComponent({
                 // The trigger is the part a host may want to own: it is the
                 // element a select looks like, and the one a host wraps.
                 "data-part": "button",
+                "data-slot": "select-trigger",
                 "aria-haspopup": "listbox",
                 "aria-expanded": open ? "true" : "false",
                 // Only while the listbox exists: a combobox must not reference
@@ -626,7 +632,11 @@ export const select = defineComponent({
                 keydown: onTriggerKeyDown,
               },
               children: [
-                { tag: "span", attrs: { "data-select-value": "" }, children: [text] },
+                {
+                  tag: "span",
+                  attrs: { "data-select-value": "", "data-slot": "select-value" },
+                  children: [text],
+                },
                 showClear ? clearButton : null,
               ],
             },

@@ -252,7 +252,7 @@ export const toggleGroup = defineComponent({
               ? {
                   tag: "span",
                   key: "icon",
-                  attrs: { "data-icon": "", "aria-hidden": "true" },
+                  attrs: { "data-icon": "", "data-slot": "toggle-icon", "aria-hidden": "true" },
                   children: item.icon,
                 }
               : null;
@@ -261,6 +261,7 @@ export const toggleGroup = defineComponent({
             key: item.value,
             attrs: {
               type: "button",
+              "data-slot": "toggle",
               // aria-pressed, never aria-checked: these are toggles, and a
               // radio group is a different component with different semantics.
               "aria-pressed": isPressed ? "true" : "false",
@@ -293,6 +294,7 @@ export const toggleGroup = defineComponent({
           tag: "div",
           attrs: {
             role: "group",
+            "data-slot": "toggle-group",
             id: current.id || undefined,
             "aria-orientation": current.orientation,
             "aria-label": current.label || undefined,

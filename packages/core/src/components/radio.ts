@@ -8,6 +8,13 @@
 // move focus only, and Space selects the focused radio. Horizontal arrows follow
 // the element's reading direction (`:dir(rtl)`), so "next" means right in LTR and
 // left in RTL; vertical groups never flip.
+//
+// Markup: every item is a `label[data-slot="label"]` row holding the dot
+// (`[role=radio][data-slot="radio"]`, with the mark inside) and the visible
+// text beside it. That is the reference's DOM: its stylesheet sizes
+// `[data-slot="radio"]` to the 16px circle, so the words cannot live in that
+// element. The row keeps the click handler (a label's activation only reaches a
+// labelable descendant, and a span is not one) and mirrors the state for CSS.
 
 import { defineComponent, prop } from "../component";
 import type { Child, Description } from "../render";
@@ -207,6 +214,7 @@ export const radio = defineComponent({
                   attrs: {
                     "aria-hidden": "true",
                     "data-indicator": "",
+                    "data-slot": "radio-indicator",
                     "data-state": state,
                   },
                   children: [...p.indicator],
@@ -230,14 +238,18 @@ export const radio = defineComponent({
                   attrs: { "data-description": "" },
                   children: [item.description],
                 };
-          return {
-            tag: "div",
-            key: item.value,
+          // The control is the dot alone: `[data-slot="radio"]` is what the
+          // reference stylesheet sizes to the 16px circle, so the label text
+          // cannot live inside it. It keeps the role, the name, the tab stop and
+          // the state; everything visible around it is the row's.
+          const control: Description = {
+            tag: "span",
             attrs: {
               role: "radio",
+              "data-slot": "radio",
               "aria-checked": checked ? "true" : "false",
               // The name comes from the label prop, so the icon and description
-              // slots below never change what the radio is called.
+              // slots beside it never change what the radio is called.
               "aria-label": item.label,
               "aria-disabled": disabled ? "true" : undefined,
               "data-state": state,
@@ -247,7 +259,6 @@ export const radio = defineComponent({
               "data-disabled": disabled ? "" : undefined,
               tabindex: disabled ? -1 : item.value === roving ? 0 : -1,
             },
-            on: { click: () => select(item.value) },
             ref: (element) => {
               if (element instanceof HTMLElement) {
                 elements.set(item.value, element);
@@ -255,11 +266,26 @@ export const radio = defineComponent({
                 elements.delete(item.value);
               }
             },
+            children: [mark],
+          };
+          // The row is the host's label slot: a `<label>` next to the dot is
+          // what the reference composes, and it is also what makes the text a
+          // click target (a label's activation reaches a labelable descendant,
+          // and the dot is not one, so the row keeps the click handler).
+          return {
+            tag: "label",
+            key: item.value,
+            attrs: {
+              "data-slot": "label",
+              "data-state": state,
+              "data-disabled": disabled ? "" : undefined,
+            },
+            on: { click: () => select(item.value) },
             // Every slot is always in the child list (empty when unused) so the
             // item patches positionally: an icon or description appearing never
             // re-creates the radio and never loses focus.
             children: [
-              mark,
+              control,
               icon,
               { tag: "span", attrs: { "data-label": "" }, children: [item.label] },
               description,
@@ -271,6 +297,7 @@ export const radio = defineComponent({
           tag: "div",
           attrs: {
             role: "radiogroup",
+            "data-slot": "radio-group",
             "aria-label": p.label || undefined,
             "aria-disabled": groupDisabled ? "true" : undefined,
             "data-orientation": p.orientation,

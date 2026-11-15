@@ -751,15 +751,19 @@ div[role="grid"] [role="gridcell"][data-disabled] {
 }
 
 /* ==========================================================================
-   checkbox — label[data-state] as the row, a native input[type=checkbox] that
-   carries the state, span[data-indicator] as the drawn box, button[role=checkbox]
-   as the button shape and span[role=checkbox] as the table family's cell shape,
-   with data-state=checked|unchecked|indeterminate on the root.
+   checkbox — [data-slot="checkbox"] is the drawn box, with the
+   [data-slot="checkbox-indicator"] mark inside it and the native
+   input[type=checkbox] kept there as the state carrier; button[role=checkbox] is
+   the button shape and span[role=checkbox] the table family's cell shape, with
+   data-state=checked|unchecked|indeterminate on the box.
 
-   The label is a flex row on purpose: the component renders the input, the
-   indicator and the text as three siblings, so without a row the input and the
-   indicator paint as two separate boxes and the label text wraps into whatever
-   narrow column the indicator left it.
+   The visible label is outside the box: label[data-slot="label"] is the row the
+   convenience shape renders, the same row a host writes when it composes its own
+   label. That is the reference's DOM, and it is what lets the ported stylesheet
+   size [data-slot="checkbox"] as the 16px box without clipping the words.
+
+   The row is a flex row on purpose: the box and the text are siblings, so
+   without a row the text wraps into whatever narrow column the box left it.
    ========================================================================== */
 label[data-state] {
   position: relative;
@@ -786,11 +790,10 @@ input[type="checkbox"] {
   cursor: pointer;
 }
 
-/* When the component renders its own indicator, the native box is only the
-   state carrier: it stays in the tab order and keeps the label's activation, but
-   the drawing belongs to [data-indicator]. The fallback above still paints a
-   bare input a host renders on its own. */
-label[data-state]:has(> [data-indicator]) > input[type="checkbox"] {
+/* The native input inside the box is only the state carrier: it stays in the
+   tab order and keeps the label's activation, but the drawing belongs to the
+   box. The fallback above still paints a bare input a host renders on its own. */
+[data-slot="checkbox"] > input[type="checkbox"] {
   position: absolute;
   inset-block-start: 50%;
   inset-inline-start: 0;
@@ -800,14 +803,72 @@ label[data-state]:has(> [data-indicator]) > input[type="checkbox"] {
   pointer-events: none;
 }
 
-/* The focused element is invisible, so the ring goes on the row it belongs to. */
-label[data-state]:has(> input:focus-visible) {
-  box-shadow: 0 0 0 3px var(--ui-color-halo);
+/* The drawn box. It is the element around the mark, in both the component's
+   shapes and the checkbox group's rows; the table family's cell is the same
+   element with role=checkbox on it. */
+[data-slot="checkbox"] {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--ui-size-icon);
+  block-size: var(--ui-size-icon);
+  padding: 0;
+  border: var(--ui-border-width) solid var(--ui-color-border-strong);
   border-radius: var(--ui-radius-row);
+  background: var(--ui-color-surface-raised);
+  box-shadow: none;
+  color: var(--ui-color-accent-text);
+  cursor: pointer;
 }
 
-/* The drawn shape. A button keeps its own padding reset here because the shared
-   button rule above made it a padded control. */
+[data-slot="checkbox"][data-state="checked"],
+[data-slot="checkbox"][data-state="indeterminate"],
+button[role="checkbox"][aria-checked="true"],
+span[role="checkbox"][aria-checked="true"],
+[data-indicator][data-state="checked"],
+[data-indicator][data-state="indeterminate"] {
+  background: var(--ui-color-accent);
+  border-color: var(--ui-color-accent);
+}
+
+/* A bare control (no label row around it) greys out with its disabled input.
+   Inside a row the row owns the opacity, so the two do not multiply; the
+   checkbox group's rows are the same case, their control carrying data-value. */
+[data-slot="checkbox"][data-disabled] {
+  cursor: not-allowed;
+}
+
+[data-slot="checkbox"][data-disabled]:not([data-value]):not(label > *) {
+  opacity: 0.5;
+}
+
+/* The focused element is invisible, so the ring goes on the box it belongs to. */
+[data-slot="checkbox"]:has(> input:focus-visible) {
+  box-shadow: 0 0 0 3px var(--ui-color-halo);
+}
+
+/* Inside a box the indicator is only the glyph container: the box owns the
+   border, the fill and the radius. The checkbox group keeps its legacy shape
+   (a transparent span[role=checkbox] around a painted indicator), so its
+   indicator is left alone. */
+[data-slot="checkbox"]:not(span[role="checkbox"]) > [data-slot="checkbox-indicator"] {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  cursor: inherit;
+}
+
+/* The control shapes that are not a box: the checkbox group's transparent
+   span[role=checkbox] around the shared indicator, plus the legacy
+   [data-indicator] box a host can render on its own. */
 button[role="checkbox"],
 span[role="checkbox"],
 [data-indicator] {
@@ -823,16 +884,6 @@ span[role="checkbox"],
   box-shadow: none;
   color: var(--ui-color-accent-text);
   cursor: pointer;
-}
-
-button[role="checkbox"][aria-checked="true"],
-span[role="checkbox"][aria-checked="true"],
-button[role="checkbox"][data-indeterminate],
-span[role="checkbox"][data-indeterminate],
-[data-indicator][data-state="checked"],
-[data-indicator][data-state="indeterminate"] {
-  background: var(--ui-color-accent);
-  border-color: var(--ui-color-accent);
 }
 
 /* A role=checkbox that contains the shared indicator draws nothing itself: the
@@ -959,13 +1010,39 @@ button[aria-expanded]:not([aria-haspopup]):not([role]):not([data-value]) {
 }
 
 /* ==========================================================================
-   color-picker — data-trigger / data-swatch / data-value on the trigger,
-   data-square / data-hue / data-hex / data-preview / data-preset inside the
-   panel, data-format and data-color on the root. The colour itself is written
-   by the component as an inline background (it is a value, not a design
-   decision); this file gives it a shape and a size.
+   color-picker — data-trigger / data-swatch on the trigger, the formatted value
+   in its own [data-slot=color-picker-value] element beside it, data-square /
+   data-hue / data-hex / data-preview / data-preset inside the panel, data-format
+   and data-color on the root. The colour itself is written by the component as
+   an inline background (it is a value, not a design decision); this file gives
+   it a shape and a size.
+
+   The trigger holds only the swatch: the ported stylesheet clamps
+   [data-slot=popover-trigger] to the swatch's square, so the value text is a
+   sibling (inside the reference's row slot) rather than the trigger's content.
    ========================================================================== */
 [data-trigger] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+/* The trigger is the swatch's square: the value text is no longer inside it, so
+   the button hugs the swatch instead of stretching into a text row. The
+   specificity pins it above the generic button box (and the ported layer's
+   button reset), which is why this rule names both hooks. */
+[data-slot="popover-trigger"][data-trigger] {
+  box-sizing: border-box;
+  inline-size: auto;
+  block-size: auto;
+  padding: var(--ui-space-1);
+  border-radius: var(--ui-radius-control);
+}
+
+/* The trigger and the value sit in one row, so the convenience form still reads
+   as one line: swatch, then the formatted text. */
+[data-slot="color-picker"] > [data-slot="row"] {
   display: inline-flex;
   align-items: center;
   gap: var(--ui-space-2);
@@ -980,6 +1057,7 @@ button[aria-expanded]:not([aria-haspopup]):not([role]):not([data-value]) {
   border-radius: var(--ui-radius-row);
 }
 
+[data-slot="color-picker-value"],
 [data-trigger] > [data-value] {
   font-family: var(--ui-font-mono);
   font-size: var(--ui-text-xs);
@@ -2031,10 +2109,15 @@ div:has(> [data-action="toggle-reveal"]) > input {
 }
 
 /* ==========================================================================
-   radio — role=radiogroup with data-orientation on the root, role=radio with
-   aria-checked and data-value on an item. The circle is drawn here; the
-   segmented-control's radios look like buttons, so the circle is scoped to a
+   radio — role=radiogroup with data-orientation on the root; each row is a
+   label[data-slot="label"] (styled by the label row rules in the checkbox
+   section, which is why the state mirrors onto the row), and role=radio with
+   aria-checked and data-value is the dot inside it. The circle is drawn here;
+   the segmented-control's radios look like buttons, so the circle is scoped to a
    radiogroup.
+
+   The dot is the control and holds no text: the reference stylesheet sizes
+   [data-slot="radio"] to the 16px circle, so the label has to sit beside it.
    ========================================================================== */
 [role="radiogroup"] {
   display: flex;
@@ -2046,56 +2129,55 @@ div:has(> [data-action="toggle-reveal"]) > input {
   flex-direction: column;
 }
 
-[role="radiogroup"] > [role="radio"] {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ui-space-2);
-  min-block-size: var(--ui-size-item);
-  font-size: var(--ui-text-sm);
+[role="radiogroup"] [role="radio"] {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: calc(var(--ui-space-1) * 4);
+  block-size: calc(var(--ui-space-1) * 4);
+  padding: 0;
+  border: var(--ui-border-width) solid var(--ui-color-border-strong);
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-color-surface-raised);
   box-shadow: none;
   cursor: pointer;
 }
 
-[role="radiogroup"] > [role="radio"]::before {
-  content: "";
-  flex: none;
-  inline-size: calc(var(--ui-space-1) * 4);
-  block-size: calc(var(--ui-space-1) * 4);
-  border: var(--ui-border-width) solid var(--ui-color-border-strong);
-  border-radius: var(--ui-radius-full);
-  background: var(--ui-color-surface-raised);
-}
-
-[role="radiogroup"] > [role="radio"][aria-checked="true"]::before {
+[role="radiogroup"] [role="radio"][aria-checked="true"] {
   border-color: var(--ui-color-accent);
   box-shadow: inset 0 0 0 var(--ui-space-1) var(--ui-color-accent);
 }
 
-[role="radiogroup"] > [role="radio"][aria-disabled="true"] {
-  opacity: 0.5;
+/* The row owns the disabled opacity (it is the label[data-state] row); the dot
+   only stops looking pressable. */
+[role="radiogroup"] [role="radio"][aria-disabled="true"] {
   cursor: not-allowed;
 }
 
 /* A custom mark replaces the drawn circle: the component renders the shared
-   [data-indicator] hook inside the radio, so the pseudo-circle would be a second
+   [data-indicator] hook inside the dot, so the drawn circle would be a second
    mark beside it. The indicator is round here (it is a radio, not a checkbox). */
-[role="radiogroup"] > [role="radio"]:has(> [data-indicator])::before {
-  content: none;
+[role="radiogroup"] [role="radio"]:has(> [data-indicator]) {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 [role="radio"] > [data-indicator] {
   border-radius: var(--ui-radius-full);
 }
 
-/* The optional icon and description slots: the icon is decorative (aria-hidden)
-   and the description is the same muted secondary line as elsewhere. */
-[role="radio"] > [data-icon] {
+/* The optional icon and description slots are the row's, beside the dot: the
+   icon is decorative (aria-hidden) and the description is the same muted
+   secondary line as elsewhere. */
+[role="radiogroup"] [role="radio"] + [data-icon] {
   display: inline-flex;
   align-items: center;
   flex: none;
 }
 
-[role="radio"] > [data-description] {
+[role="radiogroup"] [role="radio"] ~ [data-description] {
   color: var(--ui-color-text-muted);
   font-size: var(--ui-text-xs);
 }
@@ -2534,97 +2616,67 @@ button[role="combobox"]::after {
 }
 
 /* ==========================================================================
-   switch — role=switch with aria-checked and data-state, data-thumb as the
-   moving part and data-label as the text after the track.
+   switch — [data-slot="switch"] is the track: role=switch, aria-checked and
+   data-state on it, [data-slot="switch-thumb"] as the moving mark inside it.
 
-   The component renders the thumb and the label inside the button, so the button
-   is the row, not the track: the track is drawn as a pseudo-element at the row's
-   start and the row is padded by its width. Treating the button as the track
-   (the previous rule) clipped the label to the 40px track. The travel distance is
-   the track width minus the thumb and its insets, in space units, so a themed
-   scale keeps it aligned.
+   The track is the control, not the row. In the convenience shape the component
+   renders the text in a label[data-slot="label"] row around it (the label row
+   rules in the checkbox section style that row), and the control holds only the
+   thumb — the reference's DOM, and what lets the ported stylesheet clamp the
+   track to its 38x22 without clipping the words. The travel distance is the
+   track width minus the thumb and its insets, in space units, so a themed scale
+   keeps it aligned.
    ========================================================================== */
 [role="switch"] {
   position: relative;
   display: inline-flex;
   align-items: center;
+  /* The shared button rule makes every button a centred, padded row; the track
+     is neither, so it is reset here (the thumb's position is the padding). */
+  justify-content: flex-start;
+  gap: 0;
   flex: none;
-  gap: var(--ui-space-2);
-  block-size: var(--ui-size-item);
-  padding: 0 0 0 calc(var(--ui-space-1) * 12);
-  border: 0;
-  border-radius: var(--ui-radius-row);
-  background: transparent;
-  box-shadow: none;
-  color: var(--ui-color-text);
-  font-size: var(--ui-text-sm);
-  font-weight: var(--ui-weight-normal);
-  text-align: start;
-  cursor: pointer;
-}
-
-/* Without a label the button is only the track. */
-[role="switch"]:not(:has(> [data-label])) {
-  inline-size: calc(var(--ui-space-1) * 10);
-  block-size: calc(var(--ui-space-1) * 6);
-  padding: 0;
-}
-
-[role="switch"]::before {
-  content: "";
   box-sizing: border-box;
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: 0;
-  transform: translateY(-50%);
   inline-size: calc(var(--ui-space-1) * 10);
   block-size: calc(var(--ui-space-1) * 6);
+  /* The thumb is an in-flow child (the reference's model), so the padding is
+     what insets it: 1px border + 1px padding leaves the 20px thumb centred in
+     the 24px track and 16px of travel in the 40px one. */
+  padding: var(--ui-border-width);
   border: var(--ui-border-width) solid var(--ui-color-border-strong);
   border-radius: var(--ui-radius-full);
   background: color-mix(in oklab, var(--ui-color-text) 15%, transparent);
+  box-shadow: none;
+  cursor: pointer;
   transition:
     background-color var(--ui-duration) var(--ui-ease-standard),
     border-color var(--ui-duration) var(--ui-ease-standard);
 }
 
-[role="switch"][aria-checked="true"]::before {
+[role="switch"][aria-checked="true"] {
   background: var(--ui-color-accent);
   border-color: var(--ui-color-accent);
 }
 
+/* Inside a label row the row owns the disabled opacity; a bare control (the
+   reference shape, or an icon-only convenience switch) greys out itself. */
 [role="switch"][aria-disabled="true"] {
-  opacity: 0.5;
   cursor: not-allowed;
 }
 
-[data-thumb] {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: calc(var(--ui-space-1) / 2);
-  transform: translateY(-50%);
-  inline-size: calc(var(--ui-space-1) * 5);
-  block-size: calc(var(--ui-space-1) * 5);
-  border-radius: var(--ui-radius-full);
-  background: var(--ui-color-surface);
-  box-shadow: var(--ui-shadow-drop);
-  transition: transform var(--ui-duration) var(--ui-ease-standard);
+[role="switch"][aria-disabled="true"]:not(label > *) {
+  opacity: 0.5;
 }
 
-[role="switch"][aria-checked="true"] [data-thumb] {
-  transform: translate(calc(var(--ui-space-1) * 4), -50%);
-}
-
-/* A host-supplied mark replaces the thumb (the component swaps data-thumb for the
-   shared data-indicator hook), so it takes the thumb's place on the track and
-   the same travel. It is the host's content, not a drawn box: no border, no
-   surface. */
+/* The thumb and a host-supplied mark share one rule: both are the moving child
+   of the track, in flow so the track's padding insets them, moved with
+   `translate` (not `transform`) because that is the property the ported
+   stylesheet animates — two properties would add their distances up. */
+[role="switch"] > [data-thumb],
 [role="switch"] > [data-indicator] {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: calc(var(--ui-space-1) / 2);
-  transform: translateY(-50%);
   display: grid;
   place-items: center;
+  flex: none;
   inline-size: calc(var(--ui-space-1) * 5);
   block-size: calc(var(--ui-space-1) * 5);
   border: 0;
@@ -2632,11 +2684,13 @@ button[role="combobox"]::after {
   background: var(--ui-color-surface);
   color: var(--ui-color-text);
   box-shadow: var(--ui-shadow-drop);
-  transition: transform var(--ui-duration) var(--ui-ease-standard);
+  translate: 0 0;
+  transition: translate var(--ui-duration) var(--ui-ease-standard);
 }
 
+[role="switch"][aria-checked="true"] > [data-thumb],
 [role="switch"][aria-checked="true"] > [data-indicator] {
-  transform: translate(calc(var(--ui-space-1) * 4), -50%);
+  translate: calc(var(--ui-space-1) * 4) 0;
 }
 
 /* ==========================================================================

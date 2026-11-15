@@ -46,6 +46,16 @@ function trigger(instance: Instance): HTMLElement {
   return button;
 }
 
+/** The formatted value: its own element beside the trigger, not the trigger's
+ * text, because the reference clamps the trigger to the swatch. */
+function valueOf(instance: Instance): HTMLElement {
+  const value = instance.element.querySelector<HTMLElement>('[data-slot="color-picker-value"]');
+  if (!value) {
+    throw new Error("no value element");
+  }
+  return value;
+}
+
 function panel(): HTMLElement | null {
   return document.querySelector<HTMLElement>('[role="dialog"]');
 }
@@ -145,17 +155,17 @@ describe("color-picker rendering", () => {
     expect(button.getAttribute("aria-expanded")).toBe("false");
     expect(button.getAttribute("aria-label")).toBe("Accent");
     expect(button.querySelector("[data-swatch]")).not.toBeNull();
-    expect(button.querySelector("[data-value]")?.textContent).toBe("#ff0000");
+    expect(valueOf(instance).textContent).toBe("#ff0000");
     expect(instance.element.getAttribute("data-color")).toBe("#ff0000");
     expect(instance.api.value()).toBe("#ff0000");
   });
 
   it("writes the value in the requested format", () => {
     const instance = mount({ defaultValue: "#ff0000", format: "rgb" });
-    expect(trigger(instance).querySelector("[data-value]")?.textContent).toBe("rgb(255, 0, 0)");
+    expect(valueOf(instance).textContent).toBe("rgb(255, 0, 0)");
     instance.update({ format: "hsl" });
     settle();
-    expect(trigger(instance).querySelector("[data-value]")?.textContent).toBe("hsl(0, 100%, 50%)");
+    expect(valueOf(instance).textContent).toBe("hsl(0, 100%, 50%)");
   });
 
   it("renders a hidden dialog panel under the layer root", () => {
@@ -164,7 +174,9 @@ describe("color-picker rendering", () => {
     expect(dialog).not.toBeNull();
     expect(dialog?.getAttribute("aria-label")).toBe("Accent picker");
     expect(dialog?.hasAttribute("hidden")).toBe(true);
-    expect(dialog?.children).toHaveLength(0);
+    // The panel slot is the only child while closed; the chrome appears on open.
+    expect(dialog?.children).toHaveLength(1);
+    expect(dialog?.firstElementChild?.getAttribute("data-slot")).toBe("panel-content");
     expect(dialog?.parentElement?.hasAttribute("data-ui-kit-layer-root")).toBe(true);
   });
 
@@ -227,7 +239,7 @@ describe("color-picker interaction", () => {
     settle();
     expect(onValueChange).toHaveBeenCalledTimes(1);
     expect(onValueChange).toHaveBeenLastCalledWith("#0000ff");
-    expect(trigger(instance).querySelector("[data-value]")?.textContent).toBe("#0000ff");
+    expect(valueOf(instance).textContent).toBe("#0000ff");
   });
 
   it("adjusts hue by one, by ten with Shift, and to the ends with Home/End", () => {
@@ -284,7 +296,7 @@ describe("color-picker interaction", () => {
     field.dispatchEvent(new Event("input", { bubbles: true }));
     settle();
     expect(onValueChange).toHaveBeenLastCalledWith("#00ff00");
-    expect(trigger(instance).querySelector("[data-value]")?.textContent).toBe("#00ff00");
+    expect(valueOf(instance).textContent).toBe("#00ff00");
     field.value = "#12";
     field.dispatchEvent(new Event("input", { bubbles: true }));
     settle();
@@ -299,7 +311,7 @@ describe("color-picker interaction", () => {
     settle();
     expect(instance.api.value()).toBe("#00ff00");
     expect(instance.element.getAttribute("data-color")).toBe("#00ff00");
-    expect(trigger(instance).querySelector("[data-value]")?.textContent).toBe("#00ff00");
+    expect(valueOf(instance).textContent).toBe("#00ff00");
   });
 
   it("closes on Escape and on a press outside", () => {
@@ -369,5 +381,61 @@ describe("color-picker interaction", () => {
     expect(instance.api.isOpen()).toBe(true);
     // The portalled panel goes with the instance rather than lingering hidden.
     expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+});
+// The composed trigger shape: the reference's [data-slot="popover-trigger"]
+// holds the swatch and nothing else, because its stylesheet clamps it to the
+// swatch's square. The formatted value is the separate color-picker-value
+// element, which a composing host can render itself.
+describe("color-picker trigger shape", () => {
+  it("keeps the trigger to the swatch alone", () => {
+    const instance = mount({ defaultValue: "#ff0000" });
+    const button = trigger(instance);
+    expect(button.getAttribute("data-slot")).toBe("popover-trigger");
+    expect(button.childElementCount).toBe(1);
+    const swatch = button.firstElementChild;
+    expect(swatch?.getAttribute("data-slot")).toBe("color-picker-swatch");
+    expect(swatch?.getAttribute("aria-hidden")).toBe("true");
+    // No text at all: the accessible name is the label, not the colour.
+    expect(button.textContent).toBe("");
+    expect(button.querySelector("[data-value]")).toBeNull();
+  });
+
+  it("renders the value as a separate color-picker-value element beside the trigger", () => {
+    const instance = mount({ defaultValue: "#ff0000", label: "Accent" });
+    const value = valueOf(instance);
+    expect(value.getAttribute("data-value")).toBe("#ff0000");
+    expect(value.textContent).toBe("#ff0000");
+    expect(value.tagName).toBe("SPAN");
+    expect(trigger(instance).contains(value)).toBe(false);
+    // Both sit in the reference's row slot, so the convenience form still reads
+    // as one line: swatch, then the value.
+    const row = trigger(instance).parentElement;
+    expect(row?.getAttribute("data-slot")).toBe("row");
+    expect(value.parentElement).toBe(row);
+  });
+
+  it("lets a composing host render the value itself without touching the trigger", () => {
+    const instance = mount({ defaultValue: "#00ff00" });
+    document.body.append(instance.element);
+    const own = document.createElement("span");
+    own.setAttribute("data-slot", "color-picker-value");
+    own.textContent = instance.api.value();
+    trigger(instance).parentElement?.append(own);
+    expect(own.textContent).toBe("#00ff00");
+    // The trigger still opens the panel and the panel keeps its wiring.
+    open(instance);
+    expect(trigger(instance).getAttribute("aria-expanded")).toBe("true");
+    expect(panel()?.getAttribute("role")).toBe("dialog");
+  });
+
+  it("keeps the value current as the colour changes", () => {
+    const onValueChange = vi.fn();
+    const instance = mount({ defaultValue: "#ff0000", presets: ["#0000ff"], onValueChange });
+    open(instance);
+    click(part("[data-preset]"));
+    settle();
+    expect(valueOf(instance).textContent).toBe("#0000ff");
+    expect(valueOf(instance).getAttribute("data-value")).toBe("#0000ff");
   });
 });

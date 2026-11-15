@@ -1,81 +1,163 @@
 import { expect, test } from "playwright/test";
 
 /**
- * The playground, against its built app.
+ * The playground is a fixture harness, against its built app.
  *
- * The playground exists for two things the docs cannot do: it shows the sink with
- * a live filter, and it edits a component's props from the schema and previews the
- * result. Both are proved here by their effect on the DOM, because that effect is
- * the product - a chip that only re-renders its own label, or a prop panel that
- * only updates its JSON, would be a demo that does not demo.
+ * One page per example per framework, addressed by query string
+ * (`/?fixture=button&framework=vue`), and an index that lists every fixture with
+ * a link per framework that has one. Both are proved here by their effect on the
+ * DOM: the index has to name the fixtures the example tree actually publishes,
+ * and a fixture page has to mount the component - not an empty stage with a
+ * spinner that never resolves.
+ *
+ * The suite covers React, Vue, Solid and Svelte, which are the frameworks
+ * `examples/components/<name>/` publishes; there is no web (custom element)
+ * example tree, so there is no web column to check.
  */
 
-test.describe("playground: the sink", () => {
-  test("renders every tile", async ({ page }) => {
-    await page.goto("/");
-    await expect(page).toHaveTitle("ui-next playground");
-    await expect(page.locator(".pg-page h1")).toHaveText("Every family at once");
+/** Five fixtures, so a passing suite is not five mounts of the same component. */
+const FIXTURES = ["button", "accordion", "dialog", "slider", "tabs"] as const;
+const FRAMEWORKS = ["react", "vue", "solid", "svelte"] as const;
 
-    // 115 tiles, 1 of them a planned slot: the same counts the docs' #sink renders,
-    // from the same module (apps/playground/src/tiles.tsx).
-    await expect(page.locator(".bento .tile").first()).toBeVisible();
-    expect(await page.locator(".bento .tile").count()).toBe(115);
-    expect(await page.locator('.tile[data-planned="true"]').count()).toBe(1);
-    await expect(page.locator(".sink-count")).toHaveText("115 tiles");
-    await expect(page.locator(".sink-tally")).toContainText("1 of 115 tiles is planned");
+/** A fixture the index lists, and the frameworks it has a link for. */
+function fixtureHref(fixture: string, framework: string) {
+  return `/?fixture=${fixture}&framework=${framework}`;
+}
+
+test.describe("playground: the index", () => {
+  test("lists every fixture the example tree publishes", async ({ page }) => {
+    await page.goto("/");
+    await expect(page).toHaveTitle("ui-kit playground");
+    await expect(page.locator(".index h1")).toHaveText("Playground");
+
+    // A row per fixture, and the framework columns the harness supports. The
+    // counts are the example tree's: 63 components, of which 61 have Vue, Solid
+    // and Svelte ports (slider-ported and tabs-ported are React-only).
+    await expect(page.locator("tbody tr[data-fixture]").first()).toBeVisible();
+    expect(await page.locator("tbody tr[data-fixture]").count()).toBe(63);
+    await expect(page.locator("thead th")).toHaveText(["Fixture", "react", "vue", "solid", "svelte"]);
+    await expect(page.locator(".index-summary")).toHaveAttribute("data-fixture-count", "63");
+    await expect(page.locator(".index-summary")).toContainText(
+      "63 fixtures, 63 react, 61 vue, 61 solid, 61 svelte",
+    );
+
+    // One link per fixture per framework that has one: 63 React pages + 3 x 61 ports.
+    expect(await page.locator("tbody a[data-framework]").count()).toBe(246);
+    await expect(page.locator('tbody a[data-fixture="button"][data-framework="vue"]')).toHaveAttribute(
+      "href",
+      fixtureHref("button", "vue"),
+    );
   });
 
-  test("the planned chip filters the grid", async ({ page }) => {
+  test("reports a framework it has no example for, instead of linking to a blank page", async ({
+    page,
+  }) => {
     await page.goto("/");
-    await expect(page.locator(".bento .tile").first()).toBeVisible();
-
-    const plannedChip = page.locator('.sink-chips button[data-value="planned"]');
-    await expect(plannedChip).toHaveAttribute("aria-pressed", "false");
-
-    // Activate by keyboard rather than by pointer: the chip row overflows its flex
-    // item at every width, so the last chips sit under the search field and a
-    // mouse click lands on the field instead (measured while writing this test).
-    // The control is still reachable and the filter is what is under test here.
-    await plannedChip.focus();
-    await page.keyboard.press("Enter");
-
-    await expect(plannedChip).toHaveAttribute("aria-pressed", "true");
-    expect(await page.locator(".bento .tile").count()).toBe(1);
-    expect(await page.locator('.tile[data-planned="true"]').count()).toBe(1);
-    await expect(page.locator(".sink-count")).toHaveText("1 of 115 tiles");
-
-    // Clearing brings the whole taxonomy back.
-    await page.locator(".sink-bar button", { hasText: "Clear" }).click();
-    expect(await page.locator(".bento .tile").count()).toBe(115);
-    await expect(plannedChip).toHaveAttribute("aria-pressed", "false");
+    // slider-ported is a React-only component: its Vue, Solid and Svelte cells
+    // say so, and only its React cell is a link.
+    const row = page.locator('tbody tr[data-fixture="slider-ported"]');
+    await expect(row.locator("a")).toHaveCount(1);
+    await expect(row.locator('a[data-framework="react"]')).toBeVisible();
+    await expect(row.locator('td[data-framework="vue"][data-missing]')).toHaveText("—");
+    await expect(row.locator('td[data-framework="solid"][data-missing]')).toHaveText("—");
+    await expect(row.locator('td[data-framework="svelte"][data-missing]')).toHaveText("—");
   });
 });
 
-test.describe("playground: the prop panel", () => {
-  test("toggling disabled changes the preview DOM", async ({ page }) => {
-    await page.goto("/");
-    await page
-      .locator(".pg-nav")
-      .getByRole("button", { name: "Button", exact: true })
-      .click();
+test.describe("playground: fixtures mount", () => {
+  for (const fixture of FIXTURES) {
+    for (const framework of FRAMEWORKS) {
+      test(`${fixture} mounts in ${framework}`, async ({ page }) => {
+        // A page error is a framework runtime failing in the fixture, which a
+        // screenshot of a blank stage would not tell anyone about.
+        const pageErrors: string[] = [];
+        page.on("pageerror", (error) => pageErrors.push(error.message));
 
-    await expect(page.locator(".controls h3")).toHaveText("Prop controls — Button");
-    // The preview is a real component, mounted from the schema-derived draft.
-    const preview = page.locator(".controls-stage button").first();
-    await expect(preview).toBeEnabled();
-    await expect(preview).not.toHaveAttribute("disabled", "");
+        await page.goto(fixtureHref(fixture, framework));
 
-    // One row per schema prop, so the disabled control is found by the prop name
-    // the schema declares rather than by a hand-written selector.
-    const disabledControl = page.locator('[data-prop-control="disabled"]');
-    await expect(disabledControl).toHaveAttribute("type", "checkbox");
-    await disabledControl.check();
+        // The harness sets data-mounted only after the fixture's mount() settles.
+        await expect(page.locator("body")).toHaveAttribute("data-mounted", "", { timeout: 15_000 });
+        await expect(page.locator("body")).not.toHaveAttribute("data-fixture-error", "");
+        await expect(page.locator("html")).toHaveAttribute("data-view", "fixture");
+        await expect(page.locator("html")).toHaveAttribute("data-fixture", fixture);
+        await expect(page.locator("html")).toHaveAttribute("data-framework", framework);
 
-    await expect(preview).toBeDisabled();
-    await expect(preview).toHaveAttribute("aria-disabled", "true");
-    await expect(preview).toHaveAttribute("data-state", "disabled");
+        // The stage is the examples' style scope, and the example rendered into
+        // it: a component part from this framework's adapter, not an empty div.
+        const stage = page.locator(`.fixture[data-framework="${framework}"]`);
+        await expect(stage).toHaveCount(1);
+        await expect(stage).toHaveAttribute("data-example", new RegExp(`^${fixture}-`));
+        const content = stage.locator("[data-example-content]");
+        expect((await content.innerHTML()).length).toBeGreaterThan(20);
+        // An element, not just a text node: the example's own root is mounted.
+        // (Not every example renders a [data-slot] in its first state - a dialog
+        // shows a plain trigger until it opens - so the assertion stays on the
+        // one thing all of them have.)
+        expect(await content.evaluate((element) => element.children.length)).toBeGreaterThan(0);
 
-    // The JSON panel is the panel's own output; it must agree with the DOM change.
-    await expect(page.locator(".controls-json")).toContainText('"disabled": true');
+        expect(pageErrors).toEqual([]);
+      });
+    }
+  }
+
+  test("a fixture page shows the framework's own component, not a shared one", async ({ page }) => {
+    // The part vocabulary is the kit's, so the same button appears in all four;
+    // what this checks is that each framework's adapter built it. A page that
+    // mounted another framework's bundle would still pass the mount test above.
+    for (const framework of FRAMEWORKS) {
+      await page.goto(fixtureHref("button", framework));
+      await expect(page.locator("body")).toHaveAttribute("data-mounted", "", { timeout: 15_000 });
+      const button = page.locator('[data-example-content] button[data-slot="button"]').first();
+      await expect(button).toBeVisible();
+      await expect(button).toHaveAttribute("data-state", "idle");
+      await button.click();
+      // Every adapter reports the press through the same state machine, so the
+      // log line the example writes is the proof the runtime is live.
+      await expect(page.locator("[data-example-content] [data-log]")).toContainText(
+        "pressed via",
+      );
+    }
+  });
+
+  test("a framework with no example says which frameworks do have one", async ({ page }) => {
+    await page.goto(fixtureHref("button", "web"));
+    await expect(page.locator("body")).toHaveAttribute("data-missing-fixture", "");
+    await expect(page.locator(".fixture-missing h1")).toHaveText("No web fixture for button");
+    await expect(page.locator(".fixture-missing")).toContainText(
+      "button has react, vue, solid, svelte",
+    );
+    await expect(page.locator(".fixture")).toHaveCount(0);
+  });
+
+  test("names a fixture that does not exist", async ({ page }) => {
+    await page.goto(fixtureHref("not-a-component", "react"));
+    await expect(page.locator(".fixture-missing h1")).toHaveText("No fixture named not-a-component");
+  });
+});
+
+test.describe("playground: server rendering", () => {
+  test("a React fixture hydrates the markup the server sent", async ({ page }) => {
+    // React is the one framework the kit can server-render: its adapter renders
+    // core components as React elements, so a server render describes markup.
+    const pageErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+
+    await page.goto("/?fixture=button&framework=react&ssr");
+    await expect(page.locator("body")).toHaveAttribute("data-ssr", "");
+    await expect(page.locator("body")).toHaveAttribute("data-mounted", "");
+    // The same DOM the client-only page shows, over markup that came from Node.
+    await expect(page.locator('[data-example-content] button[data-slot="button"]')).toBeVisible();
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("a framework the kit cannot server-render says why, instead of a blank stage", async ({
+    page,
+  }) => {
+    // Vue, Solid and Svelte adapters instantiate core components, and core's
+    // renderer creates real DOM, so they cannot render where there is no document.
+    await page.goto("/?fixture=button&framework=vue&ssr");
+    await expect(page.locator("body")).toHaveAttribute("data-fixture-error", "");
+    await expect(page.locator(".fixture-error")).toContainText("No server renderer for vue");
+    await expect(page.locator(".fixture-error")).toContainText("needs a document");
   });
 });

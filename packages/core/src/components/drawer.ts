@@ -312,7 +312,12 @@ export const drawer = defineComponent({
       pointercancel: onPointerCancel,
     };
 
+    // Parts: the description paragraph the family renders, and nothing of its
+    // own. The panel is this component's root (data-side and data-size describe
+    // it), so "panel" stays unmarked, and a drawer adds no title or close
+    // element for a marker to sit on.
     const inner = setupDialog(context, {
+      family: "drawer",
       panelAttrs(current: ResolvedProps<typeof drawerProps>): Record<string, AttrValue> {
         const size = Number.isFinite(current.size) ? Math.max(0, current.size) : 0;
         const horizontal = current.side === "left" || current.side === "right";

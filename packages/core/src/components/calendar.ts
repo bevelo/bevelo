@@ -470,6 +470,7 @@ export const calendar = defineComponent({
             key: iso,
             attrs: {
               role: "gridcell",
+              "data-slot": "calendar-day",
               "data-date": iso,
               "data-outside": cell.inMonth ? undefined : "",
               "data-today": todayCell ? "" : undefined,
@@ -496,7 +497,7 @@ export const calendar = defineComponent({
 
         return {
           tag: "div",
-          attrs: { role: "grid", "aria-label": p.label },
+          attrs: { role: "grid", "data-slot": "calendar-grid", "aria-label": p.label },
           on: {
             keydown: (event) => {
               if (!(event instanceof KeyboardEvent)) {
@@ -562,16 +563,16 @@ export const calendar = defineComponent({
           children: [
             {
               tag: "div",
-              attrs: { role: "row" },
+              attrs: { role: "row", "data-slot": "calendar-weekdays" },
               children: weekdayNames(p.locale, weekStartsOn).map((name, index) => ({
                 tag: "div",
-                attrs: { role: "columnheader", "data-weekday": index },
+                attrs: { role: "columnheader", "data-slot": "calendar-weekday", "data-weekday": index },
                 children: [name],
               })),
             },
             ...shown.weeks.map((week) => ({
               tag: "div",
-              attrs: { role: "row" },
+              attrs: { role: "row", "data-slot": "calendar-week" },
               // Keyed by the week's first day so a month change keeps the rows
               // that overlap and only creates the ones that are new.
               key: `week:${formatISODate(week[0]?.date ?? shown.first)}`,

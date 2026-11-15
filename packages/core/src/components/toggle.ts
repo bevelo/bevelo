@@ -127,6 +127,7 @@ export const toggle = defineComponent({
           tag: "button",
           attrs: {
             type: "button",
+            "data-slot": "toggle",
             "aria-pressed": pressed ? "true" : "false",
             "aria-label": current.ariaLabel || undefined,
             "aria-labelledby": current.labelledBy || undefined,
@@ -146,6 +147,7 @@ export const toggle = defineComponent({
                   tag: "span",
                   attrs: {
                     "data-icon": "",
+                    "data-slot": "toggle-icon",
                     "aria-hidden":
                       current.label || current.ariaLabel || current.labelledBy
                         ? "true"

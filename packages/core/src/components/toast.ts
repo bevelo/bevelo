@@ -198,6 +198,9 @@ export const toast = defineComponent({
       view() {
         const current = props();
         const gone = dismissed();
+        // Parts: title, description and close, one set per message, because the
+        // messages are the repeated unit - two messages mean two titles and two
+        // close buttons. The live region is the root and keeps no marker.
         const children: Child[] = [];
         for (const message of current.messages) {
           if (gone.has(message.id)) {
@@ -207,14 +210,14 @@ export const toast = defineComponent({
           const content: Child[] = [
             {
               tag: "div",
-              attrs: { "data-part": "title" },
+              attrs: { "data-part": "title", "data-slot": "toast-title" },
               children: [message.title],
             },
           ];
           if (message.description !== undefined && message.description !== "") {
             content.push({
               tag: "p",
-              attrs: { "data-part": "description" },
+              attrs: { "data-part": "description", "data-slot": "toast-description" },
               children: [message.description],
             });
           }
@@ -226,6 +229,7 @@ export const toast = defineComponent({
               // word is a better fallback than no name at all.
               "aria-label": current.dismissLabel || "Dismiss",
               "data-part": "close",
+              "data-slot": "toast-close",
             },
             on: { click: () => dismiss(message.id) },
             children: ["×"],
@@ -235,6 +239,7 @@ export const toast = defineComponent({
             key: message.id,
             attrs: {
               role: status === "error" ? "alert" : "status",
+              "data-slot": "toast",
               "data-status": status,
               "data-id": message.id,
               "aria-atomic": "true",
@@ -248,6 +253,7 @@ export const toast = defineComponent({
           portal: true,
           attrs: {
             role: "region",
+            "data-slot": "toast-region",
             "aria-label": current.label,
             "data-position": current.position,
           },

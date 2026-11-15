@@ -17,6 +17,25 @@ function mount(options: Parameters<typeof checkbox>[0] = {}) {
 const boxOf = (instance: ReturnType<typeof checkbox>): HTMLInputElement =>
   instance.element.querySelector("input") as HTMLInputElement;
 
+/** The drawn box in either shape: the root when the host owns the label, the
+ * element inside the label row when the component rendered the label. */
+function controlOf(instance: ReturnType<typeof checkbox>): HTMLElement {
+  const root = instance.element;
+  if (root.matches('[data-slot="checkbox"]')) {
+    return root;
+  }
+  const control = root.querySelector<HTMLElement>('[data-slot="checkbox"]');
+  if (control === null) {
+    throw new Error("no checkbox control");
+  }
+  return control;
+}
+
+/** The label row, for the convenience shape's own assertions. */
+function labelOf(instance: ReturnType<typeof checkbox>): HTMLElement | null {
+  return instance.element.matches('label[data-slot="label"]') ? instance.element : null;
+}
+
 function key(element: Element, name: string): boolean {
   const event = new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true });
   element.dispatchEvent(event);
@@ -143,38 +162,40 @@ describe("checkbox (native)", () => {
 describe("checkbox (button)", () => {
   it("renders a switch-shaped checkbox button when asked", () => {
     const instance = mount({ renderAsButton: true, label: "Subscribe" });
-    expect(instance.element.tagName).toBe("BUTTON");
-    expect(instance.element.getAttribute("role")).toBe("checkbox");
-    expect(instance.element.getAttribute("aria-checked")).toBe("false");
-    expect(instance.element.getAttribute("tabindex")).toBe("0");
+    const control = controlOf(instance);
+    expect(control.tagName).toBe("BUTTON");
+    expect(control.getAttribute("role")).toBe("checkbox");
+    expect(control.getAttribute("aria-checked")).toBe("false");
+    expect(control.getAttribute("tabindex")).toBe("0");
+    expect(control.textContent).toBe("");
     expect(instance.element.textContent).toContain("Subscribe");
   });
 
   it("toggles with Space and reports it", () => {
     const onCheckedChange = vi.fn();
     const instance = mount({ renderAsButton: true, onCheckedChange });
-    expect(key(instance.element, " ")).toBe(true);
+    expect(key(controlOf(instance), " ")).toBe(true);
     settle();
     expect(onCheckedChange).toHaveBeenCalledWith(true);
-    expect(instance.element.getAttribute("aria-checked")).toBe("true");
-    expect(instance.element.getAttribute("data-state")).toBe("checked");
+    expect(controlOf(instance).getAttribute("aria-checked")).toBe("true");
+    expect(controlOf(instance).getAttribute("data-state")).toBe("checked");
   });
 
   it("does not toggle on Enter, which a button would otherwise activate", () => {
     const onCheckedChange = vi.fn();
     const instance = mount({ renderAsButton: true, onCheckedChange });
-    expect(key(instance.element, "Enter")).toBe(true);
+    expect(key(controlOf(instance), "Enter")).toBe(true);
     settle();
     expect(onCheckedChange).not.toHaveBeenCalled();
-    expect(instance.element.getAttribute("aria-checked")).toBe("false");
+    expect(controlOf(instance).getAttribute("aria-checked")).toBe("false");
   });
 
   it("announces a mixed state as aria-checked=mixed", () => {
     const instance = mount({ renderAsButton: true, indeterminate: true });
-    expect(instance.element.getAttribute("aria-checked")).toBe("mixed");
-    instance.element.click();
+    expect(controlOf(instance).getAttribute("aria-checked")).toBe("mixed");
+    controlOf(instance).click();
     settle();
-    expect(instance.element.getAttribute("aria-checked")).toBe("true");
+    expect(controlOf(instance).getAttribute("aria-checked")).toBe("true");
   });
 
   it("refuses while disabled and leaves the tab order", () => {
@@ -286,5 +307,104 @@ describe("checkbox custom indicator", () => {
     settle();
     expect(instance.element.querySelector("[data-indicator] [data-star]")).toBeNull();
     expect(instance.element.querySelector("[data-indicator] [data-heart]")).not.toBeNull();
+  });
+});
+// The two host shapes: the convenience form the component labels itself, and the
+// reference form where the box is the root and the host composes the label. The
+// ported stylesheet sizes and paints [data-slot="checkbox"], so both shapes keep
+// the visible text outside that element.
+describe("checkbox shapes", () => {
+  it("renders the convenience native shape as a label row around the box", () => {
+    const instance = mount({ label: "Subscribe" });
+    const row = labelOf(instance);
+    expect(row).not.toBeNull();
+    expect(row?.getAttribute("data-slot")).toBe("label");
+    const box = controlOf(instance);
+    expect(box.tagName).toBe("SPAN");
+    expect(box.parentElement).toBe(row);
+    expect(box.getAttribute("data-slot")).toBe("checkbox");
+    // The box holds the input and the mark; the words are the row's.
+    expect(box.querySelector('input[data-slot="checkbox-input"]')).not.toBeNull();
+    expect(box.querySelector('[data-slot="checkbox-indicator"]')).not.toBeNull();
+    expect(box.textContent).toBe("");
+    expect(row?.querySelector(":scope > [data-label]")?.textContent).toBe("Subscribe");
+    expect(box.querySelector("[data-label]")).toBeNull();
+  });
+
+  it("toggles from a click on the box inside the label row", () => {
+    const onCheckedChange = vi.fn();
+    const instance = mount({ label: "Subscribe", onCheckedChange });
+    controlOf(instance).click();
+    settle();
+    expect(onCheckedChange).toHaveBeenCalledWith(true);
+    expect(boxOf(instance).checked).toBe(true);
+  });
+
+  it("renders the reference native shape as the box alone", () => {
+    const instance = mount({});
+    const box = controlOf(instance);
+    expect(instance.element).toBe(box);
+    expect(box.tagName).toBe("SPAN");
+    expect(box.getAttribute("data-slot")).toBe("checkbox");
+    expect(box.querySelector('input[data-slot="checkbox-input"]')).not.toBeNull();
+    expect(box.querySelector("[data-label]")).toBeNull();
+    expect(instance.element.querySelector("label")).toBeNull();
+  });
+
+  it("lets a host label name the reference native shape", () => {
+    const instance = mount({});
+    const hostLabel = document.createElement("label");
+    hostLabel.setAttribute("data-slot", "label");
+    hostLabel.textContent = "Composed";
+    document.body.append(hostLabel);
+    hostLabel.append(instance.element);
+    expect(boxOf(instance).labels?.[0]).toBe(hostLabel);
+    hostLabel.click();
+    expect(boxOf(instance).checked).toBe(true);
+  });
+
+  it("renders the convenience button shape as a label row around the button box", () => {
+    const instance = mount({ renderAsButton: true, label: "Subscribe" });
+    const row = labelOf(instance);
+    expect(row?.getAttribute("data-slot")).toBe("label");
+    const box = controlOf(instance);
+    expect(box.tagName).toBe("BUTTON");
+    expect(box.parentElement).toBe(row);
+    expect(box.querySelector('input[data-slot="checkbox-input"]')).toBeNull();
+    expect(row?.querySelector(":scope > [data-label]")?.textContent).toBe("Subscribe");
+  });
+
+  it("names the button shape through its label row", () => {
+    const instance = mount({ renderAsButton: true, label: "Subscribe" });
+    document.body.append(instance.element);
+    const control = controlOf(instance) as HTMLButtonElement;
+    expect(control.labels?.[0]).toBe(instance.element);
+    instance.element.click();
+    settle();
+    expect(control.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("keeps the shape it was built with when label changes", () => {
+    const labelled = mount({ label: "Before" });
+    labelled.update({ label: "" });
+    settle();
+    expect(labelled.element.tagName).toBe("LABEL");
+    expect(controlOf(labelled).getAttribute("data-slot")).toBe("checkbox");
+
+    const bare = mount({});
+    bare.update({ label: "After" });
+    settle();
+    expect(bare.element.tagName).toBe("SPAN");
+    expect(bare.element).toBe(controlOf(bare));
+  });
+
+  it("focuses the control from its api in either shape", () => {
+    const labelled = mount({ label: "Subscribe" });
+    labelled.api.focus();
+    expect(document.activeElement).toBe(boxOf(labelled));
+
+    const buttonShaped = mount({ renderAsButton: true, label: "Subscribe" });
+    buttonShaped.api.focus();
+    expect(document.activeElement).toBe(controlOf(buttonShaped));
   });
 });

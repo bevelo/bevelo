@@ -487,6 +487,7 @@ export const resizable = defineComponent({
             key: "panel:" + panel.id,
             attrs: {
               "data-panel": "",
+              "data-slot": "resizable-panel",
               "data-id": panel.id,
               "data-index": index,
               "data-size": current[index] ?? 0,
@@ -508,6 +509,7 @@ export const resizable = defineComponent({
             key: "separator:" + index,
             attrs: {
               "data-separator": "",
+              "data-slot": "resizable-handle",
               "data-index": index,
               role: "separator",
               // A separator between left and right panels is vertical: the
@@ -546,6 +548,7 @@ export const resizable = defineComponent({
           tag: "div",
           attrs: {
             role: "group",
+            "data-slot": "resizable",
             "aria-label": p.label === "" ? undefined : p.label,
             "data-direction": p.direction,
             "data-state": dragging ? "dragging" : "idle",

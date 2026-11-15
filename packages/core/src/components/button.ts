@@ -140,6 +140,7 @@ export const button = defineComponent({
           tag: "button",
           attrs: {
             type: p.type,
+            "data-slot": "button",
             // The native attribute takes the button out of the tab order and
             // stops a form submitting through it; aria-disabled says the same
             // thing out loud, and both are present because they answer

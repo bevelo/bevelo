@@ -18,7 +18,8 @@
 // and the square maps Left/Right to saturation and Up/Down to brightness, which
 // is the APG's two-axis reading of a 2-D control.
 
-import { defineComponent, prop } from "../component";
+import { PANEL_SLOT, defineComponent, panelSlot, prop } from "../component";
+import type { Slots } from "../component";
 import { clampNumber, roundNumber } from "../foundation/number";
 import {
   COLOR_FORMATS,
@@ -120,6 +121,7 @@ export const colorPicker = defineComponent({
     let root: HTMLElement | undefined;
     let panel: HTMLElement | undefined;
     let trigger: HTMLElement | undefined;
+    const slots: Slots = {};
 
     const initial = parseColor(props.peek().value ?? "") ?? parseColor(props.peek().defaultValue) ?? "#000000";
     const color = signal(initial);
@@ -267,6 +269,7 @@ export const colorPicker = defineComponent({
     };
 
     return {
+      slots,
       api: {
         /** The colour in effect, as a normalized hex string. */
         value(): string {
@@ -298,6 +301,7 @@ export const colorPicker = defineComponent({
           attrs: {
             type: "button",
             "data-preset": preset,
+            "data-slot": "color-picker-swatch-item",
             "aria-label": `Use ${preset}`,
             disabled: disabled ? true : undefined,
           },
@@ -317,6 +321,7 @@ export const colorPicker = defineComponent({
           ref: panelRef,
           attrs: {
             role: "dialog",
+            "data-slot": "popover-content",
             "aria-label": `${name} picker`,
             "data-state": open ? "open" : "closed",
             hidden: open ? undefined : true,
@@ -336,6 +341,7 @@ export const colorPicker = defineComponent({
                     "aria-valuetext": `Saturation ${percentage(current.s)}%, brightness ${percentage(current.v)}%`,
                     "aria-disabled": disabled ? "true" : undefined,
                     "data-square": "",
+                    "data-slot": "color-picker-area",
                     "data-saturation": percentage(current.s),
                     "data-brightness": percentage(current.v),
                   },
@@ -398,6 +404,7 @@ export const colorPicker = defineComponent({
                     "aria-valuetext": `Hue ${Math.round(current.h)} degrees`,
                     "aria-disabled": disabled ? "true" : undefined,
                     "data-hue": "",
+                    "data-slot": "color-picker-slider",
                   },
                   on: {
                     keydown: (event) => {
@@ -453,6 +460,7 @@ export const colorPicker = defineComponent({
                     type: "text",
                     "aria-label": "Hex color value",
                     "data-hex": "",
+                    "data-slot": "color-picker-input",
                     value: hsvToHex(current),
                     disabled: disabled ? true : undefined,
                     spellcheck: "false",
@@ -476,61 +484,87 @@ export const colorPicker = defineComponent({
                   tag: "span",
                   attrs: { "data-preview": "", "aria-hidden": "true" },
                 },
+                // The panel slot closes the body: the host's parts (a swatches
+                // row, an eyedropper, a channel input) follow the generated
+                // chrome instead of replacing it. It renders in both states and
+                // is keyed because the panel's children change length when it
+                // opens, which is what keeps the host's nodes attached.
+                panelSlot(slots, "div", PANEL_SLOT),
               ]
-            : [],
+            : [panelSlot(slots, "div", PANEL_SLOT)],
+        };
+
+        // The trigger holds the swatch and nothing else: the reference's
+        // `[data-slot="popover-trigger"]` is clamped to the swatch's square, so
+        // the formatted value cannot live inside it. The value is its own
+        // `color-picker-value` element beside the trigger, which is also the
+        // element a composing host renders itself.
+        const trigger: Child = {
+          tag: "button",
+          key: "trigger",
+          ref: triggerRef,
+          attrs: {
+            type: "button",
+            "data-trigger": "",
+            "data-slot": "popover-trigger",
+            "aria-haspopup": "dialog",
+            "aria-expanded": open ? "true" : "false",
+            "aria-label": name,
+            "aria-disabled": disabled ? "true" : undefined,
+            disabled: disabled ? true : undefined,
+            "data-disabled": disabled ? "" : undefined,
+          },
+          on: {
+            click: () => {
+              m.send("toggle", undefined);
+            },
+            keydown: (event) => {
+              if (!(event instanceof KeyboardEvent) || props.peek().disabled) {
+                return;
+              }
+              if (event.key === "ArrowDown" || event.key === "Enter") {
+                event.preventDefault();
+                m.send("open", undefined);
+              }
+            },
+          },
+          children: [
+            {
+              tag: "span",
+              attrs: {
+                "data-swatch": "",
+                "data-slot": "color-picker-swatch",
+                "aria-hidden": "true",
+              },
+            },
+          ],
+        };
+
+        // The trigger and its value sit in the reference's own row slot, so a
+        // convenience picker still reads as one line: swatch, then the text.
+        const triggerRow: Child = {
+          tag: "div",
+          attrs: { "data-slot": "row" },
+          children: [
+            trigger,
+            {
+              tag: "span",
+              attrs: { "data-slot": "color-picker-value", "data-value": hex },
+              children: [formatColor(hex, p.format)],
+            },
+          ],
         };
 
         return {
           tag: "div",
           attrs: {
+            "data-slot": "color-picker",
             "data-state": open ? "open" : "closed",
             "data-disabled": disabled ? "" : undefined,
             "data-format": p.format,
             "data-color": hex,
           },
-          children: [
-            {
-              tag: "button",
-              key: "trigger",
-              ref: triggerRef,
-              attrs: {
-                type: "button",
-                "data-trigger": "",
-                "aria-haspopup": "dialog",
-                "aria-expanded": open ? "true" : "false",
-                "aria-label": name,
-                "aria-disabled": disabled ? "true" : undefined,
-                disabled: disabled ? true : undefined,
-                "data-disabled": disabled ? "" : undefined,
-              },
-              on: {
-                click: () => {
-                  m.send("toggle", undefined);
-                },
-                keydown: (event) => {
-                  if (!(event instanceof KeyboardEvent) || props.peek().disabled) {
-                    return;
-                  }
-                  if (event.key === "ArrowDown" || event.key === "Enter") {
-                    event.preventDefault();
-                    m.send("open", undefined);
-                  }
-                },
-              },
-              children: [
-                {
-                  tag: "span",
-                  attrs: { "data-swatch": "", "aria-hidden": "true" },
-                },
-                {
-                  tag: "span",
-                  attrs: { "data-value": hex },
-                  children: [formatColor(hex, p.format)],
-                },
-              ],
-            },
-            panelDescription,
-          ],
+          children: [triggerRow, panelDescription],
         };
       },
       mount(element) {

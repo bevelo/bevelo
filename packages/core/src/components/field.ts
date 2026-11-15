@@ -87,20 +87,21 @@ export const field = defineComponent({
         const hintElement: Description | null = p.hint
           ? {
               tag: "div",
-              attrs: { id: `${id}-hint`, "data-hint": "" },
+              attrs: { id: `${id}-hint`, "data-hint": "", "data-slot": "field-description" },
               children: [p.hint],
             }
           : null;
         const errorElement: Description | null = p.error
           ? {
               tag: "div",
-              attrs: { id: `${id}-error`, "data-error": "" },
+              attrs: { id: `${id}-error`, "data-error": "", "data-slot": "field-error" },
               children: [p.error],
             }
           : null;
         return {
           tag: "div",
           attrs: {
+            "data-slot": "field",
             "data-disabled": p.disabled ? "" : undefined,
             "data-invalid": p.invalid ? "" : undefined,
             "data-required": p.required ? "" : undefined,
@@ -113,6 +114,7 @@ export const field = defineComponent({
                   labelId: `${id}-label`,
                   required: p.required,
                   disabled: p.disabled,
+                  slot: "field-label",
                 })
               : null,
             ...p.children,

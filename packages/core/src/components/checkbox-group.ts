@@ -202,7 +202,12 @@ export const checkboxGroup = defineComponent({
           // checkbox, so one stylesheet rule can serve both.
           const indicator: Description = {
             tag: "span",
-            attrs: { "aria-hidden": "true", "data-indicator": "", "data-state": state },
+            attrs: {
+              "aria-hidden": "true",
+              "data-indicator": "",
+              "data-state": state,
+              "data-slot": "checkbox-indicator",
+            },
           };
 
           // The control is the element the roving engine focuses and the only
@@ -213,6 +218,7 @@ export const checkboxGroup = defineComponent({
             tag: "span",
             attrs: {
               role: "checkbox",
+              "data-slot": "checkbox",
               "aria-checked": checked ? "true" : "false",
               "aria-label": item.label,
               "aria-disabled": disabled ? "true" : undefined,
@@ -261,6 +267,7 @@ export const checkboxGroup = defineComponent({
           tag: "div",
           attrs: {
             role: "group",
+            "data-slot": "checkbox-group",
             // A group's name is the only thing that tells a screen-reader user
             // these boxes belong together, so it is written whenever given.
             "aria-label": p.label || undefined,

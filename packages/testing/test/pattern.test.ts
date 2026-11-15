@@ -92,18 +92,20 @@ describe("checkPattern", () => {
     ]);
   });
 
-  it("asserts checked, text and exact attributes on a focused checkbox", () => {
+  it("asserts checked and exact attributes on a focused checkbox", () => {
+    // The row is the component's label now, so the pattern runs on the control
+    // inside it — the element that owns role, tab stop and keyboard handling.
     const mounted = mount(checkbox, { renderAsButton: true, label: "Accept" });
-    mounted.root.focus();
+    const control = mounted.get("checkbox");
+    control.focus();
 
-    checkPattern(mounted.root, [
+    checkPattern(control, [
       {
         key: " ",
         expect: {
           role: "checkbox",
           name: "Accept",
           checked: true,
-          text: "Accept",
           attrs: { "aria-checked": "true" },
         },
       },

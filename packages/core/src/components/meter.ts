@@ -97,6 +97,7 @@ export const meter = defineComponent({
           tag: "div",
           attrs: {
             role: "meter",
+            "data-slot": "meter",
             "aria-valuemin": regions.min,
             "aria-valuemax": regions.max,
             "aria-valuenow": value,
@@ -116,12 +117,13 @@ export const meter = defineComponent({
           children: [
             {
               tag: "span",
-              attrs: { "data-part": "track", "aria-hidden": "true" },
+              attrs: { "data-part": "track", "data-slot": "meter-track", "aria-hidden": "true" },
               children: [
                 {
                   tag: "span",
                   attrs: {
                     "data-part": "bar",
+                    "data-slot": "meter-indicator",
                     "aria-hidden": "true",
                     "data-percent": share,
                   },

@@ -501,6 +501,7 @@ export const combobox = defineComponent({
               "data-selected": optionSelected ? "" : undefined,
               "data-disabled": optionDisabled ? "" : undefined,
               "data-active": isActive ? "" : undefined,
+              "data-slot": "combobox-item",
             },
             ...(Object.keys(click).length === 0 ? {} : { on: click }),
             children: [option.label],
@@ -518,7 +519,7 @@ export const combobox = defineComponent({
           rows.push({
             tag: "div",
             key: `section:${sectionIndex}`,
-            attrs: { role: "group", "aria-label": section.group },
+            attrs: { role: "group", "data-slot": "combobox-group", "aria-label": section.group },
             children: section.options.map(optionDescription),
           });
         });
@@ -527,7 +528,11 @@ export const combobox = defineComponent({
           tag: "div",
           portal: true,
           ref: panelRef,
-          attrs: { "data-combobox-panel": "", "data-state": "open" },
+          attrs: {
+            "data-combobox-panel": "",
+            "data-state": "open",
+            "data-slot": "combobox-content",
+          },
           children: [
             {
               tag: "div",
@@ -536,6 +541,7 @@ export const combobox = defineComponent({
                 id: listboxId(),
                 tabindex: -1,
                 "aria-label": p.label === "" ? undefined : p.label,
+                "data-slot": "combobox-list",
                 "data-count": entries.length,
               },
               children: rows,
@@ -543,7 +549,7 @@ export const combobox = defineComponent({
             entries.length === 0
               ? {
                   tag: "div",
-                  attrs: { role: "status", "data-empty": "" },
+                  attrs: { role: "status", "data-empty": "", "data-slot": "combobox-empty" },
                   children: ["No results"],
                 }
               : null,
@@ -553,6 +559,7 @@ export const combobox = defineComponent({
         return {
           tag: "div",
           attrs: {
+            "data-slot": "combobox",
             "data-state": open ? "open" : "closed",
             "data-disabled": p.disabled ? "" : undefined,
             "data-value": currentValue() ?? "",
@@ -579,6 +586,7 @@ export const combobox = defineComponent({
                     : optionDomId(instanceId(), activeEntry.index),
                 "data-disabled": p.disabled ? "" : undefined,
                 "data-state": open ? "open" : "closed",
+                "data-slot": "combobox-input",
               },
               on: {
                 input: onInput,

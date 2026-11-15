@@ -511,6 +511,7 @@ export const scrollArea = defineComponent({
           ref: viewportRef,
           attrs: {
             "data-viewport": "",
+            "data-slot": "scroll-area-viewport",
             id: viewportId,
             style: [
               overflow,
@@ -554,6 +555,7 @@ export const scrollArea = defineComponent({
             attrs: {
               "data-axis": axisName(axis),
               "data-scrollbar": "",
+              "data-slot": "scroll-area-scrollbar",
               // Hidden rather than unmounted: a host styles the bar, and a node
               // that keeps its identity does not restart a transition when the
               // content starts overflowing.
@@ -566,6 +568,7 @@ export const scrollArea = defineComponent({
                 key: "thumb",
                 attrs: {
                   "data-thumb": "",
+                  "data-slot": "scroll-area-thumb",
                   "data-axis": axisName(axis),
                   role: "scrollbar",
                   "aria-orientation": axisName(axis),
@@ -605,6 +608,7 @@ export const scrollArea = defineComponent({
             // lets a keyboard user reach the scroll keys without a mouse, and
             // what keeps the region out of the tab order when nothing scrolls.
             role: "region",
+            "data-slot": "scroll-area",
             tabindex: scrollable ? 0 : undefined,
             "aria-label": p.label === "" ? undefined : p.label,
             "data-orientation": p.orientation,

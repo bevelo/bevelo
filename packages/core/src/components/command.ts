@@ -32,7 +32,8 @@
 // restoration and collision policy — that is a shortcuts layer's job, not a
 // component's. The host binds the shortcut and calls api.open()/api.toggle().
 
-import { defineComponent, prop } from "../component";
+import { defineComponent, panelSlot, prop } from "../component";
+import type { Slots } from "../component";
 import { instanceIdFor, lazyInstanceId } from "../id";
 import { bindDismissals, rememberFocus, trapFocus } from "../platform";
 import type { AttrValue, Child } from "../render";
@@ -193,6 +194,7 @@ export const command = defineComponent({
     const listboxId = (): string => uid() + "-listbox";
     const inputId = (): string => uid() + "-input";
 
+    const slots: Slots = {};
     let input: HTMLInputElement | undefined;
     let panelElement: HTMLElement | undefined;
     let mounted = false;
@@ -523,6 +525,7 @@ export const command = defineComponent({
     };
 
     return {
+      slots,
       api: {
         isOpen: isOpenNow,
         open: () => request(true, "imperative"),
@@ -599,7 +602,11 @@ export const command = defineComponent({
             {
               tag: "div",
               key: "label",
-              attrs: { id: groupLabelId(groupIndex), "data-part": "group-label" },
+              attrs: {
+                id: groupLabelId(groupIndex),
+                "data-part": "group-label",
+                "data-slot": "command-group-label",
+              },
               children: [match.group.label],
             },
           ];
@@ -619,20 +626,25 @@ export const command = defineComponent({
               "aria-disabled": item.disabled ? "true" : undefined,
               "data-value": item.id,
               "data-part": "option",
+              "data-slot": "command-item",
               "data-active": isActive ? "" : undefined,
               "data-disabled": item.disabled ? "" : undefined,
             };
             const rowChildren: Child[] = [
               {
                 tag: "span",
-                attrs: { "data-part": "option-label" },
+                attrs: { "data-part": "option-label", "data-slot": "command-item-text" },
                 children: [item.label],
               },
             ];
             if (item.shortcut !== undefined && item.shortcut !== "") {
               rowChildren.push({
                 tag: "span",
-                attrs: { "data-part": "option-shortcut", "aria-hidden": "true" },
+                attrs: {
+                  "data-part": "option-shortcut",
+                  "data-slot": "command-shortcut",
+                  "aria-hidden": "true",
+                },
                 children: [item.shortcut],
               });
             }
@@ -655,6 +667,7 @@ export const command = defineComponent({
             key: match.group.id,
             attrs: {
               role: "group",
+              "data-slot": "command-group",
               "data-group": match.group.id,
               "aria-labelledby": groupLabelId(groupIndex),
             },
@@ -667,7 +680,7 @@ export const command = defineComponent({
           listChildren.push({
             tag: "div",
             key: "empty",
-            attrs: { role: "status", "data-part": "empty" },
+            attrs: { role: "status", "data-part": "empty", "data-slot": "command-empty" },
             children: ["No commands found"],
           });
         }
@@ -694,6 +707,7 @@ export const command = defineComponent({
             "aria-label": current.label,
             "data-state": open ? "open" : "closed",
             "data-part": "panel",
+            "data-slot": "command",
             hidden: open ? undefined : true,
             // Anchored to the viewport, not to a trigger: no positioning engine,
             // nothing to measure and nothing to flip.
@@ -726,6 +740,7 @@ export const command = defineComponent({
                 autocomplete: "off",
                 spellcheck: false,
                 "data-part": "input",
+                "data-slot": "command-input",
               },
               on: { input: onInput },
             },
@@ -736,9 +751,15 @@ export const command = defineComponent({
                 role: "listbox",
                 "aria-label": current.label + " results",
                 "data-part": "list",
+                "data-slot": "command-list",
               },
               children: listChildren,
             },
+            // The panel slot closes the body: the field and the results are the
+            // component's own, so the host's parts (a footer, a hint row) follow
+            // them. The panel's children never change length, so its index is
+            // stable and no key is needed.
+            panelSlot(slots, "div"),
           ],
         };
       },

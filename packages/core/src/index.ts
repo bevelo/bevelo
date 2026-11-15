@@ -20,7 +20,7 @@ export type {
 export { create as createElement, update as updateElement } from "./render";
 export type { AttrValue, Child, Description, PatchReport } from "./render";
 
-export { defineComponent, prop, withEventAliases } from "./component";
+export { PANEL_SLOT, panelSlot, defineComponent, prop, withEventAliases } from "./component";
 export type {
   ComponentDefinition,
   ComponentInstance,

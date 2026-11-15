@@ -1,0 +1,121 @@
+/* The harness's own chrome: the index page and the stage a fixture mounts into.
+   Nothing here dresses a component - that is @ui-kit/examples/styles, scoped to
+   [data-example] - so this file only lays out the page and the frame. */
+
+html {
+  color-scheme: light dark;
+}
+
+body {
+  margin: 0;
+  background: var(--ui-color-paper);
+  color: var(--ui-color-ink);
+  font: var(--ui-text-md) / var(--ui-line-base) var(--ui-font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ─── the index page ─── */
+
+.index {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+}
+
+.index h1 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.index-summary {
+  margin: 0 0 24px;
+  max-width: 68ch;
+  color: var(--ui-color-muted);
+}
+
+.index code {
+  font-family: var(--ui-font-mono);
+  font-size: 13px;
+}
+
+.index table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.index th,
+.index td {
+  padding: 6px 12px 6px 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--ui-color-line-faint);
+}
+
+.index thead th {
+  font-weight: 600;
+  color: var(--ui-color-muted);
+}
+
+.index tbody th {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.index td a {
+  display: inline-block;
+  color: var(--ui-color-ink);
+  text-decoration: none;
+  border-bottom: 1px solid var(--ui-color-line);
+}
+
+.index td a:hover,
+.index td a:focus-visible {
+  border-bottom-color: var(--ui-color-ink);
+}
+
+.index-missing {
+  color: var(--ui-color-line);
+}
+
+/* ─── one fixture ─── */
+
+/* The stage: the [data-example] scope the examples' layer paints, padded so a
+   demo is not flush with the viewport and capped so a wide one does not run off
+   a screenshot. The stage is the whole page - there is no chrome to sit in. */
+.fixture {
+  box-sizing: border-box;
+  min-height: 100vh;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+}
+
+/* The report for a fixture that is not there, or one that threw. */
+.fixture-missing {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+.fixture-missing h1 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.fixture-missing p {
+  margin: 0;
+  color: var(--ui-color-muted);
+  max-width: 68ch;
+}
+
+.fixture-error {
+  margin: 24px 0 0;
+  padding: 16px;
+  overflow: auto;
+  border: 1px solid var(--ui-color-danger);
+  border-radius: var(--ui-radius-surface);
+  color: var(--ui-color-danger);
+  font: 12px / 1.5 var(--ui-font-mono);
+  white-space: pre-wrap;
+}

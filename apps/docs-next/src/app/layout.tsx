@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   // The docs app has no production origin of its own yet; a deployment sets
   // this so the Open Graph URLs are absolute, and the dev port is the fallback
   // Next uses for metadata that needs one.
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:5322"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:5321"),
   title: { default: "ui-kit", template: "%s · ui-kit" },
   description: SITE_DESCRIPTION,
   openGraph: {
