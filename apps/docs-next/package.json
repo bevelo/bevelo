@@ -1,0 +1,38 @@
+{
+  "name": "@ui-kit/docs-next",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "node scripts/generate-content.mjs",
+    "dev": "node scripts/generate-content.mjs && next dev -p 5322",
+    "build": "node scripts/generate-content.mjs && next build",
+    "start": "next start -p 5322",
+    "typecheck": "next typegen && tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@ui-kit/core": "workspace:*",
+    "@ui-kit/examples": "workspace:*",
+    "@ui-kit/icons": "workspace:*",
+    "@ui-kit/react": "workspace:*",
+    "@ui-kit/styles": "workspace:*",
+    "fumadocs-core": "^16.19.0",
+    "fumadocs-mdx": "^15.6.1",
+    "fumadocs-ui": "^16.19.0",
+    "geist": "^1.9.2",
+    "lucide-react": "^1.73.0",
+    "next": "^16.4.6",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/mdx": "^2.0.14",
+    "@types/node": "^24.10.1",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "postcss": "^8.5.33",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3"
+  }
+}

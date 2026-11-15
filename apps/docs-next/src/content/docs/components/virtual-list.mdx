@@ -1,0 +1,40 @@
+---
+title: "Virtual list"
+description: "A windowed list: the element is the scroller and only the rows in view exist in the DOM. Rows are empty, fixed-height placeholders keyed by data-index that the host either fills itself or lets renderRow fill, so a list of thousands stays cheap while the content stays the host's business."
+---
+
+<ComponentMeta component="virtual-list" />
+
+## Examples
+
+### Basic
+
+<Example component="virtual-list" id="virtual-list-basic" />
+
+### Empty
+
+<Example component="virtual-list" id="virtual-list-empty" />
+
+### Jump to a row
+
+<Example component="virtual-list" id="virtual-list-scroll-to-index" />
+
+### Overscan
+
+<Example component="virtual-list" id="virtual-list-overscan" />
+
+### Rows as JSX
+
+<Example component="virtual-list" id="virtual-list-render-row" />
+
+## Keyboard
+
+<ComponentTable component="virtual-list" />
+
+## Notes
+
+<ComponentNotes component="virtual-list" />
+
+## API
+
+<PropsTable component="virtual-list" />

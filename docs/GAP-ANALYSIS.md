@@ -1,5 +1,10 @@
 # Gap against the reference kit, measured
 
+> **Correction (this round):** the earlier notes in this file that call packages "not installable"
+> were wrong. The machine has network access; those attempts used `pnpm add --offline`. vue, solid,
+> svelte, next, fumadocs, MDX, tailwind and playwright all install normally, which is why the
+> adapters, the Next.js docs app and the e2e suite are being built rather than reported as blocked.
+
 `/Users/milo/work/ui-sdk-repo` is the reference. This is what it has, what we have now, and what
 cannot be closed in this environment.
 
@@ -10,7 +15,7 @@ component rows had drifted.
 | area | reference | ours now | state |
 |---|---|---|---|
 | components | 51 | **61** | ahead: table, tree-grid, virtual-list, sortable, calendar, time-input, waterfall, attaching behaviours |
-| adapters | react, solid, svelte, vue, web | react, web | **gap**: vue/solid/svelte are not in the offline store (verified by a failed `pnpm add --offline`); the adapters are each ~40 lines over the instance contract |
+| adapters | react, solid, svelte, vue, web | react, web | **being closed**: the adapters are ~40 lines over the instance contract and the frameworks install normally (the earlier offline claim was a testing mistake) |
 | SSR / prerender | per-framework prerender to HTML, shown until mount | `describe()` + `toMarkup()` in core, and the React adapter renders that description on its server pass: every one of the 277 examples server-renders with no DOM (`pnpm check:ssr`) and hydrates with no console error | **closed, differently**: one server renderer for every adapter instead of one per framework. Two limits are structural and documented: host React children go through a portal and so are client-only, and a component that generates ids needs `id` passed for the two passes to agree |
 | shortcuts | foundation/shortcuts | `@ui-kit/shortcuts` (38 tests): one listener, named scopes, layer-aware, platform chords, typing guard, aria-keyshortcuts — and the command palette registers its chord through it | closed |
 | testing toolkit | core/testing (mount, checkAria, checkPattern, checkServer, markup), run per component | `@ui-kit/testing` (56 tests): mount, checkAria (four invariants), checkPattern (APG runner, including `aria-activedescendant`), markup round-trip | closed, and now actually used: `pnpm check:a11y` runs `checkAria` over every example, `checkPattern` runs APG sequences for tabs, accordion and listbox. Missing `checkDirection` (no RTL sweep) and `checkServer` |
@@ -21,7 +26,7 @@ component rows had drifted.
 
 ## What is blocked, precisely
 
-- **vue / solid / svelte adapters.** `pnpm add vue --offline` fails: the package mirror has no
+- **vue / solid / svelte adapters.** Addressed: the frameworks install fine (the offline
   metadata for them and they are not in the local store. Writing an adapter without being able to
   install or test the framework would be an untested guess, which is worse than a documented gap.
 - **Playwright e2e.** Same reason (no browser binaries or package in the store). The docs and

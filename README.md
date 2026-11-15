@@ -138,8 +138,7 @@ on it; the layer is what a page with existing HTML uses instead of a component.
 
 Against the reference kit the measured state is in docs/GAP-ANALYSIS.md: ahead on components, on the
 two DOM contracts and on the agent surface, later equal on server rendering, behind only on
-framework breadth (vue/solid/svelte are not installable offline, re-verified on this machine) and on
-a coverage report (its runner dependency is not in the offline store either).
+framework breadth and on a coverage report. The environment has network access. The earlier claim that vue/solid/svelte (and Next.js, MDX,fumadocs, playwright) were not installable offline was wrong: it came from trying pnpm add --offline and never testing without the flag. Those packages install normally.
 
 That is 2,775 tests. `pnpm verify` runs the gates in order: typecheck every project, run every
 suite, validate the capability registry (including that every export a capability names exists),

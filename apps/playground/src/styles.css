@@ -449,8 +449,15 @@ input[type="checkbox"].controls-input {
 }
 
 .sink-chips {
+  /* A full row of its own, and wrapping: at narrow widths the chips used to run
+     under the search field, where a click landed on the input instead of the
+     chip. Their own row keeps every chip reachable at any width. */
   min-inline-size: 0;
-  flex: 1 1 420px;
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-start;
 }
 
 /* The chips are the kit's toggle buttons; only their size is the sink's. */

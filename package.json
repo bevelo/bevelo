@@ -11,6 +11,10 @@
     "docs": "vp run --filter @ui-kit/docs dev",
     "capabilities": "node scripts/capabilities.mjs",
     "verify": "pnpm typecheck && pnpm test && pnpm capabilities && pnpm check:exports && pnpm check:size && pnpm check:css && pnpm check:llms && pnpm check:ssr && pnpm check:a11y && pnpm build && pnpm check:browser",
+    "build:apps": "pnpm --filter @ui-kit/playground build && pnpm --filter @ui-kit/docs build",
+    "test:e2e": "pnpm build:apps && playwright test -c e2e/playwright.config.ts",
+    "verify:e2e": "pnpm test:e2e",
+    "coverage": "pnpm --filter @ui-kit/core exec vp test run --coverage",
     "check:exports": "node scripts/check-public-exports.mjs",
     "check:size": "node scripts/check-size.mjs",
     "check:llms": "node apps/docs/scripts/check-llms.mjs --check",
@@ -22,8 +26,19 @@
     "check:browser": "node scripts/check-browser.mjs"
   },
   "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.0",
+    "@vitest/coverage-v8": "5.1.0",
+    "jsdom": "26.1.0",
+    "playwright": "^1.65.1",
+    "react-refresh": "^0.19.0",
     "typescript": "5.9.3",
-    "vite-plus": "1.6.0",
-    "jsdom": "26.1.0"
+    "vite-plus": "1.6.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "sharp",
+      "@tailwindcss/oxide"
+    ]
   }
 }

@@ -1,3 +1,4 @@
+import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
 import type { Plugin } from "vite-plus";
 import { emitMdxModule } from "./src/lib/mdx-runtime";
@@ -133,7 +134,23 @@ export default defineConfig(({ isPreview }) => ({
   // page and leaves the in-app links relative too; the client re-derives the
   // deployment base from the script's own URL at runtime (src/router.ts).
   base: "./",
-  plugins: [mdxModules()],
+  // React first, because it is what makes an edit to a .tsx file an update
+  // rather than a reload: @vitejs/plugin-react adds the React Refresh transform
+  // and the runtime preamble, so a component's state (a typed search, an open
+  // panel, a filter) survives the edit. Before it, the app had no refresh
+  // boundary for code at all and every edit reloaded the page.
+  //
+  // The mdx plugin is unchanged and still owns content edits: it suppresses
+  // Vite's propagation for a changed .mdx file and sends the new text to the
+  // app's boundary (src/hmr.ts). The two do not overlap - one handles .tsx
+  // modules, the other .mdx - and the browser check proves both still work
+  // (e2e/tests/docs.spec.ts, "fast refresh").
+  // The cast is cross-package plumbing, not a type gap: @vitejs/plugin-react is
+  // typed against Vite's own Plugin, and vite-plus re-exports a structurally
+  // identical type from its bundled core; TypeScript's comparison of the two
+  // generic signatures hits its recursion limit, so the plugin is declared as the
+  // type this config file uses.
+  plugins: [react() as unknown as Plugin, mdxModules()],
   optimizeDeps: { exclude: ["@ui-kit/core", "@ui-kit/react", "@ui-kit/examples"] },
   // Two host behaviours, one setting. In dev every path is the app, so a URL
   // like /components/button has to be answered with index.html: that is Vite's

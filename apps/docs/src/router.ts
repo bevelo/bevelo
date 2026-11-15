@@ -189,6 +189,18 @@ export function legacyHref(target: string, site: SiteIndex): string | undefined 
   if (owner !== undefined) {
     return componentPath(owner) + "#" + trimmed;
   }
+  // A bare component name is what the search index emits for a page hit
+  // ("slider"), and what a host is most likely to write by hand. It is not a
+  // URL shape the router accepts, so map it before falling through.
+  if (site.components.includes(trimmed)) {
+    return componentPath(trimmed);
+  }
+  const prefixed = trimmed.startsWith("components/")
+    ? trimmed.slice("components/".length)
+    : trimmed;
+  if (prefixed !== trimmed && site.components.includes(prefixed)) {
+    return componentPath(prefixed);
+  }
   const asPath = parsePath("/" + trimmed, site);
   return asPath.kind === "not-found" ? undefined : asPath.path;
 }
