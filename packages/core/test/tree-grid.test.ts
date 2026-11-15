@@ -373,6 +373,41 @@ describe("tree-grid keyboard", () => {
     expect(tabId(instance)).toBe("n4");
   });
 
+  it("pages ten usable rows, not ten raw slots", () => {
+    // Three disabled rows sit between the first row and the rest, so a page
+    // that counted raw rows would land on n10 rather than the tenth usable one.
+    const items: readonly TreeItem[] = Array.from({ length: 15 }, (_value, index) => ({
+      id: "n" + index,
+      label: "n" + index,
+      disabled: index > 0 && index < 4,
+    }));
+    const instance = mount({ items });
+    expect(tabId(instance)).toBe("n0");
+    press(instance, "PageDown");
+    expect(tabId(instance)).toBe("n13");
+    press(instance, "PageUp");
+    expect(tabId(instance)).toBe("n0");
+  });
+
+  it("puts Home and End on the first and last usable row", () => {
+    const instance = mount({
+      items: [
+        { id: "locked", label: "locked", disabled: true },
+        { id: "open", label: "open" },
+        { id: "closed", label: "closed" },
+        { id: "also-locked", label: "also-locked", disabled: true },
+      ],
+    });
+    expect(tabId(instance)).toBe("open");
+    press(instance, "End");
+    expect(tabId(instance)).toBe("closed");
+    press(instance, "Home");
+    expect(tabId(instance)).toBe("open");
+    expect(
+      rows(instance).filter((element) => element.getAttribute("tabindex") === "0"),
+    ).toHaveLength(1);
+  });
+
   it("opens a closed parent with ArrowRight, then moves into its first child", () => {
     const instance = mount();
     press(instance, "ArrowRight");

@@ -266,6 +266,23 @@ describe("Home, End and pages", () => {
   });
 });
 
+describe("one-column grids", () => {
+  it("sends Home and End to the grid's ends, because a row has no interior", () => {
+    const engine = grid(5, 1);
+    engine.focus(2, 0);
+    expect(engine.move("Home")).toEqual({ row: 0, column: 0 });
+    expect(engine.move("End")).toEqual({ row: 4, column: 0 });
+    expect(engine.index()).toBe(4);
+  });
+
+  it("passes over disabled cells on the way to a one-column grid's ends", () => {
+    const engine = grid(5, 1, { isDisabled: (row) => row === 0 || row === 4 });
+    engine.focus(2, 0);
+    expect(engine.move("Home")).toEqual({ row: 1, column: 0 });
+    expect(engine.move("End")).toEqual({ row: 3, column: 0 });
+  });
+});
+
 describe("reading direction", () => {
   it("swaps Left and Right in a right-to-left grid", () => {
     const engine = grid(2, 3, { rtl: true });

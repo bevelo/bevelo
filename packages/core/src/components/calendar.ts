@@ -30,6 +30,7 @@ import {
 } from "@ui-kit/date";
 import type { CivilDate, MonthGridCell, Weekday } from "@ui-kit/date";
 import { defineComponent, prop } from "../component";
+import { createGridFocus } from "../engines/grid";
 import type { Description } from "../render";
 
 /**
@@ -113,6 +114,12 @@ export interface FocusBounds {
  * A disabled day is skipped by continuing in the direction the key moves, and
  * only that direction: running out of grid before an enabled day means the key
  * is ignored (undefined) rather than jumping behind the user's back.
+ *
+ * The component's movement runs on the grid engine, which owns the tab stop and
+ * the actual step; this function stays the exact date answer for a key. The
+ * component asks it in one place — a move the engine reports as blocked, where
+ * a clamp at the grid's edge still lands on the current day — so the clamp is
+ * not written twice.
  */
 export function moveFocus(
   date: CivilDate,
@@ -299,6 +306,53 @@ export const calendar = defineComponent({
       });
     });
 
+    /**
+     * The rendered days in reading order.
+     *
+     * The engine is a row/column model and a calendar is a week grid, so the
+     * calendar is handed to it as what its keys actually move through: one
+     * column of days. A day step is then one row, a week step a page of seven,
+     * and a month step a page the date package measures. The alternative — a
+     * seven-column grid — cannot express a day crossing a week row or a page
+     * that is a month rather than ten rows.
+     */
+    const days = scope.computed<readonly CivilDate[]>(() =>
+      grid().weeks.flat().map((cell) => cell.date),
+    );
+
+    /** The day at an engine row; rows the engine reads are rows it validated. */
+    const dayAt = (row: number): CivilDate => days()[row]!;
+
+    /** Where a day sits in the rendered calendar, or -1 when it is not shown. */
+    const indexOfDay = (date: CivilDate): number => {
+      const rendered = days();
+      for (let index = 0; index < rendered.length; index += 1) {
+        if (compare(rendered[index]!, date) === 0) return index;
+      }
+      return -1;
+    };
+
+    const isDisabled = (date: CivilDate): boolean =>
+      props.peek().isDateDisabled?.(date) === true;
+
+    /**
+     * How many days the next PageUp/PageDown moves. Every move measures its own
+     * page from the date before asking the engine, because a page here is one
+     * month and months do not share a length.
+     */
+    let pageStep = 7;
+
+    const engine = createGridFocus({
+      rows: () => days().length,
+      columns: () => 1,
+      // The calendar clamps at the grid's edges rather than wrapping, and its
+      // day order is the calendar's, not the reader's: no wrap, no RTL.
+      wrap: false,
+      rtl: false,
+      pageRows: () => pageStep,
+      isDisabled: (row) => isDisabled(dayAt(row)),
+    });
+
     const focused = scope.computed(() => {
       const p = props();
       const g = grid();
@@ -309,11 +363,61 @@ export const calendar = defineComponent({
         today: p.today ?? DEFAULT_TODAY,
         isDateDisabled: (date) => p.isDateDisabled?.(date) === true,
       });
+      // The engine owns the tab stop: resolveFocus names the day the calendar
+      // shows, the engine re-validates it against the rendered cells and holds
+      // its index, so the view never keeps a second copy of "which day".
+      const index = indexOfDay(resolved);
+      if (index !== -1) {
+        engine.focus(index, 0);
+      }
       return resolved;
     });
 
-    const isDisabled = (date: CivilDate): boolean =>
-      props.peek().isDateDisabled?.(date) === true;
+    /**
+     * The engine key and page length a movement key means.
+     *
+     * Day and week steps are a page of one or seven rows down the flat list;
+     * Home/End are week-row lookups made here, because a flat list has no week
+     * row for the engine to see.
+     */
+    const stepFor = (
+      key: string,
+      date: CivilDate,
+    ): { gridKey: string; rows: number } | undefined => {
+      switch (key) {
+        case "ArrowLeft":
+          return { gridKey: "ArrowUp", rows: 1 };
+        case "ArrowRight":
+          return { gridKey: "ArrowDown", rows: 1 };
+        case "ArrowUp":
+          return { gridKey: "PageUp", rows: 7 };
+        case "ArrowDown":
+          return { gridKey: "PageDown", rows: 7 };
+        case "PageUp":
+        case "PageDown": {
+          const direction = key === "PageDown" ? 1 : -1;
+          const targetIndex = indexOfDay(addMonths(date, direction));
+          // Off the grid entirely: a page long enough to clamp to the far edge.
+          const rows =
+            targetIndex === -1
+              ? days().length
+              : Math.abs(targetIndex - indexOfDay(date));
+          return { gridKey: key, rows: Math.max(rows, 1) };
+        }
+        default:
+          return undefined;
+      }
+    };
+
+    /** The week's first or last day for Home/End, clamped into the grid. */
+    const weekEdge = (date: CivilDate, key: "Home" | "End"): CivilDate => {
+      const start = startOfWeek(date, asWeekday(props.peek().weekStartsOn));
+      const target = key === "Home" ? start : addDays(start, 6);
+      const bounds = grid();
+      if (compare(target, bounds.first) < 0) return bounds.first;
+      if (compare(target, bounds.last) > 0) return bounds.last;
+      return target;
+    };
 
     const moveTo = (date: CivilDate): void => {
       // A copy, so the host cannot mutate the date object the grid still holds.
@@ -345,11 +449,13 @@ export const calendar = defineComponent({
       view() {
         const p = props();
         const shown = grid();
-        const focusTarget = focused();
-        // A month whose every day is blocked has no reachable day, so no cell
-        // carries the tab stop; the cells are still rendered and announced.
-        const focusedIso =
-          p.isDateDisabled?.(focusTarget) === true ? undefined : formatISODate(focusTarget);
+        // Reading the resolved day first also settles the engine on it; its
+        // index is the only tab stop, and -1 means the month has nowhere to
+        // stand (every day blocked), so no cell is tabbable.
+        focused();
+        const tabStop = engine.index();
+        const cellIndexes = new Map<string, number>();
+        days().forEach((day, index) => cellIndexes.set(formatISODate(day), index));
         const todayIso = formatISODate(p.today ?? DEFAULT_TODAY);
         const selectedIso = p.selected === undefined ? undefined : formatISODate(p.selected);
         const weekStartsOn = asWeekday(p.weekStartsOn);
@@ -374,7 +480,7 @@ export const calendar = defineComponent({
               // aria-current is what makes a screen reader say "today"; the
               // data attribute is for styling, this is for people.
               "aria-current": todayCell ? "date" : undefined,
-              tabindex: iso === focusedIso ? 0 : -1,
+              tabindex: cellIndexes.get(iso) === tabStop ? 0 : -1,
             },
             on: { click: () => select({ ...cell.date }) },
             ref: (element) => {
@@ -396,24 +502,61 @@ export const calendar = defineComponent({
               if (!(event instanceof KeyboardEvent)) {
                 return;
               }
-              if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") {
+              const key = event.key;
+              if (key === "Enter" || key === " " || key === "Spacebar") {
                 event.preventDefault();
                 select(focused());
                 return;
               }
-              const bounds = grid();
               const current = focused();
-              const target = moveFocus(current, event.key, {
-                first: bounds.first,
-                last: bounds.last,
-                weekStartsOn: asWeekday(props.peek().weekStartsOn),
-                isDateDisabled: (day) => isDisabled(day),
-              });
-              if (target === undefined) {
+              const currentIndex = indexOfDay(current);
+              if (currentIndex === -1) {
+                return;
+              }
+              // A click or a prop change moves the day before the flush that
+              // rebuilds tabindex; placing the engine on the shown day first
+              // means a key always moves from what the user sees.
+              engine.focus(currentIndex, 0);
+
+              if (key === "Home" || key === "End") {
+                const landed = engine.focus(indexOfDay(weekEdge(current, key)), 0);
+                if (landed === undefined) {
+                  return;
+                }
+                event.preventDefault();
+                moveTo(dayAt(landed.row));
+                return;
+              }
+
+              const step = stepFor(key, current);
+              if (step === undefined) {
+                return;
+              }
+              pageStep = step.rows;
+              const landed = engine.move(step.gridKey);
+              if (landed === undefined) {
+                // The engine does not name a cell for a blocked move. At the
+                // grid's edge the calendar's documented clamp lands on the
+                // current day (the closest day in that direction), and focusing
+                // it is also how a key brings focus into the grid at all. A
+                // blocked run of disabled days gives no date: the key stays
+                // unhandled so the page behind it can respond.
+                const bounds = grid();
+                const clamped = moveFocus(current, key, {
+                  first: bounds.first,
+                  last: bounds.last,
+                  weekStartsOn: asWeekday(props.peek().weekStartsOn),
+                  isDateDisabled: (day) => isDisabled(day),
+                });
+                if (clamped === undefined) {
+                  return;
+                }
+                event.preventDefault();
+                moveTo(clamped);
                 return;
               }
               event.preventDefault();
-              moveTo(target);
+              moveTo(dayAt(landed.row));
             },
           },
           children: [

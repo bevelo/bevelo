@@ -39,6 +39,7 @@
 // screen reader hears "No rows" instead of an unexplained absence of content.
 
 import { defineComponent, prop } from "../component";
+import { createGridFocus } from "../engines/grid";
 import type { Child, Description } from "../render";
 
 /** What a column renders: plain text, or elements the host built. */
@@ -88,8 +89,19 @@ export interface TableSort {
   readonly direction: "asc" | "desc";
 }
 
-/** How many rows PageUp/PageDown move. */
-const PAGE_STEP = 10;
+/**
+ * The keys the table's cursor owns. The engine handles all of them: the table is
+ * one column of rows, so Left/Right are not movements here and stay the
+ * browser's, exactly as before the engine.
+ */
+const GRID_KEYS: ReadonlySet<string> = new Set([
+  "ArrowUp",
+  "ArrowDown",
+  "Home",
+  "End",
+  "PageUp",
+  "PageDown",
+]);
 
 /** The elements a press belongs to rather than to the row: a control inside a
  * cell must keep its own click and double click. */
@@ -204,8 +216,19 @@ export const table = defineComponent({
       return ref;
     };
 
+    /** The rows the cursor may stand on, in render order. */
     const enabledRows = (): TableRow[] =>
       props.peek().rows.filter((row) => row.disabled !== true);
+
+    // The tab stop and every vertical move live in the grid engine. A table is
+    // one column of rows, so the engine's row axis is the only axis it ever
+    // uses; its column axis is what makes Home/End, the page step and the
+    // disabled skip shared with the calendar and the tree-grid instead of a
+    // fourth copy of the same arithmetic.
+    const engine = createGridFocus({
+      rows: () => enabledRows().length,
+      columns: () => 1,
+    });
 
     /**
      * The row carrying tabindex=0: the one the user moved to while it is still
@@ -213,25 +236,28 @@ export const table = defineComponent({
      * enabled row. A host that removes the focused row would otherwise leave the
      * tab stop on a node that no longer exists.
      *
-     * A table whose every row is disabled has no reachable row, so no row is
-     * tabbable: a tab stop that goes nowhere is worse than none.
+     * The priority is the table's, so it is decided here; where that row lands
+     * is the engine's, so it is asked through focus(). A table whose every row
+     * is disabled has no reachable row, so no row is tabbable: a tab stop that
+     * goes nowhere is worse than none.
      */
-    const roving = scope.computed<string | undefined>(() => {
+    const roving = scope.computed<TableRow | undefined>(() => {
       const p = props();
       const enabled = p.rows.filter((row) => row.disabled !== true);
       if (enabled.length === 0) {
         return undefined;
       }
       const wanted = focused();
-      if (wanted !== undefined) {
-        const row = p.rows.find((candidate) => candidate.id === wanted);
-        if (row !== undefined && row.disabled !== true) {
-          return row.id;
-        }
+      let candidate =
+        wanted === undefined ? -1 : enabled.findIndex((row) => row.id === wanted);
+      if (candidate === -1) {
+        candidate = enabled.findIndex((row) => p.selected.includes(row.id));
       }
-      const selected = p.selected;
-      const firstSelected = enabled.find((row) => selected.includes(row.id));
-      return firstSelected?.id ?? enabled[0]?.id;
+      if (candidate === -1) {
+        candidate = 0;
+      }
+      const landed = engine.focus(candidate, 0);
+      return landed === undefined ? undefined : enabled[landed.row];
     });
 
     const rowById = (id: string): TableRow | undefined =>
@@ -366,38 +392,25 @@ export const table = defineComponent({
         return;
       }
       const p = props.peek();
-      const enabled = p.rows.filter((row) => row.disabled !== true);
-      const currentId = roving();
-      if (currentId === undefined || enabled.length === 0) {
+      const current = roving();
+      if (current === undefined) {
         return;
       }
-      const index = enabled.findIndex((row) => row.id === currentId);
-      if (index === -1) {
-        return;
-      }
-
+      const currentId = current.id;
       const key = event.key;
-      let nextIndex: number | undefined;
-      if (key === "ArrowDown") {
-        nextIndex = index + 1;
-      } else if (key === "ArrowUp") {
-        nextIndex = index - 1;
-      } else if (key === "Home") {
-        nextIndex = 0;
-      } else if (key === "End") {
-        nextIndex = enabled.length - 1;
-      } else if (key === "PageDown") {
-        nextIndex = index + PAGE_STEP;
-      } else if (key === "PageUp") {
-        nextIndex = index - PAGE_STEP;
-      }
 
-      if (nextIndex !== undefined) {
+      // All six movement keys are the engine's. It owns the clamp, the page
+      // step and the disabled skip; the component only maps the index it lands
+      // on back to a row. A move blocked at an end is still a key the table
+      // handles, so an arrow at the last row cannot scroll the page behind it.
+      if (GRID_KEYS.has(key)) {
+        if (!engine.key(key)) {
+          return;
+        }
         event.preventDefault();
-        const clamped = Math.min(Math.max(nextIndex, 0), enabled.length - 1);
-        const next = enabled[clamped];
-        if (next !== undefined && next.id !== currentId) {
-          focusRow(next);
+        const landed = enabledRows()[engine.index()];
+        if (landed !== undefined && landed.id !== currentId) {
+          focusRow(landed);
         }
         return;
       }
@@ -464,7 +477,9 @@ export const table = defineComponent({
         const selection = p.selection;
         const rows = p.rows;
         const columns = p.columns;
-        const focusedId = roving();
+        // The engine's index is the tab stop; the row it names is the one to
+        // render tabindex=0 on, so there is no second copy of "which row".
+        const tabStop = roving();
         const enabled = rows.filter((row) => row.disabled !== true);
         const selectedEnabled = enabled.filter((row) => p.selected.includes(row.id));
         const allSelected = enabled.length > 0 && selectedEnabled.length === enabled.length;
@@ -667,7 +682,7 @@ export const table = defineComponent({
               "data-selected": selected ? "" : undefined,
               "aria-disabled": disabled ? "true" : undefined,
               "data-disabled": disabled ? "" : undefined,
-              tabindex: row.id === focusedId ? 0 : -1,
+              tabindex: row.id === tabStop?.id ? 0 : -1,
             },
             on: {
               click: (event) => onRowClick(row, event),

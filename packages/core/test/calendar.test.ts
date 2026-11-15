@@ -486,6 +486,46 @@ describe("calendar keyboard", () => {
     expect(tabbable(instance.element)).toHaveLength(1);
   });
 
+  it("clamps at the grid's edges and does not follow the reading direction", () => {
+    // The engine is built with wrap:false and rtl:false — the two options the
+    // calendar documents: movement clamps rather than wraps, and the arrows
+    // follow the date order rather than the reader's.
+    const instance = mount({ month: date(2024, 1, 15), today: date(2024, 2, 3) });
+    const root = instance.element;
+    press(root, "ArrowRight");
+    expect(activeIso()).toBe("2024-02-03");
+    settle();
+    expect(tabbableIso(root)).toBe("2024-02-03");
+    expect(tabbable(root)).toHaveLength(1);
+
+    root.setAttribute("dir", "rtl");
+    press(root, "ArrowLeft");
+    expect(activeIso()).toBe("2024-02-02");
+
+    const first = mount({ month: date(2024, 1, 15), today: date(2024, 1, 1) });
+    press(first.element, "ArrowLeft");
+    expect(activeIso()).toBe("2023-12-31");
+    press(first.element, "ArrowLeft");
+    expect(activeIso()).toBe("2023-12-31");
+  });
+
+  it("leaves keys it does not own to the browser", () => {
+    const instance = mount({ month: date(2024, 1, 15), today: date(2024, 1, 10) });
+    for (const name of ["a", "Escape", "Tab"]) {
+      expect(press(instance.element, name)).toBe(false);
+    }
+  });
+
+  it("claims no movement when every day is blocked", () => {
+    const instance = mount({
+      month: date(2024, 1, 15),
+      today: date(2024, 1, 10),
+      isDateDisabled: () => true,
+    });
+    expect(press(instance.element, "Home")).toBe(false);
+    expect(tabbable(instance.element)).toHaveLength(0);
+  });
+
   it("never changes the displayed month on its own", () => {
     const instance = mount({ month: date(2024, 1, 15), today: date(2024, 1, 10) });
     press(instance.element, "PageDown");

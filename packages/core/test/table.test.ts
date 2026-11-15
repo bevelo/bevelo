@@ -619,6 +619,38 @@ describe("table keyboard", () => {
     expect(tabId(instance)).toBe("r14");
   });
 
+  it("pages ten usable rows, not ten raw slots", () => {
+    // Three disabled rows sit between the first row and the rest, so a page
+    // that counted raw rows would land on r10 rather than the tenth usable one.
+    const rows: readonly TableRow[] = Array.from({ length: 15 }, (_value, index) => ({
+      id: "r" + index,
+      cells: ["Row " + index, String(index), "2024-01-01"],
+      disabled: index > 0 && index < 4,
+    }));
+    const instance = mount({ rows });
+    expect(tabId(instance)).toBe("r0");
+    press(instance, "PageDown");
+    expect(tabId(instance)).toBe("r13");
+    press(instance, "PageUp");
+    expect(tabId(instance)).toBe("r0");
+  });
+
+  it("puts Home and End on the first and last usable row", () => {
+    const rows: readonly TableRow[] = [
+      { id: "first", cells: ["First"], disabled: true },
+      { id: "a", cells: ["A"] },
+      { id: "b", cells: ["B"] },
+      { id: "last", cells: ["Last"], disabled: true },
+    ];
+    const instance = mount({ rows });
+    expect(tabId(instance)).toBe("a");
+    press(instance, "End");
+    expect(tabId(instance)).toBe("b");
+    press(instance, "Home");
+    expect(tabId(instance)).toBe("a");
+    expect(bodyRows(instance).filter((element) => element.getAttribute("tabindex") === "0")).toHaveLength(1);
+  });
+
   it("activates the focused row with Enter", () => {
     const activated: string[] = [];
     const instance = mount({ onActivate: (id) => activated.push(id) });

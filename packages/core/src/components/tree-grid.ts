@@ -23,6 +23,7 @@
 //   (toggle) without synthesising a click.
 
 import { defineComponent, prop } from "../component";
+import { createGridFocus } from "../engines/grid";
 import type { Child } from "../render";
 import { flattenTree } from "./tree";
 import type { TreeItem, TreeRow } from "./tree";
@@ -49,6 +50,19 @@ export interface TreeGridColumn {
  * flattening itself is tree.ts's, so no second row type is introduced. */
 
 const FALLBACK_COLUMN: TreeGridColumn = { id: "label", header: "" };
+
+/**
+ * The keys the row cursor owns. Left/Right are the tree's (expand, collapse,
+ * parent, first child), not a grid movement, so they never reach the engine.
+ */
+const GRID_KEYS: ReadonlySet<string> = new Set([
+  "ArrowUp",
+  "ArrowDown",
+  "Home",
+  "End",
+  "PageUp",
+  "PageDown",
+]);
 
 function finite(value: number): number {
   return Number.isFinite(value) ? value : 0;
@@ -141,25 +155,38 @@ export const treeGrid = defineComponent({
       return controlled ?? internalSelected();
     };
 
+    /** The visible rows the cursor may stand on, in render order. */
+    const enabledRows = (): TreeRow[] => rows().filter((row) => !row.disabled);
+
+    // The tab stop and the vertical moves come from the grid engine: the
+    // tree-grid is one column of rows, and the engine's clamp, page step and
+    // disabled skip are the table's too. Left/Right stay the tree's.
+    const engine = createGridFocus({
+      rows: () => enabledRows().length,
+      columns: () => 1,
+    });
+
     /**
      * The row carrying tabindex=0: the row the user moved to while it is
      * visible and enabled, else the host's first selected row, else the first
      * usable row. Rows removed by a collapse therefore never keep the tab stop.
+     *
+     * The priority is the tree-grid's, so it is decided here; where the chosen
+     * row lands is the engine's, so it is asked through focus().
      */
-    const roving = scope.computed<string | undefined>(() => {
-      const all = rows();
-      const enabled = all.filter((row) => !row.disabled);
+    const roving = scope.computed<TreeRow | undefined>(() => {
+      const enabled = rows().filter((row) => !row.disabled);
       if (enabled.length === 0) return undefined;
       const wanted = focused();
-      if (wanted !== undefined) {
-        const row = enabled.find((entry) => entry.item.id === wanted);
-        if (row !== undefined) return row.item.id;
+      let candidate =
+        wanted === undefined ? -1 : enabled.findIndex((entry) => entry.item.id === wanted);
+      if (candidate === -1) {
+        const selection = selectedIds();
+        candidate = enabled.findIndex((entry) => selection.includes(entry.item.id));
       }
-      const selection = selectedIds();
-      for (const row of enabled) {
-        if (selection.includes(row.item.id)) return row.item.id;
-      }
-      return enabled[0]?.item.id;
+      if (candidate === -1) candidate = 0;
+      const landed = engine.focus(candidate, 0);
+      return landed === undefined ? undefined : enabled[landed.row];
     });
 
     const elementRef = (id: string): ((element: Element | null) => void) => {
@@ -242,30 +269,25 @@ export const treeGrid = defineComponent({
 
     const onKeyDown = (event: Event): void => {
       if (!(event instanceof KeyboardEvent)) return;
-      const all = rows();
-      const enabled = all.filter((row) => !row.disabled);
-      const currentId = roving();
-      if (currentId === undefined) return;
-      const index = enabled.findIndex((row) => row.item.id === currentId);
-      const current = all.find((row) => row.item.id === currentId);
-      if (index === -1 || current === undefined) return;
-
       const key = event.key;
+      const all = rows();
+      const current = roving();
+      if (current === undefined) return;
+
+      // The engine owns the vertical cursor and the page step. A move blocked at
+      // an end is still a key the grid handles, so an arrow at the last row
+      // cannot scroll the page behind it.
+      if (GRID_KEYS.has(key)) {
+        if (!engine.key(key)) return;
+        event.preventDefault();
+        const landed = enabledRows()[engine.index()];
+        if (landed !== undefined) focusRow(landed);
+        return;
+      }
+
       let handled = true;
 
-      if (key === "ArrowDown") {
-        focusRow(enabled[Math.min(index + 1, enabled.length - 1)]);
-      } else if (key === "ArrowUp") {
-        focusRow(enabled[Math.max(index - 1, 0)]);
-      } else if (key === "Home") {
-        focusRow(enabled[0]);
-      } else if (key === "End") {
-        focusRow(enabled[enabled.length - 1]);
-      } else if (key === "PageDown") {
-        focusRow(enabled[Math.min(index + 10, enabled.length - 1)]);
-      } else if (key === "PageUp") {
-        focusRow(enabled[Math.max(index - 10, 0)]);
-      } else if (key === "ArrowRight") {
+      if (key === "ArrowRight") {
         // APG tree grid: closed parent opens, open parent moves into its first
         // child. Nothing happens on a leaf, which has nowhere to go.
         if (current.hasChildren && !current.expanded) {
@@ -280,7 +302,7 @@ export const treeGrid = defineComponent({
         if (current.hasChildren && current.expanded) {
           setExpanded(current.item.id, false);
         } else if (current.parentId !== undefined) {
-          focusRow(enabled.find((row) => row.item.id === current.parentId));
+          focusRow(enabledRows().find((row) => row.item.id === current.parentId));
         }
       } else if (key === "Enter") {
         // A parent row's activation is opening it; a leaf has no children, so
@@ -334,7 +356,9 @@ export const treeGrid = defineComponent({
         const first = columns[0] ?? FALLBACK_COLUMN;
         const rest = columns.slice(1);
         const indent = Math.max(0, finite(p.indent));
-        const currentId = roving();
+        // The engine's index is the tab stop; the row it names is rendered
+        // tabindex=0, so the view holds no second copy of "which row".
+        const tabStop = roving();
         const selected = new Set(selectedIds());
         const selectable = p.selection !== "none";
         const all = rows();
@@ -392,7 +416,7 @@ export const treeGrid = defineComponent({
                     // selected" is not information a screen reader can act on.
                     "aria-selected": selectable ? (chosen ? "true" : "false") : undefined,
                     "aria-disabled": row.disabled ? "true" : undefined,
-                    tabindex: currentId === id ? 0 : -1,
+                    tabindex: tabStop?.item.id === id ? 0 : -1,
                     "data-id": id,
                     "data-level": row.level,
                     "data-expanded": expanded,

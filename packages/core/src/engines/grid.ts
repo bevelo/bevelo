@@ -18,6 +18,8 @@
 //   - Left/Right stay in the row; without wrap they clamp at the row's ends.
 //   - Up/Down stay in the column; without wrap they clamp at the column's ends.
 //   - Home/End go to the row's ends; with Ctrl/Cmd they go to the grid's ends.
+//     A one-column grid has no row interior, so there Home/End already are the
+//     grid's ends: the difference a second column would make does not exist.
 //   - PageUp/PageDown move by a page of rows, ten by default — the same page
 //     step the table component uses, because a "page" the kit cannot see must at
 //     least be the same guess everywhere.
@@ -339,7 +341,12 @@ export function createGridFocus(options: GridFocusOptions): GridFocus {
     if (current === undefined) {
       return undefined;
     }
-    const wholeGrid = modifiers.ctrl === true || modifiers.meta === true;
+    // A one-column grid has no row interior: its row's ends are the grid's
+    // ends, so Home/End answer the grid question whether or not Ctrl/Cmd came
+    // along. Without this a one-column grid (the table, the tree-grid) would
+    // have two keys that can never move the stop.
+    const wholeGrid =
+      modifiers.ctrl === true || modifiers.meta === true || grid.columns === 1;
     if (wholeGrid) {
       const total = grid.rows * grid.columns;
       return key === "Home" ? scanForward(0, grid) : scanBackward(total - 1, grid);
