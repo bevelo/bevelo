@@ -1,0 +1,17 @@
+{
+  "name": "@ui-kit/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./element": "./src/element.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vp test run"
+  },
+  "dependencies": {
+    "@ui-kit/core": "workspace:*"
+  }
+}

@@ -89,7 +89,7 @@ describe("select rendering", () => {
     expect(button.getAttribute("role")).toBe("combobox");
     expect(button.getAttribute("aria-haspopup")).toBe("listbox");
     expect(button.getAttribute("aria-expanded")).toBe("false");
-    expect(button.getAttribute("aria-controls")).not.toBeNull();
+    expect(button.hasAttribute("aria-controls")).toBe(false);
     expect(button.textContent).toContain("Select");
     expect(button.hasAttribute("data-placeholder")).toBe(true);
     expect(panel()).toBeNull();
@@ -117,6 +117,18 @@ describe("select rendering", () => {
     instance.update({ options: fruit, value: "cherry" });
     settle();
     expect(trigger(instance).textContent).toContain("Cherry");
+  });
+
+  it("points aria-controls at the listbox only while it is open", () => {
+    const instance = mount();
+    expect(trigger(instance).hasAttribute("aria-controls")).toBe(false);
+
+    click(trigger(instance));
+    expect(trigger(instance).getAttribute("aria-controls")).toBe(listboxElement()?.id);
+    expect(listboxElement()?.id).not.toBe("");
+
+    click(trigger(instance));
+    expect(trigger(instance).hasAttribute("aria-controls")).toBe(false);
   });
 
   it("renders the panel under the layer root with a listbox and options", () => {
@@ -336,6 +348,93 @@ describe("select clear", () => {
     click(trigger(instance).querySelector('[aria-label="Clear"]') as Element);
     expect(onValueChange).toHaveBeenLastCalledWith([]);
     expect(instance.api.values()).toEqual([]);
+  });
+});
+
+describe("select controlled value", () => {
+  it("treats a controlled null as the empty selection and refuses internal writes", () => {
+    const onValueChange = vi.fn();
+    const instance = mount({ value: null, onValueChange });
+    expect(trigger(instance).textContent).toContain("Select");
+    expect(trigger(instance).hasAttribute("data-placeholder")).toBe(true);
+    expect(instance.element.getAttribute("data-value")).toBeNull();
+    expect(instance.api.values()).toEqual([]);
+
+    click(trigger(instance));
+    optionElements()[0]?.click();
+    settle();
+    expect(onValueChange).toHaveBeenLastCalledWith("apple");
+    // The host did not write the value back, so nothing changed on screen: the
+    // component never writes its own copy over a controlled value.
+    expect(trigger(instance).textContent).toContain("Select");
+    expect(trigger(instance).hasAttribute("data-placeholder")).toBe(true);
+    expect(instance.api.values()).toEqual([]);
+  });
+
+  it("treats a controlled null as empty in multiple mode", () => {
+    const onValueChange = vi.fn();
+    const instance = mount({ multiple: true, value: null, onValueChange });
+    expect(instance.api.values()).toEqual([]);
+    expect(trigger(instance).textContent).toContain("Select");
+  });
+
+  it("reports null from a controlled clear and keeps the value until the host updates", () => {
+    const onValueChange = vi.fn();
+    const onClear = vi.fn();
+    const instance = mount({ value: "apple", clearable: true, onValueChange, onClear });
+    instance.api.clear();
+    settle();
+    expect(onClear).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
+    expect(instance.api.value()).toBe("apple");
+    expect(trigger(instance).textContent).toContain("Apple");
+
+    instance.update({ options: fruit, value: null, clearable: true, onValueChange, onClear });
+    settle();
+    expect(trigger(instance).textContent).toContain("Select");
+    expect(instance.api.values()).toEqual([]);
+    expect(trigger(instance).querySelector('[aria-label="Clear"]')).toBeNull();
+  });
+
+  it("reports an empty list from a controlled multiple clear", () => {
+    const onValueChange = vi.fn();
+    const instance = mount({
+      multiple: true,
+      value: ["apple", "cherry"],
+      clearable: true,
+      onValueChange,
+    });
+    instance.api.clear();
+    settle();
+    expect(onValueChange).toHaveBeenLastCalledWith([]);
+    // Still controlled: the host's array is what renders.
+    expect(instance.api.values()).toEqual(["apple", "cherry"]);
+  });
+});
+
+describe("select keyboard clear", () => {
+  it("clears an uncontrolled clearable select with Delete", () => {
+    const onValueChange = vi.fn();
+    const onClear = vi.fn();
+    const instance = mount({ defaultValue: "apple", clearable: true, onValueChange, onClear });
+    const event = press("Delete");
+    expect(event.defaultPrevented).toBe(true);
+    expect(onClear).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenLastCalledWith(undefined);
+    expect(trigger(instance).textContent).toContain("Select");
+    expect(panel()).toBeNull();
+  });
+
+  it("leaves Delete to the host when nothing is clearable", () => {
+    const onValueChange = vi.fn();
+    const instance = mount({ defaultValue: "apple", onValueChange });
+    expect(press("Delete").defaultPrevented).toBe(false);
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(trigger(instance).textContent).toContain("Apple");
+
+    const empty = mount({ clearable: true, onValueChange });
+    expect(press("Delete").defaultPrevented).toBe(false);
+    expect(empty.api.values()).toEqual([]);
   });
 });
 

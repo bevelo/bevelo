@@ -24,6 +24,12 @@
 //    scheduling, and the state name is what the effect that owns the timer reads.
 //    Without loop, autoplay stops at the last slide because the `next` event is
 //    refused there and a refused event never reschedules.
+// 4. Inactive slides are `inert` as well as `aria-hidden`. aria-hidden alone
+//    removes a slide from the accessibility tree but leaves its links and
+//    buttons in the tab order — the classic aria-hidden-focus violation, which
+//    makes Tab disappear into an invisible slide. inert takes the subtree out
+//    of focus, hit-testing and the accessibility tree in one attribute; the
+//    active slide has neither attribute.
 //
 // Slides are host content, one Child per slide, taken positionally: rendering a
 // callback per slide would make the description tree depend on host data.
@@ -405,6 +411,9 @@ export const carousel = defineComponent({
               "aria-roledescription": "slide",
               "aria-label": String(position + 1) + " of " + String(count),
               "aria-hidden": position === index ? undefined : "true",
+              // aria-hidden hides the slide from a screen reader; inert is what
+              // also stops Tab reaching the controls inside it.
+              inert: position === index ? undefined : true,
               "data-index": position,
               "data-part": "slide",
               "data-active": position === index ? "" : undefined,

@@ -350,6 +350,57 @@ describe("date-picker props", () => {
     expect(document.activeElement).toBe(fieldOf(instance));
   });
 
+  it("syncs a controlled open into the state graph", () => {
+    const instance = mount({ open: false, today: date(2024, 1, 15) });
+    expect(instance.api.isOpen()).toBe(false);
+    expect(panelOf(instance)).toBeNull();
+
+    instance.update({ open: true, today: date(2024, 1, 15) });
+    settle();
+    expect(instance.api.isOpen()).toBe(true);
+    expect(panelOf(instance)).not.toBeNull();
+    expect(instance.element.getAttribute("data-state")).toBe("open");
+    expect(fieldOf(instance).getAttribute("aria-expanded")).toBe("true");
+
+    // The graph followed the prop, so dropping host control leaves the panel
+    // where the user sees it instead of snapping it shut.
+    instance.update({ open: undefined, today: date(2024, 1, 15) });
+    settle();
+    expect(instance.api.isOpen()).toBe(true);
+    expect(panelOf(instance)).not.toBeNull();
+
+    instance.update({ open: false, today: date(2024, 1, 15) });
+    settle();
+    expect(instance.api.isOpen()).toBe(false);
+    expect(panelOf(instance)).toBeNull();
+  });
+
+  it("does not open when open is passed with disabled", () => {
+    const onOpenChange = vi.fn();
+    const instance = mount({
+      open: true,
+      disabled: true,
+      today: date(2024, 1, 15),
+      onOpenChange,
+    });
+    settle();
+    expect(instance.api.isOpen()).toBe(false);
+    expect(panelOf(instance)).toBeNull();
+    expect(fieldOf(instance).getAttribute("aria-expanded")).toBe("false");
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("opens when disabled lifts while open stays true", () => {
+    const instance = mount({ open: true, disabled: true, today: date(2024, 1, 15) });
+    settle();
+    expect(panelOf(instance)).toBeNull();
+
+    instance.update({ open: true, disabled: false, today: date(2024, 1, 15) });
+    settle();
+    expect(instance.api.isOpen()).toBe(true);
+    expect(panelOf(instance)).not.toBeNull();
+  });
+
   it("stays inert after dispose", () => {
     const instance = mount({ defaultOpen: true, today: date(2024, 1, 15) });
     const field = fieldOf(instance);

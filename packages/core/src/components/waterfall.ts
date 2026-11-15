@@ -20,6 +20,15 @@
 // 3. `onVisibleChange` is driven by scroll, coalesced through an injected
 //    scheduler, and only fired when the visible set actually changed. Reporting
 //    on every frame of a scroll would turn a cheap callback into a render storm.
+//    The root only scrolls when the host gives it a `height`; with the default
+//    0 it grows to its content, which is the right default for a page section
+//    and the wrong one for a panel that is meant to scroll itself.
+// 4. Rows are listitems and they are the list's own children. The spacer that
+//    carries the content height comes after them and is aria-hidden: a spacer
+//    between the list and its items hides the items from the accessibility
+//    tree. Positions are percentages/absolute, so every row carries
+//    aria-setsize and a 1-based aria-posinset (it has no stable DOM sibling
+//    order to infer the set from).
 //
 // Virtualisation is deliberately absent: this batch renders every item so the
 // layout is inspectable and the visible-set callback has something real to
@@ -144,6 +153,9 @@ export const waterfall = defineComponent({
     columns: prop.number(2),
     /** Vertical gap between stacked items, in pixels. */
     gap: prop.number(8),
+    /** Height of the scroll container, in pixels. 0 (the default) means the
+     * root grows to its content instead of scrolling it. */
+    height: prop.number(0),
     /** The container's accessible name. */
     label: prop.text(""),
     /** Reports the visible id set whenever it changes on scroll. */
@@ -206,17 +218,9 @@ export const waterfall = defineComponent({
         const contentHeight = waterfallContentHeight(placements);
         const share = 100 / columns;
 
-        const children: Child[] = [
-          {
-            tag: "div",
-            key: "spacer",
-            attrs: {
-              "data-part": "spacer",
-              "aria-hidden": "true",
-              style: "height: " + String(contentHeight) + "px",
-            },
-          },
-        ];
+        // Items first, spacer last: the list's listitems are its own children and
+        // no non-item element stands between the list and them.
+        const children: Child[] = [];
 
         for (let position = 0; position < placements.length; position += 1) {
           const placement = placements[position];
@@ -230,6 +234,10 @@ export const waterfall = defineComponent({
             attrs: {
               role: "listitem",
               "data-id": placement.id,
+              // The set is every placed item; the position is 1-based. Without
+              // these a screen reader cannot tell how many rows the list has.
+              "aria-setsize": placements.length,
+              "aria-posinset": position + 1,
               "data-column": placement.column,
               "data-part": "item",
               style: [
@@ -245,6 +253,20 @@ export const waterfall = defineComponent({
           });
         }
 
+        children.push({
+          tag: "div",
+          key: "spacer",
+          attrs: {
+            "data-part": "spacer",
+            "aria-hidden": "true",
+            style: "height: " + String(contentHeight) + "px",
+          },
+        });
+
+        // 0 means "as tall as the content": the root grows and the page scrolls.
+        // A positive height makes the root its own scroll container, which is
+        // what onVisibleChange needs to be reachable.
+        const height = Number.isFinite(current.height) && current.height > 0 ? current.height : 0;
         return {
           tag: "div",
           attrs: {
@@ -253,7 +275,10 @@ export const waterfall = defineComponent({
             "data-part": "container",
             "data-columns": columns,
             "data-count": placements.length,
-            style: "position: relative; overflow: auto",
+            style:
+              height > 0
+                ? "position: relative; overflow: auto; height: " + String(height) + "px"
+                : "position: relative; overflow: auto",
           },
           children,
         };

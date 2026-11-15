@@ -84,11 +84,18 @@ export const doc: ComponentDoc = {
       description:
         "The host owns value and applies what onValueChange reports. Refusing the report leaves the trigger showing the old choice, which is what controlled means here.",
       render() {
-        const [value, setValue] = useState<string | string[] | undefined>("small");
+        // `null` is "controlled and empty", which is different from `undefined`
+        // (uncontrolled) — the distinction the select's value prop is built on.
+        const [value, setValue] = useState<string | string[] | null>("small");
         return (
           <div className="stack">
-            <Select label="Controlled size" options={sizes} value={value} onValueChange={setValue} />
-            <p data-log>value: {value === undefined ? "nothing selected" : String(value)}</p>
+            <Select
+              label="Controlled size"
+              options={sizes}
+              value={value}
+              onValueChange={(next) => setValue(next ?? null)}
+            />
+            <p data-log>value: {value === null ? "nothing selected" : String(value)}</p>
           </div>
         );
       },

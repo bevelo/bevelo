@@ -66,12 +66,14 @@ afterEach(() => {
 });
 
 describe("popover rendering", () => {
-  it("renders a closed, hidden dialog panel under the layer root", () => {
+  it("renders a closed, hidden panel under the layer root with no dialog role", () => {
     const instance = mount({ label: "Filters" });
     const panel = instance.element;
     expect(panel.tagName).toBe("DIV");
-    expect(panel.getAttribute("role")).toBe("dialog");
-    expect(panel.getAttribute("aria-label")).toBe("Filters");
+    // The closed panel keeps its element but exposes nothing that would enter
+    // the accessibility tree — not even the dialog role.
+    expect(panel.hasAttribute("role")).toBe(false);
+    expect(panel.hasAttribute("aria-label")).toBe(false);
     expect(panel.getAttribute("data-state")).toBe("closed");
     expect(panel.hasAttribute("hidden")).toBe(true);
     expect(panel.getAttribute("aria-modal")).toBeNull();
@@ -79,6 +81,23 @@ describe("popover rendering", () => {
     expect(panel.parentElement?.hasAttribute("data-ui-kit-layer-root")).toBe(true);
     expect(instance.api.isOpen()).toBe(false);
     expect(panel.style.position).toBe("fixed");
+  });
+
+  it("adds the dialog role and its name only while open", () => {
+    const instance = mount({ label: "Filters" });
+    const panel = instance.element;
+
+    instance.api.open();
+    settle();
+    expect(panel.getAttribute("role")).toBe("dialog");
+    expect(panel.getAttribute("aria-label")).toBe("Filters");
+    expect(panel.hasAttribute("hidden")).toBe(false);
+
+    instance.api.close();
+    settle();
+    expect(panel.hasAttribute("role")).toBe(false);
+    expect(panel.hasAttribute("aria-label")).toBe(false);
+    expect(panel.hasAttribute("hidden")).toBe(true);
   });
 
   it("renders the panel, its content and a placement when defaultOpen is set", () => {

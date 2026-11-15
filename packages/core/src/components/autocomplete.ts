@@ -19,6 +19,9 @@
 //    controlled query therefore means the host, not the component, decides what
 //    the field shows after a choice.
 //
+// Home/End follow the same split: they are the caret's keys until the popup is
+// open, and only then do they move the highlight (the combobox rule, bug #6).
+//
 // Closing on blur is handled with focusout and the popup swallows pointerdown so
 // a click on a suggestion cannot blur the input before the click lands. The
 // popup is a sibling of the input, not portalled: a suggestion list is part of
@@ -283,9 +286,17 @@ export const autocomplete = defineComponent({
           move(-1);
           break;
         case "Home":
+          // Home and End belong to the text caret while the popup is closed;
+          // only an open list has options for them to jump between.
+          if (!isOpenNow()) {
+            return;
+          }
           edge("first");
           break;
         case "End":
+          if (!isOpenNow()) {
+            return;
+          }
           edge("last");
           break;
         case "Enter":

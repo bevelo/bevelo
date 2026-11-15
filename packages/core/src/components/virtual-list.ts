@@ -7,10 +7,20 @@
 //
 // Rows are placeholders. Every visible index renders an empty
 // <div data-index role="listitem"> with a fixed inline height; a host (or the
-// adapter above it) fills that element with the row's content. Rejected
-// alternative: a render prop returning row content, which would make the
-// description tree depend on host data and turn every patch into a comparison of
-// markup this component cannot key. A row that stays visible keeps its DOM node,
+// adapter above it) fills that element with the row's content. The rows are
+// direct children of the role="list" root, and the spacer that reserves the
+// data set's height comes after them: list semantics only work when the
+// listitems are the list's own children, and aria-rowcount is not a list
+// attribute at all. A windowed list has no stable item count in the DOM, so
+// every row carries aria-setsize (the data count) and aria-posinset (its
+// 1-based position in that set) — that is what lets a screen reader announce
+// "row 4 of 5000" while four rows exist. Rejected: the spacer as the items'
+// wrapper (the first version's markup), which puts a non-list element between
+// the list and its items, and aria-rowcount, which is a table/grid attribute
+// no screen reader reads on a list. Rejected alternative: a render prop
+// returning row content, which would make the description tree depend on host
+// data and turn every patch into a comparison of markup this component cannot
+// key. A row that stays visible keeps its DOM node,
 // and therefore the content a host put in it, across a scroll; a row that leaves
 // the window is destroyed and has to be filled again when it comes back.
 //
@@ -63,7 +73,7 @@ interface MeasuredWindow {
 export const virtualList = defineComponent({
   name: "virtual-list",
   props: {
-    /** Items in the data set, not items rendered: aria-rowcount and the spacer use it. */
+    /** Items in the data set, not items rendered: aria-setsize and the spacer use it. */
     count: prop.number(0),
     /** Height of one row, in pixels. Rows are fixed-height because a window
      * computed from varying heights would need measurement this layer does not own. */
@@ -196,6 +206,10 @@ export const virtualList = defineComponent({
             attrs: {
               "data-index": index,
               role: "listitem",
+              // The set is the data set, and this row's place in it is 1-based:
+              // the window is a projection, not the list itself.
+              "aria-setsize": count,
+              "aria-posinset": index + 1,
               // border-box so a host's padding stays inside the height it was
               // given instead of pushing the rows below it out of place.
               style: [
@@ -209,18 +223,22 @@ export const virtualList = defineComponent({
             },
           });
         }
-        const children: Child[] = [
-          {
-            tag: "div",
-            key: "spacer",
-            attrs: {
-              // The whole list's height, so the scrollbar describes the data
-              // while only the window exists as elements.
-              style: "position: relative; height: " + current.total + "px;",
-            },
-            children: rows,
+        // The rows come first and are the list's own children; the spacer that
+        // reserves the data set's height follows them, so no non-item element
+        // stands between the list and its listitems. It is aria-hidden because
+        // it is geometry, not content.
+        const children: Child[] = [...rows];
+        children.push({
+          tag: "div",
+          key: "spacer",
+          attrs: {
+            "data-part": "spacer",
+            "aria-hidden": "true",
+            // The whole list's height, so the scrollbar describes the data
+            // while only the window exists as elements.
+            style: "position: relative; height: " + current.total + "px;",
           },
-        ];
+        });
         if (count === 0) {
           // An empty state is a slot, not copy: the component has no message of
           // its own to show, so it renders the element a host styles or fills.
@@ -233,14 +251,14 @@ export const virtualList = defineComponent({
             // Focusable so the keyboard can scroll the list, which is the whole
             // point of a scroll container owning the window.
             tabindex: 0,
-            // The data set's size, not the rendered window's: that is what lets a
-            // screen reader say "row 4 of 5000" while four rows exist.
-            "aria-rowcount": count,
             "aria-label": p.label === "" ? undefined : p.label,
             // Half-open, matching the range the window was computed from: "0-13"
             // is indexes 0 through 12.
             "data-visible": current.start + "-" + current.end,
-            style: "height: " + p.height + "px; overflow: auto;",
+            // Relative so the absolutely positioned rows are laid out against
+            // the content box: their top values are content offsets, and they
+            // scroll with the spacer that gives the scroller its height.
+            style: "position: relative; height: " + p.height + "px; overflow: auto;",
           },
           children,
         };

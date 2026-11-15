@@ -3,6 +3,7 @@
 
 export { createReactComponent } from "./component";
 export type { ReactComponentOptions } from "./component";
+export { hasUnsupportedContent, toChildren } from "./children";
 export { useComponent } from "./use-component";
 export type { ComponentFactory } from "./use-component";
 

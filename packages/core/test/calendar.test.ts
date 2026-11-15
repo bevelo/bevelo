@@ -139,6 +139,37 @@ describe("resolveFocus", () => {
       resolveFocus(clipped, { focus: date(2023, 12, 31), selected: undefined, today: date(1999, 1, 1) }),
     ).toEqual(date(2024, 1, 1));
   });
+
+  it("passes over a blocked focus day, selection and today in turn", () => {
+    const blocked = (day: CivilDate): boolean => day.day % 2 === 0;
+    expect(
+      resolveFocus(january, {
+        focus: date(2024, 1, 14),
+        selected: date(2024, 1, 20),
+        today: date(2024, 1, 5),
+        isDateDisabled: blocked,
+      }),
+    ).toEqual(date(2024, 1, 5));
+    expect(
+      resolveFocus(january, {
+        focus: undefined,
+        selected: date(2024, 1, 20),
+        today: date(2024, 1, 4),
+        isDateDisabled: blocked,
+      }),
+    ).toEqual(date(2024, 1, 1));
+  });
+
+  it("falls back to the first enabled day when every candidate is blocked", () => {
+    expect(
+      resolveFocus(january, {
+        focus: undefined,
+        selected: date(2024, 1, 2),
+        today: date(2024, 1, 4),
+        isDateDisabled: (day) => day.day % 2 === 0,
+      }),
+    ).toEqual(date(2024, 1, 1));
+  });
 });
 
 describe("moveFocus", () => {
@@ -192,6 +223,27 @@ describe("moveFocus", () => {
     expect(moveFocus(date(2024, 1, 10), "a", bounds)).toBeUndefined();
     expect(moveFocus(date(2024, 1, 10), "Escape", bounds)).toBeUndefined();
     expect(moveFocus(date(2024, 1, 10), "Tab", bounds)).toBeUndefined();
+  });
+
+  it("skips a blocked run in the direction of the key", () => {
+    const blocked = {
+      ...bounds,
+      isDateDisabled: (day: CivilDate): boolean => day.day >= 11 && day.day <= 14,
+    };
+    expect(moveFocus(date(2024, 1, 10), "ArrowRight", blocked)).toEqual(date(2024, 1, 15));
+    expect(moveFocus(date(2024, 1, 15), "ArrowLeft", blocked)).toEqual(date(2024, 1, 10));
+  });
+
+  it("gives up at the grid edge instead of wrapping", () => {
+    const blocked = {
+      ...bounds,
+      isDateDisabled: (day: CivilDate): boolean => day.day >= 31 || day.month !== 1,
+    };
+    // Jan 31 and every February day are blocked, so there is nowhere forward.
+    expect(moveFocus(date(2024, 1, 30), "ArrowRight", blocked)).toBeUndefined();
+    expect(moveFocus(date(2024, 1, 30), "ArrowDown", blocked)).toBeUndefined();
+    // Backwards is still open.
+    expect(moveFocus(date(2024, 1, 30), "ArrowLeft", blocked)).toEqual(date(2024, 1, 29));
   });
 });
 
@@ -406,6 +458,34 @@ describe("calendar keyboard", () => {
     expect(tabbableIso(instance.element)).toBe("2024-02-01");
   });
 
+  it("arrowing across a blocked run lands on the next enabled day", () => {
+    const instance = mount({
+      month: date(2024, 1, 15),
+      today: date(2024, 1, 10),
+      isDateDisabled: (day) => day.day >= 11 && day.day <= 14,
+    });
+    press(instance.element, "ArrowRight");
+    expect(activeIso()).toBe("2024-01-15");
+    settle();
+    expect(tabbableIso(instance.element)).toBe("2024-01-15");
+    press(instance.element, "ArrowLeft");
+    expect(activeIso()).toBe("2024-01-10");
+  });
+
+  it("gives up rather than wrapping when the rest of the grid is blocked", () => {
+    const instance = mount({
+      month: date(2024, 1, 15),
+      today: date(2024, 1, 30),
+      isDateDisabled: (day) => day.day >= 31 || day.month !== 1,
+    });
+    // No enabled day in front of it, so the key is not claimed and the tab stop
+    // stays where it was instead of jumping back behind the user.
+    expect(press(instance.element, "ArrowRight")).toBe(false);
+    settle();
+    expect(tabbableIso(instance.element)).toBe("2024-01-30");
+    expect(tabbable(instance.element)).toHaveLength(1);
+  });
+
   it("never changes the displayed month on its own", () => {
     const instance = mount({ month: date(2024, 1, 15), today: date(2024, 1, 10) });
     press(instance.element, "PageDown");
@@ -441,21 +521,51 @@ describe("calendar selection", () => {
     expect(onSelect.mock.calls[1]?.[0]).toEqual(date(2024, 1, 10));
   });
 
-  it("refuses a disabled day from both pointer and keyboard", () => {
+  it("refuses a disabled day from the pointer", () => {
     const onSelect = vi.fn();
     const instance = mount({
       month: date(2024, 1, 15),
-      selected: date(2024, 1, 1),
+      selected: date(2024, 1, 2),
       isDateDisabled: (day) => day.day === 1,
       onSelect,
     });
-    press(instance.element, "Enter");
     cellFor(instance.element, "2024-01-01")?.click();
     expect(onSelect).not.toHaveBeenCalled();
+    // Nor did the click move the tab stop into the blocked cell.
+    settle();
+    expect(tabbableIso(instance.element)).toBe("2024-01-02");
 
-    cellFor(instance.element, "2024-01-02")?.click();
+    cellFor(instance.element, "2024-01-03")?.click();
     expect(onSelect).toHaveBeenCalledTimes(1);
-    expect(onSelect.mock.calls[0]?.[0]).toEqual(date(2024, 1, 2));
+    expect(onSelect.mock.calls[0]?.[0]).toEqual(date(2024, 1, 3));
+  });
+
+  it("never lands the tab stop on a selected day the host blocked", () => {
+    const instance = mount({
+      month: date(2024, 1, 15),
+      today: date(2024, 1, 5),
+      selected: date(2024, 1, 4),
+      isDateDisabled: (day) => day.day % 2 === 0,
+    });
+    // The selection is blocked, the roving stop falls through to today.
+    expect(tabbableIso(instance.element)).toBe("2024-01-05");
+    expect(cellFor(instance.element, "2024-01-04")?.getAttribute("tabindex")).toBe("-1");
+  });
+
+  it("has no tab stop when every day in the grid is blocked", () => {
+    const instance = mount({
+      month: date(2024, 1, 15),
+      today: date(2024, 1, 10),
+      selected: date(2024, 1, 12),
+      isDateDisabled: () => true,
+    });
+    expect(tabbable(instance.element)).toHaveLength(0);
+    expect(cells(instance.element).every((cell) => cell.getAttribute("tabindex") === "-1")).toBe(
+      true,
+    );
+    // Nothing to move to, so the arrows are left alone rather than claiming keys.
+    expect(press(instance.element, "ArrowRight")).toBe(false);
+    expect(press(instance.element, "Enter")).toBe(true);
   });
 });
 

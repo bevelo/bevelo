@@ -9,6 +9,12 @@
 // Every date decision comes from @ui-kit/date: the rows, their edges and the
 // weekday names. Nothing here reads a clock, so a month renders the same in a
 // test, on a server and in a browser; `today` is an input like any other.
+//
+// Disabled days are unreachable, not merely unpickable: the movement helpers
+// skip them in the direction the key points, the roving tab stop never lands on
+// one, and a month in which every day is blocked has no tab stop at all. A focus
+// ring on a cell that cannot be chosen is a dead end a screen reader has no way
+// to explain.
 
 import {
   addDays,
@@ -90,6 +96,8 @@ export interface FocusBounds {
   readonly first: CivilDate;
   readonly last: CivilDate;
   readonly weekStartsOn: Weekday;
+  /** Days the host blocks; movement never lands on one. */
+  readonly isDateDisabled?: (date: CivilDate) => boolean;
 }
 
 /**
@@ -101,6 +109,10 @@ export interface FocusBounds {
  * month-sized moves inside the same clamp — the host owns the month, so the
  * component cannot page on its own; it moves focus as far as the current grid
  * allows and leaves the paging decision to the host.
+ *
+ * A disabled day is skipped by continuing in the direction the key moves, and
+ * only that direction: running out of grid before an enabled day means the key
+ * is ignored (undefined) rather than jumping behind the user's back.
  */
 export function moveFocus(
   date: CivilDate,
@@ -109,41 +121,59 @@ export function moveFocus(
 ): CivilDate | undefined {
   const weekStart = startOfWeek(date, bounds.weekStartsOn);
   let next: CivilDate;
+  /** Which way the key points, so a blocked landing can keep going. */
+  let step: number;
   switch (key) {
     case "ArrowLeft":
       next = addDays(date, -1);
+      step = -1;
       break;
     case "ArrowRight":
       next = addDays(date, 1);
+      step = 1;
       break;
     case "ArrowUp":
       next = addDays(date, -7);
+      step = -1;
       break;
     case "ArrowDown":
       next = addDays(date, 7);
+      step = 1;
       break;
     case "Home":
       next = weekStart;
+      step = 1;
       break;
     case "End":
       next = addDays(weekStart, 6);
+      step = -1;
       break;
     case "PageUp":
       next = addMonths(date, -1);
+      step = -1;
       break;
     case "PageDown":
       next = addMonths(date, 1);
+      step = 1;
       break;
     default:
       return undefined;
   }
-  if (compare(next, bounds.first) < 0) {
-    return bounds.first;
+  let target = next;
+  if (compare(target, bounds.first) < 0) {
+    target = bounds.first;
+  } else if (compare(target, bounds.last) > 0) {
+    target = bounds.last;
   }
-  if (compare(next, bounds.last) > 0) {
-    return bounds.last;
+  const disabled = (day: CivilDate): boolean => bounds.isDateDisabled?.(day) === true;
+  while (disabled(target)) {
+    const candidate = addDays(target, step);
+    if (compare(candidate, bounds.first) < 0 || compare(candidate, bounds.last) > 0) {
+      return undefined;
+    }
+    target = candidate;
   }
-  return next;
+  return target;
 }
 
 /** What `resolveFocus` may fall back to, in priority order. */
@@ -154,6 +184,8 @@ export interface FocusResolveOptions {
   readonly selected: CivilDate | undefined;
   /** The host's today. */
   readonly today: CivilDate;
+  /** Days the host blocks; a candidate that is blocked is passed over. */
+  readonly isDateDisabled?: (date: CivilDate) => boolean;
 }
 
 /**
@@ -164,15 +196,42 @@ export interface FocusResolveOptions {
  * leaving the tab stop on a date nobody can see. Then the host's selection,
  * then today, then the first of the month — "first of the month" rather than
  * "first cell" so the initial focus is never a day of the previous month.
+ *
+ * A candidate the host has blocked is passed over for the next one, and when
+ * every candidate is blocked the first enabled day of the month (then of the
+ * grid) wins the tab stop. A fully blocked month has nothing to offer: the
+ * caller renders no tab stop at all rather than one that goes nowhere.
  */
 export function resolveFocus(grid: CalendarGrid, options: FocusResolveOptions): CivilDate {
+  const disabled = (date: CivilDate): boolean => options.isDateDisabled?.(date) === true;
   const candidates = [options.focus, options.selected, options.today];
   for (const candidate of candidates) {
-    if (candidate !== undefined && isVisible(grid, candidate)) {
+    if (candidate !== undefined && isVisible(grid, candidate) && !disabled(candidate)) {
       return candidate;
     }
   }
-  return startOfMonth(grid.month);
+  const monthStart = startOfMonth(grid.month);
+  return (
+    firstEnabledFrom(grid, monthStart, disabled) ??
+    firstEnabledFrom(grid, grid.first, disabled) ??
+    monthStart
+  );
+}
+
+/** The first enabled day at or after `from` that the grid renders. */
+function firstEnabledFrom(
+  grid: CalendarGrid,
+  from: CivilDate,
+  disabled: (date: CivilDate) => boolean,
+): CivilDate | undefined {
+  let cursor = from;
+  while (compare(cursor, grid.last) <= 0) {
+    if (!disabled(cursor)) {
+      return cursor;
+    }
+    cursor = addDays(cursor, 1);
+  }
+  return undefined;
 }
 
 /** Whether a day is one of the rendered cells. */
@@ -248,6 +307,7 @@ export const calendar = defineComponent({
         focus: fd,
         selected: p.selected,
         today: p.today ?? DEFAULT_TODAY,
+        isDateDisabled: (date) => p.isDateDisabled?.(date) === true,
       });
       return resolved;
     });
@@ -276,7 +336,8 @@ export const calendar = defineComponent({
 
     return {
       api: {
-        /** The day the roving tabindex is currently on. */
+        /** The day the roving tabindex is on; a month whose every day the host
+         * blocks has no tab stop and reports the fallback day. */
         focusedDate(): CivilDate {
           return focused();
         },
@@ -284,7 +345,11 @@ export const calendar = defineComponent({
       view() {
         const p = props();
         const shown = grid();
-        const focusedIso = formatISODate(focused());
+        const focusTarget = focused();
+        // A month whose every day is blocked has no reachable day, so no cell
+        // carries the tab stop; the cells are still rendered and announced.
+        const focusedIso =
+          p.isDateDisabled?.(focusTarget) === true ? undefined : formatISODate(focusTarget);
         const todayIso = formatISODate(p.today ?? DEFAULT_TODAY);
         const selectedIso = p.selected === undefined ? undefined : formatISODate(p.selected);
         const weekStartsOn = asWeekday(p.weekStartsOn);
@@ -342,6 +407,7 @@ export const calendar = defineComponent({
                 first: bounds.first,
                 last: bounds.last,
                 weekStartsOn: asWeekday(props.peek().weekStartsOn),
+                isDateDisabled: (day) => isDisabled(day),
               });
               if (target === undefined) {
                 return;

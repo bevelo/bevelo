@@ -80,3 +80,20 @@ mapping), and a prioritised list of component bugs — covered dates in the cale
 reachable by arrows, focusable content inside inactive carousel slides, an interactive crop
 handle inside role=img, keyboard submit on a button, autocomplete stealing Home/End, and
 others. None is architectural; each is small and gets a test that pins it.
+## Audit fixes landed
+
+Twenty of the findings in docs/COMPONENT-BUGS.md are fixed with tests that fail without
+them: the calendar no longer lets arrows land on disabled dates, carousel slides are inert
+while inactive, autocomplete only claims Home/End while open, a native submit button submits
+from the keyboard, a closed popover has no dialog role, slider gained a controlled value and
+an accessible name, React can now pass JSX into the twelve `Child[]` components, select can
+express "controlled and empty", menu honours a controlled checked state and closes on Tab,
+waterfall can scroll, virtual-list/waterfall use a correct list contract, scroll-area has no
+dead tab stop, sortable has keyboard instructions and one-slot steps, date-picker syncs a
+controlled open and respects disabled, resizable keeps sizes summing to 100 and reports an
+achievable ARIA range, select clears from the keyboard, and listbox stops swallowing keys.
+
+Still open: a visible autoplay pause control (WCAG 2.2.2), reference-counted carousel pausing,
+accordion heading levels, controlled `switch` naming, `menu` typeahead buffering, a mouse
+affordance on the date picker, generation of ids for SSR, and the `date-picker`/`command`
+focus details listed in the audit.

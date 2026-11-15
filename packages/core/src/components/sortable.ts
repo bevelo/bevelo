@@ -15,6 +15,17 @@
 // ignores the callback would leave the list reordered anyway, and the keyboard
 // drag — which has no pointer to follow — would need a second code path. One
 // translate per item is the half both input methods can share.
+//
+// Keyboard drags are announced and explained. A visually hidden instructions
+// element is referenced by aria-describedby from the list and from every item,
+// as the APG sortable pattern asks: a keyboard user who lands on a row needs to
+// know that Space lifts it before pressing anything. Its wording is a prop
+// (keyboardInstructions), because "the host's words" are the host's to choose.
+// The arrow step is one measured slot rather than a fixed 20px: a fixed step
+// made a 400px row take twenty presses to pass its neighbour, and a screen
+// reader's announcement of the new position then trailed the visual order.
+// Rejected: leaving the step to the sensor's default and asking hosts to
+// narrow the gap; the component is the only layer that has the measured rects.
 
 import type {
   CancelReason,
@@ -144,6 +155,28 @@ function idsOf(items: readonly SortableItem[]): string[] {
   return items.map((item) => item.id);
 }
 
+/**
+ * The default keyboard contract, in the component's own words. A screen-reader
+ * user who lands on a row has no other way to learn that Space lifts it.
+ */
+const DEFAULT_KEYBOARD_INSTRUCTIONS =
+  "Press Space or Enter to lift an item, use the arrow keys to move it, Space or Enter to drop it, and Escape to cancel.";
+
+/**
+ * Visually hidden but still in the accessibility tree: display:none or
+ * visibility:hidden can drop the description in some screen readers, and the
+ * point of this element is to be an aria-describedby target.
+ */
+const INSTRUCTIONS_STYLE =
+  "position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap";
+
+// A describedby target needs a document-unique id; a counter is deterministic.
+let instances = 0;
+function nextInstructionsId(): string {
+  instances += 1;
+  return "sortable-instructions-" + instances;
+}
+
 function sameOrigin(offset: Point): boolean {
   return offset.x === 0 && offset.y === 0;
 }
@@ -162,8 +195,12 @@ export const sortable = defineComponent({
     disabled: prop.boolean(false),
     /** Accessible name for the list. */
     label: prop.text(""),
+    /** The keyboard contract announced through aria-describedby. Hosts override
+     * it to say "section" instead of "item", or to localise it. */
+    keyboardInstructions: prop.text(DEFAULT_KEYBOARD_INSTRUCTIONS),
   },
   setup({ props, machine, signal, scope }) {
+    const instructionsId = nextInstructionsId();
     let root: HTMLElement | undefined;
     /** The live element of each item, kept by the refs the descriptions carry. */
     const elements = new Map<string, HTMLElement>();
@@ -194,7 +231,12 @@ export const sortable = defineComponent({
       activationDistance: pointerDistance,
       clock: systemClock,
     });
-    const keyboardSensor = createKeyboardSensor({ clock: systemClock });
+    // A keyboard step is one slot, and a slot is only known once the drag has
+    // measured the list. The sensor is rebuilt when the measurement arrives; it
+    // is a pure reducer, so the running gesture's state is kept in
+    // keyboardState and handed to the new instance.
+    let keyboardStep = 20;
+    let keyboardSensor = createKeyboardSensor({ clock: systemClock, step: keyboardStep });
 
     /** Which item owns the roving tab stop; a stale id falls back to the first row. */
     const rovingStop = (
@@ -434,6 +476,9 @@ export const sortable = defineComponent({
       const result = keyboardSensor(keyboardState, event);
       keyboardState = result.state;
       feed(result.emit, "keyboard");
+      // Activation is when rects are measured, so this is the first moment the
+      // slot size is known for the arrow presses that follow.
+      if (m.machine.matches("dragging")) refreshKeyboardStep();
     };
 
     const writeOffset = (element: HTMLElement, offset: Point): void => {
@@ -578,6 +623,48 @@ export const sortable = defineComponent({
       elements.clear();
       refs.clear();
     });
+
+    /**
+     * The distance between two adjacent slots along the list's axis, in pixels.
+     *
+     * The pitch between measured rows is the honest answer: it includes the gap
+     * a stylesheet added. When the rows overlap or only one was measured, its
+     * own size is the best available; when the drag measured nothing at all
+     * (a lift before layout), 20px is the sensor's default and keeps one press
+     * moving the item in the right direction.
+     */
+    const slotSize = (): number => {
+      const measured = rects.peek();
+      const vertical = props.peek().orientation === "vertical";
+      for (let index = 1; index < measured.length; index += 1) {
+        const previous = measured[index - 1];
+        const current = measured[index];
+        if (previous === undefined || current === undefined) continue;
+        const pitch = vertical
+          ? current.rect.y - previous.rect.y
+          : current.rect.x - previous.rect.x;
+        if (Number.isFinite(pitch) && pitch > 0) return pitch;
+      }
+      const first = measured[0];
+      if (first !== undefined) {
+        const size = vertical ? first.rect.height : first.rect.width;
+        if (Number.isFinite(size) && size > 0) return size;
+      }
+      return 20;
+    };
+
+    /** Rebuilds the keyboard sensor when the measured slot changed. */
+    const refreshKeyboardStep = (): void => {
+      const step = slotSize();
+      if (step === keyboardStep) return;
+      keyboardStep = step;
+      keyboardSensor = createKeyboardSensor({
+        clock: systemClock,
+        step,
+        // Shift still asks for a bigger jump, in slots rather than pixels.
+        stepLarge: step * 2,
+      });
+    };
 
     const moveFocus = (step: number): void => {
       const items = props.peek().items;
@@ -734,6 +821,9 @@ export const sortable = defineComponent({
             // a label and ignores it.
             role: "list",
             "aria-label": p.label === "" ? undefined : p.label,
+            // APG: the list and each row describe the keyboard contract, so a
+            // screen-reader user hears it when either becomes current.
+            "aria-describedby": instructionsId,
             "data-state": phase,
             "data-orientation": p.orientation,
             "data-disabled": p.disabled ? "" : undefined,
@@ -746,22 +836,34 @@ export const sortable = defineComponent({
             keydown: onKeyDown,
             focusin: onFocusIn,
           },
-          children: p.items.map((item) => ({
-            tag: "div",
-            key: item.id,
-            ref: elementRef(item.id),
-            attrs: {
-              role: "listitem",
-              "data-id": item.id,
-              "data-dragging": dragging && current === item.id ? "" : undefined,
-              "data-over": over === item.id ? "" : undefined,
-              // Roving tabindex: one item is reachable by Tab, the arrows move
-              // the stop between rows. Disabled offers no stop at all, which is
-              // how the native controls in this kit behave.
-              tabindex: p.disabled ? undefined : item.id === tabbable ? 0 : -1,
+          children: [
+            {
+              tag: "div",
+              key: "instructions",
+              attrs: {
+                id: instructionsId,
+                "data-part": "instructions",
+                style: INSTRUCTIONS_STYLE,
+              },
+              children: [p.keyboardInstructions],
             },
-            children: [item.label],
-          })),
+            ...p.items.map((item) => ({
+              tag: "div",
+              key: item.id,
+              ref: elementRef(item.id),
+              attrs: {
+                role: "listitem",
+                "aria-describedby": instructionsId,
+                "data-id": item.id,
+                "data-dragging": dragging && current === item.id ? "" : undefined,
+                "data-over": over === item.id ? "" : undefined,
+                // Roving tabindex: one item is reachable by Tab, the arrows move
+                // the stop between rows. Disabled offers no stop at all, which is
+                // how the native controls in this kit behave.
+                tabindex: p.disabled ? undefined : item.id === tabbable ? 0 : -1,
+              },
+              children: [item.label],
+            }))],
         };
       },
     };

@@ -290,6 +290,12 @@ importers:
 
   packages/virtual: {}
 
+  packages/web:
+    dependencies:
+      '@ui-kit/core':
+        specifier: workspace:*
+        version: link:../core
+
 packages:
 
   '@asamuzakjp/css-color@3.2.0':

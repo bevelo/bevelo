@@ -294,8 +294,11 @@ export const popover = defineComponent({
           tag: "div",
           portal: true,
           attrs: {
-            role: "dialog",
-            "aria-label": p.label === "" ? undefined : p.label,
+            // Everything that describes a dialog exists only while it is open:
+            // a closed panel keeps its hidden element but exposes no role and
+            // no name, so the a11y tree contract matches the module header.
+            role: open ? "dialog" : undefined,
+            "aria-label": open && p.label !== "" ? p.label : undefined,
             "aria-modal": open && p.modal ? "true" : undefined,
             "data-state": open ? "open" : "closed",
             "data-disabled": p.disabled ? "" : undefined,

@@ -9,6 +9,14 @@
 // changes what a pointermove means, what the element's attributes say, and what
 // a pointerup does — three things that must agree.
 
+// A slider is a value, not only a gesture, so it offers both forms: `value`
+// (controlled) and `defaultValue` (uncontrolled), with every settled change
+// reported through `onValueChange`. While `value` is present it wins over the
+// machine's copy and a gesture reports the next value without writing it, so the
+// host is the only thing that can move the thumb. `label`/`labelledBy` name the
+// role=slider element, which cannot satisfy its accessible-name requirement
+// without one of them.
+
 import { defineComponent, prop } from "../component";
 
 /** Rounds to the step, in the step's own decimal precision, so a 0.1 step
@@ -62,10 +70,7 @@ export function valueFromPointer(
 export type SliderStates = "idle" | "dragging";
 
 export interface SliderEvents {
-  /** Move by whole steps; Home/End go to an edge. */
-  step: { steps: number };
-  edge: { to: "min" | "max" };
-  /** An absolute value from a pointer. */
+  /** An absolute value from a pointer, a key or the api. */
   set: { value: number };
   dragStart: undefined;
   dragEnd: undefined;
@@ -83,10 +88,18 @@ export const slider = defineComponent({
     min: prop.number(0),
     max: prop.number(100),
     step: prop.number(1),
-    /** Starting value; controlled use is the host's job through `update`. */
+    /** The host's value. A present value makes the slider controlled. */
+    value: prop.data<number>(),
+    /** Starting value when the host does not control it. */
     defaultValue: prop.number(0),
     disabled: prop.boolean(false),
     orientation: prop.choice(["horizontal", "vertical"], "horizontal"),
+    /** Accessible name for the thumb; becomes aria-label. */
+    label: prop.text(""),
+    /** Id of the host element that names the thumb; becomes aria-labelledby. */
+    labelledBy: prop.text(""),
+    /** Reports every settled value; the host owns what follows while controlled. */
+    onValueChange: prop.fn<(value: number) => void>(),
   },
   setup({ props, machine }) {
     let root: HTMLElement | undefined;
@@ -102,24 +115,13 @@ export const slider = defineComponent({
       states: {
         idle: {
           on: {
-            step: {
-              guard: () => !props.peek().disabled,
-              to: "idle",
-              assign: (context, event) => ({
-                value: settleValue(context.value + event.steps * props.peek().step),
-              }),
-            },
-            edge: {
-              guard: () => !props.peek().disabled,
-              to: "idle",
-              assign: (_context, event) => ({
-                value: event.to === "min" ? props.peek().min : props.peek().max,
-              }),
-            },
             set: {
               guard: () => !props.peek().disabled,
               to: "idle",
               assign: (_context, event) => ({ value: settleValue(event.value) }),
+              // The uncontrolled path reports here: a controlled slider never
+              // sends this event, so a change is announced exactly once.
+              effect: (context) => props.peek().onValueChange?.(context.value),
             },
             dragStart: {
               guard: () => !props.peek().disabled,
@@ -132,12 +134,44 @@ export const slider = defineComponent({
             set: {
               to: "dragging",
               assign: (_context, event) => ({ value: settleValue(event.value) }),
+              effect: (context) => props.peek().onValueChange?.(context.value),
             },
             dragEnd: { to: "idle" },
           },
         },
       },
     });
+
+    /** What the slider shows: the host's value when controlled, else the
+     * machine's copy. Clamped, so an out-of-range controlled value still
+     * renders inside the track. */
+    const currentValue = (): number => {
+      const p = props.peek();
+      return settleValue(p.value ?? m.context.peek().value);
+    };
+
+    /** The one place a gesture's result goes. An uncontrolled slider writes the
+     * machine (whose transition reports); a controlled one only reports, so the
+     * host decides whether the thumb moves at all. */
+    const settleTo = (next: number): void => {
+      const p = props.peek();
+      if (p.disabled) {
+        return;
+      }
+      if (p.value === undefined) {
+        m.send("set", { value: next });
+        return;
+      }
+      p.onValueChange?.(settleValue(next));
+    };
+
+    const stepBy = (steps: number): void => {
+      settleTo(currentValue() + steps * props.peek().step);
+    };
+
+    const goToEdge = (to: "min" | "max"): void => {
+      settleTo(to === "min" ? props.peek().min : props.peek().max);
+    };
 
     const percent = (value: number): number => {
       const p = props.peek();
@@ -150,23 +184,24 @@ export const slider = defineComponent({
         return;
       }
       const p = props.peek();
-      m.send("set", {
-        value: valueFromPointer(event, root.getBoundingClientRect(), {
+      settleTo(
+        valueFromPointer(event, root.getBoundingClientRect(), {
           min: p.min,
           max: p.max,
           orientation: p.orientation,
           rtl: root.matches(":dir(rtl)"),
         }),
-      });
+      );
     };
 
     return {
       api: {
+        /** The value in effect, controlled prop included. */
         get value() {
-          return m.context().value;
+          return currentValue();
         },
         setValue(value: number) {
-          m.send("set", { value });
+          settleTo(value);
         },
       },
       mount(element) {
@@ -177,7 +212,10 @@ export const slider = defineComponent({
       },
       view() {
         const p = props();
-        const value = m.context().value;
+        // Read both sources even when the prop decides: an uncontrolled drag
+        // must re-render, and a controlled change must too.
+        const contextValue = m.context().value;
+        const value = settleValue(p.value ?? contextValue);
         const dragging = m.state() === "dragging";
         return {
           tag: "div",
@@ -187,6 +225,8 @@ export const slider = defineComponent({
             "aria-valuemax": p.max,
             "aria-valuenow": value,
             "aria-orientation": p.orientation,
+            "aria-label": p.label === "" ? undefined : p.label,
+            "aria-labelledby": p.labelledBy === "" ? undefined : p.labelledBy,
             "aria-disabled": p.disabled ? "true" : undefined,
             tabindex: p.disabled ? undefined : 0,
             "data-state": dragging ? "dragging" : "idle",
@@ -216,17 +256,17 @@ export const slider = defineComponent({
                   : "ArrowLeft";
               let handled = true;
               if (event.key === increase) {
-                m.send("step", { steps: 1 });
+                stepBy(1);
               } else if (event.key === decrease) {
-                m.send("step", { steps: -1 });
+                stepBy(-1);
               } else if (event.key === "PageUp") {
-                m.send("step", { steps: PAGE });
+                stepBy(PAGE);
               } else if (event.key === "PageDown") {
-                m.send("step", { steps: -PAGE });
+                stepBy(-PAGE);
               } else if (event.key === "Home") {
-                m.send("edge", { to: "min" });
+                goToEdge("min");
               } else if (event.key === "End") {
-                m.send("edge", { to: "max" });
+                goToEdge("max");
               } else {
                 handled = false;
               }

@@ -2,6 +2,11 @@
 // both. It is the first component on the new runtime and it exercises all of
 // it — props with defaults, a two-state machine, a promise that moves the
 // machine, and a description that reflects the state.
+//
+// The keyboard path has one exception: a native button with type=submit/reset
+// keeps its own Enter/Space activation, because only that native click submits
+// (or resets) the form it belongs to. Synthesising the press there would call
+// preventDefault and swallow the submission (bug #7).
 
 import { defineComponent, prop } from "../component";
 import type { Child } from "../render";
@@ -148,6 +153,13 @@ export const button = defineComponent({
               }
               // A native button turns Enter and Space into a click itself.
               if (event.key !== "Enter" && event.key !== " ") {
+                return;
+              }
+              // A submit/reset button must keep that native path: claiming the
+              // key would suppress the click that submits (or resets) the form.
+              // The click handler above still reports the press when it lands.
+              const p = props.peek();
+              if (p.type === "submit" || p.type === "reset") {
                 return;
               }
               event.preventDefault();

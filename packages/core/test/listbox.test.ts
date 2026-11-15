@@ -231,6 +231,32 @@ describe("listbox keyboard", () => {
     press(instance, "z");
     expect(activeId(instance)).toBe(rows[1]?.id);
   });
+
+  it("claims the printable key that moved the active row", () => {
+    const instance = mount({ options: fruit });
+    const event = press(instance, "b");
+    expect(event.defaultPrevented).toBe(true);
+    expect(activeId(instance)).toBe(optionElements(instance)[1]?.id);
+  });
+
+  it("does not claim a printable key that matched nothing", () => {
+    const instance = mount({ options: fruit });
+    const event = press(instance, "z");
+    // A listbox inside a select or combobox must not eat the host's typing.
+    expect(event.defaultPrevented).toBe(false);
+    expect(activeId(instance)).toBeNull();
+    expect(instance.api.values()).toEqual([]);
+  });
+
+  it("does not claim the key that breaks a typeahead prefix", () => {
+    const instance = mount({ options: fruit });
+    press(instance, "b");
+    // "bc" matches nothing and "c" alone matches nothing after it either, so the
+    // key is left to the host even though the buffer restarted.
+    const event = press(instance, "q");
+    expect(event.defaultPrevented).toBe(false);
+    expect(activeId(instance)).toBe(optionElements(instance)[1]?.id);
+  });
 });
 
 describe("listbox pointer and disabled behaviour", () => {

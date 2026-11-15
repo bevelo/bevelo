@@ -37,11 +37,12 @@ function trigger(): HTMLButtonElement {
   return button;
 }
 
-function key(target: EventTarget, name: string): KeyboardEvent {
+function key(target: EventTarget, name: string, init: KeyboardEventInit = {}): KeyboardEvent {
   const event = new KeyboardEvent("keydown", {
     key: name,
     bubbles: true,
     cancelable: true,
+    ...init,
   });
   target.dispatchEvent(event);
   return event;
@@ -122,6 +123,15 @@ const items: MenuItem[] = [
       { id: "size-large", label: "Large", kind: "radio" },
     ],
   },
+];
+
+/** The same commands without a `checked` prop: an item without one keeps its
+ * own state, which is what the toggle tests pin. */
+const toggleItems: MenuItem[] = [
+  { id: "bold", label: "Bold", kind: "checkbox" },
+  { id: "italic", label: "Italic", kind: "checkbox" },
+  { id: "size-small", label: "Small", kind: "radio" },
+  { id: "size-large", label: "Large", kind: "radio" },
 ];
 
 function menuitemsOf(root: Element): HTMLElement[] {
@@ -313,6 +323,40 @@ describe("menu keyboard", () => {
     expect(onSelect).toHaveBeenCalledWith("undo");
   });
 
+  it("closes the panel on Tab without claiming the key", () => {
+    const onOpenChange = vi.fn();
+    const instance = mount({ defaultOpen: true, items, onOpenChange });
+    settle();
+    const event = key(document.activeElement as Element, "Tab");
+    settle();
+    // Focus has to be free to leave the overlay, so the key is not prevented.
+    expect(event.defaultPrevented).toBe(false);
+    expect(instance.element.getAttribute("data-state")).toBe("closed");
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("closes on Shift+Tab too", () => {
+    const instance = mount({ defaultOpen: true, items });
+    settle();
+    const event = key(document.activeElement as Element, "Tab", { shiftKey: true });
+    settle();
+    expect(event.defaultPrevented).toBe(false);
+    expect(instance.element.getAttribute("data-state")).toBe("closed");
+  });
+
+  it("closes the whole menu from a submenu item's Tab", () => {
+    const instance = mount({ defaultOpen: true, items });
+    settle();
+    key(itemByValue(instance.element, "view"), "ArrowRight");
+    settle();
+    expect(document.activeElement?.getAttribute("data-value")).toBe("zoom-in");
+    const event = key(document.activeElement as Element, "Tab");
+    settle();
+    expect(event.defaultPrevented).toBe(false);
+    expect(submenuPanel("view")).toBeNull();
+    expect(instance.element.getAttribute("data-state")).toBe("closed");
+  });
+
   it("leaves a disabled item unactivatable from the keyboard", () => {
     const onSelect = vi.fn();
     const instance = mount({ defaultOpen: true, items, onSelect });
@@ -334,27 +378,29 @@ describe("menu selection", () => {
     expect(instance.element.getAttribute("data-state")).toBe("open");
   });
 
-  it("toggles a checkbox item and reports aria-checked", () => {
+  it("toggles an uncontrolled checkbox item and reports aria-checked", () => {
     const onSelect = vi.fn();
-    const instance = mount({ defaultOpen: true, items, onSelect, closeOnSelect: false });
+    const instance = mount({ defaultOpen: true, items: toggleItems, onSelect, closeOnSelect: false });
+    expect(itemByValue(instance.element, "bold").getAttribute("aria-checked")).toBe("false");
     click(itemByValue(instance.element, "bold"));
     settle();
-    expect(itemByValue(instance.element, "bold").getAttribute("aria-checked")).toBe("false");
+    expect(itemByValue(instance.element, "bold").getAttribute("aria-checked")).toBe("true");
     expect(onSelect).toHaveBeenCalledWith("bold");
 
     click(itemByValue(instance.element, "bold"));
     settle();
-    expect(itemByValue(instance.element, "bold").getAttribute("aria-checked")).toBe("true");
-    expect(instance.api.isChecked("format/bold")).toBe(true);
+    expect(itemByValue(instance.element, "bold").getAttribute("aria-checked")).toBe("false");
+    expect(instance.api.isChecked("bold")).toBe(false);
   });
 
-  it("checks one radio item and unchecks its siblings", () => {
-    const instance = mount({ defaultOpen: true, items, closeOnSelect: false });
+  it("checks one uncontrolled radio item and unchecks its siblings", () => {
+    const instance = mount({ defaultOpen: true, items: toggleItems, closeOnSelect: false });
     click(itemByValue(instance.element, "size-large"));
     settle();
     expect(itemByValue(instance.element, "size-large").getAttribute("aria-checked")).toBe("true");
     expect(itemByValue(instance.element, "size-small").getAttribute("aria-checked")).toBe("false");
-    expect(instance.api.isChecked("format/size-large")).toBe(true);
+    expect(instance.api.isChecked("size-large")).toBe(true);
+    expect(instance.api.isChecked("size-small")).toBe(false);
   });
 
   it("keeps the checked state across a close and reopen", () => {
@@ -375,6 +421,61 @@ describe("menu selection", () => {
     settle();
     expect(onSelect).not.toHaveBeenCalled();
     expect(instance.element.getAttribute("data-state")).toBe("open");
+  });
+});
+
+describe("menu checked state is controlled when the host supplies it", () => {
+  it("keeps a controlled checkbox unchecked when the host does not update it", () => {
+    const onSelect = vi.fn();
+    const instance = mount({
+      defaultOpen: true,
+      items: [{ id: "bold", label: "Bold", kind: "checkbox", checked: false }],
+      onSelect,
+      closeOnSelect: false,
+    });
+    settle();
+    click(itemByValue(instance.element, "bold"));
+    settle();
+    expect(onSelect).toHaveBeenCalledWith("bold");
+    // The host said unchecked and did not write a new value: the internal copy
+    // must not win over it.
+    expect(itemByValue(instance.element, "bold").getAttribute("aria-checked")).toBe("false");
+    expect(instance.api.isChecked("bold")).toBe(false);
+  });
+
+  it("renders the host's checked value when it writes one back", () => {
+    const instance = mount({
+      defaultOpen: true,
+      items: [{ id: "bold", label: "Bold", kind: "checkbox", checked: false }],
+      closeOnSelect: false,
+    });
+    settle();
+    instance.update({
+      defaultOpen: true,
+      closeOnSelect: false,
+      items: [{ id: "bold", label: "Bold", kind: "checkbox", checked: true }],
+    });
+    settle();
+    expect(itemByValue(instance.element, "bold").getAttribute("aria-checked")).toBe("true");
+    expect(instance.api.isChecked("bold")).toBe(true);
+  });
+
+  it("leaves controlled radio siblings alone when one is activated", () => {
+    const instance = mount({
+      defaultOpen: true,
+      closeOnSelect: false,
+      items: [
+        { id: "size-small", label: "Small", kind: "radio", checked: true },
+        { id: "size-large", label: "Large", kind: "radio", checked: false },
+      ],
+    });
+    settle();
+    click(itemByValue(instance.element, "size-large"));
+    settle();
+    // Only the host may move a controlled radio group.
+    expect(itemByValue(instance.element, "size-small").getAttribute("aria-checked")).toBe("true");
+    expect(itemByValue(instance.element, "size-large").getAttribute("aria-checked")).toBe("false");
+    expect(instance.api.isChecked("size-small")).toBe(true);
   });
 });
 

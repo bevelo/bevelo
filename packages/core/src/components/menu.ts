@@ -31,11 +31,15 @@
 //   like tooltip and hover-card, so a host (or a test) owns the clock. Opening
 //   by key or by click focuses the first enabled item; opening by hover does
 //   not, because the pointer has not asked to be moved.
-// - Checkbox and radio items keep their checked state in this component when
-//   the host does not pass "checked" on every item: a menu command that
-//   reported onSelect but never changed aria-checked would be a lie to a screen
-//   reader. A host-supplied "checked" wins, so a controlled list is untouched
-//   by the internal copy.
+// - Checkbox and radio items keep their checked state in this component only
+//   while the host does not pass "checked" on them: a menu command that reported
+//   onSelect but never changed aria-checked would be a lie to a screen reader. A
+//   host-supplied "checked" is the controlled form and wins outright — activating
+//   the item reports onSelect and writes nothing — so a controlled list is
+//   untouched by the internal copy, radio siblings included.
+// - Tab closes the panel and is not claimed: leaving a menu with Tab is the APG
+//   behaviour, and an overlay that prevented it would trap focus. Shift+Tab takes
+//   the same path.
 // - Ids are joined with "/" to name panels and items, so an id must not contain
 //   a slash. A pathological id would only make two paths collide in the key
 //   map; it would not corrupt the tree.
@@ -79,7 +83,13 @@ export interface MenuItem {
 export type MenuStates = "closed" | "open";
 
 /** Why the panel closed; the machine does not act on it, the host can. */
-export type MenuCloseReason = "select" | "escape-key" | "outside-press" | "programmatic";
+export type MenuCloseReason =
+  | "select"
+  | "escape-key"
+  | "outside-press"
+  | "programmatic"
+  /** Focus left the menu with Tab. */
+  | "tab";
 
 export interface MenuEvents {
   open: undefined;
@@ -250,10 +260,12 @@ export const menu = defineComponent({
       return path.every((id, index) => current[index] === id);
     };
 
-    const isChecked = (key: string, item: MenuItem): boolean => {
-      const override = checks()[key];
-      return override ?? item.checked ?? false;
-    };
+    /** Whether the item's checked state is the host's: a `checked` prop is the
+     * controlled form, so the internal copy must never override it. */
+    const isControlledCheck = (item: MenuItem): boolean => item.checked !== undefined;
+
+    const isChecked = (key: string, item: MenuItem): boolean =>
+      item.checked ?? checks()[key] ?? false;
 
     // ---------------------------------------------------------------------
     // The DOM side.
@@ -409,15 +421,20 @@ export const menu = defineComponent({
       const kind = kindOf(match.item);
       const key = pathKey([...match.panelPath, match.item.id]);
       if (kind === "checkbox") {
-        const next = !isChecked(key, match.item);
-        checks.update((previous) => ({ ...previous, [key]: next }));
+        // A controlled item only reports: the host's value stays until (and
+        // unless) the host writes a new one back.
+        if (!isControlledCheck(match.item)) {
+          const next = !isChecked(key, match.item);
+          checks.update((previous) => ({ ...previous, [key]: next }));
+        }
       } else if (kind === "radio") {
         checks.update((previous) => {
           const next: Record<string, boolean> = { ...previous };
           for (const sibling of match.siblings) {
-            if (kindOf(sibling) === "radio") {
-              next[pathKey([...match.panelPath, sibling.id])] = sibling.id === match.item.id;
+            if (kindOf(sibling) !== "radio" || isControlledCheck(sibling)) {
+              continue;
             }
+            next[pathKey([...match.panelPath, sibling.id])] = sibling.id === match.item.id;
           }
           return next;
         });
@@ -515,6 +532,12 @@ export const menu = defineComponent({
           event.preventDefault();
           activateItem(path);
         }
+        return;
+      }
+      if (event.key === "Tab") {
+        // Closing before the browser moves focus is the whole point: the key
+        // itself is left unclaimed, so focus goes wherever Tab normally goes.
+        closeMenu("tab");
         return;
       }
       if (event.key.length === 1) {

@@ -25,7 +25,17 @@
 // - `clearable` renders the clear button inside the trigger, as specified. A
 //   button inside a button is not valid HTML, so the clear button stops click
 //   propagation and the trigger never sees it; the DOM is created with
-//   createElement, so no parser hoists it out in practice.
+//   createElement, so no parser hoists it out in practice. Delete on the trigger
+//   is the same command for a keyboard user, claimed only while `clearable` is
+//   on so it cannot clear a select the host marked as not clearable.
+// - "Controlled" is "the host passed `value`", and a controlled single select
+//   writes the empty choice as `null`: `undefined` already means "the host does
+//   not control me", so it cannot also mean "controlled and empty". A clear
+//   therefore reports `null` (an empty array in multiple mode) and changes
+//   nothing until the host writes that value back — which is what keeps a host's
+//   state the only source of truth.
+// - The trigger's aria-controls names the listbox only while the panel is open:
+//   a combobox must not point at an id that is not in the document.
 
 import { defineComponent, prop } from "../component";
 import { PLACEMENTS, positionElement } from "../engines/positioning";
@@ -45,7 +55,7 @@ import {
   resolveActive,
   asValues,
 } from "./listbox";
-import type { IndexedOption, ListboxOption, ValueChange } from "./listbox";
+import type { IndexedOption, ListboxOption } from "./listbox";
 
 type SelectState = "closed" | "open";
 
@@ -57,9 +67,14 @@ interface SelectEvents {
   set: { open: boolean };
 }
 
+/** A value report. `null` is a controlled single select's cleared state;
+ * `undefined` is an uncontrolled single select's. */
+export type SelectValueChange = (value: string | string[] | null | undefined) => void;
+
 const selectProps = {
-  /** The host's selection. A present value makes selection controlled. */
-  value: prop.data<string | readonly string[]>(),
+  /** The host's selection. Passing the prop makes selection controlled, and
+   * `null` is controlled and empty (an empty array in multiple mode). */
+  value: prop.data<string | readonly string[] | null>(),
   /** What is selected when the host does not control it. */
   defaultValue: prop.data<string | readonly string[]>(),
   /** Whether more than one row can be selected. */
@@ -81,7 +96,7 @@ const selectProps = {
   /** Starting panel state when uncontrolled. */
   defaultOpen: prop.boolean(false),
   /** Reports a new selection. */
-  onValueChange: prop.fn<ValueChange>(),
+  onValueChange: prop.fn<SelectValueChange>(),
   /** Reports a panel state change. */
   onOpenChange: prop.fn<(open: boolean) => void>(),
   /** Reports that the clear button cleared the selection. */
@@ -174,8 +189,12 @@ export const select = defineComponent({
 
     const entriesNow = (): IndexedOption[] => indexOptions(props.peek().options);
 
-    const selectedValues = (): readonly string[] =>
-      asValues(props.peek().value ?? internal.peek());
+    /** The selection as the host expresses it: a passed `value` wins, including
+     * `null`, which is the controlled empty choice. */
+    const selectedValues = (): readonly string[] => {
+      const p = props.peek();
+      return asValues(p.value !== undefined ? p.value : internal.peek());
+    };
 
     const setActive = (value: string | undefined): void => {
       active.set(value);
@@ -273,10 +292,14 @@ export const select = defineComponent({
       if (disposed || p.disabled || selectedValues().length === 0) {
         return;
       }
-      if (p.value === undefined) {
+      // A controlled select reports the empty choice and keeps rendering the
+      // value it was given: the host owns the state, so the trigger goes empty
+      // when (and only when) the host writes `null` back.
+      const controlled = p.value !== undefined;
+      if (!controlled) {
         internal.set(p.multiple ? [] : undefined);
       }
-      p.onValueChange?.(p.multiple ? [] : undefined);
+      p.onValueChange?.(p.multiple ? [] : controlled ? null : undefined);
       p.onClear?.();
       trigger?.focus();
     };
@@ -287,6 +310,16 @@ export const select = defineComponent({
       }
       const open = isOpen();
       const key = event.key;
+      if (key === "Delete") {
+        // The clear button is pointer-only; Delete is its keyboard path. Gated
+        // on `clearable` so it matches what the trigger actually offers.
+        if (!props.peek().clearable || selectedValues().length === 0) {
+          return;
+        }
+        event.preventDefault();
+        clear();
+        return;
+      }
       if (key === "ArrowDown" || key === "ArrowUp") {
         event.preventDefault();
         if (!open) {
@@ -440,7 +473,7 @@ export const select = defineComponent({
       view() {
         const p = props();
         const open = p.disabled ? false : (p.open ?? m.state() === "open");
-        const selected = asValues(p.value ?? internal());
+        const selected = asValues(p.value !== undefined ? p.value : internal());
         const selectedLabels = p.options
           .filter((option) => selected.includes(option.value))
           .map((option) => option.label);
@@ -557,7 +590,9 @@ export const select = defineComponent({
                 role: "combobox",
                 "aria-haspopup": "listbox",
                 "aria-expanded": open ? "true" : "false",
-                "aria-controls": listboxId,
+                // Only while the listbox exists: a combobox must not reference
+                // an id that is not in the document.
+                "aria-controls": open ? listboxId : undefined,
                 "aria-label": p.label === "" ? undefined : p.label,
                 "aria-disabled": p.disabled ? "true" : undefined,
                 "aria-activedescendant":

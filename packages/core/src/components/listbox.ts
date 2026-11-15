@@ -17,6 +17,9 @@
 //   match; when the extended buffer stops matching it restarts with the new
 //   letter, and any navigation key clears it. A timer would make the result
 //   depend on wall time, which is exactly what this kit keeps out of components.
+// - A printable key is only claimed when it moved the active row. A listbox is
+//   also the panel of a select and a combobox; swallowing every letter that
+//   matched nothing would eat the host's own typing.
 // - Group headings wrap only consecutive options that share a `group`; a group
 //   named again later becomes a second role=group with the same label. Keeping
 //   original option order matters more than merging headings, because the order
@@ -67,9 +70,12 @@ export function optionDomId(instanceId: string, index: number): string {
   return `${instanceId}-option-${index}`;
 }
 
-/** A value prop, normalized to the list it means: one selection is one item. */
-export function asValues(value: string | readonly string[] | undefined): readonly string[] {
-  if (value === undefined) {
+/** A value prop, normalized to the list it means: one selection is one item.
+ * `null` is the controlled empty choice a select reports, and means no items. */
+export function asValues(
+  value: string | readonly string[] | null | undefined,
+): readonly string[] {
+  if (value === undefined || value === null) {
     return [];
   }
   return typeof value === "string" ? [value] : value;
@@ -408,11 +414,16 @@ export const listbox = defineComponent({
       ) {
         const extended = typed + key;
         const extendedMatch = typeaheadEnabled(entries, current, extended);
-        typed = extendedMatch === undefined ? key : extended;
-        const index = typeaheadEnabled(entries, current, typed);
-        if (index !== undefined) {
-          setActiveIndex(entries, index);
+        const buffer = extendedMatch === undefined ? key : extended;
+        const index = typeaheadEnabled(entries, current, buffer);
+        if (index === undefined) {
+          // Nothing matched, so this key belongs to whatever contains us: leave
+          // the event unclaimed and start the next buffer from scratch.
+          typed = "";
+          return;
         }
+        typed = buffer;
+        setActiveIndex(entries, index);
         event.preventDefault();
       }
     };

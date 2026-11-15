@@ -9,11 +9,19 @@
 // Placement happens in a layout effect, not during render: a ref is not set
 // until after the render, and doing DOM work during render is what makes
 // StrictMode double-renders observable.
+//
+// The one prop the adapter translates is `children`: components that take their
+// content as a description list declare `children: prop.list()`, and a React
+// host writes JSX there. The conversion lives in ./children; the adapter only
+// decides *when* it applies (the schema says the prop is a list) so every other
+// prop stays a pass-through and data props such as `items` keep working.
 
 import { createElement as reactCreateElement, useRef } from "react";
-import type { PropsOf, PropSpec } from "@ui-kit/core";
+import type { ReactNode } from "react";
+import type { Child, PropsOf, PropSpec } from "@ui-kit/core";
 import type { ComponentFactory } from "./use-component";
 import { useComponent, useIsomorphicLayoutEffect } from "./use-component";
+import { toChildren } from "./children";
 
 type Schema = Record<string, PropSpec<unknown>>;
 
@@ -27,6 +35,29 @@ type RefProp<Ref> =
   | ((value: Ref | null) => void)
   | null
   | undefined;
+
+/**
+ * The props a React host passes.
+ *
+ * A component whose `children` prop is a list takes React nodes there: JSX
+ * elements, text, fragments, arrays, or a description list a host already
+ * built. Every other prop is the schema's own type. A schema without a list
+ * `children` prop keeps the schema's props as they are, so a stray children
+ * attribute is not silently invented for components that render their own
+ * content (slider, input, ...), and a data child prop stays opaque.
+ *
+ * The value type stands in for the runtime kind because `PropSpec`'s kind is
+ * not carried in its type parameter: "a children prop whose value is an array"
+ * is the same prop the adapter converts, and it is the only shape a host could
+ * pass either way.
+ */
+type ReactPropsOf<Schema_ extends Schema> = Schema_ extends {
+  children: PropSpec<infer Value>;
+}
+  ? Value extends readonly unknown[]
+    ? Omit<PropsOf<Schema_>, "children"> & { children?: ReactNode | readonly Child[] }
+    : PropsOf<Schema_>
+  : PropsOf<Schema_>;
 
 /**
  * Wraps a component definition as a React component.
@@ -47,12 +78,23 @@ export function createReactComponent<
 ) {
   const container = options.container ?? "div";
   const refValue = options.refValue;
+  // Read once: the schema is a property of the definition, not of a render.
+  const schema = factory.props as Record<string, PropSpec<unknown> | undefined>;
+  const convertsChildren = schema["children"]?.kind === "list";
 
   function Component(
-    props: PropsOf<Schema_> & { ref?: RefProp<Ref> },
+    props: ReactPropsOf<Schema_> & { ref?: RefProp<Ref> },
   ) {
-    const { ref, ...rest } = props;
-    const instance = useComponent(factory, rest as PropsOf<Schema_>);
+    // The public props are wider than the schema's only in `children`; the
+    // instance's props are the schema's, so the shape is read back through it.
+    const given = props as unknown as PropsOf<Schema_> & { ref?: RefProp<Ref> };
+    const { ref, ...rest } = given;
+    const content = (rest as Record<string, unknown>)["children"];
+    const instanceProps: PropsOf<Schema_> =
+      convertsChildren && content !== undefined
+        ? ({ ...rest, children: toChildren(content as ReactNode) } as unknown as PropsOf<Schema_>)
+        : (rest as unknown as PropsOf<Schema_>);
+    const instance = useComponent(factory, instanceProps);
     const host = useRef<HTMLDivElement | null>(null);
 
     // Place the element into React's container, and re-place it only if the

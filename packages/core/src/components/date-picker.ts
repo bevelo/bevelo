@@ -81,8 +81,13 @@ export const datePicker = defineComponent({
     let synced = dateFieldText(initial);
 
     const m = machine<PickerState, Record<string, never>, PickerEvents>({
+      // A disabled picker starts closed even when a controlled open says
+      // otherwise: the veto outranks the prop (bug #31).
       initial:
-        (props.peek().open ?? props.peek().defaultOpen) === true ? "open" : "closed",
+        !props.peek().disabled &&
+        (props.peek().open ?? props.peek().defaultOpen) === true
+          ? "open"
+          : "closed",
       create: () => ({}),
       states: {
         closed: { on: { open: { to: "open" } } },
@@ -92,7 +97,40 @@ export const datePicker = defineComponent({
 
     const readValue = (): CivilDate | undefined => props.peek().value ?? internal.peek();
 
-    const isOpen = (): boolean => props.peek().open ?? m.state() === "open";
+    /** Reads both the prop and the graph reactively, for rendering and effects. */
+    const isOpenNow = (): boolean => {
+      const p = props();
+      const machineOpen = m.state() === "open";
+      if (p.disabled) {
+        return false;
+      }
+      return p.open ?? machineOpen;
+    };
+
+    /** The imperative read: never subscribes the caller. */
+    const isOpen = (): boolean => {
+      const p = props.peek();
+      if (p.disabled) {
+        return false;
+      }
+      return p.open ?? m.state.peek() === "open";
+    };
+
+    // A controlled open enters the graph the same way the internal toggle
+    // moves it, so api/state agree with the prop (bug #37). A disabled picker
+    // refuses to open even when the prop asks, and closes instead.
+    scope.effect(() => {
+      const p = props();
+      if (p.open === undefined) {
+        return;
+      }
+      const shouldOpen = p.open && !p.disabled;
+      const nextState: PickerState = shouldOpen ? "open" : "closed";
+      if (nextState === m.state.peek()) {
+        return;
+      }
+      m.send(shouldOpen ? "open" : "close", undefined);
+    });
 
     const isInvalid = (): boolean => {
       const p = props.peek();
@@ -299,7 +337,7 @@ export const datePicker = defineComponent({
       const p = props();
       const month = visibleMonth();
       const value = p.value ?? internal();
-      if (!(p.open ?? m.state() === "open")) {
+      if (!isOpenNow()) {
         return;
       }
       syncChild(p, month, value);
@@ -342,7 +380,7 @@ export const datePicker = defineComponent({
         const p = props();
         const raw = text();
         const invalid = isInvalid();
-        const open = p.open ?? m.state() === "open";
+        const open = isOpenNow();
         const empty = raw === "";
 
         const fieldDescription: Description = {

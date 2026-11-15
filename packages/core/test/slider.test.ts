@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { clamp, slider, snap, valueFromPointer } from "../src/components/slider";
 import { flush } from "../src/signal";
 
@@ -167,5 +167,88 @@ describe("slider", () => {
     settle();
     expect(instance.element.getAttribute("aria-valuemax")).toBe("200");
     expect(instance.element.getAttribute("data-percent")).toBe("25");
+  });
+});
+
+describe("slider controlled value", () => {
+  it("renders the controlled value and clamps it to the range", () => {
+    const instance = mount({ value: 40 });
+    expect(instance.element.getAttribute("aria-valuenow")).toBe("40");
+    expect(instance.element.getAttribute("data-percent")).toBe("40");
+
+    instance.update({ value: 150 });
+    settle();
+    expect(instance.element.getAttribute("aria-valuenow")).toBe("100");
+    expect(instance.element.getAttribute("data-percent")).toBe("100");
+
+    instance.update({ value: -20 });
+    settle();
+    expect(instance.element.getAttribute("aria-valuenow")).toBe("0");
+    expect(instance.element.getAttribute("data-percent")).toBe("0");
+  });
+
+  it("reports a drag without writing the value the host has not accepted", () => {
+    const onValueChange = vi.fn();
+    const instance = mount({ value: 20, step: 10, onValueChange });
+    pointer(instance.element, "pointerdown", { clientX: 64, clientY: 5 });
+    settle();
+    expect(onValueChange).toHaveBeenLastCalledWith(60);
+    expect(instance.api.value).toBe(20);
+    expect(instance.element.getAttribute("aria-valuenow")).toBe("20");
+
+    instance.update({ value: 60, step: 10, onValueChange });
+    settle();
+    expect(instance.element.getAttribute("aria-valuenow")).toBe("60");
+  });
+
+  it("reports arrow keys without writing the value the host has not accepted", () => {
+    const onValueChange = vi.fn();
+    const instance = mount({ value: 20, step: 5, onValueChange });
+    key(instance.element, "ArrowRight");
+    settle();
+    expect(onValueChange).toHaveBeenLastCalledWith(25);
+    expect(instance.element.getAttribute("aria-valuenow")).toBe("20");
+    expect(instance.api.value).toBe(20);
+
+    instance.update({ value: 25, step: 5, onValueChange });
+    settle();
+    expect(instance.element.getAttribute("aria-valuenow")).toBe("25");
+  });
+
+  it("reports an api setValue on the host's channel", () => {
+    const onValueChange = vi.fn();
+    const instance = mount({ value: 30, onValueChange });
+    instance.api.setValue(80);
+    settle();
+    expect(onValueChange).toHaveBeenLastCalledWith(80);
+    expect(instance.element.getAttribute("aria-valuenow")).toBe("30");
+  });
+
+  it("still writes its own state when uncontrolled", () => {
+    const instance = mount({ defaultValue: 20 });
+    key(instance.element, "ArrowRight");
+    settle();
+    expect(instance.api.value).toBe(21);
+    expect(instance.element.getAttribute("aria-valuenow")).toBe("21");
+  });
+});
+
+describe("slider naming", () => {
+  it("takes its accessible name from label", () => {
+    const instance = mount({ label: "Volume" });
+    expect(instance.element.getAttribute("aria-label")).toBe("Volume");
+    expect(instance.element.hasAttribute("aria-labelledby")).toBe(false);
+  });
+
+  it("points at a host element through labelledBy", () => {
+    const instance = mount({ label: "Volume", labelledBy: "volume-heading" });
+    expect(instance.element.getAttribute("aria-labelledby")).toBe("volume-heading");
+    expect(instance.element.getAttribute("aria-label")).toBe("Volume");
+  });
+
+  it("has no name attributes when neither prop is given", () => {
+    const instance = mount({});
+    expect(instance.element.hasAttribute("aria-label")).toBe(false);
+    expect(instance.element.hasAttribute("aria-labelledby")).toBe(false);
   });
 });

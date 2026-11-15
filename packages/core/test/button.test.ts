@@ -64,6 +64,59 @@ describe("button", () => {
   });
 });
 
+describe("button form submission", () => {
+  it("lets a native submit button take the Enter path itself", () => {
+    const form = document.createElement("form");
+    document.body.append(form);
+    const onSubmit = vi.fn((event: Event) => event.preventDefault());
+    form.addEventListener("submit", onSubmit);
+
+    const onPress = vi.fn();
+    const instance = mount({ type: "submit", label: "Submit", onPress });
+    form.append(instance.element);
+
+    const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    instance.element.dispatchEvent(event);
+    // The component must not claim the key: the browser turns Enter on a
+    // submit button into a click that submits the form.
+    expect(event.defaultPrevented).toBe(false);
+    expect(onPress).not.toHaveBeenCalled();
+
+    // Dispatching the click the browser synthesises both presses the button
+    // and runs the form's submit path.
+    instance.element.click();
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves Enter and Space alone on a reset button", () => {
+    const onPress = vi.fn();
+    const instance = mount({ type: "reset", label: "Reset", onPress });
+    for (const name of ["Enter", " "]) {
+      const event = new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true });
+      instance.element.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+    }
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it("still synthesises exactly one activation for a plain button", () => {
+    const onPress = vi.fn();
+    const instance = mount({ type: "button", label: "Go", onPress });
+
+    const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    instance.element.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(true);
+    expect(onPress).toHaveBeenCalledTimes(1);
+
+    const space = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
+    instance.element.dispatchEvent(space);
+    expect(space.defaultPrevented).toBe(true);
+    expect(onPress).toHaveBeenCalledTimes(2);
+    expect(onPress.mock.calls[1]?.[1]?.source).toBe("keyboard");
+  });
+});
+
 describe("button disabled", () => {
   it("uses the native attribute so the button leaves the tab order", () => {
     const instance = mount({ disabled: true, label: "Go" });

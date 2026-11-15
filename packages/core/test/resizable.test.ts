@@ -70,6 +70,9 @@ function press(instance: Instance, index: number, name: string, init: KeyboardEv
   flush();
 }
 
+const sum = (sizes: readonly number[]): number =>
+  sizes.reduce((total, value) => total + value, 0);
+
 function drag(instance: Instance, index: number, from: number, to: number): void {
   const target = separator(instance, index);
   const horizontal = instance.element.getAttribute("data-direction") === "horizontal";
@@ -275,6 +278,118 @@ describe("resizable pointer drag", () => {
   });
 });
 
+describe("resizable limits and the 100 total", () => {
+  it("redistributes a clamped seed across the panels that still have room", () => {
+    const instance = mount({
+      panels: [
+        { id: "a", defaultSize: 60, max: 30 },
+        { id: "b", defaultSize: 20 },
+        { id: "c", defaultSize: 20, max: 25 },
+      ],
+    });
+    // "a" is capped 30 points below its share; "b" has room and absorbs them.
+    expect(instance.api.sizes()).toEqual([30, 50, 20]);
+    expect(panel(instance, 0).getAttribute("data-size")).toBe("30");
+    expect(sum(instance.api.sizes())).toBeCloseTo(100, 6);
+    const rendered = panelsOf(instance).map((element) => Number(element.getAttribute("data-size")));
+    expect(sum(rendered)).toBeCloseTo(100, 6);
+  });
+
+  it("keeps the host's shares when the limits cannot add up to 100", () => {
+    const reports: number[][] = [];
+    const instance = mount({
+      panels: [
+        { id: "a", defaultSize: 50, max: 40 },
+        { id: "b", defaultSize: 50, max: 40 },
+      ],
+      onResize: (sizes) => reports.push(sizes),
+    });
+    // Two panels capped at 40% cannot fill the group; applying both caps would
+    // leave a visible hole, so the shares stand.
+    expect(instance.api.sizes()).toEqual([50, 50]);
+    expect(sum(instance.api.sizes())).toBeCloseTo(100, 6);
+
+    // And no gesture can move either of them: the pair has no reachable split.
+    layout(instance, 400);
+    press(instance, 0, "ArrowRight");
+    press(instance, 0, "End");
+    drag(instance, 0, 200, 4000);
+    pointer(separator(instance, 0), "pointerup", { clientX: 4000, clientY: 0 });
+    flush();
+    expect(instance.api.sizes()).toEqual([50, 50]);
+    expect(reports).toEqual([]);
+    expect(instance.element.getAttribute("data-state")).toBe("idle");
+  });
+
+  it("reports a sum of 100 for a gesture that clamps at a limit", () => {
+    const reports: number[][] = [];
+    const instance = mount({
+      panels: [
+        { id: "a", defaultSize: 50, max: 70 },
+        { id: "b", defaultSize: 50 },
+      ],
+      onResize: (sizes) => reports.push(sizes),
+    });
+    layout(instance, 400);
+    drag(instance, 0, 200, 4000);
+    pointer(separator(instance, 0), "pointerup", { clientX: 4000, clientY: 0 });
+    flush();
+    expect(reports).toHaveLength(1);
+    expect(sum(reports[0] ?? [])).toBeCloseTo(100, 6);
+    expect(instance.api.sizes()).toEqual([70, 30]);
+  });
+});
+
+describe("resizable separator ARIA range", () => {
+  it("reports the interval the pair can reach, not one panel's range", () => {
+    const instance = mount({
+      panels: [
+        { id: "a", defaultSize: 20, min: 10, max: 70 },
+        { id: "b", defaultSize: 80, min: 60 },
+      ],
+    });
+    // "b" needs 60, so "a" can never pass 40 even though its own max is 70.
+    expect(instance.api.sizes()).toEqual([20, 80]);
+    const element = separator(instance, 0);
+    expect(element.getAttribute("aria-valuenow")).toBe("20");
+    expect(element.getAttribute("aria-valuemin")).toBe("10");
+    expect(element.getAttribute("aria-valuemax")).toBe("40");
+  });
+
+  it("stops at the reachable edge rather than the panel's own max", () => {
+    const reports: number[][] = [];
+    const instance = mount({
+      panels: [
+        { id: "a", defaultSize: 20, min: 10, max: 70 },
+        { id: "b", defaultSize: 80, min: 60 },
+      ],
+      onResize: (sizes) => reports.push(sizes),
+    });
+    press(instance, 0, "End");
+    expect(instance.api.sizes()).toEqual([40, 60]);
+    expect(reports).toHaveLength(1);
+    // Already at the reachable edge, so a second press reports nothing.
+    press(instance, 0, "End");
+    expect(reports).toHaveLength(1);
+    press(instance, 0, "Home");
+    expect(instance.api.sizes()).toEqual([10, 90]);
+  });
+
+  it("collapses the range onto the current value when nothing is reachable", () => {
+    const instance = mount({
+      panels: [
+        { id: "a", defaultSize: 50, max: 40 },
+        { id: "b", defaultSize: 50, max: 40 },
+      ],
+    });
+    const element = separator(instance, 0);
+    expect(element.getAttribute("aria-valuenow")).toBe("50");
+    // A range whose min and max cannot hold the value would be invalid ARIA.
+    expect(element.getAttribute("aria-valuemin")).toBe("50");
+    expect(element.getAttribute("aria-valuemax")).toBe("50");
+  });
+});
+
 describe("resizable props and api", () => {
   it("re-seeds the sizes when the panel list is replaced", () => {
     const instance = mount();
@@ -324,3 +439,5 @@ describe("resizable props and api", () => {
     expect(instance.element.getAttribute("data-state")).toBe("idle");
   });
 });
+
+

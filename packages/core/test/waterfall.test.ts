@@ -242,6 +242,87 @@ describe("waterfall rendering", () => {
   });
 });
 
+describe("waterfall list semantics", () => {
+  it("renders every item as a listitem of the whole set, directly under the list", () => {
+    mount({ items: ITEMS, columns: 2, gap: 0 });
+    flush();
+    const element = container();
+    const rows = items();
+    expect(rows).toHaveLength(4);
+    rows.forEach((row, index) => {
+      expect(row.getAttribute("role")).toBe("listitem");
+      expect(row.parentElement).toBe(element);
+      expect(row.getAttribute("aria-setsize")).toBe("4");
+      expect(row.getAttribute("aria-posinset")).toBe(String(index + 1));
+    });
+    // The spacer is geometry, not an item, and it follows the rows: no non-item
+    // element sits between the list and its listitems.
+    const spacer = element.querySelector('[data-part="spacer"]');
+    expect(spacer?.getAttribute("role")).toBeNull();
+    expect(spacer?.getAttribute("aria-hidden")).toBe("true");
+    expect(element.lastElementChild).toBe(spacer);
+    expect(element.querySelector('[data-part="spacer"] [role="listitem"]')).toBeNull();
+  });
+
+  it("keeps the set size in step with the items", () => {
+    const instance = mount({ items: ITEMS });
+    flush();
+    instance.update({ items: ITEMS.slice(0, 2) });
+    flush();
+    expect(items().map((row) => row.getAttribute("aria-setsize"))).toEqual(["2", "2"]);
+    expect(items().map((row) => row.getAttribute("aria-posinset"))).toEqual(["1", "2"]);
+  });
+});
+
+describe("waterfall height", () => {
+  const MANY: WaterfallItem[] = Array.from({ length: 10 }, (_, index) => ({
+    id: "i" + String(index),
+    height: 100,
+  }));
+
+  it("grows to its content when height is 0", () => {
+    mount({ items: MANY, columns: 1, gap: 0 });
+    flush();
+    const element = container();
+    // No inline height: the root is as tall as the spacer, so the page scrolls.
+    expect(element.getAttribute("style")).not.toContain("height:");
+    expect(element.querySelector<HTMLElement>('[data-part="spacer"]')?.style.height).toBe(
+      "1000px",
+    );
+  });
+
+  it("becomes a scroll container with a positive height", () => {
+    mount({ items: MANY, columns: 1, gap: 0, height: 200 });
+    flush();
+    expect(container().getAttribute("style")).toContain("height: 200px");
+  });
+
+  it("reports the visible set on scroll when it is a scroll container", () => {
+    const scheduler = createManualScheduler();
+    const onVisibleChange = vi.fn();
+    const instance = mount({
+      items: MANY,
+      columns: 1,
+      gap: 0,
+      height: 200,
+      scheduler,
+      onVisibleChange,
+    });
+    flush();
+    // The height prop is what makes the root a scroller; jsdom has no layout, so
+    // the box is declared the way the browser would measure it.
+    setViewport(instance.element, 0, 200);
+    scroll(instance.element);
+    scheduler.advance(16);
+    expect(onVisibleChange).toHaveBeenLastCalledWith(["i0", "i1"]);
+
+    setViewport(instance.element, 500, 200);
+    scroll(instance.element);
+    scheduler.advance(16);
+    expect(onVisibleChange).toHaveBeenLastCalledWith(["i5", "i6"]);
+  });
+});
+
 describe("waterfall visibility reporting", () => {
   it("reports the visible ids once per changed scroll frame", () => {
     const scheduler = createManualScheduler();

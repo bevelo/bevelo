@@ -9,14 +9,21 @@ packages/dnd      @ui-kit/dnd      geometry, collision, sensors, drag session, s
 packages/virtual  @ui-kit/virtual  range math, size index, anchoring, scroll binding
 packages/date     @ui-kit/date     civil dates, calendars, ranges, Intl formatting
 packages/react    @ui-kit/react    the React adapter over a component instance
+packages/web      @ui-kit/web      the custom element adapter (defineElement)
 examples          @ui-kit/examples runnable examples, one file per component
 apps/playground   the examples, with a nav — the place to poke at behaviour
 apps/docs         the same examples as documentation
 ```
 
-Dependency direction is enforced by the workspace: core depends on no other
-package, the domains (motion, dnd, virtual, date) depend only on core or nothing,
-and react depends on core.
+Dependency direction is enforced by the workspace: core depends on no other package,
+the domains (motion, dnd, virtual, date) depend only on core or nothing, and the two
+adapters (react, web) depend on core.
+
+Both adapters wrap the same instance contract (`{ element, api, update, dispose }`),
+which is what keeps a component host-agnostic: `@ui-kit/web` registers a custom
+element per component and maps attributes to props; `@ui-kit/react` places the
+element and forwards props, and converts JSX children into the kit's description
+children so a host can write `<Dialog><p>text</p></Dialog>`.
 
 ## Quick start
 

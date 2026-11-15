@@ -51,16 +51,20 @@ function mount(options: Parameters<typeof sortable>[0] = {}): Instance {
  * jsdom lays nothing out, so a test declares the geometry: rows of 40px. Every
  * collision decision in the component reads these rects.
  */
-function stubLayout(instance: Instance, orientation: "vertical" | "horizontal" = "vertical"): void {
+function stubLayout(
+  instance: Instance,
+  orientation: "vertical" | "horizontal" = "vertical",
+  size = 40,
+): void {
   const items = instance.props().items;
   items.forEach((item, index) => {
     const element = instance.element.querySelector<HTMLElement>(`[data-id="${item.id}"]`);
     if (element === null) return;
     const tall = orientation === "vertical";
-    const x = tall ? 0 : index * 40;
-    const y = tall ? index * 40 : 0;
-    const width = tall ? 100 : 40;
-    const height = tall ? 40 : 100;
+    const x = tall ? 0 : index * size;
+    const y = tall ? index * size : 0;
+    const width = tall ? 100 : size;
+    const height = tall ? size : 100;
     element.getBoundingClientRect = () =>
       ({
         x,
@@ -103,8 +107,17 @@ function tabbable(instance: Instance): Element[] {
   return [...instance.element.querySelectorAll('[tabindex="0"]')];
 }
 
+/** The rendered rows, in DOM order: the instructions element is not a row. */
 function itemsOf(instance: Instance): string[] {
-  return [...instance.element.children].map((child) => child.getAttribute("data-id") ?? "");
+  return [...instance.element.querySelectorAll("[data-id]")].map(
+    (child) => child.getAttribute("data-id") ?? "",
+  );
+}
+
+function instructions(instance: Instance): HTMLElement {
+  const element = instance.element.querySelector<HTMLElement>('[data-part="instructions"]');
+  if (element === null) throw new Error("the list has no keyboard instructions");
+  return element;
 }
 
 function translateOf(element: Element): { x: number; y: number } | undefined {
@@ -144,7 +157,9 @@ describe("sortable rendering", () => {
     expect(root.getAttribute("data-orientation")).toBe("vertical");
     expect(root.getAttribute("data-state")).toBe("idle");
     expect(root.hasAttribute("data-disabled")).toBe(false);
-    expect(root.children).toHaveLength(3);
+    // The instructions element is the list's first child; the rest are rows.
+    expect(root.children).toHaveLength(4);
+    expect(root.firstElementChild).toBe(instructions(instance));
     expect(instance.api.order()).toEqual(["a", "b", "c"]);
     expect(itemsOf(instance)).toEqual(["a", "b", "c"]);
     const first = item(instance, "a");
@@ -157,6 +172,28 @@ describe("sortable rendering", () => {
   it("leaves the list unnamed when no label is given", () => {
     const instance = mount();
     expect(instance.element.hasAttribute("aria-label")).toBe(false);
+  });
+
+  it("publishes the keyboard instructions and describes the list and its rows with them", () => {
+    const instance = mount();
+    const element = instructions(instance);
+    expect(element.textContent).toContain("Space");
+    expect(element.textContent).toContain("Escape");
+    const id = element.getAttribute("id");
+    expect(id).toBeTruthy();
+    // APG: both the container and each row reference the instructions, because
+    // focus can land on either.
+    expect(instance.element.getAttribute("aria-describedby")).toBe(id);
+    for (const entry of instance.props().items) {
+      expect(item(instance, entry.id).getAttribute("aria-describedby")).toBe(id);
+    }
+    expect(element.style.display).not.toBe("none");
+    expect(element.getAttribute("style")).toContain("position: absolute");
+  });
+
+  it("lets the host word the instructions", () => {
+    const instance = mount({ keyboardInstructions: "Space lifts a section." });
+    expect(instructions(instance).textContent).toBe("Space lifts a section.");
   });
 
   it("gives exactly one item the roving tab stop", () => {
@@ -408,6 +445,21 @@ describe("sortable keyboard drag", () => {
     settle();
     expect(calls).toEqual([["b", "a", "c"]]);
     expect(instance.element.getAttribute("data-state")).toBe("idle");
+  });
+
+  it("moves a lifted row by one measured slot per arrow press", () => {
+    const instance = mount();
+    // 60px rows: a fixed 20px step would only travel a third of the way, so
+    // the assertion below pins the step to the measured slot.
+    stubLayout(instance, "vertical", 60);
+    key(item(instance, "a"), " ");
+    settle();
+    key(item(instance, "a"), "ArrowDown");
+    settle();
+    expect(instance.api.overId).toBe("b");
+    expect(instance.api.order()).toEqual(["b", "a", "c"]);
+    expect(translateOf(item(instance, "a"))).toEqual({ x: 0, y: 60 });
+    expect(translateOf(item(instance, "b"))).toEqual({ x: 0, y: -60 });
   });
 
   it("moves the lifted row to its slot", () => {

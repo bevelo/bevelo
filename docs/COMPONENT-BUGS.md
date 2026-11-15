@@ -1,5 +1,37 @@
 # Component bugs found while writing examples
 
+> **Status (this round): 20 of the findings are fixed, each with a test that fails
+> without the fix.** The rest are listed below with what they need. The fixes are in
+> `components/*.ts` beside their tests; the two adapter-level ones (React composition,
+> portals) are in `packages/react`.
+
+## Fixed
+
+| # | finding | fix |
+|---|---|---|
+| #1 | calendar: disabled dates reachable by arrows | `isDateDisabled` is part of the focus bounds; movement skips in the key's direction and gives up at the grid edge; a fully disabled month has no tab stop |
+| #2 | carousel: focusable content in inactive slides | inactive slides are `inert` as well as `aria-hidden` |
+| #6 | autocomplete: Home/End stolen while closed | only claimed while the popup is open |
+| #7 | button: keyboard submit did not submit | a native submit/reset button keeps its native click; synthesis only for other roots |
+| #9 | popover: `role=dialog` while closed | role, name and `aria-modal` exist only while open |
+| #18 | slider: no controlled value, no accessible name | `value`, `onValueChange`, `label`, `labelledBy`; controlled gestures report without writing |
+| #19 | React cannot pass JSX into `Child[]` content | `toChildren()` converts React nodes into descriptions; `createReactComponent` applies it to a `children` prop declared as a list; composition refusals are errors with actionable messages |
+| #20 | select: cannot express "controlled, empty" | `null` means controlled and empty; `SelectValueChange` widened; clear reports `null` |
+| #21 | menu: host `checked` did not win | controlled when `item.checked` is present; radio siblings only rewritten when uncontrolled |
+| #23 | waterfall: `onVisibleChange` unreachable | `height` prop makes the root its own scroll container |
+| #25 | virtual-list/waterfall: `role=list` misuse | rows are direct listitems with `aria-setsize`/`aria-posinset`; `aria-rowcount` gone; the spacer is aria-hidden and last |
+| #26 | scroll-area: dead tab stop | `tabindex=0` only while an enabled axis overflows |
+| #27 | sortable: no keyboard instructions, fixed 20px steps | hidden instructions element referenced from the list and every item; steps are one measured slot |
+| #29 | menu: Tab did not close | Tab/Shift+Tab close without preventing the key |
+| #31 | date-picker: `disabled` ignored when `open` is controlled | `disabled` starts closed and closes on change |
+| #35 | resizable: sizes stop summing to 100 when limits clamp | seeding redistributes the residual, or refuses when nothing has room; every reported gesture sums to 100 |
+| #36 | resizable: separator ARIA range unachievable | range comes from the pair's reachable interval |
+| #37 | date-picker: controlled `open` not synced into the machine | the props effect drives the graph |
+| #38 | select: clear pointer-only, `aria-controls` dangling | Delete clears on the trigger; `aria-controls` only while open |
+| #39 | listbox: typeahead swallowed unmatched keys | `preventDefault` only on a match |
+
+Also fixed while integrating the examples (see the table at the end of this file).
+
 Writing examples for all 57 components turned out to be the best audit the kit has had:
 every example exercises the real public API, so anything the API cannot express, or
 expresses wrongly, shows up. These are the findings, with the fix each needs. They are

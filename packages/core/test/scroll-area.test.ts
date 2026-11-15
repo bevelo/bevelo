@@ -184,6 +184,40 @@ describe("scroll-area rendering", () => {
     expect(thumbOf(instance, "vertical").getAttribute("aria-valuemax")).toBe("0");
   });
 
+  it("is a tab stop only while its content overflows", () => {
+    const instance = mount();
+    layout(instance, { clientWidth: 400, clientHeight: 400, scrollWidth: 400, scrollHeight: 400 });
+    // Nothing to scroll on the enabled axis: the region answers no key that a
+    // keyboard user would press here, so it is not in the tab order.
+    expect(instance.element.hasAttribute("tabindex")).toBe(false);
+
+    stub(viewportOf(instance), "scrollHeight", 1600);
+    instance.api.sync();
+    flush();
+    expect(instance.element.getAttribute("tabindex")).toBe("0");
+  });
+
+  it("removes the tab stop again when the content starts fitting", () => {
+    const instance = mount();
+    tall(instance);
+    expect(instance.element.getAttribute("tabindex")).toBe("0");
+
+    stub(viewportOf(instance), "scrollHeight", 200);
+    instance.api.sync();
+    flush();
+    expect(instance.element.hasAttribute("tabindex")).toBe(false);
+    expect(track(instance, "vertical").hasAttribute("hidden")).toBe(true);
+  });
+
+  it("has no tab stop when the overflowing axis is not enabled", () => {
+    // 400px of content in a 200px-tall region, but the orientation only enables
+    // the horizontal axis: the vertical overflow is hidden, so there is nothing
+    // for the region's vertical keys to do.
+    const instance = mount({ orientation: "horizontal" });
+    layout(instance, { clientWidth: 400, clientHeight: 200, scrollWidth: 400, scrollHeight: 1600 });
+    expect(instance.element.hasAttribute("tabindex")).toBe(false);
+  });
+
   it("sizes the bars from the scrollbarSize prop", () => {
     const instance = mount({ scrollbarSize: 14 });
     tall(instance);

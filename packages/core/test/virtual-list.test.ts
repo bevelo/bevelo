@@ -85,6 +85,9 @@ const visible = (instance: Instance): string | null =>
 
 const styleOf = (element: Element | null): string => element?.getAttribute("style") ?? "";
 
+const spacerOf = (instance: Instance): Element | null =>
+  instance.element.querySelector('[data-part="spacer"]');
+
 const range = (start: number, end: number): number[] =>
   Array.from({ length: end - start }, (_, offset) => start + offset);
 
@@ -101,11 +104,38 @@ describe("rendering", () => {
     const element = instance.element;
     expect(element.getAttribute("role")).toBe("list");
     expect(element.getAttribute("tabindex")).toBe("0");
-    expect(element.getAttribute("aria-rowcount")).toBe("100");
     expect(element.getAttribute("aria-label")).toBe("Results");
+    // aria-rowcount is a table/grid attribute, never a list one: the set is
+    // described on the items instead.
+    expect(element.hasAttribute("aria-rowcount")).toBe(false);
     expect(visible(instance)).toBe("0-13");
     expect(styleOf(element)).toContain("height: 300px");
     expect(styleOf(element)).toContain("overflow: auto");
+  });
+
+  it("renders each row as a listitem of the whole set, directly under the list", () => {
+    const instance = mount({ count: 100 });
+    const element = instance.element;
+    const rendered = rows(instance);
+    expect(rendered.length).toBeGreaterThan(0);
+    for (const node of rendered) {
+      expect(node.getAttribute("role")).toBe("listitem");
+      // Direct children: a spacer wrapper between the list and its items is what
+      // made the first version's rows invisible to a screen reader.
+      expect(node.parentElement).toBe(element);
+      expect(node.getAttribute("aria-setsize")).toBe("100");
+      const posinset = Number(node.getAttribute("aria-posinset"));
+      const index = Number(node.getAttribute("data-index"));
+      expect(posinset).toBe(index + 1);
+    }
+    // The spacer is geometry, not an item, and it comes after the rows: no
+    // non-item element sits between the list and its listitems.
+    const spacer = spacerOf(instance);
+    expect(spacer).not.toBeNull();
+    expect(spacer?.getAttribute("role")).toBeNull();
+    expect(spacer?.getAttribute("aria-hidden")).toBe("true");
+    expect(element.lastElementChild).toBe(spacer);
+    expect(element.querySelector('[data-part="spacer"] [role="listitem"]')).toBeNull();
   });
 
   it("has no accessible name until the host gives one", () => {
@@ -117,7 +147,7 @@ describe("rendering", () => {
     const instance = mount({ count: 100 });
     // 100 rows of 32px: the scrollbar describes the data, the DOM describes the
     // viewport plus overscan (3 rows each side of 10 visible ones).
-    const spacer = instance.element.firstElementChild;
+    const spacer = spacerOf(instance);
     expect(styleOf(spacer)).toBe("position: relative; height: 3200px;");
     expect(indexes(instance)).toEqual(range(0, 13));
     expect(styleOf(rows(instance)[0] ?? null)).toContain("height: 32px");
@@ -140,8 +170,8 @@ describe("rendering", () => {
     expect(indexes(instance)).toEqual([]);
     expect(instance.element.querySelector("[data-empty]")).not.toBeNull();
     expect(visible(instance)).toBe("0-0");
-    expect(instance.element.getAttribute("aria-rowcount")).toBe("0");
-    expect(styleOf(instance.element.firstElementChild)).toContain("height: 0px");
+    expect(instance.element.querySelectorAll('[role="listitem"]')).toHaveLength(0);
+    expect(styleOf(spacerOf(instance))).toContain("height: 0px");
   });
 
   it("replaces the empty state when data arrives", () => {
@@ -157,16 +187,17 @@ describe("rendering", () => {
     // and the ARIA agrees with the window rather than with the prop.
     const nan = mount({ count: Number.NaN });
     expect(indexes(nan)).toEqual([]);
-    expect(nan.element.getAttribute("aria-rowcount")).toBe("0");
+    expect(nan.element.querySelectorAll('[role="listitem"]')).toHaveLength(0);
     expect(nan.element.querySelector("[data-empty]")).not.toBeNull();
 
     const negative = mount({ count: -5 });
     expect(indexes(negative)).toEqual([]);
-    expect(negative.element.getAttribute("aria-rowcount")).toBe("0");
+    expect(negative.element.querySelectorAll('[role="listitem"]')).toHaveLength(0);
 
     const fraction = mount({ count: 2.9 });
     expect(indexes(fraction)).toEqual([0, 1]);
-    expect(fraction.element.getAttribute("aria-rowcount")).toBe("2");
+    // The set size the ARIA reports is the normalised count, not the prop.
+    expect(rows(fraction)[0]?.getAttribute("aria-setsize")).toBe("2");
   });
 });
 
@@ -281,10 +312,11 @@ describe("prop changes", () => {
     expect(indexes(instance)).toHaveLength(13);
 
     update(instance, { count: 5 });
-    expect(instance.element.getAttribute("aria-rowcount")).toBe("5");
+    expect(rows(instance)[0]?.getAttribute("aria-setsize")).toBe("5");
+    expect(rows(instance)[4]?.getAttribute("aria-posinset")).toBe("5");
     expect(indexes(instance)).toEqual(range(0, 5));
     expect(visible(instance)).toBe("0-5");
-    expect(styleOf(instance.element.firstElementChild)).toContain("height: 160px");
+    expect(styleOf(spacerOf(instance))).toContain("height: 160px");
 
     update(instance, { count: 100 });
     expect(indexes(instance)).toHaveLength(13);
@@ -298,7 +330,7 @@ describe("prop changes", () => {
     expect(indexes(instance)).toEqual(range(0, 11));
     expect(visible(instance)).toBe("0-11");
     expect(styleOf(rows(instance)[0] ?? null)).toContain("height: 40px");
-    expect(styleOf(instance.element.firstElementChild)).toContain("height: 4000px");
+    expect(styleOf(spacerOf(instance))).toContain("height: 4000px");
   });
 
   it("sizes the scroller from the height prop and measures the box after that", () => {

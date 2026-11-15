@@ -16,6 +16,12 @@
 // 2. onResize fires once per gesture, not once per pointer frame. A host that
 //    persists the layout would otherwise write on every move; a drag that ends
 //    where it started reports nothing at all.
+// 3. Limits are honoured by redistributing, never by leaving a gap. A panel that
+//    is clamped hands the residual to the panels that still have room, and the
+//    separator's ARIA range is the interval the pair can actually reach. Host
+//    limits that cannot add up to 100 (two panels capped at 40%, say) describe no
+//    layout at all, so they are not applied and the host's shares stand: a frozen
+//    separator is a smaller lie than an empty 20% of the group.
 
 import { defineComponent, prop } from "../component";
 import type { Child } from "../render";
@@ -78,9 +84,15 @@ function finite(value: number): number {
   return Number.isFinite(value) ? value : 0;
 }
 
+/** Hundredths of a percent: the unit percentages are kept in. */
+const HUNDREDTHS = 100;
+
+/** A whole group, in hundredths of a percent. */
+const TOTAL = 100 * HUNDREDTHS;
+
 /** Percentages are kept at two decimals: a pixel at a 1000px group. */
 function round2(value: number): number {
-  return Math.round(value * 100) / 100;
+  return Math.round(value * HUNDREDTHS) / HUNDREDTHS;
 }
 
 function limitsOf(panel: ResizablePanel | undefined): Limits {
@@ -92,30 +104,78 @@ function limitsOf(panel: ResizablePanel | undefined): Limits {
   return { min, max };
 }
 
+/** The same limits as whole hundredths, the unit the seeding arithmetic uses. */
+function limitsInHundredths(panel: ResizablePanel | undefined): Limits {
+  const limits = limitsOf(panel);
+  return { min: Math.round(limits.min * HUNDREDTHS), max: Math.round(limits.max * HUNDREDTHS) };
+}
+
 /**
- * The sizes a group starts with: each defaultSize as a share of their sum, so a
- * host can pass [1, 2] and get [33.33, 66.67]. Clamping to each panel's limits
- * can break the 100 total, so whatever is left over is credited to the last
- * panel that can take it.
+ * The sizes a group starts with, as shares of their sum: a host can pass [1, 2]
+ * and get [33.33, 66.67]. Worked in hundredths so the shares add up to exactly
+ * 100% rather than to 99.99 or 100.01.
+ */
+function sharesOf(panels: readonly ResizablePanel[]): number[] {
+  const count = panels.length;
+  if (count === 0) return [];
+  const raw = panels.map((panel) => Math.max(0, finite(panel.defaultSize)));
+  const total = raw.reduce((sum, value) => sum + value, 0);
+  const exact = raw.map((value) => (total > 0 ? (value / total) * TOTAL : TOTAL / count));
+  const shares = exact.map((value) => Math.floor(value));
+  let leftover = TOTAL - shares.reduce((sum, value) => sum + value, 0);
+  // Largest remainder takes the hundredths the flooring dropped, so the error
+  // lands on the panels that lost the most.
+  const order = exact
+    .map((value, index) => ({ index, remainder: value - Math.floor(value) }))
+    .sort((a, b) => b.remainder - a.remainder || a.index - b.index);
+  for (const entry of order) {
+    if (leftover <= 0) return shares;
+    shares[entry.index] = (shares[entry.index] ?? 0) + 1;
+    leftover -= 1;
+  }
+  return shares;
+}
+
+/**
+ * Hands the distance between a layout's total and the group's total to the
+ * panels that still have room, in order, and reports whether the whole residual
+ * could be placed. A false return means the host's limits cannot describe this
+ * group with a full 100% between them.
+ */
+function fillResidual(sizes: number[], panels: readonly ResizablePanel[]): boolean {
+  let residual = TOTAL - sizes.reduce((sum, value) => sum + value, 0);
+  for (let index = 0; index < sizes.length && residual !== 0; index += 1) {
+    const limits = limitsInHundredths(panels[index]);
+    const current = sizes[index] ?? 0;
+    const room =
+      residual > 0 ? Math.max(0, limits.max - current) : Math.max(0, current - limits.min);
+    if (room === 0) continue;
+    const step = residual > 0 ? Math.min(room, residual) : Math.max(-room, residual);
+    sizes[index] = current + step;
+    residual -= step;
+  }
+  return residual === 0;
+}
+
+/**
+ * The sizes a group starts with.
+ *
+ * Clamping a share to a panel's limits moves the total away from 100, so the
+ * residual is redistributed across the panels that still have room. When nobody
+ * has room the limits are inconsistent with the group itself (their maxima
+ * cannot add up to the group's length), and applying them would leave a visible
+ * hole: the host's shares stand instead.
  */
 function initialSizes(panels: readonly ResizablePanel[]): number[] {
   if (panels.length === 0) return [];
-  const raw = panels.map((panel) => Math.max(0, finite(panel.defaultSize)));
-  const total = raw.reduce((sum, value) => sum + value, 0);
-  const shares = raw.map((value) => (total > 0 ? (value / total) * 100 : 100 / panels.length));
-  const sizes = shares.map((share, index) =>
-    round2(clamp(share, limitsOf(panels[index]).min, limitsOf(panels[index]).max)),
-  );
-  for (let index = sizes.length - 1; index >= 0; index -= 1) {
-    const current = sizes[index];
-    if (current === undefined) continue;
-    const residual = round2(100 - sizes.reduce((sum, value) => sum + value, 0));
-    if (residual === 0) return sizes;
-    const limits = limitsOf(panels[index]);
-    const adjusted = round2(clamp(current + residual, limits.min, limits.max));
-    sizes[index] = adjusted;
-  }
-  return sizes;
+  const shares = sharesOf(panels);
+  const clamped = shares.map((value, index) => {
+    const limits = limitsInHundredths(panels[index]);
+    return clamp(value, limits.min, limits.max);
+  });
+  const complete = fillResidual(clamped, panels);
+  const sizes = complete ? clamped : shares;
+  return sizes.map((value) => value / HUNDREDTHS);
 }
 
 /** The interval the panel before a separator may take, keeping the pair's total. */
@@ -143,6 +203,34 @@ function pairLimits(
     low: Math.max(leftLimits.min, pair - rightLimits.max),
     high: Math.min(leftLimits.max, pair - rightLimits.min),
     current: left,
+  };
+}
+
+/**
+ * The interval a separator can actually reach, in percent.
+ *
+ * Movement is bounded by the pair, not by one panel: the panel before the
+ * separator can grow only as far as its own max and its neighbour's min allow,
+ * and shrink only as far as its own min and the neighbour's max allow. Reporting
+ * a single panel's min/max would advertise values the separator cannot produce.
+ * When the pair's limits do not intersect at all nothing is reachable, so the
+ * range collapses onto the current value — which also keeps aria-valuenow inside
+ * its own range.
+ */
+function separatorRange(
+  sizes: readonly number[],
+  index: number,
+  panels: readonly ResizablePanel[],
+): { readonly now: number; readonly min: number; readonly max: number } {
+  const now = round2(sizes[index] ?? 0);
+  const limits = pairLimits(sizes, index, panels);
+  if (limits === undefined || limits.low > limits.high) {
+    return { now, min: now, max: now };
+  }
+  return {
+    now,
+    min: round2(Math.min(limits.low, now)),
+    max: round2(Math.max(limits.high, now)),
   };
 }
 
@@ -414,7 +502,7 @@ export const resizable = defineComponent({
         };
 
         const separatorDescription = (index: number): Child => {
-          const limits = limitsOf(p.panels[index]);
+          const range = separatorRange(current, index, p.panels);
           return {
             tag: "div",
             key: "separator:" + index,
@@ -427,9 +515,9 @@ export const resizable = defineComponent({
               "aria-orientation": horizontal ? "vertical" : "horizontal",
               // The value is the panel before the separator: the one whose size
               // a move changes first.
-              "aria-valuenow": round2(current[index] ?? 0),
-              "aria-valuemin": limits.min,
-              "aria-valuemax": limits.max,
+              "aria-valuenow": range.now,
+              "aria-valuemin": range.min,
+              "aria-valuemax": range.max,
               tabindex: p.disabled ? undefined : 0,
               "data-active": drag !== undefined && drag.index === index ? "" : undefined,
               "data-disabled": p.disabled ? "" : undefined,

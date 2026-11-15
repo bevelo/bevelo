@@ -131,6 +131,45 @@ describe("carousel rendering", () => {
     expect(elements[0]?.textContent).toBe("One");
   });
 
+  it("makes inactive slides inert and leaves the active one interactive", () => {
+    mount({ children: SLIDES });
+    flush();
+    const elements = slides();
+    expect(elements[0]?.hasAttribute("inert")).toBe(false);
+    expect(elements[1]?.getAttribute("inert")).toBe("");
+    expect(elements[2]?.getAttribute("inert")).toBe("");
+    // aria-hidden and inert travel together: one keeps the slide out of the
+    // accessibility tree, the other keeps Tab out of its controls.
+    expect(elements[1]?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("keeps focusable content inside an inactive slide out of the tab order", () => {
+    const withLink = (label: string): Child => ({
+      tag: "div",
+      children: [{ tag: "a", attrs: { href: "#" + label }, children: [label] }],
+    });
+    mount({ children: [withLink("one"), withLink("two")] });
+    flush();
+    const elements = slides();
+    const link = elements[1]?.querySelector("a");
+    expect(link).not.toBeNull();
+    // The link is only unreachable if its slide is inert; jsdom does not
+    // implement inert's focus routing, so the attribute is the contract.
+    expect(elements[1]?.hasAttribute("inert")).toBe(true);
+    expect(elements[0]?.querySelector("a")?.closest("[inert]")).toBeNull();
+  });
+
+  it("moves inert with the active slide", () => {
+    mount({ children: SLIDES });
+    flush();
+    click(button("next"));
+    const elements = slides();
+    expect(elements[0]?.hasAttribute("inert")).toBe(true);
+    expect(elements[0]?.getAttribute("aria-hidden")).toBe("true");
+    expect(elements[1]?.hasAttribute("inert")).toBe(false);
+    expect(elements[1]?.hasAttribute("aria-hidden")).toBe(false);
+  });
+
   it("honours slideCount over the children", () => {
     mount({ children: SLIDES, slideCount: 2 });
     flush();

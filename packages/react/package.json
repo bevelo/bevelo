@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./children": "./src/children.tsx",
     "./button": "./src/button.tsx",
     "./slider": "./src/slider.tsx"
   },

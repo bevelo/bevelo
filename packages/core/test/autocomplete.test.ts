@@ -326,6 +326,44 @@ describe("autocomplete pointer and state", () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
+  it("leaves Home and End to the text caret while the popup is closed", () => {
+    mount({ label: "Fruit", options: SUGGESTIONS });
+    flush();
+    expect(popup()?.hasAttribute("hidden")).toBe(true);
+
+    const home = key("Home");
+    flush();
+    expect(home.defaultPrevented).toBe(false);
+    expect(popup()?.hasAttribute("hidden")).toBe(true);
+    expect(field().getAttribute("aria-expanded")).toBe("false");
+    expect(options()).toHaveLength(0);
+
+    const end = key("End");
+    flush();
+    expect(end.defaultPrevented).toBe(false);
+    expect(field().getAttribute("aria-expanded")).toBe("false");
+    expect(field().hasAttribute("aria-activedescendant")).toBe(false);
+  });
+
+  it("moves the active option with Home and End while the popup is open", () => {
+    mount({ options: SUGGESTIONS });
+    flush();
+    field().focus();
+    flush();
+    key("ArrowDown");
+    flush();
+
+    const end = key("End");
+    flush();
+    expect(end.defaultPrevented).toBe(true);
+    expect(document.querySelector('[role="option"][data-active]')?.textContent).toBe("Blueberry");
+
+    const home = key("Home");
+    flush();
+    expect(home.defaultPrevented).toBe(true);
+    expect(document.querySelector('[role="option"][data-active]')?.textContent).toBe("Apple");
+  });
+
   it("keeps the combobox relationship accessible", () => {
     mount({ label: "Fruit", options: SUGGESTIONS });
     flush();

@@ -16,6 +16,10 @@
 //    the element a screen reader reports a value for is the one a pointer drags.
 //    Both bars are always rendered; the axis the orientation excludes, and any
 //    axis whose content fits, is hidden rather than removed.
+// 4. The region itself is a tab stop only while an enabled axis overflows. A
+//    scrollable region is focusable because a keyboard user needs to reach the
+//    scroll keys; a region whose content fits answers those keys with no-ops,
+//    so keeping tabindex=0 there adds a dead stop to the page's tab order.
 
 import { createScheduler } from "@ui-kit/motion";
 import { defineComponent, prop } from "../component";
@@ -590,13 +594,19 @@ export const scrollArea = defineComponent({
         // orientation and a stylesheet can address either axis.
         const children: Child[] = [viewportDescription, bar("x"), bar("y")];
 
+        // The region takes the tab stop only when there is something to scroll
+        // on an axis this orientation enables; otherwise its scroll keys are
+        // all no-ops and the stop is dead weight in the page's tab order.
+        const scrollable = axes.some((axis) => geometryOf(live, axis).visible);
+
         return {
           tag: "div",
           attrs: {
-            // A named region is a landmark; the tab stop is what lets a
-            // keyboard user reach the scroll keys without a mouse.
+            // A named region is a landmark; the conditional tab stop is what
+            // lets a keyboard user reach the scroll keys without a mouse, and
+            // what keeps the region out of the tab order when nothing scrolls.
             role: "region",
-            tabindex: 0,
+            tabindex: scrollable ? 0 : undefined,
             "aria-label": p.label === "" ? undefined : p.label,
             "data-orientation": p.orientation,
             "data-scroll-x": live.x,
