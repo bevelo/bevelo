@@ -9,38 +9,130 @@
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import type { JSX } from "solid-js";
+import { Example as AccordionBasic } from "../../../examples/components/accordion/solid/basic";
+import { Example as AlertDialogDecision } from "../../../examples/components/alert-dialog/solid/decision";
+import { Example as AutocompleteBasic } from "../../../examples/components/autocomplete/solid/basic";
 import { Example as AvatarImage } from "../../../examples/components/avatar/solid/image";
 import { Example as ButtonBasic } from "../../../examples/components/button/solid/basic";
+import { Example as ButtonGroupHorizontal } from "../../../examples/components/button-group/solid/horizontal";
+import { Example as CalendarBasic } from "../../../examples/components/calendar/solid/basic";
+import { Example as CarouselBasic } from "../../../examples/components/carousel/solid/basic";
 import { Example as CheckboxBasic } from "../../../examples/components/checkbox/solid/basic";
+import { Example as CheckboxGroupBasic } from "../../../examples/components/checkbox-group/solid/basic";
+import { Example as CollapsibleBasic } from "../../../examples/components/collapsible/solid/basic";
+import { Example as ColorPickerBasic } from "../../../examples/components/color-picker/solid/basic";
+import { Example as ComboboxBasic } from "../../../examples/components/combobox/solid/basic";
+import { Example as CommandBasic } from "../../../examples/components/command/solid/basic";
+import { Example as DateInputBasic } from "../../../examples/components/date-input/solid/basic";
+import { Example as DatePickerBasic } from "../../../examples/components/date-picker/solid/basic";
 import { Example as DialogBasic } from "../../../examples/components/dialog/solid/basic";
+import { Example as DrawerRight } from "../../../examples/components/drawer/solid/right";
+import { Example as FieldBasic } from "../../../examples/components/field/solid/basic";
+import { Example as FileInputBasic } from "../../../examples/components/file-input/solid/basic";
+import { Example as HoverCardBasic } from "../../../examples/components/hover-card/solid/basic";
+import { Example as ImageCropperBasic } from "../../../examples/components/image-cropper/solid/basic";
 import { Example as InputBasic } from "../../../examples/components/input/solid/basic";
+import { Example as LabelBasic } from "../../../examples/components/label/solid/basic";
+import { Example as ListboxBasic } from "../../../examples/components/listbox/solid/basic";
 import { Example as MenuBasic } from "../../../examples/components/menu/solid/basic";
+import { Example as MenubarBasic } from "../../../examples/components/menubar/solid/basic";
+import { Example as MeterBasic } from "../../../examples/components/meter/solid/basic";
+import { Example as NavigationMenuBasic } from "../../../examples/components/navigation-menu/solid/basic";
+import { Example as NumberInputBasic } from "../../../examples/components/number-input/solid/basic";
+import { Example as OtpInputBasic } from "../../../examples/components/otp-input/solid/basic";
+import { Example as PaginationBasic } from "../../../examples/components/pagination/solid/basic";
+import { Example as PasswordInputBasic } from "../../../examples/components/password-input/solid/basic";
+import { Example as PopoverBasic } from "../../../examples/components/popover/solid/basic";
 import { Example as ProgressBasic } from "../../../examples/components/progress/solid/basic";
 import { Example as RadioBasic } from "../../../examples/components/radio/solid/basic";
+import { Example as RatingBasic } from "../../../examples/components/rating/solid/basic";
+import { Example as ResizableBasic } from "../../../examples/components/resizable/solid/basic";
+import { Example as ScrollAreaVertical } from "../../../examples/components/scroll-area/solid/vertical";
+import { Example as SegmentedControlBasic } from "../../../examples/components/segmented-control/solid/basic";
 import { Example as SelectBasic } from "../../../examples/components/select/solid/basic";
+import { Example as SeparatorHorizontal } from "../../../examples/components/separator/solid/horizontal";
 import { Example as SliderBasic } from "../../../examples/components/slider/solid/basic";
+import { Example as SortableVertical } from "../../../examples/components/sortable/solid/vertical";
 import { Example as SwitchBasic } from "../../../examples/components/switch/solid/basic";
 import { Example as TableSortable } from "../../../examples/components/table/solid/sortable";
 import { Example as TabsBasic } from "../../../examples/components/tabs/solid/basic";
+import { Example as TextareaBasic } from "../../../examples/components/textarea/solid/basic";
+import { Example as TimeInputBasic } from "../../../examples/components/time-input/solid/basic";
+import { Example as TimelineBasic } from "../../../examples/components/timeline/solid/basic";
 import { Example as ToastBasic } from "../../../examples/components/toast/solid/basic";
+import { Example as ToggleBasic } from "../../../examples/components/toggle/solid/basic";
+import { Example as ToggleGroupBasic } from "../../../examples/components/toggle-group/solid/basic";
+import { Example as TokenInputBasic } from "../../../examples/components/token-input/solid/basic";
+import { Example as ToolbarBasic } from "../../../examples/components/toolbar/solid/basic";
 import { Example as TooltipBasic } from "../../../examples/components/tooltip/solid/basic";
+import { Example as TreeBasic } from "../../../examples/components/tree/solid/basic";
+import { Example as TreeGridBasic } from "../../../examples/components/tree-grid/solid/basic";
+import { Example as TriggerMenuBasic } from "../../../examples/components/trigger-menu/solid/basic";
+import { Example as VirtualListBasic } from "../../../examples/components/virtual-list/solid/basic";
+import { Example as WaterfallBasic } from "../../../examples/components/waterfall/solid/basic";
 
 const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
+  ["accordion/basic", AccordionBasic],
+  ["alert-dialog/decision", AlertDialogDecision],
+  ["autocomplete/basic", AutocompleteBasic],
   ["avatar/image", AvatarImage],
   ["button/basic", ButtonBasic],
+  ["button-group/horizontal", ButtonGroupHorizontal],
+  ["calendar/basic", CalendarBasic],
+  ["carousel/basic", CarouselBasic],
   ["checkbox/basic", CheckboxBasic],
+  ["checkbox-group/basic", CheckboxGroupBasic],
+  ["collapsible/basic", CollapsibleBasic],
+  ["color-picker/basic", ColorPickerBasic],
+  ["combobox/basic", ComboboxBasic],
+  ["command/basic", CommandBasic],
+  ["date-input/basic", DateInputBasic],
+  ["date-picker/basic", DatePickerBasic],
   ["dialog/basic", DialogBasic],
+  ["drawer/right", DrawerRight],
+  ["field/basic", FieldBasic],
+  ["file-input/basic", FileInputBasic],
+  ["hover-card/basic", HoverCardBasic],
+  ["image-cropper/basic", ImageCropperBasic],
   ["input/basic", InputBasic],
+  ["label/basic", LabelBasic],
+  ["listbox/basic", ListboxBasic],
   ["menu/basic", MenuBasic],
+  ["menubar/basic", MenubarBasic],
+  ["meter/basic", MeterBasic],
+  ["navigation-menu/basic", NavigationMenuBasic],
+  ["number-input/basic", NumberInputBasic],
+  ["otp-input/basic", OtpInputBasic],
+  ["pagination/basic", PaginationBasic],
+  ["password-input/basic", PasswordInputBasic],
+  ["popover/basic", PopoverBasic],
   ["progress/basic", ProgressBasic],
   ["radio/basic", RadioBasic],
+  ["rating/basic", RatingBasic],
+  ["resizable/basic", ResizableBasic],
+  ["scroll-area/vertical", ScrollAreaVertical],
+  ["segmented-control/basic", SegmentedControlBasic],
   ["select/basic", SelectBasic],
+  ["separator/horizontal", SeparatorHorizontal],
   ["slider/basic", SliderBasic],
+  ["sortable/vertical", SortableVertical],
   ["switch/basic", SwitchBasic],
   ["table/sortable", TableSortable],
   ["tabs/basic", TabsBasic],
+  ["textarea/basic", TextareaBasic],
+  ["time-input/basic", TimeInputBasic],
+  ["timeline/basic", TimelineBasic],
   ["toast/basic", ToastBasic],
+  ["toggle/basic", ToggleBasic],
+  ["toggle-group/basic", ToggleGroupBasic],
+  ["token-input/basic", TokenInputBasic],
+  ["toolbar/basic", ToolbarBasic],
   ["tooltip/basic", TooltipBasic],
+  ["tree/basic", TreeBasic],
+  ["tree-grid/basic", TreeGridBasic],
+  ["trigger-menu/basic", TriggerMenuBasic],
+  ["virtual-list/basic", VirtualListBasic],
+  ["waterfall/basic", WaterfallBasic],
 ];
 
 let container: HTMLDivElement | undefined;
@@ -64,7 +156,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(15);
+    expect(EXAMPLES).toHaveLength(61);
   });
 
   for (const [name, Example] of EXAMPLES) {

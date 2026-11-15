@@ -27,6 +27,7 @@
     "./date-picker": "./src/components/date-picker.ts",
     "./dialog": "./src/components/dialog.ts",
     "./drawer": "./src/components/drawer.ts",
+    "./engines/grid": "./src/engines/grid.ts",
     "./engines/positioning": "./src/engines/positioning.ts",
     "./engines/roving": "./src/engines/roving.ts",
     "./field": "./src/components/field.ts",

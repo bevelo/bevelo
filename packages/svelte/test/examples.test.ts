@@ -8,38 +8,130 @@
 
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it } from "vite-plus/test";
+import AccordionBasic from "../../../examples/components/accordion/svelte/basic.svelte";
+import AlertDialogDecision from "../../../examples/components/alert-dialog/svelte/decision.svelte";
+import AutocompleteBasic from "../../../examples/components/autocomplete/svelte/basic.svelte";
 import AvatarImage from "../../../examples/components/avatar/svelte/image.svelte";
 import ButtonBasic from "../../../examples/components/button/svelte/basic.svelte";
+import ButtonGroupHorizontal from "../../../examples/components/button-group/svelte/horizontal.svelte";
+import CalendarBasic from "../../../examples/components/calendar/svelte/basic.svelte";
+import CarouselBasic from "../../../examples/components/carousel/svelte/basic.svelte";
 import CheckboxBasic from "../../../examples/components/checkbox/svelte/basic.svelte";
+import CheckboxGroupBasic from "../../../examples/components/checkbox-group/svelte/basic.svelte";
+import CollapsibleBasic from "../../../examples/components/collapsible/svelte/basic.svelte";
+import ColorPickerBasic from "../../../examples/components/color-picker/svelte/basic.svelte";
+import ComboboxBasic from "../../../examples/components/combobox/svelte/basic.svelte";
+import CommandBasic from "../../../examples/components/command/svelte/basic.svelte";
+import DateInputBasic from "../../../examples/components/date-input/svelte/basic.svelte";
+import DatePickerBasic from "../../../examples/components/date-picker/svelte/basic.svelte";
 import DialogBasic from "../../../examples/components/dialog/svelte/basic.svelte";
+import DrawerRight from "../../../examples/components/drawer/svelte/right.svelte";
+import FieldBasic from "../../../examples/components/field/svelte/basic.svelte";
+import FileInputBasic from "../../../examples/components/file-input/svelte/basic.svelte";
+import HoverCardBasic from "../../../examples/components/hover-card/svelte/basic.svelte";
+import ImageCropperBasic from "../../../examples/components/image-cropper/svelte/basic.svelte";
 import InputBasic from "../../../examples/components/input/svelte/basic.svelte";
+import LabelBasic from "../../../examples/components/label/svelte/basic.svelte";
+import ListboxBasic from "../../../examples/components/listbox/svelte/basic.svelte";
 import MenuBasic from "../../../examples/components/menu/svelte/basic.svelte";
+import MenubarBasic from "../../../examples/components/menubar/svelte/basic.svelte";
+import MeterBasic from "../../../examples/components/meter/svelte/basic.svelte";
+import NavigationMenuBasic from "../../../examples/components/navigation-menu/svelte/basic.svelte";
+import NumberInputBasic from "../../../examples/components/number-input/svelte/basic.svelte";
+import OtpInputBasic from "../../../examples/components/otp-input/svelte/basic.svelte";
+import PaginationBasic from "../../../examples/components/pagination/svelte/basic.svelte";
+import PasswordInputBasic from "../../../examples/components/password-input/svelte/basic.svelte";
+import PopoverBasic from "../../../examples/components/popover/svelte/basic.svelte";
 import ProgressBasic from "../../../examples/components/progress/svelte/basic.svelte";
 import RadioBasic from "../../../examples/components/radio/svelte/basic.svelte";
+import RatingBasic from "../../../examples/components/rating/svelte/basic.svelte";
+import ResizableBasic from "../../../examples/components/resizable/svelte/basic.svelte";
+import ScrollAreaVertical from "../../../examples/components/scroll-area/svelte/vertical.svelte";
+import SegmentedControlBasic from "../../../examples/components/segmented-control/svelte/basic.svelte";
 import SelectBasic from "../../../examples/components/select/svelte/basic.svelte";
+import SeparatorHorizontal from "../../../examples/components/separator/svelte/horizontal.svelte";
 import SliderBasic from "../../../examples/components/slider/svelte/basic.svelte";
+import SortableVertical from "../../../examples/components/sortable/svelte/vertical.svelte";
 import SwitchBasic from "../../../examples/components/switch/svelte/basic.svelte";
 import TableSortable from "../../../examples/components/table/svelte/sortable.svelte";
 import TabsBasic from "../../../examples/components/tabs/svelte/basic.svelte";
+import TextareaBasic from "../../../examples/components/textarea/svelte/basic.svelte";
+import TimeInputBasic from "../../../examples/components/time-input/svelte/basic.svelte";
+import TimelineBasic from "../../../examples/components/timeline/svelte/basic.svelte";
 import ToastBasic from "../../../examples/components/toast/svelte/basic.svelte";
+import ToggleBasic from "../../../examples/components/toggle/svelte/basic.svelte";
+import ToggleGroupBasic from "../../../examples/components/toggle-group/svelte/basic.svelte";
+import TokenInputBasic from "../../../examples/components/token-input/svelte/basic.svelte";
+import ToolbarBasic from "../../../examples/components/toolbar/svelte/basic.svelte";
 import TooltipBasic from "../../../examples/components/tooltip/svelte/basic.svelte";
+import TreeBasic from "../../../examples/components/tree/svelte/basic.svelte";
+import TreeGridBasic from "../../../examples/components/tree-grid/svelte/basic.svelte";
+import TriggerMenuBasic from "../../../examples/components/trigger-menu/svelte/basic.svelte";
+import VirtualListBasic from "../../../examples/components/virtual-list/svelte/basic.svelte";
+import WaterfallBasic from "../../../examples/components/waterfall/svelte/basic.svelte";
 
 const EXAMPLES = [
+  ["accordion/basic", AccordionBasic],
+  ["alert-dialog/decision", AlertDialogDecision],
+  ["autocomplete/basic", AutocompleteBasic],
   ["avatar/image", AvatarImage],
   ["button/basic", ButtonBasic],
+  ["button-group/horizontal", ButtonGroupHorizontal],
+  ["calendar/basic", CalendarBasic],
+  ["carousel/basic", CarouselBasic],
   ["checkbox/basic", CheckboxBasic],
+  ["checkbox-group/basic", CheckboxGroupBasic],
+  ["collapsible/basic", CollapsibleBasic],
+  ["color-picker/basic", ColorPickerBasic],
+  ["combobox/basic", ComboboxBasic],
+  ["command/basic", CommandBasic],
+  ["date-input/basic", DateInputBasic],
+  ["date-picker/basic", DatePickerBasic],
   ["dialog/basic", DialogBasic],
+  ["drawer/right", DrawerRight],
+  ["field/basic", FieldBasic],
+  ["file-input/basic", FileInputBasic],
+  ["hover-card/basic", HoverCardBasic],
+  ["image-cropper/basic", ImageCropperBasic],
   ["input/basic", InputBasic],
+  ["label/basic", LabelBasic],
+  ["listbox/basic", ListboxBasic],
   ["menu/basic", MenuBasic],
+  ["menubar/basic", MenubarBasic],
+  ["meter/basic", MeterBasic],
+  ["navigation-menu/basic", NavigationMenuBasic],
+  ["number-input/basic", NumberInputBasic],
+  ["otp-input/basic", OtpInputBasic],
+  ["pagination/basic", PaginationBasic],
+  ["password-input/basic", PasswordInputBasic],
+  ["popover/basic", PopoverBasic],
   ["progress/basic", ProgressBasic],
   ["radio/basic", RadioBasic],
+  ["rating/basic", RatingBasic],
+  ["resizable/basic", ResizableBasic],
+  ["scroll-area/vertical", ScrollAreaVertical],
+  ["segmented-control/basic", SegmentedControlBasic],
   ["select/basic", SelectBasic],
+  ["separator/horizontal", SeparatorHorizontal],
   ["slider/basic", SliderBasic],
+  ["sortable/vertical", SortableVertical],
   ["switch/basic", SwitchBasic],
   ["table/sortable", TableSortable],
   ["tabs/basic", TabsBasic],
+  ["textarea/basic", TextareaBasic],
+  ["time-input/basic", TimeInputBasic],
+  ["timeline/basic", TimelineBasic],
   ["toast/basic", ToastBasic],
+  ["toggle/basic", ToggleBasic],
+  ["toggle-group/basic", ToggleGroupBasic],
+  ["token-input/basic", TokenInputBasic],
+  ["toolbar/basic", ToolbarBasic],
   ["tooltip/basic", TooltipBasic],
+  ["tree/basic", TreeBasic],
+  ["tree-grid/basic", TreeGridBasic],
+  ["trigger-menu/basic", TriggerMenuBasic],
+  ["virtual-list/basic", VirtualListBasic],
+  ["waterfall/basic", WaterfallBasic],
 ] as const;
 
 afterEach(() => {
@@ -48,7 +140,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(15);
+    expect(EXAMPLES).toHaveLength(61);
   });
 
   for (const [name, Example] of EXAMPLES) {

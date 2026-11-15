@@ -16,6 +16,11 @@ import { isValidDate } from "./civil";
 import { differenceInDays } from "./arithmetic";
 import { normalizeRange } from "./range";
 import type { DateRange } from "./range";
+// The locale's field order is one decision, so it lives in one place: pattern.ts
+// owns the Intl probe, the output format and the tolerant parser a date input
+// reads. A second copy here would drift the moment either side changed.
+import { dateOrder } from "./pattern";
+import type { DateField } from "./pattern";
 
 /** `Intl.DateTimeFormat` date styles: 3/5/24, Mar 5, 2024, March 5, 2024, Tuesday, March 5, 2024. */
 export type DateFormatStyle = "short" | "medium" | "long" | "full";
@@ -184,53 +189,16 @@ function relativeValue(days: number): { value: number; unit: RelativeUnit } {
   return { value: sign * Math.max(1, Math.round(magnitude / 365.25)), unit: "year" };
 }
 
-type NumericField = "year" | "month" | "day";
-
-const numericOrders = new Map<string, readonly NumericField[]>();
-
-/**
- * The order in which a locale writes numeric dates, read from Intl itself.
- *
- * Asking Intl beats a table of locale-to-order mappings: the table is wrong for
- * the moment a new locale appears, and the formatter already knows. The probe
- * date (2001-02-03) makes the three fields distinguishable in any locale.
- */
-function numericOrder(locale: string): readonly NumericField[] | undefined {
-  const cached = numericOrders.get(locale);
-  if (cached !== undefined) {
-    return cached;
-  }
-  try {
-    const parts = new Intl.DateTimeFormat(locale, {
-      year: "numeric",
-      month: "numeric",
-      day: "numeric",
-      timeZone: "UTC",
-    }).formatToParts(new Date(Date.UTC(2001, 1, 3)));
-    const order: NumericField[] = [];
-    for (const part of parts) {
-      if (part.type === "year" || part.type === "month" || part.type === "day") {
-        order.push(part.type);
-      }
-    }
-    if (order.length !== 3) {
-      return undefined;
-    }
-    numericOrders.set(locale, order);
-    return order;
-  } catch {
-    return undefined;
-  }
-}
-
 /**
  * Parses a date string, returning undefined instead of throwing.
  *
  * ISO `YYYY-MM-DD` (including expanded years like `+010000-01-01`) is tried
  * first because it is unambiguous. Then the locale's numeric form is tried, in
- * the field order Intl reports for that locale: "3/5/2024" is March 5 in
- * en-US and "05/03/2024" is March 5 in en-GB. Only four-digit years are
- * accepted, so a 2-digit year can never be silently reinterpreted.
+ * the field order Intl reports for that locale (`dateOrder`, from pattern.ts):
+ * "3/5/2024" is March 5 in en-US and "05/03/2024" is March 5 in en-GB. Only
+ * four-digit years are accepted, so a 2-digit year can never be silently
+ * reinterpreted. A malformed tag falls back to that function's ISO order, the
+ * same floor `formatDate` uses, so reading and writing agree.
  *
  * Undefined is the contract rather than an exception: this runs on every
  * keystroke of a date input.
@@ -250,10 +218,7 @@ export function parseDate(input: string, options: ParseDateOptions = {}): CivilD
   if (!hasIntl()) {
     return undefined;
   }
-  const order = numericOrder(options.locale ?? DEFAULT_LOCALE);
-  if (order === undefined) {
-    return undefined;
-  }
+  const order = dateOrder(options.locale ?? DEFAULT_LOCALE);
   if (!/^\d/.test(value) || !/\d$/.test(value)) {
     return undefined;
   }
@@ -261,11 +226,12 @@ export function parseDate(input: string, options: ParseDateOptions = {}): CivilD
   if (tokens.length !== 3) {
     return undefined;
   }
-  const fields: Partial<Record<NumericField, number>> = {};
-  for (let index = 0; index < 3; index += 1) {
+  const fields: Partial<Record<DateField, number>> = {};
+  // The order is a three-tuple, so entries() pairs each field with the token in
+  // the same position without an index that the type would have to widen.
+  for (const [index, field] of order.entries()) {
     const token = tokens[index];
-    const field = order[index];
-    if (token === undefined || field === undefined) {
+    if (token === undefined) {
       return undefined;
     }
     if (field === "year" ? !/^\d{4}$/.test(token) : !/^\d{1,2}$/.test(token)) {

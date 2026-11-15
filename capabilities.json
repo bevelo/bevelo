@@ -485,6 +485,15 @@
         "package": "@ui-kit/core"
       },
       {
+        "id": "core.grid-focus",
+        "status": "owned",
+        "summary": "Two-axis keyboard focus as pure geometry: arrow keys move a single tab stop through a grid, Home/End per row, Ctrl/Cmd Home/End to the grid's ends, PageUp/PageDown by a page of rows, RTL and disabled-cell policy pinned, and a wrap that stays in its axis.",
+        "exports": [
+          "createGridFocus"
+        ],
+        "package": "@ui-kit/core"
+      },
+      {
         "id": "core.agent",
         "status": "owned",
         "summary": "An agent operates the UI the way a user does: snapshot (roles, names, state, values, focus, kit component and its actions), query by words, and click/focus/press/type actions that dispatch the events the components already handle, with confirm/secret/off-limits marks and JSON-Schema tool definitions.",

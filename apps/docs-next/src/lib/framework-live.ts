@@ -48,7 +48,9 @@ export interface FrameworkTabEntry {
 }
 
 export function frameworkTabs(component: string, variant: string): FrameworkTabEntry[] {
-  return frameworks.map((framework) => ({
+  // React is the default panel every example already renders, so it is not a tab
+  // of its own: including it produced a duplicate tab and a duplicate element id.
+  return frameworks.filter((framework) => framework.id !== "react").map((framework) => ({
     framework: framework.id,
     label: framework.label,
     language: framework.language,

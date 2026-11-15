@@ -104,6 +104,15 @@ export type {
   RovingOrientation,
 } from "./engines/roving";
 
+export { createGridFocus } from "./engines/grid";
+export type {
+  GridCell,
+  GridFocus,
+  GridFocusOptions,
+  GridKeyModifiers,
+  GridMoveOptions,
+} from "./engines/grid";
+
 // Components, alphabetical by module.
 export { accordion, normalizeOpen } from "./components/accordion";
 export type { AccordionItem, AccordionType } from "./components/accordion";

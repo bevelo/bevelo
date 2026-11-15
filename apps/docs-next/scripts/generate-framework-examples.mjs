@@ -22,7 +22,7 @@
 // "pnpm generate:frameworks". Requires src/generated/registry.json (written by
 // generate-content.mjs, which runs first) for the example ids.
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -197,7 +197,7 @@ async function compileFramework(compiler, examples) {
     // The framework runtime is bundled in on purpose (see the file header): the
     // emitted module is then plain browser JavaScript with no import specifiers.
     build: {
-      outDir: outputDir,
+      outDir: stagingDir,
       emptyOutDir: false,
       copyPublicDir: false,
       target: "es2022",
@@ -326,9 +326,14 @@ function moduleMap(registry, built) {
 const registry = readRegistry();
 const examples = collect(registry);
 
-rmSync(outputDir, { recursive: true, force: true });
+// Atomic output. Two builds of this app can overlap (the e2e suite builds while a
+// developer runs the app), and deleting the target directory under a running build
+// produced ENOTEMPTY and half-written modules. Compile into a sibling temp dir and
+// swap it in at the end, so a reader sees either the old tree or the new one.
+const stagingDir = outputDir + ".staging";
+rmSync(stagingDir, { recursive: true, force: true });
 rmSync(cacheDir, { recursive: true, force: true });
-mkdirSync(outputDir, { recursive: true });
+mkdirSync(stagingDir, { recursive: true });
 
 const built = new Set();
 for (const compiler of compilers) {
@@ -355,13 +360,18 @@ for (const compiler of compilers) {
         "",
       ].join("\n");
       return writeFile(
-        join(outputDir, example.framework, example.component, example.variant + ".d.ts"),
+        join(stagingDir, example.framework, example.component, example.variant + ".d.ts"),
         declaration,
       );
     }),
   );
   console.log("generate-framework-examples: " + compiler.id + ": " + count + " modules");
 }
+
+// Swap the finished tree in: remove the old one first (rename cannot replace a
+// directory), then move staging into place.
+rmSync(outputDir, { recursive: true, force: true });
+renameSync(stagingDir, outputDir);
 
 writeFileSync(join(generatedDir, "framework-examples.ts"), moduleMap(registry, built));
 console.log(

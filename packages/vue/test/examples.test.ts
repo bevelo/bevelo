@@ -9,38 +9,130 @@
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import type { Component } from "vue";
+import AccordionBasic from "../../../examples/components/accordion/vue/basic.vue";
+import AlertDialogDecision from "../../../examples/components/alert-dialog/vue/decision.vue";
+import AutocompleteBasic from "../../../examples/components/autocomplete/vue/basic.vue";
 import AvatarImage from "../../../examples/components/avatar/vue/image.vue";
 import ButtonBasic from "../../../examples/components/button/vue/basic.vue";
+import ButtonGroupHorizontal from "../../../examples/components/button-group/vue/horizontal.vue";
+import CalendarBasic from "../../../examples/components/calendar/vue/basic.vue";
+import CarouselBasic from "../../../examples/components/carousel/vue/basic.vue";
 import CheckboxBasic from "../../../examples/components/checkbox/vue/basic.vue";
+import CheckboxGroupBasic from "../../../examples/components/checkbox-group/vue/basic.vue";
+import CollapsibleBasic from "../../../examples/components/collapsible/vue/basic.vue";
+import ColorPickerBasic from "../../../examples/components/color-picker/vue/basic.vue";
+import ComboboxBasic from "../../../examples/components/combobox/vue/basic.vue";
+import CommandBasic from "../../../examples/components/command/vue/basic.vue";
+import DateInputBasic from "../../../examples/components/date-input/vue/basic.vue";
+import DatePickerBasic from "../../../examples/components/date-picker/vue/basic.vue";
 import DialogBasic from "../../../examples/components/dialog/vue/basic.vue";
+import DrawerRight from "../../../examples/components/drawer/vue/right.vue";
+import FieldBasic from "../../../examples/components/field/vue/basic.vue";
+import FileInputBasic from "../../../examples/components/file-input/vue/basic.vue";
+import HoverCardBasic from "../../../examples/components/hover-card/vue/basic.vue";
+import ImageCropperBasic from "../../../examples/components/image-cropper/vue/basic.vue";
 import InputBasic from "../../../examples/components/input/vue/basic.vue";
+import LabelBasic from "../../../examples/components/label/vue/basic.vue";
+import ListboxBasic from "../../../examples/components/listbox/vue/basic.vue";
 import MenuBasic from "../../../examples/components/menu/vue/basic.vue";
+import MenubarBasic from "../../../examples/components/menubar/vue/basic.vue";
+import MeterBasic from "../../../examples/components/meter/vue/basic.vue";
+import NavigationMenuBasic from "../../../examples/components/navigation-menu/vue/basic.vue";
+import NumberInputBasic from "../../../examples/components/number-input/vue/basic.vue";
+import OtpInputBasic from "../../../examples/components/otp-input/vue/basic.vue";
+import PaginationBasic from "../../../examples/components/pagination/vue/basic.vue";
+import PasswordInputBasic from "../../../examples/components/password-input/vue/basic.vue";
+import PopoverBasic from "../../../examples/components/popover/vue/basic.vue";
 import ProgressBasic from "../../../examples/components/progress/vue/basic.vue";
 import RadioBasic from "../../../examples/components/radio/vue/basic.vue";
+import RatingBasic from "../../../examples/components/rating/vue/basic.vue";
+import ResizableBasic from "../../../examples/components/resizable/vue/basic.vue";
+import ScrollAreaVertical from "../../../examples/components/scroll-area/vue/vertical.vue";
+import SegmentedControlBasic from "../../../examples/components/segmented-control/vue/basic.vue";
 import SelectBasic from "../../../examples/components/select/vue/basic.vue";
+import SeparatorHorizontal from "../../../examples/components/separator/vue/horizontal.vue";
 import SliderBasic from "../../../examples/components/slider/vue/basic.vue";
+import SortableVertical from "../../../examples/components/sortable/vue/vertical.vue";
 import SwitchBasic from "../../../examples/components/switch/vue/basic.vue";
 import TableSortable from "../../../examples/components/table/vue/sortable.vue";
 import TabsBasic from "../../../examples/components/tabs/vue/basic.vue";
+import TextareaBasic from "../../../examples/components/textarea/vue/basic.vue";
+import TimeInputBasic from "../../../examples/components/time-input/vue/basic.vue";
+import TimelineBasic from "../../../examples/components/timeline/vue/basic.vue";
 import ToastBasic from "../../../examples/components/toast/vue/basic.vue";
+import ToggleBasic from "../../../examples/components/toggle/vue/basic.vue";
+import ToggleGroupBasic from "../../../examples/components/toggle-group/vue/basic.vue";
+import TokenInputBasic from "../../../examples/components/token-input/vue/basic.vue";
+import ToolbarBasic from "../../../examples/components/toolbar/vue/basic.vue";
 import TooltipBasic from "../../../examples/components/tooltip/vue/basic.vue";
+import TreeBasic from "../../../examples/components/tree/vue/basic.vue";
+import TreeGridBasic from "../../../examples/components/tree-grid/vue/basic.vue";
+import TriggerMenuBasic from "../../../examples/components/trigger-menu/vue/basic.vue";
+import VirtualListBasic from "../../../examples/components/virtual-list/vue/basic.vue";
+import WaterfallBasic from "../../../examples/components/waterfall/vue/basic.vue";
 
 const EXAMPLES: readonly (readonly [string, Component])[] = [
+  ["accordion/basic", AccordionBasic],
+  ["alert-dialog/decision", AlertDialogDecision],
+  ["autocomplete/basic", AutocompleteBasic],
   ["avatar/image", AvatarImage],
   ["button/basic", ButtonBasic],
+  ["button-group/horizontal", ButtonGroupHorizontal],
+  ["calendar/basic", CalendarBasic],
+  ["carousel/basic", CarouselBasic],
   ["checkbox/basic", CheckboxBasic],
+  ["checkbox-group/basic", CheckboxGroupBasic],
+  ["collapsible/basic", CollapsibleBasic],
+  ["color-picker/basic", ColorPickerBasic],
+  ["combobox/basic", ComboboxBasic],
+  ["command/basic", CommandBasic],
+  ["date-input/basic", DateInputBasic],
+  ["date-picker/basic", DatePickerBasic],
   ["dialog/basic", DialogBasic],
+  ["drawer/right", DrawerRight],
+  ["field/basic", FieldBasic],
+  ["file-input/basic", FileInputBasic],
+  ["hover-card/basic", HoverCardBasic],
+  ["image-cropper/basic", ImageCropperBasic],
   ["input/basic", InputBasic],
+  ["label/basic", LabelBasic],
+  ["listbox/basic", ListboxBasic],
   ["menu/basic", MenuBasic],
+  ["menubar/basic", MenubarBasic],
+  ["meter/basic", MeterBasic],
+  ["navigation-menu/basic", NavigationMenuBasic],
+  ["number-input/basic", NumberInputBasic],
+  ["otp-input/basic", OtpInputBasic],
+  ["pagination/basic", PaginationBasic],
+  ["password-input/basic", PasswordInputBasic],
+  ["popover/basic", PopoverBasic],
   ["progress/basic", ProgressBasic],
   ["radio/basic", RadioBasic],
+  ["rating/basic", RatingBasic],
+  ["resizable/basic", ResizableBasic],
+  ["scroll-area/vertical", ScrollAreaVertical],
+  ["segmented-control/basic", SegmentedControlBasic],
   ["select/basic", SelectBasic],
+  ["separator/horizontal", SeparatorHorizontal],
   ["slider/basic", SliderBasic],
+  ["sortable/vertical", SortableVertical],
   ["switch/basic", SwitchBasic],
   ["table/sortable", TableSortable],
   ["tabs/basic", TabsBasic],
+  ["textarea/basic", TextareaBasic],
+  ["time-input/basic", TimeInputBasic],
+  ["timeline/basic", TimelineBasic],
   ["toast/basic", ToastBasic],
+  ["toggle/basic", ToggleBasic],
+  ["toggle-group/basic", ToggleGroupBasic],
+  ["token-input/basic", TokenInputBasic],
+  ["toolbar/basic", ToolbarBasic],
   ["tooltip/basic", TooltipBasic],
+  ["tree/basic", TreeBasic],
+  ["tree-grid/basic", TreeGridBasic],
+  ["trigger-menu/basic", TriggerMenuBasic],
+  ["virtual-list/basic", VirtualListBasic],
+  ["waterfall/basic", WaterfallBasic],
 ];
 
 afterEach(() => {
@@ -49,7 +141,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(15);
+    expect(EXAMPLES).toHaveLength(61);
   });
 
   for (const [name, Example] of EXAMPLES) {

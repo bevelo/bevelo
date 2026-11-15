@@ -26,10 +26,10 @@ import type {
   PointerEvent as ReactPointerEvent,
   ReactNode,
 } from "react";
-import { announce, createRovingFocus, formatFileSize, formatNumber } from "@ui-kit/core";
+import { announce, createGridFocus, formatFileSize, formatNumber } from "@ui-kit/core";
 import type {
   AnnouncePriority,
-  RovingFocus,
+  GridFocus,
   TableColumn,
   TableRow,
   TimelineItem,
@@ -5943,7 +5943,7 @@ function KeyGrid() {
 }
 
 /* ---------------------------------------------------------------------------
-   Two language demos: a seat map navigated by a roving tab stop, and a stop
+   Two language demos: a seat map navigated by a grid tab stop, and a stop
    list deleted from a combobox with the timeline following along.
    --------------------------------------------------------------------------- */
 
@@ -5951,53 +5951,79 @@ function KeyGrid() {
 const seatLetters = ["A", "B", "C", "D", "E", "F"] as const;
 const seatTaken = ["1B", "1C", "2D", "3A", "4E", "4F", "5B"];
 const seatPrice = [58, 48, 38, 28, 18];
+/** Where the demo opens: a free seat in the middle of the cabin. */
+const initialSeat = "3C";
+
+/** The seat id a row and column name. */
+const seatId = (row: number, column: number): string => String(row + 1) + seatLetters[column];
+
+/** The row and column a seat id names, for the first paint and for a click. */
+const seatPosition = (id: string): { row: number; column: number } => ({
+  row: Number.parseInt(id, 10) - 1,
+  column: seatLetters.findIndex((letter) => letter === id.slice(-1)),
+});
 
 function Seats() {
-  const [chosen, setChosen] = useState("3C");
+  const [chosen, setChosen] = useState(initialSeat);
   const grid = useRef<HTMLDivElement | null>(null);
-  const roving = useRef<RovingFocus | null>(null);
+  const focus = useRef<GridFocus | null>(null);
+
+  const seatNodes = (): HTMLElement[] => {
+    const node = grid.current;
+    return node === null ? [] : Array.from(node.querySelectorAll<HTMLElement>("[data-seat]"));
+  };
+
+  // The engine is pure geometry, so the tile writes the one tab stop it names
+  // rather than rendering tabindex from state: a re-render then cannot disagree
+  // with the engine about which seat is the stop.
+  const showStop = (): void => {
+    const index = focus.current?.index() ?? -1;
+    seatNodes().forEach((seat, seatIndex) => {
+      seat.setAttribute("tabindex", seatIndex === index ? "0" : "-1");
+    });
+  };
 
   useEffect(() => {
-    const node = grid.current;
-    if (node === null) {
-      return;
-    }
-    // The engine owns the tab stop and the left/right pair; up and down are the
-    // tile's own because the engine models one axis, and a grid's second axis is
-    // a jump to another row's seat, which is the engine's public focus(index).
-    const engine = createRovingFocus(node, { orientation: "horizontal" });
-    roving.current = engine;
+    // One engine for both axes. Up and Down are no longer the tile's own handler,
+    // and neither are Home/End (the row's ends) or PageUp/PageDown (a page of
+    // rows): all of that is the engine's published movement policy.
+    const engine = createGridFocus({
+      columns: () => seatLetters.length,
+      rows: () => seatPrice.length,
+      isDisabled: (row, column) => seatTaken.includes(seatId(row, column)),
+    });
+    focus.current = engine;
+    // Open on the chosen seat rather than on the engine's first free one.
+    const { row, column } = seatPosition(initialSeat);
+    engine.focus(row, column);
+    showStop();
     return () => {
-      roving.current = null;
-      engine.destroy();
+      focus.current = null;
     };
   }, []);
 
+  const choose = (row: number, column: number, id: string): void => {
+    setChosen(id);
+    // A pointer or Enter lands on whatever was pressed; the engine follows, so
+    // the next arrow starts from there and the tab stop stays where the user is.
+    focus.current?.focus(row, column);
+    showStop();
+  };
+
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
-    const engine = roving.current;
-    const node = grid.current;
-    if (engine === null || node === null) {
+    const engine = focus.current;
+    if (engine === null) {
       return;
     }
-    const step = event.key === "ArrowDown" ? seatLetters.length : event.key === "ArrowUp" ? -seatLetters.length : 0;
-    if (step === 0) {
-      return;
-    }
-    const seats = Array.from(node.querySelectorAll<HTMLElement>("[data-seat]"));
-    const index = seats.findIndex((seat) => seat === document.activeElement);
-    if (index === -1) {
+    // The engine answers "was this ours" even at an edge, so an arrow on the last
+    // row never scrolls the page behind the cabin.
+    if (!engine.key(event.key, { ctrl: event.ctrlKey, meta: event.metaKey })) {
       return;
     }
     event.preventDefault();
-    // Walk a whole row at a time until a free seat is reached: a taken seat in
-    // the row you were heading for is skipped, not entered.
-    for (let target = index + step; target >= 0 && target < seats.length; target += step) {
-      const seat = seats[target];
-      if (seat !== undefined && !seat.hasAttribute("disabled")) {
-        engine.focus(target);
-        return;
-      }
-    }
+    const index = engine.index();
+    showStop();
+    seatNodes()[index]?.focus();
   };
 
   const rowOf = (seat: string): number => Number.parseInt(seat, 10);
@@ -6012,8 +6038,8 @@ function Seats() {
         onKeyDown={onKeyDown}
       >
         {seatPrice.flatMap((price, row) =>
-          seatLetters.map((letter) => {
-            const id = String(row + 1) + letter;
+          seatLetters.map((letter, column) => {
+            const id = seatId(row, column);
             const taken = seatTaken.includes(id);
             return (
               <button
@@ -6026,7 +6052,7 @@ function Seats() {
                 disabled={taken}
                 aria-pressed={id === chosen ? "true" : "false"}
                 aria-label={"Seat " + id + (taken ? ", taken" : ", £" + price)}
-                onClick={() => setChosen(id)}
+                onClick={() => choose(row, column, id)}
               >
                 {taken ? "\u00d7" : id}
               </button>
@@ -6044,7 +6070,7 @@ function Seats() {
           " · " +
           (seatTaken.length + " taken")}
       </p>
-      <p className="tile-note">arrows move; taken seats are skipped</p>
+      <p className="tile-note">arrows move both ways; Home/End take a row; taken seats are skipped</p>
     </div>
   );
 }
@@ -6369,7 +6395,7 @@ const language: readonly Tile[] = [
     family: "language",
     size: "tall",
     tone: "blueprint",
-    uses: ["createRovingFocus"],
+    uses: ["createGridFocus"],
     Demo: Seats,
   },
   {

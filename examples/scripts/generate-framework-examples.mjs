@@ -34,7 +34,7 @@
 //
 // The generated files are not typechecked by examples/tsconfig.json, which is a
 // React program: examples/tsconfig.frameworks.json checks the Solid tree, and
-// packages/{vue,solid,svelte}/test/examples.test.ts compile and mount all 45.
+// packages/{vue,solid,svelte}/test/examples.test.ts compile and mount all 61.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -45,28 +45,84 @@ const examplesRoot = resolve(here, "..");
 const treeDir = join(examplesRoot, "components");
 const repoRoot = resolve(examplesRoot, "..");
 
-/** One curated port: the React component and the React variant it mirrors. */
+/**
+ * One curated port: the React component and the React variant it mirrors.
+ *
+ * The rule is "basic where the React tree has one, else the variant the docs'
+ * framework tab shows for that component" - the registry's first variant for
+ * the components without a basic. The file name says which variant a port is,
+ * so a reader is never told a component is "basic" when the React tree calls it
+ * something else:
+ *
+ *   alert-dialog  decision    drawer       right       scroll-area  vertical
+ *   separator     horizontal  sortable     vertical    button-group horizontal
+ *
+ * table and avatar have no basic variant in the React tree, so their ports are
+ * the variants the docs show: the sortable table (the host-sorting contract) and
+ * the picture with a name.
+ */
 const CURATED = [
-  { component: "button", variant: "basic" },
-  { component: "input", variant: "basic" },
-  { component: "checkbox", variant: "basic" },
-  { component: "radio", variant: "basic" },
-  { component: "switch", variant: "basic" },
-  { component: "slider", variant: "basic" },
-  { component: "select", variant: "basic" },
-  { component: "tabs", variant: "basic" },
-  { component: "dialog", variant: "basic" },
-  { component: "menu", variant: "basic" },
-  { component: "toast", variant: "basic" },
-  { component: "tooltip", variant: "basic" },
-  { component: "progress", variant: "basic" },
-  // table and avatar have no basic variant in the React tree, so the port each
-  // one gets is the variant the docs' framework tab shows for it: the table
-  // primary variant is the sortable table (it shows the host-sorting contract)
-  // and the avatar one is the picture with a name. The file names say which
-  // variant they port, instead of inventing a basic the React tree lacks.
-  { component: "table", variant: "sortable" },
+  { component: "accordion", variant: "basic" },
+  { component: "alert-dialog", variant: "decision" },
+  { component: "autocomplete", variant: "basic" },
   { component: "avatar", variant: "image" },
+  { component: "button", variant: "basic" },
+  { component: "button-group", variant: "horizontal" },
+  { component: "calendar", variant: "basic" },
+  { component: "carousel", variant: "basic" },
+  { component: "checkbox", variant: "basic" },
+  { component: "checkbox-group", variant: "basic" },
+  { component: "collapsible", variant: "basic" },
+  { component: "color-picker", variant: "basic" },
+  { component: "combobox", variant: "basic" },
+  { component: "command", variant: "basic" },
+  { component: "date-input", variant: "basic" },
+  { component: "date-picker", variant: "basic" },
+  { component: "dialog", variant: "basic" },
+  { component: "drawer", variant: "right" },
+  { component: "field", variant: "basic" },
+  { component: "file-input", variant: "basic" },
+  { component: "hover-card", variant: "basic" },
+  { component: "image-cropper", variant: "basic" },
+  { component: "input", variant: "basic" },
+  { component: "label", variant: "basic" },
+  { component: "listbox", variant: "basic" },
+  { component: "menu", variant: "basic" },
+  { component: "menubar", variant: "basic" },
+  { component: "meter", variant: "basic" },
+  { component: "navigation-menu", variant: "basic" },
+  { component: "number-input", variant: "basic" },
+  { component: "otp-input", variant: "basic" },
+  { component: "pagination", variant: "basic" },
+  { component: "password-input", variant: "basic" },
+  { component: "popover", variant: "basic" },
+  { component: "progress", variant: "basic" },
+  { component: "radio", variant: "basic" },
+  { component: "rating", variant: "basic" },
+  { component: "resizable", variant: "basic" },
+  { component: "scroll-area", variant: "vertical" },
+  { component: "segmented-control", variant: "basic" },
+  { component: "select", variant: "basic" },
+  { component: "separator", variant: "horizontal" },
+  { component: "slider", variant: "basic" },
+  { component: "sortable", variant: "vertical" },
+  { component: "switch", variant: "basic" },
+  { component: "table", variant: "sortable" },
+  { component: "tabs", variant: "basic" },
+  { component: "textarea", variant: "basic" },
+  { component: "time-input", variant: "basic" },
+  { component: "timeline", variant: "basic" },
+  { component: "toast", variant: "basic" },
+  { component: "toggle", variant: "basic" },
+  { component: "toggle-group", variant: "basic" },
+  { component: "token-input", variant: "basic" },
+  { component: "toolbar", variant: "basic" },
+  { component: "tooltip", variant: "basic" },
+  { component: "tree", variant: "basic" },
+  { component: "tree-grid", variant: "basic" },
+  { component: "trigger-menu", variant: "basic" },
+  { component: "virtual-list", variant: "basic" },
+  { component: "waterfall", variant: "basic" },
 ];
 
 /** The three frameworks, in the order the files are written. */
@@ -1318,6 +1374,3889 @@ export function Example() {
 <div class="row">
   <Avatar src={portrait} name="Ada Lovelace" alt="" size="md" />
 </div>
+`,
+};
+
+
+TEMPLATES["accordion/basic"] = {
+  vue: `<script setup lang="ts">
+  import { Accordion } from "@ui-kit/vue";
+
+  const items = [
+    { value: "shipping", label: "Shipping", content: ["Orders leave the warehouse within two working days."] },
+    { value: "returns", label: "Returns", content: ["Anything unopened can come back within 30 days."] },
+    { value: "support", label: "Support", content: ["Messages are answered within one working day."] },
+  ];
+</script>
+
+<template>
+  <Accordion id="accordion-basic" :default-value="['shipping']" :items="items" />
+</template>
+`,
+  solid: `import { Accordion } from "@ui-kit/solid";
+import type { AccordionItem } from "@ui-kit/core";
+
+const items: readonly AccordionItem[] = [
+  { value: "shipping", label: "Shipping", content: ["Orders leave the warehouse within two working days."] },
+  { value: "returns", label: "Returns", content: ["Anything unopened can come back within 30 days."] },
+  { value: "support", label: "Support", content: ["Messages are answered within one working day."] },
+];
+
+/** Uncontrolled: defaultValue opens Shipping; every gesture reports the next open set. */
+export function Example() {
+  return <Accordion id="accordion-basic" defaultValue={["shipping"]} items={items} />;
+}
+`,
+  svelte: `<script lang="ts">
+  import { Accordion } from "@ui-kit/svelte";
+
+  const items = [
+    { value: "shipping", label: "Shipping", content: ["Orders leave the warehouse within two working days."] },
+    { value: "returns", label: "Returns", content: ["Anything unopened can come back within 30 days."] },
+    { value: "support", label: "Support", content: ["Messages are answered within one working day."] },
+  ];
+</script>
+
+<Accordion id="accordion-basic" defaultValue={["shipping"]} {items} />
+`,
+};
+
+TEMPLATES["alert-dialog/decision"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { AlertDialog } from "@ui-kit/vue";
+  import type { Child } from "@ui-kit/core";
+
+  const open = ref(false);
+  const log = ref("nothing answered yet");
+  const body: Child[] = ["This cannot be undone."];
+
+  function changed(next: boolean, reason: string): void {
+    open.value = next;
+    log.value = "onOpenChange(" + next + ", " + reason + ")";
+  }
+
+  function confirmed(): void {
+    log.value = "confirmed: the project was deleted";
+  }
+
+  function cancelled(): void {
+    log.value = "cancelled: nothing changed";
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <div class="row">
+      <button type="button" @click="open = true">Delete project</button>
+    </div>
+    <AlertDialog
+      :open="open"
+      label="Delete project"
+      description="The project, its history and its open tasks are removed for everyone."
+      confirm-label="Delete"
+      cancel-label="Keep"
+      :children="body"
+      :on-open-change="changed"
+      :on-confirm="confirmed"
+      :on-cancel="cancelled"
+    />
+    <p data-log>{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { AlertDialog } from "@ui-kit/solid";
+import type { Child } from "@ui-kit/core";
+
+const body: Child[] = ["This cannot be undone."];
+
+/** Controlled: the host owns open and writes every report back. */
+export function Example() {
+  const [open, setOpen] = createSignal(false);
+  const [log, setLog] = createSignal("nothing answered yet");
+  return (
+    <div class="stack">
+      <div class="row">
+        <button type="button" onClick={() => setOpen(true)}>Delete project</button>
+      </div>
+      <AlertDialog
+        open={open()}
+        label="Delete project"
+        description="The project, its history and its open tasks are removed for everyone."
+        confirmLabel="Delete"
+        cancelLabel="Keep"
+        children={body}
+        onOpenChange={(next, reason) => {
+          setOpen(next);
+          setLog("onOpenChange(" + next + ", " + reason + ")");
+        }}
+        onConfirm={() => setLog("confirmed: the project was deleted")}
+        onCancel={() => setLog("cancelled: nothing changed")}
+      />
+      <p data-log>{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { AlertDialog } from "@ui-kit/svelte";
+  import type { Child } from "@ui-kit/core";
+
+  const body: Child[] = ["This cannot be undone."];
+
+  let open = $state(false);
+  let log = $state("nothing answered yet");
+
+  function changed(next: boolean, reason: string): void {
+    open = next;
+    log = "onOpenChange(" + next + ", " + reason + ")";
+  }
+
+  function confirmed(): void {
+    log = "confirmed: the project was deleted";
+  }
+
+  function cancelled(): void {
+    log = "cancelled: nothing changed";
+  }
+</script>
+
+<div class="stack">
+  <div class="row">
+    <button type="button" onclick={() => (open = true)}>Delete project</button>
+  </div>
+  <AlertDialog
+    {open}
+    label="Delete project"
+    description="The project, its history and its open tasks are removed for everyone."
+    confirmLabel="Delete"
+    cancelLabel="Keep"
+    children={body}
+    onOpenChange={changed}
+    onConfirm={confirmed}
+    onCancel={cancelled}
+  />
+  <p data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["autocomplete/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Autocomplete } from "@ui-kit/vue";
+
+  const options = ["Apple", "Apricot", "Banana", "Blueberry", "Cherry", "Date"];
+  const log = ref("nothing chosen yet");
+
+  function changed(value: string): void {
+    log.value = value;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Autocomplete label="Fruit" :options="options" :on-value-change="changed" />
+    <p data-log>{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Autocomplete } from "@ui-kit/solid";
+
+const options = ["Apple", "Apricot", "Banana", "Blueberry", "Cherry", "Date"];
+
+/** Uncontrolled: typing filters the suggestions, choosing one is reported. */
+export function Example() {
+  const [log, setLog] = createSignal("nothing chosen yet");
+  return (
+    <div class="stack">
+      <Autocomplete label="Fruit" options={options} onValueChange={setLog} />
+      <p data-log>{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Autocomplete } from "@ui-kit/svelte";
+
+  const options = ["Apple", "Apricot", "Banana", "Blueberry", "Cherry", "Date"];
+  let log = $state("nothing chosen yet");
+
+  function changed(value: string): void {
+    log = value;
+  }
+</script>
+
+<div class="stack">
+  <Autocomplete label="Fruit" {options} onValueChange={changed} />
+  <p data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["button-group/horizontal"] = {
+  // ButtonGroup is a React-level layout primitive (ARIA and CSS, no behaviour)
+  // with no core component, so no adapter wraps it. The port keeps its markup
+  // and uses the adapter's Button for the three actions.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Button } from "@ui-kit/vue";
+
+  const log = ref("nothing pressed yet");
+
+  function saved(): void {
+    log.value = "saved a draft";
+  }
+
+  function previewed(): void {
+    log.value = "previewed";
+  }
+
+  function published(): void {
+    log.value = "published";
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <div class="row">
+      <div role="group" aria-label="Document actions" aria-orientation="horizontal" data-attached="">
+        <Button label="Save draft" :on-press="saved" />
+        <Button label="Preview" :on-press="previewed" />
+        <Button label="Publish" :on-press="published" />
+      </div>
+    </div>
+    <p data-log class="muted">{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Button } from "@ui-kit/solid";
+
+/** The group is its markup; each button is the adapter's Button and reports its own press. */
+export function Example() {
+  const [log, setLog] = createSignal("nothing pressed yet");
+  return (
+    <div class="stack">
+      <div class="row">
+        <div role="group" aria-label="Document actions" aria-orientation="horizontal" data-attached="">
+          <Button label="Save draft" onClick={() => setLog("saved a draft")} />
+          <Button label="Preview" onClick={() => setLog("previewed")} />
+          <Button label="Publish" onClick={() => setLog("published")} />
+        </div>
+      </div>
+      <p data-log class="muted">{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Button } from "@ui-kit/svelte";
+
+  let log = $state("nothing pressed yet");
+
+  function saved(): void {
+    log = "saved a draft";
+  }
+
+  function previewed(): void {
+    log = "previewed";
+  }
+
+  function published(): void {
+    log = "published";
+  }
+</script>
+
+<div class="stack">
+  <div class="row">
+    <div role="group" aria-label="Document actions" aria-orientation="horizontal" data-attached="">
+      <Button label="Save draft" onClick={saved} />
+      <Button label="Preview" onClick={previewed} />
+      <Button label="Publish" onClick={published} />
+    </div>
+  </div>
+  <p data-log class="muted">{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["calendar/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Calendar } from "@ui-kit/vue";
+
+  interface Day {
+    year: number;
+    month: number;
+    day: number;
+  }
+
+  const selected = ref<Day>({ year: 2024, month: 2, day: 14 });
+
+  function iso(date: Day | undefined): string {
+    if (date === undefined) {
+      return "nothing selected";
+    }
+    const month = String(date.month).padStart(2, "0");
+    const day = String(date.day).padStart(2, "0");
+    return date.year + "-" + month + "-" + day;
+  }
+
+  function chosen(date: Day): void {
+    selected.value = date;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Calendar
+      :month="{ year: 2024, month: 2, day: 1 }"
+      :today="{ year: 2024, month: 2, day: 14 }"
+      :selected="selected"
+      :on-select="chosen"
+    />
+    <p data-log>selected: {{ iso(selected) }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Calendar } from "@ui-kit/solid";
+/** A civil date: the shape the calendar and the date fields take. */
+interface CivilDate {
+  year: number;
+  month: number;
+  day: number;
+}
+
+function iso(date: CivilDate): string {
+  const month = String(date.month).padStart(2, "0");
+  const day = String(date.day).padStart(2, "0");
+  return date.year + "-" + month + "-" + day;
+}
+
+/** month and today are values, never the clock; the host owns the selection. */
+export function Example() {
+  const [selected, setSelected] = createSignal<CivilDate>({ year: 2024, month: 2, day: 14 });
+  return (
+    <div class="stack">
+      <Calendar
+        month={{ year: 2024, month: 2, day: 1 }}
+        today={{ year: 2024, month: 2, day: 14 }}
+        selected={selected()}
+        onSelect={setSelected}
+      />
+      <p data-log>selected: {iso(selected())}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Calendar } from "@ui-kit/svelte";
+
+  interface Day {
+    year: number;
+    month: number;
+    day: number;
+  }
+
+  let selected = $state<Day>({ year: 2024, month: 2, day: 14 });
+
+  function iso(date: Day): string {
+    const month = String(date.month).padStart(2, "0");
+    const day = String(date.day).padStart(2, "0");
+    return date.year + "-" + month + "-" + day;
+  }
+
+  function chosen(date: Day): void {
+    selected = date;
+  }
+</script>
+
+<div class="stack">
+  <Calendar
+    month={{ year: 2024, month: 2, day: 1 }}
+    today={{ year: 2024, month: 2, day: 14 }}
+    {selected}
+    onSelect={chosen}
+  />
+  <p data-log>selected: {iso(selected)}</p>
+</div>
+`,
+};
+
+TEMPLATES["carousel/basic"] = {
+  // The slide content is description children (Child[]), positionally.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Carousel } from "@ui-kit/vue";
+  import type { Child } from "@ui-kit/core";
+
+  const slides: Child[] = ["Slide one", "Slide two", "Slide three", "Slide four"];
+  const index = ref(0);
+
+  function changed(next: number): void {
+    index.value = next;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Carousel label="Example gallery" :children="slides" :on-index-change="changed" />
+    <p data-log>slide {{ index + 1 }} of {{ slides.length }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Carousel } from "@ui-kit/solid";
+import type { Child } from "@ui-kit/core";
+
+const slides: Child[] = ["Slide one", "Slide two", "Slide three", "Slide four"];
+
+/** Uncontrolled: the arrows, keys and dots move it, every move is reported. */
+export function Example() {
+  const [index, setIndex] = createSignal(0);
+  return (
+    <div class="stack">
+      <Carousel label="Example gallery" children={slides} onIndexChange={setIndex} />
+      <p data-log>
+        slide {index() + 1} of {slides.length}
+      </p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Carousel } from "@ui-kit/svelte";
+  import type { Child } from "@ui-kit/core";
+
+  const slides: Child[] = ["Slide one", "Slide two", "Slide three", "Slide four"];
+  let index = $state(0);
+
+  function changed(next: number): void {
+    index = next;
+  }
+</script>
+
+<div class="stack">
+  <Carousel label="Example gallery" children={slides} onIndexChange={changed} />
+  <p data-log>slide {index + 1} of {slides.length}</p>
+</div>
+`,
+};
+
+TEMPLATES["checkbox-group/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { CheckboxGroup } from "@ui-kit/vue";
+
+  const permissions = [
+    { id: "read", label: "Read", description: "See the project and its history" },
+    { id: "write", label: "Write", description: "Push commits and open pull requests" },
+    { id: "admin", label: "Admin", description: "Manage members, billing and settings" },
+  ];
+  const defaults = ["read"];
+  const value = ref<string[]>(["read"]);
+
+  function changed(next: string[]): void {
+    value.value = next;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <CheckboxGroup
+      label="Permissions"
+      :items="permissions"
+      :default-value="defaults"
+      :on-value-change="changed"
+    />
+    <p data-log>value: {{ value.length === 0 ? "nothing chosen" : value.join(", ") }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { CheckboxGroup } from "@ui-kit/solid";
+import type { CheckboxGroupItem } from "@ui-kit/core";
+
+const permissions: readonly CheckboxGroupItem[] = [
+  { id: "read", label: "Read", description: "See the project and its history" },
+  { id: "write", label: "Write", description: "Push commits and open pull requests" },
+  { id: "admin", label: "Admin", description: "Manage members, billing and settings" },
+];
+
+/** Uncontrolled: the reported list is always in item order, never click order. */
+export function Example() {
+  const [value, setValue] = createSignal<string[]>(["read"]);
+  return (
+    <div class="stack">
+      <CheckboxGroup
+        label="Permissions"
+        items={permissions}
+        defaultValue={["read"]}
+        onValueChange={setValue}
+      />
+      <p data-log>value: {value().length === 0 ? "nothing chosen" : value().join(", ")}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { CheckboxGroup } from "@ui-kit/svelte";
+
+  const permissions = [
+    { id: "read", label: "Read", description: "See the project and its history" },
+    { id: "write", label: "Write", description: "Push commits and open pull requests" },
+    { id: "admin", label: "Admin", description: "Manage members, billing and settings" },
+  ];
+
+  let value = $state<string[]>(["read"]);
+
+  function changed(next: string[]): void {
+    value = next;
+  }
+</script>
+
+<div class="stack">
+  <CheckboxGroup
+    label="Permissions"
+    items={permissions}
+    defaultValue={["read"]}
+    onValueChange={changed}
+  />
+  <p data-log>value: {value.length === 0 ? "nothing chosen" : value.join(", ")}</p>
+</div>
+`,
+};
+
+TEMPLATES["collapsible/basic"] = {
+  vue: `<script setup lang="ts">
+  import { Collapsible } from "@ui-kit/vue";
+  import type { Child } from "@ui-kit/core";
+
+  const body: Child[] = ["Orders placed before 15:00 ship the same working day."];
+</script>
+
+<template>
+  <Collapsible label="Shipping details" :children="body" />
+</template>
+`,
+  solid: `import { Collapsible } from "@ui-kit/solid";
+import type { Child } from "@ui-kit/core";
+
+const body: Child[] = ["Orders placed before 15:00 ship the same working day."];
+
+/** Uncontrolled: the trigger owns open, the panel is description content. */
+export function Example() {
+  return <Collapsible label="Shipping details" children={body} />;
+}
+`,
+  svelte: `<script lang="ts">
+  import { Collapsible } from "@ui-kit/svelte";
+  import type { Child } from "@ui-kit/core";
+
+  const body: Child[] = ["Orders placed before 15:00 ship the same working day."];
+</script>
+
+<Collapsible label="Shipping details" children={body} />
+`,
+};
+
+TEMPLATES["color-picker/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { ColorPicker } from "@ui-kit/vue";
+
+  const color = ref("#3b82f6");
+
+  function changed(value: string): void {
+    color.value = value;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <ColorPicker label="Accent colour" default-value="#3b82f6" :on-value-change="changed" />
+    <p class="muted" data-log>reported: {{ color }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { ColorPicker } from "@ui-kit/solid";
+
+/** Uncontrolled: the picker keeps its value and reports each accepted change. */
+export function Example() {
+  const [color, setColor] = createSignal("#3b82f6");
+  return (
+    <div class="stack">
+      <ColorPicker label="Accent colour" defaultValue="#3b82f6" onValueChange={setColor} />
+      <p class="muted" data-log>reported: {color()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { ColorPicker } from "@ui-kit/svelte";
+
+  let color = $state("#3b82f6");
+
+  function changed(value: string): void {
+    color = value;
+  }
+</script>
+
+<div class="stack">
+  <ColorPicker label="Accent colour" defaultValue="#3b82f6" onValueChange={changed} />
+  <p class="muted" data-log>reported: {color}</p>
+</div>
+`,
+};
+
+TEMPLATES["combobox/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Combobox } from "@ui-kit/vue";
+
+  const options = [
+    { value: "apple", label: "Apple" },
+    { value: "banana", label: "Banana" },
+    { value: "cherry", label: "Cherry" },
+    { value: "durian", label: "Durian", disabled: true },
+  ];
+  const value = ref("banana");
+
+  function changed(next: string): void {
+    value.value = next;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Combobox
+      label="Fruit"
+      default-value="banana"
+      :options="options"
+      :on-value-change="changed"
+    />
+    <p class="muted" data-log>value: {{ value }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Combobox } from "@ui-kit/solid";
+import type { ListboxOption } from "@ui-kit/core";
+
+const options: readonly ListboxOption[] = [
+  { value: "apple", label: "Apple" },
+  { value: "banana", label: "Banana" },
+  { value: "cherry", label: "Cherry" },
+  { value: "durian", label: "Durian", disabled: true },
+];
+
+/** Uncontrolled: the input text and the selection are the combobox's own. */
+export function Example() {
+  const [value, setValue] = createSignal("banana");
+  return (
+    <div class="stack">
+      <Combobox label="Fruit" defaultValue="banana" options={options} onValueChange={setValue} />
+      <p class="muted" data-log>value: {value()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Combobox } from "@ui-kit/svelte";
+  import type { ListboxOption } from "@ui-kit/core";
+
+  const options: readonly ListboxOption[] = [
+    { value: "apple", label: "Apple" },
+    { value: "banana", label: "Banana" },
+    { value: "cherry", label: "Cherry" },
+    { value: "durian", label: "Durian", disabled: true },
+  ];
+  let value = $state("banana");
+
+  function changed(next: string): void {
+    value = next;
+  }
+</script>
+
+<div class="stack">
+  <Combobox label="Fruit" defaultValue="banana" {options} onValueChange={changed} />
+  <p class="muted" data-log>value: {value}</p>
+</div>
+`,
+};
+
+TEMPLATES["command/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Command } from "@ui-kit/vue";
+  import type { CommandGroup } from "@ui-kit/core";
+
+  const open = ref(false);
+  const last = ref("nothing run yet");
+  const groups: CommandGroup[] = [
+    {
+      id: "file",
+      label: "File",
+      items: [
+        { id: "new-file", label: "New file", shortcut: "mod+n" },
+        { id: "save", label: "Save", shortcut: "mod+s" },
+      ],
+    },
+    {
+      id: "edit",
+      label: "Edit",
+      items: [
+        { id: "rename", label: "Rename", keywords: ["title", "name"] },
+        { id: "delete", label: "Delete permanently", disabled: true },
+      ],
+    },
+  ];
+
+  function changed(next: boolean): void {
+    open.value = next;
+  }
+
+  function ran(id: string): void {
+    last.value = id;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <button type="button" @click="open = true">Open command palette</button>
+    <p class="muted" data-log>last run: {{ last }}</p>
+    <Command :open="open" :groups="groups" :on-open-change="changed" :on-run="ran" />
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Command } from "@ui-kit/solid";
+import type { CommandGroup } from "@ui-kit/core";
+
+const groups: readonly CommandGroup[] = [
+  {
+    id: "file",
+    label: "File",
+    items: [
+      { id: "new-file", label: "New file", shortcut: "mod+n" },
+      { id: "save", label: "Save", shortcut: "mod+s" },
+    ],
+  },
+  {
+    id: "edit",
+    label: "Edit",
+    items: [
+      { id: "rename", label: "Rename", keywords: ["title", "name"] },
+      { id: "delete", label: "Delete permanently", disabled: true },
+    ],
+  },
+];
+
+/** Controlled: the host opens the palette and writes the close request back. */
+export function Example() {
+  const [open, setOpen] = createSignal(false);
+  const [last, setLast] = createSignal("nothing run yet");
+  return (
+    <div class="stack">
+      <button type="button" onClick={() => setOpen(true)}>Open command palette</button>
+      <p class="muted" data-log>last run: {last()}</p>
+      <Command
+        open={open()}
+        groups={groups}
+        onOpenChange={(next) => setOpen(next)}
+        onRun={(id) => setLast(id)}
+      />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Command } from "@ui-kit/svelte";
+  import type { CommandGroup } from "@ui-kit/core";
+
+  const groups: readonly CommandGroup[] = [
+    {
+      id: "file",
+      label: "File",
+      items: [
+        { id: "new-file", label: "New file", shortcut: "mod+n" },
+        { id: "save", label: "Save", shortcut: "mod+s" },
+      ],
+    },
+    {
+      id: "edit",
+      label: "Edit",
+      items: [
+        { id: "rename", label: "Rename", keywords: ["title", "name"] },
+        { id: "delete", label: "Delete permanently", disabled: true },
+      ],
+    },
+  ];
+
+  let open = $state(false);
+  let last = $state("nothing run yet");
+
+  function changed(next: boolean): void {
+    open = next;
+  }
+
+  function ran(id: string): void {
+    last = id;
+  }
+</script>
+
+<div class="stack">
+  <button type="button" onclick={() => (open = true)}>Open command palette</button>
+  <p class="muted" data-log>last run: {last}</p>
+  <Command {open} {groups} onOpenChange={changed} onRun={ran} />
+</div>
+`,
+};
+
+TEMPLATES["date-input/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { DateInput } from "@ui-kit/vue";
+
+  interface Day {
+    year: number;
+    month: number;
+    day: number;
+  }
+
+  const last = ref("2026-03-18");
+
+  function iso(date: Day | undefined): string {
+    if (date === undefined) {
+      return "nothing selected";
+    }
+    const month = String(date.month).padStart(2, "0");
+    const day = String(date.day).padStart(2, "0");
+    return date.year + "-" + month + "-" + day;
+  }
+
+  function changed(date: Day | undefined): void {
+    last.value = iso(date);
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <DateInput
+      label="Start date"
+      :default-value="{ year: 2026, month: 3, day: 18 }"
+      :on-value-change="changed"
+    />
+    <p class="muted" data-log>reported: {{ last }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { DateInput } from "@ui-kit/solid";
+/** A civil date: the shape the calendar and the date fields take. */
+interface CivilDate {
+  year: number;
+  month: number;
+  day: number;
+}
+
+function iso(date: CivilDate | undefined): string {
+  if (date === undefined) {
+    return "nothing selected";
+  }
+  const month = String(date.month).padStart(2, "0");
+  const day = String(date.day).padStart(2, "0");
+  return date.year + "-" + month + "-" + day;
+}
+
+/** Uncontrolled: the field keeps its date, the report is the parsed value. */
+export function Example() {
+  const [last, setLast] = createSignal("2026-03-18");
+  return (
+    <div class="stack">
+      <DateInput
+        label="Start date"
+        defaultValue={{ year: 2026, month: 3, day: 18 }}
+        onValueChange={(date) => setLast(iso(date))}
+      />
+      <p class="muted" data-log>reported: {last()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { DateInput } from "@ui-kit/svelte";
+
+  interface Day {
+    year: number;
+    month: number;
+    day: number;
+  }
+
+  let last = $state("2026-03-18");
+
+  function iso(date: Day | undefined): string {
+    if (date === undefined) {
+      return "nothing selected";
+    }
+    const month = String(date.month).padStart(2, "0");
+    const day = String(date.day).padStart(2, "0");
+    return date.year + "-" + month + "-" + day;
+  }
+
+  function changed(date: Day | undefined): void {
+    last = iso(date);
+  }
+</script>
+
+<div class="stack">
+  <DateInput
+    label="Start date"
+    defaultValue={{ year: 2026, month: 3, day: 18 }}
+    onValueChange={changed}
+  />
+  <p class="muted" data-log>reported: {last}</p>
+</div>
+`,
+};
+
+
+TEMPLATES["date-picker/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { DatePicker } from "@ui-kit/vue";
+
+  interface Day {
+    year: number;
+    month: number;
+    day: number;
+  }
+
+  const last = ref("2026-03-18");
+
+  function iso(date: Day | undefined): string {
+    if (date === undefined) {
+      return "nothing selected";
+    }
+    const month = String(date.month).padStart(2, "0");
+    const day = String(date.day).padStart(2, "0");
+    return date.year + "-" + month + "-" + day;
+  }
+
+  function changed(date: Day | undefined): void {
+    last.value = iso(date);
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <DatePicker
+      label="Start date"
+      :default-value="{ year: 2026, month: 3, day: 18 }"
+      :on-value-change="changed"
+    />
+    <p class="muted" data-log>reported: {{ last }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { DatePicker } from "@ui-kit/solid";
+/** A civil date: the shape the calendar and the date fields take. */
+interface CivilDate {
+  year: number;
+  month: number;
+  day: number;
+}
+
+function iso(date: CivilDate | undefined): string {
+  if (date === undefined) {
+    return "nothing selected";
+  }
+  const month = String(date.month).padStart(2, "0");
+  const day = String(date.day).padStart(2, "0");
+  return date.year + "-" + month + "-" + day;
+}
+
+/** Uncontrolled: the panel and the field share the picker's own date. */
+export function Example() {
+  const [last, setLast] = createSignal("2026-03-18");
+  return (
+    <div class="stack">
+      <DatePicker
+        label="Start date"
+        defaultValue={{ year: 2026, month: 3, day: 18 }}
+        onValueChange={(date) => setLast(iso(date))}
+      />
+      <p class="muted" data-log>reported: {last()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { DatePicker } from "@ui-kit/svelte";
+
+  interface Day {
+    year: number;
+    month: number;
+    day: number;
+  }
+
+  let last = $state("2026-03-18");
+
+  function iso(date: Day | undefined): string {
+    if (date === undefined) {
+      return "nothing selected";
+    }
+    const month = String(date.month).padStart(2, "0");
+    const day = String(date.day).padStart(2, "0");
+    return date.year + "-" + month + "-" + day;
+  }
+
+  function changed(date: Day | undefined): void {
+    last = iso(date);
+  }
+</script>
+
+<div class="stack">
+  <DatePicker
+    label="Start date"
+    defaultValue={{ year: 2026, month: 3, day: 18 }}
+    onValueChange={changed}
+  />
+  <p class="muted" data-log>reported: {last}</p>
+</div>
+`,
+};
+
+TEMPLATES["drawer/right"] = {
+  // The panel body is description children, including its own close button.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Drawer } from "@ui-kit/vue";
+  import type { Child } from "@ui-kit/core";
+
+  const open = ref(false);
+  const log = ref("nothing has happened yet");
+
+  const body: Child[] = [
+    {
+      tag: "p",
+      children: ["The width comes from size, so this panel is 320px wide on any screen."],
+    },
+    {
+      tag: "button",
+      attrs: { type: "button" },
+      on: { click: () => (open.value = false) },
+      children: ["Close drawer"],
+    },
+  ];
+
+  function changed(next: boolean, reason: string): void {
+    open.value = next;
+    log.value = "onOpenChange(" + next + ", " + reason + ")";
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <div class="row">
+      <button type="button" @click="open = true">Open right drawer</button>
+    </div>
+    <Drawer
+      :open="open"
+      side="right"
+      :size="320"
+      label="Filters"
+      description="Narrow the list without leaving it."
+      :children="body"
+      :on-open-change="changed"
+    />
+    <p class="muted" data-log>{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Drawer } from "@ui-kit/solid";
+import type { Child } from "@ui-kit/core";
+
+/** Controlled: the host owns open, and the body's own button asks to close. */
+export function Example() {
+  const [open, setOpen] = createSignal(false);
+  const [log, setLog] = createSignal("nothing has happened yet");
+  const body: Child[] = [
+    {
+      tag: "p",
+      children: ["The width comes from size, so this panel is 320px wide on any screen."],
+    },
+    {
+      tag: "button",
+      attrs: { type: "button" },
+      on: { click: () => setOpen(false) },
+      children: ["Close drawer"],
+    },
+  ];
+  return (
+    <div class="stack">
+      <div class="row">
+        <button type="button" onClick={() => setOpen(true)}>Open right drawer</button>
+      </div>
+      <Drawer
+        open={open()}
+        side="right"
+        size={320}
+        label="Filters"
+        description="Narrow the list without leaving it."
+        children={body}
+        onOpenChange={(next, reason) => {
+          setOpen(next);
+          setLog("onOpenChange(" + next + ", " + reason + ")");
+        }}
+      />
+      <p class="muted" data-log>{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Drawer } from "@ui-kit/svelte";
+  import type { Child } from "@ui-kit/core";
+
+  let open = $state(false);
+  let log = $state("nothing has happened yet");
+
+  const body: Child[] = [
+    {
+      tag: "p",
+      children: ["The width comes from size, so this panel is 320px wide on any screen."],
+    },
+    {
+      tag: "button",
+      attrs: { type: "button" },
+      on: { click: () => (open = false) },
+      children: ["Close drawer"],
+    },
+  ];
+
+  function changed(next: boolean, reason: string): void {
+    open = next;
+    log = "onOpenChange(" + next + ", " + reason + ")";
+  }
+</script>
+
+<div class="stack">
+  <div class="row">
+    <button type="button" onclick={() => (open = true)}>Open right drawer</button>
+  </div>
+  <Drawer
+    {open}
+    side="right"
+    size={320}
+    label="Filters"
+    description="Narrow the list without leaving it."
+    children={body}
+    onOpenChange={changed}
+  />
+  <p class="muted" data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["field/basic"] = {
+  // The control is host content, passed as description children like React does.
+  vue: `<script setup lang="ts">
+  import { Field } from "@ui-kit/vue";
+  import type { Child } from "@ui-kit/core";
+
+  const control: Child[] = [
+    {
+      tag: "input",
+      attrs: {
+        type: "email",
+        id: "account-email",
+        name: "email",
+        autocomplete: "email",
+        required: true,
+        "aria-describedby": "account-email-hint",
+      },
+    },
+  ];
+</script>
+
+<template>
+  <Field
+    id="account-email"
+    label="Email"
+    hint="We use it for sign-in only."
+    required
+    :children="control"
+  />
+</template>
+`,
+  solid: `import { Field } from "@ui-kit/solid";
+import type { Child } from "@ui-kit/core";
+
+const control: Child[] = [
+  {
+    tag: "input",
+    attrs: {
+      type: "email",
+      id: "account-email",
+      name: "email",
+      autocomplete: "email",
+      required: true,
+      "aria-describedby": "account-email-hint",
+    },
+  },
+];
+
+/** The field names and describes a control the host owns. */
+export function Example() {
+  return (
+    <Field
+      id="account-email"
+      label="Email"
+      hint="We use it for sign-in only."
+      required
+      children={control}
+    />
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Field } from "@ui-kit/svelte";
+  import type { Child } from "@ui-kit/core";
+
+  const control: Child[] = [
+    {
+      tag: "input",
+      attrs: {
+        type: "email",
+        id: "account-email",
+        name: "email",
+        autocomplete: "email",
+        required: true,
+        "aria-describedby": "account-email-hint",
+      },
+    },
+  ];
+</script>
+
+<Field
+  id="account-email"
+  label="Email"
+  hint="We use it for sign-in only."
+  required
+  children={control}
+/>
+`,
+};
+
+TEMPLATES["file-input/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { FileInput } from "@ui-kit/vue";
+
+  const log = ref("no files chosen");
+
+  function chosen(files: File[]): void {
+    log.value = files.length === 0 ? "no files chosen" : files.map((file) => file.name).join(", ");
+  }
+
+  function rejected(file: File, reason: string): void {
+    log.value = file.name + " refused: " + reason;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <FileInput label="Attachment" :on-files-change="chosen" :on-reject="rejected" />
+    <p class="muted" data-log>{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { FileInput } from "@ui-kit/solid";
+
+/** Uncontrolled: choosing or dropping files is reported, refusals included. */
+export function Example() {
+  const [log, setLog] = createSignal("no files chosen");
+  return (
+    <div class="stack">
+      <FileInput
+        label="Attachment"
+        onFilesChange={(files) =>
+          setLog(files.length === 0 ? "no files chosen" : files.map((file) => file.name).join(", "))
+        }
+        onReject={(file, reason) => setLog(file.name + " refused: " + reason)}
+      />
+      <p class="muted" data-log>{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { FileInput } from "@ui-kit/svelte";
+
+  let log = $state("no files chosen");
+
+  function chosen(files: File[]): void {
+    log = files.length === 0 ? "no files chosen" : files.map((file) => file.name).join(", ");
+  }
+
+  function rejected(file: File, reason: string): void {
+    log = file.name + " refused: " + reason;
+  }
+</script>
+
+<div class="stack">
+  <FileInput label="Attachment" onFilesChange={chosen} onReject={rejected} />
+  <p class="muted" data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["hover-card/basic"] = {
+  // The React variant opens through the instance api on pointer handlers; no
+  // adapter exposes the api, so the port is the controlled form: the trigger's
+  // own pointer events own open.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { HoverCard } from "@ui-kit/vue";
+  import type { Child } from "@ui-kit/core";
+
+  const trigger = ref<HTMLButtonElement | null>(null);
+  const open = ref(false);
+  const preview: Child[] = [
+    { tag: "strong", children: ["Ada Lovelace"] },
+    { tag: "p", children: ["Mathematician"] },
+    { tag: "p", children: ["Wrote the first published algorithm intended for a machine."] },
+  ];
+
+  function anchor(): Element | undefined {
+    return trigger.value ?? undefined;
+  }
+
+  function changed(next: boolean): void {
+    open.value = next;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <div class="row">
+      <button
+        ref="trigger"
+        type="button"
+        @pointerenter="open = true"
+        @pointerleave="open = false"
+      >
+        Ada Lovelace
+      </button>
+    </div>
+    <HoverCard
+      :open="open"
+      :anchor="anchor"
+      label="Ada Lovelace"
+      :children="preview"
+      :on-open-change="changed"
+    />
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { HoverCard } from "@ui-kit/solid";
+import type { Child } from "@ui-kit/core";
+
+const preview: Child[] = [
+  { tag: "strong", children: ["Ada Lovelace"] },
+  { tag: "p", children: ["Mathematician"] },
+  { tag: "p", children: ["Wrote the first published algorithm intended for a machine."] },
+];
+
+/** Controlled: the trigger's pointer events own open, the card reports the rest. */
+export function Example() {
+  let trigger!: HTMLButtonElement;
+  const [open, setOpen] = createSignal(false);
+  return (
+    <div class="stack">
+      <div class="row">
+        <button
+          ref={trigger}
+          type="button"
+          onPointerEnter={() => setOpen(true)}
+          onPointerLeave={() => setOpen(false)}
+        >
+          Ada Lovelace
+        </button>
+      </div>
+      <HoverCard
+        open={open()}
+        anchor={() => trigger}
+        label="Ada Lovelace"
+        children={preview}
+        onOpenChange={(next) => setOpen(next)}
+      />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { HoverCard } from "@ui-kit/svelte";
+  import type { Child } from "@ui-kit/core";
+
+  const preview: Child[] = [
+    { tag: "strong", children: ["Ada Lovelace"] },
+    { tag: "p", children: ["Mathematician"] },
+    { tag: "p", children: ["Wrote the first published algorithm intended for a machine."] },
+  ];
+
+  let trigger: HTMLButtonElement;
+  let open = $state(false);
+
+  function changed(next: boolean): void {
+    open = next;
+  }
+</script>
+
+<div class="stack">
+  <div class="row">
+    <button
+      bind:this={trigger}
+      type="button"
+      onpointerenter={() => (open = true)}
+      onpointerleave={() => (open = false)}
+    >
+      Ada Lovelace
+    </button>
+  </div>
+  <HoverCard
+    {open}
+    anchor={() => trigger}
+    label="Ada Lovelace"
+    children={preview}
+    onOpenChange={changed}
+  />
+</div>
+`,
+};
+
+TEMPLATES["image-cropper/basic"] = {
+  // The React variant resets through the instance api, which no adapter exposes.
+  // The port keeps the cropper uncontrolled and reports every crop change; the
+  // api-driven reset button is the one behaviour it cannot reproduce.
+  vue: `<script setup lang="ts">
+  import { onMounted, ref } from "vue";
+  import { ImageCropper } from "@ui-kit/vue";
+
+  // A data-URI photograph so the example runs offline, as in the React variant.
+  const photo =
+    "data:image/svg+xml," +
+    encodeURIComponent(
+      "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 360'>" +
+        "<rect width='480' height='360' fill='#2f6fb3'/>" +
+        "<circle cx='330' cy='130' r='52' fill='#ffe7b0'/>" +
+        "<rect y='250' width='480' height='110' fill='#1d2a33'/>" +
+        "</svg>",
+    );
+  const log = ref("no change yet");
+  let ready = false;
+
+  onMounted(() => {
+    ready = true;
+  });
+
+  function changed(change: { zoom: number; crop: { width: number; height: number } }): void {
+    if (ready) {
+      log.value =
+        "zoom " + change.zoom.toFixed(2) + ", crop " +
+        Math.round(change.crop.width) + "x" + Math.round(change.crop.height);
+    }
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <ImageCropper :src="photo" :aspect="1" label="Portrait crop" :on-crop-change="changed" />
+    <p class="muted" data-log>{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal, onMount } from "solid-js";
+import { ImageCropper } from "@ui-kit/solid";
+
+// A data-URI photograph so the example runs offline, as in the React variant.
+const photo =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 360'>" +
+      "<rect width='480' height='360' fill='#2f6fb3'/>" +
+      "<circle cx='330' cy='130' r='52' fill='#ffe7b0'/>" +
+      "<rect y='250' width='480' height='110' fill='#1d2a33'/>" +
+      "</svg>",
+  );
+
+/** Uncontrolled: every pan, zoom and drag is reported as a crop change. */
+export function Example() {
+  const [log, setLog] = createSignal("no change yet");
+  let ready = false;
+  onMount(() => {
+    ready = true;
+  });
+  return (
+    <div class="stack">
+      <ImageCropper
+        src={photo}
+        aspect={1}
+        label="Portrait crop"
+        onCropChange={(change) => {
+          if (ready) {
+            setLog(
+              "zoom " + change.zoom.toFixed(2) + ", crop " +
+                Math.round(change.crop.width) + "x" + Math.round(change.crop.height),
+            );
+          }
+        }}
+      />
+      <p class="muted" data-log>{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { onMount } from "svelte";
+  import { ImageCropper } from "@ui-kit/svelte";
+
+  // A data-URI photograph so the example runs offline, as in the React variant.
+  const photo =
+    "data:image/svg+xml," +
+    encodeURIComponent(
+      "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 360'>" +
+        "<rect width='480' height='360' fill='#2f6fb3'/>" +
+        "<circle cx='330' cy='130' r='52' fill='#ffe7b0'/>" +
+        "<rect y='250' width='480' height='110' fill='#1d2a33'/>" +
+        "</svg>",
+    );
+  let log = $state("no change yet");
+  let ready = false;
+
+  onMount(() => {
+    ready = true;
+  });
+
+  function changed(change: { zoom: number; crop: { width: number; height: number } }): void {
+    if (ready) {
+      log =
+        "zoom " + change.zoom.toFixed(2) + ", crop " +
+        Math.round(change.crop.width) + "x" + Math.round(change.crop.height);
+    }
+  }
+</script>
+
+<div class="stack">
+  <ImageCropper src={photo} aspect={1} label="Portrait crop" onCropChange={changed} />
+  <p class="muted" data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["label/basic"] = {
+  vue: `<script setup lang="ts">
+  import { Input, Label } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="stack">
+    <Label label="Email address" for="label-basic-email" />
+    <Input id="label-basic-email" type="email" placeholder="you@example.com" />
+  </div>
+</template>
+`,
+  solid: `import { Input, Label } from "@ui-kit/solid";
+
+/** The label names a control the host places; both use one id. */
+export function Example() {
+  return (
+    <div class="stack">
+      <Label label="Email address" for="label-basic-email" />
+      <Input id="label-basic-email" type="email" placeholder="you@example.com" />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Input, Label } from "@ui-kit/svelte";
+</script>
+
+<div class="stack">
+  <Label label="Email address" for="label-basic-email" />
+  <Input id="label-basic-email" type="email" placeholder="you@example.com" />
+</div>
+`,
+};
+
+TEMPLATES["listbox/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Listbox } from "@ui-kit/vue";
+
+  const options = [
+    { value: "apple", label: "Apple" },
+    { value: "pear", label: "Pear" },
+    { value: "plum", label: "Plum" },
+    { value: "peach", label: "Peach" },
+  ];
+  const value = ref("nothing selected");
+
+  function changed(next: string | string[] | undefined): void {
+    if (next === undefined) {
+      value.value = "nothing selected";
+    } else if (Array.isArray(next)) {
+      value.value = next.length === 0 ? "nothing selected" : next.join(", ");
+    } else {
+      value.value = next;
+    }
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Listbox label="Fruit" :options="options" :on-value-change="changed" />
+    <p data-log class="muted">{{ value }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Listbox } from "@ui-kit/solid";
+import type { ListboxOption } from "@ui-kit/core";
+
+const options: readonly ListboxOption[] = [
+  { value: "apple", label: "Apple" },
+  { value: "pear", label: "Pear" },
+  { value: "plum", label: "Plum" },
+  { value: "peach", label: "Peach" },
+];
+
+/** Uncontrolled: the listbox keeps the selection and every choice is reported. */
+export function Example() {
+  const [value, setValue] = createSignal("nothing selected");
+  return (
+    <div class="stack">
+      <Listbox
+        label="Fruit"
+        options={options}
+        onValueChange={(next) => {
+          if (Array.isArray(next)) {
+            setValue(next.length === 0 ? "nothing selected" : next.join(", "));
+          } else {
+            setValue(next === undefined ? "nothing selected" : next);
+          }
+        }}
+      />
+      <p data-log class="muted">{value()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Listbox } from "@ui-kit/svelte";
+
+  const options = [
+    { value: "apple", label: "Apple" },
+    { value: "pear", label: "Pear" },
+    { value: "plum", label: "Plum" },
+    { value: "peach", label: "Peach" },
+  ];
+  let value = $state("nothing selected");
+
+  function changed(next: string | string[] | undefined): void {
+    if (next === undefined) {
+      value = "nothing selected";
+    } else if (Array.isArray(next)) {
+      value = next.length === 0 ? "nothing selected" : next.join(", ");
+    } else {
+      value = next;
+    }
+  }
+</script>
+
+<div class="stack">
+  <Listbox label="Fruit" {options} onValueChange={changed} />
+  <p data-log class="muted">{value}</p>
+</div>
+`,
+};
+
+TEMPLATES["menubar/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Menubar } from "@ui-kit/vue";
+
+  const items = [
+    { value: "file", label: "File" },
+    { value: "edit", label: "Edit" },
+    { value: "view", label: "View" },
+  ];
+  const expanded = ref("");
+  const log = ref("nothing reported yet");
+
+  function opened(value: string): void {
+    expanded.value = value;
+    log.value = "open requested: " + value;
+  }
+
+  function closed(): void {
+    expanded.value = "";
+    log.value = "close requested";
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Menubar
+      label="Editor"
+      :items="items"
+      :expanded="expanded"
+      :on-menu-open="opened"
+      :on-menu-close="closed"
+    />
+    <p data-log class="muted">{{ log }}</p>
+    <p class="muted">expanded: {{ expanded === "" ? "none" : expanded }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Menubar } from "@ui-kit/solid";
+import type { MenubarItem } from "@ui-kit/core";
+
+const items: readonly MenubarItem[] = [
+  { value: "file", label: "File" },
+  { value: "edit", label: "Edit" },
+  { value: "view", label: "View" },
+];
+
+/** The bar reports intent; the host owns which menu the popup shows. */
+export function Example() {
+  const [expanded, setExpanded] = createSignal("");
+  const [log, setLog] = createSignal("nothing reported yet");
+  return (
+    <div class="stack">
+      <Menubar
+        label="Editor"
+        items={items}
+        expanded={expanded()}
+        onMenuOpen={(value) => {
+          setExpanded(value);
+          setLog("open requested: " + value);
+        }}
+        onMenuClose={() => {
+          setExpanded("");
+          setLog("close requested");
+        }}
+      />
+      <p data-log class="muted">{log()}</p>
+      <p class="muted">expanded: {expanded() === "" ? "none" : expanded()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Menubar } from "@ui-kit/svelte";
+
+  const items = [
+    { value: "file", label: "File" },
+    { value: "edit", label: "Edit" },
+    { value: "view", label: "View" },
+  ];
+  let expanded = $state("");
+  let log = $state("nothing reported yet");
+
+  function opened(value: string): void {
+    expanded = value;
+    log = "open requested: " + value;
+  }
+
+  function closed(): void {
+    expanded = "";
+    log = "close requested";
+  }
+</script>
+
+<div class="stack">
+  <Menubar label="Editor" {items} {expanded} onMenuOpen={opened} onMenuClose={closed} />
+  <p data-log class="muted">{log}</p>
+  <p class="muted">expanded: {expanded === "" ? "none" : expanded}</p>
+</div>
+`,
+};
+
+TEMPLATES["meter/basic"] = {
+  vue: `<script setup lang="ts">
+  import { Meter } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="stack">
+    <Meter :value="62" label="Disk used" value-text="62 percent" />
+    <p class="muted">62 of 100</p>
+  </div>
+</template>
+`,
+  solid: `import { Meter } from "@ui-kit/solid";
+
+/** valueText wins over the number when the meter is announced. */
+export function Example() {
+  return (
+    <div class="stack">
+      <Meter value={62} label="Disk used" valueText="62 percent" />
+      <p class="muted">62 of 100</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Meter } from "@ui-kit/svelte";
+</script>
+
+<div class="stack">
+  <Meter value={62} label="Disk used" valueText="62 percent" />
+  <p class="muted">62 of 100</p>
+</div>
+`,
+};
+
+TEMPLATES["navigation-menu/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { NavigationMenu } from "@ui-kit/vue";
+  import type { NavigationMenuItem } from "@ui-kit/core";
+
+  const items: NavigationMenuItem[] = [
+    {
+      id: "learn",
+      label: "Learn",
+      content: [
+        { tag: "p", children: ["Start here, then read the guides in order."] },
+        { tag: "a", attrs: { href: "#learn-getting-started" }, children: ["Getting started"] },
+        { tag: "a", attrs: { href: "#learn-tokens" }, children: ["Design tokens"] },
+      ],
+    },
+    {
+      id: "components",
+      label: "Components",
+      content: [
+        { tag: "p", children: ["Every component, with its props and examples."] },
+        { tag: "a", attrs: { href: "#components-listbox" }, children: ["Listbox"] },
+        { tag: "a", attrs: { href: "#components-menu" }, children: ["Menu"] },
+      ],
+    },
+    {
+      id: "about",
+      label: "About",
+      content: [
+        { tag: "p", children: ["A small kit built on one runtime, with a React adapter only."] },
+      ],
+    },
+  ];
+  const openId = ref<string | undefined>(undefined);
+
+  function changed(next: string | undefined): void {
+    openId.value = next;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <NavigationMenu label="Documentation" :items="items" :on-open-change="changed" />
+    <p data-log class="muted">open: {{ openId === undefined ? "none" : openId }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { NavigationMenu } from "@ui-kit/solid";
+import type { NavigationMenuItem } from "@ui-kit/core";
+
+const items: readonly NavigationMenuItem[] = [
+  {
+    id: "learn",
+    label: "Learn",
+    content: [
+      { tag: "p", children: ["Start here, then read the guides in order."] },
+      { tag: "a", attrs: { href: "#learn-getting-started" }, children: ["Getting started"] },
+      { tag: "a", attrs: { href: "#learn-tokens" }, children: ["Design tokens"] },
+    ],
+  },
+  {
+    id: "components",
+    label: "Components",
+    content: [
+      { tag: "p", children: ["Every component, with its props and examples."] },
+      { tag: "a", attrs: { href: "#components-listbox" }, children: ["Listbox"] },
+      { tag: "a", attrs: { href: "#components-menu" }, children: ["Menu"] },
+    ],
+  },
+  {
+    id: "about",
+    label: "About",
+    content: [
+      { tag: "p", children: ["A small kit built on one runtime, with a React adapter only."] },
+    ],
+  },
+];
+
+/** Uncontrolled: hover intent and the arrow keys move the panel, every move is reported. */
+export function Example() {
+  const [openId, setOpenId] = createSignal<string | undefined>(undefined);
+  return (
+    <div class="stack">
+      <NavigationMenu label="Documentation" items={items} onOpenChange={setOpenId} />
+      <p data-log class="muted">open: {openId() === undefined ? "none" : openId()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { NavigationMenu } from "@ui-kit/svelte";
+  import type { NavigationMenuItem } from "@ui-kit/core";
+
+  const items: readonly NavigationMenuItem[] = [
+    {
+      id: "learn",
+      label: "Learn",
+      content: [
+        { tag: "p", children: ["Start here, then read the guides in order."] },
+        { tag: "a", attrs: { href: "#learn-getting-started" }, children: ["Getting started"] },
+        { tag: "a", attrs: { href: "#learn-tokens" }, children: ["Design tokens"] },
+      ],
+    },
+    {
+      id: "components",
+      label: "Components",
+      content: [
+        { tag: "p", children: ["Every component, with its props and examples."] },
+        { tag: "a", attrs: { href: "#components-listbox" }, children: ["Listbox"] },
+        { tag: "a", attrs: { href: "#components-menu" }, children: ["Menu"] },
+      ],
+    },
+    {
+      id: "about",
+      label: "About",
+      content: [
+        { tag: "p", children: ["A small kit built on one runtime, with a React adapter only."] },
+      ],
+    },
+  ];
+  let openId = $state<string | undefined>(undefined);
+
+  function changed(next: string | undefined): void {
+    openId = next;
+  }
+</script>
+
+<div class="stack">
+  <NavigationMenu label="Documentation" {items} onOpenChange={changed} />
+  <p data-log class="muted">open: {openId === undefined ? "none" : openId}</p>
+</div>
+`,
+};
+
+TEMPLATES["number-input/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { NumberInput } from "@ui-kit/vue";
+
+  const value = ref<number | undefined>(3);
+
+  function changed(next: number | undefined): void {
+    value.value = next;
+  }
+
+  function show(current: number | undefined): string {
+    return current === undefined ? "nothing" : String(current);
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <NumberInput
+      label="Seats"
+      :default-value="3"
+      :min="1"
+      :max="8"
+      :on-value-change="changed"
+    />
+    <p data-log class="muted">reported: {{ show(value) }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { NumberInput } from "@ui-kit/solid";
+
+function show(value: number | undefined): string {
+  return value === undefined ? "nothing" : String(value);
+}
+
+/** Uncontrolled: the field keeps its value, arrows and typing are both reported. */
+export function Example() {
+  const [value, setValue] = createSignal<number | undefined>(3);
+  return (
+    <div class="stack">
+      <NumberInput label="Seats" defaultValue={3} min={1} max={8} onValueChange={setValue} />
+      <p data-log class="muted">reported: {show(value())}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { NumberInput } from "@ui-kit/svelte";
+
+  let value = $state<number | undefined>(3);
+
+  function changed(next: number | undefined): void {
+    value = next;
+  }
+
+  function show(current: number | undefined): string {
+    return current === undefined ? "nothing" : String(current);
+  }
+</script>
+
+<div class="stack">
+  <NumberInput label="Seats" defaultValue={3} min={1} max={8} onValueChange={changed} />
+  <p data-log class="muted">reported: {show(value)}</p>
+</div>
+`,
+};
+
+
+TEMPLATES["otp-input/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { OtpInput } from "@ui-kit/vue";
+
+  const code = ref("");
+  const completed = ref("nothing completed yet");
+
+  function changed(next: string): void {
+    code.value = next;
+  }
+
+  function finished(next: string): void {
+    completed.value = next;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <OtpInput :on-value-change="changed" :on-complete="finished" />
+    <p data-log>value: {{ code === "" ? "(empty)" : code }}</p>
+    <p data-log>completed: {{ completed }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { OtpInput } from "@ui-kit/solid";
+
+/** Uncontrolled: every keystroke is reported and completion is reported once. */
+export function Example() {
+  const [code, setCode] = createSignal("");
+  const [completed, setCompleted] = createSignal("nothing completed yet");
+  return (
+    <div class="stack">
+      <OtpInput onValueChange={setCode} onComplete={setCompleted} />
+      <p data-log>value: {code() === "" ? "(empty)" : code()}</p>
+      <p data-log>completed: {completed()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { OtpInput } from "@ui-kit/svelte";
+
+  let code = $state("");
+  let completed = $state("nothing completed yet");
+
+  function changed(next: string): void {
+    code = next;
+  }
+
+  function finished(next: string): void {
+    completed = next;
+  }
+</script>
+
+<div class="stack">
+  <OtpInput onValueChange={changed} onComplete={finished} />
+  <p data-log>value: {code === "" ? "(empty)" : code}</p>
+  <p data-log>completed: {completed}</p>
+</div>
+`,
+};
+
+TEMPLATES["pagination/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Pagination } from "@ui-kit/vue";
+
+  const page = ref(3);
+
+  function changed(next: number): void {
+    page.value = next;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Pagination :page="page" :page-count="8" :on-page-change="changed" />
+    <p data-log>page: {{ page }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Pagination } from "@ui-kit/solid";
+
+/** Controlled: the host owns the page, every request is already clamped. */
+export function Example() {
+  const [page, setPage] = createSignal(3);
+  return (
+    <div class="stack">
+      <Pagination page={page()} pageCount={8} onPageChange={setPage} />
+      <p data-log>page: {page()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Pagination } from "@ui-kit/svelte";
+
+  let page = $state(3);
+
+  function changed(next: number): void {
+    page = next;
+  }
+</script>
+
+<div class="stack">
+  <Pagination {page} pageCount={8} onPageChange={changed} />
+  <p data-log>page: {page}</p>
+</div>
+`,
+};
+
+TEMPLATES["password-input/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { PasswordInput } from "@ui-kit/vue";
+
+  const length = ref(0);
+
+  function changed(next: string): void {
+    length.value = next.length;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <PasswordInput :on-value-change="changed" />
+    <p data-log>{{ length === 0 ? "empty" : length + " characters typed" }}</p>
+    <p class="muted">
+      The Show/Hide button is part of the component; pressing it keeps the caret in the field.
+    </p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { PasswordInput } from "@ui-kit/solid";
+
+/** Uncontrolled: the field keeps the password, the host only sees its length. */
+export function Example() {
+  const [length, setLength] = createSignal(0);
+  return (
+    <div class="stack">
+      <PasswordInput onValueChange={(next) => setLength(next.length)} />
+      <p data-log>{length() === 0 ? "empty" : length() + " characters typed"}</p>
+      <p class="muted">
+        The Show/Hide button is part of the component; pressing it keeps the caret in the field.
+      </p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { PasswordInput } from "@ui-kit/svelte";
+
+  let length = $state(0);
+
+  function changed(next: string): void {
+    length = next.length;
+  }
+</script>
+
+<div class="stack">
+  <PasswordInput onValueChange={changed} />
+  <p data-log>{length === 0 ? "empty" : length + " characters typed"}</p>
+  <p class="muted">
+    The Show/Hide button is part of the component; pressing it keeps the caret in the field.
+  </p>
+</div>
+`,
+};
+
+TEMPLATES["popover/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Popover } from "@ui-kit/vue";
+  import type { Child } from "@ui-kit/core";
+
+  const open = ref(false);
+  const log = ref("nothing opened yet");
+  const trigger = ref<HTMLButtonElement | null>(null);
+  const body: Child[] = [
+    { tag: "p", children: ["Dispatched on Tuesday. Two of the three parcels are on the van."] },
+    { tag: "a", attrs: { href: "#popover-basic" }, children: ["Track it"] },
+  ];
+
+  function anchor(): Element | undefined {
+    return trigger.value ?? undefined;
+  }
+
+  function changed(next: boolean): void {
+    open.value = next;
+    log.value = next ? "open" : "closed by the user";
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <div class="row">
+      <button ref="trigger" type="button" @click="open = true">Show details</button>
+    </div>
+    <Popover
+      :open="open"
+      label="Delivery details"
+      :anchor="anchor"
+      :children="body"
+      :on-open-change="changed"
+    />
+    <p data-log>panel: {{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Popover } from "@ui-kit/solid";
+import type { Child } from "@ui-kit/core";
+
+const body: Child[] = [
+  { tag: "p", children: ["Dispatched on Tuesday. Two of the three parcels are on the van."] },
+  { tag: "a", attrs: { href: "#popover-basic" }, children: ["Track it"] },
+];
+
+/** Controlled: the trigger and the panel report through one open value. */
+export function Example() {
+  let trigger!: HTMLButtonElement;
+  const [open, setOpen] = createSignal(false);
+  const [log, setLog] = createSignal("nothing opened yet");
+  return (
+    <div class="stack">
+      <div class="row">
+        <button ref={trigger} type="button" onClick={() => setOpen(true)}>
+          Show details
+        </button>
+      </div>
+      <Popover
+        open={open()}
+        label="Delivery details"
+        anchor={() => trigger}
+        children={body}
+        onOpenChange={(next) => {
+          setOpen(next);
+          setLog(next ? "open" : "closed by the user");
+        }}
+      />
+      <p data-log>panel: {log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Popover } from "@ui-kit/svelte";
+  import type { Child } from "@ui-kit/core";
+
+  const body: Child[] = [
+    { tag: "p", children: ["Dispatched on Tuesday. Two of the three parcels are on the van."] },
+    { tag: "a", attrs: { href: "#popover-basic" }, children: ["Track it"] },
+  ];
+
+  let trigger: HTMLButtonElement;
+  let open = $state(false);
+  let log = $state("nothing opened yet");
+
+  function changed(next: boolean): void {
+    open = next;
+    log = next ? "open" : "closed by the user";
+  }
+</script>
+
+<div class="stack">
+  <div class="row">
+    <button bind:this={trigger} type="button" onclick={() => (open = true)}>Show details</button>
+  </div>
+  <Popover
+    {open}
+    label="Delivery details"
+    anchor={() => trigger}
+    children={body}
+    onOpenChange={changed}
+  />
+  <p data-log>panel: {log}</p>
+</div>
+`,
+};
+
+TEMPLATES["rating/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Rating } from "@ui-kit/vue";
+
+  const value = ref(3);
+
+  function changed(next: number): void {
+    value.value = next;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Rating :value="value" label="How was the delivery?" :on-value-change="changed" />
+    <p data-log>{{ value + " of 5" }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Rating } from "@ui-kit/solid";
+
+/** Controlled: the host owns the value, a half star is reported only when allowed. */
+export function Example() {
+  const [value, setValue] = createSignal(3);
+  return (
+    <div class="stack">
+      <Rating value={value()} label="How was the delivery?" onValueChange={setValue} />
+      <p data-log>{value() + " of 5"}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Rating } from "@ui-kit/svelte";
+
+  let value = $state(3);
+
+  function changed(next: number): void {
+    value = next;
+  }
+</script>
+
+<div class="stack">
+  <Rating {value} label="How was the delivery?" onValueChange={changed} />
+  <p data-log>{value + " of 5"}</p>
+</div>
+`,
+};
+
+TEMPLATES["resizable/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Resizable } from "@ui-kit/vue";
+  import type { Child } from "@ui-kit/core";
+
+  const panels = [
+    { id: "sidebar", defaultSize: 30, min: 15 },
+    { id: "main", defaultSize: 70 },
+  ];
+  const labels: Child[] = ["Sidebar", "Editor"];
+  const log = ref("no gesture yet");
+
+  function format(sizes: number[]): string {
+    return sizes.map((size) => size + "%").join(" / ");
+  }
+
+  function changed(sizes: number[]): void {
+    log.value = format(sizes);
+  }
+</script>
+
+<template>
+  <div>
+    <Resizable
+      label="Editor layout"
+      :panels="panels"
+      :children="labels"
+      :on-resize="changed"
+    />
+    <p data-log>{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Resizable } from "@ui-kit/solid";
+import type { Child, ResizablePanel } from "@ui-kit/core";
+
+const panels: readonly ResizablePanel[] = [
+  { id: "sidebar", defaultSize: 30, min: 15 },
+  { id: "main", defaultSize: 70 },
+];
+const labels: Child[] = ["Sidebar", "Editor"];
+
+/** The separator reports the sizes after a gesture; the host owns nothing to apply. */
+export function Example() {
+  const [log, setLog] = createSignal("no gesture yet");
+  return (
+    <div>
+      <Resizable
+        label="Editor layout"
+        panels={panels}
+        children={labels}
+        onResize={(sizes) => setLog(sizes.map((size) => size + "%").join(" / "))}
+      />
+      <p data-log>{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Resizable } from "@ui-kit/svelte";
+  import type { Child } from "@ui-kit/core";
+
+  const panels = [
+    { id: "sidebar", defaultSize: 30, min: 15 },
+    { id: "main", defaultSize: 70 },
+  ];
+  const labels: Child[] = ["Sidebar", "Editor"];
+  let log = $state("no gesture yet");
+
+  function changed(sizes: number[]): void {
+    log = sizes.map((size) => size + "%").join(" / ");
+  }
+</script>
+
+<div>
+  <Resizable label="Editor layout" {panels} children={labels} onResize={changed} />
+  <p data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["scroll-area/vertical"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { ScrollArea } from "@ui-kit/vue";
+  import type { Child } from "@ui-kit/core";
+
+  const rows: Child[] = Array.from({ length: 24 }, (_, index) => ({
+    tag: "p",
+    children: ["Row " + String(index + 1) + " — enough text to overflow the viewport."],
+  }));
+  const log = ref("no scroll yet");
+
+  function changed(position: { x: number; y: number }): void {
+    log.value = "scrolled to " + Math.round(position.y) + "px";
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <div :style="{ height: '180px', width: '260px' }">
+      <ScrollArea label="Activity log" :children="rows" :on-scroll="changed" />
+    </div>
+    <p data-log>{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { ScrollArea } from "@ui-kit/solid";
+import type { Child } from "@ui-kit/core";
+
+const rows: Child[] = Array.from({ length: 24 }, (_, index) => ({
+  tag: "p",
+  children: ["Row " + String(index + 1) + " — enough text to overflow the viewport."],
+}));
+
+/** The viewport scrolls; the host owns the box it is given and hears every position. */
+export function Example() {
+  const [log, setLog] = createSignal("no scroll yet");
+  return (
+    <div class="stack">
+      <div style={{ height: "180px", width: "260px" }}>
+        <ScrollArea
+          label="Activity log"
+          children={rows}
+          onScroll={(position) => setLog("scrolled to " + Math.round(position.y) + "px")}
+        />
+      </div>
+      <p data-log>{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { ScrollArea } from "@ui-kit/svelte";
+  import type { Child } from "@ui-kit/core";
+
+  const rows: Child[] = Array.from({ length: 24 }, (_, index) => ({
+    tag: "p",
+    children: ["Row " + String(index + 1) + " — enough text to overflow the viewport."],
+  }));
+  let log = $state("no scroll yet");
+
+  function changed(position: { x: number; y: number }): void {
+    log = "scrolled to " + Math.round(position.y) + "px";
+  }
+</script>
+
+<div class="stack">
+  <div style="height: 180px; width: 260px">
+    <ScrollArea label="Activity log" children={rows} onScroll={changed} />
+  </div>
+  <p data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["segmented-control/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { SegmentedControl } from "@ui-kit/vue";
+
+  const items = [
+    { value: "day", label: "Day" },
+    { value: "week", label: "Week" },
+    { value: "month", label: "Month" },
+  ];
+  const log = ref("week");
+
+  function changed(next: string): void {
+    log.value = next;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <SegmentedControl
+      label="Range"
+      default-value="week"
+      :items="items"
+      :on-value-change="changed"
+    />
+    <p data-log>selected: {{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { SegmentedControl } from "@ui-kit/solid";
+import type { SegmentedItem } from "@ui-kit/core";
+
+const items: readonly SegmentedItem[] = [
+  { value: "day", label: "Day" },
+  { value: "week", label: "Week" },
+  { value: "month", label: "Month" },
+];
+
+/** Uncontrolled: arrows move the selection, every change is reported. */
+export function Example() {
+  const [log, setLog] = createSignal("week");
+  return (
+    <div class="stack">
+      <SegmentedControl label="Range" defaultValue="week" items={items} onValueChange={setLog} />
+      <p data-log>selected: {log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { SegmentedControl } from "@ui-kit/svelte";
+
+  const items = [
+    { value: "day", label: "Day" },
+    { value: "week", label: "Week" },
+    { value: "month", label: "Month" },
+  ];
+  let log = $state("week");
+
+  function changed(next: string): void {
+    log = next;
+  }
+</script>
+
+<div class="stack">
+  <SegmentedControl label="Range" defaultValue="week" {items} onValueChange={changed} />
+  <p data-log>selected: {log}</p>
+</div>
+`,
+};
+
+TEMPLATES["separator/horizontal"] = {
+  vue: `<script setup lang="ts">
+  import { Separator } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="stack">
+    <p>Above the line: the first block of content.</p>
+    <Separator label="Section break" />
+    <p>Below the line: the next block of content.</p>
+  </div>
+</template>
+`,
+  solid: `import { Separator } from "@ui-kit/solid";
+
+/** A semantic separator: it has a role and the name the host gives it. */
+export function Example() {
+  return (
+    <div class="stack">
+      <p>Above the line: the first block of content.</p>
+      <Separator label="Section break" />
+      <p>Below the line: the next block of content.</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Separator } from "@ui-kit/svelte";
+</script>
+
+<div class="stack">
+  <p>Above the line: the first block of content.</p>
+  <Separator label="Section break" />
+  <p>Below the line: the next block of content.</p>
+</div>
+`,
+};
+
+TEMPLATES["sortable/vertical"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Sortable } from "@ui-kit/vue";
+
+  interface Row {
+    id: string;
+    label: string;
+  }
+
+  const initial: Row[] = [
+    { id: "design", label: "Design the empty state" },
+    { id: "copy", label: "Write the release note" },
+    { id: "ship", label: "Ship the release" },
+  ];
+  const rows = ref<Row[]>(initial);
+  const log = ref("initial order");
+
+  function inOrder(items: Row[], ids: string[]): Row[] {
+    const byId = new Map(items.map((item) => [item.id, item]));
+    const next: Row[] = [];
+    for (const id of ids) {
+      const item = byId.get(id);
+      if (item !== undefined) {
+        next.push(item);
+      }
+    }
+    return next;
+  }
+
+  function reordered(ids: string[]): void {
+    rows.value = inOrder(rows.value, ids);
+    log.value = ids.join(" → ");
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Sortable label="Tasks" :items="rows" :on-reorder="reordered" />
+    <p data-log>{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Sortable } from "@ui-kit/solid";
+import type { SortableItem } from "@ui-kit/core";
+
+const initial: readonly SortableItem[] = [
+  { id: "design", label: "Design the empty state" },
+  { id: "copy", label: "Write the release note" },
+  { id: "ship", label: "Ship the release" },
+];
+
+function inOrder(items: readonly SortableItem[], ids: string[]): SortableItem[] {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const next: SortableItem[] = [];
+  for (const id of ids) {
+    const item = byId.get(id);
+    if (item !== undefined) {
+      next.push(item);
+    }
+  }
+  return next;
+}
+
+/** The host owns the order: the list reports the ids a drag settled on. */
+export function Example() {
+  const [rows, setRows] = createSignal<readonly SortableItem[]>(initial);
+  const [log, setLog] = createSignal("initial order");
+  return (
+    <div class="stack">
+      <Sortable
+        label="Tasks"
+        items={rows()}
+        onReorder={(ids) => {
+          setRows(inOrder(rows(), ids));
+          setLog(ids.join(" → "));
+        }}
+      />
+      <p data-log>{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Sortable } from "@ui-kit/svelte";
+  import type { SortableItem } from "@ui-kit/core";
+
+  const initial: readonly SortableItem[] = [
+    { id: "design", label: "Design the empty state" },
+    { id: "copy", label: "Write the release note" },
+    { id: "ship", label: "Ship the release" },
+  ];
+  let rows = $state<readonly SortableItem[]>(initial);
+  let log = $state("initial order");
+
+  function inOrder(items: readonly SortableItem[], ids: string[]): SortableItem[] {
+    const byId = new Map(items.map((item) => [item.id, item]));
+    const next: SortableItem[] = [];
+    for (const id of ids) {
+      const item = byId.get(id);
+      if (item !== undefined) {
+        next.push(item);
+      }
+    }
+    return next;
+  }
+
+  function reordered(ids: string[]): void {
+    rows = inOrder(rows, ids);
+    log = ids.join(" → ");
+  }
+</script>
+
+<div class="stack">
+  <Sortable label="Tasks" items={rows} onReorder={reordered} />
+  <p data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["textarea/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Textarea } from "@ui-kit/vue";
+
+  const log = ref("no Enter yet");
+
+  function entered(value: string): void {
+    log.value =
+      value === "" ? "Enter on an empty field" : "Enter with " + value.length + " characters";
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Textarea
+      label="Release notes"
+      placeholder="What changed?"
+      :rows="4"
+      :on-enter="entered"
+    />
+    <p data-log>{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Textarea } from "@ui-kit/solid";
+
+/** Uncontrolled: Enter is reported, the textarea keeps its own text. */
+export function Example() {
+  const [log, setLog] = createSignal("no Enter yet");
+  return (
+    <div class="stack">
+      <Textarea
+        label="Release notes"
+        placeholder="What changed?"
+        rows={4}
+        onEnter={(value) =>
+          setLog(value === "" ? "Enter on an empty field" : "Enter with " + value.length + " characters")
+        }
+      />
+      <p data-log>{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Textarea } from "@ui-kit/svelte";
+
+  let log = $state("no Enter yet");
+
+  function entered(value: string): void {
+    log = value === "" ? "Enter on an empty field" : "Enter with " + value.length + " characters";
+  }
+</script>
+
+<div class="stack">
+  <Textarea label="Release notes" placeholder="What changed?" rows={4} onEnter={entered} />
+  <p data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["time-input/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { TimeInput } from "@ui-kit/vue";
+
+  interface Time {
+    hour: number;
+    minute: number;
+  }
+
+  const log = ref("no change yet");
+
+  function format(value: Time | undefined): string {
+    if (value === undefined) {
+      return "nothing";
+    }
+    return String(value.hour).padStart(2, "0") + ":" + String(value.minute).padStart(2, "0");
+  }
+
+  function changed(value: Time | undefined): void {
+    log.value = format(value);
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <TimeInput
+      label="Starts at"
+      :default-value="{ hour: 9, minute: 30 }"
+      :on-value-change="changed"
+    />
+    <p data-log>reported: {{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { TimeInput } from "@ui-kit/solid";
+import type { TimeValue } from "@ui-kit/core";
+
+function format(value: TimeValue | undefined): string {
+  if (value === undefined) {
+    return "nothing";
+  }
+  return String(value.hour).padStart(2, "0") + ":" + String(value.minute).padStart(2, "0");
+}
+
+/** Uncontrolled: the spinbuttons keep the time and report each committed change. */
+export function Example() {
+  const [log, setLog] = createSignal("no change yet");
+  return (
+    <div class="stack">
+      <TimeInput
+        label="Starts at"
+        defaultValue={{ hour: 9, minute: 30 }}
+        onValueChange={(value) => setLog(format(value))}
+      />
+      <p data-log>reported: {log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { TimeInput } from "@ui-kit/svelte";
+
+  interface Time {
+    hour: number;
+    minute: number;
+  }
+
+  let log = $state("no change yet");
+
+  function format(value: Time | undefined): string {
+    if (value === undefined) {
+      return "nothing";
+    }
+    return String(value.hour).padStart(2, "0") + ":" + String(value.minute).padStart(2, "0");
+  }
+
+  function changed(value: Time | undefined): void {
+    log = format(value);
+  }
+</script>
+
+<div class="stack">
+  <TimeInput label="Starts at" defaultValue={{ hour: 9, minute: 30 }} onValueChange={changed} />
+  <p data-log>reported: {log}</p>
+</div>
+`,
+};
+
+
+TEMPLATES["timeline/basic"] = {
+  vue: `<script setup lang="ts">
+  import { Timeline } from "@ui-kit/vue";
+  import type { TimelineItem } from "@ui-kit/core";
+
+  const items: TimelineItem[] = [
+    {
+      id: "scheduled",
+      title: "Release scheduled",
+      description: "Tag v2.4.0 was cut from main.",
+      time: "08:40",
+      status: "complete",
+    },
+    {
+      id: "migrated",
+      title: "Database migrated",
+      description: "Twelve migrations applied without a lock timeout.",
+      time: "08:52",
+      status: "complete",
+    },
+    {
+      id: "deploying",
+      title: "Deploying web",
+      description: "Three of five instances are on the new build.",
+      time: "09:03",
+      status: "active",
+    },
+    { id: "verify", title: "Verify smoke tests", time: "09:15", status: "pending" },
+  ];
+</script>
+
+<template>
+  <Timeline label="Deployment history" :items="items" />
+</template>
+`,
+  solid: `import { Timeline } from "@ui-kit/solid";
+import type { TimelineItem } from "@ui-kit/core";
+
+const items: readonly TimelineItem[] = [
+  {
+    id: "scheduled",
+    title: "Release scheduled",
+    description: "Tag v2.4.0 was cut from main.",
+    time: "08:40",
+    status: "complete",
+  },
+  {
+    id: "migrated",
+    title: "Database migrated",
+    description: "Twelve migrations applied without a lock timeout.",
+    time: "08:52",
+    status: "complete",
+  },
+  {
+    id: "deploying",
+    title: "Deploying web",
+    description: "Three of five instances are on the new build.",
+    time: "09:03",
+    status: "active",
+  },
+  { id: "verify", title: "Verify smoke tests", time: "09:15", status: "pending" },
+];
+
+/** A status is a value the host passes; the timeline renders it, it does not decide it. */
+export function Example() {
+  return <Timeline label="Deployment history" items={items} />;
+}
+`,
+  svelte: `<script lang="ts">
+  import { Timeline } from "@ui-kit/svelte";
+  import type { TimelineItem } from "@ui-kit/core";
+
+  const items: readonly TimelineItem[] = [
+    {
+      id: "scheduled",
+      title: "Release scheduled",
+      description: "Tag v2.4.0 was cut from main.",
+      time: "08:40",
+      status: "complete",
+    },
+    {
+      id: "migrated",
+      title: "Database migrated",
+      description: "Twelve migrations applied without a lock timeout.",
+      time: "08:52",
+      status: "complete",
+    },
+    {
+      id: "deploying",
+      title: "Deploying web",
+      description: "Three of five instances are on the new build.",
+      time: "09:03",
+      status: "active",
+    },
+    { id: "verify", title: "Verify smoke tests", time: "09:15", status: "pending" },
+  ];
+</script>
+
+<Timeline label="Deployment history" {items} />
+`,
+};
+
+TEMPLATES["toggle/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Toggle } from "@ui-kit/vue";
+
+  const log = ref("never pressed");
+
+  function changed(pressed: boolean): void {
+    log.value = "pressed=" + pressed;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Toggle label="Pin to top" :on-pressed-change="changed" />
+    <p data-log>{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Toggle } from "@ui-kit/solid";
+
+/** Uncontrolled: onPressedChange reports the state the toggle moved to. */
+export function Example() {
+  const [log, setLog] = createSignal("never pressed");
+  return (
+    <div class="stack">
+      <Toggle label="Pin to top" onPressedChange={(pressed) => setLog("pressed=" + pressed)} />
+      <p data-log>{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Toggle } from "@ui-kit/svelte";
+
+  let log = $state("never pressed");
+
+  function changed(pressed: boolean): void {
+    log = "pressed=" + pressed;
+  }
+</script>
+
+<div class="stack">
+  <Toggle label="Pin to top" onPressedChange={changed} />
+  <p data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["toggle-group/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { ToggleGroup } from "@ui-kit/vue";
+
+  const items = [
+    { value: "bold", label: "Bold" },
+    { value: "italic", label: "Italic" },
+    { value: "underline", label: "Underline" },
+  ];
+  const log = ref("bold pressed");
+
+  function changed(values: string[]): void {
+    log.value = values.length === 0 ? "nothing pressed" : values.join(" + ") + " pressed";
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <ToggleGroup
+      label="Text formatting"
+      :items="items"
+      :default-value="['bold']"
+      :on-value-change="changed"
+    />
+    <p class="muted" data-log>{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { ToggleGroup } from "@ui-kit/solid";
+import type { ToggleGroupItem } from "@ui-kit/core";
+
+const items: readonly ToggleGroupItem[] = [
+  { value: "bold", label: "Bold" },
+  { value: "italic", label: "Italic" },
+  { value: "underline", label: "Underline" },
+];
+
+/** Single mode: pressing one button releases the other, and every set is reported. */
+export function Example() {
+  const [log, setLog] = createSignal("bold pressed");
+  return (
+    <div class="stack">
+      <ToggleGroup
+        label="Text formatting"
+        items={items}
+        defaultValue={["bold"]}
+        onValueChange={(values) =>
+          setLog(values.length === 0 ? "nothing pressed" : values.join(" + ") + " pressed")
+        }
+      />
+      <p class="muted" data-log>{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { ToggleGroup } from "@ui-kit/svelte";
+
+  const items = [
+    { value: "bold", label: "Bold" },
+    { value: "italic", label: "Italic" },
+    { value: "underline", label: "Underline" },
+  ];
+  let log = $state("bold pressed");
+
+  function changed(values: string[]): void {
+    log = values.length === 0 ? "nothing pressed" : values.join(" + ") + " pressed";
+  }
+</script>
+
+<div class="stack">
+  <ToggleGroup
+    label="Text formatting"
+    {items}
+    defaultValue={["bold"]}
+    onValueChange={changed}
+  />
+  <p class="muted" data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["token-input/basic"] = {
+  vue: `<script setup lang="ts">
+  import { computed, ref } from "vue";
+  import { TokenInput } from "@ui-kit/vue";
+  import type { Token } from "@ui-kit/core";
+
+  const tokens = ref<Token[]>([
+    { id: "design", label: "design" },
+    { id: "api", label: "api" },
+  ]);
+  const summary = computed(
+    () => tokens.value.length + " tokens: " + tokens.value.map((token) => token.label).join(", "),
+  );
+
+  function changed(next: readonly Token[]): void {
+    tokens.value = [...next];
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <TokenInput
+      label="Labels"
+      placeholder="Type a label and press Enter"
+      :tokens="tokens"
+      :on-tokens-change="changed"
+    />
+    <p class="muted" data-log>{{ summary }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { TokenInput } from "@ui-kit/solid";
+import type { Token } from "@ui-kit/core";
+
+/** The host owns the tokens; every added or removed token is reported as a list. */
+export function Example() {
+  const [tokens, setTokens] = createSignal<readonly Token[]>([
+    { id: "design", label: "design" },
+    { id: "api", label: "api" },
+  ]);
+  const summary = () =>
+    tokens().length + " tokens: " + tokens().map((token) => token.label).join(", ");
+  return (
+    <div class="stack">
+      <TokenInput
+        label="Labels"
+        placeholder="Type a label and press Enter"
+        tokens={tokens()}
+        onTokensChange={(next) => setTokens([...next])}
+      />
+      <p class="muted" data-log>{summary()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { TokenInput } from "@ui-kit/svelte";
+  import type { Token } from "@ui-kit/core";
+
+  let tokens = $state<Token[]>([
+    { id: "design", label: "design" },
+    { id: "api", label: "api" },
+  ]);
+  const summary = $derived(
+    tokens.length + " tokens: " + tokens.map((token) => token.label).join(", "),
+  );
+
+  function changed(next: readonly Token[]): void {
+    tokens = [...next];
+  }
+</script>
+
+<div class="stack">
+  <TokenInput
+    label="Labels"
+    placeholder="Type a label and press Enter"
+    {tokens}
+    onTokensChange={changed}
+  />
+  <p class="muted" data-log>{summary}</p>
+</div>
+`,
+};
+
+TEMPLATES["toolbar/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Toolbar } from "@ui-kit/vue";
+  import type { ToolbarItem } from "@ui-kit/core";
+
+  const items: ToolbarItem[] = [
+    { value: "cut", label: "Cut" },
+    { value: "copy", label: "Copy" },
+    { value: "paste", label: "Paste" },
+    { value: "paste-special", label: "Paste special", disabled: true },
+    { value: "clear", label: "Clear" },
+  ];
+  const log = ref("nothing activated");
+
+  function changed(value: string): void {
+    log.value = value;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Toolbar label="Clipboard" :items="items" :on-action="changed" />
+    <p class="muted" data-log>last action: {{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Toolbar } from "@ui-kit/solid";
+import type { ToolbarItem } from "@ui-kit/core";
+
+const items: readonly ToolbarItem[] = [
+  { value: "cut", label: "Cut" },
+  { value: "copy", label: "Copy" },
+  { value: "paste", label: "Paste" },
+  { value: "paste-special", label: "Paste special", disabled: true },
+  { value: "clear", label: "Clear" },
+];
+
+/** One tab stop for the whole bar; the arrows move inside it. */
+export function Example() {
+  const [log, setLog] = createSignal("nothing activated");
+  return (
+    <div class="stack">
+      <Toolbar label="Clipboard" items={items} onAction={setLog} />
+      <p class="muted" data-log>last action: {log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Toolbar } from "@ui-kit/svelte";
+  import type { ToolbarItem } from "@ui-kit/core";
+
+  const items: readonly ToolbarItem[] = [
+    { value: "cut", label: "Cut" },
+    { value: "copy", label: "Copy" },
+    { value: "paste", label: "Paste" },
+    { value: "paste-special", label: "Paste special", disabled: true },
+    { value: "clear", label: "Clear" },
+  ];
+  let log = $state("nothing activated");
+
+  function changed(value: string): void {
+    log = value;
+  }
+</script>
+
+<div class="stack">
+  <Toolbar label="Clipboard" {items} onAction={changed} />
+  <p class="muted" data-log>last action: {log}</p>
+</div>
+`,
+};
+
+TEMPLATES["tree/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Tree } from "@ui-kit/vue";
+  import type { TreeItem } from "@ui-kit/core";
+
+  const project: TreeItem[] = [
+    {
+      id: "src",
+      label: "src",
+      children: [
+        { id: "components", label: "components", children: [
+          { id: "button.ts", label: "button.ts" },
+          { id: "tree.ts", label: "tree.ts" },
+        ] },
+        { id: "index.ts", label: "index.ts" },
+      ],
+    },
+    { id: "docs", label: "docs", children: [{ id: "guide.md", label: "guide.md" }] },
+    { id: "readme.md", label: "readme.md" },
+  ];
+  const expanded = ["src", "components"];
+  const selected = ref("readme.md");
+
+  function changed(id: string): void {
+    selected.value = id;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Tree
+      label="Project files"
+      :items="project"
+      :default-expanded="expanded"
+      :selected="selected"
+      :on-select="changed"
+    />
+    <p class="muted" data-log>selected: {{ selected }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Tree } from "@ui-kit/solid";
+import type { TreeItem } from "@ui-kit/core";
+
+const project: readonly TreeItem[] = [
+  {
+    id: "src",
+    label: "src",
+    children: [
+      {
+        id: "components",
+        label: "components",
+        children: [
+          { id: "button.ts", label: "button.ts" },
+          { id: "tree.ts", label: "tree.ts" },
+        ],
+      },
+      { id: "index.ts", label: "index.ts" },
+    ],
+  },
+  { id: "docs", label: "docs", children: [{ id: "guide.md", label: "guide.md" }] },
+  { id: "readme.md", label: "readme.md" },
+];
+
+/** The tree renders the visible rows of the host's data; the host owns expansion. */
+export function Example() {
+  const [selected, setSelected] = createSignal("readme.md");
+  return (
+    <div class="stack">
+      <Tree
+        label="Project files"
+        items={project}
+        defaultExpanded={["src", "components"]}
+        selected={selected()}
+        onSelect={setSelected}
+      />
+      <p class="muted" data-log>selected: {selected()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Tree } from "@ui-kit/svelte";
+  import type { TreeItem } from "@ui-kit/core";
+
+  const project: readonly TreeItem[] = [
+    {
+      id: "src",
+      label: "src",
+      children: [
+        {
+          id: "components",
+          label: "components",
+          children: [
+            { id: "button.ts", label: "button.ts" },
+            { id: "tree.ts", label: "tree.ts" },
+          ],
+        },
+        { id: "index.ts", label: "index.ts" },
+      ],
+    },
+    { id: "docs", label: "docs", children: [{ id: "guide.md", label: "guide.md" }] },
+    { id: "readme.md", label: "readme.md" },
+  ];
+  let selected = $state("readme.md");
+
+  function changed(id: string): void {
+    selected = id;
+  }
+</script>
+
+<div class="stack">
+  <Tree
+    label="Project files"
+    items={project}
+    defaultExpanded={["src", "components"]}
+    {selected}
+    onSelect={changed}
+  />
+  <p class="muted" data-log>selected: {selected}</p>
+</div>
+`,
+};
+
+TEMPLATES["tree-grid/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { TreeGrid } from "@ui-kit/vue";
+  import type { TreeGridColumn, TreeItem } from "@ui-kit/core";
+
+  const sizes = new Map<string, string>([
+    ["src", "—"],
+    ["components", "—"],
+    ["button.ts", "7.4 kB"],
+    ["table.ts", "21.8 kB"],
+    ["tree-grid.ts", "15.2 kB"],
+    ["index.ts", "2.1 kB"],
+    ["docs", "—"],
+    ["guide.md", "9.6 kB"],
+    ["package.json", "1.3 kB"],
+  ]);
+  const project: TreeItem[] = [
+    {
+      id: "src",
+      label: "src",
+      children: [
+        {
+          id: "components",
+          label: "components",
+          children: [
+            { id: "button.ts", label: "button.ts" },
+            { id: "table.ts", label: "table.ts" },
+            { id: "tree-grid.ts", label: "tree-grid.ts" },
+          ],
+        },
+        { id: "index.ts", label: "index.ts" },
+      ],
+    },
+    { id: "docs", label: "docs", children: [{ id: "guide.md", label: "guide.md" }] },
+    { id: "package.json", label: "package.json" },
+  ];
+  const columns: TreeGridColumn[] = [
+    { id: "name", header: "Name" },
+    {
+      id: "size",
+      header: "Size",
+      kind: "number",
+      align: "right",
+      width: 90,
+      cell: (item) => sizes.get(item.id) ?? "",
+    },
+  ];
+  const selected = ref<readonly string[]>(["index.ts"]);
+
+  function changed(ids: string[]): void {
+    selected.value = ids;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <TreeGrid
+      label="Project files"
+      :columns="columns"
+      :items="project"
+      :default-expanded="['src', 'components']"
+      selection="single"
+      :selected="selected"
+      :on-selection-change="changed"
+    />
+    <p class="muted" data-log>
+      selected: {{ selected.length === 0 ? "none" : selected.join(", ") }}
+    </p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { TreeGrid } from "@ui-kit/solid";
+import type { TreeGridColumn, TreeItem } from "@ui-kit/core";
+
+const sizes = new Map<string, string>([
+  ["src", "—"],
+  ["components", "—"],
+  ["button.ts", "7.4 kB"],
+  ["table.ts", "21.8 kB"],
+  ["tree-grid.ts", "15.2 kB"],
+  ["index.ts", "2.1 kB"],
+  ["docs", "—"],
+  ["guide.md", "9.6 kB"],
+  ["package.json", "1.3 kB"],
+]);
+const project: readonly TreeItem[] = [
+  {
+    id: "src",
+    label: "src",
+    children: [
+      {
+        id: "components",
+        label: "components",
+        children: [
+          { id: "button.ts", label: "button.ts" },
+          { id: "table.ts", label: "table.ts" },
+          { id: "tree-grid.ts", label: "tree-grid.ts" },
+        ],
+      },
+      { id: "index.ts", label: "index.ts" },
+    ],
+  },
+  { id: "docs", label: "docs", children: [{ id: "guide.md", label: "guide.md" }] },
+  { id: "package.json", label: "package.json" },
+];
+const columns: readonly TreeGridColumn[] = [
+  { id: "name", header: "Name" },
+  {
+    id: "size",
+    header: "Size",
+    kind: "number",
+    align: "right",
+    width: 90,
+    cell: (item) => sizes.get(item.id) ?? "",
+  },
+];
+
+/** The first column is the tree; the others are facts the tree's data does not carry. */
+export function Example() {
+  const [selected, setSelected] = createSignal<readonly string[]>(["index.ts"]);
+  return (
+    <div class="stack">
+      <TreeGrid
+        label="Project files"
+        columns={columns}
+        items={project}
+        defaultExpanded={["src", "components"]}
+        selection="single"
+        selected={selected()}
+        onSelectionChange={(ids) => setSelected(ids)}
+      />
+      <p class="muted" data-log>
+        selected: {selected().length === 0 ? "none" : selected().join(", ")}
+      </p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { TreeGrid } from "@ui-kit/svelte";
+  import type { TreeGridColumn, TreeItem } from "@ui-kit/core";
+
+  const sizes = new Map<string, string>([
+    ["src", "—"],
+    ["components", "—"],
+    ["button.ts", "7.4 kB"],
+    ["table.ts", "21.8 kB"],
+    ["tree-grid.ts", "15.2 kB"],
+    ["index.ts", "2.1 kB"],
+    ["docs", "—"],
+    ["guide.md", "9.6 kB"],
+    ["package.json", "1.3 kB"],
+  ]);
+  const project: readonly TreeItem[] = [
+    {
+      id: "src",
+      label: "src",
+      children: [
+        {
+          id: "components",
+          label: "components",
+          children: [
+            { id: "button.ts", label: "button.ts" },
+            { id: "table.ts", label: "table.ts" },
+            { id: "tree-grid.ts", label: "tree-grid.ts" },
+          ],
+        },
+        { id: "index.ts", label: "index.ts" },
+      ],
+    },
+    { id: "docs", label: "docs", children: [{ id: "guide.md", label: "guide.md" }] },
+    { id: "package.json", label: "package.json" },
+  ];
+  const columns: readonly TreeGridColumn[] = [
+    { id: "name", header: "Name" },
+    {
+      id: "size",
+      header: "Size",
+      kind: "number",
+      align: "right",
+      width: 90,
+      cell: (item) => sizes.get(item.id) ?? "",
+    },
+  ];
+  let selected = $state<readonly string[]>(["index.ts"]);
+
+  function changed(ids: string[]): void {
+    selected = ids;
+  }
+</script>
+
+<div class="stack">
+  <TreeGrid
+    label="Project files"
+    {columns}
+    items={project}
+    defaultExpanded={["src", "components"]}
+    selection="single"
+    {selected}
+    onSelectionChange={changed}
+  />
+  <p class="muted" data-log>
+    selected: {selected.length === 0 ? "none" : selected.join(", ")}
+  </p>
+</div>
+`,
+};
+
+TEMPLATES["trigger-menu/basic"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { TriggerMenu } from "@ui-kit/vue";
+  import type { MenuItem } from "@ui-kit/core";
+
+  const items: MenuItem[] = [
+    { id: "new", label: "New file", shortcut: "mod+N" },
+    { id: "open", label: "Open...", shortcut: "mod+O" },
+    { id: "save", label: "Save", shortcut: "mod+S" },
+    { id: "separator-1", label: "", kind: "separator" },
+    { id: "delete", label: "Delete", disabled: true },
+  ];
+  const chosen = ref("nothing chosen");
+
+  function selected(id: string): void {
+    chosen.value = id;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <TriggerMenu trigger-label="File actions" :items="items" :on-select="selected" />
+    <p class="muted" data-log>chosen: {{ chosen }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { TriggerMenu } from "@ui-kit/solid";
+import type { MenuItem } from "@ui-kit/core";
+
+const items: readonly MenuItem[] = [
+  { id: "new", label: "New file", shortcut: "mod+N" },
+  { id: "open", label: "Open...", shortcut: "mod+O" },
+  { id: "save", label: "Save", shortcut: "mod+S" },
+  { id: "separator-1", label: "", kind: "separator" },
+  { id: "delete", label: "Delete", disabled: true },
+];
+
+/** Uncontrolled: the trigger owns the panel, the chosen id is reported. */
+export function Example() {
+  const [chosen, setChosen] = createSignal("nothing chosen");
+  return (
+    <div class="stack">
+      <TriggerMenu triggerLabel="File actions" items={items} onSelect={setChosen} />
+      <p class="muted" data-log>chosen: {chosen()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { TriggerMenu } from "@ui-kit/svelte";
+  import type { MenuItem } from "@ui-kit/core";
+
+  const items: readonly MenuItem[] = [
+    { id: "new", label: "New file", shortcut: "mod+N" },
+    { id: "open", label: "Open...", shortcut: "mod+O" },
+    { id: "save", label: "Save", shortcut: "mod+S" },
+    { id: "separator-1", label: "", kind: "separator" },
+    { id: "delete", label: "Delete", disabled: true },
+  ];
+  let chosen = $state("nothing chosen");
+
+  function selected(id: string): void {
+    chosen = id;
+  }
+</script>
+
+<div class="stack">
+  <TriggerMenu triggerLabel="File actions" {items} onSelect={selected} />
+  <p class="muted" data-log>chosen: {chosen}</p>
+</div>
+`,
+};
+
+TEMPLATES["virtual-list/basic"] = {
+  // The React variant measures the rendered window through the instance api,
+  // which no adapter exposes. The port renders real rows through renderRow and
+  // says so in the log line instead of inventing a measurement.
+  vue: `<script setup lang="ts">
+  import { VirtualList } from "@ui-kit/vue";
+
+  function row(index: number): string[] {
+    return ["Invoice " + (index + 1)];
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <VirtualList
+      label="Invoices"
+      :count="1000"
+      :item-size="28"
+      :height="200"
+      :render-row="row"
+    />
+    <p class="muted" data-log>
+      rendered window: measured through the instance api, which no adapter exposes
+    </p>
+  </div>
+</template>
+`,
+  solid: `import { VirtualList } from "@ui-kit/solid";
+
+/** The scroller renders a window of 1000 rows; renderRow fills the visible ones. */
+export function Example() {
+  return (
+    <div class="stack">
+      <VirtualList
+        label="Invoices"
+        count={1000}
+        itemSize={28}
+        height={200}
+        renderRow={(index) => ["Invoice " + (index + 1)]}
+      />
+      <p class="muted" data-log>
+        rendered window: measured through the instance api, which no adapter exposes
+      </p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { VirtualList } from "@ui-kit/svelte";
+
+  function row(index: number): string[] {
+    return ["Invoice " + (index + 1)];
+  }
+</script>
+
+<div class="stack">
+  <VirtualList label="Invoices" count={1000} itemSize={28} height={200} renderRow={row} />
+  <p class="muted" data-log>
+    rendered window: measured through the instance api, which no adapter exposes
+  </p>
+</div>
+`,
+};
+
+TEMPLATES["waterfall/basic"] = {
+  vue: `<script setup lang="ts">
+  import { Waterfall } from "@ui-kit/vue";
+  import type { Child, WaterfallItem } from "@ui-kit/core";
+
+  const notes: WaterfallItem[] = [
+    { id: "welcome", height: 96 },
+    { id: "release", height: 140 },
+    { id: "design", height: 72 },
+    { id: "api", height: 112 },
+    { id: "keyboard", height: 160 },
+    { id: "testing", height: 84 },
+  ];
+  const cards: Child[] = notes.map((note) => ({
+    tag: "div",
+    attrs: {
+      style:
+        "height: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-surface)",
+    },
+    children: [note.id],
+  }));
+</script>
+
+<template>
+  <Waterfall label="Notes" :items="notes" :columns="2" :gap="8" :children="cards" />
+</template>
+`,
+  solid: `import { Waterfall } from "@ui-kit/solid";
+import type { Child, WaterfallItem } from "@ui-kit/core";
+
+const notes: readonly WaterfallItem[] = [
+  { id: "welcome", height: 96 },
+  { id: "release", height: 140 },
+  { id: "design", height: 72 },
+  { id: "api", height: 112 },
+  { id: "keyboard", height: 160 },
+  { id: "testing", height: 84 },
+];
+const cards: Child[] = notes.map((note) => ({
+  tag: "div",
+  attrs: {
+    style:
+      "height: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-surface)",
+  },
+  children: [note.id],
+}));
+
+/** Items carry the height they should be rendered at; children are the cards. */
+export function Example() {
+  return <Waterfall label="Notes" items={notes} columns={2} gap={8} children={cards} />;
+}
+`,
+  svelte: `<script lang="ts">
+  import { Waterfall } from "@ui-kit/svelte";
+  import type { Child, WaterfallItem } from "@ui-kit/core";
+
+  const notes: readonly WaterfallItem[] = [
+    { id: "welcome", height: 96 },
+    { id: "release", height: 140 },
+    { id: "design", height: 72 },
+    { id: "api", height: 112 },
+    { id: "keyboard", height: 160 },
+    { id: "testing", height: 84 },
+  ];
+  const cards: Child[] = notes.map((note) => ({
+    tag: "div",
+    attrs: {
+      style:
+        "height: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-surface)",
+    },
+    children: [note.id],
+  }));
+</script>
+
+<Waterfall label="Notes" items={notes} columns={2} gap={8} children={cards} />
 `,
 };
 
