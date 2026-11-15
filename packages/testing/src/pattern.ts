@@ -29,6 +29,20 @@ export interface PatternExpectation {
   readonly attrs?: Readonly<Record<string, AriaAttributeValue>>;
   /** Normalised text content. */
   readonly text?: string;
+  /**
+   * The row named by `aria-activedescendant` on the focused element.
+   *
+   * A listbox, combobox, menu or grid keeps DOM focus on one element and moves
+   * a virtual "active" row instead; every APG sequence for those patterns is
+   * about which row that is, so the runner has to be able to ask. The id must
+   * resolve: a dangling `aria-activedescendant` fails here rather than passing
+   * because nothing was checked.
+   */
+  readonly activeDescendant?: {
+    readonly role?: string;
+    readonly name?: string;
+    readonly text?: string;
+  };
 }
 
 /** One key press and the expectation that follows it. */
@@ -181,6 +195,36 @@ function checkExpectation(expectation: PatternExpectation): string | undefined {
       return `expected focused element to have ${attribute}="${expected}", found "${
         actual ?? "absent"
       }"`;
+    }
+  }
+  if (expectation.activeDescendant !== undefined) {
+    const id = focused.getAttribute("aria-activedescendant");
+    if (id === null || id === "") {
+      return "expected the focused element to name an aria-activedescendant, found none";
+    }
+    const active = focused.ownerDocument.getElementById(id);
+    if (active === null) {
+      return `aria-activedescendant="${id}" does not resolve to an element`;
+    }
+    const row = expectation.activeDescendant;
+    if (row.role !== undefined) {
+      const actual = accessibleRole(active);
+      if (actual !== row.role) {
+        return `expected the active row to have role "${row.role}", found "${actual ?? "none"}"`;
+      }
+    }
+    if (row.name !== undefined) {
+      const actual = accessibleName(active);
+      if (actual !== normalizeText(row.name)) {
+        return `expected the active row to be named "${row.name}", found "${actual}"`;
+      }
+    }
+    if (row.text !== undefined) {
+      const actual = normalizeText(active.textContent ?? "");
+      const expected = normalizeText(row.text);
+      if (actual !== expected) {
+        return `expected the active row text "${expected}", found "${actual}"`;
+      }
     }
   }
   return undefined;

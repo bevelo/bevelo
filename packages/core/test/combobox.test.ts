@@ -93,7 +93,8 @@ describe("combobox rendering", () => {
     expect(input.getAttribute("role")).toBe("combobox");
     expect(input.getAttribute("aria-expanded")).toBe("false");
     expect(input.getAttribute("aria-autocomplete")).toBe("list");
-    expect(input.getAttribute("aria-controls")).not.toBeNull();
+    // The listbox is created on open, so a closed combobox must not reference it.
+    expect(input.hasAttribute("aria-controls")).toBe(false);
     expect(input.value).toBe("");
     expect(panel()).toBeNull();
   });

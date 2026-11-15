@@ -472,6 +472,29 @@ function isRendered(element: HTMLElement): boolean {
 }
 
 /**
+ * The element the document has focus in, or null.
+ *
+ * Components ask this instead of reading `document.activeElement` themselves:
+ * this module is the one place that knows which document a tree belongs to, and
+ * a component reading the global would be wrong inside a shadow root or an
+ * iframe the platform was pointed at.
+ */
+export function activeElement(doc: Document = document): Element | null {
+  return doc.activeElement;
+}
+
+/**
+ * Whether an element is the focused one, or carries focus itself.
+ *
+ * `matches(":focus")` covers the case `activeElement` cannot: inside a shadow
+ * tree `activeElement` is the shadow host, so the node that actually has focus
+ * is only visible to the selector.
+ */
+export function isFocused(element: Element): boolean {
+  return element.ownerDocument.activeElement === element || element.matches(":focus");
+}
+
+/**
  * The tabbable elements inside a root, in document order.
  *
  * Tabbable, not merely focusable: tabindex -1 is skipped (it is focusable

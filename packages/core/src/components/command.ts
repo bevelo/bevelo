@@ -33,6 +33,7 @@
 // component's. The host binds the shortcut and calls api.open()/api.toggle().
 
 import { defineComponent, prop } from "../component";
+import { instanceIdFor, lazyInstanceId } from "../id";
 import { bindDismissals, rememberFocus, trapFocus } from "../platform";
 import type { AttrValue, Child } from "../render";
 import { atom } from "../signal";
@@ -149,11 +150,6 @@ interface FlatOption {
   readonly item: CommandItem;
 }
 
-// Ids have to be unique in a document and stable for the instance's life. A
-// counter is deterministic, so a render sequence is reproducible; nothing here
-// reads a clock or randomness.
-let instances = 0;
-
 export const command = defineComponent({
   name: "command",
   props: {
@@ -186,11 +182,16 @@ export const command = defineComponent({
     shortcuts: prop.data<ShortcutRegistrar>(),
     /** The chord registered with `shortcuts`, e.g. "mod+k". */
     openShortcut: prop.text(""),
+    /** Id prefix for the field and the listbox. Pass it for a stable id in
+     * server-rendered output; generated when absent. */
+    id: prop.text(""),
   },
   setup({ props, machine, scope }) {
-    const uid = "ui-command-" + String((instances += 1));
-    const listboxId = uid + "-listbox";
-    const inputId = uid + "-input";
+    // Allocated on first use, so a host id costs no counter value.
+    const autoId = lazyInstanceId("command");
+    const uid = (): string => instanceIdFor(props.peek().id, autoId);
+    const listboxId = (): string => uid() + "-listbox";
+    const inputId = (): string => uid() + "-input";
 
     let input: HTMLInputElement | undefined;
     let panelElement: HTMLElement | undefined;
@@ -224,7 +225,7 @@ export const command = defineComponent({
           // ones move their machine.
           request(!isOpenNow(), "imperative");
         },
-        { id: uid + "-open", description: "Open the command palette" },
+        { id: uid() + "-open", description: "Open the command palette" },
       );
     };
 
@@ -371,9 +372,9 @@ export const command = defineComponent({
     };
 
     const optionId = (groupIndex: number, itemIndex: number): string =>
-      uid + "-option-" + String(groupIndex) + "-" + String(itemIndex);
+      uid() + "-option-" + String(groupIndex) + "-" + String(itemIndex);
 
-    const groupLabelId = (groupIndex: number): string => uid + "-group-" + String(groupIndex);
+    const groupLabelId = (groupIndex: number): string => uid() + "-group-" + String(groupIndex);
 
     /**
      * Where the active option is, falling back to the first enabled row.
@@ -712,13 +713,13 @@ export const command = defineComponent({
                 input = element instanceof HTMLInputElement ? element : undefined;
               },
               attrs: {
-                id: inputId,
+                id: inputId(),
                 type: "text",
                 role: "combobox",
                 value: current.query ?? queryText(),
                 placeholder: current.placeholder,
                 "aria-label": current.label,
-                "aria-controls": listboxId,
+                "aria-controls": listboxId(),
                 "aria-expanded": open ? "true" : "false",
                 "aria-autocomplete": "list",
                 "aria-activedescendant": activeDescendant,
@@ -731,7 +732,7 @@ export const command = defineComponent({
             {
               tag: "div",
               attrs: {
-                id: listboxId,
+                id: listboxId(),
                 role: "listbox",
                 "aria-label": current.label + " results",
                 "data-part": "list",

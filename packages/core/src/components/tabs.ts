@@ -15,6 +15,7 @@
 // asks to mount them all, in which case the inactive ones are marked `hidden`.
 
 import { defineComponent, prop } from "../component";
+import { instanceIdFor, lazyInstanceId } from "../id";
 import type { ResolvedProps } from "../component";
 import type { Child, Description } from "../render";
 
@@ -33,23 +34,6 @@ export interface TabItem {
 /** How a focused tab becomes the selected one. */
 export type TabsActivationMode = "automatic" | "manual";
 
-// A host id wins; otherwise the instance gets one from a counter, because the
-// ids have to be unique in a document and stable for the instance's life. A
-// counter is deterministic (unlike time or randomness), so a render sequence is
-// reproducible; a host that renders the same tree twice should pass `id`.
-//
-// A host that renders the same tree on the server and then hydrates it should
-// pass `id` for a stable id in server-rendered output. Without it the counter is
-// the only source, and a server render and the hydration that follows it need
-// not agree on the value. Two tablists that share an id are a host error — ids
-// must be unique in a document, so deriving them from one shared prefix only
-// works for one of the two.
-let instances = 0;
-function nextId(): string {
-  instances += 1;
-  return `tabs-${instances}`;
-}
-
 const tabsProps = {
   /** The host's selected value. A present value makes the tabs controlled. */
   value: prop.data<string>(),
@@ -59,8 +43,16 @@ const tabsProps = {
   orientation: prop.choice(["horizontal", "vertical"], "horizontal"),
   /** Whether moving focus also selects, or selection waits for Enter/Space. */
   activationMode: prop.choice(["automatic", "manual"], "automatic"),
-  /** Keeps every panel mounted, marking the inactive ones hidden. */
-  mountAllPanels: prop.boolean(false),
+  /**
+   * Whether every panel stays mounted, with the inactive ones hidden.
+   *
+   * On by default because that is what the tabs pattern needs: a tab's
+   * `aria-controls` has to name an element that exists, and a panel that is only
+   * created on selection leaves every other tab pointing at nothing. Turn it off
+   * for a tablist whose panels are expensive; `aria-controls` is then written
+   * only for the panel that is mounted.
+   */
+  mountAllPanels: prop.boolean(true),
   /** Disables the whole tablist. */
   disabled: prop.boolean(false),
   /** Reports the next value; the host owns what follows. */
@@ -142,8 +134,8 @@ export const tabs = defineComponent({
   props: tabsProps,
   setup({ props, signal }) {
     // Allocated on first use, so a host-supplied id consumes no counter value.
-    let autoId: string | undefined;
-    const idPrefix = (): string => props.peek().id || (autoId ??= nextId());
+    const autoId = lazyInstanceId("tabs");
+    const idPrefix = (): string => instanceIdFor(props.peek().id, autoId);
     // The uncontrolled selection. Written only while `value` is absent, so a
     // controlled tablist never renders a value the host did not hand over.
     const uncontrolled = signal<string>(props.peek().defaultValue);
@@ -254,10 +246,12 @@ export const tabs = defineComponent({
               type: "button",
               role: "tab",
               id: prefix + "-tab-" + item.value,
-              // Always written, even while the panel is unmounted: the attribute
-              // says which region this tab owns, and making it appear a render
-              // after the selection would be heard as a change.
-              "aria-controls": prefix + "-panel-" + item.value,
+              // Written only when the panel is in the DOM: a reference that does
+              // not resolve is a broken relationship, not a promise of one. With
+              // the default `mountAllPanels` every panel is mounted and this is
+              // always present.
+              "aria-controls":
+                current.mountAllPanels || selected ? prefix + "-panel-" + item.value : undefined,
               // aria-selected is written for every tab, not only the selected
               // one: a screen reader reads "not selected" from the absence of
               // the attribute too, but an explicit false is what the pattern

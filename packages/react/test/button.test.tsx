@@ -89,12 +89,16 @@ describe("Button", () => {
     view.unmount();
   });
 
-  it("disposes the instance on unmount", () => {
+  it("disposes the instance on unmount", async () => {
     const onPress = vi.fn();
     const view = render(<Button label="Go" onPress={onPress} />);
     const element = view.container.querySelector("button")!;
     view.unmount();
-    // The instance is gone: its element no longer reacts.
+    // Disposal is one microtask late on purpose: React runs an effect's cleanup
+    // and then the effect again under StrictMode, and an immediate dispose would
+    // kill the instance React is still holding (see use-component.ts). A real
+    // unmount has no setup to cancel it, so settling is enough.
+    await Promise.resolve();
     element.click();
     expect(onPress).not.toHaveBeenCalled();
   });

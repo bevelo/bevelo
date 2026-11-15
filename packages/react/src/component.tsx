@@ -56,7 +56,7 @@ import type { ReactElement, ReactNode } from "react";
 import { flush } from "@ui-kit/core";
 import type { Child, Description, PropsOf, PropSpec } from "@ui-kit/core";
 import type { ComponentFactory } from "./use-component";
-import { useComponent, useIsomorphicLayoutEffect } from "./use-component";
+import { useComponent, useIsClient, useIsomorphicLayoutEffect } from "./use-component";
 import { toChildren } from "./children";
 
 type Schema = Record<string, PropSpec<unknown>>;
@@ -310,6 +310,10 @@ export function createReactComponent<
     }
     const instanceProps: PropsOf<Schema_> = (translated ?? given) as unknown as PropsOf<Schema_>;
     const instance = useComponent(factory, instanceProps);
+    // False during a server render and during hydration's first pass. Nothing of
+    // the host's content is built there: the server has no component to put it in,
+    // and React's server renderer cannot render a portal at all.
+    const isClient = useIsClient();
     const host = useRef<HTMLDivElement | null>(null);
 
     // A content slot is the component's own DOM, created by the first patch, so
@@ -318,9 +322,15 @@ export function createReactComponent<
     // of the nodes it renders. Description content took the description channel
     // above. A component with no slot keeps today's behaviour and refuses content
     // it cannot convert, with ./children's message.
-    const slot = instance.slots?.content;
+    //
+    // `instance` is undefined on a host with no DOM (a server render). Nothing
+    // is built there: the server emits the empty container and the client builds
+    // the component on its first render after hydration. That is the honest
+    // contract — this kit has no server renderer, so a host must not expect
+    // component markup in the server response.
+    const slot = instance?.slots?.content;
     const portalled =
-      convertsChildren && !descriptionChannel && content !== undefined && slot !== undefined
+      isClient && convertsChildren && !descriptionChannel && content !== undefined && slot !== undefined
         ? createPortal(content as ReactNode, slot)
         : undefined;
 
@@ -331,11 +341,11 @@ export function createReactComponent<
     // from the first layout effect, after useComponent's own update. It throws
     // here, during render, for content the description channel refuses.
     const converted =
-      convertsChildren && !descriptionChannel && content !== undefined && slot === undefined
+      isClient && convertsChildren && !descriptionChannel && content !== undefined && slot === undefined
         ? toChildren(content as ReactNode)
         : undefined;
     useIsomorphicLayoutEffect(() => {
-      if (converted === undefined) {
+      if (converted === undefined || instance === undefined) {
         return;
       }
       instance.update({ ...instanceProps, children: converted } as PropsOf<Schema_>);
@@ -350,15 +360,15 @@ export function createReactComponent<
     // has a parent is left where the renderer put it.
     useIsomorphicLayoutEffect(() => {
       const parent = host.current;
-      const element = instance.element;
-      if (!parent || element.parentElement !== null) {
+      const element = instance?.element;
+      if (!parent || element === undefined || element.parentElement !== null) {
         return;
       }
       parent.replaceChildren(element);
     });
 
     useIsomorphicLayoutEffect(() => {
-      if (!ref) {
+      if (!ref || instance === undefined) {
         return;
       }
       const value = refValue ? refValue(instance) : ((instance as unknown) as Ref);

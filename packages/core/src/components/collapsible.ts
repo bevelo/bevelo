@@ -12,10 +12,13 @@
 // DOM has to be hidden from assistive technology and can still be found by
 // find-in-page; a host that wants to animate the close asks for the panel to
 // stay by rendering it itself. The id wiring (`-trigger`, `-panel`) is the same
-// pair the accordion uses, and `aria-controls` is written even while the panel is
-// absent so the trigger always names the region it owns.
+// pair the accordion uses. `aria-controls` is written only while the panel is
+// mounted: a reference that does not resolve is a broken relationship, and the
+// panel is unmounted while closed (a host that wants it kept asks for that by
+// rendering the content itself).
 
 import { defineComponent, prop } from "../component";
+import { instanceIdFor, lazyInstanceId } from "../id";
 import type { Child } from "../render";
 
 /** The states of the disclosure. */
@@ -31,23 +34,6 @@ export interface CollapsibleEvents {
 
 /** The machine carries no context: the state name is the whole truth. */
 type NoContext = Record<never, never>;
-
-// A host id wins; otherwise the instance gets one from a counter, because the
-// ids have to be unique in a document and stable for the instance's life. A
-// counter is deterministic (unlike time or randomness), so a render sequence is
-// reproducible.
-//
-// A host that renders the same tree on the server and then hydrates it should
-// pass `id` for a stable id in server-rendered output. Without it the counter is
-// the only source, and a server render and the hydration that follows it need
-// not agree on the value. Two collapsibles that share an id are a host error — ids
-// must be unique in a document, so deriving them from one shared prefix only
-// works for one of the two.
-let instances = 0;
-function nextId(): string {
-  instances += 1;
-  return `collapsible-${instances}`;
-}
 
 const collapsibleProps = {
   /** The host's value. A present value makes the disclosure controlled. */
@@ -74,8 +60,8 @@ export const collapsible = defineComponent({
   props: collapsibleProps,
   setup({ props, scope, machine }) {
     // Allocated on first use, so a host-supplied id consumes no counter value.
-    let autoId: string | undefined;
-    const idPrefix = (): string => props.peek().id || (autoId ??= nextId());
+    const autoId = lazyInstanceId("collapsible");
+    const idPrefix = (): string => instanceIdFor(props.peek().id, autoId);
 
     const m = machine<CollapsibleStates, NoContext, CollapsibleEvents>({
       initial: props.peek().defaultOpen ? "open" : "closed",
@@ -180,7 +166,7 @@ export const collapsible = defineComponent({
                 type: "button",
                 id: triggerId,
                 "aria-expanded": open ? "true" : "false",
-                "aria-controls": panelId,
+                "aria-controls": open ? panelId : undefined,
                 // Both the native attribute and aria-disabled are written: one
                 // answers "can I press it", the other "will it be announced".
                 disabled: current.disabled ? true : undefined,

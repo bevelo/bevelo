@@ -138,12 +138,14 @@ describe("token-input rendering", () => {
     expect(input.getAttribute("role")).toBe("combobox");
     expect(input.getAttribute("aria-expanded")).toBe("false");
     expect(input.getAttribute("aria-autocomplete")).toBe("list");
-    expect(input.getAttribute("aria-controls")).not.toBeNull();
+    // The listbox exists only while it is open; the reference follows it.
+    expect(input.hasAttribute("aria-controls")).toBe(false);
     expect(instance.element.querySelector('[role="listbox"]')).toBeNull();
 
     type(instance, "app");
     expect(input.getAttribute("aria-expanded")).toBe("true");
     const listbox = instance.element.querySelector('[role="listbox"]');
+    expect(input.getAttribute("aria-controls")).toBe(listbox?.id);
     expect(listbox?.getAttribute("aria-label")).toBe("Tokens suggestions");
     const options = [...instance.element.querySelectorAll('[role="option"]')];
     expect(options.map((option) => option.textContent)).toEqual(["Apple"]);

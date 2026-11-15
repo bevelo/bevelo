@@ -95,7 +95,9 @@ describe("tooltip rendering", () => {
     expect(panel.textContent).toBe("Copy to clipboard");
     expect(panel.getAttribute("data-state")).toBe("closed");
     expect(panel.hasAttribute("hidden")).toBe(true);
-    expect(panel.id).toMatch(/^tooltip-\d+$/);
+    // One id format for every component that owns ids (see core/src/id.ts): the
+    // generated value names the component it belongs to.
+    expect(panel.id).toMatch(/^ui-kit-tooltip-\d+$/);
     // A description is never a tab stop.
     expect(panel.hasAttribute("tabindex")).toBe(false);
     expect(instance.api.isOpen()).toBe(false);

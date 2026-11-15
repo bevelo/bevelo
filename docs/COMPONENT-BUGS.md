@@ -1,5 +1,14 @@
 # Component bugs found while writing examples
 
+> **Third pass (an external review against the reference kit).** The findings below that were
+> marked "fixed or decided" were not all fixed: `image-cropper`'s slider was still inside
+> `role="img"`, and several components still pointed `aria-controls` at panels that are never
+> mounted. Those are fixed now, with a gate rather than a promise:
+> `pnpm check:a11y` mounts all 277 examples and fails on a dangling reference, a duplicate id, a
+> control with no accessible name, focusable content inside `aria-hidden`, or a focusable control
+> nested in a presentational-children role. See docs/GAP-ANALYSIS.md, "What the third pass
+> changed", for the StrictMode, server-render and SVG findings that came out of the same review.
+>
 > **Status: all 40 findings are fixed or decided, each with a test that fails without the fix.** The rest
 > are listed below with what they need. A second round closed the accessibility items and the
 > SSR ids: carousel has a real pause control with counted pausing, accordion triggers sit in a

@@ -28,6 +28,7 @@
 //   typeahead and selection, and carry no click handler at all.
 
 import { defineComponent, prop } from "../component";
+import { instanceIdFor, lazyInstanceId } from "../id";
 import type { Child } from "../render";
 
 /** One row of a listbox. */
@@ -53,16 +54,6 @@ export interface IndexedOption {
 export interface OptionSection {
   readonly group: string | undefined;
   readonly options: readonly IndexedOption[];
-}
-
-let instanceSequence = 0;
-
-/** A document-unique prefix for the option ids one instance renders. A module
- * counter rather than a value derived from the options: two listboxes on one
- * page may legitimately offer the same values. */
-export function createInstanceId(prefix: string): string {
-  instanceSequence += 1;
-  return `ui-kit-${prefix}-${instanceSequence}`;
 }
 
 /** The id of the option at a position in the host's array. */
@@ -239,13 +230,18 @@ const listboxProps = {
   options: prop.list<ListboxOption>([]),
   /** Reports a new selection. */
   onValueChange: prop.fn<ValueChange>(),
+  /** Id prefix for the option ids. Pass it for a stable id in server-rendered
+   * output; generated when absent. */
+  id: prop.text(""),
 };
 
 export const listbox = defineComponent({
   name: "listbox",
   props: listboxProps,
   setup({ props, signal }) {
-    const instanceId = createInstanceId("listbox");
+    // Lazy, so a host id costs no counter value.
+    const autoId = lazyInstanceId("listbox");
+    const instanceId = (): string => instanceIdFor(props.peek().id, autoId);
     const internal = signal<string | readonly string[] | undefined>(props.peek().defaultValue);
     const active = signal<string | undefined>(undefined);
     let root: HTMLElement | undefined;
@@ -491,7 +487,7 @@ export const listbox = defineComponent({
             key: option.value,
             attrs: {
               role: "option",
-              id: optionDomId(instanceId, entry.index),
+              id: optionDomId(instanceId(), entry.index),
               "aria-selected": optionSelected ? "true" : "false",
               "aria-disabled": optionDisabled ? "true" : undefined,
               "data-value": option.value,
@@ -532,7 +528,7 @@ export const listbox = defineComponent({
             "aria-activedescendant":
               activeOption === undefined
                 ? undefined
-                : optionDomId(instanceId, activeOption.index),
+                : optionDomId(instanceId(), activeOption.index),
             tabindex: disabled ? -1 : 0,
             "data-multiple": p.multiple ? "" : undefined,
             "data-disabled": disabled ? "" : undefined,

@@ -23,6 +23,7 @@
 
 import { createScheduler } from "@ui-kit/motion";
 import { defineComponent, prop } from "../component";
+import { instanceIdFor, lazyInstanceId } from "../id";
 import type { Child } from "../render";
 
 /** Which axes scroll; it decides which bars exist. */
@@ -166,15 +167,6 @@ function geometryOf(metrics: ScrollMetrics, axis: Axis): BarGeometry {
   };
 }
 
-// Instance ids for aria-controls: a document needs them unique, and a counter is
-// deterministic (unlike time or randomness), so a render sequence is
-// reproducible.
-let instances = 0;
-function nextId(): string {
-  instances += 1;
-  return "scroll-area-" + instances;
-}
-
 export const scrollArea = defineComponent({
   name: "scroll-area",
   props: {
@@ -188,9 +180,14 @@ export const scrollArea = defineComponent({
     children: prop.list<Child>([]),
     /** Reports the position once per frame, after the browser has settled it. */
     onScroll: prop.fn<(position: ScrollPosition) => void>(),
+    /** Id prefix for the viewport the scrollbars point at. Pass it for a stable
+     * id in server-rendered output; generated when absent. */
+    id: prop.text(""),
   },
   setup({ props, machine, signal }) {
-    const viewportId = nextId();
+    // Lazy: a host id consumes no counter value, and an instance that never
+    // renders its bars allocates nothing.
+    const autoId = lazyInstanceId("scroll-area");
 
     let viewport: HTMLElement | undefined;
     const tracks: Record<Axis, HTMLElement | undefined> = { x: undefined, y: undefined };
@@ -506,6 +503,8 @@ export const scrollArea = defineComponent({
         if (axes.includes("y")) padding.push("padding-right: " + size + "px");
         if (axes.includes("x")) padding.push("padding-bottom: " + size + "px");
 
+        const viewportId = instanceIdFor(p.id, autoId);
+
         const viewportDescription: Child = {
           tag: "div",
           key: "viewport",
@@ -570,7 +569,7 @@ export const scrollArea = defineComponent({
                   "data-axis": axisName(axis),
                   role: "scrollbar",
                   "aria-orientation": axisName(axis),
-                  "aria-controls": viewportId,
+                  "aria-controls": instanceIdFor(p.id, autoId),
                   "aria-valuemin": 0,
                   "aria-valuemax": Math.round(geometry.max),
                   "aria-valuenow": Math.round(geometry.scroll),

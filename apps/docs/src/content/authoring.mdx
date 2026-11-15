@@ -1,0 +1,107 @@
+---
+title: Authoring MDX
+summary: The subset the docs compiler accepts, described in the subset, each construct rendered live by the same compiler.
+---
+
+This page is an .mdx document. The six guides are .mdx documents as well, and the running app compiled all seven with the same compiler described here: `apps/docs/src/lib/mdx.ts`, run over the files in `apps/docs/src/content`. There is no MDX runtime in the browser — the pipeline is a build step, and every block below is the block tree the compiler produced.
+
+The frontmatter block above is data, available to the app as `frontmatter.title` and `frontmatter.summary`. It is the one construct that only makes sense at the top of a file.
+
+## Blocks
+
+### Headings, paragraphs and wrapped lines
+
+ATX headings only, one to six hashes, and the slug is the heading text as the guides have always slugged it. A paragraph wraps
+across two source lines and renders as one line, because a newline inside a paragraph is a space, not a break.
+
+### Lists
+
+Bullet lists use a dash and ordered lists use a number and a dot. Each item is one line and its text is inline markdown.
+
+- Inline `code`, **bold** and *italic* all work in an item.
+- A link works too: [the Authoring route](#authoring) stays on this page; a source path belongs in an inline code span, such as `apps/docs/src/lib/mdx.ts`.
+- Items are one line each; a continuation line is an error rather than a silent join.
+
+1. The first item.
+2. The second item.
+3. The third item.
+
+### Blockquotes
+
+> A blockquote contains blocks, not just text.
+>
+> ### It can hold a heading
+>
+> And a paragraph, with inline **markdown**.
+
+### Code and rules
+
+A fence takes one language name on the opening line, and its body is kept exactly.
+
+```ts
+const compiled = compileMdx(source, docsScope);
+const { frontmatter, blocks, headings } = compiled;
+```
+
+A horizontal rule needs a blank line before it; directly after a paragraph it would be a setext heading, which this subset does not have.
+
+---
+
+### Tables
+
+| Construct | Supported | Notes |
+| :--- | :---: | ---: |
+| headings | yes | ATX only |
+| tables | yes | GFM pipes |
+| setext | no | use ATX |
+
+## Block components
+
+A component tag on its own line is resolved from the scope at compile time. An unknown name — or a name that is not a component — is a compile error, not an empty element.
+
+<Callout title="Children are inline markdown">This sentence is authored inside the tag, and **bold** is parsed from it.</Callout>
+
+<Callout tone={calloutTone} title="A prop from the scope">The tone prop is the bare identifier calloutTone, resolved from the docs scope map.</Callout>
+
+<SpecList items={specItems} />
+
+<SpecList items={[["Width", "320px"], ["Radius", "8px"]]} />
+
+<TypeTable rows={typeRows} />
+
+<DataAttributes rows={dataRows} />
+
+<ComponentGrid names={gridNames} />
+
+<KeyTable rows={keyRows} />
+
+<Code lang="ts">const { blocks } = compileMdx(source, docsScope);</Code>
+
+The example below is not a copy: ExampleRef looks the id up in the examples registry and mounts the real example, so the docs cannot show code that never ran.
+
+<ExampleRef id="button-basic" />
+
+<ExampleRef id={exampleId} />
+
+## Prop grammar
+
+There are three prop value forms and one shorthand:
+
+- A double-quoted string: `title="A callout"`.
+- A brace expression: JSON literals and arrays, objects and numbers, for example `count={3}` or `rows={typeRows}`.
+- A bare identifier from the scope: `tone={calloutTone}`, or `items={[specItems]}` when a literal array is not the point.
+- A prop with no value is true: `flag`.
+
+A brace expression is deliberately not a JavaScript evaluator: calls, operators and template strings are errors, because content that needs code belongs in a component, not in a string that looks like code.
+
+## What is an error
+
+Everything outside the subset fails with file, line and column, both in the build and in `check-mdx.mjs`; nothing is silently rendered as its literal text. That includes:
+
+- indented code blocks, raw HTML and autolinks in prose;
+- setext headings, nested lists and reference-style links;
+- images, footnotes and strikethrough;
+- a component split across lines, or a component with block children;
+- an unclosed inline marker, and a horizontal rule directly after a paragraph.
+
+The compiler refuses rather than guesses, so an authoring mistake is a build failure with a location instead of a page that quietly reads wrong.

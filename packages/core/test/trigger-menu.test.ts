@@ -131,7 +131,8 @@ describe("trigger-menu rendering", () => {
     expect(button.getAttribute("aria-haspopup")).toBe("menu");
     expect(button.getAttribute("aria-expanded")).toBe("false");
     expect(button.textContent).toBe("Actions");
-    expect(button.id).toMatch(/^trigger-menu-/);
+    // The generated id follows the kit's one format (see core/src/id.ts).
+    expect(button.id).toMatch(/^ui-kit-trigger-menu-\d+$/);
 
     const panel = panelOf(instance);
     expect(panel).not.toBeNull();

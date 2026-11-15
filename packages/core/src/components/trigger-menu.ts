@@ -32,6 +32,7 @@
 //   state, so it is announced as aria-disabled and blocks opening (not closing).
 
 import { defineComponent, prop } from "../component";
+import { instanceIdFor, lazyInstanceId } from "../id";
 import { PLACEMENTS } from "../engines/positioning";
 import type { Description } from "../render";
 import { menu } from "./menu";
@@ -42,13 +43,6 @@ type MenuInstance = ReturnType<typeof menu>;
 
 /** The first command the panel can focus: the menu's own roving contract. */
 const FIRST_ITEM = '[role^="menuitem"]:not([aria-disabled="true"])';
-
-let ids = 0;
-
-function nextId(): number {
-  ids += 1;
-  return ids;
-}
 
 export const triggerMenu = defineComponent({
   name: "trigger-menu",
@@ -78,13 +72,17 @@ export const triggerMenu = defineComponent({
     /** A disabled trigger is announced and cannot be focused away, but never
      * opens the panel. */
     disabled: prop.boolean(false),
+    /** The trigger button's id. Pass it for a stable id in server-rendered
+     * output; generated when absent. */
+    id: prop.text(""),
   },
   setup({ props, scope, signal }) {
     // The mirror exists for the uncontrolled case only: it is what
     // aria-expanded reads, and it starts from defaultOpen so the first paint
     // agrees with the menu's own initial state.
     const mirrored = signal<boolean>(props.peek().defaultOpen);
-    const instanceId = nextId();
+    // Lazy, so a host id consumes no counter value.
+    const autoId = lazyInstanceId("trigger-menu");
     let button: HTMLButtonElement | undefined;
     let host: HTMLElement | undefined;
     let child: MenuInstance | undefined;
@@ -263,7 +261,7 @@ export const triggerMenu = defineComponent({
           tag: "button",
           attrs: {
             type: "button",
-            id: "trigger-menu-" + String(instanceId),
+            id: instanceIdFor(props.peek().id, autoId),
             "aria-haspopup": "menu",
             "aria-expanded": open ? "true" : "false",
             // A disabled trigger stays focusable and announced (the kit's

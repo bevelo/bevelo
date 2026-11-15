@@ -53,12 +53,19 @@ components are typed, accessible, tested and exported.
 - No component re-implements something a foundation package owns.
 ## Where it stands (2026-11-15)
 
+> Historical record. The current state — component and test counts, what the gates check, and the
+> gaps that remain — is in README.md and docs/GAP-ANALYSIS.md.
+
 - 57 components, one per file in `packages/core/src/components`, matching every
   component in the reference set and adding sortable, virtual-list, calendar,
   time-input and waterfall.
 - 1,320 core tests in 64 files; 133 motion, 113 dnd, 79 virtual, 77 date, 7 react.
-- Every overlay runs on one platform layer; every list-shaped surface shares the
-  listbox option model; every roving group runs on one engine.
+- Every overlay runs on one platform layer, and every list-shaped surface shares the
+  listbox option model. Roving focus is one engine (`engines/roving.ts`) for the eight
+  groups that can express their contract as "a flat list of items"; the grid-shaped ones
+  (calendar, tree, table, tree-grid, menu) still carry their own arrow handling, which is
+  the next consolidation — it is not one engine yet, whatever an earlier draft of this
+  line said.
 
 ## What is genuinely left
 
@@ -135,6 +142,9 @@ Registry: **27 owned, 1 adapted, 5 absent**. Still deliberately absent: time-zon
 virtualised headers for a table that does not exist, variant orchestration, gesture recognition
 (it belongs to the sensors), and framework bindings beyond the two adapters.
 ## Complete
+
+> Historical record of the batch that closed the roadmap; the counts below are that day's.
+> Current numbers and gates: README.md. Current gaps: docs/GAP-ANALYSIS.md.
 
 Every batch in this roadmap is done. The final state:
 

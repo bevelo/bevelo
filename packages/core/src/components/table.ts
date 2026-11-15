@@ -164,6 +164,11 @@ const tableProps = {
   stickyHeader: prop.boolean(true),
   /** Reports a row the user activated by double click or Enter. */
   onActivate: prop.fn<(id: string) => void>(),
+  /** The accessible name of a row's selection control, used verbatim. Without
+   * it the control is named after the row's first cell ("Select Ada Lovelace"),
+   * or after its position ("Select row 3"): a checkbox per row that announces
+   * only "checkbox" is an unnamed control, not a cosmetic detail. */
+  selectionLabel: prop.fn<(row: TableRow, index: number) => string>(),
 };
 
 export const table = defineComponent({
@@ -586,7 +591,31 @@ export const table = defineComponent({
           });
         }
 
-        const bodyRows: Child[] = rows.map((row) => {
+        /**
+         * The name a row's selection control announces. The host's callback names
+         * it outright; otherwise the row's own first cell identifies it, because
+         * "select this row" is only useful when the row says which one it is.
+         */
+        const rowSelectionName = (row: TableRow, index: number): string => {
+          const custom = p.selectionLabel?.(row, index);
+          if (custom !== undefined && custom.trim() !== "") {
+            return custom.trim();
+          }
+          const first = columns[0];
+          const value =
+            first === undefined
+              ? undefined
+              : first.cell !== undefined
+                ? first.cell(row)
+                : row.cells[0];
+          const identity =
+            typeof value === "string" && value.trim() !== ""
+              ? value.trim()
+              : `row ${index + 1}`;
+          return `Select ${identity}`;
+        };
+
+        const bodyRows: Child[] = rows.map((row, index) => {
           const selected = p.selected.includes(row.id);
           const disabled = row.disabled === true;
           const cells: Child[] = [];
@@ -600,6 +629,7 @@ export const table = defineComponent({
                 selectionCheckbox(
                   selected ? "checked" : "unchecked",
                   {
+                    "aria-label": rowSelectionName(row, index),
                     "aria-disabled": disabled ? "true" : undefined,
                     "data-row-selection": "",
                     "data-disabled": disabled ? "" : undefined,

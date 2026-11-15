@@ -44,9 +44,9 @@ export const doc: ComponentDoc = {
     { keys: "Home / End", does: "Jumps to min or max." },
   ],
   notes: [
-    "The slider is uncontrolled: there is no value prop and no change callback. The value is read and set through the instance api (ref={instance => instance.api}), which exposes value and setValue.",
-    "defaultValue is read once, when the instance is created; changing it later has no effect.",
-    "The component has no label prop, so the role=slider element cannot be named through the API; a host has to name it outside the component or wrap the whole control in a labelled group.",
+    "Controlled when value is passed (onValueChange reports, and a gesture never writes the value the host owns), uncontrolled otherwise: defaultValue seeds it and the instance keeps its own copy.",
+    "defaultValue is read once, when the instance is created; use value to drive the slider from host state afterwards.",
+    "label becomes aria-label and labelledBy becomes aria-labelledby. One of them is required: role=slider must have an accessible name, and the component cannot invent one.",
     "A pointer press sets the value under the pointer, and a vertical slider reads from the bottom while an RTL horizontal one reads from the right.",
     "disabled removes the tab stop and refuses both pointer and key input.",
     "The state is in attributes (data-value, data-percent, data-orientation) for the stylesheet; the component writes no inline styles.",
@@ -62,7 +62,7 @@ export const doc: ComponentDoc = {
         return (
           <div className="stack">
             <div onPointerUp={readout.read} onKeyUp={readout.read}>
-              <Slider ref={readout.ref} defaultValue={30} step={5} />
+              <Slider ref={readout.ref} label="Volume" defaultValue={30} step={5} />
             </div>
             <p data-log>value: {readout.value}</p>
           </div>
@@ -79,7 +79,14 @@ export const doc: ComponentDoc = {
         return (
           <div className="stack">
             <div onPointerUp={readout.read} onKeyUp={readout.read}>
-              <Slider ref={readout.ref} min={0} max={1} step={0.1} defaultValue={0.4} />
+              <Slider
+                ref={readout.ref}
+                label="Completion"
+                min={0}
+                max={1}
+                step={0.1}
+                defaultValue={0.4}
+              />
             </div>
             <p data-log>value: {readout.value.toFixed(1)}</p>
           </div>
@@ -92,7 +99,7 @@ export const doc: ComponentDoc = {
       description:
         "disabled keeps the thumb where it is, leaves the element out of the tab order and ignores pointer and key input.",
       render() {
-        return <Slider defaultValue={40} disabled />;
+        return <Slider label="Volume" defaultValue={40} disabled />;
       },
     },
     {
@@ -105,7 +112,7 @@ export const doc: ComponentDoc = {
         return (
           <div dir="rtl" className="stack">
             <div onPointerUp={readout.read} onKeyUp={readout.read}>
-              <Slider ref={readout.ref} defaultValue={30} step={10} />
+              <Slider ref={readout.ref} label="Volume" defaultValue={30} step={10} />
             </div>
             <p data-log>value: {readout.value}</p>
           </div>

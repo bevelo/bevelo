@@ -198,6 +198,40 @@ describe("pagination rendering", () => {
   });
 });
 
+describe("pagination control", () => {
+  it("keeps its own page when the host passes no page", () => {
+    const reported: number[] = [];
+    const instance = mount({
+      pageCount: 5,
+      onPageChange: (page) => reported.push(page),
+    });
+    expect(currentButton(instance.element)?.textContent).toBe("1");
+
+    pageButtons(instance.element).find((button) => button.dataset.page === "3")!.click();
+    settle();
+
+    // Uncontrolled: the component moved itself, and still reported.
+    expect(currentButton(instance.element)?.textContent).toBe("3");
+    expect(reported).toEqual([3]);
+  });
+
+  it("does not move a controlled pagination the host did not change", () => {
+    const reported: number[] = [];
+    const instance = mount({ page: 2, pageCount: 5, onPageChange: (page) => reported.push(page) });
+    pageButtons(instance.element).find((button) => button.dataset.page === "4")!.click();
+    settle();
+
+    // Controlled: the host owns the page, so the render is still page 2.
+    expect(currentButton(instance.element)?.textContent).toBe("2");
+    expect(reported).toEqual([4]);
+  });
+
+  it("seeds the uncontrolled page from defaultPage", () => {
+    const instance = mount({ defaultPage: 4, pageCount: 6 });
+    expect(currentButton(instance.element)?.textContent).toBe("4");
+  });
+});
+
 describe("pagination keyboard", () => {
   it("puts the current page in the tab order and arrows across page buttons", () => {
     const instance = mount({ page: 5, pageCount: 10 });

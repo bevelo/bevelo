@@ -55,10 +55,14 @@ function key(control: Element, name: string): boolean {
 }
 
 describe("textarea", () => {
-  it("renders a textarea when it needs no counter or clear button", () => {
+  it("renders its control inside a stable wrapper", () => {
     const instance = mount({ rows: 4 });
-    expect(instance.element.tagName).toBe("TEXTAREA");
+    // The root is the wrapper for every textarea, so a later `clearable` or
+    // `showCount` can add a child instead of changing the root tag.
+    expect(instance.element.tagName).toBe("DIV");
+    expect(instance.element.getAttribute("data-part")).toBe("textarea-wrapper");
     const control = controlOf(instance);
+    expect(control.tagName).toBe("TEXTAREA");
     expect(control.getAttribute("rows")).toBe("4");
     expect(control.hasAttribute("cols")).toBe(false);
   });
@@ -128,8 +132,25 @@ describe("textarea", () => {
 
   it("has no counter when showCount is off", () => {
     const instance = mount({ maxLength: 10 });
-    expect(instance.element.tagName).toBe("TEXTAREA");
     expect(instance.element.querySelector("[data-count]")).toBeNull();
+  });
+
+  it("grows a clear button when clearable is turned on after creation", () => {
+    const instance = mount({ defaultValue: "hi" });
+    expect(instance.element.querySelector("[data-clear]")).toBeNull();
+
+    instance.update({ clearable: true });
+    settle();
+    const control = controlOf(instance);
+    expect(instance.element.querySelector("[data-clear]")).not.toBeNull();
+    expect(key(control, "Escape")).toBe(true);
+    settle();
+    expect(control.value).toBe("");
+
+    instance.update({ clearable: false });
+    settle();
+    expect(instance.element.querySelector("[data-clear]")).toBeNull();
+    expect(key(controlOf(instance), "Escape")).toBe(false);
   });
 
   it("grows to its content on mount and on input when autoResize is on", () => {

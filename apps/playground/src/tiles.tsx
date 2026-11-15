@@ -13,6 +13,11 @@
 // (bento/uses.generated.ts), because this kit has no tile-uses script; and the
 // registry is one module rather than a folder per family, because these demos
 // are small enough to read together.
+//
+// One more, and it is the visible one: the reference's tiles this kit cannot
+// build yet are kept in the grid as planned slots with an empty stage, rather
+// than dropped, so the taxonomy stays whole. See the planned block before the
+// registry.
 
 import { Component, useMemo, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
@@ -102,9 +107,20 @@ export interface Tile {
   family: TileFamily;
   size?: TileSize;
   tone?: TileTone;
-  /** The kit names the demo actually uses, so a reader can search for them. */
+  /**
+   * The names a reader can search for. On a built tile these are the kit's own
+   * names; on a planned tile they are the reference's, which is usually the
+   * primitive this kit still lacks.
+   */
   uses: readonly string[];
-  Demo: ComponentType;
+  /**
+   * Marks a taxonomy slot the reference fills and this kit does not: the tile is
+   * named, framed and searchable, but there is no demo to run. Planned tiles show
+   * an empty stage and skip the error boundary, because nothing can fail.
+   */
+  planned?: true;
+  /** The demo. Absent on a planned tile, which has no stage content to run. */
+  Demo?: ComponentType;
 }
 
 /** The families, in the order the filter lists them. */
@@ -116,6 +132,18 @@ export const families: readonly { id: TileFamily; label: string }[] = [
   { id: "drag", label: "Drag" },
   { id: "language", label: "Language" },
   { id: "reference", label: "Reference" },
+];
+
+/**
+ * The planned chip's value. Planned is not a family, because it cuts across all
+ * of them; it is one more chip, and the scope test decides what it means.
+ */
+const PLANNED_CHIP = "planned";
+
+/** What the filter offers: the seven families, then the planned tiles. */
+const chips: readonly { id: string; label: string }[] = [
+  ...families,
+  { id: PLANNED_CHIP, label: "Planned" },
 ];
 
 const cabinOptions = [
@@ -1510,6 +1538,733 @@ const reference: readonly Tile[] = [
   },
 ];
 
+/* ---------------------------------------------------------------------------
+   The planned slots. The reference's sink has 108 tiles across these seven
+   families and this kit can build 42 of them; the remaining 73 stay in the grid
+   empty and badged, because the sink exists to show the taxonomy, and a taxonomy
+   with its unimplemented half deleted reads as a smaller kit than it is.
+   Reference titles, blurbs and primitive lists are copied from
+   ui-sdk-repo/apps/docs/app/sink/tiles/*.tsx and its bento/uses.generated.ts; the
+   ids are the reference's, so every empty slot can be traced back to its demo.
+
+   Three reference tiles are built under another name and so are not repeated:
+   forms-save-hotel is "reference-save", language-phrasebook is "language-rtl"
+   and motion-layers is "drag-rank". collections-now-playing, -music-folder and
+   -backlog are counted as built too: collections-tabs, -tree and -pages hold
+   their slots, though the demos differ.
+   --------------------------------------------------------------------------- */
+
+/**
+ * The planned slots, one object per reference tile. They carry no tone and no
+ * size: a tone is a ground for a demo to sit on and a size is room for it, and an
+ * empty stage asked for neither — a half-screen void reads as a broken tile
+ * rather than as a gap.
+ */
+const planned: readonly Tile[] = [
+  // forms, 9 of the reference's 20.
+  {
+    id: "forms-cabin",
+    title: "Choose your cabin.",
+    blurb: "Whole cards select, arrows included.",
+    family: "forms",
+    uses: ["Radio"],
+    planned: true,
+  },
+  {
+    id: "forms-seat-map",
+    title: "Pick a seat.",
+    blurb: "Arrow through the cabin, press to choose.",
+    family: "forms",
+    uses: ["Button", "Toggle"],
+    planned: true,
+  },
+  {
+    id: "forms-passport",
+    title: "Add your passport.",
+    blurb: "Drop a scan or browse for one.",
+    family: "forms",
+    uses: ["Field", "FileInput", "formatFileSize"],
+    planned: true,
+  },
+  {
+    id: "forms-ticket-name",
+    title: "Match your passport.",
+    blurb: "Reset brings back the saved name.",
+    family: "forms",
+    uses: ["Field", "Input"],
+    planned: true,
+  },
+  {
+    id: "forms-promo",
+    title: "Apply a promo code.",
+    blurb: "Bad codes explain themselves inline.",
+    family: "forms",
+    uses: ["Button", "Field", "Input"],
+    planned: true,
+  },
+  {
+    id: "forms-room-type",
+    title: "Choose a room.",
+    blurb: "Prices ride along in the list.",
+    family: "forms",
+    uses: ["Field", "Select"],
+    planned: true,
+  },
+  {
+    id: "forms-bags",
+    title: "Add checked bags.",
+    blurb: "Extras price themselves as you count.",
+    family: "forms",
+    uses: ["Checkbox", "NumberInput"],
+    planned: true,
+  },
+  {
+    id: "forms-payment-method",
+    title: "Pick how to pay.",
+    blurb: "Skipping a required choice gets flagged.",
+    family: "forms",
+    uses: ["Button", "Field", "Radio"],
+    planned: true,
+  },
+  {
+    id: "forms-airlines",
+    title: "Fly who you like.",
+    blurb: "Type to add airlines as chips.",
+    family: "forms",
+    uses: ["Combobox"],
+    planned: true,
+  },
+  // overlays, 13 of the reference's 19.
+  {
+    id: "overlays-tokens",
+    title: "Ask, then await.",
+    blurb: "One confirm call answers every row.",
+    family: "overlays",
+    uses: ["AlertDialog", "createConfirm"],
+    planned: true,
+  },
+  {
+    id: "overlays-region",
+    title: "Open from code.",
+    blurb: "Await the region someone picks.",
+    family: "overlays",
+    uses: ["Dialog", "createDialogController"],
+    planned: true,
+  },
+  {
+    id: "overlays-quick-keys",
+    title: "Keys for your machine.",
+    blurb: "⌘ on a Mac, Ctrl everywhere else.",
+    family: "overlays",
+    uses: ["useShortcut", "useShortcutHint"],
+    planned: true,
+  },
+  {
+    id: "overlays-mention",
+    title: "Know who's who.",
+    blurb: "Pause on a mention to meet them.",
+    family: "overlays",
+    uses: ["HoverCard"],
+    planned: true,
+  },
+  {
+    id: "overlays-deploys",
+    title: "Every row, its actions.",
+    blurb: "Menus with submenus, named by tooltips.",
+    family: "overlays",
+    uses: ["Menu", "Tooltip"],
+    planned: true,
+  },
+  {
+    id: "overlays-file-tree",
+    title: "Right-click works.",
+    blurb: "A context menu that knows the file.",
+    family: "overlays",
+    uses: ["Menu"],
+    planned: true,
+  },
+  {
+    id: "overlays-branch",
+    title: "Menu, then dialog.",
+    blurb: "Rename opens a dialog from the menu.",
+    family: "overlays",
+    uses: ["Dialog", "Menu", "createDialogController"],
+    planned: true,
+  },
+  {
+    id: "overlays-menubar",
+    title: "A real menu bar.",
+    blurb: "Arrow across menus, toggle the view.",
+    family: "overlays",
+    uses: ["Menu", "Menubar"],
+    planned: true,
+  },
+  {
+    id: "overlays-sidebar",
+    title: "Navigate the workspace.",
+    blurb: "Sections open panels beside the sidebar.",
+    family: "overlays",
+    uses: ["NavigationMenu"],
+    planned: true,
+  },
+  {
+    id: "overlays-inbox",
+    title: "Undo anything.",
+    blurb: "Archived notices stack up with Undo.",
+    family: "overlays",
+    uses: ["Toast", "createToaster"],
+    planned: true,
+  },
+  {
+    id: "overlays-presence",
+    title: "Roll your own.",
+    blurb: "A status popup from core popup parts.",
+    family: "overlays",
+    uses: [
+      "createParts",
+      "createPopup",
+      "definePrimitive",
+      "popoverPreset",
+      "popupClose",
+      "popupContent",
+      "popupState",
+      "popupTrigger",
+    ],
+    planned: true,
+  },
+  {
+    id: "overlays-line-comments",
+    title: "Pin it to a line.",
+    blurb: "Placed and dismissed without a component.",
+    family: "overlays",
+    uses: ["bindLayer", "position"],
+    planned: true,
+  },
+  {
+    id: "overlays-assignee",
+    title: "Assign in a keystroke.",
+    blurb: "Type a name, press Enter.",
+    family: "overlays",
+    uses: ["Command", "Popover"],
+    planned: true,
+  },
+  // collections, 15 of the reference's 19.
+  {
+    id: "collections-ten-thousand",
+    title: "Ten thousand tracks.",
+    blurb: "Only the rows in view render.",
+    family: "collections",
+    uses: ["ScrollArea", "createVirtualizer"],
+    planned: true,
+  },
+  {
+    id: "collections-offline-sync",
+    title: "Pick what syncs.",
+    blurb: "Mixed when partly checked.",
+    family: "collections",
+    uses: ["createTreeCollection", "toggleTreeChecked", "treeCheckedStates"],
+    planned: true,
+  },
+  {
+    id: "collections-seasons",
+    title: "Season by season.",
+    blurb: "One season open at a time.",
+    family: "collections",
+    uses: ["Accordion"],
+    planned: true,
+  },
+  {
+    id: "collections-credits",
+    title: "Read the credits.",
+    blurb: "Liner notes fold away; initials stand in.",
+    family: "collections",
+    uses: ["Avatar", "Collapsible"],
+    planned: true,
+  },
+  {
+    id: "collections-lyrics",
+    title: "Scroll the lyrics.",
+    blurb: "Custom thumb, fades at both edges.",
+    family: "collections",
+    uses: ["ScrollArea"],
+    planned: true,
+  },
+  {
+    id: "collections-new-releases",
+    title: "Fresh this Friday.",
+    blurb: "Swipe, use the arrow keys or the buttons.",
+    family: "collections",
+    uses: ["Carousel"],
+    planned: true,
+  },
+  {
+    id: "collections-folder-import",
+    title: "Import in progress.",
+    blurb: "Known sizes fill; unknown ones pulse.",
+    family: "collections",
+    uses: ["Progress"],
+    planned: true,
+  },
+  {
+    id: "collections-reading-goal",
+    title: "Reading goal.",
+    blurb: "A meter drawn as a ring.",
+    family: "collections",
+    uses: ["Meter"],
+    planned: true,
+  },
+  {
+    id: "collections-club-note",
+    title: "Tag the club.",
+    blurb: "Type @ to mention a reader.",
+    family: "collections",
+    uses: ["TriggerMenu"],
+    planned: true,
+  },
+  {
+    id: "collections-chapter-prompt",
+    title: "Ask about chapters.",
+    blurb: "Chapters drop in as tokens.",
+    family: "collections",
+    uses: ["TokenInput", "TriggerMenu", "createTokenInputController"],
+    planned: true,
+  },
+  {
+    id: "collections-book-search",
+    title: "Search the stacks.",
+    blurb: "Results load as you type.",
+    family: "collections",
+    uses: ["Autocomplete", "useAsyncOptions"],
+    planned: true,
+  },
+  {
+    id: "collections-playlist-genres",
+    title: "Tag a playlist.",
+    blurb: "Each genre you pick becomes a chip.",
+    family: "collections",
+    uses: ["Combobox"],
+    planned: true,
+  },
+  {
+    id: "collections-sync-log",
+    title: "Follows the tail.",
+    blurb: "New lines stay in view until you scroll.",
+    family: "collections",
+    uses: ["createStickToBottom"],
+    planned: true,
+  },
+  {
+    id: "collections-rename",
+    title: "Rename in place.",
+    blurb: "Enter saves, Escape puts it back.",
+    family: "collections",
+    uses: ["createInlineEdit"],
+    planned: true,
+  },
+  {
+    id: "collections-hidden-passage",
+    title: "Found when searched.",
+    blurb: "Find in page opens the hidden passage.",
+    family: "collections",
+    uses: ["bindFindable", "hiddenAttrs", "supportsHiddenUntilFound"],
+    planned: true,
+  },
+  // motion, 17 of the reference's 19.
+  {
+    id: "motion-canvas",
+    title: "Wire the flow.",
+    blurb: "Pan, zoom, move nodes, connect ports.",
+    family: "motion",
+    uses: [
+      "createChange",
+      "createConnect",
+      "createMove",
+      "createParts",
+      "createViewport",
+      "css",
+      "definePrimitive",
+      "live",
+    ],
+    planned: true,
+  },
+  {
+    id: "motion-board",
+    title: "Plan the week.",
+    blurb: "Drag cards across columns, or use the arrows.",
+    family: "motion",
+    uses: [
+      "createAutoScroll",
+      "createChange",
+      "createParts",
+      "createTransfer",
+      "definePrimitive",
+    ],
+    planned: true,
+  },
+  {
+    id: "motion-stickies",
+    title: "Stick it anywhere.",
+    blurb: "Drag notes, or nudge with Alt and arrows.",
+    family: "motion",
+    uses: ["createChange", "createMove", "createParts", "css", "definePrimitive", "live"],
+    planned: true,
+  },
+  {
+    id: "motion-day",
+    title: "Stack the day.",
+    blurb: "Overlapping events share the width.",
+    family: "motion",
+    uses: [
+      "createAutoScroll",
+      "createChange",
+      "createParts",
+      "createSpans",
+      "definePrimitive",
+      "stackSpans",
+    ],
+    planned: true,
+  },
+  {
+    id: "motion-palette",
+    title: "Move a handful.",
+    blurb: "Select a few swatches, then drag one.",
+    family: "motion",
+    uses: [
+      "createAutoScroll",
+      "createChange",
+      "createParts",
+      "createReorder",
+      "createRovingFocus",
+      "createSelection",
+      "css",
+      "definePrimitive",
+    ],
+    planned: true,
+  },
+  {
+    id: "motion-frame",
+    title: "Size the frame.",
+    blurb: "Eight handles, plus the arrow keys.",
+    family: "motion",
+    uses: ["createChange", "createParts", "createResize", "css", "definePrimitive"],
+    planned: true,
+  },
+  {
+    id: "motion-swipe",
+    title: "Swipe it away.",
+    blurb: "Archive and delete wait behind each row.",
+    family: "motion",
+    uses: [
+      "createChange",
+      "createParts",
+      "createSwipeActions",
+      "css",
+      "definePrimitive",
+      "live",
+    ],
+    planned: true,
+  },
+  {
+    id: "motion-color",
+    title: "Pick a shade.",
+    blurb: "Saturation across, brightness up.",
+    family: "motion",
+    uses: ["createArea", "createChange", "createParts", "css", "definePrimitive"],
+    planned: true,
+  },
+  {
+    id: "motion-timeline",
+    title: "Book the studio.",
+    blurb: "Draw, move and stretch bookings.",
+    family: "motion",
+    uses: [
+      "createAutoScroll",
+      "createChange",
+      "createParts",
+      "createSpans",
+      "definePrimitive",
+      "isSpanFree",
+    ],
+    planned: true,
+  },
+  {
+    id: "motion-outline",
+    title: "Nest a layer.",
+    blurb: "Drag sideways to change its depth.",
+    family: "motion",
+    uses: [
+      "createAutoScroll",
+      "createChange",
+      "createParts",
+      "createRovingFocus",
+      "createTreeReorder",
+      "css",
+      "definePrimitive",
+    ],
+    planned: true,
+  },
+  {
+    id: "motion-tags",
+    title: "Tag the card.",
+    blurb: "Drop a label onto the task.",
+    family: "motion",
+    uses: ["bindDrag", "bindDragPreview", "dragThreshold"],
+    planned: true,
+  },
+  {
+    id: "motion-theme",
+    title: "Try before choosing.",
+    blurb: "Hover a color to preview it.",
+    family: "motion",
+    uses: [
+      "createChange",
+      "createParts",
+      "createPreview",
+      "createRovingFocus",
+      "css",
+      "definePrimitive",
+    ],
+    planned: true,
+  },
+  {
+    id: "motion-lasso",
+    title: "Lasso the pins.",
+    blurb: "Drag a box, or Shift-click to add.",
+    family: "motion",
+    uses: [
+      "createChange",
+      "createLasso",
+      "createParts",
+      "createSelection",
+      "css",
+      "definePrimitive",
+      "live",
+    ],
+    planned: true,
+  },
+  {
+    id: "motion-dates",
+    title: "Drop on a date.",
+    blurb: "Hold near the edge to scroll.",
+    family: "motion",
+    uses: ["bindDrag", "bindDragPreview", "createAutoScroll"],
+    planned: true,
+  },
+  {
+    id: "motion-pull",
+    title: "Pull to refresh.",
+    blurb: "The list resists the farther you pull.",
+    family: "motion",
+    uses: ["bindDrag", "rubberBand", "solveSpring"],
+    planned: true,
+  },
+  {
+    id: "motion-radial",
+    title: "Pick by direction.",
+    blurb: "Press the pin, swipe toward an action.",
+    family: "motion",
+    uses: ["bindDrag", "sectorOf"],
+    planned: true,
+  },
+  {
+    id: "motion-split",
+    title: "Split the workspace.",
+    blurb: "Drag the dividers between panels.",
+    family: "motion",
+    uses: ["Resizable"],
+    planned: true,
+  },
+  // drag, 6 of the reference's 8.
+  {
+    id: "drag-toasts",
+    title: "Swipe a toast away.",
+    blurb: "Past a third, letting go dismisses it.",
+    family: "drag",
+    uses: ["bindDrag", "dragThreshold", "scrubTo"],
+    planned: true,
+  },
+  {
+    id: "drag-timeline",
+    title: "Scrub to the chorus.",
+    blurb: "The playhead snaps to each section.",
+    family: "drag",
+    uses: ["Slider", "scrubTo", "stepBy", "stepFromKey"],
+    planned: true,
+  },
+  {
+    id: "drag-band",
+    title: "Pull past the end.",
+    blurb: "It resists, then springs home.",
+    family: "drag",
+    uses: [
+      "bindDrag",
+      "clamp",
+      "createVelocityTracker",
+      "dragThreshold",
+      "rubberBand",
+      "solveSpring",
+    ],
+    planned: true,
+  },
+  {
+    id: "drag-patch",
+    title: "Patch a cable.",
+    blurb: "Drag from a source into a channel.",
+    family: "drag",
+    uses: [
+      "connectMessage",
+      "createChange",
+      "createConnect",
+      "createParts",
+      "css",
+      "definePrimitive",
+      "live",
+    ],
+    planned: true,
+  },
+  {
+    id: "drag-lasso",
+    title: "Lasso a few photos.",
+    blurb: "Locked ones stay out; Shift adds more.",
+    family: "drag",
+    uses: ["createChange", "createLasso", "createParts", "definePrimitive", "live"],
+    planned: true,
+  },
+  {
+    id: "drag-windows",
+    title: "Resize the windows.",
+    blurb: "Grab any edge or corner.",
+    family: "drag",
+    uses: ["createChange", "createParts", "createResize", "definePrimitive"],
+    planned: true,
+  },
+  // language, 13 of the reference's 19.
+  {
+    id: "language-typeahead",
+    title: "Type to jump.",
+    blurb: "Letters find the currency.",
+    family: "language",
+    uses: [
+      "createParts",
+      "createRovingFocus",
+      "createTypeahead",
+      "definePrimitive",
+      "isTypeaheadKey",
+      "labelOf",
+    ],
+    planned: true,
+  },
+  {
+    id: "language-seats",
+    title: "Choose a seat.",
+    blurb: "A keyboard grid that skips taken seats.",
+    family: "language",
+    uses: ["createGridFocus", "createParts", "definePrimitive"],
+    planned: true,
+  },
+  {
+    id: "language-sheet",
+    title: "Copy a block.",
+    blurb: "Shift-select cells, paste back as rows.",
+    family: "language",
+    uses: [
+      "cellsToText",
+      "createCellRange",
+      "createGridFocus",
+      "createParts",
+      "definePrimitive",
+      "formatNumber",
+      "textToCells",
+    ],
+    planned: true,
+  },
+  {
+    id: "language-parse-date",
+    title: "Same digits, new date.",
+    blurb: "Each locale reads its own order.",
+    family: "language",
+    uses: ["datePattern", "formatDate", "parseDate"],
+    planned: true,
+  },
+  {
+    id: "language-weeks",
+    title: "Weeks start elsewhere.",
+    blurb: "One month, three local grids.",
+    family: "language",
+    uses: ["firstDayOfWeek", "monthGrid", "monthNames", "numberFormatter", "weekdayNames"],
+    planned: true,
+  },
+  {
+    id: "language-nights",
+    title: "Count the days.",
+    blurb: "A stepper primitive doing date math.",
+    family: "language",
+    uses: ["addDays", "createChange", "createParts", "definePrimitive", "formatDate"],
+    planned: true,
+  },
+  {
+    id: "language-map",
+    title: "Arrows follow the map.",
+    blurb: "The nearest city that way wins.",
+    family: "language",
+    uses: ["nearestInDirection"],
+    planned: true,
+  },
+  {
+    id: "language-keyboard",
+    title: "Keys by position.",
+    blurb: "Up from B lands where it looks.",
+    family: "language",
+    uses: ["createParts", "createRovingFocus", "definePrimitive", "spatialMove"],
+    planned: true,
+  },
+  {
+    id: "language-stops",
+    title: "Delete, stay put.",
+    blurb: "Focus lands on the next stop.",
+    family: "language",
+    uses: ["createFocusRecovery", "createParts", "createRovingFocus", "definePrimitive"],
+    planned: true,
+  },
+  {
+    id: "language-words",
+    title: "Focus follows.",
+    blurb: "Move a word, keep your place.",
+    family: "language",
+    uses: ["keepFocus"],
+    planned: true,
+  },
+  {
+    id: "language-shortcuts",
+    title: "Shortcuts per platform.",
+    blurb: "⌘ on a Mac, Ctrl elsewhere.",
+    family: "language",
+    uses: ["ariaKeyshortcuts", "formatShortcut", "matchesShortcut", "useShortcutHint"],
+    planned: true,
+  },
+  {
+    id: "language-announce",
+    title: "Heard, not seen.",
+    blurb: "What a screen reader is told.",
+    family: "language",
+    uses: ["animateIn", "animateOut", "announce", "formatNumber"],
+    planned: true,
+  },
+  {
+    id: "language-scheme",
+    title: "Light, dark or auto.",
+    blurb: "One tile's scheme, remembered here.",
+    family: "language",
+    uses: ["createChange", "createParts", "createRovingFocus", "definePrimitive"],
+    planned: true,
+  },
+];
+
+/** The planned slots of one family, in the reference's order. */
+function plannedFor(family: TileFamily): readonly Tile[] {
+  return planned.filter((tile) => tile.family === family);
+}
+
 /** One tile from each family in turn, so neighbours come from different areas. */
 function interleave(lists: readonly (readonly Tile[])[]): readonly Tile[] {
   const out: Tile[] = [];
@@ -1525,8 +2280,8 @@ function interleave(lists: readonly (readonly Tile[])[]): readonly Tile[] {
   return out;
 }
 
-/** Every tile, grouped by family. */
-export const groups: Readonly<Record<TileFamily, readonly Tile[]>> = {
+/** The built tiles, grouped by family, before any planned slot is appended. */
+const built: Readonly<Record<TileFamily, readonly Tile[]>> = {
   forms,
   overlays,
   collections,
@@ -1536,8 +2291,68 @@ export const groups: Readonly<Record<TileFamily, readonly Tile[]>> = {
   reference,
 };
 
-/** The whole sink, interleaved like the reference's registry. */
-export const tiles: readonly Tile[] = interleave(Object.values(groups));
+/** Each family's planned slots, in the reference's order. */
+const plannedByFamily: Readonly<Record<TileFamily, readonly Tile[]>> = {
+  forms: plannedFor("forms"),
+  overlays: plannedFor("overlays"),
+  collections: plannedFor("collections"),
+  motion: plannedFor("motion"),
+  drag: plannedFor("drag"),
+  language: plannedFor("language"),
+  reference: plannedFor("reference"),
+};
+
+/** Every tile, grouped by family: the built ones, then that family's planned slots. */
+export const groups: Readonly<Record<TileFamily, readonly Tile[]>> = {
+  forms: [...built.forms, ...plannedByFamily.forms],
+  overlays: [...built.overlays, ...plannedByFamily.overlays],
+  collections: [...built.collections, ...plannedByFamily.collections],
+  motion: [...built.motion, ...plannedByFamily.motion],
+  drag: [...built.drag, ...plannedByFamily.drag],
+  language: [...built.language, ...plannedByFamily.language],
+  reference: [...built.reference, ...plannedByFamily.reference],
+};
+
+/**
+ * A family's tiles with its planned slots spread through them. The reference has
+ * these tiles side by side in one grid, so the sink does too: an empty slot lands
+ * between built tiles, where a reader looking for that primitive would expect it,
+ * rather than collecting into a second grid of blanks at the bottom. Two pointers,
+ * and the list that is furthest behind its share of the family goes next.
+ */
+function spread(builtTiles: readonly Tile[], plannedTiles: readonly Tile[]): readonly Tile[] {
+  const out: Tile[] = [];
+  let builtIndex = 0;
+  let plannedIndex = 0;
+  while (builtIndex < builtTiles.length || plannedIndex < plannedTiles.length) {
+    const takeBuilt =
+      builtIndex < builtTiles.length &&
+      (plannedIndex >= plannedTiles.length ||
+        (builtIndex + 1) * plannedTiles.length <= (plannedIndex + 1) * builtTiles.length);
+    const tile = takeBuilt ? builtTiles[builtIndex] : plannedTiles[plannedIndex];
+    if (tile !== undefined) {
+      out.push(tile);
+    }
+    if (takeBuilt) {
+      builtIndex += 1;
+    } else {
+      plannedIndex += 1;
+    }
+  }
+  return out;
+}
+
+/**
+ * The whole sink: each family's built and planned tiles spread together, then the
+ * families interleaved like the reference's registry, so neighbours come from
+ * different areas and a label never has three empties of its own family around it.
+ */
+export const tiles: readonly Tile[] = interleave(
+  families.map((family) => spread(built[family.id], plannedByFamily[family.id])),
+);
+
+/** How many of the sink's tiles are planned slots with no demo behind them. */
+const plannedTotal = planned.length;
 
 /* ---------------------------------------------------------------------------
    The frame: one tile's stage, error boundary and copy. Ported from
@@ -1578,6 +2393,7 @@ class TileBoundaryInner extends Component<
 
 function TileView({ tile, onUse }: { tile: Tile; onUse: (name: string) => void }) {
   const { Demo } = tile;
+  const planned = tile.planned === true;
   return (
     <article
       className="tile"
@@ -1585,12 +2401,17 @@ function TileView({ tile, onUse }: { tile: Tile; onUse: (name: string) => void }
       data-size={tile.size ?? "s"}
       data-tone={tile.tone ?? "white"}
       data-family={tile.family}
+      data-planned={planned ? "true" : undefined}
     >
-      <div className="tile-stage">
-        <TileBoundary id={tile.id}>
-          <Demo />
-        </TileBoundary>
-      </div>
+      {planned ? (
+        <div className="tile-stage tile-stage-planned">
+          <span className="tile-planned-badge">Planned</span>
+        </div>
+      ) : (
+        <div className="tile-stage">
+          <TileBoundary id={tile.id}>{Demo === undefined ? null : <Demo />}</TileBoundary>
+        </div>
+      )}
       <footer className="tile-copy">
         <p className="tile-title">
           <strong>{tile.title}</strong> <span className="tile-blurb">{tile.blurb}</span>
@@ -1618,13 +2439,33 @@ function TileView({ tile, onUse }: { tile: Tile; onUse: (name: string) => void }
    the playground and the docs cannot show different sets of tiles.
    --------------------------------------------------------------------------- */
 
+/**
+ * Does a tile survive the chips? A family chip shows that family's tiles, planned
+ * or not; the planned chip shows planned tiles from every family; several chips
+ * union their sets. The family half cannot go through filter.tsx's matches,
+ * which asks a tile for exactly one family, and planned cuts across families, so
+ * matches is asked for the keyword only, with no family list.
+ */
+function inScope(tile: Tile, selected: readonly string[]): boolean {
+  if (selected.length === 0) {
+    return true;
+  }
+  if (selected.some((chip) => chip === tile.family)) {
+    return true;
+  }
+  return selected.includes(PLANNED_CHIP) && tile.planned === true;
+}
+
 export function Sink() {
   const [selected, setSelected] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState<"any" | "all">("any");
 
   const shown = useMemo(
-    () => tiles.filter((tile) => matches(tile, { query, families: selected, mode })),
+    () =>
+      tiles.filter(
+        (tile) => inScope(tile, selected) && matches(tile, { query, families: [], mode }),
+      ),
     [query, selected, mode],
   );
   const counts = useMemo(() => {
@@ -1632,6 +2473,7 @@ export function Sink() {
     for (const tile of tiles) {
       map.set(tile.family, (map.get(tile.family) ?? 0) + 1);
     }
+    map.set(PLANNED_CHIP, plannedTotal);
     return map;
   }, []);
 
@@ -1639,7 +2481,7 @@ export function Sink() {
     <div className="sink">
       <h1 className="sr-only">ui-kit sink</h1>
       <Filter
-        families={families}
+        families={chips}
         counts={counts}
         selected={selected}
         onSelectedChange={setSelected}
@@ -1650,6 +2492,9 @@ export function Sink() {
         shown={shown.length}
         total={tiles.length}
       />
+      <p className="sink-tally">
+        {plannedTotal + " of " + tiles.length + " tiles are planned: named, framed, not built."}
+      </p>
       <div className="bento">
         {shown.map((tile) => (
           <TileView key={tile.id} tile={tile} onUse={(name) => setQuery(name)} />

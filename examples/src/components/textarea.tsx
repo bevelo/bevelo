@@ -20,7 +20,7 @@ export const doc: ComponentDoc = {
   notes: [
     "The value is a DOM property, not an attribute. The component writes it in mount and on change and never renders it as a child, which is what keeps the caret where the user left it.",
     "Uncontrolled unless value is passed. A controlled textarea whose host ignores onValueChange snaps back to the prop before the rejected character is painted.",
-    "Whether the instance has a wrapper (and so whether a counter or clear button can exist) is decided at creation: passing clearable or showCount later does not change the root tag.",
+    "The root is always a wrapper div (data-part=textarea-wrapper) with the control inside it, exactly like input. clearable and showCount then decide whether a child exists, so turning either on after creation adds the clear button or the counter instead of asking for a new root tag.",
     "resize is written to the element's inline style, because a description carries attributes rather than style. The stylesheet cannot override it.",
     "The counter is aria-live=polite and takes data-over when the value is longer than maxLength; typing is capped by the native maxlength attribute, so the over state is reached by a value a host supplies.",
     "invalid only sets aria-invalid and a data attribute. The component does not validate anything: the verdict and the error text belong to the host.",

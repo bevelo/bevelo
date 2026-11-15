@@ -476,6 +476,15 @@ input[type="checkbox"].controls-input {
   color: var(--sink-ink-3);
 }
 
+/* The standing count of the whole taxonomy. The bar's count follows the filter;
+   this one never moves, and it is the only place planned tiles are counted as a
+   set, because planned is a state rather than a family. */
+.sink-tally {
+  margin: 0 0 16px;
+  font: 500 12px var(--sink-mono);
+  color: var(--sink-ink-3);
+}
+
 /* The grid: cells are one unit, a tile may take two. auto-fill means the docs'
    920px column gets three or four columns and the playground's wide column gets
    more, with no separate breakpoints for each. */
@@ -684,6 +693,32 @@ input[type="checkbox"].controls-input {
   --tile-surface: oklch(0.99 0.01 70);
   --tile-surface-2: oklch(0.93 0.05 55);
   --tile-accent: oklch(0.22 0.04 40);
+}
+
+/* A planned tile is a taxonomy slot, not a demo: the frame stays — title, family,
+   blurb, uses — and the stage goes quiet. No ground of its own, a dashed edge and
+   one badge, so the empty part of the grid reads as a promise rather than a broken
+   tile. These rules sit after the tones on purpose: every tile carries a data-tone,
+   even a planned one with nothing to colour, and at equal specificity the later
+   rule wins. */
+.tile[data-planned="true"] {
+  --tile-bg: transparent;
+  border-style: dashed;
+}
+
+.tile-stage-planned {
+  align-items: center;
+}
+
+.tile-planned-badge {
+  padding: 3px 9px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 999px;
+  background: var(--tile-surface-2);
+  font: 500 10.5px/1 var(--sink-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tile-ink-3);
 }
 
 /* ---------------------------------------------------------------------------

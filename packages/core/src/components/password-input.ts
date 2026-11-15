@@ -11,6 +11,7 @@
 // follows, because the render also writes the type attribute.
 
 import { defineComponent, prop } from "../component";
+import { isFocused } from "../platform";
 
 /** Ids are only for wiring aria-describedby; a counter is enough and keeps the
  * rendered tree deterministic (no randomness, no clock).
@@ -72,7 +73,7 @@ export const passwordInput = defineComponent({
       if (!control) {
         return;
       }
-      const focused = document.activeElement === control;
+      const focused = isFocused(control);
       const start = control.selectionStart;
       const end = control.selectionEnd;
       const type = revealed.peek() ? "text" : "password";
@@ -94,7 +95,7 @@ export const passwordInput = defineComponent({
       revealed.set(!revealed.peek());
       applyType();
       // The button is not the control: keep the caret in the password field.
-      if (control && (document.activeElement === control || control.matches(":focus"))) {
+      if (control && isFocused(control)) {
         control.focus();
       }
     };

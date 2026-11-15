@@ -20,6 +20,7 @@
 // owns the open state and is what the panel's `aria-labelledby` points at.
 
 import { defineComponent, prop } from "../component";
+import { instanceIdFor, lazyInstanceId } from "../id";
 import type { ResolvedProps } from "../component";
 import type { Child, Description } from "../render";
 
@@ -37,25 +38,6 @@ export interface AccordionItem {
 
 /** `single` keeps one item open at a time; `multiple` keeps a set. */
 export type AccordionType = "single" | "multiple";
-
-// Ids are what the ARIA wiring hangs on: a trigger names its panel and a panel
-// names its trigger. A host-supplied id wins; otherwise the instance gets one
-// from a counter, because ids must be unique in a document and stable for the
-// instance's life. A counter is deterministic — unlike time or randomness — so a
-// render sequence stays reproducible; a host that renders the same tree twice
-// (server, then hydration) should pass `id`.
-//
-// A host that renders the same tree on the server and then hydrates it should
-// pass `id` for a stable id in server-rendered output. Without it the counter is
-// the only source, and a server render and the hydration that follows it need
-// not agree on the value. Two accordions that share an id are a host error — ids
-// must be unique in a document, so deriving them from one shared prefix only
-// works for one of the two.
-let instances = 0;
-function nextId(): string {
-  instances += 1;
-  return `accordion-${instances}`;
-}
 
 /**
  * Drops duplicate values and, for `single`, everything after the first.
@@ -138,8 +120,8 @@ export const accordion = defineComponent({
   props: accordionProps,
   setup({ props, signal }) {
     // Allocated on first use, so a host-supplied id consumes no counter value.
-    let autoId: string | undefined;
-    const idPrefix = (): string => props.peek().id || (autoId ??= nextId());
+    const autoId = lazyInstanceId("accordion");
+    const idPrefix = (): string => instanceIdFor(props.peek().id, autoId);
     // The uncontrolled copy of the open set. It is written only while `value`
     // is absent, so a controlled accordion never renders a value the host did
     // not hand over.
@@ -278,10 +260,10 @@ export const accordion = defineComponent({
                       type: "button",
                       id: triggerId,
                       "aria-expanded": isOpen ? "true" : "false",
-                      // Always written, even while the panel is unmounted: the
-                      // attribute says which region this trigger owns, and making it
-                      // appear a render after the press would be heard as a change.
-                      "aria-controls": panelId,
+                      // Written only while the panel exists: a reference that does
+                      // not resolve is a broken relationship, not a promise of one.
+                      // `keepMounted` keeps it mounted, so it keeps the reference.
+                      "aria-controls": isOpen || current.keepMounted ? panelId : undefined,
                       "aria-disabled": disabled ? "true" : undefined,
                       "data-state": state,
                       "data-disabled": disabled ? "" : undefined,

@@ -28,6 +28,7 @@
 // the field's box, and clipping it is the stylesheet's job.
 
 import { defineComponent, prop } from "../component";
+import { instanceIdFor, lazyInstanceId } from "../id";
 import type { Child } from "../render";
 import { atom } from "../signal";
 
@@ -82,8 +83,6 @@ interface AutocompleteEvents {
   syncValue: { value: string };
 }
 
-let instances = 0;
-
 export const autocomplete = defineComponent({
   name: "autocomplete",
   props: {
@@ -107,12 +106,19 @@ export const autocomplete = defineComponent({
     onQueryChange: prop.fn<(query: string) => void>(),
     /** Overrides the case-insensitive substring match. */
     filter: prop.fn<AutocompleteFilter>(),
+    /** Id prefix for the field, popup and listbox. Pass it for a stable id in
+     * server-rendered output; generated when absent. */
+    id: prop.text(""),
   },
   setup({ props, machine, scope }) {
-    const uid = "ui-autocomplete-" + String((instances += 1));
-    const listboxId = uid + "-listbox";
-    const popupId = uid + "-popup";
-    const inputId = uid + "-input";
+    // One id per instance, allocated on first use so a host id costs no counter
+    // value. Every element that needs one derives from it, which is what keeps
+    // the input's aria-controls and aria-activedescendant resolvable.
+    const autoId = lazyInstanceId("autocomplete");
+    const uid = (): string => instanceIdFor(props.peek().id, autoId);
+    const listboxId = (): string => uid() + "-listbox";
+    const popupId = (): string => uid() + "-popup";
+    const inputId = (): string => uid() + "-input";
 
     let input: HTMLInputElement | undefined;
     let mounted = false;
@@ -191,7 +197,7 @@ export const autocomplete = defineComponent({
         props.peek().filter ?? defaultAutocompleteFilter,
       );
 
-    const optionId = (index: number): string => uid + "-option-" + String(index);
+    const optionId = (index: number): string => uid() + "-option-" + String(index);
 
     /** The active row's index, or -1 when no row is highlighted. */
     const activeIndexOf = (visible: readonly string[]): number => {
@@ -437,7 +443,7 @@ export const autocomplete = defineComponent({
             tag: "div",
             key: "listbox",
             attrs: {
-              id: listboxId,
+              id: listboxId(),
               role: "listbox",
               "aria-label": current.label === "" ? "Suggestions" : current.label + " suggestions",
             },
@@ -466,7 +472,7 @@ export const autocomplete = defineComponent({
                 sync();
               },
               attrs: {
-                id: inputId,
+                id: inputId(),
                 type: "text",
                 role: "combobox",
                 value: text,
@@ -474,7 +480,7 @@ export const autocomplete = defineComponent({
                 "aria-disabled": current.disabled ? "true" : undefined,
                 "aria-label": current.label === "" ? undefined : current.label,
                 "aria-expanded": open ? "true" : "false",
-                "aria-controls": popupId,
+                "aria-controls": popupId(),
                 "aria-autocomplete": "list",
                 "aria-activedescendant": activeDescendant,
                 autocomplete: "off",
@@ -489,7 +495,7 @@ export const autocomplete = defineComponent({
             {
               tag: "div",
               attrs: {
-                id: popupId,
+                id: popupId(),
                 "data-part": "popup",
                 "data-state": open ? "open" : "closed",
                 hidden: open ? undefined : true,

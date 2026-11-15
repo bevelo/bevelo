@@ -51,11 +51,6 @@ export const textarea = defineComponent({
   setup({ props, scope, signal }) {
     let control: HTMLTextAreaElement | undefined;
 
-    // The counter and the clear button are siblings of the control, so asking
-    // for either makes this instance's root a wrapper. Fixed at creation for the
-    // same reason as `input`: a root tag change replaces a focused element.
-    const wrapped = props.peek().clearable || props.peek().showCount;
-
     const internal = signal(props.peek().value ?? props.peek().defaultValue);
 
     const readValue = (): string => props.peek().value ?? internal.peek();
@@ -212,10 +207,6 @@ export const textarea = defineComponent({
           },
         };
 
-        if (!wrapped) {
-          return controlDescription;
-        }
-
         const counter: Description | null = p.showCount
           ? {
               tag: "span",
@@ -256,9 +247,15 @@ export const textarea = defineComponent({
               }
             : null;
 
+        // The wrapper is the root for every textarea, exactly as it is for the
+        // input: `clearable` and `showCount` then decide whether a child exists
+        // rather than what the root tag is, so turning either on after creation
+        // patches this tree instead of asking for a new root (which the runtime
+        // refuses, and which would replace a focused element).
         return {
           tag: "div",
           attrs: {
+            "data-part": "textarea-wrapper",
             "data-state": empty ? "empty" : "filled",
             "data-disabled": p.disabled ? "" : undefined,
             "data-invalid": p.invalid ? "" : undefined,

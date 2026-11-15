@@ -10,12 +10,14 @@
     "playground": "vp run --filter @ui-kit/playground dev",
     "docs": "vp run --filter @ui-kit/docs dev",
     "capabilities": "node scripts/capabilities.mjs",
-    "verify": "pnpm typecheck && pnpm test && pnpm capabilities && pnpm check:exports && pnpm check:size && pnpm check:css && pnpm check:llms && pnpm build",
+    "verify": "pnpm typecheck && pnpm test && pnpm capabilities && pnpm check:exports && pnpm check:size && pnpm check:css && pnpm check:llms && pnpm check:mdx && pnpm check:a11y && pnpm build",
     "check:exports": "node scripts/check-public-exports.mjs",
     "check:size": "node scripts/check-size.mjs",
     "check:llms": "node apps/docs/scripts/check-llms.mjs --check",
+    "check:mdx": "node apps/docs/scripts/check-mdx.mjs",
     "prerender": "pnpm --filter @ui-kit/examples prerender && pnpm --filter @ui-kit/docs llms",
-    "check:css": "node scripts/check-css.mjs"
+    "check:css": "node scripts/check-css.mjs",
+    "check:a11y": "node scripts/check-a11y.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3",

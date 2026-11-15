@@ -19,7 +19,8 @@ export function Sink() {
         <p className="lead">
           Small interfaces built only from the kit, each tagged with the components it uses.
           Filter by family, or search the names a tile's demo calls. The same tiles run in the
-          playground, where their sources are editable.
+          playground, where their sources are editable. Tiles marked Planned are the reference's
+          remaining slots: named and framed, not built.
         </p>
       </header>
       <SinkGrid />

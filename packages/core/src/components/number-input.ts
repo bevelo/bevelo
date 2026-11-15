@@ -15,6 +15,7 @@
 
 import { defineComponent, prop } from "../component";
 import { clampNumber, decimalsOf, parseNumber, stepNumber } from "../foundation/number";
+import { isFocused } from "../platform";
 
 // The number maths lives in the foundation (../foundation/number): rounding,
 // stepping and parsing are questions every numeric widget asks, and they are
@@ -148,7 +149,7 @@ export const numberInput = defineComponent({
       }
       // A step while the field is focused replaces the draft with the settled
       // number, so the user sees the result without losing the ability to type.
-      if (control !== undefined && document.activeElement === control) {
+      if (control !== undefined && isFocused(control)) {
         draft.set(formatValue(next));
       }
       report(next);
@@ -163,7 +164,7 @@ export const numberInput = defineComponent({
       if (next === undefined) {
         return false;
       }
-      if (control !== undefined && document.activeElement === control) {
+      if (control !== undefined && isFocused(control)) {
         draft.set(formatValue(next));
       }
       report(next);

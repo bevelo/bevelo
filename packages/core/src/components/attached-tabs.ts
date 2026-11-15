@@ -23,6 +23,7 @@
 // behaviour down leaves the document as it was authored.
 
 import type { AttachContext, Attachable } from "../attaching";
+import { createInstanceId } from "../id";
 
 /** Axis of the tablist, and therefore which arrow keys move. */
 export type AttachedTabsOrientation = "horizontal" | "vertical";
@@ -76,7 +77,6 @@ interface TabsState {
 type Attrs = Record<string, string | null | undefined>;
 
 const states = new WeakMap<HTMLElement, TabsState>();
-let instances = 0;
 
 function isDisabled(element: HTMLElement): boolean {
   return (
@@ -413,7 +413,9 @@ export const attachedTabs: Attachable<AttachedTabsApi> = {
   attach(root, context) {
     const state: TabsState = {
       written: new Map(),
-      prefix: root.id !== "" ? root.id : "attached-tabs-" + (instances += 1),
+      // Host markup names its own ids when it can; otherwise the instance gets
+      // one from the kit's counter (see core/src/id.ts).
+      prefix: root.id !== "" ? root.id : createInstanceId("attached-tabs"),
       lastFocused: undefined,
     };
     states.set(root, state);

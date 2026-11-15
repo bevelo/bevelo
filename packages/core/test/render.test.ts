@@ -164,6 +164,40 @@ describe("update", () => {
     expect(parent.firstElementChild?.tagName).toBe("DIV");
   });
 
+  it("builds an SVG subtree in the SVG namespace", () => {
+    const icon: Description = {
+      tag: "svg",
+      attrs: { viewBox: "0 0 16 16", "aria-hidden": "true" },
+      children: [{ tag: "path", attrs: { d: "M0 0L8 8" } }],
+    };
+    const element = make(icon);
+    const path = element.querySelector("path");
+    expect(element.namespaceURI).toBe("http://www.w3.org/2000/svg");
+    expect(path?.namespaceURI).toBe("http://www.w3.org/2000/svg");
+    // `viewBox` is camel-case in the SVG namespace and has to survive as written.
+    expect(element.getAttribute("viewBox")).toBe("0 0 16 16");
+  });
+
+  it("patches an SVG subtree without leaving the namespace", () => {
+    const before: Description = {
+      tag: "svg",
+      children: [{ tag: "circle", attrs: { r: "1" } }],
+    };
+    const element = make(before);
+    update(element, before, {
+      tag: "svg",
+      children: [
+        { tag: "circle", attrs: { r: "1" } },
+        { tag: "rect", attrs: { width: "2", height: "2" } },
+      ],
+    });
+    const rect = element.querySelector("rect");
+    expect(rect?.namespaceURI).toBe("http://www.w3.org/2000/svg");
+
+    update(element, before, { tag: "svg", children: [{ tag: "g", children: [] }] });
+    expect(element.querySelector("g")?.namespaceURI).toBe("http://www.w3.org/2000/svg");
+  });
+
   it("calls ref with null when a node goes away", () => {
     const ref = vi.fn();
     const before: Description = {

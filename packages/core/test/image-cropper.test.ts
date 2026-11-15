@@ -164,22 +164,34 @@ describe("crop geometry", () => {
 });
 
 describe("image-cropper rendering", () => {
-  it("renders a labelled image viewport with the image inside it", () => {
+  it("gives the image role=img and the label, not the box around it", () => {
     const instance = mount({ src: "/photo.png", label: "Profile photo" });
     const region = viewport(instance);
-    expect(region.getAttribute("role")).toBe("img");
-    expect(region.getAttribute("aria-label")).toBe("Profile photo");
+    // The viewport holds the crop slider, and a role whose children are
+    // presentational cannot contain a focusable control.
+    expect(region.hasAttribute("role")).toBe(false);
+    expect(region.hasAttribute("aria-label")).toBe(false);
     expect(region.style.overflow).toBe("hidden");
     expect(region.style.position).toBe("relative");
-    expect(image(instance).getAttribute("src")).toBe("/photo.png");
-    expect(image(instance).getAttribute("alt")).toBe("");
-    expect(image(instance).style.transform).toBe("translate(0px, 0px) scale(1)");
+    const picture = image(instance);
+    expect(picture.getAttribute("role")).toBe("img");
+    expect(picture.getAttribute("aria-label")).toBe("Profile photo");
+    expect(picture.getAttribute("src")).toBe("/photo.png");
+    expect(picture.getAttribute("alt")).toBe("");
+    expect(picture.style.transform).toBe("translate(0px, 0px) scale(1)");
   });
 
-  it("names the viewport when no label is given", () => {
+  it("names the crop area after the image, without repeating it", () => {
+    const instance = mount({ label: "Profile photo" });
+    expect(image(instance).getAttribute("aria-label")).toBe("Profile photo");
+    expect(cropArea(instance).getAttribute("aria-label")).toBe("Profile photo area");
+    expect(cropArea(instance).getAttribute("aria-roledescription")).toBe("crop area");
+  });
+
+  it("names the image and the crop area when no label is given", () => {
     const instance = mount();
-    expect(viewport(instance).getAttribute("aria-label")).toBe("Image crop");
-    expect(cropArea(instance).getAttribute("aria-label")).toBe("Image crop crop area");
+    expect(image(instance).getAttribute("aria-label")).toBe("Image crop");
+    expect(cropArea(instance).getAttribute("aria-label")).toBe("Image crop area");
   });
 
   it("sizes the crop rectangle to the aspect", () => {
@@ -319,7 +331,10 @@ describe("image-cropper dragging", () => {
 describe("image-cropper disabled and disposal", () => {
   it("refuses gestures and disables the controls when disabled", () => {
     const instance = mount({ disabled: true, zoom: 2 });
-    expect(viewport(instance).getAttribute("aria-disabled")).toBe("true");
+    // The disabled state lives on the control, not on the picture: the crop
+    // slider is what a keyboard user reaches, and it says it cannot be used.
+    expect(cropArea(instance).getAttribute("aria-disabled")).toBe("true");
+    expect(instance.element.getAttribute("data-disabled")).toBe("");
     expect(cropArea(instance).hasAttribute("tabindex")).toBe(false);
     const buttons = [...instance.element.querySelectorAll("[data-zoom]")];
     expect(buttons.every((button) => button.hasAttribute("disabled"))).toBe(true);

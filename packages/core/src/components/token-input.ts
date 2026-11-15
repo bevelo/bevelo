@@ -389,7 +389,10 @@ export const tokenInput = defineComponent({
                 "aria-label": name,
                 "aria-expanded": hasListbox ? (open ? "true" : "false") : undefined,
                 "aria-autocomplete": hasListbox ? "list" : undefined,
-                "aria-controls": hasListbox ? listboxId : undefined,
+                // The listbox is only in the DOM while it is open, so the
+                // reference is too: `hasListbox` says the field can offer one,
+                // not that one exists right now.
+                "aria-controls": hasListbox && open && options.length > 0 ? listboxId : undefined,
                 "aria-activedescendant":
                   open && activeIndex >= 0 ? `${listboxId}-${activeIndex}` : undefined,
                 "aria-disabled": disabled ? "true" : undefined,

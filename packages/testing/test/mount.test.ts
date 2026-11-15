@@ -69,7 +69,9 @@ describe("mount", () => {
 
     expect(mounted.get("tab", "Two").getAttribute("aria-selected")).toBe("true");
     expect(mounted.get("tab", "One").getAttribute("aria-selected")).toBe("false");
-    expect(mounted.query('[role="tabpanel"]')?.textContent).toBe("Second");
+    // Every panel is mounted now (the tabs default), so the selected one is the
+    // panel that is not hidden.
+    expect(mounted.query('[role="tabpanel"]:not([hidden])')?.textContent).toBe("Second");
   });
 
   it("dispatches keydown to the focused element and returns the event", () => {

@@ -62,6 +62,7 @@ import {
 import type { Animation, Driver, Scheduler } from "@ui-kit/motion";
 import { animate, createScheduler, easeOut } from "@ui-kit/motion";
 import { defineComponent, prop } from "../component";
+import { createInstanceId } from "../id";
 import type { Description } from "../render";
 
 /** One row of the list. The label is what the row shows; the id is its identity. */
@@ -180,20 +181,6 @@ const DEFAULT_KEYBOARD_INSTRUCTIONS =
 const INSTRUCTIONS_STYLE =
   "position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap";
 
-// A describedby target needs a document-unique id; a counter is deterministic.
-//
-// A host that renders the same tree on the server and then hydrates it should
-// pass `id` for a stable id in server-rendered output. Without it the counter is
-// the only source, and a server render and the hydration that follows it need
-// not agree on the value. Two lists that share an id are a host error — ids must
-// be unique in a document, so deriving them from one shared prefix only works
-// for one of the two.
-let instances = 0;
-function nextInstructionsId(): string {
-  instances += 1;
-  return "sortable-instructions-" + instances;
-}
-
 function sameOrigin(offset: Point): boolean {
   return offset.x === 0 && offset.y === 0;
 }
@@ -238,7 +225,7 @@ export const sortable = defineComponent({
     const instructionsId = (): string => {
       const hostId = props.peek().id;
       if (hostId !== "") return hostId + "-instructions";
-      return (generatedInstructionsId ??= nextInstructionsId());
+      return (generatedInstructionsId ??= createInstanceId("sortable-instructions"));
     };
     let root: HTMLElement | undefined;
     /** The live element of each item, kept by the refs the descriptions carry. */

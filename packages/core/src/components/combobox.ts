@@ -19,13 +19,13 @@
 // keyboard contract, and pretending this component has it would hide that.
 
 import { defineComponent, prop } from "../component";
+import { instanceIdFor, lazyInstanceId } from "../id";
 import { positionElement } from "../engines/positioning";
 import type { PositionBinding } from "../engines/positioning";
 import { bindDismissals } from "../platform";
 import type { DismissReason } from "../platform";
 import type { Child, Description } from "../render";
 import {
-  createInstanceId,
   firstEnabled,
   groupOptionSections,
   indexOptions,
@@ -75,14 +75,19 @@ const comboboxProps = {
   /** Reports a panel state change. Not in the original prop list; kept for
    * symmetry with select so a host can mirror both widgets' state. */
   onOpenChange: prop.fn<(open: boolean) => void>(),
+  /** Id prefix for the input and listbox. Pass it for a stable id in
+   * server-rendered output; generated when absent. */
+  id: prop.text(""),
 };
 
 export const combobox = defineComponent({
   name: "combobox",
   props: comboboxProps,
   setup({ props, scope, signal, machine }) {
-    const instanceId = createInstanceId("combobox");
-    const listboxId = `${instanceId}-listbox`;
+    // Lazy, so a host id costs no counter value.
+    const autoId = lazyInstanceId("combobox");
+    const instanceId = (): string => instanceIdFor(props.peek().id, autoId);
+    const listboxId = (): string => `${instanceId()}-listbox`;
     const internalValue = signal<string | undefined>(props.peek().defaultValue);
     const internalText = signal<string>(
       (() => {
@@ -488,7 +493,7 @@ export const combobox = defineComponent({
             key: option.value,
             attrs: {
               role: "option",
-              id: optionDomId(instanceId, entry.index),
+              id: optionDomId(instanceId(), entry.index),
               "aria-selected": optionSelected ? "true" : "false",
               "aria-disabled": optionDisabled ? "true" : undefined,
               "data-value": option.value,
@@ -528,7 +533,7 @@ export const combobox = defineComponent({
               tag: "div",
               attrs: {
                 role: "listbox",
-                id: listboxId,
+                id: listboxId(),
                 tabindex: -1,
                 "aria-label": p.label === "" ? undefined : p.label,
                 "data-count": entries.length,
@@ -564,12 +569,14 @@ export const combobox = defineComponent({
                 disabled: p.disabled ? true : undefined,
                 "aria-label": p.label === "" ? undefined : p.label,
                 "aria-expanded": open ? "true" : "false",
-                "aria-controls": listboxId,
+                // The listbox only exists while the popup is open, so the
+                // reference does too (select and date-picker do the same).
+                "aria-controls": open ? listboxId() : undefined,
                 "aria-autocomplete": "list",
                 "aria-activedescendant":
                   activeEntry === undefined
                     ? undefined
-                    : optionDomId(instanceId, activeEntry.index),
+                    : optionDomId(instanceId(), activeEntry.index),
                 "data-disabled": p.disabled ? "" : undefined,
                 "data-state": open ? "open" : "closed",
               },

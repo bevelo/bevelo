@@ -59,7 +59,7 @@ import { PLACEMENTS, positionElement } from "../engines/positioning";
 import type { Placement, PositionBinding } from "../engines/positioning";
 import { createRovingFocus } from "../engines/roving";
 import type { RovingFocus } from "../engines/roving";
-import { bindDismissals } from "../platform";
+import { activeElement, bindDismissals } from "../platform";
 import type { Child, Description } from "../render";
 import { scheduleWithTimeout } from "./tooltip";
 import type { Schedule, ScheduleHandle } from "./tooltip";
@@ -520,7 +520,7 @@ export const menu = defineComponent({
         ? extended
         : character;
       holdTypeahead(prefix);
-      const active = document.activeElement;
+      const active = activeElement();
       const start = items.findIndex((item) => item === active || item.contains(active));
       for (let step = 1; step <= items.length; step += 1) {
         const index = (start + step + items.length) % items.length;

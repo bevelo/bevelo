@@ -1,15 +1,16 @@
-import { Component, useEffect, useMemo, useState } from "react";
-import type { ErrorInfo, ReactNode } from "react";
+import { Component, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import type { ErrorInfo, MouseEvent, ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { components, examples } from "@ui-kit/examples";
 import type { ComponentDoc } from "@ui-kit/examples";
 import prerendered from "./prerendered.json";
 import { guides, guideBySlug, guideBlocks, guideHeadings } from "./content/guides";
 import type { Guide } from "./content/guides";
-import { renderMarkdown } from "./lib/markdown";
+import { renderMdx } from "./lib/mdx";
 import { referenceRows } from "./lib/reference";
 import { componentOfUrl, createSearchIndex, searchIndex, siteSearchPages } from "./lib/search";
 import type { SearchResult } from "./lib/search";
+import { AuthoringPage } from "./pages/Authoring";
 import { ChangelogPage } from "./pages/Changelog";
 import { CoreReferencePage } from "./pages/CoreReference";
 import { DataAttributesPage } from "./pages/DataAttributes";
@@ -18,6 +19,15 @@ import { WebElementsPage } from "./pages/WebElements";
 import { ThemeToggle, initTheme } from "./theme";
 import { sourceFor, sourceForVariant, sourcePath } from "./sources";
 import { Sink } from "./pages/Sink";
+import {
+  componentApiPath,
+  componentPath,
+  createRouter,
+  guidePath,
+  referencePath,
+  ROUTE_GLOBAL,
+} from "./router";
+import type { Route } from "./router";
 // The kit's own tokens and base layer first, then this app's chrome on top.
 import "@ui-kit/styles/index.css";
 // The examples' own layout classes (row, stack, muted) and their demo look.
@@ -123,7 +133,7 @@ function Overview({
           {guides.map((guide) => (
             <li key={guide.slug}>
               <a
-                href={`#guides/${guide.slug}`}
+                href={guidePath(guide.slug)}
                 onClick={(event) => {
                   event.preventDefault();
                   onOpenGuide(guide.slug);
@@ -293,7 +303,11 @@ function ExampleBlock({
         <div className="frame-head">
           <h3>
             <span>{example.title}</span>
-            <a className="anchor" href={`#${example.id}`} aria-label={`Link to ${example.title}`}>
+            <a
+              className="anchor"
+              href={componentPath(component) + "#" + example.id}
+              aria-label={`Link to ${example.title}`}
+            >
               #
             </a>
           </h3>
@@ -376,7 +390,7 @@ function ComponentPage({ doc, onOpenApi }: { doc: ComponentDoc; onOpenApi: () =>
               <dt>Reference</dt>
               <dd>
                 <a
-                  href={`#${doc.name}/api`}
+                  href={componentApiPath(doc.name)}
                   onClick={(event) => {
                     event.preventDefault();
                     onOpenApi();
@@ -486,10 +500,10 @@ function ComponentPage({ doc, onOpenApi }: { doc: ComponentDoc; onOpenApi: () =>
 }
 
 /**
- * A written guide. The body is authored markdown (content/guides.ts) parsed by
- * lib/markdown.ts, and the header, the table of contents and the previous/next
- * links are generated from it, so a guide cannot be added without appearing in
- * the sidebar and in the reading order.
+ * A written guide. The body is authored as .mdx (content/<slug>.mdx) and
+ * compiled by lib/mdx.ts at build time; the header, the table of contents and
+ * the previous/next links come from the same compiled document, so a guide
+ * cannot be added without appearing in the sidebar and in the reading order.
  */
 function GuidePage({ guide, onOpenGuide }: { guide: Guide; onOpenGuide: (slug: string) => void }) {
   const index = guides.findIndex((candidate) => candidate.slug === guide.slug);
@@ -514,11 +528,11 @@ function GuidePage({ guide, onOpenGuide }: { guide: Guide; onOpenGuide: (slug: s
           ))}
         </ul>
       </nav>
-      {renderMarkdown(guideBlocks(guide))}
+      {renderMdx(guideBlocks(guide))}
       <nav className="guide-nav" aria-label="Guides">
         {previous ? (
           <a
-            href={`#guides/${previous.slug}`}
+            href={guidePath(previous.slug)}
             onClick={(event) => {
               event.preventDefault();
               onOpenGuide(previous.slug);
@@ -531,7 +545,7 @@ function GuidePage({ guide, onOpenGuide }: { guide: Guide; onOpenGuide: (slug: s
         )}
         {next ? (
           <a
-            href={`#guides/${next.slug}`}
+            href={guidePath(next.slug)}
             onClick={(event) => {
               event.preventDefault();
               onOpenGuide(next.slug);
@@ -605,6 +619,12 @@ const REFERENCE_PAGES = [
     render: () => <WebElementsPage />,
   },
   {
+    route: "authoring",
+    title: "Authoring MDX",
+    summary: "The subset the docs compiler accepts, described in the subset and rendered by it live.",
+    render: () => <AuthoringPage />,
+  },
+  {
     route: "changelog",
     title: "Changelog",
     summary: "The repo's CHANGELOG.md, parsed and rendered by the same markdown parser as the guides.",
@@ -618,56 +638,144 @@ const REFERENCE_SEARCH_PAGES = REFERENCE_PAGES.map((page) => ({
   summary: page.summary,
 }));
 
+/**
+ * The site's routes, as data. The router knows the shapes of routes
+ * (/components/<name>, /guides/<slug>, /<reference>); which components, guides
+ * and reference pages exist is this site's business, so it is passed in from
+ * the registries the pages already render from. siteRoutes is the same answer
+ * for the prerenderer, so the build cannot write a page the app does not route
+ * to, or miss one it does.
+ */
+const router = createRouter({
+  components: components.map((doc) => doc.name),
+  guides: guides.map((guide) => guide.slug),
+  reference: REFERENCE_PAGES.map((page) => page.route),
+  // Legacy #button-basic links: an example id belongs to its component's page.
+  exampleOwner: new Map(examples.map((example) => [example.id, example.component])),
+});
+
+/** Every route the build prerenders, in the order a reader meets them. */
+export const siteRoutes: readonly string[] = [
+  "/",
+  "/sink",
+  ...REFERENCE_PAGES.map((page) => referencePath(page.route)),
+  ...guides.map((guide) => guidePath(guide.slug)),
+  ...components.flatMap((doc) => [componentPath(doc.name), componentApiPath(doc.name)]),
+];
+
+/**
+ * Link props for an in-app path: the real href, and in-page navigation unless
+ * the reader asked for a new tab or window (the modifier keys and the middle
+ * button stay the browser's).
+ */
+function navProps(path: string) {
+  return {
+    href: router.href(path),
+    onClick: (event: MouseEvent<HTMLAnchorElement>) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      event.preventDefault();
+      router.navigate(path);
+    },
+  };
+}
+
+/** The document title for a route: "<page> · ui-kit docs". */
+function titleFor(
+  route: Route,
+  doc: ComponentDoc | undefined,
+  guide: Guide | undefined,
+  reference: (typeof REFERENCE_PAGES)[number] | undefined,
+): string {
+  const suffix = " · ui-kit docs";
+  switch (route.kind) {
+    case "overview":
+      return "ui-kit docs";
+    case "not-found":
+      return "Page not found" + suffix;
+    case "sink":
+      return "Sink" + suffix;
+    case "guide":
+      return (guide?.title ?? "Guide") + suffix;
+    case "reference":
+      return (reference?.title ?? "Reference") + suffix;
+    case "component":
+      return (doc?.title ?? "Component") + (route.api ? " API" : "") + suffix;
+  }
+}
+
+/**
+ * The 404 page: a route like any other, rendered for a path the site does not
+ * have and written to dist/404.html, so a static host has it before JS runs.
+ */
+function NotFoundPage() {
+  return (
+    <article className="overview">
+      <header className="overview-intro">
+        <p className="eyebrow">404</p>
+        <h1>Page not found</h1>
+        <p className="lead">
+          This address does not name a page on this site. The link may come from an older version
+          of the docs, or the page may have moved.
+        </p>
+        <p>
+          <a {...navProps("/")}>← Back to the overview</a>
+        </p>
+      </header>
+    </article>
+  );
+}
+
 function App() {
-  const [active, setActive] = useState<string>("");
   const [query, setQuery] = useState("");
+  // The URL is the route (router.ts): a path, not a hash. The router is the one
+  // reader of the location - it parses pathname, keeps the back button and the
+  // legacy # links working - and its snapshot is what this component renders.
+  const route = useSyncExternalStore(router.subscribe, router.current);
 
-  // The URL is the route: # is the overview, #<name> a component, #<name>/api
-  // the same page at its API table, and #guides/<slug> a written guide. Reading
-  // it on hashchange is what makes a deep link survive a reload and the back
-  // button work, which a mount-only read does not.
-  useEffect(() => {
-    const sync = () => {
-      setActive(decodeURIComponent(window.location.hash.replace("#", "")));
-    };
-    sync();
-    window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
-  }, []);
-
-  const apiRequested = active.endsWith("/api");
-  const base = apiRequested ? active.slice(0, -"/api".length) : active;
-  // An example has an id of its own and is a route of its own: #button-basic
-  // opens the button page with that example at the top. It keeps one page per
-  // component while making a single variant linkable.
-  const exampleAnchor = base
-    ? examples.find((candidate) => candidate.id === base)
-    : undefined;
-  const route = exampleAnchor ? exampleAnchor.component : base;
-  const guide = route.startsWith("guides/") ? guideBySlug(route.slice("guides/".length)) : undefined;
-  // #sink is the tile page: the same bento the playground renders, embedded.
-  const sink = route === "sink";
-  const reference = REFERENCE_PAGES.find((page) => page.route === route);
   const doc =
-    !guide && !sink && reference === undefined && route
-      ? components.find((candidate) => candidate.name === route)
+    route.kind === "component"
+      ? components.find((candidate) => candidate.name === route.name)
+      : undefined;
+  const guide = route.kind === "guide" ? guideBySlug(route.slug) : undefined;
+  // /sink is the tile page: the same bento the playground renders, embedded.
+  const sink = route.kind === "sink";
+  const reference =
+    route.kind === "reference"
+      ? REFERENCE_PAGES.find((page) => page.route === route.route)
       : undefined;
 
-  // The API table lives on the component page, so the sidebar's API entry only
-  // has to move the viewport to it; a reader arriving with #<name>/api in the
-  // URL starts at the table. An example anchor does the same for its block.
-  // Every other route starts at the top.
+  // The API table lives on the component page, so its URL only has to move the
+  // viewport to it; an example anchor does the same for its block. Every other
+  // route starts at the top. The fragment is part of the route, so a link to a
+  // different example on the same page runs this again.
   useEffect(() => {
-    if (apiRequested && doc) {
+    if (route.kind === "component" && route.fragment !== undefined) {
+      document.getElementById(route.fragment)?.scrollIntoView?.({ block: "start" });
+      return;
+    }
+    if (route.kind === "component" && route.api) {
       document.getElementById("api")?.scrollIntoView?.({ block: "start" });
       return;
     }
-    if (exampleAnchor && doc) {
-      document.getElementById(exampleAnchor.id)?.scrollIntoView?.({ block: "start" });
-      return;
-    }
     window.scrollTo({ top: 0 });
-  }, [active, apiRequested, doc, exampleAnchor]);
+  }, [route]);
+
+  // The title follows the route, so a tab, a link preview and the prerendered
+  // document all say the same thing. The static build gets it from this effect
+  // running during the prerender render.
+  const pageTitle = titleFor(route, doc, guide, reference);
+  useEffect(() => {
+    document.title = pageTitle;
+  }, [pageTitle]);
   // Search is one index over the registry, the guides and the reference pages,
   // scored by lib/search.ts. It is built once: the content cannot change while
   // the app is open.
@@ -695,32 +803,21 @@ function App() {
   }, [results]);
   const matches = query.trim() === "" ? components : ranked;
 
-  function open(next: string) {
-    setActive(next);
-    if (next) {
-      window.location.hash = next;
-      return;
-    }
-    // The overview is a route too, but it does not deserve a history entry.
-    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  // The two ways into a page, named for what the page is rather than for how
+  // the URL is spelled: the router owns the spelling.
+  function open(name: string) {
+    router.navigate(componentPath(name));
   }
 
   function openGuide(slug: string) {
-    open(`guides/${slug}`);
+    router.navigate(guidePath(slug));
   }
 
   return (
     <div className="app">
       <header className="topbar">
         <div className="topbar-inner">
-          <a
-            href="#"
-            className="brand"
-            onClick={(event) => {
-              event.preventDefault();
-              open("");
-            }}
-          >
+          <a {...navProps("/")} className="brand">
             ui-kit
           </a>
           <div className="search-wrap">
@@ -748,7 +845,9 @@ function App() {
                       result={result}
                       onOpen={(url) => {
                         setQuery("");
-                        open(url);
+                        // The search index speaks the old hash URLs ("#button");
+                        // the router is the one place that has to read them.
+                        router.navigate(router.resolve(url) ?? "/");
                       }}
                     />
                   ))
@@ -762,36 +861,18 @@ function App() {
       <div className="docs">
         <aside>
           <nav aria-label="Documentation">
-            <a
-              href="#"
-              className={!doc && !guide && !sink && reference === undefined ? "active" : undefined}
-              onClick={(event) => {
-                event.preventDefault();
-                open("");
-              }}
-            >
+            <a {...navProps("/")} className={route.kind === "overview" ? "active" : undefined}>
               Overview
             </a>
-            <a
-              href="#sink"
-              className={sink ? "active" : undefined}
-              onClick={(event) => {
-                event.preventDefault();
-                open("sink");
-              }}
-            >
+            <a {...navProps("/sink")} className={sink ? "active" : undefined}>
               Sink
             </a>
             <p className="nav-label">Reference</p>
             {REFERENCE_PAGES.map((page) => (
               <a
                 key={page.route}
-                href={"#" + page.route}
+                {...navProps(referencePath(page.route))}
                 className={page.route === reference?.route ? "active" : undefined}
-                onClick={(event) => {
-                  event.preventDefault();
-                  open(page.route);
-                }}
               >
                 {page.title}
               </a>
@@ -800,12 +881,8 @@ function App() {
             {guides.map((candidate) => (
               <a
                 key={candidate.slug}
-                href={`#guides/${candidate.slug}`}
+                {...navProps(guidePath(candidate.slug))}
                 className={candidate.slug === guide?.slug ? "active" : undefined}
-                onClick={(event) => {
-                  event.preventDefault();
-                  openGuide(candidate.slug);
-                }}
               >
                 {candidate.title}
               </a>
@@ -814,24 +891,22 @@ function App() {
             {matches.map((candidate) => (
               <div className="nav-row" key={candidate.name}>
                 <a
-                  href={`#${candidate.name}`}
-                  className={candidate.name === doc?.name && !apiRequested ? "active" : undefined}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    open(candidate.name);
-                  }}
+                  {...navProps(componentPath(candidate.name))}
+                  className={
+                    candidate.name === doc?.name && route.kind === "component" && !route.api
+                      ? "active"
+                      : undefined
+                  }
                 >
                   {candidate.title}
                 </a>
                 {candidate.name === doc?.name ? (
                   <a
-                    href={`#${candidate.name}/api`}
-                    className={apiRequested ? "api-link active" : "api-link"}
+                    {...navProps(componentApiPath(candidate.name))}
+                    className={
+                      route.kind === "component" && route.api ? "api-link active" : "api-link"
+                    }
                     aria-label={`${candidate.title}: API table`}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      open(`${candidate.name}/api`);
-                    }}
                   >
                     API
                   </a>
@@ -842,16 +917,18 @@ function App() {
           </nav>
         </aside>
         <main>
-          {sink ? (
+          {route.kind === "overview" ? (
+            <Overview onOpen={open} onOpenGuide={openGuide} />
+          ) : sink ? (
             <Sink />
           ) : reference !== undefined ? (
             reference.render()
           ) : guide ? (
             <GuidePage guide={guide} onOpenGuide={openGuide} />
           ) : doc ? (
-            <ComponentPage doc={doc} onOpenApi={() => open(`${doc.name}/api`)} />
+            <ComponentPage doc={doc} onOpenApi={() => router.navigate(componentApiPath(doc.name))} />
           ) : (
-            <Overview onOpen={open} onOpenGuide={openGuide} />
+            <NotFoundPage />
           )}
         </main>
       </div>
@@ -863,4 +940,14 @@ function App() {
 // flash of the wrong one.
 initTheme();
 
-createRoot(document.getElementById("root")!).render(<App />);
+export { App };
+
+// The prerenderer (scripts/prerender-pages.mjs) imports this module for App and
+// siteRoutes, sets the route global, and renders each route itself; only a
+// browser boots the app from here. The prerendered markup is not hydrated:
+// React creates the tree again and replaces #root's children, because the
+// components create their own DOM on mount (see the prerenderer's header).
+const prerendering = typeof (globalThis as Record<string, unknown>)[ROUTE_GLOBAL] === "string";
+if (!prerendering) {
+  createRoot(document.getElementById("root")!).render(<App />);
+}

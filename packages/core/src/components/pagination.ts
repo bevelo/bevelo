@@ -133,8 +133,11 @@ export function paginationRange(
 export const pagination = defineComponent({
   name: "pagination",
   props: {
-    /** The host's current page, clamped before use. */
-    page: prop.number(1),
+    /** The host's current page. A present value makes the pagination
+     * controlled: presses are reported and the rendered page is the host's. */
+    page: prop.data<number>(),
+    /** What is current when the host does not control it. */
+    defaultPage: prop.number(1),
     /** Total pages, at least one. */
     pageCount: prop.number(1),
     /** Neighbours on each side of the current page. */
@@ -145,12 +148,20 @@ export const pagination = defineComponent({
     /** Reports a page the user asked for, already clamped. */
     onPageChange: prop.fn<(page: number) => void>(),
   },
-  setup({ props }) {
+  setup({ props, signal }) {
+    // The uncontrolled page. Written only while `page` is absent, so a
+    // controlled pagination never renders a page the host did not hand over —
+    // and a press reports on both paths, so a host can switch to controlling it
+    // without losing an interaction.
+    const uncontrolled = signal(props.peek().defaultPage);
+
     let root: HTMLElement | undefined;
     let list: HTMLElement | undefined;
     let engine: RovingFocus | undefined;
 
-    const currentPage = (): number => clampPage(props.peek().page, props.peek().pageCount);
+    const requestedPage = (): number => props.peek().page ?? uncontrolled.peek();
+
+    const currentPage = (): number => clampPage(requestedPage(), props.peek().pageCount);
 
     const stopEngine = (): void => {
       engine?.destroy();
@@ -184,7 +195,11 @@ export const pagination = defineComponent({
       if (p.disabled) {
         return;
       }
-      p.onPageChange?.(clampPage(target, p.pageCount));
+      const next = clampPage(target, p.pageCount);
+      if (p.page === undefined) {
+        uncontrolled.set(next);
+      }
+      p.onPageChange?.(next);
     };
 
     return {
@@ -211,7 +226,7 @@ export const pagination = defineComponent({
       view() {
         const p = props();
         const count = normalizeCount(p.pageCount);
-        const page = clampPage(p.page, p.pageCount);
+        const page = clampPage(p.page ?? uncontrolled(), p.pageCount);
         const range = paginationRange(page, p.pageCount, p.siblingCount);
         const previousDisabled = p.disabled || page <= 1;
         const nextDisabled = p.disabled || page >= count;

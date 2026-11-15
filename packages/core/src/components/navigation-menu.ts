@@ -32,6 +32,7 @@
 //   points into the panel.
 
 import { defineComponent, prop } from "../component";
+import { instanceIdFor, lazyInstanceId } from "../id";
 import { PLACEMENTS, positionElement } from "../engines/positioning";
 import type { Placement, PositionBinding } from "../engines/positioning";
 import { createRovingFocus } from "../engines/roving";
@@ -56,13 +57,6 @@ const PANEL_PLACEMENT: Placement = "bottom-start";
 
 const ITEM_SELECTOR = '[role="menuitem"]';
 
-let ids = 0;
-
-function nextId(): number {
-  ids += 1;
-  return ids;
-}
-
 export const navigationMenu = defineComponent({
   name: "navigation-menu",
   props: {
@@ -80,10 +74,14 @@ export const navigationMenu = defineComponent({
     hoverDelay: prop.number(120),
     /** The clock hover intent runs on. Defaults to setTimeout. */
     schedule: prop.fn<Schedule>(),
+    /** Id prefix for the bar's buttons and panels. Pass it for a stable id in
+     * server-rendered output; generated when absent. */
+    id: prop.text(""),
   },
   setup({ props, scope, signal }) {
-    const instanceId = nextId();
-    const base = "navigation-menu-" + String(instanceId);
+    // Lazy, so a host id consumes no counter value.
+    const autoId = lazyInstanceId("navigation-menu");
+    const base = (): string => instanceIdFor(props.peek().id, autoId);
     // The uncontrolled value. A controlled "openId" prop wins in isOpen().
     const internal = signal<string | undefined>(undefined);
 
@@ -107,8 +105,8 @@ export const navigationMenu = defineComponent({
       return p.openId ?? internal();
     };
 
-    const buttonId = (id: string): string => base + "-" + id;
-    const panelId = (id: string): string => base + "-" + id + "-panel";
+    const buttonId = (id: string): string => base() + "-" + id;
+    const panelId = (id: string): string => base() + "-" + id + "-panel";
 
     const cancelPendingOpen = (): void => {
       pendingTimer?.cancel();

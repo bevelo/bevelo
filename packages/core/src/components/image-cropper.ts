@@ -403,9 +403,6 @@ export const imageCropper = defineComponent({
               tag: "div",
               ref: viewportRef,
               attrs: {
-                role: "img",
-                "aria-label": name,
-                "aria-disabled": disabled ? "true" : undefined,
                 "data-viewport": "",
                 "data-dragging": m.state() === "dragging" ? "" : undefined,
               },
@@ -415,6 +412,11 @@ export const imageCropper = defineComponent({
                   ref: imageRef,
                   attrs: {
                     src: p.src,
+                    // The image is the `img`, not the box around it: a role that
+                    // makes its children presentational cannot also contain the
+                    // crop slider, which is a separate widget.
+                    role: "img",
+                    "aria-label": name,
                     alt: "",
                     draggable: "false",
                     "data-image": "",
@@ -426,7 +428,13 @@ export const imageCropper = defineComponent({
                   attrs: {
                     role: "slider",
                     tabindex: disabled ? undefined : 0,
-                    "aria-label": `${name} crop area`,
+                    // "area", not "crop area": the label already says what is
+                    // being cropped ("Profile photo area", not "Profile photo
+                    // crop crop area").
+                    "aria-label": `${name} area`,
+                    // What the control is, since its role (slider) reports
+                    // "slider": it is the crop area, moved and zoomed with keys.
+                    "aria-roledescription": "crop area",
                     "aria-valuemin": p.minZoom,
                     "aria-valuemax": p.maxZoom,
                     "aria-valuenow": context.zoom,

@@ -26,7 +26,7 @@ const press = (element: Element, key: string): boolean => {
 };
 
 describe("collapsible rendering", () => {
-  it("renders a closed trigger wired to a panel that is not in the DOM", () => {
+  it("renders a closed trigger with no reference to a panel that is not in the DOM", () => {
     const instance = mount({ id: "more" });
     const root = instance.element;
     const trigger = triggerOf(root);
@@ -36,8 +36,18 @@ describe("collapsible rendering", () => {
     expect(trigger.getAttribute("type")).toBe("button");
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
     expect(trigger.id).toBe("more-trigger");
-    expect(trigger.getAttribute("aria-controls")).toBe("more-panel");
+    // The panel is unmounted while closed, so there is nothing to point at.
+    // The relationship appears with the panel on the next render.
+    expect(trigger.hasAttribute("aria-controls")).toBe(false);
     expect(panelOf(root)).toBeNull();
+  });
+
+  it("wires the trigger to the panel once the panel is in the DOM", () => {
+    const instance = mount({ id: "more" });
+    instance.api.toggle();
+    const panel = panelOf(instance.element);
+    expect(panel?.id).toBe("more-panel");
+    expect(triggerOf(instance.element).getAttribute("aria-controls")).toBe("more-panel");
   });
 
   it("renders the panel with its region role and label when defaultOpen is set", () => {

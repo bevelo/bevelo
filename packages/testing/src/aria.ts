@@ -162,10 +162,10 @@ function elementById(element: Element, id: string): Element | undefined {
  * aria-describedby is deliberately not consulted: a description is not a name.
  */
 export function accessibleName(element: Element): string {
-  const label = element.getAttribute("aria-label");
-  if (label !== null && normalizeName(label) !== "") {
-    return normalizeName(label);
-  }
+  // The order is the accessible name computation's: aria-labelledby, then
+  // aria-label, then the native label, then the tag's own fallbacks, then
+  // contents. Getting this wrong in the checker is worse than getting it wrong
+  // in a component, because every component test reads its answer.
   const labelledBy = element.getAttribute("aria-labelledby");
   if (labelledBy !== null) {
     const parts = labelledBy
@@ -178,7 +178,61 @@ export function accessibleName(element: Element): string {
       return normalizeName(parts.join(" "));
     }
   }
-  return normalizeName(element.textContent ?? "");
+  const label = element.getAttribute("aria-label");
+  if (label !== null && normalizeName(label) !== "") {
+    return normalizeName(label);
+  }
+  const associated = associatedLabelText(element);
+  if (associated !== "") {
+    return associated;
+  }
+  // `<img alt>` and `<input type=image alt>`: an image's only name.
+  const alt = element.getAttribute("alt");
+  if (alt !== null && normalizeName(alt) !== "") {
+    return normalizeName(alt);
+  }
+  // A button-shaped input has no contents, so its value is its name.
+  const value = element.getAttribute("value");
+  if (value !== null && value !== "" && /^input$/iu.test(element.tagName)) {
+    return normalizeName(value);
+  }
+  const contents = normalizeName(element.textContent ?? "");
+  if (contents !== "") {
+    return contents;
+  }
+  // Last resort, and the only one left for a control with no content: a title
+  // is a name, a placeholder is a name fallback.
+  return normalizeName(element.getAttribute("title") ?? element.getAttribute("placeholder") ?? "");
+}
+
+/** The text of the `<label>` a control is named by: its own, or the one that
+ * points at it. A control with neither has no native label. */
+function associatedLabelText(element: Element): string {
+  const labels = (element as { labels?: ArrayLike<HTMLElement> | null }).labels;
+  const associated = labels ?? null;
+  if (associated !== null && associated.length > 0) {
+    const text = Array.from(associated)
+      .map((label) => normalizeName(label.textContent ?? ""))
+      .filter((part) => part !== "")
+      .join(" ");
+    if (text !== "") {
+      return text;
+    }
+  }
+  const id = element.getAttribute("id");
+  if (id === null || id === "") {
+    return "";
+  }
+  for (const label of element.ownerDocument.querySelectorAll("label[for]")) {
+    if (label.getAttribute("for") !== id) {
+      continue;
+    }
+    const text = normalizeName(label.textContent ?? "");
+    if (text !== "") {
+      return text;
+    }
+  }
+  return "";
 }
 
 /** The explicit role, or the implicit role of the tag. */

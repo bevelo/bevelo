@@ -38,13 +38,13 @@
 //   a combobox must not point at an id that is not in the document.
 
 import { defineComponent, prop } from "../component";
+import { instanceIdFor, lazyInstanceId } from "../id";
 import { PLACEMENTS, positionElement } from "../engines/positioning";
 import type { Placement, PositionBinding } from "../engines/positioning";
 import { bindDismissals } from "../platform";
 import type { DismissReason } from "../platform";
 import type { Child } from "../render";
 import {
-  createInstanceId,
   firstEnabled,
   firstSelectedEnabled,
   groupOptionSections,
@@ -101,14 +101,19 @@ const selectProps = {
   onOpenChange: prop.fn<(open: boolean) => void>(),
   /** Reports that the clear button cleared the selection. */
   onClear: prop.fn<() => void>(),
+  /** Id prefix for the trigger and listbox. Pass it for a stable id in
+   * server-rendered output; generated when absent. */
+  id: prop.text(""),
 };
 
 export const select = defineComponent({
   name: "select",
   props: selectProps,
   setup({ props, scope, signal, machine }) {
-    const instanceId = createInstanceId("select");
-    const listboxId = `${instanceId}-listbox`;
+    // Lazy, so a host id costs no counter value.
+    const autoId = lazyInstanceId("select");
+    const instanceId = (): string => instanceIdFor(props.peek().id, autoId);
+    const listboxId = (): string => `${instanceId()}-listbox`;
     const internal = signal<string | readonly string[] | undefined>(props.peek().defaultValue);
     const active = signal<string | undefined>(undefined);
 
@@ -490,7 +495,7 @@ export const select = defineComponent({
             key: option.value,
             attrs: {
               role: "option",
-              id: optionDomId(instanceId, entry.index),
+              id: optionDomId(instanceId(), entry.index),
               "aria-selected": optionSelected ? "true" : "false",
               "aria-disabled": optionDisabled ? "true" : undefined,
               "data-value": option.value,
@@ -539,7 +544,7 @@ export const select = defineComponent({
               tag: "div",
               attrs: {
                 role: "listbox",
-                id: listboxId,
+                id: listboxId(),
                 // Focus stays on the trigger, so the list itself is not a tab
                 // stop; aria-activedescendant on the trigger names the row.
                 tabindex: -1,
@@ -592,13 +597,13 @@ export const select = defineComponent({
                 "aria-expanded": open ? "true" : "false",
                 // Only while the listbox exists: a combobox must not reference
                 // an id that is not in the document.
-                "aria-controls": open ? listboxId : undefined,
+                "aria-controls": open ? listboxId() : undefined,
                 "aria-label": p.label === "" ? undefined : p.label,
                 "aria-disabled": p.disabled ? "true" : undefined,
                 "aria-activedescendant":
                   activeEntry === undefined
                     ? undefined
-                    : optionDomId(instanceId, activeEntry.index),
+                    : optionDomId(instanceId(), activeEntry.index),
                 disabled: p.disabled ? true : undefined,
                 "data-value": selected.length === 0 ? undefined : selected.join(" "),
                 "data-state": open ? "open" : "closed",

@@ -32,13 +32,18 @@ export type {
   SetupResult,
 } from "./component";
 
+// Instance ids: one counter and one format for every component that owns ids.
+export { createInstanceId, instanceIdFor, lazyInstanceId } from "./id";
+
 // The platform layer: the only module that owns document-level policy (layers,
 // dismissal, focus, inertness, scroll lock, announcements, portal target).
 export {
+  activeElement,
   announce,
   bindDismissals,
   focusables,
   focusFirst,
+  isFocused,
   isTopLayer,
   layerRoot,
   layers,
@@ -336,7 +341,6 @@ export { navigationMenu } from "./components/navigation-menu";
 // Selection surfaces: listbox owns the option model, select and combobox host it.
 export {
   asValues,
-  createInstanceId,
   enabledValues,
   firstEnabled,
   firstSelectedEnabled,

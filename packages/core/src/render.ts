@@ -155,10 +155,45 @@ function applyListeners(
   }
 }
 
-/** Builds a detached element from a description. HTML only; SVG needs a
- * namespace, which no current component renders. */
-export function create(description: Description): HTMLElement {
-  const element = document.createElement(description.tag);
+/** The namespaces a description can name. `svg` is here because icons are
+ * description data (`@ui-kit/icons`), so the description channel has to be able
+ * to produce real SVG: `createElement` would put it in the HTML namespace and
+ * nothing would paint. */
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+const MATHML_NAMESPACE = "http://www.w3.org/1998/Math/MathML";
+
+const SVG_ROOT = "svg";
+const MATHML_ROOT = "math";
+
+/** The namespace a child of `namespace` gets when it asks for `tag`. */
+function namespaceFor(tag: string, namespace: string | null): string | null {
+  const lower = tag.toLowerCase();
+  if (namespace === SVG_NAMESPACE || namespace === MATHML_NAMESPACE) {
+    // Inside an SVG subtree every child is SVG, including the ones whose names
+    // also exist in HTML (`a`, `title`, `style`).
+    return namespace;
+  }
+  if (lower === SVG_ROOT) {
+    return SVG_NAMESPACE;
+  }
+  if (lower === MATHML_ROOT) {
+    return MATHML_NAMESPACE;
+  }
+  return null;
+}
+
+/** Creates a namespaced element, or an HTML one when the namespace is null. */
+function createElementFor(tag: string, namespace: string | null): Element {
+  return namespace === null
+    ? document.createElement(tag)
+    : document.createElementNS(namespace, tag);
+}
+
+/** Builds a detached element from a description, in the namespace its tag (or
+ * its parent's namespace) calls for. */
+export function create(description: Description, parentNamespace?: string | null): HTMLElement {
+  const namespace = namespaceFor(description.tag, parentNamespace ?? null);
+  const element = createElementFor(description.tag, namespace);
   const record = bound(element);
   record[LISTENERS] = new Map();
   record[DESCRIPTION] = description;
@@ -172,7 +207,7 @@ export function create(description: Description): HTMLElement {
   }
   appendChildren(element, description.children);
   description.ref?.(element);
-  return element;
+  return element as HTMLElement;
 }
 
 function appendChildren(element: Element, children: readonly Child[] | undefined): void {
@@ -188,7 +223,7 @@ function appendChildren(element: Element, children: readonly Child[] | undefined
     if (!isElement(child)) {
       continue;
     }
-    const node = create(child);
+    const node = create(child, element.namespaceURI);
     if (child.portal === true) {
       // It is already under the layer root; appending it here as well would make
       // it a child of two trees. The owner record is what lets dismissal treat a
@@ -369,13 +404,13 @@ function patchChildren(
       return;
     }
     if (isPortalled(child)) {
-      const created = create(child);
+      const created = create(child, parent.namespaceURI);
       registerPortal(created, parent);
       report.created += 1;
       portals.push(created);
       return;
     }
-    const node = childToNode(child);
+    const node = childToNode(child, parent.namespaceURI);
     if (node) {
       report.created += 1;
       ordered.push(node);
@@ -442,24 +477,24 @@ function patchPortalChild(
     if (isPortalled(previous)) {
       removePortal(previous);
     }
-    const replacement = create(next);
+    const replacement = create(next, owner.namespaceURI);
     registerPortal(replacement, owner);
     report.replaced += 1;
     return replacement;
   }
-  const created = create(next);
+  const created = create(next, owner.namespaceURI);
   registerPortal(created, owner);
   report.created += 1;
   return created;
 }
 
-function childToNode(child: Child): ChildNode | null {
+function childToNode(child: Child, parentNamespace: string | null): ChildNode | null {
   const text = textOf(child);
   if (text !== undefined) {
     return document.createTextNode(text);
   }
   if (isElement(child)) {
-    return create(child);
+    return create(child, parentNamespace);
   }
   return null;
 }
@@ -502,7 +537,7 @@ function patchNode(
   }
 
   if (!(node instanceof Element) || node.tagName.toLowerCase() !== next.tag.toLowerCase()) {
-    const replacement = create(next);
+    const replacement = create(next, parent.namespaceURI);
     report.replaced += 1;
     if (node) {
       detachIfElement(node);
@@ -549,7 +584,7 @@ export function patchElement(
 export function update(element: Element, previous: Description, next: Description): PatchReport {
   const report: PatchReport = { created: 0, updated: 0, removed: 0, replaced: 0 };
   if (previous.tag.toLowerCase() !== next.tag.toLowerCase()) {
-    const replacement = create(next);
+    const replacement = create(next, element.parentElement?.namespaceURI ?? null);
     detach(element);
     element.replaceWith(replacement);
     report.replaced += 1;

@@ -73,13 +73,27 @@ describe("tabs rendering", () => {
     expect(panel?.textContent).toBe("First");
   });
 
-  it("removes unselected panels unless mountAllPanels is set", () => {
+  it("mounts every panel by default, hiding the inactive ones", () => {
     const instance = mount({ items });
+    expect(panelElements(instance.element)).toHaveLength(3);
+    expect(panelOf(instance.element, "two")?.hidden).toBe(true);
+    expect(panelOf(instance.element, "one")?.hidden).toBe(false);
+    // Every tab's aria-controls resolves, which is the reason for the default.
+    for (const value of ["one", "two", "three"]) {
+      const controls = tabOf(instance.element, value)?.getAttribute("aria-controls");
+      expect(panelOf(instance.element, value)?.id).toBe(controls);
+    }
+  });
+
+  it("unmounts the inactive panels when mountAllPanels is off, and drops their reference", () => {
+    const instance = mount({ items, mountAllPanels: false });
     expect(panelElements(instance.element)).toHaveLength(1);
-    const mounted = mount({ items, mountAllPanels: true });
-    expect(panelElements(mounted.element)).toHaveLength(3);
-    expect(panelOf(mounted.element, "two")?.hidden).toBe(true);
-    expect(panelOf(mounted.element, "one")?.hidden).toBe(false);
+    expect(panelOf(instance.element, "one")?.hidden).toBe(false);
+    // A tab whose panel is not mounted must not point at it.
+    expect(tabOf(instance.element, "two")?.hasAttribute("aria-controls")).toBe(false);
+    expect(tabOf(instance.element, "one")?.getAttribute("aria-controls")).toBe(
+      panelOf(instance.element, "one")?.id,
+    );
   });
 
   it("names the tablist from the label prop", () => {
@@ -107,7 +121,14 @@ describe("tabs rendering", () => {
     const instance = mount({ items, value: "missing" });
     expect(instance.api.selectedValue()).toBeUndefined();
     expect(selectedValues(instance.element)).toEqual([]);
-    expect(panelElements(instance.element)).toHaveLength(0);
+    // The panels stay mounted (the default) and none of them is active.
+    expect(panelElements(instance.element)).toHaveLength(3);
+    expect(panelElements(instance.element).every((panel) => panel.hidden)).toBe(true);
+    expect(
+      [...instance.element.querySelectorAll("[role=tab]")].every(
+        (tab) => tab.getAttribute("aria-controls") !== null,
+      ),
+    ).toBe(true);
     // The tablist still has a way in.
     expect(tabbable(instance.element)).toHaveLength(1);
   });

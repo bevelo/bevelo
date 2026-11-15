@@ -369,6 +369,43 @@ describe("table selection", () => {
     expect(rowCheckbox(instance, "button").getAttribute("data-state")).toBe("unchecked");
   });
 
+  it("names every checkbox, so a row control is not anonymous", () => {
+    const instance = mount({ selection: "multiple" });
+    // The header control says what it does; each row control says which row.
+    expect(selectAllBox(instance).getAttribute("aria-label")).toBe("Select all rows");
+    expect(rowCheckbox(instance, "button").getAttribute("aria-label")).toBe("Select Button");
+    expect(rowCheckbox(instance, "menu").getAttribute("aria-label")).toBe("Select Menu");
+  });
+
+  it("lets the host name rows itself", () => {
+    const instance = mount({
+      selection: "single",
+      selectionLabel: (row) => "Pick " + row.id,
+    });
+    // The host's callback is the whole name, used verbatim.
+    expect(rowCheckbox(instance, "dialog").getAttribute("aria-label")).toBe("Pick dialog");
+  });
+
+  it("falls back to the row's position when the first column is not text", () => {
+    const instance = mount({
+      selection: "multiple",
+      columns: [
+        { id: "stars", header: "Stars", kind: "number" },
+        { id: "name", header: "Name" },
+      ],
+      rows: [
+        { id: "a", cells: [[{ tag: "span", children: ["1"] }], "Alpha"] },
+        { id: "b", cells: [[{ tag: "span", children: ["2"] }], "Beta"] },
+      ],
+    });
+    // Number cells are numeric, not strings, so they cannot name a control.
+    const boxes = [...instance.element.querySelectorAll("[data-row-selection]")];
+    expect(boxes.map((box) => box.getAttribute("aria-label"))).toEqual([
+      "Select row 1",
+      "Select row 2",
+    ]);
+  });
+
   it("toggles ids in multiple mode and reports them in row order", () => {
     const reports: string[][] = [];
     const onSelectionChange = (ids: string[]): void => {

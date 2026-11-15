@@ -47,6 +47,7 @@
 import { contentSlot, defineComponent, prop } from "../component";
 import type { ResolvedProps, SetupContext, SetupResult, Slots } from "../component";
 import type { AttrValue, Child } from "../render";
+import { instanceIdFor, lazyInstanceId } from "../id";
 import { bindDismissals, focusFirst, pushLayer, rememberFocus, trapFocus } from "../platform";
 import type { DismissReason, Layer } from "../platform";
 
@@ -107,6 +108,9 @@ export const dialogProps = {
   initialFocus: prop.choice(["first", "panel", "none"] as const, "first"),
   /** The panel's accessible name. */
   label: prop.text("Dialog"),
+  /** The panel's id, and the prefix its description id derives from. Pass it for
+   * a stable id in server-rendered output; generated when absent. */
+  id: prop.text(""),
   /** Supporting text rendered inside the panel and wired to aria-describedby. */
   description: prop.text(""),
   /** The panel's body content. */
@@ -144,15 +148,6 @@ export interface DialogSetupOptions<S extends DialogSchema> {
   onDismissReason?(reason: DialogDismissReason, props: ResolvedProps<S>): void;
 }
 
-// Ids have to be unique in a document and stable for the instance's life. A
-// counter is deterministic, so a render sequence is reproducible; nothing here
-// reads a clock or randomness.
-let instances = 0;
-function nextId(): string {
-  instances += 1;
-  return `ui-dialog-${instances}`;
-}
-
 /**
  * Builds the dialog-family setup. dialog, alert-dialog and drawer call it with
  * their own prop schema and thin options; there is exactly one copy of the
@@ -164,8 +159,12 @@ export function setupDialog<S extends DialogSchema>(
 ): SetupResult<DialogApi> {
   const { props, scope, machine } = context;
   const role: DialogRole = options.role ?? "dialog";
-  const id = nextId();
-  const descriptionId = `${id}-description`;
+  // Lazy, so a host-supplied id costs no counter value: the panel's id is the
+  // prefix its description derives from, which is what keeps the pair stable
+  // across a server render and the hydration that follows it.
+  const autoId = lazyInstanceId("dialog");
+  const panelId = (): string => instanceIdFor(props.peek().id, autoId);
+  const descriptionId = (): string => `${panelId()}-description`;
   // The host's content slot. It is the panel's first child so its element has a
   // stable position: the description paragraph, the host's description children
   // and the action row all come and go after it, which is what keeps a portal
@@ -396,13 +395,13 @@ export function setupDialog<S extends DialogSchema>(
       const described = current.description !== "";
       const panelAttrs: Record<string, AttrValue> = {
         role,
-        id,
+        id: panelId(),
         // A dialog root is a focus landing site, never a tab stop: tabindex -1
         // lets `focusFirst` fall back to it without adding it to the tab order.
         tabindex: -1,
         "aria-modal": current.modal ? "true" : undefined,
         "aria-label": current.label || undefined,
-        "aria-describedby": described ? descriptionId : undefined,
+        "aria-describedby": described ? descriptionId() : undefined,
         "data-state": state,
         "data-role": role,
         "data-modal": current.modal ? "" : undefined,
@@ -414,7 +413,7 @@ export function setupDialog<S extends DialogSchema>(
       if (described) {
         body.push({
           tag: "p",
-          attrs: { id: descriptionId, "data-part": "description" },
+          attrs: { id: descriptionId(), "data-part": "description" },
           children: [current.description],
         });
       }

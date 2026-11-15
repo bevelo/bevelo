@@ -36,14 +36,14 @@ export const doc: ComponentDoc = {
     { keys: "End", does: "Jumps to maxZoom." },
   ],
   notes: [
-    "The crop area is the slider: it is the tab stop (role=slider, aria-valuenow is the zoom), so arrows work once focus is inside the viewport. Tab then reaches Zoom out, the zoom range input and Zoom in, which are native controls with their own keys.",
+    "The crop area is the slider: it is the tab stop (role=slider, aria-roledescription=crop area, aria-valuenow is the zoom), so arrows work once focus is inside the viewport. Tab then reaches Zoom out, the zoom range input and Zoom in, which are native controls with their own keys.",
     "Drag pans, wheel zooms (the wheel is claimed, so the page does not scroll over the viewport), and the buttons and range do the same. Every path is clamped by the same function.",
     "Panning is clamped so the image always covers the viewport: at zoom 1 there is nowhere to go, and at zoom Z the offsets can move by viewport × (Z - 1) / 2 on each axis.",
     "The crop rectangle is the whole viewport unless aspect (width / height) is set, in which case it is the largest centred rectangle of that ratio. It is a measurement, so it is computed after render and the first onCropChange can report a zero-size crop before layout has happened.",
     "onCropChange also fires once as the instance is created — inside the React render that creates it, before the host has mounted. A host that stores the report in state has to ignore that first call (the examples guard it with a ref); React warns about updating a component while rendering if it does not.",
     "zoom, offsetX and offsetY are each optional and independently controlled: pass zoom alone and the pan stays internal. A controlled zoom change re-clamps the offsets so the image cannot be left off its own edge.",
-    "disabled stops pointer, wheel, buttons and keys and removes the crop area from the tab order, but keeps aria-disabled on the viewport.",
-    "The viewport is role=img named by label (\"Image crop\" when empty) and the image inside has an empty alt; the crop area is a slider nested inside it.",
+    "disabled stops pointer, wheel, buttons and keys, removes the crop area from the tab order and announces the state on that slider.",
+    "The image is the role=img, named by label (\"Image crop\" when empty), with an empty alt; the viewport around it is a plain box, because a role whose children are presentational cannot contain the crop slider. The crop slider is a sibling of the image and is named \"<label> area\".",
   ],
   examples: [
     {

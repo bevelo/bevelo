@@ -30,6 +30,7 @@ import { contentSlot, defineComponent, prop } from "../component";
 import type { Slots } from "../component";
 import { PLACEMENTS, positionElement } from "../engines/positioning";
 import type { Placement, PositionBinding } from "../engines/positioning";
+import { instanceIdFor, lazyInstanceId } from "../id";
 import { bindDismissals } from "../platform";
 import type { Child } from "../render";
 
@@ -65,14 +66,6 @@ export interface TooltipEvents {
 
 type NoContext = Record<never, never>;
 
-// A host id wins; otherwise the instance gets a deterministic one, because
-// aria-describedby needs an id that does not change between renders.
-let instances = 0;
-function nextId(): string {
-  instances += 1;
-  return `tooltip-${instances}`;
-}
-
 export const tooltip = defineComponent({
   name: "tooltip",
   props: {
@@ -104,7 +97,7 @@ export const tooltip = defineComponent({
     schedule: prop.fn<Schedule>(),
   },
   setup({ props, scope, machine }) {
-    const autoId = nextId();
+    const autoId = lazyInstanceId("tooltip");
     // The host's content slot: always rendered, even while the bubble is hidden,
     // so a portal target exists before the tooltip ever opens and the host's
     // nodes survive the open/close cycle.
@@ -280,7 +273,7 @@ export const tooltip = defineComponent({
           portal: true,
           attrs: {
             role: "tooltip",
-            id: p.id || autoId,
+            id: instanceIdFor(p.id, autoId),
             "data-state": open ? "open" : "closed",
             // Referenced by aria-describedby: hidden while closed, still part
             // of the description the anchor computes.

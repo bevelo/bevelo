@@ -8,13 +8,15 @@
 // has.
 //
 // What is different, and why this is not the module `pnpm prerender` calls:
-// this kit's components own their DOM and build it in a layout effect (the
-// React adapter renders an empty container and the instance patches itself
-// inside it). renderToString runs no effects, so for this kit it returns the
-// empty container: correct for React, useless as markup. The build-time
-// prerender therefore lives in scripts/prerender.mjs, which stands up a jsdom,
-// mounts each example with react-dom/client, lets its layout effects run, and
-// serialises what is left — the same idea, the only order that works here.
+// this kit's components own their DOM and build it when they are placed on a
+// page. renderToString runs no effects and there is no document, so for this kit
+// it returns an empty container — correct for React, useless as markup. (Before
+// the adapter learned to skip instance creation on a host with no DOM, it threw
+// `ReferenceError: document is not defined` instead, which broke every server
+// render of a host app.) The build-time prerender therefore lives in
+// scripts/prerender.mjs, which stands up a jsdom, mounts each example with
+// react-dom/client, lets its layout effects run, and serialises what is left —
+// the same idea, the only order that works here.
 //
 // The glob is a Vite build-time transform, not a property of ImportMeta at
 // runtime, and this package's tsconfig does not pull Vite's client types, so the

@@ -123,16 +123,16 @@ on it; the layer is what a page with existing HTML uses instead of a component.
 
 | package | what it owns | tests |
 |---|---|---|
-| `@ui-kit/core` | the kernel (signals, machines, renderer, components), the platform layer, two engines (roving, positioning), **59 components**, the attaching layer and six foundation modules | 1,714 |
+| `@ui-kit/core` | the kernel (signals, machines, renderer, components), the platform layer, two engines (roving, positioning), **61 components**, the attaching layer and six foundation modules | 1,795 |
 | `@ui-kit/motion` | clock, easing, closed-form springs, keyframes, presence, FLIP layout, orchestration | 194 |
 | `@ui-kit/dnd` | geometry, collision, sensors, gestures, drag session, sortable maths, modifiers, multi-container | 206 |
 | `@ui-kit/virtual` | range maths, Fenwick size index, anchoring, headers and column windowing | 113 |
 | `@ui-kit/date` | integer civil dates, calendar, ranges, Intl formatting, IANA zone arithmetic | 106 |
 | `@ui-kit/date-fns` | the token format/parse engine, delegated behind the date contract | 28 |
-| `@ui-kit/react` | the React adapter, including JSX-to-description children and row renderers | 37 |
+| `@ui-kit/react` | the React adapter, including JSX-to-description children and row renderers | 135 |
 | `@ui-kit/web` | the custom element adapter | 22 |
 | `@ui-kit/shortcuts` | one key listener, named scopes, layer-aware dispatch, platform-correct chords | 38 |
-| `@ui-kit/testing` | mount, aria invariants, APG pattern runner, markup round-trip | 52 |
+| `@ui-kit/testing` | mount, aria invariants, APG pattern runner (active-descendant included), markup round-trip | 56 |
 | `@ui-kit/styles` | tokens, the base layer, light and dark (no JS, no build step) | — |
 | `@ui-kit/icons` | 54 icons as description data, so any adapter (or a table cell) can use them | 20 |
 
@@ -140,8 +140,30 @@ Against the reference kit the measured state is in docs/GAP-ANALYSIS.md: ahead o
 on the two DOM contracts, level on styling/shortcuts/testing/prerender, behind only on framework
 breadth (vue/solid/svelte are not installable offline) and on release engineering (coverage, e2e).
 
-That is 2,632 tests. `pnpm verify` runs the four gates in order: typecheck every project, run
-every suite, validate the capability registry, build both apps.
+That is 2,663 tests. `pnpm verify` runs the gates in order: typecheck every project, run every
+suite, validate the capability registry, check public exports, size budgets, the stylesheet, the
+generated `llms.txt`, the accessibility of every example, and build both apps.
+
+The accessibility gate (`pnpm check:a11y`) mounts all 277 examples in jsdom and asks the questions
+no single component test owns: ids that collide, `aria-controls`/`aria-describedby` that do not
+resolve, focusable content inside something `aria-hidden`, controls that require a name and have
+none, and focusable controls nested in a role whose children are presentational. It was written
+because 2,600 hand-written assertions had missed exactly those.
+
+### Two things a host needs to know
+
+**Server rendering.** Components own their DOM, so there is no server renderer: a server render
+emits the container a component is placed in, and the component appears on the client render that
+follows hydration. The React adapter makes that safe — it asks React for its server snapshot
+rather than checking for a `document`, so nothing is built and no portal is rendered during a
+server pass (even one that runs with a jsdom in scope) — but it is still not SSR, and a host that
+needs component markup in the response should render it at build time, which is what `apps/docs`
+does with jsdom.
+
+**Instance ids.** Every component that owns ids takes an `id` prop, and generated ids follow one
+format (`ui-kit-<component>-<n>`) and are allocated lazily, so a host that passes `id` consumes no
+counter value. Two renders that mount different sets of components allocate different numbers, so
+a server-rendered page should pass `id`.
 
 Capabilities are declared, not assumed: `capabilities.json` lists **30 owned and 3 adapted, none
 absent** — the three adapted ones name the package that owns them (date-fns for token formatting,

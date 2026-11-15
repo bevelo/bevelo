@@ -1,0 +1,23 @@
+---
+title: Server rendering and prerendering
+summary: Components mount in the browser, description trees serialise, and the docs prerender examples as a build step.
+order: 5
+---
+Be exact about what the kit promises, because the two halves of the story are different. Components create their DOM on mount: `defineComponent` returns an instance whose element exists once the adapter mounts it. There is no server-side renderer that turns a component into HTML, and this release does not claim one.
+
+What is serialisable is the **description**: a view returns a plain `{ tag, attrs, children }` tree with no functions except event handlers. A host that wants server markup can write that tree out as HTML itself and mount the component into the same element on the client — the component builds its own DOM there rather than adopting the string, so this is replacement, not hydration. Nothing in the tree is a live node or a class instance.
+
+### What the docs site does
+
+This documentation mounts every example live: a component page runs each example's real code, so the first paint of an example is the component and it is interactive immediately. There is no static/live switch, because there is nothing to switch to.
+
+The build still prerenders every example — `examples/scripts/prerender.mjs` mounts each one in jsdom and serialises the markup into `apps/docs/src/prerendered.json` — but that file is a fallback, not a mode: if an example throws while mounting, its error boundary shows the snapshot for that id instead of an empty stage. The snapshot is also what a reader without JavaScript would see if this app were server-rendered; it is not, so a no-JS reader of the docs gets the app's empty shell, and the snapshot is a build artefact rather than a second renderer.
+
+That snapshot has limits worth stating:
+
+- It is not hydration. The snapshot and the live mount are separate renders: the live branch builds a fresh instance rather than adopting the markup, and the snapshot never gains behaviour, even when it is shown as the fallback.
+- Only the initial state is captured. Anything that needs measurement, a real layout or an event — a virtual list's window, a popover's position, an open dialog — is in its pre-interaction state in the snapshot.
+- An example that throws when run in jsdom is skipped, listed by the prerender script, and falls back to rendering live in the browser.
+- Generated ids are stable only while the id source is: pass the `id` prop when a server render and a client mount must agree on ids.
+
+So: the kit is client-mounted by design, a description tree is serialisable, and prerendering is a documentation build step rather than a public SSR API. Treat the second as true and the third as a demo of the first.
