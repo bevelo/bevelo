@@ -8,7 +8,7 @@ import { textarea } from "@ui-kit/core";
 import { createVueComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Textarea = createVueComponent(textarea, { events: { onChange: "onValueChange" } });
+export const Textarea = createVueComponent(textarea);
 
 /** Props for `Textarea`. */
 export type TextareaProps = PropsOfComponent<typeof Textarea>;

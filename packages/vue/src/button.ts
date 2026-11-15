@@ -8,7 +8,7 @@ import { button } from "@ui-kit/core";
 import { createVueComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Button = createVueComponent(button, { events: { onClick: "onPress" } });
+export const Button = createVueComponent(button);
 
 /** Props for `Button`. */
 export type ButtonProps = PropsOfComponent<typeof Button>;

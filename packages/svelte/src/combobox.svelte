@@ -8,4 +8,4 @@
   let hostProps = $props<ComboboxProps>();
 </script>
 
-<Adapter factory={combobox} events={{ onChange: "onValueChange", onInput: "onInputChange" }} {...hostProps} />
+<Adapter factory={combobox} {...hostProps} />

@@ -20,11 +20,12 @@ export type {
 export { create as createElement, update as updateElement } from "./render";
 export type { AttrValue, Child, Description, PatchReport } from "./render";
 
-export { defineComponent, prop } from "./component";
+export { defineComponent, prop, withEventAliases } from "./component";
 export type {
   ComponentDefinition,
   ComponentInstance,
   Described,
+  ExpandedSchema,
   MachineHandle,
   PropSpec,
   PropsOf,
@@ -32,6 +33,18 @@ export type {
   SetupContext,
   SetupResult,
 } from "./component";
+
+// Event prop names: the DOM idiom is canonical, the older names are aliases.
+// Every component and adapter derives its alias handling from this table.
+export {
+  aliasesOf,
+  canonicalEventName,
+  eventAliasPairs,
+  eventMapFor,
+  eventNameAliases,
+  isCanonicalEventName,
+} from "./event-names";
+export type { AliasEventName, AliasesOf, CanonicalEventName, EventNameAliases } from "./event-names";
 
 // The agent surface: describe what is on screen, and do the one thing a user
 // would do next.

@@ -8,4 +8,4 @@
   let hostProps = $props<ToggleProps>();
 </script>
 
-<Adapter factory={toggle} events={{ onChange: "onPressedChange" }} {...hostProps} />
+<Adapter factory={toggle} {...hostProps} />

@@ -8,4 +8,4 @@
   let hostProps = $props<RatingProps>();
 </script>
 
-<Adapter factory={rating} events={{ onChange: "onValueChange" }} {...hostProps} />
+<Adapter factory={rating} {...hostProps} />

@@ -69,9 +69,9 @@ const comboboxProps = {
   /** Decides which candidates match the current query. */
   filter: prop.fn<(option: ListboxOption, query: string) => boolean>(),
   /** Reports a chosen option. */
-  onValueChange: prop.fn<(value: string) => void>(),
+  onChange: prop.fn<(value: string) => void>().aliasedAs("onValueChange"),
   /** Reports the text the user typed or chose. */
-  onInputChange: prop.fn<(value: string) => void>(),
+  onInput: prop.fn<(value: string) => void>().aliasedAs("onInputChange"),
   /** Reports a panel state change. Not in the original prop list; kept for
    * symmetry with select so a host can mirror both widgets' state. */
   onOpenChange: prop.fn<(open: boolean) => void>(),
@@ -241,7 +241,7 @@ export const combobox = defineComponent({
       if (p.value === undefined) {
         internalValue.set(value);
       }
-      p.onValueChange?.(value);
+      p.onChange?.(value);
     };
 
     const choose = (option: ListboxOption): void => {
@@ -260,7 +260,7 @@ export const combobox = defineComponent({
         internalText.set(option.label);
       }
       if (p.inputValue === undefined && previousText !== option.label) {
-        p.onInputChange?.(option.label);
+        p.onInput?.(option.label);
       }
       input?.focus();
     };
@@ -305,7 +305,7 @@ export const combobox = defineComponent({
       if (p.inputValue === undefined) {
         internalText.set(text);
       }
-      p.onInputChange?.(text);
+      p.onInput?.(text);
       // A controlled field's text is the host's; when the host has not changed
       // it, the DOM must not keep a value the prop does not describe.
       const controlled = props.peek().inputValue;

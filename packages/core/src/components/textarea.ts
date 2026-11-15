@@ -44,7 +44,7 @@ export const textarea = defineComponent({
     clearable: prop.boolean(false),
     /** Accessible name of the clear button. */
     clearLabel: prop.text("Clear"),
-    onValueChange: prop.fn<(value: string) => void>(),
+    onChange: prop.fn<(value: string) => void>().aliasedAs("onValueChange"),
     onEnter: prop.fn<(value: string) => void>(),
     onClear: prop.fn<() => void>(),
   },
@@ -60,7 +60,7 @@ export const textarea = defineComponent({
       if (p.value === undefined) {
         internal.set(next);
       }
-      p.onValueChange?.(next);
+      p.onChange?.(next);
     };
 
     /** Fits the control to its content. A measurement, so not in `view`. */

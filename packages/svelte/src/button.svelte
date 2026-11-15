@@ -8,4 +8,4 @@
   let hostProps = $props<ButtonProps>();
 </script>
 
-<Adapter factory={button} events={{ onClick: "onPress" }} {...hostProps} />
+<Adapter factory={button} {...hostProps} />

@@ -31,36 +31,39 @@
 //             anything else (a React element, a fragment, an array of them) is React
 //             content.
 //
-//   events    the schema names a callback the way the kit thinks about it
-//             (`onPress`, `onCheckedChange`, `onValueChange`), while a React
-//             host reaches for the DOM idiom (`onClick`, `onChange`). A component
-//             declares that alias in its wrapper — `events: { onClick:
-//             "onPress" }` — and the adapter feeds the alias to the schema prop.
+//   events    the schema names its events the way the DOM does (`onClick`,
+//             `onChange`, `onInput`), so there is usually nothing to translate:
+//             a React host writes the schema prop and the adapter forwards it.
+//             The names the kit used before (`onPress`, `onCheckedChange`) are
+//             alias props the definition declares (see @ui-kit/core's
+//             event-names), and the map that feeds them to the canonical prop
+//             comes from that declaration via `eventMapFor` — not from a second
+//             list in this package, so a new alias never needs an adapter change.
 //             The handler is wrapped, not merely renamed, so it receives exactly
 //             the arguments the schema prop passes: `(event, details)` for a
-//             button press, the next value for a checkbox. Its type is the schema
-//             prop's type, so a handler authored for `onPress` type-checks as
-//             `onClick` and vice versa.
+//             button press, the next value for a checkbox.
 //
-//             When a host passes both names, the React one wins: it is the idiom
-//             the host wrote, and a component cannot fire the same callback
-//             twice. The schema name is then ignored — not merged — so a host
-//             migrating a component one prop at a time never gets a double call.
-//             The alias itself is not forwarded to the instance: it exists to be
-//             translated, and a component that saw it would be reading a prop its
-//             schema never declared.
+//             When a host passes both names, the canonical one wins: it is the
+//             prop the schema declares and the one core resolves, and a component
+//             cannot fire the same callback twice. The alias is then ignored — not
+//             merged — so a host migrating a component one prop at a time never
+//             gets a double call. The alias itself is not forwarded to the
+//             instance: it exists to be translated, and a component that saw it
+//             would be reading a prop its schema declared only as a convenience.
 
 import { createElement as reactCreateElement, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { ReactElement, ReactNode } from "react";
-import { flush } from "@ui-kit/core";
-import type { Child, Description, PropsOf, PropSpec } from "@ui-kit/core";
+import { eventMapFor, flush } from "@ui-kit/core";
+import type { Child, ComponentInstance, Description, PropsOf, PropSpec } from "@ui-kit/core";
 import type { ComponentFactory } from "./use-component";
 import { useComponent, useIsClient, useIsomorphicLayoutEffect } from "./use-component";
 import { toChildren } from "./children";
 import { descriptionNode } from "./describe";
+import { usePrimitivePart } from "./primitive";
+import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 
-type Schema = Record<string, PropSpec<unknown>>;
+type Schema = Record<string, PropSpec<unknown, readonly string[]>>;
 
 /** React prop name -> the schema prop it feeds. */
 export type EventMap = Record<string, string>;
@@ -138,7 +141,7 @@ type WidenedRenderProps<W extends string> = [W] extends [never]
 
 /** The value type a schema prop declares, or `never` when there is no such prop. */
 type SchemaValue<Schema_ extends Schema, Name extends string> = Name extends keyof Schema_
-  ? Schema_[Name] extends PropSpec<infer Value>
+  ? Schema_[Name] extends PropSpec<infer Value, infer _Aliases>
     ? Value
     : never
   : never;
@@ -158,14 +161,32 @@ type EventAliases<Schema_ extends Schema, Events extends EventMap> = {
   >;
 };
 
-/** Everything a host may pass: the schema's props, widened content, and aliases. */
+/**
+ * The render escape hatch every wrapper offers.
+ *
+ * A host that wants to own the DOM writes a function of the component's state and
+ * the props to spread instead of letting the wrapper place the component's
+ * element. The props are the primitive layer's PartElementProps: the kit's root
+ * attributes (ARIA, data-state) and listeners translated to React prop names,
+ * plus a ref. The behaviour is still the kit's - the host changes the tag, not
+ * the component.
+ *
+ * Typed as one shape for every component because the tag is the host's choice;
+ * PrimitiveState is the documented snapshot a render function reads.
+ */
+export interface RenderableProps {
+  render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
+}
+
+/** Everything a host may pass: the schema's props, widened content, aliases, render. */
 type PublicPropsOf<
   Schema_ extends Schema,
   Events extends EventMap,
   Widened extends string,
 > = Omit<ReactPropsOf<Schema_>, Widened> &
   WidenedRenderProps<Widened> &
-  EventAliases<Schema_, Events>;
+  EventAliases<Schema_, Events> &
+  RenderableProps;
 
 /** A wrapper's props, including the `ref` its adapter accepts. */
 export type ComponentPropsOf<
@@ -260,17 +281,43 @@ export function createReactComponent<
   const container = options.container ?? "div";
   const refValue = options.refValue;
   const renderProps = (options.renderProps ?? {}) as Record<string, (value: unknown) => unknown>;
-  const events = Object.entries(options.events ?? {}) as [reactName: string, schemaName: string][];
   // Read once: the schema is a property of the definition, not of a render.
-  const schema = factory.props as Record<string, PropSpec<unknown> | undefined>;
+  const schema = factory.props as Record<string, PropSpec<unknown, readonly string[]> | undefined>;
+  // The alias pairs the definition declares, as alias -> canonical prop. It comes
+  // from core's schema and its event-name table, so a new alias needs no change
+  // here (see the header's events paragraph).
+  const derived = eventMapFor(schema);
+  // A wrapper may still declare a map of its own for a name the schema does not
+  // derive; a pair the schema already derives is not declared twice.
+  const events: [reactName: string, schemaName: string][] = [];
+  for (const [reactName, schemaName] of Object.entries(options.events ?? {}) as [string, string][]) {
+    if (derived[schemaName] === reactName) {
+      continue;
+    }
+    events.push([reactName, schemaName]);
+  }
+  events.push(...(Object.entries(derived) as [string, string][]));
   const convertsChildren = schema["children"]?.kind === "list";
 
   type PublicProps = ComponentPropsOf<Schema_, Events, Widened, Ref>;
 
-  function Component(props: PublicProps) {
-    // The public props are wider than the schema's only in `children`, the
-    // event aliases and any declared render callback; the instance's props are
-    // the schema's, so the shape is read back through it.
+  /** What a public props object becomes for the instance. */
+  interface TranslatedProps {
+    readonly ref: RefProp<Ref> | undefined;
+    readonly content: unknown;
+    readonly descriptionChannel: boolean;
+    readonly instanceProps: PropsOf<Schema_>;
+  }
+
+  /**
+   * The two prop channels the adapter translates, shared by both render paths so
+   * a default render and a render-prop render see the same instance props.
+   *
+   * The public props are wider than the schema's only in `children`, the event
+   * aliases and any declared render callback; the instance's props are the
+   * schema's, so the shape is read back through it.
+   */
+  function translate(props: PublicProps): TranslatedProps {
     const { ref, ...rest } = props as unknown as PropsOf<Schema_> & { ref?: RefProp<Ref> };
     const given = rest as Record<string, unknown>;
     const content = given["children"];
@@ -299,6 +346,12 @@ export function createReactComponent<
       if (!isFunction(handler)) {
         continue;
       }
+      // Both names passed: the canonical prop is the one the definition declared
+      // and core resolves, so the alias must not overwrite it. One call per
+      // gesture, and the name the host actually wrote wins.
+      if (isFunction(current[schemaName])) {
+        continue;
+      }
       const next: Record<string, unknown> = { ...current };
       // A fresh forwarder, not the host's function passed through: the component
       // calls it with the schema prop's arguments, and a host function that also
@@ -309,7 +362,44 @@ export function createReactComponent<
       delete next[reactName];
       translated = next;
     }
-    const instanceProps: PropsOf<Schema_> = (translated ?? given) as unknown as PropsOf<Schema_>;
+    return {
+      ref,
+      content,
+      descriptionChannel,
+      instanceProps: (translated ?? given) as unknown as PropsOf<Schema_>,
+    };
+  }
+
+  /** The `ref` a wrapper exposes: the instance, or whatever refValue maps it to. */
+  function useInstanceRef(
+    ref: RefProp<Ref> | undefined,
+    instance: ComponentInstance<Schema_, Api> | undefined,
+  ): void {
+    useIsomorphicLayoutEffect(() => {
+      if (!ref || instance === undefined) {
+        return;
+      }
+      const value = refValue ? refValue(instance) : ((instance as unknown) as Ref);
+      if (typeof ref === "function") {
+        ref(value);
+        return () => ref(null);
+      }
+      ref.current = value;
+      return () => {
+        ref.current = null;
+      };
+    });
+  }
+
+  /**
+   * The default render: the instance's element inside React's container.
+   *
+   * This is the path every wrapper has always taken, unchanged. It is a separate
+   * component from the dispatcher below only because the render path needs an
+   * extra subscription hook, and a hook cannot be conditional.
+   */
+  function DefaultComponent(props: PublicProps) {
+    const { ref, content, descriptionChannel, instanceProps } = translate(props);
     const instance = useComponent(factory, instanceProps);
     // False during a server render and during hydration's first pass. Nothing of
     // the host's content is built there: the server has no component to put it in,
@@ -368,20 +458,7 @@ export function createReactComponent<
       parent.replaceChildren(element);
     });
 
-    useIsomorphicLayoutEffect(() => {
-      if (!ref || instance === undefined) {
-        return;
-      }
-      const value = refValue ? refValue(instance) : ((instance as unknown) as Ref);
-      if (typeof ref === "function") {
-        ref(value);
-        return () => ref(null);
-      }
-      ref.current = value;
-      return () => {
-        ref.current = null;
-      };
-    });
+    useInstanceRef(ref, instance);
 
     // The described pass is synchronous and throwaway: `describe` runs setup and
     // `view` once, the description is plain data after that, and the scope is
@@ -399,6 +476,59 @@ export function createReactComponent<
     return reactCreateElement(container, { ref: host }, isClient ? portalled : described);
   }
 
+  /**
+   * The render escape hatch: the host's element carries the component's root.
+   *
+   * The instance is still created - it owns the machine, the api and the
+   * listeners - but its element is never inserted. The host's render function
+   * receives the primitive layer's part props (translated attributes, wrapped
+   * listeners, a ref) and the component's state, and decides the tag. The kit's
+   * accessibility behaviour travels with the props, so an <a> pressed by a
+   * keyboard still reports a press.
+   *
+   * React content the host passed as children is handed to the render function
+   * as part of those props: there is no slot to portal it into, because the
+   * component's DOM is not in the document. Description-shaped children reach
+   * the instance as they always did.
+   */
+  function RenderComponent(props: PublicProps) {
+    const { ref, content, descriptionChannel, instanceProps } = translate(props);
+    const instance = useComponent(factory, instanceProps);
+    const hostChildren =
+      content !== undefined && !(convertsChildren && descriptionChannel)
+        ? (content as ReactNode)
+        : undefined;
+    // The part props are read from the instance's DOM, which lags the props by
+    // one commit on a prop change: this render reads the previous description,
+    // useComponent applies the new props in a layout effect, and the store's
+    // MutationObserver re-renders before paint. That is the same "instance owns
+    // its DOM" contract the default path has; it is just visible here because the
+    // host's element is built from that DOM.
+    const part = usePrimitivePart(factory, instance, instanceProps, hostChildren);
+    useInstanceRef(ref, instance);
+    const render = props.render;
+    if (render === undefined) {
+      return null;
+    }
+    return render(part.props, part.state) as ReactElement | null;
+  }
+
+  /**
+   * The dispatcher: one component value, two implementations.
+   *
+   * A component without `render` is the generated component it has always been
+   * (DefaultComponent: the same hooks, the same output). A component with
+   * `render` takes the primitive path. The choice cannot be a conditional hook,
+   * so it is a choice of component: switching the prop on a mounted wrapper
+   * remounts it, which is the honest cost of changing who owns the DOM.
+   */
+  function Component(props: PublicProps): ReactElement {
+    const render = props.render;
+    return reactCreateElement(typeof render === "function" ? RenderComponent : DefaultComponent, props);
+  }
+
+  DefaultComponent.displayName = factory.name + ".Default";
+  RenderComponent.displayName = factory.name + ".Render";
   Component.displayName = factory.name;
   return Component;
 }

@@ -8,7 +8,7 @@ import { input } from "@ui-kit/core";
 import { createVueComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Input = createVueComponent(input, { events: { onChange: "onValueChange" } });
+export const Input = createVueComponent(input);
 
 /** Props for `Input`. */
 export type InputProps = PropsOfComponent<typeof Input>;

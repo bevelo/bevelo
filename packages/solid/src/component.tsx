@@ -36,7 +36,7 @@ import { Portal } from "solid-js/web";
 import { flush } from "@ui-kit/core";
 import type { Child, ComponentInstance, PropSpec, PropsOf } from "@ui-kit/core";
 
-export type Schema = Record<string, PropSpec<unknown>>;
+export type Schema = Record<string, PropSpec<unknown, readonly string[]>>;
 
 /** What `defineComponent` returns, as far as an adapter needs to know. */
 export interface ComponentFactory<Schema_ extends Schema, Api> {

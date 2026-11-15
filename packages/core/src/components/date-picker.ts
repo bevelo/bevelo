@@ -62,7 +62,7 @@ const datePickerProps = {
   today: prop.data<CivilDate>(DEFAULT_TODAY),
   /** Called for every calendar day so a host can block dates (bounds always apply). */
   isDateDisabled: prop.fn<(date: CivilDate) => boolean>(),
-  onValueChange: prop.fn<(date: CivilDate | undefined) => void>(),
+  onChange: prop.fn<(date: CivilDate | undefined) => void>().aliasedAs("onValueChange"),
   /** Controlled panel state; leave out for the picker to own it. */
   open: prop.data<boolean>(),
   defaultOpen: prop.boolean(false),
@@ -175,7 +175,7 @@ export const datePicker = defineComponent({
         internal.set(copy);
       }
       if (changed) {
-        p.onValueChange?.(copy);
+        p.onChange?.(copy);
       }
     };
 

@@ -8,4 +8,4 @@
   let hostProps = $props<ToggleGroupProps>();
 </script>
 
-<Adapter factory={toggleGroup} events={{ onChange: "onValueChange" }} {...hostProps} />
+<Adapter factory={toggleGroup} {...hostProps} />

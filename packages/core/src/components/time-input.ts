@@ -128,7 +128,7 @@ export const timeInput = defineComponent({
     hour12: prop.boolean(false),
     /** Render one "HH:MM" text field instead of two spinbuttons. */
     singleField: prop.boolean(false),
-    onValueChange: prop.fn<(value: TimeValue | undefined) => void>(),
+    onChange: prop.fn<(value: TimeValue | undefined) => void>().aliasedAs("onValueChange"),
   },
   setup({ props, scope, signal }) {
     let hourControl: HTMLInputElement | undefined;
@@ -187,7 +187,7 @@ export const timeInput = defineComponent({
         // effect from rewriting "09" as "9" under the caret.
         synced = syncKey(p.hour12, next);
       }
-      p.onValueChange?.({ ...next });
+      p.onChange?.({ ...next });
     };
 
     const write = (next: TimeValue | undefined): void => {
@@ -212,7 +212,7 @@ export const timeInput = defineComponent({
         internal.set(copy);
       }
       if (changed) {
-        p.onValueChange?.(copy);
+        p.onChange?.(copy);
       }
     };
 

@@ -8,4 +8,4 @@
   let hostProps = $props<RadioProps>();
 </script>
 
-<Adapter factory={radio} events={{ onChange: "onValueChange" }} {...hostProps} />
+<Adapter factory={radio} {...hostProps} />

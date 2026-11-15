@@ -3,7 +3,7 @@
 // The component owns exactly one thing — which row carries the tab stop — and
 // everything else is the host's: sorting is reported and never performed here,
 // and selection is read from `selected` and reported through
-// `onSelectionChange`, so no second copy of the host's state can drift from
+// `onChange`, so no second copy of the host's state can drift from
 // the first. That is the same division as the calendar's month and the tree's
 // selection, and it is what lets a host sort or filter on a server round trip
 // without the table claiming a sort it did not receive.
@@ -165,7 +165,7 @@ const tableProps = {
   /** The host's selected ids; reported on, never changed here. */
   selected: prop.list<string>([]),
   /** Reports the next selection, in row order. */
-  onSelectionChange: prop.fn<(ids: string[]) => void>(),
+  onChange: prop.fn<(ids: string[]) => void>().aliasedAs("onSelectionChange"),
   /** What the empty state says. */
   emptyLabel: prop.text("No rows"),
   /** Accessible name of the table. Hosts should pass one. */
@@ -288,7 +288,7 @@ export const table = defineComponent({
       if (disposed || p.selection === "none") {
         return;
       }
-      p.onSelectionChange?.(inRowOrder(ids));
+      p.onChange?.(inRowOrder(ids));
     };
 
     /** Toggles (multiple) or selects (single) one row. Disabled rows are inert. */

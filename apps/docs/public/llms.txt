@@ -120,5 +120,6 @@ Serve the site with `pnpm docs` (http://localhost:5321); pages are hash routes.
 - `#guides/server-rendering` — what is promised about SSR and what the docs prerender
 - `#guides/accessibility` — the APG patterns, the test contract and the audit
 - `#guides/using-react` — typed props, event aliases, compound menus and overlays
+- `#guides/react-parity` — the React surface next to the reference kit, and what migrating changes
 - `#<component>` — live examples, keyboard table, notes and the API table
 - `#<component>/api` — the same page scrolled to its API section

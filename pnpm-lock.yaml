@@ -430,9 +430,18 @@ importers:
       '@ui-kit/core':
         specifier: workspace:*
         version: link:../core
+      '@ui-kit/date':
+        specifier: workspace:*
+        version: link:../date
+      '@ui-kit/dnd':
+        specifier: workspace:*
+        version: link:../dnd
       '@ui-kit/icons':
         specifier: workspace:*
         version: link:../icons
+      '@ui-kit/shortcuts':
+        specifier: workspace:*
+        version: link:../shortcuts
     devDependencies:
       '@types/react':
         specifier: 19.3.0
@@ -440,6 +449,12 @@ importers:
       '@types/react-dom':
         specifier: 19.3.0
         version: 19.3.0(@types/react@19.3.0)
+      '@ui-kit/testing':
+        specifier: workspace:*
+        version: link:../testing
+      '@ui-kit/web':
+        specifier: workspace:*
+        version: link:../web
       react:
         specifier: 19.1.1
         version: 19.1.1

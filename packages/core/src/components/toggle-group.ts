@@ -78,7 +78,7 @@ const toggleGroupProps = {
   /** Disables every button at once. */
   disabled: prop.boolean(false),
   /** Reports the next pressed list; the host owns what follows. */
-  onValueChange: prop.fn<(values: string[]) => void>(),
+  onChange: prop.fn<(values: string[]) => void>().aliasedAs("onValueChange"),
   /** The buttons, in render order. */
   items: prop.list<ToggleGroupItem>([]),
   /** Accessible name of the group. */
@@ -167,7 +167,7 @@ export const toggleGroup = defineComponent({
       if (current.value === undefined) {
         uncontrolled.set(next);
       }
-      current.onValueChange?.(next);
+      current.onChange?.(next);
     };
 
     const moveTo = (value: string): void => {

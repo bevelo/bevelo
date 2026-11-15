@@ -1,7 +1,7 @@
 // A token field: chips the user has committed, plus one text input for the next
 // one, and an optional suggestion listbox.
 //
-// The value is the host's: props.tokens is what renders and onTokensChange says
+// The value is the host's: props.tokens is what renders and onChange says
 // what the host should put there next. Nothing here keeps a second copy of the
 // list, because a chip field that removed a chip locally against a host that
 // refused would disagree with its own data.
@@ -166,8 +166,8 @@ export const tokenInput = defineComponent({
     label: prop.text(""),
     placeholder: prop.text(""),
     suggestions: prop.list<string>([]),
-    onTokensChange: prop.fn<(tokens: readonly Token[]) => void>(),
-    onInputValueChange: prop.fn<(value: string) => void>(),
+    onChange: prop.fn<(tokens: readonly Token[]) => void>().aliasedAs("onTokensChange"),
+    onInput: prop.fn<(value: string) => void>().aliasedAs("onInputValueChange"),
     onQueryChange: prop.fn<(query: string) => void>(),
   },
   setup({ props, scope, machine, signal }) {
@@ -197,7 +197,7 @@ export const tokenInput = defineComponent({
       if (p.inputValue === undefined) {
         internal.set(value);
       }
-      p.onInputValueChange?.(value);
+      p.onInput?.(value);
       p.onQueryChange?.(value);
       m.send("query", { count: filterSuggestions(p.suggestions, value).length });
     };
@@ -216,7 +216,7 @@ export const tokenInput = defineComponent({
       if (p.tokens.some((token) => token.label.toLowerCase() === text.toLowerCase())) {
         return;
       }
-      p.onTokensChange?.([...p.tokens, { id: tokenIdFor(p.tokens, text), label: text }]);
+      p.onChange?.([...p.tokens, { id: tokenIdFor(p.tokens, text), label: text }]);
       setInput("");
     };
 
@@ -229,7 +229,7 @@ export const tokenInput = defineComponent({
       if (remaining.length === p.tokens.length) {
         return;
       }
-      p.onTokensChange?.(remaining);
+      p.onChange?.(remaining);
       // The focused chip may be the one that just left; the input is the one
       // place that always still exists.
       field?.focus();

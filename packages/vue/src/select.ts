@@ -8,7 +8,7 @@ import { select } from "@ui-kit/core";
 import { createVueComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Select = createVueComponent(select, { events: { onChange: "onValueChange" } });
+export const Select = createVueComponent(select);
 
 /** Props for `Select`. */
 export type SelectProps = PropsOfComponent<typeof Select>;

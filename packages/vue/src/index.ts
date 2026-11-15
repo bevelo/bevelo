@@ -7,8 +7,8 @@
 //   import type { ButtonProps } from "@ui-kit/vue";
 //   const props: ButtonProps = { label: "Save", onClick };
 //
-// A props type is the component's schema plus the Vue event aliases its wrapper
-// declares (`onClick` for `onPress`, ...), so a handler written for either name
+// A props type is the component's schema, including the alias props the schema
+// declares (`onPress` next to `onClick`), so a handler written for either name
 // type-checks.
 
 export { createVueComponent } from "./component";

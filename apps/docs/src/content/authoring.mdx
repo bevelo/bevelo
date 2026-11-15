@@ -7,7 +7,7 @@ export const authoringMeta = { rows: [{ name: "density", type: "'compact' | 'roo
 
 export default { name: "authoring", version: 3 };
 
-This page is an .mdx file. The six guides are .mdx files as well, and the running app compiled all of them with the same two modules described here: `src/lib/mdx.ts` parses the document and builds the block tree, and `src/lib/mdx-runtime.ts` evaluates the expressions and the module scope. There is no MDX runtime in the browser — the pipeline is a build step, and every block below is the block tree the compiler produced.
+This page is an .mdx file. The seven guides are .mdx files as well, and the running app compiled all of them with the same two modules described here: `src/lib/mdx.ts` parses the document and builds the block tree, and `src/lib/mdx-runtime.ts` evaluates the expressions and the module scope. There is no MDX runtime in the browser — the pipeline is a build step, and every block below is the block tree the compiler produced.
 
 The runtime shape is one object: `{ frontmatter, blocks, headings }`. The sidebar, the search index and the prerenderer read it, so a construct that does not compile cannot ship as a page that quietly reads wrong.
 

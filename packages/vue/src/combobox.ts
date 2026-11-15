@@ -8,7 +8,7 @@ import { combobox } from "@ui-kit/core";
 import { createVueComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Combobox = createVueComponent(combobox, { events: { onChange: "onValueChange", onInput: "onInputChange" } });
+export const Combobox = createVueComponent(combobox);
 
 /** Props for `Combobox`. */
 export type ComboboxProps = PropsOfComponent<typeof Combobox>;

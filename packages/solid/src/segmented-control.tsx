@@ -8,7 +8,7 @@ import { segmentedControl } from "@ui-kit/core";
 import { createSolidComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const SegmentedControl = createSolidComponent(segmentedControl, { events: { onChange: "onValueChange" } });
+export const SegmentedControl = createSolidComponent(segmentedControl);
 
 /** Props for `SegmentedControl`. */
 export type SegmentedControlProps = PropsOfComponent<typeof SegmentedControl>;

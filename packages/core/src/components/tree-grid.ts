@@ -120,7 +120,7 @@ const treeGridProps = {
   /** Reports the next expanded ids; the host owns what follows. */
   onExpandedChange: prop.fn<(ids: string[]) => void>(),
   /** Reports the next selected ids; the host owns what follows. */
-  onSelectionChange: prop.fn<(ids: string[]) => void>(),
+  onChange: prop.fn<(ids: string[]) => void>().aliasedAs("onSelectionChange"),
 };
 
 export const treeGrid = defineComponent({
@@ -233,7 +233,7 @@ export const treeGrid = defineComponent({
       const unchanged = ids.length === current.length && ids.every((id) => current.includes(id));
       if (unchanged) return;
       if (props.peek().selected === undefined) internalSelected.set([...ids]);
-      props.peek().onSelectionChange?.([...ids]);
+      props.peek().onChange?.([...ids]);
     };
 
     /** Space, click and Enter-on-a-leaf all mean this: toggle the row in the

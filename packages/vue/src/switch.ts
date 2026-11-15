@@ -8,7 +8,7 @@ import { switchControl } from "@ui-kit/core";
 import { createVueComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Switch = createVueComponent(switchControl, { events: { onChange: "onCheckedChange" } });
+export const Switch = createVueComponent(switchControl);
 
 /** Props for `Switch`. */
 export type SwitchProps = PropsOfComponent<typeof Switch>;

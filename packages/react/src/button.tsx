@@ -3,17 +3,13 @@ import { createReactComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
 /**
- * `onClick` is the React idiom; the schema calls the callback `onPress`.
- * Both names work; when a host passes both, the React name wins.
+ * `onClick` is the canonical schema name; the kit's older `onPress` still works as an alias.
  *
- * `children` is React content, not a description: the adapter portals it into the
- * button's content slot, so `<Button><Icon name="check" /></Button>` renders a
- * real icon component whose state React owns. A Child[] tree is still accepted and
- * takes the description channel, exactly as before slots existed.
+ * The schema names the event once (@ui-kit/core's ./event-names) and core folds
+ * the alias onto it, so the wrapper needs no event map: a host writes either
+ * name and gets one call per gesture.
  */
-export const Button = createReactComponent(button, {
-  events: { onClick: "onPress" },
-});
+export const Button = createReactComponent(button);
 
-/** Props for `Button`, including the `onClick` alias. */
+/** Props for `Button`, including the alias prop. */
 export type ButtonProps = PropsOfComponent<typeof Button>;

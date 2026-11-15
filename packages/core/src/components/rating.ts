@@ -96,7 +96,7 @@ export const rating = defineComponent({
     /** Accessible name of the slider. */
     label: prop.text("Rating"),
     /** The new value, after the component accepted it. */
-    onValueChange: prop.fn<(value: number) => void>(),
+    onChange: prop.fn<(value: number) => void>().aliasedAs("onValueChange"),
   },
   setup({ props, scope, signal }) {
     const start = props.peek();
@@ -128,7 +128,7 @@ export const rating = defineComponent({
         return false;
       }
       value.set(settled);
-      p.onValueChange?.(settled);
+      p.onChange?.(settled);
       return true;
     };
 

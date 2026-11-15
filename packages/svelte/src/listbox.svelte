@@ -8,4 +8,4 @@
   let hostProps = $props<ListboxProps>();
 </script>
 
-<Adapter factory={listbox} events={{ onChange: "onValueChange" }} {...hostProps} />
+<Adapter factory={listbox} {...hostProps} />

@@ -8,4 +8,4 @@
   let hostProps = $props<CheckboxProps>();
 </script>
 
-<Adapter factory={checkbox} events={{ onChange: "onCheckedChange" }} {...hostProps} />
+<Adapter factory={checkbox} {...hostProps} />

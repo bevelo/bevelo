@@ -171,7 +171,7 @@ export const carousel = defineComponent({
     /** Autoplay interval in milliseconds; 0 (the default) means no autoplay. */
     autoplayMs: prop.number(0),
     /** Reports every index change the component made. */
-    onIndexChange: prop.fn<(index: number) => void>(),
+    onChange: prop.fn<(index: number) => void>().aliasedAs("onIndexChange"),
     /** Slide content, positionally: children[i] is slide i. */
     children: prop.list<Child>([]),
     /** Timer injection for autoplay; defaults to a setTimeout wrapper. */
@@ -211,7 +211,7 @@ export const carousel = defineComponent({
     const pauseReasons = signal<ReadonlySet<CarouselPauseReason>>(new Set());
 
     function report(index: number): void {
-      props.peek().onIndexChange?.(index);
+      props.peek().onChange?.(index);
     }
 
     /** The transitions every state shares, landing back in the state they came from. */

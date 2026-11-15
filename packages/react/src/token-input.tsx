@@ -3,12 +3,13 @@ import { createReactComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
 /**
- * `onChange` is the React idiom; the schema calls the callback `onTokensChange`.
- * Both names work; when a host passes both, the React name wins.
+ * `onChange` is the canonical schema name; the kit's older `onTokensChange` still works as an alias.
+ *
+ * The schema names the event once (@ui-kit/core's ./event-names) and core folds
+ * the alias onto it, so the wrapper needs no event map: a host writes either
+ * name and gets one call per gesture.
  */
-export const TokenInput = createReactComponent(tokenInput, {
-  events: { onChange: "onTokensChange" },
-});
+export const TokenInput = createReactComponent(tokenInput);
 
-/** Props for `TokenInput`, including the `onChange` alias. */
+/** Props for `TokenInput`, including the alias prop. */
 export type TokenInputProps = PropsOfComponent<typeof TokenInput>;

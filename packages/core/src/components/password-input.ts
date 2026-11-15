@@ -35,7 +35,7 @@ export const passwordInput = defineComponent({
     /** Whether the password starts readable. A host change after creation is
      * ignored: the toggle belongs to the user once the component exists. */
     visible: prop.boolean(false),
-    onValueChange: prop.fn<(value: string) => void>(),
+    onChange: prop.fn<(value: string) => void>().aliasedAs("onValueChange"),
     /** Id prefix for the visually hidden hint that describes the input. Pass
      * `id` for a stable id in server-rendered output; it is generated from a
      * counter when absent. Rendering two instances with the same id is a host
@@ -63,7 +63,7 @@ export const passwordInput = defineComponent({
       if (p.value === undefined) {
         internal.set(next);
       }
-      p.onValueChange?.(next);
+      p.onChange?.(next);
     };
 
     const isEditable = (): boolean => !props.peek().disabled;

@@ -8,7 +8,7 @@ import { segmentedControl } from "@ui-kit/core";
 import { createVueComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const SegmentedControl = createVueComponent(segmentedControl, { events: { onChange: "onValueChange" } });
+export const SegmentedControl = createVueComponent(segmentedControl);
 
 /** Props for `SegmentedControl`. */
 export type SegmentedControlProps = PropsOfComponent<typeof SegmentedControl>;

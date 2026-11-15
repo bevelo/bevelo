@@ -3,7 +3,7 @@
 // A toolbar is a roving group, not a list of tabs: nothing is selected, so the
 // component owns no state at all. The keyboard contract (one tab stop, arrows
 // move, Home/End jump) lives in the shared roving engine, and the component's
-// job is to describe the buttons and turn Enter/Space/click into onAction. A
+// job is to describe the buttons and turn Enter/Space/click into onClick. A
 // toolbar that re-implemented its own keydown handler would be the first copy of
 // the engine, and menubar and pagination would be the second and third.
 
@@ -14,7 +14,7 @@ import type { RovingFocus, RovingOrientation } from "../engines/roving";
 
 /** One action in the toolbar. */
 export interface ToolbarItem {
-  /** Reported through onAction; also the stable key. */
+  /** Reported through onClick; also the stable key. */
   readonly value: string;
   /** Visible text and, when no icon is given, the accessible name. */
   readonly label: string;
@@ -34,7 +34,7 @@ export const toolbar = defineComponent({
     label: prop.text("Toolbar"),
     items: prop.list<ToolbarItem>([]),
     /** Reports an activated item. The host owns whatever that action does. */
-    onAction: prop.fn<(value: string) => void>(),
+    onClick: prop.fn<(value: string) => void>().aliasedAs("onAction"),
   },
   setup({ props }) {
     let root: HTMLElement | undefined;
@@ -79,7 +79,7 @@ export const toolbar = defineComponent({
       if (!item || item.disabled) {
         return;
       }
-      p.onAction?.(value);
+      p.onClick?.(value);
     };
 
     return {

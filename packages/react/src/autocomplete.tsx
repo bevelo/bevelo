@@ -3,13 +3,13 @@ import { createReactComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
 /**
- * `onChange` and `onInput` are the React idioms; the schema
- * calls the callbacks `onValueChange` and `onQueryChange`. Both names work:
- * a host writes either, and the React name wins when both are passed.
+ * `onChange` and `onInput` are the canonical schema names; the kit's older `onValueChange` and `onQueryChange` still work as aliases.
+ *
+ * The schema names the event once (@ui-kit/core's ./event-names) and core folds
+ * the alias onto it, so the wrapper needs no event map: a host writes either
+ * name and gets one call per gesture.
  */
-export const Autocomplete = createReactComponent(autocomplete, {
-  events: { onChange: "onValueChange", onInput: "onQueryChange" },
-});
+export const Autocomplete = createReactComponent(autocomplete);
 
-/** Props for `Autocomplete`, including the `onChange` and `onInput` aliases. */
+/** Props for `Autocomplete`, including the alias prop. */
 export type AutocompleteProps = PropsOfComponent<typeof Autocomplete>;

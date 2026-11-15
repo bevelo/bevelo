@@ -11,7 +11,10 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 
 describe("server rendering", () => {
-  it("renders the component's own markup", async () => {
+  // The first test in this file pays the transform cost of the whole adapter on
+  // a loaded machine, so it gets a budget of its own: this is a rendering
+  // assertion, not a performance one.
+  it("renders the component's own markup", { timeout: 20_000 }, async () => {
     const { Button } = await import("../src/button");
     const markup = renderToString(createElement(Button, { label: "Save" }));
     expect(markup).toContain("<button");
@@ -22,7 +25,7 @@ describe("server rendering", () => {
     expect(markup).not.toContain("aria-busy");
   });
 
-  it("server-renders a component whose root is portalled", async () => {
+  it("server-renders a component whose root is portalled", { timeout: 20_000 }, async () => {
     const { Dialog } = await import("../src/dialog");
     const markup = renderToString(
       createElement(Dialog, {

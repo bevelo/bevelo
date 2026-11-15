@@ -22,7 +22,7 @@
 //    swallow presses or hold focus. Escape still closes from inside the panel,
 //    where the input's own handler claims it first.
 // 4. Query is controlled the same way dialog's open is: a present `query` prop
-//    makes it controlled and typing is reported through `onQueryChange`; when
+//    makes it controlled and typing is reported through `onInput`; when
 //    the prop is absent the palette owns the text. Without the callback a
 //    controlled query would be write-only, so the callback exists even though
 //    the brief did not list it.
@@ -170,7 +170,7 @@ export const command = defineComponent({
     /** Reports every open request; the host owns what follows. */
     onOpenChange: prop.fn<(open: boolean, reason: CommandDismissReason) => void>(),
     /** Reports typing; required for a controlled query to be useful. */
-    onQueryChange: prop.fn<(query: string) => void>(),
+    onInput: prop.fn<(query: string) => void>().aliasedAs("onQueryChange"),
     /** Overrides label+keyword matching. */
     filter: prop.fn<CommandFilter>(),
     /**
@@ -477,7 +477,7 @@ export const command = defineComponent({
       if (props.peek().query === undefined) {
         queryText.set(target.value);
       }
-      props.peek().onQueryChange?.(target.value);
+      props.peek().onInput?.(target.value);
       // A new query invalidates the recorded row; the view falls back to the
       // first enabled match.
       activeId.set(undefined);
@@ -533,7 +533,7 @@ export const command = defineComponent({
           if (props.peek().query === undefined) {
             queryText.set(value);
           }
-          props.peek().onQueryChange?.(value);
+          props.peek().onInput?.(value);
           activeId.set(undefined);
         },
         activeId: () => activeId.peek(),

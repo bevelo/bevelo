@@ -8,7 +8,7 @@ import { textarea } from "@ui-kit/core";
 import { createSolidComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Textarea = createSolidComponent(textarea, { events: { onChange: "onValueChange" } });
+export const Textarea = createSolidComponent(textarea);
 
 /** Props for `Textarea`. */
 export type TextareaProps = PropsOfComponent<typeof Textarea>;

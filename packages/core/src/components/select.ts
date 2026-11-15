@@ -96,7 +96,7 @@ const selectProps = {
   /** Starting panel state when uncontrolled. */
   defaultOpen: prop.boolean(false),
   /** Reports a new selection. */
-  onValueChange: prop.fn<SelectValueChange>(),
+  onChange: prop.fn<SelectValueChange>().aliasedAs("onValueChange"),
   /** Reports a panel state change. */
   onOpenChange: prop.fn<(open: boolean) => void>(),
   /** Reports that the clear button cleared the selection. */
@@ -244,7 +244,7 @@ export const select = defineComponent({
       if (p.value === undefined) {
         internal.set(next);
       }
-      p.onValueChange?.(reported);
+      p.onChange?.(reported);
     };
 
     const choose = (option: ListboxOption): void => {
@@ -304,7 +304,7 @@ export const select = defineComponent({
       if (!controlled) {
         internal.set(p.multiple ? [] : undefined);
       }
-      p.onValueChange?.(p.multiple ? [] : controlled ? null : undefined);
+      p.onChange?.(p.multiple ? [] : controlled ? null : undefined);
       p.onClear?.();
       trigger?.focus();
     };

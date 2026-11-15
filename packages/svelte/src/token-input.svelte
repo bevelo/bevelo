@@ -8,4 +8,4 @@
   let hostProps = $props<TokenInputProps>();
 </script>
 
-<Adapter factory={tokenInput} events={{ onChange: "onTokensChange" }} {...hostProps} />
+<Adapter factory={tokenInput} {...hostProps} />

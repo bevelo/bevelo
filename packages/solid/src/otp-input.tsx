@@ -8,7 +8,7 @@ import { otpInput } from "@ui-kit/core";
 import { createSolidComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const OtpInput = createSolidComponent(otpInput, { events: { onChange: "onValueChange" } });
+export const OtpInput = createSolidComponent(otpInput);
 
 /** Props for `OtpInput`. */
 export type OtpInputProps = PropsOfComponent<typeof OtpInput>;

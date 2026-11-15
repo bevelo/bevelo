@@ -8,7 +8,7 @@ import { checkboxGroup } from "@ui-kit/core";
 import { createVueComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const CheckboxGroup = createVueComponent(checkboxGroup, { events: { onChange: "onValueChange" } });
+export const CheckboxGroup = createVueComponent(checkboxGroup);
 
 /** Props for `CheckboxGroup`. */
 export type CheckboxGroupProps = PropsOfComponent<typeof CheckboxGroup>;

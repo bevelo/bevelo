@@ -44,7 +44,7 @@ export const numberInput = defineComponent({
     readOnly: prop.boolean(false),
     /** Accessible name when the host has no separate label element. */
     label: prop.text(""),
-    onValueChange: prop.fn<(value: number | undefined) => void>(),
+    onChange: prop.fn<(value: number | undefined) => void>().aliasedAs("onValueChange"),
     /** Formats the committed value; pair it with parse. */
     format: prop.fn<(value: number) => string>(),
     /** Parses typed text; returning undefined reports "no value". */
@@ -110,7 +110,7 @@ export const numberInput = defineComponent({
         internal.set(next);
       }
       if (!Object.is(previous, next)) {
-        p.onValueChange?.(next);
+        p.onChange?.(next);
         return true;
       }
       return false;

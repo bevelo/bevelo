@@ -50,7 +50,7 @@ export const toggle = defineComponent({
     /** Decorative content shown before the label. */
     icon: prop.list<Child>([]),
     /** Reports the next value; the host owns what follows. */
-    onPressedChange: prop.fn<(pressed: boolean) => void>(),
+    onChange: prop.fn<(pressed: boolean) => void>().aliasedAs("onPressedChange"),
   },
   setup({ props, scope, machine }) {
     const m = machine<ToggleStates, NoContext, ToggleEvents>({
@@ -63,7 +63,7 @@ export const toggle = defineComponent({
               guard: () => !props.peek().disabled,
               to: "on",
               effect: () => {
-                props.peek().onPressedChange?.(true);
+                props.peek().onChange?.(true);
               },
             },
             set: {
@@ -80,7 +80,7 @@ export const toggle = defineComponent({
               guard: () => !props.peek().disabled,
               to: "off",
               effect: () => {
-                props.peek().onPressedChange?.(false);
+                props.peek().onChange?.(false);
               },
             },
             set: {

@@ -8,4 +8,4 @@
   let hostProps = $props<TextareaProps>();
 </script>
 
-<Adapter factory={textarea} events={{ onChange: "onValueChange" }} {...hostProps} />
+<Adapter factory={textarea} {...hostProps} />

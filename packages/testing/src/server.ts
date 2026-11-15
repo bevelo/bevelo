@@ -14,7 +14,7 @@
 import type { ComponentInstance, Described, PropsOf, PropSpec } from "@ui-kit/core";
 import { toMarkup } from "@ui-kit/core";
 
-type Schema = Record<string, PropSpec<unknown>>;
+type Schema = Record<string, PropSpec<unknown, readonly string[]>>;
 
 /** What a component factory has to offer for a server check. */
 export interface ServerCheckable<Schema_ extends Schema, Api> {

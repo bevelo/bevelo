@@ -168,6 +168,7 @@ function generate(components) {
   lines.push("- `#guides/server-rendering` — what is promised about SSR and what the docs prerender");
   lines.push("- `#guides/accessibility` — the APG patterns, the test contract and the audit");
   lines.push("- `#guides/using-react` — typed props, event aliases, compound menus and overlays");
+  lines.push("- `#guides/react-parity` — the React surface next to the reference kit, and what migrating changes");
   lines.push("- `#<component>` — live examples, keyboard table, notes and the API table");
   lines.push("- `#<component>/api` — the same page scrolled to its API section");
   lines.push("");

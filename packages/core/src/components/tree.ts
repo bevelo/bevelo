@@ -126,7 +126,7 @@ const treeProps = {
   /** Indentation per level, in pixels. */
   indent: prop.number(16),
   /** Reports the next expanded ids; the host owns what follows. */
-  onExpandedChange: prop.fn<(ids: string[]) => void>(),
+  onChange: prop.fn<(ids: string[]) => void>().aliasedAs("onExpandedChange"),
   /** Reports a chosen row. The host owns the selection that follows. */
   onSelect: prop.fn<(id: string) => void>(),
 };
@@ -231,7 +231,7 @@ export const tree = defineComponent({
       if (props.peek().expanded === undefined) {
         internalExpanded.set(next);
       }
-      props.peek().onExpandedChange?.([...next]);
+      props.peek().onChange?.([...next]);
     };
 
     const rowById = (id: string): TreeRow | undefined =>

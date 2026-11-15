@@ -24,6 +24,37 @@ export { Icon } from "./icon";
 export type { IconProps } from "./icon";
 export { useComponent } from "./use-component";
 export type { ComponentFactory } from "./use-component";
+// The primitive layer: a host that wants to own the DOM builds its element from
+// the component's own behaviour instead of letting the wrapper place it.
+export {
+  createParts,
+  extendHandle,
+  mergeProps,
+  mergeRefs,
+  presentIn,
+  readIn,
+  renderElement,
+  usePart,
+  usePrimitive,
+} from "./primitive";
+export type {
+  MergedProps,
+  PartComponent,
+  PartContext,
+  PartElementProps,
+  PartHostProps,
+  PartProps,
+  PartRenderer,
+  Parts,
+  PrimitiveHandle,
+  PrimitivePart,
+  PrimitiveState,
+  RenderProp,
+} from "./primitive";
+// The hook createReactComponent's render path shares with usePrimitive. Exported
+// so the subpath module is reachable from the barrel (the package's rule); it is
+// an implementation detail of the adapter, not a host-facing hook.
+export { usePrimitivePart } from "./primitive";
 
 export { Accordion } from "./accordion";
 export type { AccordionProps } from "./accordion";
@@ -214,3 +245,152 @@ export { VirtualList } from "./virtual-list";
 export type { VirtualListProps } from "./virtual-list";
 export { Waterfall } from "./waterfall";
 export type { WaterfallProps } from "./waterfall";
+
+// React parity subpaths: the reference kit's helper modules, re-exported from the
+// root. scripts/check-public-exports.mjs requires every name a subpath exports to
+// be reachable here too, so this block is the subpaths' root half, not a second
+// surface. The overlay components and their props types are already above: the
+// ./overlays subpath re-exports the same bindings, so only the positioning
+// primitives it adds are listed here.
+export {
+  COLOR_FORMATS,
+  contrastRatio,
+  formatColor,
+  hexToRgb,
+  hsvToRgb,
+  mix,
+  parseColor,
+  relativeLuminance,
+  rgbToHex,
+  rgbToHsv,
+} from "./color";
+export type { ColorFormat, Hsv, Rgba } from "./color";
+
+export {
+  clampNumber,
+  decimalsOf,
+  formatNumber,
+  parseNumber,
+  percentOf,
+  roundNumber,
+  stepNumber,
+} from "./number";
+export type { FormatNumberOptions, ParseNumberOptions } from "./number";
+
+export {
+  aspectRatio,
+  clampOffset,
+  clampZoom,
+  computeCrop,
+  dataUrlBytes,
+  fitContain,
+  maxOffset,
+  scaleBy,
+} from "./image";
+export type { CropRect, Offset, Size } from "./image";
+
+export {
+  dateOrder,
+  formatDate,
+  formatDateInput,
+  formatISODate,
+  formatISODateTime,
+  formatRange,
+  formatRelative,
+  parseDate,
+  parseDateInput,
+} from "./date";
+export type {
+  DateField,
+  DateFormatStyle,
+  DateOrder,
+  FormatDateOptions,
+  FormatLocaleOptions,
+  ParseDateOptions,
+} from "./date";
+
+export { createGestureRecognizer, recognize } from "./gesture";
+export type {
+  GestureEvent,
+  GestureKind,
+  GestureOptions,
+  GestureRecognizer,
+  GestureResult,
+  SwipeDirection,
+} from "./gesture";
+
+export {
+  computePosition,
+  DEFAULT_OFFSET,
+  DEFAULT_PADDING,
+  PLACEMENTS,
+  positionElement,
+} from "./overlays";
+export type {
+  Alignment,
+  ComputedPosition,
+  ComputePositionInput,
+  Placement,
+  PositionBinding,
+  PositionElementOptions,
+  Rect,
+  Side,
+} from "./overlays";
+
+export { createPreferences, memoryStorage } from "./preferences";
+export type { Preferences, PreferencesOptions } from "./preferences";
+
+export { createShortcuts, formatShortcut, matchesShortcut } from "./shortcuts";
+export type {
+  FormatShortcutOptions,
+  ShortcutHandler,
+  ShortcutInfo,
+  ShortcutOptions,
+  Shortcuts,
+  ShortcutsOptions,
+  ShortcutPlatform,
+} from "./shortcuts";
+
+export {
+  defaultAutocompleteFilter,
+  defaultCommandFilter,
+  defaultOptionFilter,
+  filterCommandGroups,
+  filterOptions,
+  filterSuggestions,
+} from "./text-match";
+export type { AutocompleteFilter, CommandFilter, CommandMatch } from "./text-match";
+
+export {
+  act,
+  agentTools,
+  query,
+  registerAgentComponent,
+  resetAgentRefs,
+  snapshot,
+  unregisterAgentComponent,
+} from "./agent";
+export type {
+  AgentAction,
+  AgentChange,
+  AgentComponentInfo,
+  AgentNode,
+  AgentQuery,
+  AgentResult,
+  AgentSnapshot,
+  AgentStates,
+} from "./agent";
+
+export { measureRects, observeRects } from "./observe";
+export type { MeasuredSource } from "./observe";
+
+export {
+  enabledValues,
+  firstEnabled,
+  indexOptions,
+  lastEnabled,
+  moveEnabled,
+  resolveActive,
+} from "./async-options";
+export type { IndexedOption, ListboxOption, ValueChange } from "./async-options";
+

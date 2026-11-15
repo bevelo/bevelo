@@ -61,7 +61,7 @@ export const button = defineComponent({
     /** Content nodes; composition is by description, not by slot names. */
     children: prop.list<Child>([]),
     /** Runs on activation. A returned promise makes the button pending. */
-    onPress: prop.fn<(event: Event | undefined, details: PressDetails) => unknown>(),
+    onClick: prop.fn<(event: Event | undefined, details: PressDetails) => unknown>().aliasedAs("onPress"),
   },
   setup({ props, machine }) {
     // The host's content lives in a slot inside the button: a React host portals
@@ -83,7 +83,7 @@ export const button = defineComponent({
               effect: (_context, event, send) => {
                 let result: unknown;
                 try {
-                  result = props.peek().onPress?.(event.event, {
+                  result = props.peek().onClick?.(event.event, {
                     event: event.event,
                     source: event.source,
                   });

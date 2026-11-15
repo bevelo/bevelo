@@ -13,6 +13,13 @@
 // view re-runs whenever anything it read changes, the DOM is patched, and
 // everything is disposed through one scope.
 //
+// One props rule lives here too: a prop may have two names. A component declares
+// the DOM-idiomatic one and lists the name it used to have
+// (`onClick: prop.fn<Handler>().aliasedAs("onPress")`); defineComponent adds the
+// alias prop from the one table in ./event-names, and props resolution folds both
+// onto the same callback with the canonical name winning, so a host writes either
+// name and a gesture is reported once.
+//
 // Two consequences are deliberate:
 //
 // - There is no "part" abstraction in this contract. A component that owns its
@@ -25,6 +32,8 @@
 //   element does the same from attributes. The component itself never has a
 //   hook only one host could call.
 
+import type { CanonicalEventName } from "./event-names";
+import { canonicalEventName } from "./event-names";
 import type { Cleanup } from "./signal";
 import { atom, batch, createScope, untrack } from "./signal";
 import type { Atom, ReadonlySignal, Scope } from "./signal";
@@ -34,11 +43,53 @@ import type { Machine, MachineSpec, Send, StateName } from "./machine";
 import { createMachine } from "./machine";
 import { registerAgentComponent, unregisterAgentComponent } from "./agent";
 
-/** A prop declaration. The phantom field carries the value type. */
-export interface PropSpec<Value> {
+/**
+ * A prop declaration. The phantom field carries the value type; `Aliases` carries
+ * the other names the prop answers to, as literals so the props type can list
+ * them.
+ */
+export interface PropSpec<Value, Aliases extends readonly string[] = readonly string[]> {
   readonly kind: "boolean" | "text" | "number" | "choice" | "fn" | "list" | "data";
   readonly default: Value | undefined;
   readonly choices?: readonly string[];
+  /**
+   * The old names this prop also answers to, when it is an event prop.
+   *
+   * Set by `aliasedAs`; `withEventAliases` is what turns them into props. A pair
+   * is declared in ./event-names, and this field names the one alias or two a
+   * component actually had, so a props table lists the names that work rather than
+   * every synonym in the table.
+   */
+  readonly aliases?: Aliases;
+  /**
+   * The canonical prop this one is another name for, set on the alias props
+   * `withEventAliases` adds. Props resolution folds the pair onto one value with
+   * this marker.
+   */
+  readonly aliasOf?: CanonicalEventName;
+  /**
+   * Declares the names this prop used to have, before the DOM-idiomatic name
+   * became canonical: `onClick: prop.fn<Handler>().aliasedAs("onPress")`.
+   *
+   * The names must be this prop's aliases in ./event-names; `defineComponent`
+   * checks that when it builds the schema and throws when a pair is not declared
+   * there.
+   */
+  aliasedAs<const Names extends readonly string[]>(...names: Names): PropSpec<Value, Names>;
+}
+
+/** Builds a prop spec, so every builder gets `aliasedAs` without repeating it. */
+function propSpec<Value, Aliases extends readonly string[] = readonly string[]>(
+  base: { kind: PropSpec<Value>["kind"]; default: Value | undefined; choices?: readonly string[] },
+  aliases?: Aliases,
+): PropSpec<Value, Aliases> {
+  return {
+    ...base,
+    ...(aliases === undefined ? {} : { aliases }),
+    aliasedAs<const Names extends readonly string[]>(...names: Names): PropSpec<Value, Names> {
+      return propSpec<Value, Names>(base, names);
+    },
+  };
 }
 
 /**
@@ -47,56 +98,166 @@ export interface PropSpec<Value> {
  */
 export const prop = {
   boolean(defaultsTo = false): PropSpec<boolean> {
-    return { kind: "boolean", default: defaultsTo };
+    return propSpec({ kind: "boolean", default: defaultsTo });
   },
   text(defaultsTo = ""): PropSpec<string> {
-    return { kind: "text", default: defaultsTo };
+    return propSpec({ kind: "text", default: defaultsTo });
   },
   number(defaultsTo = 0): PropSpec<number> {
-    return { kind: "number", default: defaultsTo };
+    return propSpec({ kind: "number", default: defaultsTo });
   },
   /** A closed set of strings; the type is the union of the values. */
   choice<const Values extends readonly string[]>(
     values: Values,
     defaultsTo: Values[number],
   ): PropSpec<Values[number]> {
-    return { kind: "choice", default: defaultsTo, choices: values };
+    return propSpec({ kind: "choice", default: defaultsTo, choices: values });
   },
-  /** An optional host function. */
+  /** An optional host function; `aliasedAs` adds the names it used to answer to. */
   fn<F extends (...args: never[]) => unknown>(): PropSpec<F | undefined> {
-    return { kind: "fn", default: undefined };
+    return propSpec({ kind: "fn", default: undefined });
   },
   list<Item>(defaultsTo: readonly Item[] = []): PropSpec<readonly Item[]> {
-    return { kind: "list", default: defaultsTo };
+    return propSpec({ kind: "list", default: defaultsTo });
   },
   /** Opaque host data the component only passes along. */
   data<T = unknown>(defaultsTo?: T): PropSpec<T | undefined> {
-    return { kind: "data", default: defaultsTo };
+    return propSpec({ kind: "data", default: defaultsTo });
   },
 };
 
-type Schema = Record<string, PropSpec<unknown>>;
+type Schema = Record<string, PropSpec<unknown, readonly string[]>>;
 
-type ValueOf<Spec> = Spec extends PropSpec<infer Value> ? Value : never;
+type ValueOf<Spec> = Spec extends PropSpec<infer Value, infer _Aliases> ? Value : never;
 
-/** The props a host passes: every one optional. */
+/**
+ * The alias names a prop declaration lists; `never` when it lists none.
+ *
+ * A declaration that never called `aliasedAs` carries the widened
+ * `readonly string[]`, which would turn the props type into an index signature;
+ * `string extends Alias` recognises that case, so only literal lists count.
+ */
+type AliasNamesOf<Spec> =
+  Spec extends { readonly aliases?: readonly (infer Alias extends string)[] }
+    ? string extends Alias
+      ? never
+      : Alias
+    : never;
+
+/** The alias props the declared props of a schema bring with them. */
+type AliasPropsOf<Schema_ extends Schema> = {
+  [K in keyof Schema_ & string as AliasNamesOf<Schema_[K]>]?: ValueOf<Schema_[K]>;
+};
+
+/** The same, for the props a component reads: every name is present. */
+type ResolvedAliasPropsOf<Schema_ extends Schema> = {
+  [K in keyof Schema_ & string as AliasNamesOf<Schema_[K]>]-?: ValueOf<Schema_[K]>;
+};
+
+/** The schema a factory publishes: what the definition declared, plus the alias
+ * props those declarations list. */
+export type ExpandedSchema<Schema_ extends Schema> = Schema_ & {
+  [K in keyof Schema_ & string as AliasNamesOf<Schema_[K]>]: Schema_[K];
+};
+
+/** The props a host passes: every one optional, both names of an event included. */
 export type PropsOf<Schema_ extends Schema> = {
   [K in keyof Schema_]?: ValueOf<Schema_[K]>;
-};
+} & AliasPropsOf<Schema_>;
 
-/** The props the component sees: defaults applied, so every one is present. */
+/** The props the component sees: defaults applied, so every one is present, and
+ * an alias carries the same value as its canonical prop. */
 export type ResolvedProps<Schema_ extends Schema> = {
   [K in keyof Schema_]-?: ValueOf<Schema_[K]>;
-};
+} & ResolvedAliasPropsOf<Schema_>;
+
+/**
+ * Adds the alias props a schema's event declarations name.
+ *
+ * A component writes the DOM-idiomatic prop once and lists the name it used to
+ * have — `onClick: prop.fn<Handler>().aliasedAs("onPress")` — and this turns that
+ * list into real props, each carrying the canonical prop's value type and a
+ * marker pointing back at it. The alias sits directly after its canonical prop,
+ * so a props table reads as a pair rather than as two unrelated props.
+ *
+ * The aliases are checked against ./event-names, which owns which names are
+ * aliases of what: a pair that is not declared there throws at definition time
+ * rather than producing a prop that quietly never fires.
+ *
+ * `defineComponent` applies this, so a component never calls it; it is exported
+ * for a host that builds a schema by hand and wants the same shape.
+ */
+export function withEventAliases<Schema_ extends Schema>(
+  schema: Schema_,
+  component = "component",
+): ExpandedSchema<Schema_> {
+  const out: Record<string, PropSpec<unknown, readonly string[]>> = {};
+  for (const [name, spec] of Object.entries(schema)) {
+    out[name] = spec;
+    for (const alias of spec.aliases ?? []) {
+      const canonical = canonicalEventName(alias);
+      if (canonical !== name) {
+        const because =
+          canonical === undefined
+            ? "it is not an alias in event-names"
+            : `it is an alias of "${canonical}"`;
+        throw new Error(`${component}: "${alias}" cannot be an alias of "${name}" — ${because}.`);
+      }
+      if (Object.prototype.hasOwnProperty.call(out, alias)) {
+        throw new Error(
+          `${component}: "${alias}" is declared twice — ` +
+            `once as a prop and once as an alias of "${name}".`,
+        );
+      }
+      out[alias] = { ...spec, aliasOf: canonical };
+    }
+  }
+  return out as ExpandedSchema<Schema_>;
+}
 
 function resolveProps<Schema_ extends Schema>(
-  schema: Schema_,
+  schema: ExpandedSchema<Schema_>,
   given: PropsOf<Schema_>,
 ): ResolvedProps<Schema_> {
+  const givenProps = given as Record<string, unknown>;
   const out: Record<string, unknown> = {};
   for (const [key, spec] of Object.entries(schema)) {
-    const value = (given as Record<string, unknown>)[key];
+    const value = givenProps[key];
     out[key] = value === undefined ? spec.default : value;
+  }
+  // An alias and its canonical prop are one callback under two names: the
+  // canonical name wins when the host passed both, and every name in the group
+  // then holds the same function, so the component may read either and a gesture
+  // is reported once. Grouped rather than folded per entry because one canonical
+  // prop may list more than one old name, and the one that was passed is not
+  // necessarily the first.
+  const aliasGroups = new Map<string, string[]>();
+  for (const [key, spec] of Object.entries(schema)) {
+    const canonical = spec.aliasOf;
+    if (canonical === undefined) {
+      continue;
+    }
+    const group = aliasGroups.get(canonical);
+    if (group === undefined) {
+      aliasGroups.set(canonical, [key]);
+    } else {
+      group.push(key);
+    }
+  }
+  for (const [canonical, aliases] of aliasGroups) {
+    let value = out[canonical];
+    if (value === undefined) {
+      for (const alias of aliases) {
+        if (out[alias] !== undefined) {
+          value = out[alias];
+          break;
+        }
+      }
+    }
+    out[canonical] = value;
+    for (const alias of aliases) {
+      out[alias] = value;
+    }
   }
   return out as ResolvedProps<Schema_>;
 }
@@ -287,10 +448,14 @@ export function defineComponent<
   Result extends SetupResult<unknown>,
 >(definition: ComponentDefinition<Schema_, Result>) {
   type Api = ApiOf<Result>;
+  // The canonical event names the definition declares bring their aliases with
+  // them, from the one table in ./event-names. Everything below — resolution, the
+  // props a factory publishes, the types a host sees — reads this schema.
+  const schema = withEventAliases(definition.props, definition.name);
 
   function describeWith(given: PropsOf<Schema_> = {}): Described<Api> {
     const scope = createScope();
-    const propsAtom = atom(resolveProps(definition.props, given));
+    const propsAtom = atom(resolveProps(schema, given));
 
     const context: SetupContext<Schema_> = {
       props: propsAtom,
@@ -322,7 +487,7 @@ export function defineComponent<
 
   function create(given: PropsOf<Schema_> = {}): ComponentInstance<Schema_, Api> {
     const scope = createScope();
-    const propsAtom = atom(resolveProps(definition.props, given));
+    const propsAtom = atom(resolveProps(schema, given));
 
     const context: SetupContext<Schema_> = {
       props: propsAtom,
@@ -375,7 +540,7 @@ export function defineComponent<
         if (disposed) {
           return;
         }
-        propsAtom.set(resolveProps(definition.props, next));
+        propsAtom.set(resolveProps(schema, next));
       },
       dispose() {
         if (disposed) {
@@ -391,5 +556,7 @@ export function defineComponent<
   // `name` on a function is read-only, so it takes defineProperty; adapters
   // and diagnostics read it from the factory.
   Object.defineProperty(create, "name", { value: definition.name });
-  return Object.assign(create, { props: definition.props, describe: describeWith });
+  // `props` is the expanded schema: a host or an adapter reading it sees the
+  // alias props too, marked with the canonical prop they fold onto.
+  return Object.assign(create, { props: schema, describe: describeWith });
 }

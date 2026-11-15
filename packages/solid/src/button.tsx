@@ -8,7 +8,7 @@ import { button } from "@ui-kit/core";
 import { createSolidComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Button = createSolidComponent(button, { events: { onClick: "onPress" } });
+export const Button = createSolidComponent(button);
 
 /** Props for `Button`. */
 export type ButtonProps = PropsOfComponent<typeof Button>;

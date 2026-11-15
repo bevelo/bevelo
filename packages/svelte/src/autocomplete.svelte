@@ -8,4 +8,4 @@
   let hostProps = $props<AutocompleteProps>();
 </script>
 
-<Adapter factory={autocomplete} events={{ onChange: "onValueChange", onInput: "onQueryChange" }} {...hostProps} />
+<Adapter factory={autocomplete} {...hostProps} />

@@ -9,7 +9,7 @@
 //
 // `value` is controlled when present, and the component falls back to its own
 // signal when only `defaultValue` is given. Both paths report through
-// onValueChange; the controlled path never writes back, so the host's copy stays
+// onChange; the controlled path never writes back, so the host's copy stays
 // the single source of truth.
 
 import { defineComponent, prop } from "../component";
@@ -18,7 +18,7 @@ import type { RovingFocus, RovingOrientation } from "../engines/roving";
 
 /** One segment. */
 export interface SegmentedItem {
-  /** Reported through onValueChange; also the stable key. */
+  /** Reported through onChange; also the stable key. */
   readonly value: string;
   /** Visible text of the segment. */
   readonly label: string;
@@ -38,7 +38,7 @@ export const segmentedControl = defineComponent({
     label: prop.text(""),
     items: prop.list<SegmentedItem>([]),
     /** Reports a new selection. */
-    onValueChange: prop.fn<(value: string) => void>(),
+    onChange: prop.fn<(value: string) => void>().aliasedAs("onValueChange"),
   },
   setup({ props, signal }) {
     const chosen = signal<string>(props.peek().defaultValue);
@@ -100,7 +100,7 @@ export const segmentedControl = defineComponent({
       if (p.value === undefined) {
         chosen.set(value);
       }
-      p.onValueChange?.(value);
+      p.onChange?.(value);
     };
 
     return {

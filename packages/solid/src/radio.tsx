@@ -8,7 +8,7 @@ import { radio } from "@ui-kit/core";
 import { createSolidComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Radio = createSolidComponent(radio, { events: { onChange: "onValueChange" } });
+export const Radio = createSolidComponent(radio);
 
 /** Props for `Radio`. */
 export type RadioProps = PropsOfComponent<typeof Radio>;

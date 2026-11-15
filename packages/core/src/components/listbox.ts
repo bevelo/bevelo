@@ -33,7 +33,7 @@ import type { Child } from "../render";
 
 /** One row of a listbox. */
 export interface ListboxOption {
-  /** Identity and the value reported through onValueChange. */
+  /** Identity and the value reported through onChange. */
   readonly value: string;
   /** Visible text and the string typeahead matches. */
   readonly label: string;
@@ -229,7 +229,7 @@ const listboxProps = {
   /** The rows. */
   options: prop.list<ListboxOption>([]),
   /** Reports a new selection. */
-  onValueChange: prop.fn<ValueChange>(),
+  onChange: prop.fn<ValueChange>().aliasedAs("onValueChange"),
   /** Id prefix for the option ids. Pass it for a stable id in server-rendered
    * output; generated when absent. */
   id: prop.text(""),
@@ -279,7 +279,7 @@ export const listbox = defineComponent({
       if (p.value === undefined) {
         internal.set(next);
       }
-      p.onValueChange?.(reported);
+      p.onChange?.(reported);
     };
 
     /** Selects a row, or toggles it in multiple mode. */

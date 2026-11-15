@@ -8,7 +8,7 @@ import { toggleGroup } from "@ui-kit/core";
 import { createSolidComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const ToggleGroup = createSolidComponent(toggleGroup, { events: { onChange: "onValueChange" } });
+export const ToggleGroup = createSolidComponent(toggleGroup);
 
 /** Props for `ToggleGroup`. */
 export type ToggleGroupProps = PropsOfComponent<typeof ToggleGroup>;

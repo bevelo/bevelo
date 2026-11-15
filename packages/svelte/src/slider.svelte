@@ -8,4 +8,4 @@
   let hostProps = $props<SliderProps>();
 </script>
 
-<Adapter factory={slider} events={{ onChange: "onValueChange" }} {...hostProps} />
+<Adapter factory={slider} {...hostProps} />

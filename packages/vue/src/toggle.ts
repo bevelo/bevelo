@@ -8,7 +8,7 @@ import { toggle } from "@ui-kit/core";
 import { createVueComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Toggle = createVueComponent(toggle, { events: { onChange: "onPressedChange" } });
+export const Toggle = createVueComponent(toggle);
 
 /** Props for `Toggle`. */
 export type ToggleProps = PropsOfComponent<typeof Toggle>;

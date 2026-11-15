@@ -8,7 +8,7 @@ import { passwordInput } from "@ui-kit/core";
 import { createVueComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const PasswordInput = createVueComponent(passwordInput, { events: { onChange: "onValueChange" } });
+export const PasswordInput = createVueComponent(passwordInput);
 
 /** Props for `PasswordInput`. */
 export type PasswordInputProps = PropsOfComponent<typeof PasswordInput>;

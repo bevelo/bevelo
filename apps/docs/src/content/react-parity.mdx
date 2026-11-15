@@ -1,0 +1,178 @@
+---
+title: React parity with the reference kit
+summary: The reference's helper subpaths next to ours - what is 1:1, what is renamed, what is genuinely missing - and the import to render migration recipe.
+order: 7
+---
+
+A host written against the reference kit's React surface should move to
+`@ui-kit/react` by changing import paths, not by relearning components. This page
+is the ledger: every helper subpath, what it really is, and what is not here.
+
+Two caveats first, because a parity table without them would be marketing. The
+parity spec names the reference's subpaths, and that list is the only fact about
+the reference in this repository; the reference column below is an import path,
+never a claimed signature. And "ours" is always a re-export of a package that
+already owns the behaviour - no subpath contains a second implementation, which
+is what makes the claim checkable: `packages/react/test/subpaths.test.ts` imports
+each one by package name, and `pnpm check:exports` proves every name a subpath
+exports is reachable from the root barrel.
+
+## The helper subpaths
+
+| Reference subpath | Ours | Status | What a host gets |
+| --- | --- | --- | --- |
+| `async-options` | `@ui-kit/react/async-options` | partial | The option model an async list feeds: `indexOptions`, `enabledValues`, `firstEnabled`, `lastEnabled`, `moveEnabled`, `resolveActive`, and the `ListboxOption`/`IndexedOption`/`ValueChange` types. There is no async loader and no loading hook: fetch, cancellation and caching are host policy. `Autocomplete`'s `loading` prop shows a pending fetch. |
+| `color` | `@ui-kit/react/color` | 1:1 | `hexToRgb`, `rgbToHex`, `rgbToHsv`, `hsvToRgb`, `parseColor`, `formatColor`, `relativeLuminance`, `contrastRatio`, `mix`, `COLOR_FORMATS`. |
+| `date` | `@ui-kit/react/date` | 1:1 | `formatDate`, `formatISODate`, `formatISODateTime`, `formatRange`, `formatRelative`, `parseDate`, and the locale field order a date input needs: `dateOrder`, `formatDateInput`, `parseDateInput`. |
+| `gesture` | `@ui-kit/react/gesture` | 1:1 | `createGestureRecognizer` and `recognize`: tap, long-press, swipe, drag and pinch from events whose timestamps the caller supplies. No clock is read. |
+| `image` | `@ui-kit/react/image` | 1:1 | `aspectRatio`, `fitContain`, `scaleBy`, `clampZoom`, `maxOffset`, `clampOffset`, `computeCrop`, `dataUrlBytes`: the pure half of `ImageCropper`. |
+| `number` | `@ui-kit/react/number` | 1:1 | `parseNumber`, `formatNumber`, `clampNumber`, `roundNumber`, `stepNumber`, `decimalsOf`, `percentOf`. |
+| `overlays` | `@ui-kit/react/overlays` | renamed parts | The positioning engine (`computePosition`, `positionElement`, `PLACEMENTS`, `DEFAULT_OFFSET`, `DEFAULT_PADDING`) and the overlay components the barrel ships: `Popover`/`PopoverTrigger`/`PopoverContent`, `Tooltip`/`TooltipTrigger`/`TooltipContent`, `HoverCard`. Parts are flat named exports, not a namespace object. |
+| `preferences` | `@ui-kit/react/preferences` | partial | `createPreferences` (get, set, subscribe, clear over a `Storage`; schema-validated; an in-memory fallback when a write fails) and `memoryStorage`. No `usePreference` hook: the store is the source of truth and a hook would be a second one. |
+| `shortcuts` | `@ui-kit/react/shortcuts` | 1:1 | `createShortcuts` (one document listener, scopes, layer awareness, `handle`, `keyshortcutsFor`), `formatShortcut`, `matchesShortcut`. |
+| `text-match` | `@ui-kit/react/text-match` | 1:1 | The filters the four searching surfaces share: `defaultAutocompleteFilter`, `defaultOptionFilter`, `defaultCommandFilter`, `filterOptions`, `filterCommandGroups`, `filterSuggestions`, and their types. |
+| `agent` | `@ui-kit/react/agent` | 1:1 | `snapshot`, `query`, `act`, `agentTools`, `registerAgentComponent`, `unregisterAgentComponent`, `resetAgentRefs`. |
+| `observe` | `@ui-kit/react/observe` | partial | `observeRects` and `measureRects`: fresh element rects on resize or scroll, with `ResizeObserver` read at call time and skipped where absent (jsdom, SSR). A measurement observer, not a generic signal observer. |
+| `history` | - | missing | Nothing in the kit records undo/redo history, so the subpath is omitted rather than stubbed. |
+| `primitive` | `@ui-kit/react/primitive` | ported separately | The hook-based primitive layer - instance lifetime, parts, render replacement, prop and ref merging - is its own contract with its own names (`docs/specs/react-parity.md`). It is not a re-export of anything that existed before, and its names are ours rather than the reference's where ours read better. |
+
+## Where a component import changes shape
+
+| What a host writes | Ours |
+| --- | --- |
+| `import { Button } from "@ui-kit/react"` | the same, the root barrel |
+| `import { Button } from "@ui-kit/react/button"` | the same, one wrapper and its props type |
+| a namespaced overlay: `Popover.Root`, `Popover.Trigger`, `Popover.Content` | flat named parts: `Popover`, `PopoverTrigger`, `PopoverContent` - and the same for `Tooltip`, `Dialog`, `Menu` |
+| the data-driven wrapper of a compound family | kept, renamed out of the compound name's way: `MenuData`, `DialogData`, `PopoverData`, `TooltipData` |
+
+Two renames make the JSX read the React way: `CheckboxGroup` for the core's
+`checkboxGroup`, and `RadioGroup` as an alias of `Radio`. Core calls its switch
+component `switchControl` because `switch` is reserved; the wrapper is `Switch`.
+
+## Recipe: import, component, props, render
+
+**Import.** The barrel when a host uses many components; the subpath when it wants
+one wrapper and its props type and nothing else.
+
+```tsx
+import { Button } from "@ui-kit/react";
+import type { ButtonProps } from "@ui-kit/react";
+
+// the same component, and only what the button needs
+import { Button } from "@ui-kit/react/button";
+import type { ButtonProps } from "@ui-kit/react/button";
+```
+
+**Component.** Replace the reference wrapper with the generated one of the same
+name; overlay families become flat parts.
+
+```tsx
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+  DialogClose,
+} from "@ui-kit/react";
+
+<Dialog open={open} onOpenChange={(next) => setOpen(next)}>
+  <DialogTrigger>Delete project</DialogTrigger>
+  <DialogContent>
+    <DialogTitle>Delete this project?</DialogTitle>
+    <DialogDescription>Everyone loses access immediately.</DialogDescription>
+    <DialogClose>Cancel</DialogClose>
+  </DialogContent>
+</Dialog>;
+```
+
+**Props.** The schema's props are the props, and the wrapper also accepts the DOM
+event name: both names are typed as the same handler, and the handler receives
+what the schema passes. A button press gets `(event, details)`, so
+`details.source` is `"mouse" | "keyboard" | "programmatic"`. Controlled props are
+the `open`/`checked`/`value` family: a present value is the truth, an absent one
+leaves the state to the component.
+
+```tsx
+<Button
+  label="Save"
+  onClick={(event, details) => {
+    if (details.source === "keyboard") track("save-via-keyboard");
+    save();
+  }}
+/>
+```
+
+Content is JSX where the schema takes content, and the adapter decides how it
+lands: a component with a content slot gets the React children portalled into it,
+so `<Button><Icon name="check" /></Button>` renders a real React-owned icon; a
+description-list component gets them converted into the description tree.
+
+**Render.** The component owns its DOM. A host does not restyle it with
+`className` or `style`: state reaches CSS through `data-*` and `aria-*`
+attributes and the `@ui-kit/styles` tokens, which is also why the same component
+renders the same in the web adapter.
+
+### A preference without a hook
+
+`preferences` is a store, so the React half is four lines rather than a hook in
+the package.
+
+```tsx
+import { useSyncExternalStore } from "react";
+import { createPreferences } from "@ui-kit/react/preferences";
+
+const density = createPreferences({
+  key: "ui-kit.density",
+  default: "comfortable" as "comfortable" | "compact",
+  schema: (value) => (value === "comfortable" || value === "compact" ? value : undefined),
+});
+
+function useDensity() {
+  return useSyncExternalStore(
+    (notify) => density.subscribe(() => notify()),
+    () => density.get(),
+    () => density.get(), // the server has no storage: the default is the snapshot
+  );
+}
+```
+
+### A shortcut the page registers and disposes
+
+```tsx
+import { useEffect } from "react";
+import { createShortcuts } from "@ui-kit/react/shortcuts";
+
+const shortcuts = createShortcuts();
+
+function CommandK({ open }: { open: () => void }) {
+  useEffect(() => shortcuts.register("mod+k", () => open()), [open]);
+  return null;
+}
+```
+
+### An agent that drives the page
+
+```tsx
+import { act, query, snapshot } from "@ui-kit/react/agent";
+
+const view = snapshot(document.body); // the ref tree, with roles and names
+const [save] = query({ text: "Save", limit: 1 });
+if (save?.ref !== undefined) {
+  const result = act({ ref: save.ref, kind: "click" });
+  result.ok; // false comes with a reason: "disabled", "unknown-ref", ...
+}
+```
+
+## What is missing, and why
+
+- **history**: no module records a past/future stack, so no subpath is published.
+  A host that wants undo owns the stack; the components report every change
+  through their callbacks, which is what an undo stack is built from.
+- **an async options hook**: the option model is here, the fetch is not. The kit
+  does not own a request lifecycle, and `useAsyncOptions` would put cancellation,
+  caching and auth inside the adapter.
+- **a preferences hook**: the recipe above. The store is the source of truth; a
+  hook would need a second one for the initial value.
+- **a generic observer**: the kit's observer measures element rects. There is no
+  signal-observation API to re-export.

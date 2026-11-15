@@ -2,7 +2,7 @@
 //
 // The selected value is a *value*, not an interaction mode: `value` (controlled)
 // or `defaultValue` (uncontrolled) decides which tab is selected, and every
-// gesture reports the next value through `onValueChange`. The selection is
+// gesture reports the next value through `onChange`. The selection is
 // therefore derived from props on every render — a machine holding it would be a
 // second copy of the host's state, and the host would have to keep the two in
 // step. What the component does own is focus, because automatic activation makes
@@ -56,7 +56,7 @@ const tabsProps = {
   /** Disables the whole tablist. */
   disabled: prop.boolean(false),
   /** Reports the next value; the host owns what follows. */
-  onValueChange: prop.fn<(value: string) => void>(),
+  onChange: prop.fn<(value: string) => void>().aliasedAs("onValueChange"),
   /** The tabs, in render order. */
   items: prop.list<TabItem>([]),
   /** Id prefix for the tab and panel ids. Pass `id` for a stable id in
@@ -168,7 +168,7 @@ export const tabs = defineComponent({
       if (current.value === undefined) {
         uncontrolled.set(value);
       }
-      current.onValueChange?.(value);
+      current.onChange?.(value);
     };
 
     const moveTo = (value: string): void => {

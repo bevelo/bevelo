@@ -36,7 +36,7 @@ import { flush } from "@ui-kit/core";
 import type { ComponentInstance, Described, PropsOf } from "@ui-kit/core";
 import type { PropSpec } from "@ui-kit/core";
 
-type Schema = Record<string, PropSpec<unknown>>;
+type Schema = Record<string, PropSpec<unknown, readonly string[]>>;
 
 /** What `defineComponent` returns, as far as an adapter needs to know. */
 export interface ComponentFactory<Schema_ extends Schema, Api> {

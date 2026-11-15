@@ -8,7 +8,7 @@ import { autocomplete } from "@ui-kit/core";
 import { createVueComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Autocomplete = createVueComponent(autocomplete, { events: { onChange: "onValueChange", onInput: "onQueryChange" } });
+export const Autocomplete = createVueComponent(autocomplete);
 
 /** Props for `Autocomplete`. */
 export type AutocompleteProps = PropsOfComponent<typeof Autocomplete>;

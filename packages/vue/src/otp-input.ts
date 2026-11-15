@@ -8,7 +8,7 @@ import { otpInput } from "@ui-kit/core";
 import { createVueComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const OtpInput = createVueComponent(otpInput, { events: { onChange: "onValueChange" } });
+export const OtpInput = createVueComponent(otpInput);
 
 /** Props for `OtpInput`. */
 export type OtpInputProps = PropsOfComponent<typeof OtpInput>;

@@ -11,7 +11,7 @@
 
 // A slider is a value, not only a gesture, so it offers both forms: `value`
 // (controlled) and `defaultValue` (uncontrolled), with every settled change
-// reported through `onValueChange`. While `value` is present it wins over the
+// reported through `onChange`. While `value` is present it wins over the
 // machine's copy and a gesture reports the next value without writing it, so the
 // host is the only thing that can move the thumb. `label`/`labelledBy` name the
 // role=slider element, which cannot satisfy its accessible-name requirement
@@ -99,7 +99,7 @@ export const slider = defineComponent({
     /** Id of the host element that names the thumb; becomes aria-labelledby. */
     labelledBy: prop.text(""),
     /** Reports every settled value; the host owns what follows while controlled. */
-    onValueChange: prop.fn<(value: number) => void>(),
+    onChange: prop.fn<(value: number) => void>().aliasedAs("onValueChange"),
   },
   setup({ props, machine }) {
     let root: HTMLElement | undefined;
@@ -121,7 +121,7 @@ export const slider = defineComponent({
               assign: (_context, event) => ({ value: settleValue(event.value) }),
               // The uncontrolled path reports here: a controlled slider never
               // sends this event, so a change is announced exactly once.
-              effect: (context) => props.peek().onValueChange?.(context.value),
+              effect: (context) => props.peek().onChange?.(context.value),
             },
             dragStart: {
               guard: () => !props.peek().disabled,
@@ -134,7 +134,7 @@ export const slider = defineComponent({
             set: {
               to: "dragging",
               assign: (_context, event) => ({ value: settleValue(event.value) }),
-              effect: (context) => props.peek().onValueChange?.(context.value),
+              effect: (context) => props.peek().onChange?.(context.value),
             },
             dragEnd: { to: "idle" },
           },
@@ -162,7 +162,7 @@ export const slider = defineComponent({
         m.send("set", { value: next });
         return;
       }
-      p.onValueChange?.(settleValue(next));
+      p.onChange?.(settleValue(next));
     };
 
     const stepBy = (steps: number): void => {

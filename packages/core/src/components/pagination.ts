@@ -3,7 +3,7 @@
 //
 // The page is the host's state. The component renders the page it is given
 // (clamped, because a stale `page` from the host must not render an empty nav)
-// and reports every activation through onPageChange; it never keeps a second
+// and reports every activation through onChange; it never keeps a second
 // copy that could disagree with the host's. The range is a pure function of
 // { page, pageCount, siblingCount }, so all the truncation edge cases are
 // testable without a DOM.
@@ -146,7 +146,7 @@ export const pagination = defineComponent({
     /** Accessible name of the nav. */
     label: prop.text("Pagination"),
     /** Reports a page the user asked for, already clamped. */
-    onPageChange: prop.fn<(page: number) => void>(),
+    onChange: prop.fn<(page: number) => void>().aliasedAs("onPageChange"),
   },
   setup({ props, signal }) {
     // The uncontrolled page. Written only while `page` is absent, so a
@@ -199,7 +199,7 @@ export const pagination = defineComponent({
       if (p.page === undefined) {
         uncontrolled.set(next);
       }
-      p.onPageChange?.(next);
+      p.onChange?.(next);
     };
 
     return {

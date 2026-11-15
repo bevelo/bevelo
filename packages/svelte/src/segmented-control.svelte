@@ -8,4 +8,4 @@
   let hostProps = $props<SegmentedControlProps>();
 </script>
 
-<Adapter factory={segmentedControl} events={{ onChange: "onValueChange" }} {...hostProps} />
+<Adapter factory={segmentedControl} {...hostProps} />

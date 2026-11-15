@@ -40,7 +40,7 @@ export const checkbox = defineComponent({
      * icon or an SVG in the mark without it becoming part of the checkbox's
      * accessible name — the name still comes from `label`. */
     indicator: prop.list<Child>([]),
-    onCheckedChange: prop.fn<(checked: boolean) => void>(),
+    onChange: prop.fn<(checked: boolean) => void>().aliasedAs("onCheckedChange"),
   },
   setup({ props, scope, signal }) {
     let root: HTMLElement | undefined;
@@ -95,7 +95,7 @@ export const checkbox = defineComponent({
       const next = internalIndeterminate.peek() ? true : !readChecked();
       internalChecked.set(next);
       internalIndeterminate.set(false);
-      p.onCheckedChange?.(next);
+      p.onChange?.(next);
       syncDom();
     };
 
@@ -235,7 +235,7 @@ export const checkbox = defineComponent({
                   const next = event.target.checked;
                   internalChecked.set(next);
                   internalIndeterminate.set(false);
-                  props.peek().onCheckedChange?.(next);
+                  props.peek().onChange?.(next);
                   syncDom();
                 },
               },

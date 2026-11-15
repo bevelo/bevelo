@@ -8,7 +8,7 @@ import { checkbox } from "@ui-kit/core";
 import { createVueComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Checkbox = createVueComponent(checkbox, { events: { onChange: "onCheckedChange" } });
+export const Checkbox = createVueComponent(checkbox);
 
 /** Props for `Checkbox`. */
 export type CheckboxProps = PropsOfComponent<typeof Checkbox>;

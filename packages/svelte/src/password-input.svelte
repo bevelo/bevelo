@@ -8,4 +8,4 @@
   let hostProps = $props<PasswordInputProps>();
 </script>
 
-<Adapter factory={passwordInput} events={{ onChange: "onValueChange" }} {...hostProps} />
+<Adapter factory={passwordInput} {...hostProps} />

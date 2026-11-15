@@ -8,7 +8,7 @@ import { listbox } from "@ui-kit/core";
 import { createSolidComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Listbox = createSolidComponent(listbox, { events: { onChange: "onValueChange" } });
+export const Listbox = createSolidComponent(listbox);
 
 /** Props for `Listbox`. */
 export type ListboxProps = PropsOfComponent<typeof Listbox>;

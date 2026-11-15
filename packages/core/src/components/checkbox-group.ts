@@ -29,7 +29,7 @@
 //     handled here, so a test can prove it by dispatching a keydown.
 //
 // The cost is no native form participation (no name/value submission). The
-// component reports ids through onValueChange; a host that needs a form field
+// component reports ids through onChange; a host that needs a form field
 // mirrors the set into a hidden input (or uses one checkbox component per row).
 //
 // Roving focus is the shared engine in engines/roving, not a second keydown
@@ -90,7 +90,7 @@ export const checkboxGroup = defineComponent({
     /** Disables every box at once. */
     disabled: prop.boolean(false),
     /** Reports the next chosen list; the host owns what follows. */
-    onValueChange: prop.fn<(ids: string[]) => void>(),
+    onChange: prop.fn<(ids: string[]) => void>().aliasedAs("onValueChange"),
   },
   setup({ props, signal }) {
     let root: HTMLElement | undefined;
@@ -129,7 +129,7 @@ export const checkboxGroup = defineComponent({
       if (p.value === undefined) {
         uncontrolled.set(ids);
       }
-      p.onValueChange?.(ids);
+      p.onChange?.(ids);
     };
 
     const stopEngine = (): void => {

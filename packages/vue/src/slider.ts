@@ -8,7 +8,7 @@ import { slider } from "@ui-kit/core";
 import { createVueComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Slider = createVueComponent(slider, { events: { onChange: "onValueChange" } });
+export const Slider = createVueComponent(slider);
 
 /** Props for `Slider`. */
 export type SliderProps = PropsOfComponent<typeof Slider>;

@@ -79,7 +79,7 @@ export const radio = defineComponent({
     indicator: prop.list<Child>([]),
     /** The radios, in order. */
     items: prop.list<RadioItem>([]),
-    onValueChange: prop.fn<(value: string) => void>(),
+    onChange: prop.fn<(value: string) => void>().aliasedAs("onValueChange"),
   },
   setup({ props, signal }) {
     let root: HTMLElement | undefined;
@@ -117,7 +117,7 @@ export const radio = defineComponent({
         if (p.value === undefined) {
           internal.set(value);
         }
-        p.onValueChange?.(value);
+        p.onChange?.(value);
       }
       focusValue.set(value);
       focusElement(value);

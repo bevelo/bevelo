@@ -8,7 +8,7 @@ import { colorPicker } from "@ui-kit/core";
 import { createVueComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const ColorPicker = createVueComponent(colorPicker, { events: { onChange: "onValueChange" } });
+export const ColorPicker = createVueComponent(colorPicker);
 
 /** Props for `ColorPicker`. */
 export type ColorPickerProps = PropsOfComponent<typeof ColorPicker>;

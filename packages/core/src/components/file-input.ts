@@ -126,7 +126,7 @@ export const fileInput = defineComponent({
     maxSize: prop.number(0),
     /** Renders a drop zone and handles drag and drop. */
     dropzone: prop.boolean(false),
-    onFilesChange: prop.fn<(files: File[]) => void>(),
+    onChange: prop.fn<(files: File[]) => void>().aliasedAs("onFilesChange"),
     onReject: prop.fn<(file: File, reason: FileRejectionReason) => void>(),
   },
   setup({ props, machine, signal }) {
@@ -159,7 +159,7 @@ export const fileInput = defineComponent({
     const report = (next: File[]): void => {
       chosen.set(next);
       try {
-        props.peek().onFilesChange?.([...next]);
+        props.peek().onChange?.([...next]);
       } catch {
         // A host callback must never leave the input inconsistent.
       }
@@ -180,7 +180,7 @@ export const fileInput = defineComponent({
           try {
             p.onReject?.(file, reason);
           } catch {
-            // Same rule as onFilesChange.
+            // Same rule as onChange.
           }
         }
       }

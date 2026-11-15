@@ -8,4 +8,4 @@
   let hostProps = $props<OtpInputProps>();
 </script>
 
-<Adapter factory={otpInput} events={{ onChange: "onValueChange" }} {...hostProps} />
+<Adapter factory={otpInput} {...hostProps} />

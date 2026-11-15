@@ -99,7 +99,7 @@ export const imageCropper = defineComponent({
     offsetY: prop.data<number>(),
     disabled: prop.boolean(false),
     label: prop.text(""),
-    onCropChange: prop.fn<(change: CropChange) => void>(),
+    onChange: prop.fn<(change: CropChange) => void>().aliasedAs("onCropChange"),
   },
   setup({ props, scope, machine }) {
     let root: HTMLElement | undefined;
@@ -553,7 +553,7 @@ export const imageCropper = defineComponent({
         scope.effect(() => {
           const context = current();
           const p = props();
-          p.onCropChange?.({
+          p.onChange?.({
             zoom: context.zoom,
             offsetX: context.offsetX,
             offsetY: context.offsetY,

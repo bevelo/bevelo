@@ -8,4 +8,4 @@
   let hostProps = $props<ColorPickerProps>();
 </script>
 
-<Adapter factory={colorPicker} events={{ onChange: "onValueChange" }} {...hostProps} />
+<Adapter factory={colorPicker} {...hostProps} />

@@ -8,7 +8,7 @@ import { select } from "@ui-kit/core";
 import { createSolidComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Select = createSolidComponent(select, { events: { onChange: "onValueChange" } });
+export const Select = createSolidComponent(select);
 
 /** Props for `Select`. */
 export type SelectProps = PropsOfComponent<typeof Select>;

@@ -8,7 +8,7 @@ import { switchControl } from "@ui-kit/core";
 import { createSolidComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Switch = createSolidComponent(switchControl, { events: { onChange: "onCheckedChange" } });
+export const Switch = createSolidComponent(switchControl);
 
 /** Props for `Switch`. */
 export type SwitchProps = PropsOfComponent<typeof Switch>;

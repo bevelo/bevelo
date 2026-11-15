@@ -155,7 +155,15 @@ type ReactAttributes = Record<string, unknown>;
  */
 const INITIAL_VALUE_ATTRIBUTES = new Set(["value", "checked", "selected"]);
 
-function reactAttributes(
+/**
+ * The React props for a description's attributes.
+ *
+ * Exported because the primitive layer hands a component's root attributes to a
+ * host's own element, and a host element is React's element: it needs the same
+ * translation the server renderer does, or the two paths would spell the same
+ * component differently.
+ */
+export function reactAttributes(
   tag: string,
   attrs: Record<string, AttrValue> | undefined,
 ): ReactAttributes {

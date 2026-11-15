@@ -8,4 +8,4 @@
   let hostProps = $props<SwitchProps>();
 </script>
 
-<Adapter factory={switchControl} events={{ onChange: "onCheckedChange" }} {...hostProps} />
+<Adapter factory={switchControl} {...hostProps} />

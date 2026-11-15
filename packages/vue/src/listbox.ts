@@ -8,7 +8,7 @@ import { listbox } from "@ui-kit/core";
 import { createVueComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Listbox = createVueComponent(listbox, { events: { onChange: "onValueChange" } });
+export const Listbox = createVueComponent(listbox);
 
 /** Props for `Listbox`. */
 export type ListboxProps = PropsOfComponent<typeof Listbox>;

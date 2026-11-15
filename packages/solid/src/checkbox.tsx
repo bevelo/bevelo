@@ -8,7 +8,7 @@ import { checkbox } from "@ui-kit/core";
 import { createSolidComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Checkbox = createSolidComponent(checkbox, { events: { onChange: "onCheckedChange" } });
+export const Checkbox = createSolidComponent(checkbox);
 
 /** Props for `Checkbox`. */
 export type CheckboxProps = PropsOfComponent<typeof Checkbox>;

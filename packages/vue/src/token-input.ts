@@ -8,7 +8,7 @@ import { tokenInput } from "@ui-kit/core";
 import { createVueComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const TokenInput = createVueComponent(tokenInput, { events: { onChange: "onTokensChange" } });
+export const TokenInput = createVueComponent(tokenInput);
 
 /** Props for `TokenInput`. */
 export type TokenInputProps = PropsOfComponent<typeof TokenInput>;

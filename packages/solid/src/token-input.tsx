@@ -8,7 +8,7 @@ import { tokenInput } from "@ui-kit/core";
 import { createSolidComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const TokenInput = createSolidComponent(tokenInput, { events: { onChange: "onTokensChange" } });
+export const TokenInput = createSolidComponent(tokenInput);
 
 /** Props for `TokenInput`. */
 export type TokenInputProps = PropsOfComponent<typeof TokenInput>;

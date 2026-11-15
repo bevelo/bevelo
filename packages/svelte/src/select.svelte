@@ -8,4 +8,4 @@
   let hostProps = $props<SelectProps>();
 </script>
 
-<Adapter factory={select} events={{ onChange: "onValueChange" }} {...hostProps} />
+<Adapter factory={select} {...hostProps} />

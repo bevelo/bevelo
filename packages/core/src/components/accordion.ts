@@ -2,7 +2,7 @@
 //
 // The open set is a *value*, not an interaction mode: `value` (controlled) or
 // `defaultValue` (uncontrolled) decides what is open and every gesture reports
-// the next set through `onValueChange`. A machine per item was the alternative
+// the next set through `onChange`. A machine per item was the alternative
 // and it was rejected twice over: a machine's state is one value while an
 // accordion holds a set, and an item's events mean the same thing whether it is
 // open or closed, so there is no state-dependent event graph to write down. The
@@ -70,7 +70,7 @@ const accordionProps = {
   /** Keeps a closed panel in the DOM, marked `hidden`, for CSS animation. */
   keepMounted: prop.boolean(false),
   /** Reports the next open set; the host owns what follows. */
-  onValueChange: prop.fn<(values: string[]) => void>(),
+  onChange: prop.fn<(values: string[]) => void>().aliasedAs("onValueChange"),
   /** The disclosures, in render order. */
   items: prop.list<AccordionItem>([]),
   /** Id prefix for the trigger and panel ids. Pass `id` for a stable id in
@@ -165,7 +165,7 @@ export const accordion = defineComponent({
       if (current.value === undefined) {
         uncontrolled.set(next);
       }
-      current.onValueChange?.(next);
+      current.onChange?.(next);
     };
 
     const moveTo = (value: string): void => {

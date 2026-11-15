@@ -84,7 +84,7 @@ export const dateInput = defineComponent({
     /** Overrides the picker button's accessible name; empty derives it from the
      * field's label so several date fields stay distinguishable. */
     pickerLabel: prop.text(""),
-    onValueChange: prop.fn<(date: CivilDate | undefined) => void>(),
+    onChange: prop.fn<(date: CivilDate | undefined) => void>().aliasedAs("onValueChange"),
     /** Called with the raw text when a commit cannot be parsed or is out of range. */
     onInvalid: prop.fn<(text: string) => void>(),
     /** The picker button's only job: say that a panel was requested. */
@@ -126,7 +126,7 @@ export const dateInput = defineComponent({
         internal.set(copy);
       }
       if (changed) {
-        p.onValueChange?.(copy);
+        p.onChange?.(copy);
       }
     };
 

@@ -47,7 +47,7 @@ export const input = defineComponent({
     describedBy: prop.text(""),
     /** Adds a clear button (and Escape-to-clear) while the value is not empty. */
     clearable: prop.boolean(false),
-    onValueChange: prop.fn<(value: string) => void>(),
+    onChange: prop.fn<(value: string) => void>().aliasedAs("onValueChange"),
     onEnter: prop.fn<(value: string) => void>(),
     onClear: prop.fn<() => void>(),
   },
@@ -64,7 +64,7 @@ export const input = defineComponent({
       if (p.value === undefined) {
         internal.set(next);
       }
-      p.onValueChange?.(next);
+      p.onChange?.(next);
     };
 
     const clear = (): void => {

@@ -76,7 +76,7 @@ export const otpInput = defineComponent({
     type: prop.choice(OTP_TYPES, "numeric"),
     /** Called once each time the code becomes complete. */
     onComplete: prop.fn<(value: string) => void>(),
-    onValueChange: prop.fn<(value: string) => void>(),
+    onChange: prop.fn<(value: string) => void>().aliasedAs("onValueChange"),
     /** Id prefix for the cells (`${id}-cell-<index>`). Pass `id` for a stable id
      * in server-rendered output; no id is generated when it is absent. Rendering
      * two instances with the same id is a host error — ids must be unique in a
@@ -127,7 +127,7 @@ export const otpInput = defineComponent({
       if (p.value === undefined) {
         internal.set([...next]);
       }
-      p.onValueChange?.(joined);
+      p.onChange?.(joined);
       const complete = next.length > 0 && next.every((cell) => cell !== "");
       if (complete) {
         if (lastComplete.peek() !== joined) {

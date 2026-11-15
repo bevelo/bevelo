@@ -8,7 +8,7 @@ import { input } from "@ui-kit/core";
 import { createSolidComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Input = createSolidComponent(input, { events: { onChange: "onValueChange" } });
+export const Input = createSolidComponent(input);
 
 /** Props for `Input`. */
 export type InputProps = PropsOfComponent<typeof Input>;

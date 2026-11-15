@@ -8,7 +8,7 @@ import { passwordInput } from "@ui-kit/core";
 import { createSolidComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const PasswordInput = createSolidComponent(passwordInput, { events: { onChange: "onValueChange" } });
+export const PasswordInput = createSolidComponent(passwordInput);
 
 /** Props for `PasswordInput`. */
 export type PasswordInputProps = PropsOfComponent<typeof PasswordInput>;

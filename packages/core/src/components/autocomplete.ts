@@ -8,8 +8,8 @@
 // the search query. Three decisions follow from that:
 //
 // 1. Text and value are separate facts. Typing changes the text (and is reported
-//    through onQueryChange); choosing a suggestion changes the value (reported
-//    through onValueChange) and, when the text is not controlled, fills the field
+//    through onInput); choosing a suggestion changes the value (reported
+//    through onChange) and, when the text is not controlled, fills the field
 //    with it. Conflating them is what makes autocompletes fight their host.
 // 2. After a choice the text equals the value, so the filter switches to "show
 //    everything" rather than filtering the list by the value that was just
@@ -101,9 +101,9 @@ export const autocomplete = defineComponent({
     /** Shows a loading status instead of suggestions. */
     loading: prop.boolean(false),
     /** Reports a committed value. */
-    onValueChange: prop.fn<(value: string) => void>(),
+    onChange: prop.fn<(value: string) => void>().aliasedAs("onValueChange"),
     /** Reports every keystroke, including text the host controls. */
-    onQueryChange: prop.fn<(query: string) => void>(),
+    onInput: prop.fn<(query: string) => void>().aliasedAs("onQueryChange"),
     /** Overrides the case-insensitive substring match. */
     filter: prop.fn<AutocompleteFilter>(),
     /** Id prefix for the field, popup and listbox. Pass it for a stable id in
@@ -230,7 +230,7 @@ export const autocomplete = defineComponent({
       }
       activeOption.set(undefined);
       m.send("select", { option });
-      current.onValueChange?.(option);
+      current.onChange?.(option);
     };
 
     const move = (delta: 1 | -1): void => {
@@ -327,7 +327,7 @@ export const autocomplete = defineComponent({
       // The machine records the text even when the query prop controls it: the
       // record is the uncontrolled fallback, and the view reads the prop first.
       m.send("type", { text });
-      props.peek().onQueryChange?.(text);
+      props.peek().onInput?.(text);
       activeOption.set(undefined);
     };
 

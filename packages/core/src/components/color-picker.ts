@@ -114,7 +114,7 @@ export const colorPicker = defineComponent({
     label: prop.text(""),
     /** Swatches offered at the bottom of the panel. */
     presets: prop.list<string>([]),
-    onValueChange: prop.fn<(value: string) => void>(),
+    onChange: prop.fn<(value: string) => void>().aliasedAs("onValueChange"),
   },
   setup({ props, scope, machine, signal }) {
     let root: HTMLElement | undefined;
@@ -185,7 +185,7 @@ export const colorPicker = defineComponent({
         return;
       }
       color.set(hex);
-      p.onValueChange?.(hex);
+      p.onChange?.(hex);
     };
 
     const accessibleName = (): string => {

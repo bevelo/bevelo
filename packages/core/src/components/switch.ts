@@ -54,7 +54,7 @@ const switchControl = defineComponent({
     /** The submitted value while the switch is on. Omitted, the checkbox keeps
      * the HTML default ("on"). */
     value: prop.text(""),
-    onCheckedChange: prop.fn<(checked: boolean) => void>(),
+    onChange: prop.fn<(checked: boolean) => void>().aliasedAs("onCheckedChange"),
   },
   setup({ props, signal }) {
     let root: HTMLButtonElement | undefined;
@@ -69,7 +69,7 @@ const switchControl = defineComponent({
       }
       const next = !readChecked();
       internal.set(next);
-      p.onCheckedChange?.(next);
+      p.onChange?.(next);
     };
 
     return {

@@ -8,7 +8,7 @@ import { slider } from "@ui-kit/core";
 import { createSolidComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Slider = createSolidComponent(slider, { events: { onChange: "onValueChange" } });
+export const Slider = createSolidComponent(slider);
 
 /** Props for `Slider`. */
 export type SliderProps = PropsOfComponent<typeof Slider>;

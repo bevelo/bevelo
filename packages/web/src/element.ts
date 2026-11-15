@@ -27,7 +27,7 @@
 
 import type { ComponentInstance, PropSpec, PropsOf } from "@ui-kit/core";
 
-type Schema = Record<string, PropSpec<unknown>>;
+type Schema = Record<string, PropSpec<unknown, readonly string[]>>;
 
 /** What `defineComponent` returns, as far as an adapter needs to know. */
 export interface ComponentFactory<Schema_ extends Schema, Api> {
@@ -52,11 +52,14 @@ export interface DefineElementOptions {
   extends?: string;
 }
 
-type SpecValue<Spec> = Spec extends PropSpec<infer Value> ? Value : never;
-
-/** The props a host may set as properties on the element, by prop name. */
+/** The props a host may set as properties on the element, by prop name.
+ *
+ * Derived from `PropsOf` rather than from `keyof Schema_` so the alias props a
+ * definition declares (`onPress` next to `onClick`) are settable too: the
+ * factory's type parameter is the declared schema, and the aliases live in the
+ * props type it produces. */
 export type ElementProps<Schema_ extends Schema> = {
-  [K in keyof Schema_]?: SpecValue<Schema_[K]>;
+  [K in keyof PropsOf<Schema_>]?: PropsOf<Schema_>[K];
 };
 
 /** A connected custom element whose instance and api the host can reach. */
