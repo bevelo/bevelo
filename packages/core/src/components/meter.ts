@@ -86,8 +86,13 @@ export const meter = defineComponent({
           return read().state;
         },
       },
+      // Parts: track and bar, the same shape as a progress bar. Both are
+      // decorative paint with no role of their own (aria-hidden), and the bar
+      // repeats data-percent because attr() reads the element it is written on.
+      // The root keeps no marker — it is the component itself.
       view() {
         const { p, regions, value, state } = read();
+        const share = gaugePercent(value, regions.min, regions.max);
         return {
           tag: "div",
           attrs: {
@@ -101,13 +106,29 @@ export const meter = defineComponent({
             "aria-label": p.label === "" ? undefined : p.label,
             "data-state": state,
             "data-value": value,
-            "data-percent": gaugePercent(value, regions.min, regions.max),
+            "data-percent": share,
             "data-low": regions.low,
             "data-high": regions.high,
             "data-optimum": regions.optimum,
             "data-min": regions.min,
             "data-max": regions.max,
           },
+          children: [
+            {
+              tag: "span",
+              attrs: { "data-part": "track", "aria-hidden": "true" },
+              children: [
+                {
+                  tag: "span",
+                  attrs: {
+                    "data-part": "bar",
+                    "aria-hidden": "true",
+                    "data-percent": share,
+                  },
+                },
+              ],
+            },
+          ],
         };
       },
     };

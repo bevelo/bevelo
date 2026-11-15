@@ -6,6 +6,7 @@
 
 import { defineComponent, prop } from "../component";
 import { gaugeClamp, gaugePercent } from "../foundation/gauge";
+import type { Child } from "../render";
 
 // The gauge maths lives in the foundation (../foundation/gauge), so a progress
 // bar, a meter and a host all report the same share and the same clamp. These
@@ -60,14 +61,39 @@ export const progress = defineComponent({
           return read().clamped;
         },
       },
-      // Parts: none. The track is this element (role=progressbar) and the fill is
-      // its ::after, so a bar or track marker would need a node the component
-      // does not render; the one element it does add (the value label) already
-      // carries data-part="value" below.
+      // Parts: track, bar and value, as real children. The track and the bar are
+      // decorative paint with no role of their own (aria-hidden), and the bar
+      // repeats data-percent because attr() reads the element it is written on.
+      // Indeterminate is a bar without that number: base.css then animates it
+      // with a fixed width instead. The root keeps no marker — it is the
+      // component itself.
       view() {
         const { p, min, max, clamped, percent } = read();
         const indeterminate = clamped === undefined;
         const shown = p.valueText !== "" ? p.valueText : `${Math.round(percent ?? 0)}%`;
+        const children: Child[] = [
+          {
+            tag: "span",
+            attrs: { "data-part": "track", "aria-hidden": "true" },
+            children: [
+              {
+                tag: "span",
+                attrs: {
+                  "data-part": "bar",
+                  "aria-hidden": "true",
+                  "data-percent": percent,
+                },
+              },
+            ],
+          },
+        ];
+        if (p.showValue && !indeterminate) {
+          children.push({
+            tag: "span",
+            attrs: { "data-part": "value", "aria-hidden": "true" },
+            children: [shown],
+          });
+        }
 
         return {
           tag: "div",
@@ -84,16 +110,7 @@ export const progress = defineComponent({
             "data-value": clamped,
             "data-percent": percent,
           },
-          children:
-            p.showValue && !indeterminate
-              ? [
-                  {
-                    tag: "span",
-                    attrs: { "data-part": "value", "aria-hidden": "true" },
-                    children: [shown],
-                  },
-                ]
-              : [],
+          children,
         };
       },
     };

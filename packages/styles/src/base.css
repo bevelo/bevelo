@@ -1758,8 +1758,10 @@ ul[role="menubar"] > li {
 
 /* ==========================================================================
    meter — role=meter, data-state=optimal|suboptimal|critical (from the low /
-   high / optimum thresholds), data-percent for the fill, data-value for the
-   number. The fill is the only place CSS reads a state as a length.
+   high / optimum thresholds), data-percent for the bar, data-value for the
+   number. The track and the bar are real children (data-part=track|bar), and the
+   bar is the only place CSS reads a state as a length; it repeats data-percent
+   because attr() reads the element it is written on.
    ========================================================================== */
 [role="meter"] {
   position: relative;
@@ -1768,11 +1770,19 @@ ul[role="menubar"] > li {
   block-size: calc(var(--ui-space-1) * 2);
   overflow: hidden;
   border-radius: var(--ui-radius-full);
-  background: color-mix(in oklab, var(--ui-color-text) 12%, transparent);
 }
 
-[role="meter"]::after {
-  content: "";
+/* display and will-change undo the carousel's generic [data-part="track"]. */
+[role="meter"] [data-part="track"] {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: inherit;
+  background: color-mix(in oklab, var(--ui-color-text) 12%, transparent);
+  will-change: auto;
+}
+
+[role="meter"] [data-part="bar"] {
   position: absolute;
   inset-block: 0;
   inset-inline-start: 0;
@@ -1781,11 +1791,11 @@ ul[role="menubar"] > li {
   background: var(--ui-color-success);
 }
 
-[role="meter"][data-state="suboptimal"]::after {
+[role="meter"][data-state="suboptimal"] [data-part="bar"] {
   background: var(--ui-color-warning);
 }
 
-[role="meter"][data-state="critical"]::after {
+[role="meter"][data-state="critical"] [data-part="bar"] {
   background: var(--ui-color-danger);
 }
 
@@ -1955,9 +1965,10 @@ div:has(> [data-action="toggle-reveal"]) > input {
    ========================================================================== */
 
 /* ==========================================================================
-   progress — role=progressbar, data-percent for the fill, data-indeterminate
-   while unknown. The track is the element, the fill is its ::after, because the
-   component only renders a value label.
+   progress — role=progressbar, data-percent for the bar, data-indeterminate
+   while unknown. The track and the bar are real children
+   (data-part=track|bar) that carry the paint, so a host can replace either; the
+   bar repeats data-percent because attr() reads the element it is written on.
    ========================================================================== */
 [role="progressbar"] {
   position: relative;
@@ -1966,11 +1977,19 @@ div:has(> [data-action="toggle-reveal"]) > input {
   block-size: calc(var(--ui-space-1) * 2);
   overflow: hidden;
   border-radius: var(--ui-radius-full);
-  background: color-mix(in oklab, var(--ui-color-text) 12%, transparent);
 }
 
-[role="progressbar"]::after {
-  content: "";
+/* display and will-change undo the carousel's generic [data-part="track"]. */
+[role="progressbar"] [data-part="track"] {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: inherit;
+  background: color-mix(in oklab, var(--ui-color-text) 12%, transparent);
+  will-change: auto;
+}
+
+[role="progressbar"] [data-part="bar"] {
   position: absolute;
   inset-block: 0;
   inset-inline-start: 0;
@@ -1980,7 +1999,7 @@ div:has(> [data-action="toggle-reveal"]) > input {
   transition: inline-size var(--ui-duration) var(--ui-ease-standard);
 }
 
-[role="progressbar"][data-indeterminate]::after {
+[role="progressbar"][data-indeterminate] [data-part="bar"] {
   inline-size: 40%;
   animation: ui-kit-indeterminate calc(var(--ui-duration) * 6) var(--ui-ease-standard) infinite;
 }
@@ -2377,8 +2396,11 @@ button[role="combobox"]::after {
 
 /* ==========================================================================
    slider — role=slider with data-percent as the one number CSS reads,
-   data-orientation, data-value and data-state=dragging. Vertical sliders fill
-   from the bottom, so the fill and the thumb swap their inset axis.
+   data-orientation, data-value and data-state=dragging. The track, its fill and
+   the thumb are real children (data-part=track|fill|thumb), so a host can take
+   any of them over. Each painted part repeats data-percent because attr() reads
+   the element it is written on, not an ancestor. Vertical sliders fill from the
+   bottom, so the fill and the thumb swap their inset axis.
    ========================================================================== */
 [role="slider"][data-percent] {
   position: relative;
@@ -2388,13 +2410,23 @@ button[role="combobox"]::after {
   padding: 0;
   border: 0;
   border-radius: var(--ui-radius-full);
-  background: color-mix(in oklab, var(--ui-color-text) 12%, transparent);
   cursor: pointer;
   touch-action: none;
 }
 
-[role="slider"][data-percent]::before {
-  content: "";
+/* The track paints what the root used to, so the paint belongs to the part a
+   host replaces. display and will-change undo the carousel's generic
+   [data-part="track"] rule, which is about a different kind of track. */
+[role="slider"] [data-part="track"] {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: inherit;
+  background: color-mix(in oklab, var(--ui-color-text) 12%, transparent);
+  will-change: auto;
+}
+
+[role="slider"] [data-part="fill"] {
   position: absolute;
   inset-block: 0;
   inset-inline-start: 0;
@@ -2403,8 +2435,11 @@ button[role="combobox"]::after {
   background: var(--ui-color-accent);
 }
 
-[role="slider"][data-percent]::after {
-  content: "";
+/* content-box keeps the drawn circle the size it was as a pseudo-element: the
+   box-sizing reset covers [data-part], and a border-box thumb would lose the 2px
+   border from each side of the 20px circle. */
+[role="slider"] [data-part="thumb"] {
+  box-sizing: content-box;
   position: absolute;
   inset-block-start: 50%;
   inset-inline-start: calc(attr(data-percent type(<number>), 0) * 1%);
@@ -2422,7 +2457,7 @@ button[role="combobox"]::after {
   block-size: calc(var(--ui-space-1) * 55);
 }
 
-[role="slider"][data-orientation="vertical"][data-percent]::before {
+[role="slider"][data-orientation="vertical"] [data-part="fill"] {
   inset-inline: 0;
   inset-block-start: auto;
   inset-block-end: 0;
@@ -2430,7 +2465,7 @@ button[role="combobox"]::after {
   block-size: calc(attr(data-percent type(<number>), 0) * 1%);
 }
 
-[role="slider"][data-orientation="vertical"][data-percent]::after {
+[role="slider"][data-orientation="vertical"] [data-part="thumb"] {
   inset-inline-start: 50%;
   inset-block-start: auto;
   inset-block-end: calc(attr(data-percent type(<number>), 0) * 1%);
@@ -3496,12 +3531,12 @@ button[data-toggle][aria-disabled="true"] {
     transition: none;
   }
 
-  [role="slider"][data-percent]::after,
+  [role="slider"] [data-part="thumb"],
   [data-thumb] {
     transition: none;
   }
 
-  [role="progressbar"][data-indeterminate]::after {
+  [role="progressbar"][data-indeterminate] [data-part="bar"] {
     animation: none;
     inset-inline-start: 0;
     inline-size: 50%;

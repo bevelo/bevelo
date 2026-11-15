@@ -6,14 +6,15 @@
 //
 // - the root carries no marker (the root is the component, which every host
 //   already reaches), and
-// - no node, role, class or attribute is added or changed to make a part, so a
-//   name can only be written on an element that was already there.
+// - a marker never changes what an element is: no role, class or other meaning
+//   is added or changed to make a part. A part may be a node the component
+//   renders for it - a slider's track, fill and thumb are real children now -
+//   but the marker itself stays an attribute on a decorative element.
 //
-// The second rule is why some names in the parts table are absent here: a
-// slider's track, fill and thumb are the root's ::before and ::after, and a
-// progress bar's fill is its ::after, so there is no element to mark without
-// inventing DOM. Those absences are asserted too - they are the contract, not an
-// oversight.
+// The second rule is why some names in the parts table are still absent here: a
+// component can only mark an element it renders, and a switch's track or a
+// checkbox's box is the root's ::before. Those absences are asserted too - they
+// are the contract, not an oversight.
 
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { checkbox } from "../src/components/checkbox";
@@ -96,19 +97,50 @@ const menuItems: MenuItem[] = [
 ];
 
 describe("slider parts", () => {
-  it("renders no part: track, fill and thumb are the root's pseudo-elements", () => {
+  it("marks the track, the fill inside it, and the thumb beside it", () => {
     const instance = track(slider({ label: "Volume", defaultValue: 30 }));
     document.body.append(instance.element);
     settle();
 
-    // The table's track/fill/thumb have no element of their own: base.css paints
-    // them as the role=slider element's ::before and ::after. Adding markers
-    // would mean adding nodes, which the part contract rules out.
-    expect(marked(instance.element)).toHaveLength(0);
-    expect(partSet(instance.element)).toEqual([]);
+    // The documented shape: root > track > fill, plus a thumb that is the
+    // track's sibling so it can overhang the ends.
+    expect(partSet(instance.element)).toEqual(["fill", "thumb", "track"]);
+    const trackPart = part(instance.element, "track");
+    const fill = part(instance.element, "fill");
+    const thumb = part(instance.element, "thumb");
+    expect(trackPart.tagName).toBe("SPAN");
+    expect(fill.tagName).toBe("SPAN");
+    expect(thumb.tagName).toBe("SPAN");
+    expect(trackPart.parentElement).toBe(instance.element);
+    expect(fill.parentElement).toBe(trackPart);
+    expect(thumb.parentElement).toBe(instance.element);
+    // The painted parts are decoration: no role of their own, out of the
+    // accessibility tree, and the number CSS reads repeated on each of them
+    // because attr() never reads an ancestor's attribute.
+    for (const element of [trackPart, fill, thumb]) {
+      expect(element.hasAttribute("role")).toBe(false);
+      expect(element.getAttribute("aria-hidden")).toBe("true");
+    }
+    expect(trackPart.hasAttribute("data-percent")).toBe(false);
+    expect(fill.getAttribute("data-percent")).toBe("30");
+    expect(thumb.getAttribute("data-percent")).toBe("30");
+    expect(instance.element.getAttribute("data-percent")).toBe("30");
     // The element a host gets is the root, and it still says what it said.
     expect(instance.element.getAttribute("role")).toBe("slider");
     expect(instance.element.hasAttribute("data-part")).toBe(false);
+  });
+
+  it("repeats the new percentage on the fill and the thumb", () => {
+    const instance = track(slider({ label: "Volume", defaultValue: 10, step: 10 }));
+    document.body.append(instance.element);
+    instance.element.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }),
+    );
+    settle();
+
+    expect(instance.element.getAttribute("data-percent")).toBe("20");
+    expect(part(instance.element, "fill").getAttribute("data-percent")).toBe("20");
+    expect(part(instance.element, "thumb").getAttribute("data-percent")).toBe("20");
   });
 });
 
@@ -179,23 +211,51 @@ describe("checkbox parts", () => {
 });
 
 describe("progress parts", () => {
-  it("renders no part of its own: the track is the root and the fill is its ::after", () => {
+  it("marks the track and the bar inside it", () => {
     const instance = track(progress({ value: 40 }));
     document.body.append(instance.element);
     settle();
 
-    expect(partSet(instance.element)).toEqual([]);
+    expect(partSet(instance.element)).toEqual(["bar", "track"]);
+    const trackPart = part(instance.element, "track");
+    const bar = part(instance.element, "bar");
+    expect(trackPart.tagName).toBe("SPAN");
+    expect(bar.tagName).toBe("SPAN");
+    expect(trackPart.parentElement).toBe(instance.element);
+    expect(bar.parentElement).toBe(trackPart);
+    // Decoration, not a second progressbar: no role, hidden, and the number the
+    // bar's width comes from repeated on the bar itself.
+    for (const element of [trackPart, bar]) {
+      expect(element.hasAttribute("role")).toBe(false);
+      expect(element.getAttribute("aria-hidden")).toBe("true");
+    }
+    expect(bar.getAttribute("data-percent")).toBe("40");
+    expect(trackPart.hasAttribute("data-percent")).toBe(false);
     expect(instance.element.getAttribute("role")).toBe("progressbar");
     expect(instance.element.hasAttribute("data-part")).toBe(false);
   });
 
-  it("keeps the value label's existing marker as the only part it renders", () => {
+  it("keeps the value label's existing marker, beside the new ones", () => {
     const instance = track(progress({ value: 40, showValue: true }));
     document.body.append(instance.element);
     settle();
 
-    // A name this component already had, not one this change adds.
-    expect(partSet(instance.element)).toEqual(["value"]);
+    // A name this component already had, now one of three.
+    expect(partSet(instance.element)).toEqual(["bar", "track", "value"]);
+    const value = part(instance.element, "value");
+    expect(value.textContent).toBe("40%");
+    expect(value.parentElement).toBe(instance.element);
+  });
+
+  it("renders a bar with no number while indeterminate", () => {
+    const instance = track(progress({ showValue: true }));
+    document.body.append(instance.element);
+    settle();
+
+    // The bar exists so the indeterminate animation has something to move, and
+    // carries no data-percent because there is no value to point at.
+    expect(partSet(instance.element)).toEqual(["bar", "track"]);
+    expect(part(instance.element, "bar").hasAttribute("data-percent")).toBe(false);
   });
 });
 

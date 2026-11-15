@@ -194,15 +194,15 @@ pnpm --filter @ui-kit/docs build        # this page renders, and the route is pr
 
 ## Parts, and taking one over
 
-A component's inner elements are named by `data-part` (the same names `docs/DATA-ATTRIBUTES` describes),
-so a host can own one without owning the whole component:
+A component's inner elements are named by `data-part` (the names the data-attributes page lists), so a
+host can own one without owning the whole component:
 
 ```tsx
 import { usePrimitive, usePart } from "@ui-kit/react/primitive"
-import { switch as switchFactory } from "@ui-kit/core"
+import { slider as sliderFactory } from "@ui-kit/core"
 
 function Thumb() {
-  const handle = usePrimitive(switchFactory, { checked: true, label: "Wi-Fi" })
+  const handle = usePrimitive(sliderFactory, { defaultValue: 30, label: "Volume" })
   return usePart("thumb", handle)   // the marked element, with the kit's own attributes
 }
 ```
@@ -218,7 +218,63 @@ Three rules make this predictable:
   compound `MenuTrigger`, `PopoverTrigger`, `TooltipTrigger` and `ButtonGroup`. A panel is core-owned
   DOM and says so in its type instead of pretending.
 
-Which components expose which parts today: `switch` (thumb), `checkbox` (indicator), `tabs` (list, tab,
-panel), `menu` (item), `select` (button, listbox, option), `progress` (value), `dialog` (description).
-Slider and progress geometry are CSS pseudo-elements on the root, so their track/fill/thumb are not
-takeable yet - marking them means giving those components real child elements first.
+Every component that names its parts, and the names it uses (alphabetically within the cell):
+
+| Component | Parts |
+| --- | --- |
+| `alert-dialog` | `actions`, `cancel`, `confirm` |
+| `autocomplete` | `empty`, `input`, `loading`, `option`, `popup`, `root` |
+| `avatar` | `avatar`, `image`, `initials` |
+| `carousel` | `autoplay`, `dot`, `dots`, `next`, `previous`, `region`, `slide`, `track`, `viewport` |
+| `checkbox` | `indicator` |
+| `command` | `empty`, `group-label`, `input`, `list`, `option`, `option-label`, `option-shortcut`, `panel` |
+| `dialog` | `description` |
+| `input` | `input-wrapper` |
+| `menu` | `item` |
+| `meter` | `bar`, `track` |
+| `progress` | `bar`, `track`, `value` |
+| `rating` | `rating`, `star` |
+| `select` | `button`, `listbox`, `option` |
+| `slider` | `fill`, `thumb`, `track` |
+| `sortable` | `instructions` |
+| `switch` | `thumb` |
+| `tabs` | `list`, `panel`, `tab` |
+| `textarea` | `textarea-wrapper` |
+| `timeline` | `description`, `icon`, `item`, `status`, `time`, `timeline`, `title` |
+| `toast` | `close`, `description`, `title` |
+| `virtual-list` | `spacer` |
+| `waterfall` | `container`, `item`, `spacer` |
+
+Three of those are families rather than single elements, and the shape is the contract:
+
+```
+slider   root[role=slider] > track > fill + thumb (a sibling of track)
+progress root[role=progressbar] > track > bar (+ value, when showValue is on)
+meter    root[role=meter] > track > bar
+```
+
+A slider's `thumb` is the element a host most often wants to own, and taking it does not take the
+slider's behaviour with it: the root keeps `role="slider"`, `aria-valuenow`, `tabindex`, `data-state`
+and the drag listeners, while the thumb the host renders carries the offset the component computed -
+so dragging still moves the value, and the value still moves the thumb and the fill. Progress and
+meter work the same way for `bar`. The geometry is not an inline style: the fill, bar and thumb each
+repeat `data-percent`, and `base.css` turns that one number into the width or the offset with `attr()`,
+so a host that replaces the element keeps the positioning without recomputing anything.
+
+### What taking a part over does not do
+
+The escape hatch has a cost, and it is worth knowing before choosing it:
+
+- The instance's element is not inserted, so the component's own inner DOM is not on screen. The host
+  owns the composition: it places the parts in the order it wants, because this layer never renders
+  the component's tree around them.
+- A part's content is the component's content for that element only; the rest of the markup is not
+  reproduced. Host React content still reaches the component through its slot, not through here.
+- A duplicate part name resolves to the first match in document order, and a part that lives in a
+  portal (an overlay's panel) is found through the component's description, so it carries the
+  description's attributes and listeners rather than whatever is attached to that node.
+- A listener React has no event prop for is attached through the root's ref only, and a part has no
+  ref of its own, so such a listener is dropped for a non-root part.
+- Prop changes reach the part's props one commit late (the instance patches its own DOM in a layout
+  effect and the observer re-renders before paint), so a test asserting the host element right after a
+  synchronous rerender flushes a microtask first.

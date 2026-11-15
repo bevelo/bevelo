@@ -3,7 +3,8 @@
 //
 //   geometry.ts   rect + pointer -> value, direction-aware  (no DOM, no state)
 //   the machine   idle <-> dragging, and the value in its context
-//   the view      one root element whose attributes carry the state
+//   the view      one root element whose attributes carry the state, plus the
+//                 three decorative elements the stylesheet paints
 //
 // Dragging lives in the machine rather than in a flag because "am I dragging"
 // changes what a pointermove means, what the element's attributes say, and what
@@ -194,11 +195,13 @@ export const slider = defineComponent({
       );
     };
 
-    // Parts: none, on purpose. A slider here is one element that role=slider
-    // names, and the sizes the table calls track, fill and thumb are its two
-    // pseudo-elements (::before is the fill, ::after is the thumb), so there is
-    // no child node to put a marker on. Marking the root would say nothing: the
-    // root is the component, which is the part a host already gets.
+    // Parts: track, fill and thumb, as real children. They are painted by
+    // base.css and carry no role — aria-hidden keeps a screen reader out of
+    // them, since the root's role=slider and aria-value* already say everything
+    // there is to say. Each painted part repeats data-percent because attr()
+    // reads the element it is written on, not an ancestor, and the fill's width
+    // and the thumb's offset both come from that single number. The root keeps
+    // no marker: it is the component itself.
     return {
       api: {
         /** The value in effect, controlled prop included. */
@@ -221,6 +224,7 @@ export const slider = defineComponent({
         // must re-render, and a controlled change must too.
         const contextValue = m.context().value;
         const value = settleValue(p.value ?? contextValue);
+        const share = percent(value);
         const dragging = m.state() === "dragging";
         return {
           tag: "div",
@@ -238,8 +242,32 @@ export const slider = defineComponent({
             "data-orientation": p.orientation,
             "data-disabled": p.disabled ? "" : undefined,
             "data-value": value,
-            "data-percent": percent(value),
+            "data-percent": share,
           },
+          children: [
+            {
+              tag: "span",
+              attrs: { "data-part": "track", "aria-hidden": "true" },
+              children: [
+                {
+                  tag: "span",
+                  attrs: {
+                    "data-part": "fill",
+                    "aria-hidden": "true",
+                    "data-percent": share,
+                  },
+                },
+              ],
+            },
+            {
+              tag: "span",
+              attrs: {
+                "data-part": "thumb",
+                "aria-hidden": "true",
+                "data-percent": share,
+              },
+            },
+          ],
           on: {
             keydown: (event) => {
               if (!(event instanceof KeyboardEvent) || props.peek().disabled) {

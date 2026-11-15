@@ -35,6 +35,49 @@ describe("progressPercent", () => {
   });
 });
 
+describe("progress parts", () => {
+  it("renders the track and the bar inside it", () => {
+    const instance = mount({ value: 40 });
+    const element = instance.element;
+    const track = element.querySelector<HTMLElement>('[data-part="track"]');
+    const bar = element.querySelector<HTMLElement>('[data-part="bar"]');
+    expect(track?.tagName).toBe("SPAN");
+    expect(bar?.tagName).toBe("SPAN");
+    expect(track?.parentElement).toBe(element);
+    expect(bar?.parentElement).toBe(track);
+    expect(bar?.getAttribute("data-percent")).toBe("40");
+    expect(track?.hasAttribute("data-percent")).toBe(false);
+    for (const part of [track, bar]) {
+      expect(part?.hasAttribute("role")).toBe(false);
+      expect(part?.getAttribute("aria-hidden")).toBe("true");
+    }
+    expect(element.getAttribute("role")).toBe("progressbar");
+    expect(element.hasAttribute("data-part")).toBe(false);
+  });
+
+  it("keeps the value label beside the bar when it is shown", () => {
+    const instance = mount({ value: 40, showValue: true });
+    const element = instance.element;
+    expect(element.querySelectorAll("[data-part]")).toHaveLength(3);
+    expect(valueText(element)).toBe("40%");
+    expect(element.querySelector('[data-part="value"]')?.parentElement).toBe(element);
+    expect(element.querySelector('[data-part="bar"]')?.parentElement).toBe(
+      element.querySelector('[data-part="track"]'),
+    );
+  });
+
+  it("renders a bar with no number while indeterminate", () => {
+    const instance = mount({ showValue: true });
+    const element = instance.element;
+    const bar = element.querySelector('[data-part="bar"]');
+    expect(bar).not.toBeNull();
+    // No value to point at, so no data-percent: the bar's own animation supplies
+    // the width instead.
+    expect(bar?.hasAttribute("data-percent")).toBe(false);
+    expect(element.querySelectorAll("[data-part]")).toHaveLength(2);
+  });
+});
+
 describe("progress", () => {
   it("is indeterminate by default", () => {
     const instance = mount();

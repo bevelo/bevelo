@@ -16,6 +16,8 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { button, progress, rating, slider, switchControl } from "@ui-kit/core";
 import { Button } from "../src/button";
 import type { ButtonProps } from "../src/button";
+import { Meter } from "../src/meter";
+import { Progress } from "../src/progress";
 import { Slider } from "../src/slider";
 import type { SliderProps } from "../src/slider";
 import {
@@ -439,10 +441,10 @@ describe("usePart: a named part", () => {
   });
 
   it("keeps the slider's role, its drag and its value when the host owns the element", async () => {
-    // A slider here has no thumb element to take over: the stylesheet draws the
-    // thumb and the fill as the root's ::after and ::before, and the root is the
-    // element role="slider" names. So the element a host owns *is* the thumb, and
-    // it is the root part; the contract to keep is role, drag and value.
+    // The root part is the element role="slider" names, and the root is what the
+    // host owns here - the contract is role, drag and value. The thumb, track and
+    // fill are elements of their own now, so taking one of those over is the
+    // other half of this, tested below.
     let instanceElement: HTMLElement | undefined;
     function HostSlider(): ReactNode {
       const handle = usePrimitive(slider, {
@@ -521,6 +523,177 @@ describe("usePart: a named part", () => {
     expect(value.textContent).toBe("10%");
     await view.rerenderAsync(<HostProgress value={80} />);
     expect(value.textContent).toBe("80%");
+    view.unmount();
+  });
+});
+
+describe("a part with geometry: slider and progress", () => {
+  // Slider, progress and meter used to paint their track, fill, bar and thumb as
+  // the root's ::before/::after, which meant there was no element to take over.
+  // They render real parts now, so the React side can own one - and the thing
+  // worth proving is that owning the visible part does not take the behaviour
+  // with it: the root keeps role, ARIA and the drag, and the part the host owns
+  // follows the value the kit computed.
+  it("gives a host the slider's thumb, while the root keeps the role, drag and value", async () => {
+    let instanceElement: HTMLElement | undefined;
+    function HostSlider(): ReactNode {
+      const handle = usePrimitive(slider, {
+        defaultValue: 50,
+        min: 0,
+        max: 100,
+        label: "Volume",
+      });
+      instanceElement = handle.instance?.element;
+      const fill = usePart("fill", handle, { "data-testid": "fill" });
+      const thumb = usePart("thumb", handle, { "data-testid": "thumb" });
+      // The host owns the composition: the parts it kept are placed inside the
+      // root it kept, which is what keeps a pointer press on the thumb the
+      // slider's press (the root's listener sees it bubble).
+      return usePart("root", handle, {
+        "data-testid": "slider",
+        children: (
+          <>
+            {fill}
+            {thumb}
+          </>
+        ),
+      });
+    }
+
+    const view = render(<HostSlider />);
+    const root = bySelector<HTMLElement>(view, "[data-testid=slider]");
+    const thumb = bySelector<HTMLElement>(view, "[data-testid=thumb]");
+    const fill = bySelector<HTMLElement>(view, "[data-testid=fill]");
+
+    // (a) The host's element is the root, so it keeps the kit's contract.
+    expect(root.getAttribute("role")).toBe("slider");
+    expect(root.getAttribute("aria-valuenow")).toBe("50");
+    expect(root.getAttribute("aria-valuemin")).toBe("0");
+    expect(root.getAttribute("aria-valuemax")).toBe("100");
+    expect(root.getAttribute("aria-label")).toBe("Volume");
+    expect(root.getAttribute("data-state")).toBe("idle");
+    // The thumb is the thumb's part, not the root's: its own attributes, and no
+    // second role for a screen reader to read.
+    expect(thumb.getAttribute("data-part")).toBe("thumb");
+    expect(thumb.getAttribute("aria-hidden")).toBe("true");
+    expect(thumb.hasAttribute("role")).toBe(false);
+    expect(fill.getAttribute("data-part")).toBe("fill");
+    expect(thumb.getAttribute("data-percent")).toBe("50");
+
+    if (instanceElement === undefined) {
+      throw new Error("the slider instance should exist");
+    }
+    // The kit measures its own element; jsdom has no layout, so give it one.
+    instanceElement.getBoundingClientRect = () => ({
+      left: 0,
+      top: 0,
+      width: 100,
+      height: 20,
+      right: 100,
+      bottom: 20,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    // (b) A press on the part the host owns is still the slider's press.
+    await act(async () => {
+      thumb.dispatchEvent(
+        new PointerEvent("pointerdown", {
+          bubbles: true,
+          cancelable: true,
+          clientX: 75,
+          clientY: 5,
+          pointerId: 1,
+        }),
+      );
+    });
+    expect(root.getAttribute("data-state")).toBe("dragging");
+    expect(root.getAttribute("aria-valuenow")).toBe("75");
+
+    // (c) The thumb's offset follows: data-percent is the number the stylesheet
+    // positions the thumb with (base.css: inline-start: attr(data-percent)), so
+    // it is the offset the kit computed, expressed where a host can own it.
+    expect(thumb.getAttribute("data-percent")).toBe("75");
+    // (d) ...and the fill's width follows from the same number.
+    expect(fill.getAttribute("data-percent")).toBe("75");
+
+    await act(async () => {
+      thumb.dispatchEvent(
+        new PointerEvent("pointerup", {
+          bubbles: true,
+          cancelable: true,
+          clientX: 75,
+          clientY: 5,
+          pointerId: 1,
+        }),
+      );
+    });
+    expect(root.getAttribute("data-state")).toBe("idle");
+
+    await act(async () => {
+      thumb.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }),
+      );
+    });
+    expect(root.getAttribute("aria-valuenow")).toBe("76");
+    expect(thumb.getAttribute("data-percent")).toBe("76");
+    expect(fill.getAttribute("data-percent")).toBe("76");
+    view.unmount();
+  });
+
+  it("gives a host the progress bar, which keeps data-part and follows the value", async () => {
+    function HostProgress(props: { value: number }): ReactNode {
+      const handle = usePrimitive(progress, { value: props.value, label: "Upload" });
+      const bar = usePart("bar", handle, { "data-testid": "bar", className: "own" });
+      return usePart("root", handle, { "data-testid": "progress", children: bar });
+    }
+
+    const view = render(<HostProgress value={25} />);
+    const root = bySelector<HTMLElement>(view, "[data-testid=progress]");
+    const bar = bySelector<HTMLElement>(view, "[data-testid=bar]");
+    expect(root.getAttribute("role")).toBe("progressbar");
+    expect(root.getAttribute("aria-valuenow")).toBe("25");
+    // The host's bar is the kit's bar: same part name, decorative, and carrying
+    // the width the stylesheet paints.
+    expect(bar.getAttribute("data-part")).toBe("bar");
+    expect(bar.className).toBe("own");
+    expect(bar.getAttribute("aria-hidden")).toBe("true");
+    expect(bar.hasAttribute("role")).toBe(false);
+    expect(bar.getAttribute("data-percent")).toBe("25");
+
+    await view.rerenderAsync(<HostProgress value={80} />);
+    expect(root.getAttribute("aria-valuenow")).toBe("80");
+    expect(bar.getAttribute("data-percent")).toBe("80");
+    view.unmount();
+  });
+
+  it("renders the documented part sets in the generated wrappers", () => {
+    const view = render(
+      <div>
+        <Slider label="Volume" defaultValue={30} />
+        <Progress value={30} showValue />
+        <Meter value={30} />
+      </div>,
+    );
+    const partSet = (root: Element | null): string[] => {
+      if (root === null) {
+        throw new Error("no element");
+      }
+      return [...new Set([...root.querySelectorAll("[data-part]")].map(
+        (element) => element.getAttribute("data-part") ?? "",
+      ))].sort();
+    };
+    const [sliderElement, progressElement, meterElement] = [
+      ...view.container.querySelectorAll(":scope > div > *"),
+    ];
+    expect(partSet(sliderElement ?? null)).toEqual(["fill", "thumb", "track"]);
+    expect(partSet(progressElement ?? null)).toEqual(["bar", "track", "value"]);
+    expect(partSet(meterElement ?? null)).toEqual(["bar", "track"]);
+    // The root is the component itself and carries no part name.
+    expect(sliderElement?.hasAttribute("data-part")).toBe(false);
+    expect(progressElement?.hasAttribute("data-part")).toBe(false);
+    expect(meterElement?.hasAttribute("data-part")).toBe(false);
     view.unmount();
   });
 });

@@ -233,6 +233,67 @@ describe("slider controlled value", () => {
   });
 });
 
+describe("slider parts", () => {
+  it("renders the track, its fill and the thumb as children of the root", () => {
+    const instance = mount({ defaultValue: 40 });
+    const element = instance.element;
+    const track = element.querySelector<HTMLElement>('[data-part="track"]');
+    const fill = element.querySelector<HTMLElement>('[data-part="fill"]');
+    const thumb = element.querySelector<HTMLElement>('[data-part="thumb"]');
+    expect(track).not.toBeNull();
+    expect(fill).not.toBeNull();
+    expect(thumb).not.toBeNull();
+    expect(track?.tagName).toBe("SPAN");
+    expect(fill?.tagName).toBe("SPAN");
+    expect(thumb?.tagName).toBe("SPAN");
+    expect(fill?.parentElement).toBe(track);
+    expect(track?.parentElement).toBe(element);
+    expect(thumb?.parentElement).toBe(element);
+    // The parts paint the value, so each carries the number CSS reads; the
+    // track does not take one. The root keeps the one it always had.
+    expect(element.getAttribute("data-percent")).toBe("40");
+    expect(fill?.getAttribute("data-percent")).toBe("40");
+    expect(thumb?.getAttribute("data-percent")).toBe("40");
+    expect(track?.hasAttribute("data-percent")).toBe(false);
+    for (const part of [track, fill, thumb]) {
+      expect(part?.hasAttribute("role")).toBe(false);
+      expect(part?.getAttribute("aria-hidden")).toBe("true");
+    }
+    // The root is still the role=slider element and still carries no marker.
+    expect(element.getAttribute("role")).toBe("slider");
+    expect(element.hasAttribute("data-part")).toBe(false);
+  });
+
+  it("moves the parts with the value", () => {
+    const instance = mount({ defaultValue: 10, step: 10 });
+    const element = instance.element;
+    key(element, "ArrowRight");
+    settle();
+    expect(element.querySelector('[data-part="fill"]')?.getAttribute("data-percent")).toBe("20");
+    expect(element.querySelector('[data-part="thumb"]')?.getAttribute("data-percent")).toBe("20");
+  });
+
+  it("drags when the pointer lands on a painted part", () => {
+    const instance = mount({ step: 10 });
+    const thumb = instance.element.querySelector('[data-part="thumb"]');
+    const track = instance.element.querySelector('[data-part="track"]');
+    expect(thumb).not.toBeNull();
+    expect(track).not.toBeNull();
+    // The gesture belongs to the root, so a pointer that starts on the paint
+    // still drags: the parts are decoration, not hit targets of their own.
+    pointer(thumb as Element, "pointerdown", { clientX: 27, clientY: 5 });
+    settle();
+    expect(instance.api.value).toBe(30);
+    pointer(track as Element, "pointermove", { clientX: 64, clientY: 5 });
+    settle();
+    expect(instance.api.value).toBe(60);
+    pointer(thumb as Element, "pointerup", { clientX: 92, clientY: 5 });
+    settle();
+    expect(instance.api.value).toBe(90);
+    expect(instance.element.getAttribute("data-state")).toBe("idle");
+  });
+});
+
 describe("slider naming", () => {
   it("takes its accessible name from label", () => {
     const instance = mount({ label: "Volume" });

@@ -71,6 +71,48 @@ describe("meterState", () => {
   });
 });
 
+describe("meter parts", () => {
+  it("renders the track and the bar inside it", () => {
+    const instance = mount({ value: 40 });
+    const element = instance.element;
+    const track = element.querySelector<HTMLElement>('[data-part="track"]');
+    const bar = element.querySelector<HTMLElement>('[data-part="bar"]');
+    expect(track?.tagName).toBe("SPAN");
+    expect(bar?.tagName).toBe("SPAN");
+    expect(track?.parentElement).toBe(element);
+    expect(bar?.parentElement).toBe(track);
+    expect(bar?.getAttribute("data-percent")).toBe("40");
+    expect(track?.hasAttribute("data-percent")).toBe(false);
+    for (const part of [track, bar]) {
+      expect(part?.hasAttribute("role")).toBe(false);
+      expect(part?.getAttribute("aria-hidden")).toBe("true");
+    }
+    // The root is still the role=meter element and carries no marker.
+    expect(element.getAttribute("role")).toBe("meter");
+    expect(element.hasAttribute("data-part")).toBe(false);
+  });
+
+  it("moves the bar with the value and leaves the state on the root", () => {
+    const instance = mount({ value: 10, low: 20, high: 80 });
+    const element = instance.element;
+    expect(instance.element.querySelector('[data-part="bar"]')?.getAttribute("data-percent")).toBe(
+      "10",
+    );
+    expect(stateOf(instance)).toBe("critical");
+    instance.update({ value: 50, low: 20, high: 80 });
+    settle();
+    expect(instance.element.querySelector('[data-part="bar"]')?.getAttribute("data-percent")).toBe(
+      "50",
+    );
+    // The bar has no state attribute of its own: the colours come from the
+    // root's data-state, which the stylesheet reads.
+    expect(instance.element.querySelector('[data-part="bar"]')?.hasAttribute("data-state")).toBe(
+      false,
+    );
+    expect(stateOf(instance)).toBe("optimal");
+  });
+});
+
 describe("meter", () => {
   it("renders a meter with the range and the default name", () => {
     const instance = mount();

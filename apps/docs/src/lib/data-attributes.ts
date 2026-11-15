@@ -262,7 +262,7 @@ export const ATTRIBUTES: Readonly<Record<string, Meaning>> = {
   },
   "data-part": {
     family: "parts",
-    text: "Which structural part the element is: input, list, item, panel, thumb, and so on. The value is the part's name, so a rule can target a role without knowing the tag.",
+    text: "Which structural part the element is: input, list, item, panel, track, fill, bar, thumb, and so on. The value is the part's name, so a rule can target a role without knowing the tag.",
   },
   "data-tab": {
     family: "parts",
@@ -870,7 +870,7 @@ export const COMPONENT_ATTRIBUTES: Readonly<Record<string, readonly string[]>> =
   "listbox": ["data-active", "data-disabled", "data-multiple", "data-selected", "data-state", "data-value", "aria-activedescendant", "aria-disabled", "aria-label", "aria-multiselectable", "aria-selected"],
   "menu": ["data-depth", "data-disabled", "data-kind", "data-menu-arrow", "data-menu-group", "data-menu-key", "data-menu-label", "data-menu-panel", "data-menu-separator", "data-menu-shortcut", "data-placement", "data-state", "data-value", "aria-checked", "aria-disabled", "aria-expanded", "aria-haspopup", "aria-hidden", "aria-label"],
   "menubar": ["data-count", "data-disabled", "data-orientation", "data-state", "data-value", "aria-disabled", "aria-expanded", "aria-haspopup", "aria-label"],
-  "meter": ["data-high", "data-low", "data-max", "data-min", "data-optimum", "data-percent", "data-state", "data-value", "aria-label", "aria-valuemax", "aria-valuemin", "aria-valuenow", "aria-valuetext"],
+  "meter": ["data-high", "data-low", "data-max", "data-min", "data-optimum", "data-part", "data-percent", "data-state", "data-value", "aria-label", "aria-valuemax", "aria-valuemin", "aria-valuenow", "aria-valuetext"],
   "navigation-menu": ["data-menu-panel", "data-orientation", "data-state", "data-value", "aria-controls", "aria-expanded", "aria-label", "aria-labelledby", "aria-orientation"],
   "number-input": ["data-disabled", "data-readonly", "data-state", "data-step", "data-value", "aria-disabled", "aria-label", "aria-readonly", "aria-valuemax", "aria-valuemin", "aria-valuenow"],
   "otp-input": ["data-disabled", "data-filled", "data-filled-count", "data-index", "data-length", "data-readonly", "data-state", "aria-disabled", "aria-label", "aria-readonly"],
@@ -885,7 +885,7 @@ export const COMPONENT_ATTRIBUTES: Readonly<Record<string, readonly string[]>> =
   "segmented-control": ["data-count", "data-disabled", "data-orientation", "data-state", "data-value", "aria-checked", "aria-disabled", "aria-label"],
   "select": ["data-active", "data-clear", "data-disabled", "data-multiple", "data-placeholder", "data-select-panel", "data-select-value", "data-selected", "data-state", "data-value", "aria-activedescendant", "aria-controls", "aria-disabled", "aria-expanded", "aria-haspopup", "aria-label", "aria-multiselectable", "aria-selected"],
   "separator": ["data-decorative", "data-label", "data-orientation", "aria-label", "aria-orientation"],
-  "slider": ["data-disabled", "data-orientation", "data-percent", "data-state", "data-value", "aria-disabled", "aria-label", "aria-labelledby", "aria-orientation", "aria-valuemax", "aria-valuemin", "aria-valuenow"],
+  "slider": ["data-disabled", "data-orientation", "data-part", "data-percent", "data-state", "data-value", "aria-disabled", "aria-label", "aria-labelledby", "aria-orientation", "aria-valuemax", "aria-valuemin", "aria-valuenow"],
   "sortable": ["data-part", "data-disabled", "data-dragging", "data-id", "data-orientation", "data-over", "data-state", "aria-describedby", "aria-label"],
   "switch": ["data-disabled", "data-form-value", "data-indicator", "data-label", "data-state", "data-thumb", "aria-checked", "aria-disabled", "aria-hidden", "aria-label", "aria-labelledby"],
   "table": ["data-align", "data-column", "data-direction", "data-disabled", "data-empty", "data-indeterminate", "data-kind", "data-row", "data-row-selection", "data-selected", "data-selection", "data-selection-all", "data-sort", "data-sortable", "data-state", "data-sticky", "aria-checked", "aria-disabled", "aria-label", "aria-multiselectable", "aria-selected", "aria-sort"],

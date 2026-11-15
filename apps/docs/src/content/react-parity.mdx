@@ -164,6 +164,31 @@ if (save?.ref !== undefined) {
 }
 ```
 
+## Parts, and taking one over
+
+A component's inner elements are named by `data-part`, so a host can own one without owning the whole
+component. The slider's thumb is the usual example: the root keeps `role="slider"`, `aria-valuenow`,
+`tabindex` and the drag listeners, and the thumb the host renders carries the offset the component
+computed.
+
+```tsx
+import { usePrimitive, usePart } from "@ui-kit/react/primitive";
+import { slider as sliderFactory } from "@ui-kit/core";
+
+function Thumb() {
+  const handle = usePrimitive(sliderFactory, { defaultValue: 30, label: "Volume" });
+  return usePart("thumb", handle); // the marked element, with the kit's own attributes
+}
+```
+
+Three of the families are shapes rather than single elements: a slider is `track` > `fill` plus
+`thumb`, a progress bar is `track` > `bar` plus `value` when the value is shown, and a meter has the
+progress shape without the value label. Every other name is in the component/part table on the
+repository's React parity page (`docs/REACT-PARITY.md`), and `usePart` fails loudly on a name a
+component does not have. Taking a part over does not take the component's behaviour with it, but it
+does hand the composition to the host: the instance's own element is not inserted, so the host places
+the parts in order.
+
 ## What is missing, and why
 
 - **history**: no module records a past/future stack, so no subpath is published.
