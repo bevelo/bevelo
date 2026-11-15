@@ -119,18 +119,19 @@ on it; the layer is what a page with existing HTML uses instead of a component.
 
 | package | what it owns | tests |
 |---|---|---|
-| `@ui-kit/core` | the kernel (signals, machines, renderer, components), the platform layer, two engines (roving, positioning), **59 components**, and the attaching layer | 1,572 |
+| `@ui-kit/core` | the kernel (signals, machines, renderer, components), the platform layer, two engines (roving, positioning), **59 components**, and the attaching layer | 1,598 |
 | `@ui-kit/motion` | clock, easing, closed-form springs, keyframes, presence, FLIP layout, orchestration | 194 |
-| `@ui-kit/dnd` | geometry, collision, sensors, drag session, sortable maths, modifiers, multi-container | 166 |
+| `@ui-kit/dnd` | geometry, collision, sensors, gestures, drag session, sortable maths, modifiers, multi-container | 206 |
 | `@ui-kit/virtual` | range maths, Fenwick size index, anchoring, headers and column windowing | 113 |
 | `@ui-kit/date` | integer civil dates, calendar, ranges, Intl formatting, IANA zone arithmetic | 106 |
 | `@ui-kit/date-fns` | the token format/parse engine, delegated behind the date contract | 28 |
 | `@ui-kit/react` | the React adapter, including JSX-to-description children and row renderers | 37 |
 | `@ui-kit/web` | the custom element adapter | 22 |
 
-That is 2,238 tests. `pnpm verify` runs the four gates in order: typecheck every project, run
+That is 2,438 tests. `pnpm verify` runs the four gates in order: typecheck every project, run
 every suite, validate the capability registry, build both apps.
 
-Capabilities are declared, not assumed: `capabilities.json` lists 30 owned, 2 adapted and 1
-absent (gesture recognition, which belongs to the dnd sensors instead), and `pnpm capabilities`
+Capabilities are declared, not assumed: `capabilities.json` lists **30 owned and 3 adapted, none
+absent** — the three adapted ones name the package that owns them (date-fns for token formatting,
+the two adapters for framework bindings, dnd for gesture recognition) — and `pnpm capabilities`
 fails the build when a claim and the code disagree.

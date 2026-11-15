@@ -139,3 +139,16 @@ implement.
 
 The rule going forward is the one in §2: own the semantics, borrow the breadth,
 and prove the seam with a conformance suite rather than a promise.
+## Final position
+
+Nothing is listed as absent any more. Three capabilities are adapted, and the registry names the
+package for each so the claim is checkable:
+
+| capability | who owns it | why there |
+|---|---|---|
+| date.tokens | @ui-kit/date-fns | token formatting is a data/algorithm problem date-fns already solved; the adapter loads it lazily |
+| virtual.framework-bindings | @ui-kit/react, @ui-kit/web | a binding is 40 lines over the instance contract; a per-framework virtualiser hook would duplicate windowing that no adapter has |
+| motion.gesture | @ui-kit/dnd | recognising a gesture is a reduction over pointer events, which is dnd's job; motion consumes the values |
+
+That is the honest shape of the claim: the kit owns the semantics and the seams, and borrows the
+breadth where borrowing is cheaper than owning — naming the borrower in every case.

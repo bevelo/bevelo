@@ -77,6 +77,89 @@ function click(element: Element): void {
   flush();
 }
 
+type GestureStep = readonly [
+  type: "down" | "move" | "up" | "cancel",
+  x: number,
+  y: number,
+  time: number,
+];
+
+/**
+ * A pointer event with a chosen `timeStamp`. jsdom stamps events with the wall
+ * clock and the recogniser derives velocity from the difference, so a test that
+ * left the default stamp would classify by speed rather than by distance.
+ */
+function pointer(
+  type: "down" | "move" | "up" | "cancel",
+  x: number,
+  y: number,
+  time: number,
+): PointerEvent {
+  const event = new PointerEvent("pointer" + type, {
+    bubbles: true,
+    cancelable: true,
+    pointerId: 1,
+    pointerType: "touch",
+    isPrimary: true,
+    clientX: x,
+    clientY: y,
+  });
+  Object.defineProperty(event, "timeStamp", { value: time, configurable: true });
+  return event;
+}
+
+/** Feeds the whole gesture to the region and lets the effects commit. */
+function play(steps: readonly GestureStep[]): void {
+  for (const [type, x, y, time] of steps) {
+    region().dispatchEvent(pointer(type, x, y, time));
+  }
+  flush();
+}
+
+/** 80px over 200ms: distance, not speed, makes this a swipe. */
+function horizontalSwipe(fromX: number, toX: number, y = 100): readonly GestureStep[] {
+  return [
+    ["down", fromX, y, 0],
+    ["move", (fromX + toX) / 2, y, 100],
+    ["up", toX, y, 200],
+  ];
+}
+
+function verticalSwipe(fromY: number, toY: number, x = 200): readonly GestureStep[] {
+  return [
+    ["down", x, fromY, 0],
+    ["move", x, (fromY + toY) / 2, 100],
+    ["up", x, toY, 200],
+  ];
+}
+
+/** A drag past the axis lock but under the 24px swipe threshold, moved slowly. */
+function shortDrag(fromX: number, toX: number): readonly GestureStep[] {
+  return [
+    ["down", fromX, 100, 0],
+    ["move", (fromX + toX) / 2, 100, 200],
+    ["up", toX, 100, 400],
+  ];
+}
+
+/** jsdom has no layout, so the slide's measured width is supplied by the test. */
+function stubExtent(instance: Instance, width: number): void {
+  const element = instance.element.querySelector<HTMLElement>('[data-part="viewport"]');
+  if (!element) {
+    throw new Error("the carousel rendered no viewport");
+  }
+  Object.defineProperty(element, "clientWidth", { value: width, configurable: true });
+}
+
+/** The track's percentage offset, parsed so a test does not compare float strings. */
+function trackOffset(): number {
+  const match = /translate[XY]\((-?[0-9.]+)%\)/.exec(transforms());
+  if (!match || match[1] === undefined) {
+    throw new Error("the track has no percentage transform: " + transforms());
+  }
+  return Number(match[1]);
+}
+
 interface Timer {
   run: () => void;
   cancelled: boolean;
@@ -500,6 +583,161 @@ describe("carousel autoplay control", () => {
     click(control as HTMLElement);
     expect(region().getAttribute("data-state")).toBe("paused");
     expect(timers).toHaveLength(0);
+  });
+});
+
+describe("carousel swipe", () => {
+  it("advances on a swipe left and goes back on a swipe right", () => {
+    const instance = mount({ children: SLIDES });
+    flush();
+    play(horizontalSwipe(300, 220));
+    expect(instance.api.index()).toBe(1);
+    expect(region().getAttribute("data-index")).toBe("1");
+    expect(transforms()).toBe("translateX(-100%)");
+    play(horizontalSwipe(100, 180));
+    expect(instance.api.index()).toBe(0);
+    expect(transforms()).toBe("translateX(0%)");
+  });
+
+  it("wraps both ways on a swipe when loop is set", () => {
+    const instance = mount({ children: SLIDES, loop: true });
+    flush();
+    // Right from the first slide wraps to the last one.
+    play(horizontalSwipe(100, 180));
+    expect(instance.api.index()).toBe(2);
+    // Left from the last slide wraps to the first one.
+    play(horizontalSwipe(300, 220));
+    expect(instance.api.index()).toBe(0);
+    play(horizontalSwipe(100, 180));
+    expect(instance.api.index()).toBe(2);
+  });
+
+  it("does nothing on a vertical swipe when the slides are horizontal", () => {
+    const instance = mount({ children: SLIDES });
+    flush();
+    play(verticalSwipe(100, 220));
+    expect(instance.api.index()).toBe(0);
+    expect(transforms()).toBe("translateX(0%)");
+  });
+
+  it("does nothing on a tap", () => {
+    const instance = mount({ children: SLIDES });
+    flush();
+    play([
+      ["down", 300, 100, 0],
+      ["up", 300, 100, 50],
+    ]);
+    expect(instance.api.index()).toBe(0);
+    expect(transforms()).toBe("translateX(0%)");
+  });
+
+  it("pauses autoplay while a horizontal gesture is in progress and resumes after", () => {
+    const { schedule, timers } = fakeSchedule();
+    mount({ children: SLIDES, autoplayMs: 500, schedule, reducedMotion: false });
+    flush();
+    expect(timers).toHaveLength(1);
+
+    region().dispatchEvent(pointer("down", 300, 100, 0));
+    region().dispatchEvent(pointer("move", 288, 100, 200));
+    flush();
+    expect(region().getAttribute("data-state")).toBe("paused");
+    expect(timers[0]?.cancelled).toBe(true);
+    expect(timers).toHaveLength(1);
+
+    // A drag that ends without moving a slide still ends the gesture.
+    region().dispatchEvent(pointer("up", 277, 100, 400));
+    flush();
+    expect(region().getAttribute("data-state")).toBe("playing");
+    expect(timers).toHaveLength(2);
+    expect(timers[1]?.cancelled).toBe(false);
+  });
+
+  it("keeps the gesture pause separate from focus and hover", () => {
+    const { schedule, timers } = fakeSchedule();
+    mount({ children: SLIDES, autoplayMs: 500, schedule, reducedMotion: false });
+    flush();
+
+    region().dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    flush();
+    expect(timers[0]?.cancelled).toBe(true);
+
+    // The gesture ends, but focus still holds the carousel still.
+    play(shortDrag(300, 277));
+    expect(region().getAttribute("data-state")).toBe("paused");
+    expect(timers).toHaveLength(1);
+
+    region().dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: null }));
+    flush();
+    expect(region().getAttribute("data-state")).toBe("playing");
+    expect(timers).toHaveLength(2);
+  });
+
+  it("ignores the gesture when swipe is false", () => {
+    const instance = mount({ children: SLIDES, swipe: false });
+    flush();
+    expect(region().hasAttribute("data-swipe")).toBe(false);
+    play(horizontalSwipe(300, 220));
+    expect(instance.api.index()).toBe(0);
+    expect(transforms()).toBe("translateX(0%)");
+  });
+
+  it("settles immediately under reduced motion", () => {
+    const instance = mount({ children: SLIDES });
+    flush();
+    stubExtent(instance, 400);
+
+    region().dispatchEvent(pointer("down", 300, 100, 0));
+    region().dispatchEvent(pointer("move", 277, 100, 200));
+    flush();
+    expect(trackOffset()).toBeCloseTo(-5.75, 5);
+
+    region().dispatchEvent(pointer("up", 277, 100, 400));
+    flush();
+    expect(transforms()).toBe("translateX(0%)");
+  });
+
+  it("reflects the pointer delta in the track transform while dragging", () => {
+    const instance = mount({ children: SLIDES });
+    flush();
+    stubExtent(instance, 400);
+
+    region().dispatchEvent(pointer("down", 300, 100, 0));
+    region().dispatchEvent(pointer("move", 260, 100, 100));
+    flush();
+    // 40px of a 400px slide is a tenth of one slide.
+    expect(trackOffset()).toBeCloseTo(-10, 5);
+
+    region().dispatchEvent(pointer("move", 200, 100, 200));
+    flush();
+    expect(trackOffset()).toBeCloseTo(-25, 5);
+
+    // Clamped to one slide's width: dragging past a whole slide goes no further.
+    region().dispatchEvent(pointer("move", -300, 100, 300));
+    flush();
+    expect(trackOffset()).toBeCloseTo(-100, 5);
+
+    region().dispatchEvent(pointer("cancel", -300, 100, 400));
+    flush();
+    expect(trackOffset()).toBeCloseTo(0, 5);
+  });
+
+  it("swipes along the axis of a vertical carousel", () => {
+    const instance = mount({ children: SLIDES, orientation: "vertical", defaultIndex: 1 });
+    flush();
+    play(verticalSwipe(300, 220));
+    expect(instance.api.index()).toBe(2);
+    expect(transforms()).toBe("translateY(-200%)");
+    play(verticalSwipe(100, 180));
+    expect(instance.api.index()).toBe(1);
+  });
+
+  it("leaves the buttons working after a swipe across the axis", () => {
+    const instance = mount({ children: SLIDES });
+    flush();
+    play(verticalSwipe(100, 220));
+    expect(instance.api.index()).toBe(0);
+    click(button("next"));
+    expect(instance.api.index()).toBe(1);
   });
 });
 

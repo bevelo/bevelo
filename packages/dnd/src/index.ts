@@ -88,3 +88,16 @@ export {
   moveAcrossContainers,
 } from "./multi-container";
 
+
+// dnd.gestures: what a pointer did — tap, long-press, swipe, drag or pinch — from
+// events whose timestamps the caller supplies. The recogniser never reads a clock.
+export type {
+  GestureEvent,
+  GestureKind,
+  GestureOptions,
+  GestureRecognizer,
+  GestureResult,
+  SwipeDirection,
+} from "./gestures";
+export { createGestureRecognizer, recognize } from "./gestures";
+

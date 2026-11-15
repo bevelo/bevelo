@@ -141,8 +141,9 @@ Every batch in this roadmap is done. The final state:
 - **9 packages** — core (kernel, platform, two engines, attaching layer, 59 components),
   motion, dnd, virtual, date, date-fns, react, web, and the workspace's examples and two apps.
 - **2,238 tests**, all green, and `pnpm verify` runs the four gates in order.
-- **30 owned capabilities, 2 adapted, 1 absent** (motion.gesture, which belongs to the dnd
-  sensors; the registry says so rather than pretending).
+- **30 owned capabilities, 3 adapted, none absent**: token formatting (date-fns), framework
+  bindings (the two adapters) and gesture recognition (dnd's recogniser) each name the package
+  that owns them, and the registry validates that the claim matches the code.
 - **40 audit findings**, all fixed or recorded as an explicit contract.
 - **59 example modules** covering every component, rendered by both the docs site (whose API
   tables are generated from the components' prop schemas) and the playground.

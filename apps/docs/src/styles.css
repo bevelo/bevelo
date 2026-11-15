@@ -176,3 +176,81 @@ li + li {
 [data-ui-kit] {
   font: inherit;
 }
+.search {
+  inline-size: 100%;
+  box-sizing: border-box;
+  margin-block-end: 10px;
+  padding: 6px 9px;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+
+.overview .lead {
+  max-width: 60ch;
+}
+
+.stats {
+  display: flex;
+  gap: 34px;
+  margin: 26px 0 10px;
+  padding: 18px 0;
+  border-block: 1px solid var(--border);
+}
+
+.stats div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+}
+
+.stats dt {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.stats dd {
+  margin: 0;
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+
+.component-index {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+}
+
+.component-index button {
+  inline-size: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 14px;
+  color: inherit;
+  text-align: start;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.component-index button:hover {
+  border-color: currentColor;
+}
+
+.component-index code {
+  font-size: 11px;
+  color: var(--muted);
+}

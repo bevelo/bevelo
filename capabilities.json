@@ -70,10 +70,14 @@
       },
       {
         "id": "motion.gesture",
-        "status": "absent",
-        "summary": "Gesture recognition is not motion's job: @ui-kit/dnd sensors produce the values.",
-        "exports": [],
-        "note": "Owned by dnd instead: createPointerSensor/createKeyboardSensor reduce pointer and key events to a drag event union that motion consumes. Recognising gestures (swipe, pinch, long-press) is the one thing neither package does yet, so the capability stays absent on purpose."
+        "status": "adapted",
+        "summary": "Gesture recognition (tap, long-press, swipe, drag, pinch) adapted in @ui-kit/dnd, because a gesture is pointer data and motion consumes values, not events.",
+        "exports": [
+          "createGestureRecognizer",
+          "recognize"
+        ],
+        "note": "Adapted rather than owned: recognising a gesture is a reduction over pointer events, which is what the dnd package already does for drags. motion consumes the resulting values (a delta, a scale), so the capability belongs to the layer that owns the events.",
+        "package": "@ui-kit/dnd"
       },
       {
         "id": "motion.orchestration",

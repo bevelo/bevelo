@@ -197,3 +197,273 @@ describe("drawer behaviour", () => {
     expect(onOpenChange).toHaveBeenLastCalledWith(false, "imperative");
   });
 });
+
+describe("drawer swipe to dismiss", () => {
+  // A right drawer is 320px wide at x = 0 in a real layout; the tests only need a
+  // consistent origin, because the gesture reads pointer coordinates, not rects.
+  const ORIGIN = { x: 300, y: 100 };
+
+  function requirePanel(): HTMLElement {
+    const element = panel();
+    if (element === null) {
+      throw new Error("the drawer rendered no panel");
+    }
+    return element;
+  }
+
+  /**
+   * jsdom has no timestamp option on events, so the host's time is pinned after
+   * construction: the recogniser reads `event.timeStamp`, and a test has to be
+   * able to say how long a press was held and how fast it was released.
+   */
+  function pointerAt(
+    type: "pointerdown" | "pointermove" | "pointerup" | "pointercancel",
+    at: { x: number; y: number },
+    time: number,
+    pointerId = 1,
+  ): PointerEvent {
+    const event = new PointerEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      pointerId,
+      clientX: at.x,
+      clientY: at.y,
+    });
+    Object.defineProperty(event, "timeStamp", { value: time });
+    return event;
+  }
+
+  function pressAt(at = ORIGIN, time = 0, pointerId = 1): void {
+    requirePanel().dispatchEvent(pointerAt("pointerdown", at, time, pointerId));
+  }
+
+  function moveTo(at: { x: number; y: number }, time: number, pointerId = 1): void {
+    requirePanel().dispatchEvent(pointerAt("pointermove", at, time, pointerId));
+  }
+
+  function releaseAt(at: { x: number; y: number }, time: number, pointerId = 1): void {
+    requirePanel().dispatchEvent(pointerAt("pointerup", at, time, pointerId));
+  }
+
+  function cancelAt(at: { x: number; y: number }, time: number, pointerId = 1): void {
+    requirePanel().dispatchEvent(pointerAt("pointercancel", at, time, pointerId));
+  }
+
+  /** A press, three moves and a release; the release time is the duration. */
+  function dragPanel(
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+    durationMs = 400,
+  ): void {
+    pressAt(from, 0);
+    for (let step = 1; step < 4; step += 1) {
+      moveTo(
+        {
+          x: from.x + ((to.x - from.x) * step) / 4,
+          y: from.y + ((to.y - from.y) * step) / 4,
+        },
+        (durationMs * step) / 4,
+      );
+    }
+    releaseAt(to, durationMs);
+    flush();
+  }
+
+  it("follows the pointer with an inline transform toward the edge", () => {
+    mount({ defaultOpen: true, side: "right", reducedMotion: false });
+    flush();
+    const element = requirePanel();
+    pressAt(ORIGIN, 0);
+    moveTo({ x: ORIGIN.x + 60, y: ORIGIN.y + 12 }, 100);
+    // Only the pointer's travel on the dismiss axis moves the panel, and it is a
+    // direct DOM write: no flush, because a move must not rebuild the tree.
+    expect(element.style.transform).toBe("translate(60px, 0px)");
+    expect(element.getAttribute("data-state")).toBe("open");
+  });
+
+  it("clamps a drag away from the edge at zero", () => {
+    mount({ defaultOpen: true, side: "right", reducedMotion: false });
+    flush();
+    const element = requirePanel();
+    pressAt(ORIGIN, 0);
+    moveTo({ x: ORIGIN.x - 120, y: ORIGIN.y }, 200);
+    expect(element.style.transform).toBe("");
+    releaseAt({ x: ORIGIN.x - 120, y: ORIGIN.y }, 400);
+    flush();
+    expect(element.getAttribute("data-state")).toBe("open");
+  });
+
+  it("dismisses with reason swipe when dragged past the threshold", () => {
+    const onOpenChange = vi.fn();
+    mount({ defaultOpen: true, side: "right", reducedMotion: false, onOpenChange });
+    flush();
+    dragPanel(ORIGIN, { x: ORIGIN.x + 120, y: ORIGIN.y }, 400);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, "swipe");
+    expect(requirePanel().getAttribute("data-state")).toBe("closed");
+    expect(layers()).toHaveLength(0);
+    expect(requirePanel().style.transform).toBe("");
+  });
+
+  it("snaps back and stays open on a short drag", () => {
+    const onOpenChange = vi.fn();
+    mount({ defaultOpen: true, side: "right", reducedMotion: false, onOpenChange });
+    flush();
+    const element = requirePanel();
+    dragPanel(ORIGIN, { x: ORIGIN.x + 40, y: ORIGIN.y }, 400);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(element.getAttribute("data-state")).toBe("open");
+    expect(element.style.transform).toBe("");
+  });
+
+  it("dismisses at exactly the threshold", () => {
+    const onOpenChange = vi.fn();
+    mount({ defaultOpen: true, side: "right", reducedMotion: false, onOpenChange });
+    flush();
+    dragPanel(ORIGIN, { x: ORIGIN.x + 96, y: ORIGIN.y }, 1000);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, "swipe");
+    expect(requirePanel().getAttribute("data-state")).toBe("closed");
+  });
+
+  it("dismisses on a fast fling under the distance threshold", () => {
+    const onOpenChange = vi.fn();
+    mount({ defaultOpen: true, side: "right", reducedMotion: false, onOpenChange });
+    flush();
+    // 30px in 20ms is 1.5px/ms: a swipe by velocity, well under the 96px rule.
+    dragPanel(ORIGIN, { x: ORIGIN.x + 30, y: ORIGIN.y }, 20);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, "swipe");
+    expect(requirePanel().getAttribute("data-state")).toBe("closed");
+  });
+
+  it("ignores a fast drag away from the edge", () => {
+    const onOpenChange = vi.fn();
+    mount({ defaultOpen: true, side: "right", reducedMotion: false, onOpenChange });
+    flush();
+    dragPanel(ORIGIN, { x: ORIGIN.x - 100, y: ORIGIN.y }, 20);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(requirePanel().getAttribute("data-state")).toBe("open");
+  });
+
+  it("honours a custom dismissThreshold", () => {
+    const onOpenChange = vi.fn();
+    mount({
+      defaultOpen: true,
+      side: "right",
+      reducedMotion: false,
+      dismissThreshold: 200,
+      onOpenChange,
+    });
+    flush();
+    dragPanel(ORIGIN, { x: ORIGIN.x + 150, y: ORIGIN.y }, 1000);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(requirePanel().getAttribute("data-state")).toBe("open");
+  });
+
+  it("ignores the drag when swipeToDismiss is false", () => {
+    const onOpenChange = vi.fn();
+    mount({
+      defaultOpen: true,
+      side: "right",
+      reducedMotion: false,
+      swipeToDismiss: false,
+      onOpenChange,
+    });
+    flush();
+    const element = requirePanel();
+    pressAt(ORIGIN, 0);
+    moveTo({ x: ORIGIN.x + 60, y: ORIGIN.y }, 100);
+    expect(element.style.transform).toBe("");
+    dragPanel(ORIGIN, { x: ORIGIN.x + 200, y: ORIGIN.y }, 400);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(element.getAttribute("data-state")).toBe("open");
+  });
+
+  it("ignores the drag when not dismissible", () => {
+    const onOpenChange = vi.fn();
+    mount({
+      defaultOpen: true,
+      side: "right",
+      reducedMotion: false,
+      dismissible: false,
+      onOpenChange,
+    });
+    flush();
+    const element = requirePanel();
+    pressAt(ORIGIN, 0);
+    moveTo({ x: ORIGIN.x + 60, y: ORIGIN.y }, 100);
+    expect(element.style.transform).toBe("");
+    dragPanel(ORIGIN, { x: ORIGIN.x + 200, y: ORIGIN.y }, 400);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(element.getAttribute("data-state")).toBe("open");
+  });
+
+  it("drags a bottom drawer down and follows on the vertical axis", () => {
+    const onOpenChange = vi.fn();
+    mount({ defaultOpen: true, side: "bottom", reducedMotion: false, onOpenChange });
+    flush();
+    const element = requirePanel();
+    pressAt({ x: 100, y: 40 }, 0);
+    moveTo({ x: 100, y: 120 }, 100);
+    expect(element.style.transform).toBe("translate(0px, 80px)");
+    releaseAt({ x: 100, y: 200 }, 400);
+    flush();
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, "swipe");
+    expect(element.getAttribute("data-state")).toBe("closed");
+  });
+
+  it("drags a left drawer left", () => {
+    const onOpenChange = vi.fn();
+    mount({ defaultOpen: true, side: "left", reducedMotion: false, onOpenChange });
+    flush();
+    const element = requirePanel();
+    pressAt(ORIGIN, 0);
+    moveTo({ x: ORIGIN.x - 60, y: ORIGIN.y }, 100);
+    // A left drawer travels left, so the transform is negative on x.
+    expect(element.style.transform).toBe("translate(-60px, 0px)");
+    releaseAt({ x: ORIGIN.x - 120, y: ORIGIN.y }, 400);
+    flush();
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, "swipe");
+    expect(element.getAttribute("data-state")).toBe("closed");
+  });
+
+  it("drags a top drawer up", () => {
+    const onOpenChange = vi.fn();
+    mount({ defaultOpen: true, side: "top", reducedMotion: false, onOpenChange });
+    flush();
+    dragPanel({ x: 100, y: 200 }, { x: 100, y: 60 }, 400);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, "swipe");
+    expect(requirePanel().getAttribute("data-state")).toBe("closed");
+  });
+
+  it("clears the transform on cancel without dismissing", () => {
+    const onOpenChange = vi.fn();
+    mount({ defaultOpen: true, side: "right", reducedMotion: false, onOpenChange });
+    flush();
+    const element = requirePanel();
+    pressAt(ORIGIN, 0);
+    moveTo({ x: ORIGIN.x + 60, y: ORIGIN.y }, 100);
+    expect(element.style.transform).toBe("translate(60px, 0px)");
+    cancelAt({ x: ORIGIN.x + 60, y: ORIGIN.y }, 120);
+    expect(element.style.transform).toBe("");
+    flush();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(element.getAttribute("data-state")).toBe("open");
+  });
+
+  it("does not follow the pointer under reduced motion but still dismisses", () => {
+    const onOpenChange = vi.fn();
+    mount({ defaultOpen: true, side: "right", reducedMotion: true, onOpenChange });
+    flush();
+    const element = requirePanel();
+    pressAt(ORIGIN, 0);
+    moveTo({ x: ORIGIN.x + 60, y: ORIGIN.y }, 100);
+    expect(element.style.transform).toBe("");
+    moveTo({ x: ORIGIN.x + 130, y: ORIGIN.y }, 300);
+    expect(element.style.transform).toBe("");
+    releaseAt({ x: ORIGIN.x + 130, y: ORIGIN.y }, 400);
+    flush();
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, "swipe");
+    expect(element.getAttribute("data-state")).toBe("closed");
+    expect(element.style.transform).toBe("");
+  });
+});

@@ -1,5 +1,5 @@
-// A carousel: slides on one axis, moved by arrows, dots, the keyboard and an
-// optional timer.
+// A carousel: slides on one axis, moved by arrows, dots, the keyboard, a swipe
+// and an optional timer.
 //
 // Three inputs are injected because this component must stay deterministic:
 // the motion frames (`scheduler`), the autoplay delays (`schedule`) and the
@@ -42,10 +42,20 @@
 //    label derived from the momentary state would flip and make the press mean
 //    the opposite of what the user just saw. Reduced motion removes autoplay
 //    entirely, so the button reports paused there.
+// 6. A swipe is recognised only along the axis the slides sit on: the recogniser
+//    is given the two directions that axis allows, so a perpendicular swipe is
+//    filtered out before it reaches the component and the page keeps its scroll.
+//    The track follows the pointer from the frame the gesture took over (an
+//    in-flight slide stops there), clamped to one slide's width, and the release
+//    settles through the same `animate` call an index change uses — reduced
+//    motion ends it synchronously. Autoplay adds its pause reason only once the
+//    gesture is known to be along the axis, so a scroll never stops rotation.
 //
 // Slides are host content, one Child per slide, taken positionally: rendering a
 // callback per slide would make the description tree depend on host data.
 
+import { createGestureRecognizer } from "@ui-kit/dnd";
+import type { GestureEvent, SwipeDirection } from "@ui-kit/dnd";
 import { animate, easeOutCubic, createScheduler } from "@ui-kit/motion";
 import type { Animation, Driver, Scheduler } from "@ui-kit/motion";
 import { defineComponent, prop } from "../component";
@@ -56,9 +66,19 @@ import type { Schedule } from "./tooltip";
 /** How long one slide takes to travel, in milliseconds. */
 const SLIDE_MS = 300;
 
+/** Pixels a press may travel before the gesture is committed to an axis. */
+const SWIPE_INTENT_SLOP = 8;
+
 /** Why the index changed; reported to no callback today, kept for hosts that
  * want to mirror the component's vocabulary in their own analytics. */
-export type CarouselReason = "next" | "previous" | "dot" | "keyboard" | "autoplay" | "imperative";
+export type CarouselReason =
+  | "next"
+  | "previous"
+  | "dot"
+  | "keyboard"
+  | "autoplay"
+  | "swipe"
+  | "imperative";
 
 /** The imperative surface an adapter exposes. */
 export interface CarouselApi {
@@ -77,7 +97,7 @@ export interface CarouselApi {
 type CarouselStates = "playing" | "paused";
 
 /** Why autoplay is holding still; each reason is added and removed on its own. */
-type CarouselPauseReason = "focus" | "hover" | "manual";
+type CarouselPauseReason = "focus" | "hover" | "manual" | "gesture";
 
 interface CarouselContext {
   readonly index: number;
@@ -109,6 +129,22 @@ function clampIndex(value: number, count: number): number {
   return Math.min(count - 1, Math.max(0, floored));
 }
 
+/**
+ * What the pointer has told us so far. `intent` is the axis lock: a gesture is
+ * undecided until it travels past `SWIPE_INTENT_SLOP`, then it belongs to the
+ * slides' axis ("along") or to the page ("cross"). Only "along" pauses autoplay
+ * and moves the track.
+ */
+interface CarouselDrag {
+  readonly pointerId: number;
+  readonly startX: number;
+  readonly startY: number;
+  /** Percent the track had when the drag took over; undefined until it does. */
+  basePercent: number | undefined;
+  intent: "pending" | "along" | "cross";
+  readonly recognizer: ReturnType<typeof createGestureRecognizer>;
+}
+
 /** How many slides there are: the declared count, else the supplied children. */
 export function carouselSlideCount(slideCount: number, children: readonly Child[]): number {
   const declared = Number.isFinite(slideCount) ? Math.floor(slideCount) : 0;
@@ -128,6 +164,8 @@ export const carousel = defineComponent({
     loop: prop.boolean(false),
     /** The axis the slides sit on. */
     orientation: prop.choice(["horizontal", "vertical"], "horizontal"),
+    /** Whether a swipe along the slides' axis moves them; false opts out. */
+    swipe: prop.boolean(true),
     /** The region's accessible name. */
     label: prop.text("Carousel"),
     /** Autoplay interval in milliseconds; 0 (the default) means no autoplay. */
@@ -145,9 +183,11 @@ export const carousel = defineComponent({
   },
   setup({ props, machine, scope, signal }) {
     let track: HTMLElement | undefined;
+    let viewport: HTMLElement | undefined;
     let currentPercent: number | undefined;
     let motion: Animation | undefined;
     let timer: { cancel(): void } | undefined;
+    let drag: CarouselDrag | undefined;
 
     const scheduler = props.peek().scheduler ?? createScheduler();
     const driver: Driver = {
@@ -248,9 +288,8 @@ export const carousel = defineComponent({
       }
     });
 
-    const request = (target: "next" | "previous", reason: CarouselReason): void => {
+    const request = (target: "next" | "previous", reason: CarouselReason): boolean =>
       m.send(target, { reason });
-    };
 
     const goTo = (index: number, reason: CarouselReason): void => {
       m.send("go", { index, reason });
@@ -315,6 +354,181 @@ export const carousel = defineComponent({
         props.peek().orientation === "vertical"
           ? "translateY(" + offset + ")"
           : "translateX(" + offset + ")";
+    };
+
+    /** The percent of the slide the host currently shows. */
+    const targetPercent = (): number =>
+      clampIndex(props.peek().index ?? m.context.peek().index, total()) * 100;
+
+    /** The axis the slides sit on, and the two swipe directions that follow it. */
+    const swipeVertical = (): boolean => props.peek().orientation === "vertical";
+    const swipeDirections = (): readonly SwipeDirection[] =>
+      swipeVertical() ? ["up", "down"] : ["left", "right"];
+
+    /** One slide's travel in pixels; 0 when the host has no layout (SSR, jsdom). */
+    const slideExtent = (): number => {
+      if (!viewport) {
+        return 0;
+      }
+      const size = swipeVertical() ? viewport.clientHeight : viewport.clientWidth;
+      return Number.isFinite(size) && size > 0 ? size : 0;
+    };
+
+    /**
+     * Settles the track after a gesture that did not move the slides. An accepted
+     * swipe needs no call here: the index changed and the motion effect below runs
+     * exactly this animation, starting from the percent the drag left behind.
+     */
+    const settle = (): void => {
+      if (!track || currentPercent === undefined) {
+        return;
+      }
+      const target = targetPercent();
+      if (currentPercent === target) {
+        applyPercent(target);
+        return;
+      }
+      motion?.stop();
+      motion = animate({
+        from: currentPercent,
+        to: target,
+        easing: easeOutCubic,
+        durationMs: SLIDE_MS,
+        driver,
+        onUpdate: (value) => {
+          currentPercent = value;
+          applyPercent(value);
+        },
+        onComplete: () => {
+          currentPercent = target;
+          applyPercent(target);
+        },
+      });
+    };
+
+    const gestureEvent = (
+      type: GestureEvent["type"],
+      event: PointerEvent,
+    ): GestureEvent => ({
+      type,
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      time: event.timeStamp,
+    });
+
+    const onPointerDown = (event: Event): void => {
+      if (!(event instanceof PointerEvent)) {
+        return;
+      }
+      // One gesture at a time: a second finger is ignored rather than joined.
+      if (drag || !props.peek().swipe || total() <= 1) {
+        return;
+      }
+      if (event.isPrimary === false || (event.pointerType === "mouse" && event.button !== 0)) {
+        return;
+      }
+      drag = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        basePercent: undefined,
+        intent: "pending",
+        recognizer: createGestureRecognizer({ axes: swipeDirections() }),
+      };
+      drag.recognizer.handle(gestureEvent("down", event));
+      const target = event.currentTarget;
+      if (target instanceof Element && typeof target.setPointerCapture === "function") {
+        target.setPointerCapture(event.pointerId);
+      }
+    };
+
+    const onPointerMove = (event: Event): void => {
+      if (!(event instanceof PointerEvent) || !drag || event.pointerId !== drag.pointerId) {
+        return;
+      }
+      const active = drag;
+      active.recognizer.handle(gestureEvent("move", event));
+      const dx = event.clientX - active.startX;
+      const dy = event.clientY - active.startY;
+      const along = swipeVertical() ? dy : dx;
+      const across = swipeVertical() ? dx : dy;
+      if (active.intent === "pending") {
+        if (Math.abs(along) <= SWIPE_INTENT_SLOP && Math.abs(across) <= SWIPE_INTENT_SLOP) {
+          return;
+        }
+        if (Math.abs(along) <= Math.abs(across)) {
+          // The page owns this gesture: no preventDefault and no pause reason, so
+          // scrolling neither fights the carousel nor stops its rotation.
+          active.intent = "cross";
+          return;
+        }
+        // The pointer takes over from the frame the slide motion reached.
+        motion?.stop();
+        motion = undefined;
+        active.basePercent = currentPercent ?? targetPercent();
+        active.intent = "along";
+        setReason("gesture", true);
+      }
+      if (active.intent !== "along") {
+        return;
+      }
+      if (event.cancelable) {
+        event.preventDefault();
+      }
+      const extent = slideExtent();
+      if (extent <= 0) {
+        return;
+      }
+      // Clamped to one slide's width: the track never travels past the slide the
+      // pointer is dragging toward.
+      const percent = Math.max(-100, Math.min(100, (along / extent) * 100));
+      currentPercent = (active.basePercent ?? 0) - percent;
+      applyPercent(currentPercent);
+    };
+
+    const endDrag = (event: PointerEvent, cancelled: boolean): void => {
+      const active = drag;
+      if (!active || event.pointerId !== active.pointerId) {
+        return;
+      }
+      drag = undefined;
+      const target = event.currentTarget;
+      if (target instanceof Element && typeof target.releasePointerCapture === "function") {
+        target.releasePointerCapture(event.pointerId);
+      }
+      let moved = false;
+      if (cancelled) {
+        active.recognizer.handle(gestureEvent("cancel", event));
+      } else {
+        const result = active.recognizer.handle(gestureEvent("up", event));
+        // A swipe across the axis was filtered out by the recogniser's `axes`, so
+        // only an allowed direction can get here.
+        if (result?.kind === "swipe" && result.direction !== undefined) {
+          const forward = swipeVertical()
+            ? result.direction === "up"
+            : result.direction === "left";
+          moved = request(forward ? "next" : "previous", "swipe");
+        }
+      }
+      setReason("gesture", false);
+      // A refused swipe (no loop at an end) and every non-swipe settle back to the
+      // slide on screen; an accepted one is animated by the index effect.
+      if (!moved) {
+        settle();
+      }
+    };
+
+    const onPointerUp = (event: Event): void => {
+      if (event instanceof PointerEvent) {
+        endDrag(event, false);
+      }
+    };
+
+    const onPointerCancel = (event: Event): void => {
+      if (event instanceof PointerEvent) {
+        endDrag(event, true);
+      }
     };
 
     /**
@@ -442,16 +656,26 @@ export const carousel = defineComponent({
         element.addEventListener("focusout", onFocusOut);
         element.addEventListener("pointerenter", onPointerEnter);
         element.addEventListener("pointerleave", onPointerLeave);
+        element.addEventListener("pointerdown", onPointerDown);
+        element.addEventListener("pointermove", onPointerMove);
+        element.addEventListener("pointerup", onPointerUp);
+        element.addEventListener("pointercancel", onPointerCancel);
         return () => {
           element.removeEventListener("focusin", onFocusIn);
           element.removeEventListener("focusout", onFocusOut);
           element.removeEventListener("pointerenter", onPointerEnter);
           element.removeEventListener("pointerleave", onPointerLeave);
+          element.removeEventListener("pointerdown", onPointerDown);
+          element.removeEventListener("pointermove", onPointerMove);
+          element.removeEventListener("pointerup", onPointerUp);
+          element.removeEventListener("pointercancel", onPointerCancel);
           motion?.stop();
           motion = undefined;
           timer?.cancel();
           timer = undefined;
+          drag = undefined;
           track = undefined;
+          viewport = undefined;
           currentPercent = undefined;
         };
       },
@@ -508,6 +732,18 @@ export const carousel = defineComponent({
           });
         }
 
+        // A swipe along the slides' axis is ours, so the browser must hand the
+        // gesture to us instead of panning the page on that axis. Opting out
+        // leaves touch-action untouched.
+        const touchAction = current.swipe ? (vertical ? "pan-x" : "pan-y") : undefined;
+        const regionStyle = [
+          "position: relative",
+          "overflow: hidden",
+          touchAction === undefined ? undefined : "touch-action: " + touchAction,
+        ]
+          .filter((part) => part !== undefined)
+          .join("; ");
+
         const atStart = !current.loop && index === 0;
         const atEnd = !current.loop && index === Math.max(0, count - 1);
 
@@ -523,13 +759,17 @@ export const carousel = defineComponent({
             "data-orientation": current.orientation,
             "data-state": paused ? "paused" : "playing",
             "data-loop": current.loop ? "" : undefined,
+            "data-swipe": current.swipe ? "" : undefined,
             "data-part": "region",
-            style: "position: relative; overflow: hidden",
+            style: regionStyle,
           },
           on: { keydown: onKeyDown },
           children: [
             {
               tag: "div",
+              ref: (element) => {
+                viewport = element instanceof HTMLElement ? element : undefined;
+              },
               attrs: { "data-part": "viewport", style: "overflow: hidden" },
               children: [
                 {

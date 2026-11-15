@@ -52,6 +52,61 @@ function apiRows(name: string): ApiRow[] {
   });
 }
 
+
+/**
+ * The home screen: what the kit is, how many components there are, and how to
+ * reach them. It is derived from the same registry the pages are, so the counts
+ * cannot drift from the content.
+ */
+function Overview({ onOpen }: { onOpen: (name: string) => void }) {
+  const exampleCount = components.reduce((total, doc) => total + doc.examples.length, 0);
+  const withPattern = components.filter((doc) => doc.spec).length;
+  return (
+    <article className="overview">
+      <header>
+        <h2>ui-kit</h2>
+        <p className="lead">
+          A component kit with its own kernel: a signal graph, a state machine runtime, a
+          description renderer and a platform layer, with motion, drag and drop, virtualisation
+          and dates as packages of their own. Components own their DOM; the attaching layer
+          supplies behaviour to markup the host already wrote.
+        </p>
+      </header>
+      <dl className="stats">
+        <div>
+          <dt>Components</dt>
+          <dd>{components.length}</dd>
+        </div>
+        <div>
+          <dt>Examples</dt>
+          <dd>{exampleCount}</dd>
+        </div>
+        <div>
+          <dt>Following an APG pattern</dt>
+          <dd>{withPattern}</dd>
+        </div>
+      </dl>
+      <section className="block">
+        <h3>Every component</h3>
+        <p className="hint">
+          Each page has live examples, its keyboard contract, and an API table generated from the
+          component's own prop schema.
+        </p>
+        <ul className="component-index">
+          {components.map((doc) => (
+            <li key={doc.name}>
+              <button type="button" onClick={() => onOpen(doc.name)}>
+                <span>{doc.title}</span>
+                <code>{doc.name}</code>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </article>
+  );
+}
+
 function ExampleBlock({
   example,
   component,
@@ -162,32 +217,74 @@ function ComponentPage({ doc }: { doc: ComponentDoc }) {
 }
 
 function App() {
-  const [active, setActive] = useState(components[0]?.name ?? "");
+  const [active, setActive] = useState<string>("");
+  const [query, setQuery] = useState("");
   useEffect(() => {
     const fromHash = decodeURIComponent(window.location.hash.replace("#", ""));
-    if (fromHash) {
-      setActive(fromHash);
-    }
+    setActive(fromHash);
   }, []);
-  const doc = components.find((candidate) => candidate.name === active) ?? components[0];
+  const doc = active ? components.find((candidate) => candidate.name === active) : undefined;
+  const needle = query.trim().toLowerCase();
+  const matches = needle
+    ? components.filter(
+        (candidate) =>
+          candidate.name.includes(needle) ||
+          candidate.title.toLowerCase().includes(needle) ||
+          candidate.description.toLowerCase().includes(needle),
+      )
+    : components;
+
+  function open(name: string) {
+    setActive(name);
+    window.location.hash = name;
+  }
+
   return (
     <div className="docs">
       <aside>
         <h1>ui-kit</h1>
+        <input
+          type="search"
+          className="search"
+          placeholder="Search components"
+          aria-label="Search components"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
         <nav>
-          {components.map((candidate) => (
+          <a
+            href="#"
+            className={doc ? undefined : "active"}
+            onClick={(event) => {
+              event.preventDefault();
+              open("");
+            }}
+          >
+            Overview
+          </a>
+          {matches.map((candidate) => (
             <a
               key={candidate.name}
               href={`#${candidate.name}`}
               className={candidate.name === doc?.name ? "active" : undefined}
-              onClick={() => setActive(candidate.name)}
+              onClick={(event) => {
+                event.preventDefault();
+                open(candidate.name);
+              }}
             >
               {candidate.title}
             </a>
           ))}
+          {matches.length === 0 ? <p className="hint">Nothing matches that.</p> : null}
         </nav>
       </aside>
-      <main>{doc ? <ComponentPage doc={doc} /> : <p>No components.</p>}</main>
+      <main>
+        {doc ? (
+          <ComponentPage doc={doc} />
+        ) : (
+          <Overview onOpen={open} />
+        )}
+      </main>
     </div>
   );
 }

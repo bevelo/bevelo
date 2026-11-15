@@ -17,3 +17,6 @@ this repository.
 - `c13bcec` (2026-11-15) feat: attaching layer, layout animation, date-fns adapter, a11y and SSR ids
 - `8ba8e8e` (2026-11-15) feat(dnd): modifiers, multi-container, animated gaps, and menu polish
 - `ca5806a` (2026-11-15) feat: table family, virtual headers, timezone, orchestration, row-renderer seam
+- `3fd1067` (2026-11-15) feat(docs): examples for the table family, table styles, and the release gate
+- `c2020f8` (2026-11-15) docs: collect the batch specs under docs/specs
+- `d242147` (2026-11-15) docs: record the completed state in the roadmap
