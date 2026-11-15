@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Avatar } from "@ui-kit/react";
 import type { ComponentDoc } from "../types";
 
-// An inline SVG so the example does not depend on the network or on a file.
-const portrait =
-  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' fill='%234b6cb0'/%3E%3Ccircle cx='32' cy='24' r='12' fill='%23ffffff'/%3E%3C/svg%3E";
+// The reference's own example pulls a portrait from the network (github.com/shadcn.png);
+// the same URL here keeps the demo honest - if it cannot load, the component's error
+// path shows the initials fallback, which is what the failed-image variant tests.
+const portrait = "https://github.com/shadcn.png";
 
 export const doc: ComponentDoc = {
   name: "avatar",
