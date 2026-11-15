@@ -27,6 +27,7 @@ import type {
   ReactNode,
 } from "react";
 import { announce, createGridFocus, formatFileSize, formatNumber } from "@ui-kit/core";
+import type { Child } from "@ui-kit/core";
 import type {
   AnnouncePriority,
   GridFocus,
@@ -1604,11 +1605,29 @@ function ChapterPrompt() {
    motion — adapted from the reference's tiles/motion.tsx
    --------------------------------------------------------------------------- */
 
+function throwSlide(fare: string, unit: string): Child {
+  // A slide with a size of its own. A carousel sized by a two-word slide is a
+  // 36px strip, and its 36px overlay arrows then cover the words they sit over.
+  return {
+    tag: "div",
+    attrs: { class: "throw-slide" },
+    children: [
+      { tag: "span", attrs: { class: "throw-fare" }, children: [fare] },
+      { tag: "span", attrs: { class: "throw-unit" }, children: [unit] },
+    ],
+  };
+}
+
 function Throw() {
   const [index, setIndex] = useState(0);
   return (
     <div className="tile-form tile-centre">
-      <Carousel label="Fares" children={["£180", "£240", "£310"]} onIndexChange={setIndex} loop />
+      <Carousel
+        label="Fares"
+        children={[throwSlide("£180", "return"), throwSlide("£240", "return"), throwSlide("£310", "return")]}
+        onIndexChange={setIndex}
+        loop
+      />
       <p className="tile-note" data-log>
         {"slide " + (index + 1) + " of 3"}
       </p>

@@ -695,6 +695,12 @@ div[role="grid"] [role="gridcell"][data-disabled] {
   position: absolute;
   inset-block-start: 50%;
   transform: translateY(-50%);
+  /* The button text is its accessible name only: the visible glyph is the pseudo-element
+     below, so the label must not paint, or the words spill out of the 36px circle. */
+  font-size: 0;
+  line-height: 0;
+  display: grid;
+  place-items: center;
   z-index: var(--ui-z-layer);
   inline-size: calc(var(--ui-space-1) * 9);
   block-size: calc(var(--ui-space-1) * 9);
@@ -3567,4 +3573,32 @@ button[data-toggle][aria-disabled="true"] {
 [role="group"][data-attached][aria-orientation="horizontal"] > div:last-of-type > [role="button"] {
   border-start-end-radius: var(--ui-radius-control);
   border-end-end-radius: var(--ui-radius-control);
+}
+
+/* The carousel arrows draw their own chevron; the button children are the accessible name. */
+[data-part="previous"]::after,
+[data-part="next"]::after {
+  content: "";
+  inline-size: calc(var(--ui-space-1) * 1.5);
+  block-size: calc(var(--ui-space-1) * 1.5);
+  border: solid var(--ui-color-text);
+  border-width: 0 var(--ui-border-width) var(--ui-border-width) 0;
+}
+
+[data-part="previous"]::after {
+  transform: rotate(135deg);
+  margin-inline-start: calc(var(--ui-space-1) * -0.25);
+}
+
+[data-part="next"]::after {
+  transform: rotate(-45deg);
+  margin-inline-end: calc(var(--ui-space-1) * -0.25);
+}
+
+[dir="rtl"] [data-part="previous"]::after {
+  transform: rotate(-45deg);
+}
+
+[dir="rtl"] [data-part="next"]::after {
+  transform: rotate(135deg);
 }
