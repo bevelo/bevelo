@@ -1,0 +1,256 @@
+/* The forms fragment's tiles, plus the swipe-toast stack.
+   Every rule is scoped to .ff-* or .dg-*, and all colours come from the tile's
+   --tile-* ground (or the kit's own tokens where a control owns its paint), so a
+   tone change carries through both light and dark. */
+
+/* ---------------------------------------------------------------------------
+   forms — a Field's own caption is the kit's label at text-sm; the tiles keep
+   the kit's rhythm and only pull the drop zone's padding in to tile width.
+   ------------------------------------------------------------------------- */
+
+.ff-passport [role="group"][data-dropzone] {
+  padding: 12px;
+}
+
+.ff-passport [data-file-list] {
+  font-size: 11.5px;
+}
+
+.ff-field {
+  gap: 4px;
+}
+
+.ff-field[data-invalid] .tile-label {
+  color: light-dark(oklch(0.5 0.19 25), oklch(0.78 0.14 25));
+}
+
+.ff-error {
+  margin: 0;
+  font-size: 11px;
+  line-height: 15px;
+  color: light-dark(oklch(0.5 0.19 25), oklch(0.76 0.15 25));
+}
+
+.ff-foot {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.ff-foot .tile-note {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* The payment tile's radio rows carry a description, and the kit's row is an
+   inline-flex one-liner: in a tile column the description needs its own line
+   under the label, with the drawn circle spanning both. */
+.ff-payment [role="radiogroup"] > [role="radio"] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 8px;
+  row-gap: 0;
+}
+
+.ff-payment [role="radiogroup"] > [role="radio"]::before {
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+
+.ff-payment [role="radiogroup"] > [role="radio"] > [data-description] {
+  grid-column: 2;
+  line-height: 15px;
+}
+
+/* forms-airlines: the count sits opposite the caption, then the chips field. */
+.ff-air-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ff-air-head .tile-note {
+  font-size: 11px;
+}
+
+.ff-airlines [data-chips] {
+  min-block-size: 30px;
+}
+
+/* ---------------------------------------------------------------------------
+   drag-toasts — a notification stack: each card slides over a danger panel whose
+   width is the drag offset, and the panel is hidden when the card is home.
+   ------------------------------------------------------------------------- */
+
+.dg-toasts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.dg-toasts-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dg-toasts-head .tile-note {
+  font-size: 11px;
+}
+
+.dg-toast-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-inline-size: 0;
+}
+
+.dg-toast-row {
+  position: relative;
+  min-inline-size: 0;
+}
+
+.dg-toast-behind {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  display: flex;
+  align-items: center;
+  max-inline-size: 100%;
+  padding-inline: 10px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: light-dark(oklch(0.55 0.18 27), oklch(0.42 0.15 27));
+  color: oklch(0.99 0.01 60);
+  font: 600 9.5px/1 var(--sink-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.dg-toast-behind[data-side="start"] {
+  inset-inline-end: auto;
+  justify-content: flex-start;
+}
+
+.dg-toast-behind[data-side="end"] {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  justify-content: flex-end;
+}
+
+.dg-toast {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 12px;
+  background: var(--tile-surface);
+  box-shadow: 0 1px 2px oklch(0 0 0 / 0.08);
+  color: var(--tile-ink);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.dg-toast[data-dragging] {
+  cursor: grabbing;
+  box-shadow: 0 6px 18px oklch(0 0 0 / 0.18);
+}
+
+.dg-toast[data-armed] {
+  border-color: light-dark(oklch(0.55 0.18 27), oklch(0.62 0.16 27));
+}
+
+.dg-toast-dot {
+  inline-size: 7px;
+  block-size: 7px;
+  margin-block-start: 4px;
+  border-radius: 999px;
+  background: var(--tile-accent);
+}
+
+.dg-toast[data-tone="success"] .dg-toast-dot {
+  background: light-dark(oklch(0.55 0.14 150), oklch(0.74 0.12 150));
+}
+
+.dg-toast[data-tone="warning"] .dg-toast-dot {
+  background: light-dark(oklch(0.68 0.15 75), oklch(0.8 0.13 80));
+}
+
+.dg-toast-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-inline-size: 0;
+}
+
+.dg-toast-title {
+  font-size: 12px;
+  line-height: 15px;
+  font-weight: 600;
+  color: var(--tile-ink);
+}
+
+.dg-toast-body {
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--tile-ink-3);
+}
+
+.dg-toast-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 20px;
+  block-size: 20px;
+  margin-block-start: -2px;
+  margin-inline-end: -2px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tile-ink-3);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dg-toast-close:hover {
+  background: var(--tile-surface-2);
+  color: var(--tile-ink);
+}
+
+.dg-toast-close:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 1px;
+}
+
+.dg-toast-empty {
+  padding: 14px 10px;
+  border: 1px dashed var(--tile-rule);
+  border-radius: 12px;
+  font-size: 11.5px;
+  color: var(--tile-ink-3);
+  text-align: center;
+}
+
+.dg-again {
+  align-self: flex-start;
+}
+
+.dg-again:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

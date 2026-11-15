@@ -1,9 +1,9 @@
 {
-  "$comment": "Gzipped source per package, with headroom. See scripts/check-size.mjs for why source size and not a tree-shaken bundle. Growth is a deliberate surface increase, not drift: react's budget grew for the compound menu/overlay families and the per-component event maps; core's and react's grew again for the server renderer (core: describe + markup + a11y; react: the description-to-React mapping) and the agent surface (snapshot/act), which are new public API rather than refactoring; testing's grew for checkDirection and checkServer, the two checks that only exist because the server renderer does.",
+  "$comment": "Gzipped source per package, with headroom. See scripts/check-size.mjs for why source size and not a tree-shaken bundle. Growth is a deliberate surface increase, not drift: react's budget grew for the compound menu/overlay families and the per-component event maps; core's and react's grew again for the server renderer (core: describe + markup + a11y; react: the description-to-React mapping) and the agent surface (snapshot/act), which are new public API rather than refactoring; testing's grew for checkDirection and checkServer, the two checks that only exist because the server renderer does; core's and motion's and dnd's grew again for the two-axis grid engine, the cell-range helpers, the timeline model and the reorder maths, each a new public surface with its own subpath.",
   "limitBytes": {
-    "core": 270000,
-    "motion": 24000,
-    "dnd": 32000,
+    "core": 276000,
+    "motion": 27000,
+    "dnd": 36000,
     "virtual": 16000,
     "date": 23000,
     "date-fns": 8000,

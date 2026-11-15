@@ -1,0 +1,1130 @@
+/* Tiles filled from the reference sink's motion and language families.
+   Everything here is scoped under .sink, like the rest of the sink's CSS, and
+   every class carries the m7- prefix so it cannot collide with another tile's
+   styles. Colours are the tile's own --tile-* variables, so each demo follows
+   its tone and the page's color-scheme without a second palette. */
+
+/* motion-board */
+.sink .m7-board {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.sink .m7-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sink .m7-column {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-inline-size: 0;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--tile-surface-2);
+}
+
+.sink .m7-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 2px;
+  font: 500 9.5px/1 var(--sink-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tile-ink-3);
+}
+
+.sink .m7-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--tile-ink-2);
+}
+
+.sink .m7-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-block-size: 54px;
+  touch-action: none;
+  user-select: none;
+}
+
+.sink .m7-card {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-inline-size: 0;
+  padding: 4px 5px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 6px;
+  background: var(--tile-surface);
+  font-size: 10px;
+  line-height: 12px;
+  color: var(--tile-ink);
+  cursor: grab;
+}
+
+.sink .m7-card:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 1px;
+}
+
+.sink .m7-card[data-dragging="true"] {
+  position: relative;
+  z-index: 3;
+  cursor: grabbing;
+  box-shadow: 0 8px 18px oklch(0 0 0 / 0.24);
+  border-color: var(--tile-accent);
+}
+
+.sink .m7-grip {
+  flex: none;
+  font-size: 9px;
+  line-height: 1;
+  color: var(--tile-ink-3);
+}
+
+.sink .m7-card-title {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sink .m7-card-tag {
+  flex: none;
+  padding: 1px 3px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 999px;
+  font: 500 8.5px/1 var(--sink-mono);
+  color: var(--tile-ink-3);
+}
+
+.sink .m7-drop-line {
+  display: block;
+  block-size: 2px;
+  margin: 1px 0;
+  border-radius: 2px;
+  background: var(--tile-accent);
+}
+
+/* motion-swipe */
+.sink .m7-inbox {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.sink .m7-swipe-row {
+  position: relative;
+  block-size: 36px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 8px;
+  background: var(--tile-surface-2);
+  overflow: hidden;
+}
+
+.sink .m7-swipe-actions {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: flex;
+  inline-size: 118px;
+}
+
+.sink .m7-swipe-btn {
+  flex: 1;
+  border: 0;
+  background: var(--tile-surface-2);
+  font: 500 9.5px/1 var(--sink-mono);
+  color: var(--tile-ink-2);
+  cursor: pointer;
+}
+
+.sink .m7-swipe-btn[data-kind="delete"] {
+  background: light-dark(oklch(0.9 0.06 25), oklch(0.4 0.09 25));
+  color: light-dark(oklch(0.38 0.16 25), oklch(0.95 0.03 25));
+}
+
+.sink .m7-swipe-btn:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: -3px;
+}
+
+.sink .m7-swipe-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  block-size: 100%;
+  padding: 0 10px;
+  background: var(--tile-surface);
+  border-inline-end: 1px solid var(--tile-rule);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sink .m7-swipe-content[data-dragging="true"] {
+  transition: none;
+  cursor: grabbing;
+}
+
+.sink .m7-swipe-content:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: -2px;
+}
+
+.sink .m7-swipe-title {
+  font-size: 11px;
+  line-height: 13px;
+  font-weight: 600;
+  color: var(--tile-ink);
+}
+
+.sink .m7-swipe-meta {
+  font-size: 9.5px;
+  line-height: 11px;
+  color: var(--tile-ink-3);
+}
+
+.sink .m7-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px;
+  border: 1px dashed var(--tile-rule);
+  border-radius: 8px;
+  font-size: 11px;
+  color: var(--tile-ink-2);
+}
+
+.sink .m7-btn {
+  padding: 3px 7px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 6px;
+  background: var(--tile-surface-2);
+  font: 500 10px/1 var(--sink-mono);
+  color: var(--tile-ink-2);
+  cursor: pointer;
+}
+
+.sink .m7-btn:hover {
+  color: var(--tile-ink);
+  border-color: var(--tile-ink-3);
+}
+
+.sink .m7-btn:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 1px;
+}
+
+/* motion-color */
+.sink .m7-color {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px;
+  grid-template-rows: 1fr auto;
+  gap: 6px 8px;
+  align-items: center;
+  inline-size: 100%;
+}
+
+.sink .m7-pad-wrap {
+  position: relative;
+  grid-column: 1;
+  grid-row: 1;
+  block-size: 112px;
+}
+
+.sink .m7-pad {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  border: 1px solid var(--tile-rule);
+  background-image:
+    linear-gradient(to top, oklch(0 0 0), transparent),
+    linear-gradient(to right, oklch(1 0 0), hsl(24 100% 50%));
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.sink .m7-pad-thumb {
+  position: absolute;
+  inline-size: 14px;
+  block-size: 14px;
+  translate: -50% -50%;
+  border: 2px solid oklch(1 0 0);
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px oklch(0 0 0 / 0.35);
+  pointer-events: none;
+}
+
+.sink .m7-pad-thumb:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 2px;
+}
+
+.sink .m7-hue {
+  position: relative;
+  grid-column: 1;
+  grid-row: 2;
+  block-size: 10px;
+  border-radius: 999px;
+  border: 1px solid var(--tile-rule);
+  background: linear-gradient(
+    to right,
+    oklch(0.63 0.24 25),
+    oklch(0.88 0.19 95),
+    oklch(0.8 0.22 140),
+    oklch(0.75 0.15 200),
+    oklch(0.55 0.22 265),
+    oklch(0.6 0.25 320),
+    oklch(0.63 0.24 25)
+  );
+  cursor: pointer;
+  touch-action: none;
+}
+
+.sink .m7-hue:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 2px;
+}
+
+.sink .m7-hue-thumb {
+  position: absolute;
+  inset-block: -3px;
+  inline-size: 10px;
+  translate: -50% 0;
+  border: 2px solid oklch(1 0 0);
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px oklch(0 0 0 / 0.35);
+  pointer-events: none;
+}
+
+.sink .m7-color-side {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.sink .m7-swatch {
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 7px;
+  border: 1px solid var(--tile-rule);
+}
+
+.sink .m7-hex {
+  font: 500 10.5px/1 var(--sink-mono);
+  color: var(--tile-ink);
+}
+
+.sink .m7-sv {
+  font: 500 9px/1.35 var(--sink-mono);
+  color: var(--tile-ink-3);
+}
+
+/* motion-tags */
+.sink .m7-tags {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.sink .m7-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sink .m7-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 7px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 999px;
+  background: var(--tile-surface);
+  font-size: 10px;
+  line-height: 12px;
+  color: var(--tile-ink-2);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.sink .m7-chip[data-dragging="true"] {
+  position: relative;
+  z-index: 3;
+  cursor: grabbing;
+  border-color: var(--tile-accent);
+  box-shadow: 0 6px 14px oklch(0 0 0 / 0.24);
+}
+
+.sink .m7-chip[data-used="true"] {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.sink .m7-chip:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 1px;
+}
+
+.sink .m7-task {
+  padding: 6px 8px;
+  border: 1px dashed var(--tile-rule);
+  border-radius: 9px;
+  background: var(--tile-surface);
+}
+
+.sink .m7-task[data-over="true"] {
+  border-style: solid;
+  border-color: var(--tile-accent);
+  background: color-mix(in oklab, var(--tile-accent) 12%, var(--tile-surface));
+}
+
+.sink .m7-task-title {
+  margin: 0;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  color: var(--tile-ink);
+}
+
+.sink .m7-task-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: 5px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sink .m7-task-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 2px 1px 5px;
+  border-radius: 999px;
+  background: var(--tile-surface-2);
+  font-size: 9.5px;
+  line-height: 12px;
+  color: var(--tile-ink-2);
+}
+
+.sink .m7-task-tag button {
+  border: 0;
+  background: none;
+  padding: 0 2px;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--tile-ink-3);
+  cursor: pointer;
+}
+
+.sink .m7-task-tag button:hover {
+  color: var(--tile-ink);
+}
+
+/* motion-lasso */
+.sink .m7-map-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.sink .m7-map {
+  position: relative;
+  block-size: 142px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 10px;
+  background: var(--tile-surface-2);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+}
+
+.sink .m7-road {
+  position: absolute;
+  inset-inline: -20%;
+  block-size: 14px;
+  background: var(--tile-surface);
+  border-block: 1px solid var(--tile-rule);
+  transform: rotate(-9deg) translateY(64px);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.sink .m7-road[data-road="b"] {
+  transform: rotate(14deg) translateY(96px);
+  block-size: 8px;
+  inset-inline: -20%;
+}
+
+.sink .m7-pin {
+  position: absolute;
+  inline-size: 22px;
+  block-size: 22px;
+  translate: -50% -50%;
+  padding: 0;
+  border: 1px solid var(--tile-rule);
+  border-radius: 999px;
+  background: var(--tile-surface);
+  font-size: 8px;
+  line-height: 1;
+  color: var(--tile-ink-3);
+  cursor: pointer;
+}
+
+.sink .m7-pin[data-selected="true"] {
+  border-color: var(--tile-accent);
+  background: color-mix(in oklab, var(--tile-accent) 24%, var(--tile-surface));
+  color: var(--tile-ink);
+}
+
+.sink .m7-pin:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 2px;
+}
+
+.sink .m7-lasso {
+  position: absolute;
+  border: 1px solid var(--tile-accent);
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--tile-accent) 14%, transparent);
+  pointer-events: none;
+}
+
+/* motion-dates */
+.sink .m7-dates {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.sink .m7-event {
+  align-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 7px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 8px;
+  background: var(--tile-surface);
+  font-size: 10px;
+  line-height: 12px;
+  color: var(--tile-ink);
+  text-align: start;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.sink .m7-event small {
+  display: block;
+  font-size: 8.5px;
+  line-height: 10px;
+  color: var(--tile-ink-3);
+}
+
+.sink .m7-event:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 1px;
+}
+
+.sink .m7-days {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding-block-end: 4px;
+  scrollbar-width: thin;
+}
+
+.sink .m7-day {
+  flex: 0 0 42px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 7px;
+  background: var(--tile-surface);
+}
+
+.sink .m7-day[data-over="true"] {
+  border-color: var(--tile-accent);
+  background: color-mix(in oklab, var(--tile-accent) 16%, var(--tile-surface));
+}
+
+.sink .m7-day-hit {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 500 9px/1 var(--sink-mono);
+  color: var(--tile-ink-2);
+  cursor: pointer;
+  text-align: start;
+}
+
+.sink .m7-day-hit:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 1px;
+}
+
+.sink .m7-day-event {
+  padding: 1px 2px;
+  border-radius: 4px;
+  background: var(--tile-surface-2);
+  font-size: 8.5px;
+  line-height: 11px;
+  text-align: center;
+  color: var(--tile-ink);
+}
+
+/* motion-pull */
+.sink .m7-pull {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.sink .m7-pull-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sink .m7-pull-title {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  color: var(--tile-ink);
+}
+
+.sink .m7-pull-refresh {
+  inline-size: 20px;
+  block-size: 20px;
+  padding: 0;
+  border: 1px solid var(--tile-rule);
+  border-radius: 999px;
+  background: var(--tile-surface-2);
+  font-size: 11px;
+  line-height: 1;
+  color: var(--tile-ink-2);
+  cursor: pointer;
+}
+
+.sink .m7-pull-refresh:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.sink .m7-pull-viewport {
+  position: relative;
+  block-size: 112px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 10px;
+  background: var(--tile-surface-2);
+  overflow: hidden;
+}
+
+.sink .m7-pull-indicator {
+  margin: 0;
+  padding: 4px 6px;
+  font: 500 9px/1.2 var(--sink-mono);
+  text-align: center;
+  color: var(--tile-ink-3);
+  opacity: calc(0.55 + var(--m7-pull-progress, 0) * 0.45);
+}
+
+.sink .m7-pull-indicator[data-phase="ready"] {
+  color: var(--tile-accent);
+}
+
+.sink .m7-pull-sheet {
+  position: absolute;
+  inset: 20px 0 0;
+  padding: 4px 6px;
+  border-block-start: 1px solid var(--tile-rule);
+  border-start-start-radius: 10px;
+  border-start-end-radius: 10px;
+  background: var(--tile-surface);
+  will-change: transform;
+  touch-action: none;
+  user-select: none;
+}
+
+.sink .m7-pull-grabber {
+  display: block;
+  inline-size: 24px;
+  block-size: 3px;
+  margin: 0 auto 4px;
+  border-radius: 999px;
+  background: var(--tile-rule);
+}
+
+.sink .m7-pull-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sink .m7-pull-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 2px;
+  border-block-end: 1px solid color-mix(in oklab, var(--tile-rule) 55%, transparent);
+  font-size: 10px;
+  line-height: 13px;
+  color: var(--tile-ink);
+}
+
+.sink .m7-pull-far {
+  font: 500 9px/1 var(--sink-mono);
+  color: var(--tile-ink-3);
+}
+
+/* motion-radial */
+.sink .m7-radial {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  inline-size: 100%;
+}
+
+.sink .m7-ring {
+  position: relative;
+  inline-size: 172px;
+  block-size: 126px;
+  display: grid;
+  place-items: center;
+}
+
+.sink .m7-pin-btn {
+  position: relative;
+  z-index: 2;
+  inline-size: 32px;
+  block-size: 32px;
+  padding: 0;
+  border: 1px solid var(--tile-accent);
+  border-radius: 999px;
+  background: var(--tile-surface);
+  font-size: 11px;
+  line-height: 1;
+  color: var(--tile-accent);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.sink .m7-pin-btn:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 2px;
+}
+
+.sink .m7-radial-item {
+  position: absolute;
+  padding: 0 5px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 999px;
+  background: var(--tile-surface);
+  font: 500 9px/1 var(--sink-mono);
+  color: var(--tile-ink-2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+  cursor: pointer;
+}
+
+.sink .m7-radial[data-open="true"] .m7-radial-item {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.sink .m7-radial-item[data-sector="0"] {
+  inset-inline-end: 0;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+}
+
+.sink .m7-radial-item[data-sector="1"] {
+  inset-block-end: 0;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+}
+
+.sink .m7-radial-item[data-sector="2"] {
+  inset-inline-start: 0;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+}
+
+.sink .m7-radial-item[data-sector="3"] {
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+}
+
+.sink .m7-radial-item[data-active="true"] {
+  border-color: var(--tile-accent);
+  background: color-mix(in oklab, var(--tile-accent) 20%, var(--tile-surface));
+  color: var(--tile-ink);
+}
+
+.sink .m7-radial-item:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 1px;
+}
+
+.sink .m7-radial-caption {
+  margin: 0;
+  font-size: 10px;
+  line-height: 13px;
+  text-align: center;
+  color: var(--tile-ink-3);
+}
+
+/* language-sheet */
+.sink .m7-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 78px;
+  gap: 8px;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.sink .m7-sheet-main {
+  min-inline-size: 0;
+}
+
+.sink .m7-sheet-letters {
+  display: grid;
+  grid-template-columns: 14px repeat(4, minmax(0, 1fr));
+  gap: 1px;
+}
+
+/* The kit's base layer styles every div[role="grid"] as the calendar's
+   seven-column month grid, and gives its rows display: contents. A sheet is a
+   grid too, so the semantic role is right and the calendar's layout is not;
+   these three selectors carry the extra specificity that says so. */
+.sink .m7-sheet-board[role="grid"] {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  grid-template-columns: none;
+  min-inline-size: 0;
+  font-size: inherit;
+}
+
+.sink .m7-sheet-board[role="grid"] > .m7-sheet-row {
+  display: grid;
+  grid-template-columns: 14px repeat(4, minmax(0, 1fr));
+  gap: 1px;
+}
+
+.sink .m7-sheet-board[role="grid"] > .m7-sheet-row > .m7-sheet-cell {
+  display: block;
+  aspect-ratio: auto;
+  block-size: auto;
+  border-radius: 3px;
+}
+
+.sink .m7-sheet-letters {
+  margin-block-end: 2px;
+  font: 500 8.5px/1 var(--sink-mono);
+  color: var(--tile-ink-3);
+  text-align: center;
+}
+
+.sink .m7-sheet-board {
+  touch-action: none;
+}
+
+.sink .m7-sheet-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 500 8.5px/1 var(--sink-mono);
+  color: var(--tile-ink-3);
+}
+
+.sink .m7-sheet-cell {
+  min-inline-size: 0;
+  padding: 3px 4px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: var(--tile-surface);
+  font: 500 10px/1.2 var(--sink-mono);
+  color: var(--tile-ink-2);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sink .m7-sheet-cell[data-head="true"] {
+  font-weight: 700;
+  color: var(--tile-ink);
+}
+
+.sink .m7-sheet-cell[data-picked="true"] {
+  background: color-mix(in oklab, var(--tile-accent) 16%, var(--tile-surface));
+  color: var(--tile-ink);
+}
+
+.sink .m7-sheet-cell[data-active="true"] {
+  border-color: var(--tile-accent);
+  outline: 1px solid var(--tile-accent);
+  outline-offset: -1px;
+}
+
+.sink .m7-sheet-cell:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: -1px;
+}
+
+.sink .m7-sheet-side {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.sink .m7-sheet-ref {
+  margin: 0;
+  font: 600 11px/1 var(--sink-mono);
+  color: var(--tile-ink);
+}
+
+.sink .m7-sheet-stats {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+}
+
+.sink .m7-sheet-stats dt {
+  font: 500 8.5px/1.2 var(--sink-mono);
+  color: var(--tile-ink-3);
+}
+
+.sink .m7-sheet-stats dd {
+  margin: 0;
+  font: 600 11px/1.2 var(--sink-mono);
+  color: var(--tile-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.sink .m7-sheet-note {
+  margin: 0;
+  font-size: 9px;
+  line-height: 12px;
+  color: var(--tile-ink-3);
+}
+
+.sink .m7-sheet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+/* language-words */
+.sink .m7-words {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.sink .m7-words-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+}
+
+.sink .m7-words-col {
+  padding: 5px 6px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 8px;
+  background: var(--tile-surface);
+}
+
+.sink .m7-words-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  font: 500 9px/1 var(--sink-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--tile-ink-3);
+}
+
+.sink .m7-words-title span {
+  color: var(--tile-ink-2);
+}
+
+.sink .m7-words-col ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sink .m7-words-word {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  inline-size: 100%;
+  padding: 3px 4px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  font-size: 10.5px;
+  line-height: 13px;
+  color: var(--tile-ink);
+  cursor: pointer;
+}
+
+.sink .m7-words-word:hover {
+  background: var(--tile-surface-2);
+}
+
+.sink .m7-words-word:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: -1px;
+}
+
+.sink .m7-words-word small {
+  font-size: 8.5px;
+  line-height: 11px;
+  color: var(--tile-ink-3);
+}
+
+/* ---------------------------------------------------------------------------
+   Size reset. The kit's base layer draws every native button and role=button
+   at the medium control height (34px) with its own padding, border, radius and
+   drop shadow. These demos are miniature boards, rows and chips inside a
+   190px tile, so each of their controls says what size it is instead; this
+   block is one place to read that decision rather than seven scattered ones. */
+.sink :is(
+  .m7-btn,
+  .m7-chip,
+  .m7-swipe-btn,
+  .m7-day-hit,
+  .m7-pin,
+  .m7-pin-btn,
+  .m7-radial-item,
+  .m7-pull-refresh,
+  .m7-event,
+  .m7-words-word,
+  .m7-task-tag button
+) {
+  box-shadow: none;
+  white-space: normal;
+}
+
+.sink .m7-chip {
+  block-size: 22px;
+  gap: 3px;
+  padding: 0 7px;
+  border-radius: 999px;
+}
+
+.sink .m7-swipe-btn {
+  block-size: auto;
+  padding: 0 4px;
+  font-size: 9.5px;
+}
+
+.sink .m7-day-hit {
+  block-size: 16px;
+  padding: 0;
+}
+
+.sink .m7-pin {
+  block-size: 22px;
+  inline-size: 22px;
+  padding: 0;
+}
+
+.sink .m7-pin-btn {
+  block-size: 32px;
+  inline-size: 32px;
+  padding: 0;
+}
+
+.sink .m7-radial-item {
+  block-size: 20px;
+  padding: 0 5px;
+  box-shadow: none;
+}
+
+.sink .m7-pull-refresh {
+  block-size: 20px;
+  inline-size: 20px;
+  padding: 0;
+}
+
+.sink .m7-event {
+  block-size: auto;
+  gap: 4px;
+  padding: 4px 7px;
+  line-height: 12px;
+}
+
+.sink .m7-btn {
+  block-size: 22px;
+  gap: 2px;
+  padding: 0 7px;
+  line-height: 1;
+}
+
+.sink .m7-words-word {
+  block-size: 20px;
+  padding: 0 4px;
+}
+
+.sink .m7-task-tag button {
+  display: inline-flex;
+  block-size: 14px;
+  inline-size: 14px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+}
+

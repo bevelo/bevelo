@@ -32,6 +32,7 @@
     "./engines/roving": "./src/engines/roving.ts",
     "./field": "./src/components/field.ts",
     "./file-input": "./src/components/file-input.ts",
+    "./foundation/cells": "./src/foundation/cells.ts",
     "./foundation/color": "./src/foundation/color.ts",
     "./foundation/gauge": "./src/foundation/gauge.ts",
     "./foundation/image": "./src/foundation/image.ts",

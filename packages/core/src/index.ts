@@ -534,6 +534,8 @@ export type { WaterfallItem, WaterfallPlacement } from "./components/waterfall";
 // is pure except storage (which takes a Storage) — no DOM, no clocks, no randomness.
 // Names a component already exports at the root are not repeated here: the component
 // re-exports the same binding from the foundation module it now imports.
+export { cellBounds, cellsToText, textToCells } from "./foundation/cells";
+export type { CellAddress, CellBounds, CellRange } from "./foundation/cells";
 export { hexToRgb, rgbToHsv, hsvToRgb, rgbToHex, relativeLuminance, contrastRatio, mix } from "./foundation/color";
 export { formatNumber, parseNumber, percentOf, stepNumber } from "./foundation/number";
 export type { FormatNumberOptions, ParseNumberOptions } from "./foundation/number";

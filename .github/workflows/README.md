@@ -1,6 +1,7 @@
 # CI
 
-`.github/workflows/ci.yml` runs the repository's own gates on every push and every pull request.
+`.github/workflows/ci.yml` runs the repository's own gates on every push and every pull request;
+`.github/workflows/nightly.yml` reruns the same gates once a day (see [The nightly job](#the-nightly-job)).
 There is no CI-only harness: each job is a command you can run at a terminal, and this file is what
 the workflow means when it goes red.
 
@@ -23,6 +24,65 @@ signals, and the shared Next cache below makes the repeats cheap.
 No secrets, no services, no deployments: `permissions` is `contents: read`, and no step writes
 outside the checkout.
 
+## The nightly job
+
+`.github/workflows/nightly.yml` is a fourth job that is not part of `ci.yml` because it answers a
+different question: not "did this push break something" but "is the repository still green when nobody
+is touching it". It runs the same two commands the `verify` and `e2e` jobs run, through the one
+developer-facing script, and then the docs app's own build:
+
+```sh
+pnpm run ci                                # verify, then e2e - the same chain as the two CI jobs
+pnpm --filter @ui-kit/docs-next build      # the deployable Next output, timed on its own
+```
+
+It triggers on a schedule and by hand:
+
+```yaml
+on:
+  schedule:
+    - cron: "0 3 * * *"   # every day at 03:00 UTC
+  workflow_dispatch:      # the Actions tab's "Run workflow" button
+```
+
+**Dispatching it by hand.** In the repository's Actions tab, pick **nightly** in the left list, press
+**Run workflow**, choose a branch (the default branch is preselected) and confirm. From a terminal the
+same thing is one command, and `gh run watch` follows it until the summary is written:
+
+```sh
+gh workflow run nightly.yml --ref main
+gh run watch "$(gh run list --workflow nightly.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
+```
+
+Scheduled runs always use the default branch's copy of the workflow; a manual dispatch can run any
+branch you select, which is how a workflow change is tried before it merges. GitHub may start a
+scheduled run late under load, so 03:00 UTC is when it is due, not when it is guaranteed to start.
+
+**Shape.** One job, `nightly`, with the phases ordered so the summary can report each duration:
+
+| step | what it runs | timeout |
+| --- | --- | --- |
+| Gates | `pnpm run ci` (verify + e2e) | 65 min |
+| Docs build | `pnpm --filter @ui-kit/docs-next build`, then `.next/BUILD_ID` must exist | 25 min |
+| Upload the Playwright report | `e2e/playwright-report` and `e2e/test-results`, on every run | — |
+| Summary of durations | a table of each phase's wall clock and outcome in the run's step summary | — |
+
+Caching is identical to `ci.yml` - the pnpm store through `actions/setup-node`'s `cache: pnpm`, and
+`apps/docs-next/.next/cache` through `actions/cache` with the same key - so a nightly warms the cache a
+daytime push run reuses. The Playwright browser is not cached, exactly as in `ci.yml`; the nightly pays
+that minute like every other run.
+
+The report is uploaded **always**, not only on failure: a green night still leaves the HTML report of
+what ran, and on a red night the same artefact carries the traces and screenshots. The summary is
+written even when a phase failed or never ran, so a broken night still says how far it got.
+
+Locally, the nightly is those two commands back to back:
+
+```sh
+pnpm run ci
+pnpm --filter @ui-kit/docs-next build
+```
+
 ## Durations
 
 Measured on the development machine (M1 Pro, 8 cores, 16 GB, warm pnpm store) on 2026-11-15:
@@ -44,6 +104,12 @@ The numbers are upper bounds in one more way: they were taken while other builds
 also using this machine. The `docs` row is the standalone build; inside `verify` and `e2e` the same
 build reuses the cache those jobs wrote earlier in the run. `pnpm run ci` is the two green halves run
 back to back, so it is their sum plus the gap between them.
+
+The nightly has no row of its own because it is those commands twice over: its Gates step is
+`pnpm run ci` and its Docs build step is the `docs` row. Its budgets are the sum plus the install and
+Chrome setup: 65 minutes for the gates step, 25 for the docs build and 100 for the job, which leaves
+room for the colder runner without making a stuck night wait two hours. The summary it writes is the
+place to read the real numbers after the first scheduled run.
 
 ## Reproducing it locally
 
@@ -89,6 +155,11 @@ image's Chrome rather than that Chromium.
 
 Honest limits of this workflow, in the order they are likely to bite:
 
+- **The nightly has never run on GitHub either.** Its schedule, its cache keys, its Chrome setup
+  and its summary are the same parts `ci.yml` uses, but a cron trigger is the one thing no local run
+  can rehearse: the first 03:00 UTC run is the real test, and `workflow_dispatch` is how to try it
+  without waiting a day. Scheduled runs use the default branch only; a manual dispatch uses whichever
+  branch is selected.
 - **It has never run on a GitHub runner.** The runner facts it relies on come from the
   `actions/runner-images` Ubuntu 24.04 manifest (Node.js 22.23.4 and Google Chrome preinstalled) and
   from `pnpm-lock.yaml` carrying the Linux optional dependencies, not from an observed run. The first
@@ -136,3 +207,36 @@ console.log('scripts ok')"
 Result: `jobs: verify, e2e, docs`; `verify` and `test:e2e` exist; `@ui-kit/docs-next` has a `build`
 script. The action tags were resolved through the GitHub API (`actions/checkout` v7, `actions/setup-node`
 v7, `actions/cache` v6, `actions/upload-artifact` v7, `pnpm/action-setup` v6 all exist).
+
+### nightly.yml
+
+`nightly.yml` was validated the same way, plus two checks of its own. Bash syntax matters here
+more than in `ci.yml` because three of its steps are multi-line scripts with arithmetic:
+
+```sh
+# 1. It parses as YAML, with unique keys.
+node -e "const fs=require('fs'),p=require('path');
+const d=fs.readdirSync('node_modules/.pnpm').find(x=>x.startsWith('yaml@'));
+const YAML=require(p.join(process.cwd(),'node_modules/.pnpm',d,'node_modules','yaml'));
+const doc=YAML.parseDocument(fs.readFileSync('.github/workflows/nightly.yml','utf8'),{uniqueKeys:true});
+if(doc.errors.length){console.error(doc.errors);process.exit(1)}
+const j=doc.toJS();console.log('jobs:',Object.keys(j.jobs).join(', '));console.log('on:',Object.keys(j.on).join(', '))"
+
+# 2. Every run block is valid bash: GitHub expressions are plain strings to bash -n.
+#    The check writes each step's run block to /tmp and runs bash -n on it.
+
+# 3. The summary step was executed locally with sample durations, both for a green
+#    phase and for one that never ran.
+START_EPOCH=$(( $(date +%s) - 245 )) GATES_SECONDS=145 GATES_OUTCOME=success \
+  DOCS_SECONDS=93 DOCS_OUTCOME=success GITHUB_STEP_SUMMARY=/tmp/summary.md \
+  bash /tmp/nightly-summary.sh
+```
+
+Result: `jobs: nightly`; triggers `schedule, workflow_dispatch` with cron `0 3 * * *`; all seven
+run blocks pass `bash -n`; the summary rendered `2m25s | success`, `1m33s | success` and
+`4m05s` for the whole job, and `not run | failure` for a phase that failed before writing an
+output. Every script it names exists: the root `ci` script, and `build` on `@ui-kit/docs-next`.
+Its actions are the same five majors `ci.yml` uses (`actions/checkout@v7`,
+`pnpm/action-setup@v6`, `actions/setup-node@v7`, `actions/cache@v6`,
+`actions/upload-artifact@v7`).
+

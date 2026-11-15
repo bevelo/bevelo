@@ -1,0 +1,195 @@
+# The nightly run: the same gates as ci.yml, once a day, so drift that a push
+# would have caught is caught within a day even when nobody pushed.
+#
+# Why this is separate from ci.yml rather than a schedule bolted onto it: the
+# nightly is the only run that is allowed to take its time, and the summary and
+# artefact it leaves are worth more than a push build's. It reruns the whole
+# chain on purpose. A nightly that only ran the fast gates would go green on a
+# night when the e2e suite is broken.
+#
+#   schedule          03:00 UTC daily, which is the quiet hour for this repo
+#   workflow_dispatch run it by hand from the Actions tab (see README.md)
+#
+# One job, timed phase by phase. The phases are sequential so the summary can
+# spend their durations: verify and e2e are one `pnpm run ci` (the same command a
+# developer runs), then the Next.js docs build, which `pnpm run ci` already builds
+# once but whose own app script is the deployable output.
+#
+# Caching is exactly ci.yml's: the pnpm store through setup-node, and the Next
+# build cache keyed on the lockfile plus the docs app's own sources. Nothing
+# else is cached, including the Playwright browser, so the nightly pays the same
+# cold-start price the CI workflow documents.
+#
+# The Playwright report is uploaded on every run, not only on failure: a
+# nightly's green run is still evidence, and the HTML report is what a reviewer
+# opens to see which tests ran. Traces and screenshots are only written on
+# failure, so on a green night the upload carries the report alone.
+
+name: nightly
+
+on:
+  schedule:
+    # 03:00 UTC every day. GitHub schedules are UTC and may be delayed under
+    # load; the workflow does not assume it starts at exactly 03:00.
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+# A superseded night is wasted runner minutes, the same rule as ci.yml. The
+# group is per workflow, so a manual dispatch cancels a scheduled run (or the
+# other way round) instead of racing it.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # e2e/playwright.config.ts disables server reuse, forbidOnly and retries when
+  # this is set, which is what a CI run wants.
+  CI: "true"
+  # The Next build writes a telemetry ping otherwise; it has nowhere useful to
+  # go on a runner.
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  nightly:
+    name: nightly
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # The timestamp the summary measures the whole job from. date +%s is UTC
+      # epoch seconds on the runner, which is all the arithmetic needs.
+      - name: Record the start
+        id: start
+        run: echo "epoch=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+      # version is omitted on purpose: pnpm/action-setup reads packageManager
+      # from package.json (pnpm@12.18.0), so the nightly runs the client that
+      # wrote the lockfile rather than a version someone has to remember.
+      - name: pnpm
+        uses: pnpm/action-setup@v6
+
+      # The same Node floor as ci.yml, with setup-node's pnpm store cache. The
+      # store saves the download; the install still links the workspace.
+      - name: Node 22 with the pnpm store cache
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # The same Next cache key as every job in ci.yml, so a nightly warms the
+      # cache a daytime push run will reuse.
+      - name: Restore the Next build cache
+        uses: actions/cache@v6
+        with:
+          path: apps/docs-next/.next/cache
+          key: ${{ runner.os }}-next-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/docs-next/**.[jt]s', 'apps/docs-next/**/*.mdx') }}
+          restore-keys: |
+            ${{ runner.os }}-next-${{ hashFiles('pnpm-lock.yaml') }}-
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # e2e (inside `pnpm run ci`) launches the Chrome channel, and the runner
+      # image ships Google Chrome; the Chromium install is the fallback the same
+      # way it is in ci.yml, and --with-deps is what supplies the Linux libraries.
+      - name: Install Chromium and its system libraries
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Ensure the Chrome channel the suite launches
+        run: |
+          if command -v google-chrome >/dev/null 2>&1; then
+            google-chrome --version
+          else
+            pnpm exec playwright install --with-deps chrome
+          fi
+
+      # The whole developer chain: typecheck, unit suites, the capability,
+      # export, size, CSS, llms, SSR, a11y, builds and browser gates, coverage,
+      # then the e2e suite. Timed even when it fails, so the summary can report
+      # how far a broken night got before it went red.
+      - name: Gates - pnpm run ci
+        id: gates
+        timeout-minutes: 65
+        run: |
+          start=$(date +%s)
+          status=0
+          pnpm run ci || status=$?
+          end=$(date +%s)
+          echo "seconds=$((end - start))" >> "$GITHUB_OUTPUT"
+          exit "$status"
+
+      # apps/docs-next's own build script: it regenerates src/generated from the
+      # examples and the framework metadata, then runs next build. Its output is
+      # the deployable app, which is why it is timed separately from the copy of
+      # it inside `pnpm run ci`.
+      - name: Build the Next.js docs app
+        id: docs
+        timeout-minutes: 25
+        run: |
+          start=$(date +%s)
+          status=0
+          pnpm --filter @ui-kit/docs-next build || status=$?
+          end=$(date +%s)
+          echo "seconds=$((end - start))" >> "$GITHUB_OUTPUT"
+          if [ -f apps/docs-next/.next/BUILD_ID ]; then
+            echo "BUILD_ID: $(cat apps/docs-next/.next/BUILD_ID)"
+          else
+            echo "the docs build wrote no .next/BUILD_ID" >&2
+            status=1
+          fi
+          exit "$status"
+
+      # Always: on a green night this is the report of what ran; on a red one it
+      # is the traces and screenshots that explain it.
+      - name: Upload the Playwright report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-nightly-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # The summary is the nightly's product: one table of what each phase cost
+      # and whether it passed, written to the run's own step summary and echoed
+      # into the log. A phase that never ran says so rather than showing 0s.
+      - name: Summary of durations
+        if: always()
+        env:
+          START_EPOCH: ${{ steps.start.outputs.epoch }}
+          GATES_SECONDS: ${{ steps.gates.outputs.seconds }}
+          GATES_OUTCOME: ${{ steps.gates.outcome }}
+          DOCS_SECONDS: ${{ steps.docs.outputs.seconds }}
+          DOCS_OUTCOME: ${{ steps.docs.outcome }}
+        run: |
+          # Seconds as "2m25s", or the reason there are none. The outcome is its
+          # own column, so this prints time only.
+          duration() {
+            if [ -z "$1" ]; then
+              echo "not run"
+            else
+              echo "$(( $1 / 60 ))m$(printf '%02d' $(( $1 % 60 )))s"
+            fi
+          }
+          total=$(( $(date +%s) - START_EPOCH ))
+          {
+            echo "## Nightly gates"
+            echo
+            echo "Run: ${{ github.run_id }} - trigger: ${{ github.event_name }} - commit: ${{ github.sha }}"
+            echo
+            echo "| phase | duration | outcome |"
+            echo "| --- | --- | --- |"
+            echo "| pnpm run ci (verify + e2e) | $(duration "$GATES_SECONDS" "$GATES_OUTCOME") | $GATES_OUTCOME |"
+            echo "| @ui-kit/docs-next build | $(duration "$DOCS_SECONDS" "$DOCS_OUTCOME") | $DOCS_OUTCOME |"
+            echo "| whole job | $(( total / 60 ))m$(printf '%02d' $(( total % 60 )))s | done |"
+            echo
+            echo "Playwright report: the playwright-nightly-... artefact of this run."
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$GITHUB_STEP_SUMMARY"

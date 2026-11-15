@@ -82,6 +82,7 @@ import {
   PasswordInput,
   Popover,
   PopoverContent,
+  PopoverData,
   PopoverTrigger,
   Progress,
   Rating,
@@ -139,6 +140,9 @@ import type { ShortcutInfo, Shortcuts } from "@ui-kit/shortcuts";
 import { Filter, matches } from "./filter";
 
 /** How much of the grid a tile takes: one cell, two columns, two rows, or two by two. */
+import { tiles as motionTiles } from "./tiles-motion";
+import { formTiles } from "./tiles-forms";
+
 export type TileSize = "s" | "wide" | "tall" | "large";
 
 /** The tile's ground. Demos read the --tile-* variables, so they work on every tone. */
@@ -3854,6 +3858,468 @@ function Mention() {
   );
 }
 
+/* ---------------------------------------------------------------------------
+   The second overlays batch: four reference tiles rebuilt out of the compound
+   surfaces this kit has. Where the reference wrote its own popup and its own
+   positioning, these use Popover and Dialog, so the focus, layer and dismissal
+   behaviour stays the kit's.
+   --------------------------------------------------------------------------- */
+
+/** The regions a database can move to. The tile keeps only the id it picked. */
+const moveRegions = [
+  { id: "iad1", city: "Washington, D.C.", ms: "18 ms" },
+  { id: "sfo1", city: "San Francisco", ms: "64 ms" },
+  { id: "fra1", city: "Frankfurt", ms: "97 ms" },
+  { id: "hnd1", city: "Tokyo", ms: "152 ms" },
+] as const;
+
+type MoveRegion = (typeof moveRegions)[number]["id"];
+
+/**
+ * The reference's createDialogController demo, rebuilt on the compound Dialog:
+ * code opens the panel and awaits what the reader picks, and any other way of
+ * closing it resolves null. The promise is the tile's own, held in a ref so a
+ * re-render never loses the caller waiting on it.
+ */
+function MoveRegion() {
+  const [region, setRegion] = useState<MoveRegion>("fra1");
+  const [moving, setMoving] = useState<MoveRegion | null>(null);
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState("pg-main · primary · 2.4 GB");
+  const waiting = useRef<((picked: MoveRegion | null) => void) | null>(null);
+  const current = moveRegions.find((entry) => entry.id === region) ?? moveRegions[0];
+
+  const settle = (picked: MoveRegion | null): void => {
+    const resolve = waiting.current;
+    waiting.current = null;
+    resolve?.(picked);
+  };
+
+  const ask = (): Promise<MoveRegion | null> =>
+    new Promise((resolve) => {
+      waiting.current = resolve;
+      setOpen(true);
+    });
+
+  const move = async (): Promise<void> => {
+    const picked = await ask();
+    if (picked === null) {
+      setNote("dismissed · still " + current.id);
+      return;
+    }
+    if (picked === region) {
+      setNote("already serving from " + picked);
+      return;
+    }
+    setMoving(picked);
+    setNote("copying to " + picked + " · writes paused");
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    setRegion(picked);
+    setMoving(null);
+    setNote("pg-main moved to " + picked);
+  };
+
+  return (
+    <div className="tile-form mvr">
+      <p className="tile-label">pg-main</p>
+      <p className="tile-big mvr-city" data-moving={moving === null ? undefined : "true"}>
+        {moving === null ? current.city : "Migrating…"}
+      </p>
+      <p className="tile-note">{moving === null ? current.id + " · primary" : "writes paused"}</p>
+      <button
+        type="button"
+        className="tile-trigger"
+        aria-haspopup="dialog"
+        disabled={moving !== null}
+        onClick={() => {
+          void move();
+        }}
+      >
+        Move region…
+      </button>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) {
+            settle(null);
+          }
+        }}
+      >
+        <DialogContent label="Move pg-main">
+          <DialogTitle>Move pg-main</DialogTitle>
+          <DialogDescription>Pick the region nearest your traffic.</DialogDescription>
+          <ul className="mvr-list">
+            {moveRegions.map((entry) => (
+              <li key={entry.id}>
+                <button
+                  type="button"
+                  className="mvr-option"
+                  data-region={entry.id}
+                  data-current={entry.id === region ? "true" : undefined}
+                  aria-current={entry.id === region ? "true" : undefined}
+                  onClick={() => {
+                    settle(entry.id);
+                    setOpen(false);
+                  }}
+                >
+                  <span className="mvr-id">{entry.id}</span>
+                  <span className="mvr-name">{entry.city}</span>
+                  <span className="mvr-ms">{entry.ms}</span>
+                  <span className="mvr-check" aria-hidden="true">
+                    {entry.id === region ? "\u2713" : ""}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </DialogContent>
+      </Dialog>
+      <p className="tile-note" data-log>
+        {note}
+      </p>
+    </div>
+  );
+}
+
+/** The four statuses the presence tile cycles through, in the reference's order. */
+const presenceStates = [
+  { id: "available", label: "Available", until: "" },
+  { id: "focus", label: "Focusing", until: "until 15:00" },
+  { id: "meeting", label: "In a meeting", until: "for 45 min" },
+  { id: "away", label: "Away", until: "back Monday" },
+] as const;
+
+type PresenceId = (typeof presenceStates)[number]["id"];
+
+/**
+ * A status popup built from the compound Popover rather than a new primitive:
+ * the trigger carries the dot, and the panel is a list of statuses that close it
+ * by setting the host's own state.
+ */
+function Presence() {
+  const [status, setStatus] = useState<PresenceId>("focus");
+  const [open, setOpen] = useState(false);
+  const current = presenceStates.find((state) => state.id === status) ?? presenceStates[0];
+
+  return (
+    <div className="tile-form tile-centre prs">
+      <div className="prs-who">
+        <span className="prs-avatar">
+          <Avatar name="Hana Novak" size="lg" />
+          <span className="prs-dot" data-status={status} aria-hidden="true" />
+        </span>
+        <span className="prs-text">
+          <span className="prs-name">Hana Novak</span>
+          <span className="tile-note">Infra · Prague</span>
+        </span>
+      </div>
+      <Popover open={open} onOpenChange={setOpen} placement="bottom-start">
+        <PopoverTrigger>
+          <button type="button" className="tile-trigger prs-trigger">
+            <span className="prs-dot" data-status={status} aria-hidden="true" />
+            {current.label}
+            {current.until === "" ? null : <span className="prs-until">{current.until}</span>}
+            <span aria-hidden="true" className="prs-caret">
+              {"\u25be"}
+            </span>
+          </button>
+        </PopoverTrigger>
+        <PopoverContent label="Set status">
+          <div className="prs-menu">
+            {presenceStates.map((state) => (
+              <button
+                key={state.id}
+                type="button"
+                className="prs-option"
+                data-status={state.id}
+                aria-pressed={state.id === status}
+                onClick={() => {
+                  setStatus(state.id);
+                  setOpen(false);
+                }}
+              >
+                <span className="prs-dot" data-status={state.id} aria-hidden="true" />
+                <span className="prs-label">{state.label}</span>
+                {state.until === "" ? null : <span className="prs-until">{state.until}</span>}
+              </button>
+            ))}
+          </div>
+        </PopoverContent>
+      </Popover>
+      <p className="tile-note" data-log>
+        {"status: " + current.label}
+      </p>
+    </div>
+  );
+}
+
+/** The five lines of the review the comment bubble hangs off. */
+const reviewedLines = [
+  { n: 12, kind: "", code: "export function nextDelay(attempt: number) {" },
+  { n: 13, kind: "del", code: "  return BASE_MS * 2 ** attempt" },
+  { n: 14, kind: "add", code: "  const raw = BASE_MS * 2 ** attempt" },
+  { n: 15, kind: "add", code: "  return Math.min(raw, MAX_MS) + jitter()" },
+  { n: 16, kind: "", code: "}" },
+] as const;
+
+/** The part of Textarea's instance API this tile uses. */
+interface TextareaHandle {
+  element: HTMLElement;
+  api: { focus(): void };
+}
+
+/**
+ * One comment bubble per line, each its own Popover rooted at the line button.
+ * The reference positioned a detached bubble with the positioning engine; the
+ * compound Popover does the same job with the layer, dismissal and placement.
+ */
+function LineComments() {
+  const [notes, setNotes] = useState<Record<number, string>>({
+    15: "Jitter fixes the thundering herd.",
+  });
+  const [openLine, setOpenLine] = useState<number | null>(null);
+  const [draft, setDraft] = useState("");
+  const bubbles = useRef(new Map<number, TextareaHandle>());
+
+  useEffect(() => {
+    if (openLine === null) {
+      return;
+    }
+    bubbles.current.get(openLine)?.api.focus();
+  }, [openLine]);
+
+  const post = (line: number): void => {
+    const text = draft.trim();
+    setNotes((all) => {
+      const next = { ...all };
+      if (text === "") {
+        delete next[line];
+      } else {
+        next[line] = text;
+      }
+      return next;
+    });
+    setOpenLine(null);
+    setDraft("");
+  };
+
+  const noteLines = Object.keys(notes);
+
+  return (
+    <div className="tile-form lnc">
+      <p className="lnc-file">src/queue/backoff.ts</p>
+      <ol className="lnc-code">
+        {reviewedLines.map((line) => (
+          <li key={line.n} data-kind={line.kind === "" ? undefined : line.kind}>
+            <Popover
+              open={openLine === line.n}
+              onOpenChange={(next) => {
+                if (next) {
+                  setDraft(notes[line.n] ?? "");
+                  setOpenLine(line.n);
+                } else if (openLine === line.n) {
+                  setOpenLine(null);
+                }
+              }}
+              placement="bottom-end"
+            >
+              <PopoverTrigger>
+                <button
+                  type="button"
+                  className="lnc-line"
+                  data-line={line.n}
+                  data-open={openLine === line.n ? "true" : undefined}
+                  aria-label={"Line " + line.n + ": " + line.code.trim() + ". Comment"}
+                >
+                  <span className="lnc-n">{line.n}</span>
+                  <code className="lnc-text">{line.code}</code>
+                  {notes[line.n] === undefined ? null : (
+                    <span className="lnc-pin" aria-hidden="true">
+                      {"\u25cf"}
+                    </span>
+                  )}
+                </button>
+              </PopoverTrigger>
+              <PopoverContent label={"Comment on line " + line.n}>
+                <div className="lnc-bubble">
+                  <Textarea
+                    label={"Comment on line " + line.n}
+                    placeholder="Leave a comment"
+                    rows={2}
+                    value={draft}
+                    ref={(instance) => {
+                      const handle = (instance ?? null) as TextareaHandle | null;
+                      if (handle === null) {
+                        bubbles.current.delete(line.n);
+                      } else {
+                        bubbles.current.set(line.n, handle);
+                      }
+                    }}
+                    onValueChange={setDraft}
+                  />
+                  <div className="lnc-actions">
+                    <button
+                      type="button"
+                      className="lnc-button"
+                      onClick={() => {
+                        setOpenLine(null);
+                      }}
+                    >
+                      Discard
+                    </button>
+                    <button
+                      type="button"
+                      className="lnc-button"
+                      data-primary="true"
+                      onClick={() => {
+                        post(line.n);
+                      }}
+                    >
+                      Comment
+                    </button>
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
+          </li>
+        ))}
+      </ol>
+      <p className="tile-note" data-log>
+        {noteLines.length === 0
+          ? "no notes on this file"
+          : noteLines.length + " note" + (noteLines.length === 1 ? "" : "s") + " · line " + noteLines.join(", ")}
+      </p>
+    </div>
+  );
+}
+
+/** The people an issue can be assigned to. */
+const teammates = [
+  { id: "amara", name: "Amara Diallo" },
+  { id: "kenji", name: "Kenji Sato" },
+  { id: "elif", name: "Elif Kaya" },
+  { id: "owen", name: "Owen Price" },
+  { id: "yusuf", name: "Yusuf Demir" },
+] as const;
+
+/** The part of Input's instance API this tile uses. */
+interface InputHandle {
+  element: HTMLElement;
+  api: { focus(): void };
+}
+
+/**
+ * Popover plus a real search field: typing narrows the list, Enter takes the
+ * first name left. The reference hosted a Command palette in the popover; this
+ * kit's Command is a viewport palette, so the list is the field's own.
+ */
+function Assignee() {
+  const [who, setWho] = useState<string | null>("kenji");
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const field = useRef<InputHandle | null>(null);
+  const person = teammates.find((teammate) => teammate.id === who);
+  const needle = query.trim().toLowerCase();
+  const matches =
+    needle === ""
+      ? teammates
+      : teammates.filter((teammate) => teammate.name.toLowerCase().includes(needle));
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    setQuery("");
+    field.current?.api.focus();
+  }, [open]);
+
+  const choose = (id: string | null): void => {
+    setWho(id);
+    setOpen(false);
+  };
+
+  return (
+    <div className="tile-form asg">
+      <p className="asg-id">
+        <span className="asg-prio" aria-hidden="true" />
+        ENG-482 · Urgent
+      </p>
+      <p className="asg-title">Webhook retries drop payloads</p>
+      <Popover open={open} onOpenChange={setOpen} placement="bottom-start">
+        <PopoverTrigger>
+          <button type="button" className="asg-pick">
+            <span className="asg-avatar" aria-hidden="true">
+              {person === undefined ? "+" : initialsOf(person.name)}
+            </span>
+            {person === undefined ? "Unassigned" : person.name}
+            <span className="asg-caret" aria-hidden="true">
+              {"\u25be"}
+            </span>
+          </button>
+        </PopoverTrigger>
+        <PopoverContent label="Assign">
+          <div className="asg-pop">
+            <div className="asg-field">
+              <Input
+                label="Assign to"
+                placeholder="Assign to…"
+                value={query}
+                ref={field}
+                onValueChange={setQuery}
+                onEnter={() => {
+                  const first = matches[0];
+                  choose(first === undefined ? null : first.id);
+                }}
+              />
+            </div>
+            <div className="asg-list">
+              <button
+                type="button"
+                className="asg-option"
+                data-assignee="none"
+                onClick={() => {
+                  choose(null);
+                }}
+              >
+                <span className="asg-avatar" aria-hidden="true">
+                  +
+                </span>
+                No assignee
+              </button>
+              {matches.map((teammate) => (
+                <button
+                  key={teammate.id}
+                  type="button"
+                  className="asg-option"
+                  data-assignee={teammate.id}
+                  onClick={() => {
+                    choose(teammate.id);
+                  }}
+                >
+                  <Avatar name={teammate.name} size="sm" />
+                  <span className="asg-name">{teammate.name}</span>
+                  {teammate.id === who ? (
+                    <span className="asg-check" aria-label="Current">
+                      {"\u2713"}
+                    </span>
+                  ) : null}
+                </button>
+              ))}
+              {matches.length === 0 ? (
+                <p className="asg-empty">No teammate by that name</p>
+              ) : null}
+            </div>
+          </div>
+        </PopoverContent>
+      </Popover>
+      <p className="tile-note" data-log>
+        {person === undefined ? "nobody assigned" : "assigned to " + person.name}
+      </p>
+    </div>
+  );
+}
+
 const overlays: readonly Tile[] = [
   {
     id: "overlays-invite",
@@ -3989,6 +4455,42 @@ const overlays: readonly Tile[] = [
     tone: "sky",
     uses: ["HoverCard"],
     Demo: Mention,
+  },
+  {
+    id: "overlays-region",
+    title: "Open from code.",
+    blurb: "Await the region someone picks.",
+    family: "overlays",
+    tone: "sky",
+    uses: ["Dialog"],
+    Demo: MoveRegion,
+  },
+  {
+    id: "overlays-presence",
+    title: "Roll your own.",
+    blurb: "A status popup from the popover parts.",
+    family: "overlays",
+    uses: ["Popover", "Avatar"],
+    Demo: Presence,
+  },
+  {
+    id: "overlays-line-comments",
+    title: "Pin it to a line.",
+    blurb: "One bubble per line, all from Popover.",
+    family: "overlays",
+    size: "tall",
+    tone: "paper",
+    uses: ["Popover", "Textarea"],
+    Demo: LineComments,
+  },
+  {
+    id: "overlays-assignee",
+    title: "Assign in a keystroke.",
+    blurb: "Type a name, press Enter.",
+    family: "overlays",
+    tone: "ink",
+    uses: ["Popover", "Avatar", "Input"],
+    Demo: Assignee,
   },
 ];
 
@@ -4484,6 +4986,699 @@ function PlaylistGenres() {
   );
 }
 
+/* ---------------------------------------------------------------------------
+   The second collections batch. The tiles whose reference primitives this kit
+   lacks are rebuilt from the ones it has: a host-rendered tri-state tree, a
+   ScrollArea whose instance API follows the tail, inline fields, a findable
+   passage, an async Autocomplete and a mention menu on the data popover.
+   --------------------------------------------------------------------------- */
+
+/** One node of the offline-sync tree; leaves carry the size they take. */
+interface SyncNode {
+  readonly id: string;
+  readonly label: string;
+  readonly mb?: number;
+  readonly children?: readonly SyncNode[];
+}
+
+const syncTree: readonly SyncNode[] = [
+  {
+    id: "road",
+    label: "Road trip",
+    children: [
+      { id: "road-1", label: "Highway 1", mb: 42.5 },
+      { id: "road-2", label: "Desert radio", mb: 38.1 },
+      { id: "road-3", label: "Ferry crossing", mb: 51.4 },
+    ],
+  },
+  {
+    id: "focus",
+    label: "Focus",
+    children: [
+      { id: "focus-1", label: "Rain on glass", mb: 27.0 },
+      { id: "focus-2", label: "Metronome", mb: 19.3 },
+    ],
+  },
+  {
+    id: "kitchen",
+    label: "Sunday kitchen",
+    children: [{ id: "kitchen-1", label: "Copper pots", mb: 30.2 }],
+  },
+];
+
+const isBranch = (node: SyncNode): boolean =>
+  node.children !== undefined && node.children.length > 0;
+
+/** Every leaf under a node, the node itself included when it has no children. */
+const leavesOf = (node: SyncNode): readonly SyncNode[] =>
+  node.children === undefined ? [node] : node.children.flatMap(leavesOf);
+
+/** A branch's state from its leaves: on, off, or mixed when only some are on. */
+function checkedState(node: SyncNode, checked: readonly string[]): "on" | "off" | "mixed" {
+  const leaves = leavesOf(node);
+  const count = leaves.filter((leaf) => checked.includes(leaf.id)).length;
+  if (count === 0) {
+    return "off";
+  }
+  return count === leaves.length ? "on" : "mixed";
+}
+
+/** Toggling a branch takes all of its leaves with it; a leaf toggles alone. */
+function toggleChecked(node: SyncNode, checked: readonly string[]): readonly string[] {
+  const ids = leavesOf(node).map((leaf) => leaf.id);
+  const rest = checked.filter((id) => !ids.includes(id));
+  return checkedState(node, checked) === "on" ? rest : [...rest, ...ids];
+}
+
+/**
+ * The reference's treeCheckedStates demo, with the host rendering the rows: this
+ * kit's Tree has no checkbox column, so the rows are the tile's and each one is
+ * a Checkbox whose mixed state is the branch's computed one.
+ */
+function OfflineSync() {
+  const [checked, setChecked] = useState<readonly string[]>(["road-1", "road-3", "focus-1"]);
+  const [expanded, setExpanded] = useState<readonly string[]>(["road"]);
+  const rows: { node: SyncNode; depth: number }[] = [];
+  const walk = (nodes: readonly SyncNode[], depth: number): void => {
+    for (const node of nodes) {
+      rows.push({ node, depth });
+      if (isBranch(node) && expanded.includes(node.id)) {
+        walk(node.children ?? [], depth + 1);
+      }
+    }
+  };
+  walk(syncTree, 0);
+  const leaves = syncTree.flatMap(leavesOf);
+  const total = leaves.reduce(
+    (sum, leaf) => (leaf.mb !== undefined && checked.includes(leaf.id) ? sum + leaf.mb : sum),
+    0,
+  );
+
+  return (
+    <div className="tile-form ofs" data-checked={checked.length}>
+      <div className="ofs-head">
+        <span className="tile-label">Keep offline</span>
+        <span className="ofs-total">{total.toFixed(1)} MB</span>
+      </div>
+      <ul className="ofs-list" aria-label="Playlists to keep offline">
+        {rows.map(({ node, depth }) => {
+          const value = checkedState(node, checked);
+          const branch = isBranch(node);
+          const open = expanded.includes(node.id);
+          return (
+            <li
+              key={node.id}
+              className="ofs-row"
+              data-row={node.id}
+              data-level={depth}
+              data-branch={branch ? "true" : undefined}
+            >
+              {branch ? (
+                <button
+                  type="button"
+                  className="ofs-caret"
+                  aria-expanded={open}
+                  aria-label={(open ? "Collapse " : "Expand ") + node.label}
+                  onClick={() => {
+                    setExpanded((current) =>
+                      current.includes(node.id)
+                        ? current.filter((id) => id !== node.id)
+                        : [...current, node.id],
+                    );
+                  }}
+                >
+                  {"\u203a"}
+                </button>
+              ) : (
+                <span className="ofs-caret" aria-hidden="true" />
+              )}
+              <Checkbox
+                label={node.label}
+                checked={value === "on"}
+                indeterminate={value === "mixed"}
+                onCheckedChange={() => {
+                  setChecked((current) => toggleChecked(node, current));
+                }}
+              />
+              <span className="ofs-size">
+                {branch
+                  ? leavesOf(node).length + (leavesOf(node).length === 1 ? " song" : " songs")
+                  : node.mb === undefined
+                    ? ""
+                    : node.mb.toFixed(1) + " MB"}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="tile-note" data-log>
+        {total.toFixed(1) + " MB · " + checked.length + " of " + leaves.length + " songs kept offline"}
+      </p>
+    </div>
+  );
+}
+
+/** The part of ScrollArea's instance API this tile uses. */
+interface ScrollAreaHandle {
+  element: HTMLElement;
+  api: {
+    scrollTo(position: { x?: number; y?: number }): void;
+    position(): { x: number; y: number };
+  };
+}
+
+/** The names the copy log walks through, newest last. */
+const copiedFiles = [
+  ["Disc 1/01 Harbour Light.flac", "38.2 MB"],
+  ["Disc 1/02 Paper Lanterns.flac", "41.7 MB"],
+  ["Disc 1/03 Eleven Summers.flac", "36.4 MB"],
+  ["Disc 1/04 Tram Lines.flac", "44.0 MB"],
+  ["Disc 2/01 Smoke Signals.flac", "35.5 MB"],
+  ["Disc 2/02 The Long Way Down.flac", "48.3 MB"],
+  ["Disc 2/03 Tidepool.flac", "31.9 MB"],
+  ["Disc 2/04 Allotment.flac", "26.7 MB"],
+  ["booklet.pdf", "12.4 MB"],
+] as const;
+
+/** One log line: a file, a time, and whether it was skipped as a duplicate. */
+function copyLine(index: number) {
+  const entry = copiedFiles[index % copiedFiles.length] ?? ["track.flac", "0 MB"];
+  const seconds = 14 * 3600 + 2 * 60 + index * 3;
+  const time = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+    .map((part) => String(part).padStart(2, "0"))
+    .join(":");
+  const skipped = index % 7 === 5;
+  return {
+    id: index,
+    time,
+    name: entry[0],
+    size: skipped ? "exists" : entry[1],
+    skipped,
+  };
+}
+
+/**
+ * A stick-to-bottom log out of the ScrollArea's own instance API: the tile
+ * clamps a scroll request to the bottom while it is following, stops following
+ * the moment the reader scrolls up, and hands back a Jump to latest button.
+ */
+function SyncLog() {
+  const area = useRef<ScrollAreaHandle | null>(null);
+  const [count, setCount] = useState(9);
+  const [following, setFollowing] = useState(true);
+  const lastY = useRef(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCount((value) => (value >= 120 ? value : value + 1));
+    }, 1100);
+    return () => clearInterval(timer);
+  }, []);
+
+  // The tail: while following, every new line asks for the bottom. The request
+  // is clamped by the component, so the tile needs no measurement of its own.
+  useEffect(() => {
+    if (following) {
+      area.current?.api.scrollTo({ y: Number.MAX_SAFE_INTEGER });
+    }
+  }, [count, following]);
+
+  const lines = useMemo(
+    () => Array.from({ length: count }, (_, index) => copyLine(count - Math.min(count, 120) + index)),
+    [count],
+  );
+
+  const jump = (): void => {
+    setFollowing(true);
+    area.current?.api.scrollTo({ y: Number.MAX_SAFE_INTEGER });
+  };
+
+  return (
+    <div className="tile-form syl" data-following={following ? "true" : "false"} data-count={count}>
+      <div className="syl-head">
+        <span className="syl-live" data-live={following ? "true" : undefined}>
+          Copying to pocket player
+        </span>
+        <span className="syl-count">{count + " files"}</span>
+      </div>
+      <div className="syl-wrap">
+        <ScrollArea
+          ref={area}
+          label="Copy log"
+          orientation="vertical"
+          onScroll={(position) => {
+            const up = position.y < lastY.current - 1;
+            lastY.current = position.y;
+            if (up) {
+              setFollowing(false);
+            }
+          }}
+        >
+          {lines.map((line) => ({
+            tag: "div",
+            key: line.id,
+            attrs: { class: "syl-line", "data-skipped": line.skipped ? "true" : undefined },
+            children: [
+              { tag: "span", attrs: { class: "syl-time" }, children: [line.time] },
+              { tag: "span", attrs: { class: "syl-name" }, children: [line.name] },
+              { tag: "span", attrs: { class: "syl-size" }, children: [line.size] },
+            ],
+          }))}
+        </ScrollArea>
+        <button
+          type="button"
+          className="syl-jump"
+          data-visible={following ? undefined : "true"}
+          onClick={jump}
+        >
+          Jump to latest
+        </button>
+      </div>
+      <p className="tile-note" data-log>
+        {(following ? "following the tail" : "paused while you read") + " · " + count + " files"}
+      </p>
+    </div>
+  );
+}
+
+/** The four playlists the rename demo lists, in the reference's order. */
+const playlistRows = [
+  { id: "morning", name: "Morning pages", count: 24, hue: "1" },
+  { id: "commute", name: "Commute (long)", count: 61, hue: "2" },
+  { id: "rainy", name: "Rainy Sunday", count: 18, hue: "3" },
+  { id: "kitchen", name: "Kitchen dancing", count: 33, hue: "4" },
+] as const;
+
+/**
+ * Inline rename, host-owned: the button becomes an Input, Enter commits, Escape
+ * puts the old name back, and the note reports which of the two happened.
+ */
+function RenamePlaylist() {
+  const [names, setNames] = useState<Record<string, string>>(() =>
+    Object.fromEntries(playlistRows.map((row) => [row.id, row.name])),
+  );
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [note, setNote] = useState("double-click, Enter or F2 to rename");
+  const field = useRef<InputHandle | null>(null);
+
+  useEffect(() => {
+    if (editing === null) {
+      return;
+    }
+    const instance = field.current;
+    const control = instance?.element.querySelector("input");
+    if (instance === null || control === null || control === undefined) {
+      return;
+    }
+    instance.api.focus();
+    control.select();
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setEditing(null);
+        setNote("kept the old name");
+      }
+    };
+    control.addEventListener("keydown", onKey);
+    return () => control.removeEventListener("keydown", onKey);
+  }, [editing]);
+
+  const start = (row: (typeof playlistRows)[number]): void => {
+    setDraft(names[row.id] ?? row.name);
+    setEditing(row.id);
+    setNote("renaming " + (names[row.id] ?? row.name));
+  };
+
+  const commit = (id: string): void => {
+    const name = draft.trim();
+    if (name === "") {
+      setEditing(null);
+      return;
+    }
+    setNames((all) => ({ ...all, [id]: name }));
+    setEditing(null);
+    setNote("renamed to " + name);
+  };
+
+  return (
+    <div className="tile-form rnm">
+      <ul className="rnm-list">
+        {playlistRows.map((row) => {
+          const name = names[row.id] ?? row.name;
+          return (
+            <li key={row.id} className="rnm-row" data-row={row.id} data-editing={editing === row.id ? "true" : undefined}>
+              <span className="rnm-cover" data-hue={row.hue} aria-hidden="true" />
+              {editing === row.id ? (
+                <div className="rnm-field">
+                  <Input
+                    label={"Rename " + name}
+                    defaultValue={draft}
+                    ref={field}
+                    onValueChange={setDraft}
+                    onEnter={() => {
+                      commit(row.id);
+                    }}
+                  />
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="rnm-name"
+                  aria-label={"Rename " + name}
+                  onDoubleClick={() => {
+                    start(row);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === "F2") {
+                      event.preventDefault();
+                      start(row);
+                    }
+                  }}
+                >
+                  <span className="rnm-text">{name}</span>
+                  <span className="rnm-count">{row.count}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                className="rnm-pen"
+                aria-label={"Rename " + name}
+                tabIndex={-1}
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                }}
+                onClick={() => {
+                  start(row);
+                }}
+              >
+                {"\u270e"}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="tile-note" data-log>
+        {note}
+      </p>
+    </div>
+  );
+}
+
+/** The sentence the passage hides, and the words the search field looks for. */
+const passageText =
+  "Under the logbook she found a brass key, cold as river stone, and a second ledger in her mother's hand.";
+
+/**
+ * A passage hidden with hidden="until-found", which Chromium's find in page
+ * opens by firing beforematch. The tile's own field does the same reveal for
+ * every browser, so the demo works where the attribute does not.
+ */
+function HiddenPassage() {
+  const [shown, setShown] = useState(false);
+  const [found, setFound] = useState(false);
+  const [query, setQuery] = useState("");
+  const [supported] = useState(() => typeof document !== "undefined" && "onbeforematch" in document.body);
+  const passage = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const element = passage.current;
+    if (element === null) {
+      return;
+    }
+    if (shown) {
+      element.removeAttribute("hidden");
+    } else {
+      element.setAttribute("hidden", supported ? "until-found" : "");
+    }
+  }, [shown, supported]);
+
+  useEffect(() => {
+    const element = passage.current;
+    if (element === null) {
+      return;
+    }
+    const onBeforeMatch = (): void => {
+      setShown(true);
+      setFound(true);
+    };
+    element.addEventListener("beforematch", onBeforeMatch);
+    return () => element.removeEventListener("beforematch", onBeforeMatch);
+  }, []);
+
+  const search = (next: string): void => {
+    setQuery(next);
+    const needle = next.trim().toLowerCase();
+    if (!shown && needle.length >= 4 && passageText.toLowerCase().includes(needle)) {
+      setShown(true);
+      setFound(true);
+    }
+  };
+
+  return (
+    <div className="tile-form hdp" data-found={found ? "true" : "false"}>
+      <span className="tile-label">{"Chapter 7 · The Lamplighter's Ledger"}</span>
+      <p className="hdp-text">Every evening Maren climbed the ninety steps and lit the lamp by hand.</p>
+      <div ref={passage} className="hdp-passage" data-passage="true">
+        <p className="hdp-text">{passageText}</p>
+      </div>
+      <Input
+        label="Find in the chapter"
+        placeholder={"Try \u201cbrass key\u201d"}
+        value={query}
+        onValueChange={search}
+      />
+      <p className="tile-note" data-log>
+        {found
+          ? "opened by the search"
+          : supported
+            ? "hidden until found · type \u201cbrass key\u201d"
+            : "this browser can't open it by find"}
+      </p>
+    </div>
+  );
+}
+
+/** The books the search field looks through. */
+interface CatalogBook {
+  readonly label: string;
+  readonly author: string;
+  readonly year: number;
+  readonly hue: string;
+}
+
+const firstBook: CatalogBook = { label: "The Salt Archive", author: "N. Okonkwo", year: 2019, hue: "1" };
+
+const catalog: readonly CatalogBook[] = [
+  firstBook,
+  { label: "Salt Roads", author: "Ines Duarte", year: 2021, hue: "2" },
+  { label: "A Map of Fog", author: "Hana Mori", year: 2017, hue: "3" },
+  { label: "The Borderless Room", author: "Leo Brandt", year: 2020, hue: "4" },
+  { label: "Homecoming Charts", author: "Priya Raman", year: 2015, hue: "5" },
+  { label: "Legend and Scale", author: "Oskar Lind", year: 2022, hue: "6" },
+  { label: "Soundings", author: "Ama Owusu", year: 2018, hue: "7" },
+];
+
+/** Every book title, the Autocomplete's first unfiltered set. */
+const catalogTitles = catalog.map((book) => book.label);
+
+/**
+ * Results that arrive as you type: the host owns the debounce and the status,
+ * the Autocomplete owns the field, the list and the keyboard. Its own filter is
+ * turned off because the results are already the filtered ones.
+ */
+function BookSearch() {
+  const [query, setQuery] = useState("");
+  const [items, setItems] = useState<readonly string[]>(catalogTitles);
+  const [loading, setLoading] = useState(false);
+  const [chosen, setChosen] = useState<CatalogBook>(firstBook);
+  const timer = useRef<number | undefined>(undefined);
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current);
+    },
+    [],
+  );
+
+  const search = (next: string): void => {
+    setQuery(next);
+    setLoading(true);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      const needle = next.trim().toLowerCase();
+      setItems(
+        catalog
+          .filter((book) => !needle || (book.label + " " + book.author).toLowerCase().includes(needle))
+          .map((book) => book.label),
+      );
+      setLoading(false);
+    }, 320);
+  };
+
+  return (
+    <div className="tile-form bks">
+      <Autocomplete
+        label="Find a book"
+        query={query}
+        options={items}
+        loading={loading}
+        filter={() => true}
+        onQueryChange={search}
+        onValueChange={(value) => {
+          setQuery(value);
+          const match = catalog.find((book) => book.label === value);
+          if (match !== undefined) {
+            setChosen(match);
+          }
+        }}
+      />
+      <div className="bks-card" aria-live="polite" data-chosen={chosen.label}>
+        <span className="bks-cover" data-hue={chosen.hue} aria-hidden="true" />
+        <span className="bks-text">
+          <span className="bks-title">{chosen.label}</span>
+          <span className="tile-note">{chosen.author + " · " + chosen.year}</span>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** The readers a club note can mention. */
+const clubReaders = [
+  { id: "priya", name: "Priya Raman", hue: 20 },
+  { id: "oskar", name: "Oskar Lind", hue: 200 },
+  { id: "hana", name: "Hana Mori", hue: 330 },
+  { id: "leo", name: "Leo Brandt", hue: 120 },
+  { id: "ama", name: "Ama Owusu", hue: 60 },
+] as const;
+
+/**
+ * Typing @ opens a data Popover anchored to the field, and Enter or a click
+ * replaces the half-typed name with the reader's. The reference used a
+ * TriggerMenu on a text field; this kit's TriggerMenu is a button menu, so the
+ * trigger is the tile's own check for the @.
+ */
+function ClubNote() {
+  const [text, setText] = useState("Finished the lighthouse chapter. ");
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState(0);
+  const [note, setNote] = useState("nobody mentioned yet");
+  const area = useRef<HTMLTextAreaElement | null>(null);
+  const needle = query.trim().toLowerCase();
+  const candidates =
+    needle === ""
+      ? clubReaders
+      : clubReaders.filter((reader) => reader.name.toLowerCase().includes(needle));
+
+  const update = (next: string): void => {
+    setText(next);
+    const match = /@([\p{L}]*)$/u.exec(next);
+    if (match === null) {
+      setOpen(false);
+      setActive(0);
+      return;
+    }
+    setQuery(match[1] ?? "");
+    setActive(0);
+    setOpen(true);
+  };
+
+  const pick = (reader: (typeof clubReaders)[number]): void => {
+    const next = text.replace(/@[\p{L}]*$/u, "@" + reader.name + " ");
+    setText(next);
+    setOpen(false);
+    setNote("mentioned " + reader.name);
+    requestAnimationFrame(() => {
+      const control = area.current;
+      if (control === null) {
+        return;
+      }
+      control.focus();
+      control.setSelectionRange(next.length, next.length);
+    });
+  };
+
+  return (
+    <div className="tile-form clb">
+      <div className="clb-head">
+        <span className="tile-label">Tuesday book club</span>
+        <span className="clb-sub">The Salt Archive · ch. 9</span>
+      </div>
+      <textarea
+        ref={area}
+        className="clb-input"
+        rows={2}
+        aria-label="Book club note"
+        placeholder="Type @ to mention a reader"
+        value={text}
+        onChange={(event) => {
+          update(event.target.value);
+        }}
+        onKeyDown={(event) => {
+          if (!open) {
+            return;
+          }
+          if (event.key === "ArrowDown") {
+            event.preventDefault();
+            setActive((current) => Math.min(Math.max(candidates.length - 1, 0), current + 1));
+          } else if (event.key === "ArrowUp") {
+            event.preventDefault();
+            setActive((current) => Math.max(0, current - 1));
+          } else if (event.key === "Enter") {
+            const reader = candidates[active];
+            if (reader !== undefined) {
+              event.preventDefault();
+              pick(reader);
+            }
+          } else if (event.key === "Escape") {
+            setOpen(false);
+          }
+        }}
+      />
+      <PopoverData
+        open={open && candidates.length > 0}
+        anchor={() => area.current ?? undefined}
+        placement="bottom-start"
+        offset={6}
+        label="Mention a reader"
+        onOpenChange={(next) => {
+          if (!next) {
+            setOpen(false);
+          }
+        }}
+      >
+        <div className="clb-menu">
+          {candidates.map((reader, index) => (
+            <button
+              key={reader.id}
+              type="button"
+              className="clb-option"
+              data-reader={reader.id}
+              data-active={index === active ? "true" : undefined}
+              onMouseDown={(event) => {
+                event.preventDefault();
+              }}
+              onClick={() => {
+                pick(reader);
+              }}
+            >
+              <span className="clb-initials" data-hue={String(reader.hue)} aria-hidden="true">
+                {initialsOf(reader.name)}
+              </span>
+              {reader.name}
+            </button>
+          ))}
+        </div>
+      </PopoverData>
+      <p className="tile-note" data-log>
+        {note}
+      </p>
+    </div>
+  );
+}
+
 const collections: readonly Tile[] = [
   {
     id: "collections-book-contents",
@@ -4633,6 +5828,62 @@ const collections: readonly Tile[] = [
     tone: "paper",
     uses: ["Combobox"],
     Demo: PlaylistGenres,
+  },
+  {
+    id: "collections-offline-sync",
+    title: "Pick what syncs.",
+    blurb: "Mixed when partly checked.",
+    family: "collections",
+    size: "wide",
+    tone: "sage",
+    uses: ["Checkbox"],
+    Demo: OfflineSync,
+  },
+  {
+    id: "collections-book-search",
+    title: "Search the stacks.",
+    blurb: "Results load as you type.",
+    family: "collections",
+    tone: "paper",
+    uses: ["Autocomplete"],
+    Demo: BookSearch,
+  },
+  {
+    id: "collections-sync-log",
+    title: "Follows the tail.",
+    blurb: "New lines stay in view until you scroll.",
+    family: "collections",
+    size: "wide",
+    tone: "ink",
+    uses: ["ScrollArea"],
+    Demo: SyncLog,
+  },
+  {
+    id: "collections-rename",
+    title: "Rename in place.",
+    blurb: "Enter saves, Escape puts it back.",
+    family: "collections",
+    size: "wide",
+    uses: ["Input"],
+    Demo: RenamePlaylist,
+  },
+  {
+    id: "collections-hidden-passage",
+    title: "Found when searched.",
+    blurb: "A passage hidden until something looks for it.",
+    family: "collections",
+    tone: "paper",
+    uses: ["Input"],
+    Demo: HiddenPassage,
+  },
+  {
+    id: "collections-club-note",
+    title: "Tag the club.",
+    blurb: "Type @ to mention a reader.",
+    family: "collections",
+    tone: "paper",
+    uses: ["PopoverData", "Avatar"],
+    Demo: ClubNote,
   },
 ];
 
@@ -7332,7 +8583,7 @@ const reference: readonly Tile[] = [
 
 /* ---------------------------------------------------------------------------
    The planned slots. The sink carries 115 tiles across these seven families;
-   this kit builds 89 of them and the remaining 26 stay in the grid empty and
+   this kit builds 114 of them and the remaining 1 stays in the grid empty and
    badged, because the sink exists to show the taxonomy, and a taxonomy with its
    unimplemented half deleted reads as a smaller kit than it is.
    Reference titles, blurbs and primitive lists are copied from
@@ -7354,47 +8605,7 @@ const reference: readonly Tile[] = [
  */
 const planned: readonly Tile[] = [
   // forms, 6 of the reference's 20.
-  {
-    id: "forms-passport",
-    title: "Add your passport.",
-    blurb: "Drop a scan or browse for one.",
-    family: "forms",
-    uses: ["Field", "FileInput", "formatFileSize"],
-    planned: true,
-  },
-  {
-    id: "forms-ticket-name",
-    title: "Match your passport.",
-    blurb: "Reset brings back the saved name.",
-    family: "forms",
-    uses: ["Field", "Input"],
-    planned: true,
-  },
-  {
-    id: "forms-payment-method",
-    title: "Pick how to pay.",
-    blurb: "Skipping a required choice gets flagged.",
-    family: "forms",
-    uses: ["Button", "Field", "Radio"],
-    planned: true,
-  },
-  {
-    id: "forms-airlines",
-    title: "Fly who you like.",
-    blurb: "Type to add airlines as chips.",
-    family: "forms",
-    uses: ["Combobox"],
-    planned: true,
-  },
   // overlays, 10 of the reference's 19.
-  {
-    id: "overlays-region",
-    title: "Open from code.",
-    blurb: "Await the region someone picks.",
-    family: "overlays",
-    uses: ["Dialog", "createDialogController"],
-    planned: true,
-  },
   {
     id: "overlays-branch",
     title: "Menu, then dialog.",
@@ -7403,208 +8614,10 @@ const planned: readonly Tile[] = [
     uses: ["Dialog", "Menu", "createDialogController"],
     planned: true,
   },
-  {
-    id: "overlays-presence",
-    title: "Roll your own.",
-    blurb: "A status popup from core popup parts.",
-    family: "overlays",
-    uses: [
-      "createParts",
-      "createPopup",
-      "definePrimitive",
-      "popoverPreset",
-      "popupClose",
-      "popupContent",
-      "popupState",
-      "popupTrigger",
-    ],
-    planned: true,
-  },
-  {
-    id: "overlays-line-comments",
-    title: "Pin it to a line.",
-    blurb: "Placed and dismissed without a component.",
-    family: "overlays",
-    uses: ["bindLayer", "position"],
-    planned: true,
-  },
-  {
-    id: "overlays-assignee",
-    title: "Assign in a keystroke.",
-    blurb: "Type a name, press Enter.",
-    family: "overlays",
-    uses: ["Command", "Popover"],
-    planned: true,
-  },
   // collections, 12 of the reference's 19.
-  {
-    id: "collections-offline-sync",
-    title: "Pick what syncs.",
-    blurb: "Mixed when partly checked.",
-    family: "collections",
-    uses: ["createTreeCollection", "toggleTreeChecked", "treeCheckedStates"],
-    planned: true,
-  },
-  {
-    id: "collections-club-note",
-    title: "Tag the club.",
-    blurb: "Type @ to mention a reader.",
-    family: "collections",
-    uses: ["TriggerMenu"],
-    planned: true,
-  },
-  {
-    id: "collections-book-search",
-    title: "Search the stacks.",
-    blurb: "Results load as you type.",
-    family: "collections",
-    uses: ["Autocomplete", "useAsyncOptions"],
-    planned: true,
-  },
-  {
-    id: "collections-sync-log",
-    title: "Follows the tail.",
-    blurb: "New lines stay in view until you scroll.",
-    family: "collections",
-    uses: ["createStickToBottom"],
-    planned: true,
-  },
-  {
-    id: "collections-rename",
-    title: "Rename in place.",
-    blurb: "Enter saves, Escape puts it back.",
-    family: "collections",
-    uses: ["createInlineEdit"],
-    planned: true,
-  },
-  {
-    id: "collections-hidden-passage",
-    title: "Found when searched.",
-    blurb: "Find in page opens the hidden passage.",
-    family: "collections",
-    uses: ["bindFindable", "hiddenAttrs", "supportsHiddenUntilFound"],
-    planned: true,
-  },
   // motion, 13 of the reference's 19.
-  {
-    id: "motion-board",
-    title: "Plan the week.",
-    blurb: "Drag cards across columns, or use the arrows.",
-    family: "motion",
-    uses: [
-      "createAutoScroll",
-      "createChange",
-      "createParts",
-      "createTransfer",
-      "definePrimitive",
-    ],
-    planned: true,
-  },
-  {
-    id: "motion-swipe",
-    title: "Swipe it away.",
-    blurb: "Archive and delete wait behind each row.",
-    family: "motion",
-    uses: [
-      "createChange",
-      "createParts",
-      "createSwipeActions",
-      "css",
-      "definePrimitive",
-      "live",
-    ],
-    planned: true,
-  },
-  {
-    id: "motion-color",
-    title: "Pick a shade.",
-    blurb: "Saturation across, brightness up.",
-    family: "motion",
-    uses: ["createArea", "createChange", "createParts", "css", "definePrimitive"],
-    planned: true,
-  },
-  {
-    id: "motion-tags",
-    title: "Tag the card.",
-    blurb: "Drop a label onto the task.",
-    family: "motion",
-    uses: ["bindDrag", "bindDragPreview", "dragThreshold"],
-    planned: true,
-  },
-  {
-    id: "motion-lasso",
-    title: "Lasso the pins.",
-    blurb: "Drag a box, or Shift-click to add.",
-    family: "motion",
-    uses: [
-      "createChange",
-      "createLasso",
-      "createParts",
-      "createSelection",
-      "css",
-      "definePrimitive",
-      "live",
-    ],
-    planned: true,
-  },
-  {
-    id: "motion-dates",
-    title: "Drop on a date.",
-    blurb: "Hold near the edge to scroll.",
-    family: "motion",
-    uses: ["bindDrag", "bindDragPreview", "createAutoScroll"],
-    planned: true,
-  },
-  {
-    id: "motion-pull",
-    title: "Pull to refresh.",
-    blurb: "The list resists the farther you pull.",
-    family: "motion",
-    uses: ["bindDrag", "rubberBand", "solveSpring"],
-    planned: true,
-  },
-  {
-    id: "motion-radial",
-    title: "Pick by direction.",
-    blurb: "Press the pin, swipe toward an action.",
-    family: "motion",
-    uses: ["bindDrag", "sectorOf"],
-    planned: true,
-  },
   // drag, 4 of the reference's 8.
-  {
-    id: "drag-toasts",
-    title: "Swipe a toast away.",
-    blurb: "Past a third, letting go dismisses it.",
-    family: "drag",
-    uses: ["bindDrag", "dragThreshold", "scrubTo"],
-    planned: true,
-  },
   // language, 10 of the reference's 19.
-  {
-    id: "language-sheet",
-    title: "Copy a block.",
-    blurb: "Shift-select cells, paste back as rows.",
-    family: "language",
-    uses: [
-      "cellsToText",
-      "createCellRange",
-      "createGridFocus",
-      "createParts",
-      "definePrimitive",
-      "formatNumber",
-      "textToCells",
-    ],
-    planned: true,
-  },
-  {
-    id: "language-words",
-    title: "Focus follows.",
-    blurb: "Move a word, keep your place.",
-    family: "language",
-    uses: ["keepFocus"],
-    planned: true,
-  },
 ];
 
 /** The planned slots of one family, in the reference's order. */
@@ -7629,12 +8642,15 @@ function interleave(lists: readonly (readonly Tile[])[]): readonly Tile[] {
 
 /** The built tiles, grouped by family, before any planned slot is appended. */
 const built: Readonly<Record<TileFamily, readonly Tile[]>> = {
-  forms,
+  // Two families are declared in this module and finished in sibling modules
+  // (the motion/language and forms/drag batches were written in parallel), so
+  // each family is the local list followed by that module's tiles for it.
+  forms: [...forms, ...formTiles.filter((tile) => tile.family === "forms")],
   overlays,
   collections,
-  motion,
-  drag,
-  language,
+  motion: [...motion, ...motionTiles.filter((tile) => tile.family === "motion")],
+  drag: [...drag, ...formTiles.filter((tile) => tile.family === "drag")],
+  language: [...language, ...motionTiles.filter((tile) => tile.family === "language")],
   reference,
 };
 
@@ -7840,7 +8856,9 @@ export function Sink() {
         total={tiles.length}
       />
       <p className="sink-tally">
-        {plannedTotal + " of " + tiles.length + " tiles are planned: named, framed, not built."}
+        {plannedTotal + " of " + tiles.length + " tiles " +
+          (plannedTotal === 1 ? "is" : "are") +
+          " planned: named, framed, not built."}
       </p>
       <div className="bento">
         {shown.map((tile) => (
