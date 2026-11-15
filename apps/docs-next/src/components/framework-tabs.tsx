@@ -1,40 +1,72 @@
 "use client";
 
+import { FrameworkExample } from "@/components/framework-example";
+import type { FrameworkId } from "@/lib/framework-meta";
 import { useId, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 
-/** One framework's source for a component's example. */
+/**
+ * A component's example in each framework: one tab per framework, and inside the
+ * tab either the live example or the adapter file, behind a toggle.
+ *
+ * The tab that has a compiled example (generated map) mounts a real Vue, Solid or
+ * Svelte component next to the React one; the tab that has none keeps the source
+ * panel and says the example does not exist yet, instead of showing React's code
+ * under another framework's name. The toggle is the earlier source panel: the
+ * tab's own file, no longer the only thing a tab can show.
+ */
+
+/** One framework's tab. */
 export interface FrameworkPanelData {
-  id: string;
+  /** The framework, or "react" for the React tab. */
+  id: FrameworkId;
   label: string;
   language: string;
+  /** The example's source, as the adapter file has it; empty when there is none. */
   code: string;
+  /** Whether this framework has an example for this component at all. */
+  available: boolean;
+  /** Where the tab lives in the repository, said under the stage. */
+  path: string;
 }
 
 export interface FrameworkTabsData {
-  /** The component's title, used for the tab list's accessible name. */
+  /** The component the tabs belong to; the live lookup keys on it. */
+  component: string;
+  /** The example's variant, e.g. "basic" for button-basic. */
+  variant: string;
+  /** The component's title, for the tab list's accessible name. */
   title: string;
+  /** The React example, already rendered: the tab next to the framework ones. */
+  react: ReactNode;
+  /** The example's sentence, from the registry. */
+  caption: string;
+  /** Every framework tab, in kit order. */
   panels: FrameworkPanelData[];
-  /** Frameworks with no example file yet, by label. */
-  missing?: string[];
-  /** The framework a section starts on; React when absent or unknown. */
-  initial?: string;
+  /** The example's id, put on the figure so a test can find the section it belongs to. */
+  exampleId?: string;
+  /** The framework a page starts on; React when absent or unknown. */
+  initial?: string | undefined;
 }
 
 function sentenceList(labels: string[]): string {
   return labels.length <= 1 ? (labels[0] ?? "") : labels.slice(0, -1).join(", ") + " or " + labels[labels.length - 1];
 }
 
-/**
- * A component's example in each framework, one tab per framework. The panels are
- * the adapter files themselves: the server reads every file that exists and
- * passes its source in, so the tabs never claim a framework the repository has
- * no example for.
- */
-export function FrameworkTabs({ title, panels, missing = [], initial }: FrameworkTabsData) {
+export function FrameworkTabs({
+  component,
+  variant,
+  title,
+  react,
+  caption,
+  panels,
+  exampleId,
+  initial,
+}: FrameworkTabsData) {
   const base = useId();
   const list = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(initial ?? panels[0]?.id ?? "");
+  const [sourceOpen, setSourceOpen] = useState(false);
   if (panels.length === 0) {
     return null;
   }
@@ -43,7 +75,7 @@ export function FrameworkTabs({ title, panels, missing = [], initial }: Framewor
     return null;
   }
 
-  function select(id: string, focus: boolean): void {
+  function select(id: FrameworkId, focus: boolean): void {
     setActive(id);
     if (focus) {
       const buttons = list.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
@@ -78,15 +110,22 @@ export function FrameworkTabs({ title, panels, missing = [], initial }: Framewor
     }
   }
 
+  const missing = panels.filter((panel) => panel.id !== "react" && !panel.available).map((panel) => panel.label);
   const note =
     missing.length === 0
       ? undefined
-      : "No " + sentenceList(missing) + " example for this component yet, so the React one is shown.";
+      : "No " + sentenceList(missing) + " example for this component yet.";
 
   return (
-    <figure className="docs-framework" data-component={base}>
+    <figure className="docs-framework" data-component={component} data-variant={variant} data-example={exampleId}>
       <div className="docs-framework-bar">
-        <div ref={list} role="tablist" aria-label={title + " example by framework"} className="docs-framework-tablist" onKeyDown={onKeyDown}>
+        <div
+          ref={list}
+          role="tablist"
+          aria-label={title + " example by framework"}
+          className="docs-framework-tablist"
+          onKeyDown={onKeyDown}
+        >
           {panels.map((panel) => (
             <button
               key={panel.id}
@@ -97,6 +136,7 @@ export function FrameworkTabs({ title, panels, missing = [], initial }: Framewor
               aria-controls={base + "-" + panel.id + "-panel"}
               tabIndex={panel.id === current.id ? 0 : -1}
               className="docs-framework-tab"
+              data-framework-tab={panel.id}
               onClick={() => select(panel.id, false)}
             >
               {panel.label}
@@ -104,19 +144,46 @@ export function FrameworkTabs({ title, panels, missing = [], initial }: Framewor
           ))}
         </div>
         <span className="docs-framework-language">{current.language}</span>
+        <button
+          type="button"
+          className="docs-framework-tab docs-framework-toggle"
+          aria-expanded={sourceOpen}
+          aria-controls={base + "-" + current.id + "-source"}
+          onClick={() => setSourceOpen((open) => !open)}
+        >
+          {sourceOpen ? "Hide source" : "Show source"}
+        </button>
       </div>
-      <pre
+      <div
         role="tabpanel"
         id={base + "-" + current.id + "-panel"}
         aria-labelledby={base + "-" + current.id + "-tab"}
         tabIndex={0}
-        className="docs-framework-code"
+        className="docs-example-stage"
+        data-framework-panel={current.id}
       >
-        <code>{current.code}</code>
-      </pre>
-      {note === undefined ? null : (
-        <figcaption className="docs-framework-note">{note}</figcaption>
-      )}
+        {current.id === "react" ? (
+          react
+        ) : current.available ? (
+          <FrameworkExample component={component} framework={current.id} variant={variant} />
+        ) : (
+          <p className="docs-example-error" role="note">
+            There is no {current.label} example for this component yet, so this tab only has the note.
+          </p>
+        )}
+      </div>
+      <figcaption className="docs-example-caption">
+        {current.id === "react"
+          ? caption
+          : current.available
+            ? "The same example, written for " + current.label + ": " + current.path
+            : note}
+      </figcaption>
+      {sourceOpen && current.code !== "" ? (
+        <pre id={base + "-" + current.id + "-source"} className="docs-framework-code" tabIndex={0}>
+          <code>{current.code}</code>
+        </pre>
+      ) : null}
     </figure>
   );
 }

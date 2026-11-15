@@ -761,3 +761,37 @@ describe("carousel controlled index", () => {
     expect(dots()[2]?.getAttribute("aria-current")).toBe("true");
   });
 });
+describe("carousel pointer capture", () => {
+  it("does not capture the pointer on press, so a control inside the region still gets its click", () => {
+    const instance = carousel({ slideCount: 3, label: "Slides" });
+    document.body.append(instance.element);
+    flush();
+    const region = instance.element as HTMLElement;
+    const calls: string[] = [];
+    const original = region.setPointerCapture;
+    (region as unknown as { setPointerCapture: (id: number) => void }).setPointerCapture = (id: number) => {
+      calls.push("capture:" + id);
+      if (typeof original === "function") {
+        original.call(region, id);
+      }
+    };
+    region.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, isPrimary: true, clientX: 10, clientY: 10, bubbles: true }));
+    expect(calls).toEqual([]);
+    instance.dispose();
+  });
+
+  it("captures once the gesture turns into a slide", () => {
+    const instance = carousel({ slideCount: 3, label: "Slides" });
+    document.body.append(instance.element);
+    flush();
+    const region = instance.element as HTMLElement;
+    const calls: number[] = [];
+    (region as unknown as { setPointerCapture: (id: number) => void }).setPointerCapture = (id: number) => {
+      calls.push(id);
+    };
+    region.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, isPrimary: true, clientX: 10, clientY: 10, bubbles: true }));
+    region.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, isPrimary: true, clientX: 90, clientY: 12, bubbles: true }));
+    expect(calls).toEqual([1]);
+    instance.dispose();
+  });
+});

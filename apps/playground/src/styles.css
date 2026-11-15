@@ -2410,6 +2410,814 @@ input[type="checkbox"].controls-input {
 }
 
 /* ---------------------------------------------------------------------------
+   sink batch four: the two overlays demos, the credits split and the release
+   carousel, the day rail and the palette, the band, the seat grid and the stop
+   list. Each block is scoped to its own prefix and reads only --tile-* so it
+   paints on every tone.
+   --------------------------------------------------------------------------- */
+
+/* overlays-quick-keys: a key list whose hints come from the registry. */
+.qk-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+}
+
+.qk-machine {
+  font: 400 10px/1 var(--sink-mono);
+  color: var(--tile-ink-3);
+}
+
+.qk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qk-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 8px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 7px;
+  /* Transparent on purpose: on the signal ground the ink is white and a surface
+     is white too, so a panel would be white on white. The tone's own ground is
+     what the tile's heading already reads on. */
+  background: transparent;
+}
+
+/* The flash is a ring, not a fill, so a hit keeps the row's own contrast. */
+.qk-row[data-hit="true"] {
+  border-color: var(--tile-accent);
+  box-shadow: inset 0 0 0 1px var(--tile-accent);
+}
+
+.qk-text {
+  flex: 1;
+  min-inline-size: 0;
+  font-size: 11.5px;
+  color: var(--tile-ink);
+}
+
+.qk-keys {
+  padding: 2px 5px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 4px;
+  font: 500 9.5px/1.3 var(--sink-mono);
+  color: var(--tile-ink);
+}
+
+.qk-try {
+  padding: 2px 7px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 999px;
+  background: transparent;
+  font: 500 9.5px/1.4 var(--sink-sans);
+  color: var(--tile-ink-3);
+  cursor: pointer;
+}
+
+.qk-try:hover {
+  background: color-mix(in oklab, var(--tile-ink) 12%, transparent);
+  color: var(--tile-ink);
+}
+
+.qk-try:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 2px;
+}
+
+/* overlays-tokens: the card list the token field fills. */
+.tk-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-block-size: 148px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.tk-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1px 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 9px;
+  background: var(--tile-surface);
+}
+
+.tk-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--tile-ink);
+}
+
+.tk-id {
+  font: 500 9.5px/1.4 var(--sink-mono);
+  color: var(--tile-ink-3);
+}
+
+.tk-scopes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-block-start: 2px;
+}
+
+.tk-scope {
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--tile-surface-2);
+  font: 500 9px/1.5 var(--sink-mono);
+  color: var(--tile-ink-2);
+}
+
+.tk-revoke {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: center;
+  padding: 3px 8px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 999px;
+  background: transparent;
+  font: 500 9.5px/1.3 var(--sink-sans);
+  color: var(--tile-ink-3);
+  cursor: pointer;
+}
+
+.tk-revoke:hover {
+  border-color: var(--tile-accent);
+  color: var(--tile-ink);
+}
+
+.tk-revoke:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 2px;
+}
+
+.tk-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px dashed var(--tile-rule);
+  border-radius: 9px;
+}
+
+/* collections-credits: the split, its two scrolling panes, and the notes. */
+.cr {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.cr-head {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+}
+
+.cr-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--tile-ink);
+}
+
+.cr-sub {
+  font-size: 10.5px;
+  color: var(--tile-ink-3);
+}
+
+.cr-split {
+  block-size: 168px;
+  overflow: hidden;
+  border: 1px solid var(--tile-rule);
+  border-radius: 11px;
+  background: var(--tile-surface);
+}
+
+.cr-split > * {
+  block-size: 100%;
+  min-inline-size: 0;
+}
+
+.cr-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  block-size: 100%;
+  margin: 0;
+  padding: 4px;
+  overflow: auto;
+  list-style: none;
+}
+
+.cr-track {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  font: 400 11px/15px var(--sink-sans);
+  color: var(--tile-ink-2);
+  text-align: start;
+  cursor: pointer;
+}
+
+.cr-track:hover {
+  background: var(--tile-surface-2);
+}
+
+.cr-track[data-current="true"] {
+  background: var(--tile-surface-2);
+  color: var(--tile-ink);
+  font-weight: 600;
+}
+
+.cr-track:focus-visible,
+.cr-person:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: -1px;
+}
+
+.cr-num {
+  font: 500 9.5px/1 var(--sink-mono);
+  color: var(--tile-ink-3);
+}
+
+.cr-people {
+  gap: 4px;
+  padding: 6px;
+  border-inline-start: 1px solid var(--tile-rule);
+}
+
+.cr-person {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.cr-avatar {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: 50%;
+  background: var(--tile-surface-2);
+  font: 600 8.5px/1 var(--sink-sans);
+  color: var(--tile-ink-2);
+}
+
+.cr-who {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.cr-person-name {
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--tile-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cr-role {
+  font-size: 9.5px;
+  color: var(--tile-ink-3);
+}
+
+.cr-notes {
+  block-size: 92px;
+  min-block-size: 0;
+  padding: 5px 7px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 8px;
+}
+
+.cr-notes > div,
+.cr-notes [role="region"] {
+  block-size: 100%;
+}
+
+.cr-notes [data-viewport] {
+  padding: 0 2px;
+  border-radius: 0;
+  background: transparent;
+}
+
+.cr-note {
+  margin: 0 0 6px;
+  font-size: 10.5px;
+  line-height: 15px;
+  color: var(--tile-ink-3);
+}
+
+/* collections-new-releases: one album per slide, the cover drawn from a hue. */
+.nr {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.nr-head {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+}
+
+/* The kit's carousel arrows have no icon slot: their child is the label text,
+   so the glyph is drawn over it and the text is hidden visually. */
+.nr [data-part="previous"],
+.nr [data-part="next"] {
+  font-size: 0;
+  color: var(--tile-ink-2);
+}
+
+.nr [data-part="previous"]::before {
+  content: "\2039";
+  font: 600 15px/1 var(--sink-sans);
+}
+
+.nr [data-part="next"]::before {
+  content: "\203a";
+  font: 600 15px/1 var(--sink-sans);
+}
+
+.nr-nav {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  display: flex;
+  gap: 4px;
+}
+
+.nr-arrow {
+  display: grid;
+  place-items: center;
+  inline-size: 22px;
+  block-size: 22px;
+  padding: 0;
+  border: 1px solid var(--tile-rule);
+  border-radius: 999px;
+  background: var(--tile-surface);
+  font: 500 13px/1 var(--sink-sans);
+  color: var(--tile-ink-2);
+  cursor: pointer;
+}
+
+.nr-arrow:hover {
+  background: var(--tile-surface-2);
+  color: var(--tile-ink);
+}
+
+.nr-arrow:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 2px;
+}
+
+.nr-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--tile-ink);
+}
+
+.nr-sub {
+  font-size: 10.5px;
+  color: var(--tile-ink-3);
+}
+
+.nr-slide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 0 2px;
+  text-align: center;
+}
+
+.nr-cover {
+  display: flex;
+  align-items: flex-end;
+  inline-size: 84px;
+  block-size: 84px;
+  margin-block-end: 4px;
+  padding: 6px;
+  border-radius: 8px;
+  background: var(--tile-ink);
+}
+
+.nr-cover[data-hue="1"] {
+  background: linear-gradient(140deg, #e4572e, #f2a541);
+}
+
+.nr-cover[data-hue="2"] {
+  background: linear-gradient(140deg, #2e6f95, #9fc4d4);
+}
+
+.nr-cover[data-hue="3"] {
+  background: linear-gradient(140deg, #6b3f4f, #c1666b);
+}
+
+.nr-cover[data-hue="4"] {
+  background: linear-gradient(140deg, #3f7d5c, #a3b18a);
+}
+
+.nr-cover[data-hue="5"] {
+  background: linear-gradient(140deg, #1f2d3d, #4a5b6b);
+}
+
+.nr-cover[data-hue="6"] {
+  background: linear-gradient(140deg, #8c4a2f, #e8c39e);
+}
+
+.nr-cover-mark {
+  display: -webkit-box;
+  overflow: hidden;
+  font: 600 7.5px/1.2 var(--sink-sans);
+  color: #fff;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.nr-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--tile-ink);
+}
+
+.nr-artist,
+.nr-meta {
+  font-size: 10px;
+  color: var(--tile-ink-3);
+}
+
+.nr-meta {
+  font-family: var(--sink-mono);
+  font-size: 9px;
+}
+
+/* motion-day: hour lines, and blocks the animation places in percentages. */
+.dy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  block-size: 100%;
+  min-inline-size: 0;
+}
+
+.dy-rail {
+  position: relative;
+  flex: 1;
+  min-block-size: 190px;
+  overflow: hidden;
+  border: 1px solid var(--tile-rule);
+  border-radius: 10px;
+  background: var(--tile-surface);
+}
+
+/* Nine hours, so the lines are ninths of the rail; the blocks are percentage
+   boxes over the same ninths. */
+.dy-rail::before {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(100% / 9 - 1px),
+    var(--tile-rule) calc(100% / 9 - 1px),
+    var(--tile-rule) calc(100% / 9)
+  );
+  content: "";
+  opacity: 0.6;
+}
+
+.dy-block {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  box-sizing: border-box;
+  padding: 3px 5px;
+  overflow: hidden;
+  border: 1px solid var(--tile-rule);
+  border-radius: 6px;
+  background: var(--tile-surface-2);
+  font: 400 10px/12px var(--sink-sans);
+  color: var(--tile-ink);
+  text-align: start;
+  cursor: pointer;
+}
+
+.dy-block[data-current="true"] {
+  border-color: var(--tile-accent);
+  box-shadow: inset 0 0 0 1px var(--tile-accent);
+}
+
+.dy-block:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: -2px;
+}
+
+.dy-name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dy-time {
+  font: 500 9px/1 var(--sink-mono);
+  color: var(--tile-ink-3);
+}
+
+/* motion-palette: the swatch row and the picked chip. */
+.sw {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-inline-size: 0;
+}
+
+.sw-row {
+  display: flex;
+  gap: 4px;
+}
+
+.sw-swatch {
+  position: relative;
+  inline-size: 28px;
+  block-size: 28px;
+  padding: 0;
+  border: 1px solid var(--tile-rule);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.sw-swatch[data-current="true"] {
+  box-shadow:
+    0 0 0 2px var(--tile-surface),
+    0 0 0 3px var(--tile-ink);
+}
+
+.sw-swatch:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 2px;
+}
+
+.sw-check {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  color: #fff;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 55%);
+}
+
+.sw-picked {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.sw-chip {
+  flex: 0 0 auto;
+  inline-size: 13px;
+  block-size: 13px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 4px;
+}
+
+/* drag-band: the list that can be pulled past its bound. */
+.bd {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.bd-frame {
+  block-size: 148px;
+  overflow: auto;
+  border: 1px solid var(--tile-rule);
+  border-radius: 10px;
+  /* The signal ground's ink is white; a surface would be white too. */
+  background: transparent;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.bd-sheet {
+  will-change: transform;
+}
+
+.bd-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+}
+
+.bd-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 7px;
+  border-radius: 6px;
+}
+
+.bd-row:hover {
+  background: color-mix(in oklab, var(--tile-ink) 12%, transparent);
+}
+
+.bd-title {
+  font-size: 11.5px;
+  color: var(--tile-ink);
+}
+
+.bd-meta {
+  font: 500 9.5px/1 var(--sink-mono);
+  color: var(--tile-ink-3);
+}
+
+/* language-seats: six seats across, taken ones struck through. */
+.lg-seats-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.lg-seats {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+
+.lg-seat {
+  block-size: 26px;
+  padding: 0;
+  border: 1px solid var(--tile-rule);
+  border-radius: 6px;
+  background: var(--tile-surface);
+  font: 500 9.5px/1 var(--sink-mono);
+  color: var(--tile-ink-2);
+  cursor: pointer;
+}
+
+.lg-seat:hover:not(:disabled) {
+  background: var(--tile-surface-2);
+}
+
+.lg-seat[data-taken="true"] {
+  border-style: dashed;
+  color: var(--tile-ink-3);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.lg-seat[data-current="true"] {
+  background: var(--tile-surface-2);
+  font-weight: 600;
+  color: var(--tile-ink);
+  box-shadow: inset 0 0 0 2px var(--tile-accent);
+}
+
+.lg-seat:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 1px;
+}
+
+/* language-stops: the combobox, the timeline it edits, and the footnote. */
+.ls {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-inline-size: 0;
+}
+
+.ls-timeline {
+  block-size: 170px;
+  overflow: auto;
+  padding-block-end: 4px;
+}
+
+.ls-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block-start: 6px;
+  border-block-start: 1px solid var(--tile-rule);
+}
+
+.ls-foot .tile-note {
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+/* language-map: a small map whose cities are percent-positioned pills. */
+.lm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.lm-map {
+  position: relative;
+  block-size: 176px;
+  overflow: hidden;
+  border: 1px solid var(--tile-rule);
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--tile-surface) 55%, transparent);
+}
+
+.lm-city {
+  position: absolute;
+  padding: 2px 6px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 999px;
+  background: var(--tile-surface);
+  font: 500 9.5px/1.4 var(--sink-sans);
+  color: var(--tile-ink-2);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.lm-city[data-current="true"] {
+  border-color: var(--tile-accent);
+  background: var(--tile-accent);
+  font-weight: 600;
+  color: var(--tile-surface);
+}
+
+.lm-city:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 2px;
+}
+
+/* language-parse-date: the field, the order hint and what the number read as. */
+.pd {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-inline-size: 0;
+}
+
+.pd-order {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  font-size: 10.5px;
+  color: var(--tile-ink-3);
+}
+
+.pd-words {
+  font: 500 10px/1 var(--sink-mono);
+  color: var(--tile-ink-2);
+}
+
+.pd-example {
+  margin-inline-start: auto;
+  font: 500 10px/1 var(--sink-mono);
+  color: var(--tile-ink-3);
+}
+
+.pd-read {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--tile-ink);
+}
+
+/* ---------------------------------------------------------------------------
    Narrow viewports: the rail stacks, and a two-column grid stops pretending to
    have room for spans.
    --------------------------------------------------------------------------- */

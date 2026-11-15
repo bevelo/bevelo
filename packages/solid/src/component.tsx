@@ -221,8 +221,23 @@ export function createSolidComponent<
     // Solid owns the nodes, the instance owns the element they live in. A
     // component without a slot has nowhere to put children Solid made, so they
     // are not rendered there (description children still use the prop channel).
+    // A description array is the schema's own channel, not host nodes: passing it
+    // to the portal would make Solid render objects. It stays on the prop channel.
+    const isDescriptionChildren = (value: unknown): boolean =>
+      Array.isArray(value) &&
+      value.every(
+        (child) =>
+          typeof child === "string" ||
+          typeof child === "number" ||
+          (child !== null &&
+            typeof child === "object" &&
+            ("tag" in (child as Record<string, unknown>) || "node" in (child as Record<string, unknown>))),
+      );
+
     const content = (): JSX.Element | undefined =>
-      convertsChildren && slot !== undefined ? (given["children"] as JSX.Element) : undefined;
+      convertsChildren && slot !== undefined && !isDescriptionChildren(given["children"])
+        ? (given["children"] as JSX.Element)
+        : undefined;
 
     return (
       <div ref={host}>

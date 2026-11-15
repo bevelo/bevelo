@@ -26,9 +26,10 @@ import type {
   PointerEvent as ReactPointerEvent,
   ReactNode,
 } from "react";
-import { announce, formatFileSize, formatNumber } from "@ui-kit/core";
+import { announce, createRovingFocus, formatFileSize, formatNumber } from "@ui-kit/core";
 import type {
   AnnouncePriority,
+  RovingFocus,
   TableColumn,
   TableRow,
   TimelineItem,
@@ -115,9 +116,11 @@ import { animate, createScheduler, easeOutCubic } from "@ui-kit/motion";
 import {
   createPointerSensor,
   rectIntersection,
+  spatialMove,
   systemClock,
 } from "@ui-kit/dnd";
 import type { Point, PointerSensorState } from "@ui-kit/dnd";
+import { dateOrder, formatDate, formatDateInput, parseDateInput } from "@ui-kit/date";
 import { createShortcuts, formatShortcut } from "@ui-kit/shortcuts";
 import type { ShortcutInfo, Shortcuts } from "@ui-kit/shortcuts";
 import { Filter, matches } from "./filter";
@@ -3439,6 +3442,215 @@ function ReadingInbox() {
   );
 }
 
+/* ---------------------------------------------------------------------------
+   Two overlays demos about the kit's smaller surfaces: the shortcut registry
+   read as a key list for this machine, and the token field in front of the card
+   list a token actually lives in.
+   --------------------------------------------------------------------------- */
+
+/**
+ * The commands the quick-keys tile binds, in the order the list shows them.
+ *
+ * The chords are deliberately not the palette's own mod+k / mod+shift+p: those
+ * two are already bound by the shortcut sheet and the keyboard tile, and the
+ * registry resolves a collision in registration order, so a third claim on the
+ * same chord would silently lose. A tile has to pick keys nobody else took.
+ */
+const quickKeyCommands = [
+  {
+    id: "palette",
+    keys: "mod+/",
+    description: "Show the keys",
+    result: "the key list opened from anywhere on the page",
+  },
+  {
+    id: "export",
+    keys: "mod+shift+e",
+    description: "Export the page",
+    result: "the page was exported without leaving the keyboard",
+  },
+  {
+    id: "new-note",
+    keys: "mod+alt+n",
+    description: "Start a note",
+    result: "a new note opened where you were reading",
+  },
+] as const;
+
+function QuickKeys() {
+  const [last, setLast] = useState<number | null>(null);
+  const [flash, setFlash] = useState(0);
+  const [rows, setRows] = useState<readonly ShortcutInfo[]>([]);
+
+  // The registry owns a document listener, so it lives in an effect: an instance
+  // created during render would not survive a StrictMode dispose-and-remount.
+  useEffect(() => {
+    const instance = createShortcuts();
+    quickKeyCommands.forEach((command, index) => {
+      instance.register(
+        command.keys,
+        () => {
+          setLast(index);
+          setFlash((count) => count + 1);
+        },
+        { id: "quick-keys-" + command.id, description: command.description },
+      );
+    });
+    // What the registry would really dispatch, rather than a second copy of it.
+    setRows(instance.list());
+    return () => instance.dispose();
+  }, []);
+
+  useEffect(() => {
+    if (flash === 0) {
+      return;
+    }
+    const timer = setTimeout(() => setFlash(0), 700);
+    return () => clearTimeout(timer);
+  }, [flash]);
+
+  const run = (index: number): void => {
+    setLast(index);
+    setFlash((count) => count + 1);
+  };
+
+  // The hint is the kit's own rendering of "mod", so the note beside the list
+  // cannot claim one platform while the keys under it say another.
+  const paletteHint = formatShortcut(quickKeyCommands[0].keys);
+  const machine = paletteHint.includes("\u2318") ? "a Mac" : "this machine";
+  const shown = last === null ? undefined : quickKeyCommands[last];
+
+  return (
+    <div className="tile-form">
+      <p className="qk-head">
+        <span className="tile-label">Quick keys</span>
+        <span className="qk-machine">{"mod is " + paletteHint.slice(0, 1) + " on " + machine}</span>
+      </p>
+      <ul className="qk-list">
+        {quickKeyCommands.map((command, index) => (
+          <li
+            key={command.id}
+            className="qk-row"
+            data-hit={flash > 0 && last === index ? "true" : undefined}
+          >
+            <span className="qk-text">{command.description}</span>
+            <kbd className="qk-keys">{formatShortcut(command.keys)}</kbd>
+            <button
+              type="button"
+              className="qk-try"
+              aria-label={"Try: " + command.description}
+              onClick={() => run(index)}
+            >
+              Try
+            </button>
+          </li>
+        ))}
+      </ul>
+      <output className="tile-note" data-log>
+        {shown === undefined ? "press one, from anywhere on the page" : shown.result}
+      </output>
+      <p className="tile-note">{rows.length + " chords live in the registry"}</p>
+    </div>
+  );
+}
+
+/** One API token, as the card list holds it. */
+interface ApiToken {
+  readonly id: string;
+  readonly name: string;
+  readonly scopes: readonly string[];
+}
+
+const tokenSeed: readonly ApiToken[] = [
+  { id: "tk_8f21", name: "Build pipeline", scopes: ["read", "write"] },
+  { id: "tk_44c0", name: "Docs preview", scopes: ["read"] },
+  { id: "tk_1a07", name: "Release bot", scopes: ["read", "deploy"] },
+];
+
+/** The scopes a new token can be given, offered as the field's suggestions. */
+const tokenScopes = ["read", "write", "deploy", "admin"];
+
+function Tokens() {
+  const [scopes, setScopes] = useState<readonly Token[]>([]);
+  const [tokens, setTokens] = useState<readonly ApiToken[]>(tokenSeed);
+  const [note, setNote] = useState("pick scopes, then create a token");
+  const sequence = useRef(0);
+
+  const create = (): void => {
+    const picked = scopes.map((scope) => scope.label);
+    if (picked.length === 0) {
+      setNote("a token needs at least one scope");
+      return;
+    }
+    sequence.current += 1;
+    const created: ApiToken = {
+      id: "tk_" + String(4000 + sequence.current * 137).slice(0, 4),
+      name: "New token " + String(sequence.current),
+      scopes: picked,
+    };
+    setTokens((list) => [...list, created]);
+    setScopes([]);
+    setNote("created " + created.id + " with " + picked.join(", "));
+  };
+
+  const revoke = (token: ApiToken): void => {
+    setTokens((list) => list.filter((row) => row.id !== token.id));
+    setNote("revoked " + token.id + " · " + (tokens.length - 1) + " left");
+  };
+
+  const restore = (): void => {
+    setTokens(tokenSeed);
+    setNote("restored the three seeded tokens");
+  };
+
+  return (
+    <div className="tile-form">
+      <p className="tile-label">API tokens</p>
+      <TokenInput
+        label="Scopes for a new token"
+        placeholder="Type to add a scope"
+        tokens={scopes}
+        suggestions={tokenScopes}
+        onTokensChange={setScopes}
+      />
+      <Button label="Create token" onPress={create} />
+      {tokens.length === 0 ? (
+        <div className="tk-empty">
+          <p className="tile-note">No active tokens</p>
+          <Button label="Restore tokens" onPress={restore} />
+        </div>
+      ) : (
+        <ul className="tk-cards">
+          {tokens.map((token) => (
+            <li key={token.id} className="tk-card" data-token={token.id}>
+              <span className="tk-name">{token.name}</span>
+              <span className="tk-id">{token.id}</span>
+              <span className="tk-scopes">
+                {token.scopes.map((scope) => (
+                  <span key={scope} className="tk-scope">
+                    {scope}
+                  </span>
+                ))}
+              </span>
+              <button
+                type="button"
+                className="tk-revoke"
+                aria-label={"Revoke " + token.name}
+                onClick={() => revoke(token)}
+              >
+                Revoke
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="tile-note" data-log>
+        {note}
+      </p>
+    </div>
+  );
+}
+
 const overlays: readonly Tile[] = [
   {
     id: "overlays-invite",
@@ -3547,6 +3759,24 @@ const overlays: readonly Tile[] = [
     tone: "sky",
     uses: ["Resizable"],
     Demo: ReadingInbox,
+  },
+  {
+    id: "overlays-quick-keys",
+    title: "Keys for your machine.",
+    blurb: "Mod is ⌘ on a Mac and Ctrl everywhere else.",
+    family: "overlays",
+    tone: "signal",
+    uses: ["createShortcuts", "formatShortcut"],
+    Demo: QuickKeys,
+  },
+  {
+    id: "overlays-tokens",
+    title: "Hand out a token.",
+    blurb: "Scopes become a card you can revoke.",
+    family: "overlays",
+    tone: "paper",
+    uses: ["TokenInput", "Button"],
+    Demo: Tokens,
   },
 ];
 
@@ -3688,6 +3918,216 @@ function FolderImport() {
   );
 }
 
+/* ---------------------------------------------------------------------------
+   Two collections demos: the credits split (resizable panels beside a scroll
+   area) and the new-releases carousel of cards.
+   --------------------------------------------------------------------------- */
+
+/** The tracks the credits split lists. */
+const creditTracks = [
+  "Paper Lanterns",
+  "Harbour Light",
+  "Eleven Summers",
+  "The Long Way Round",
+  "Salt & Tin",
+  "Night Ferry",
+  "Small Hours",
+  "Paper Lanterns (reprise)",
+];
+
+/** The people behind the record, in the order the credits list them. */
+const creditPeople = [
+  { name: "Mira Okafor", role: "Voice, guitar" },
+  { name: "Tomas Rein", role: "Bass, production" },
+  { name: "Ada Lindqvist", role: "Drums, percussion" },
+  { name: "Noor Haddad", role: "Strings" },
+  { name: "Sam Whitlock", role: "Mixing" },
+  { name: "Ines Duarte", role: "Mastering" },
+  { name: "Junko Aoki", role: "Artwork" },
+  { name: "Ben Achebe", role: "Liner notes" },
+];
+
+/** The initials a name is drawn with, the reference's fallback for a missing photo. */
+function initialsOf(name: string): string {
+  return name
+    .split(" ")
+    .map((part) => part.slice(0, 1))
+    .join("")
+    .toUpperCase();
+}
+
+function Credits() {
+  const [track, setTrack] = useState(creditTracks[0] ?? "");
+  const [sizes, setSizes] = useState<readonly number[]>([58, 42]);
+
+  return (
+    <div className="cr">
+      <p className="cr-head">
+        <span className="cr-title">Paper Lanterns</span>
+        <span className="cr-sub">Mira Okafor · 8 songs</span>
+      </p>
+      <div className="cr-split">
+        {/* A panel's content is a description tree, so the two panels are plain
+            elements that scroll on their own; the kit's ScrollArea cannot be one
+            of them, and the liner notes below are where that primitive goes. */}
+        <Resizable
+          label="Credits split"
+          panels={[
+            { id: "tracks", defaultSize: 58, min: 34 },
+            { id: "people", defaultSize: 42, min: 26 },
+          ]}
+          onResize={setSizes}
+          children={[
+            {
+              tag: "div",
+              attrs: { class: "cr-pane", role: "group", "aria-label": "Tracks" },
+              children: creditTracks.map((title, index) => ({
+                tag: "button",
+                key: title,
+                attrs: {
+                  type: "button",
+                  class: "cr-track",
+                  "data-current": title === track ? "true" : undefined,
+                },
+                on: { click: () => setTrack(title) },
+                children: [
+                  { tag: "span", attrs: { class: "cr-num" }, children: [String(index + 1)] },
+                  { tag: "span", attrs: { class: "cr-name" }, children: [title] },
+                ],
+              })),
+            },
+            {
+              tag: "ul",
+              attrs: { class: "cr-pane cr-people", "aria-label": "Credits" },
+              children: creditPeople.map((person) => ({
+                tag: "li",
+                key: person.name,
+                attrs: { class: "cr-person" },
+                children: [
+                  {
+                    tag: "span",
+                    attrs: { class: "cr-avatar", "aria-hidden": "true" },
+                    children: [initialsOf(person.name)],
+                  },
+                  {
+                    tag: "span",
+                    attrs: { class: "cr-who" },
+                    children: [
+                      { tag: "span", attrs: { class: "cr-person-name" }, children: [person.name] },
+                      { tag: "span", attrs: { class: "cr-role" }, children: [person.role] },
+                    ],
+                  },
+                ],
+              })),
+            },
+          ]}
+        />
+      </div>
+      <div className="cr-notes">
+        <ScrollArea label="Liner notes" orientation="vertical">
+          <p className="cr-note">
+            Recorded over four nights in a converted boathouse, with the harbour doors left open
+            for the third track.
+          </p>
+          <p className="cr-note">
+            The strings on Eleven Summers were written on the ferry and played at half speed until
+            they fit.
+          </p>
+          <p className="cr-note">
+            Mastered by Ines Duarte in Lisbon, cut from the same session tapes the band drove down
+            with.
+          </p>
+          <p className="cr-note">
+            Junko Aoki's cover is a photograph of the boathouse at six in the morning, folded twice
+            and reprinted.
+          </p>
+        </ScrollArea>
+      </div>
+      <p className="tile-note" data-log>
+        {track + " · tracks " + (sizes[0] ?? 0) + "% · credits " + (sizes[1] ?? 0) + "%"}
+      </p>
+    </div>
+  );
+}
+
+/** One album in the carousel; the cover is drawn from its hue. */
+interface Release {
+  readonly id: string;
+  readonly title: string;
+  readonly artist: string;
+  readonly tracks: number;
+  readonly hue: string;
+}
+
+const releases: readonly Release[] = [
+  { id: "paper", title: "Paper Lanterns", artist: "Mira Okafor", tracks: 11, hue: "1" },
+  { id: "drift", title: "Driftwood", artist: "Sable Choir", tracks: 9, hue: "2" },
+  { id: "static", title: "Soft Static", artist: "Hana Vesper", tracks: 12, hue: "3" },
+  { id: "marrow", title: "Marrow", artist: "The Quarry", tracks: 8, hue: "4" },
+  { id: "harbour", title: "Harbour Lights", artist: "Nils & Ru", tracks: 10, hue: "5" },
+  { id: "thaw", title: "Thaw", artist: "Ines Duarte", tracks: 7, hue: "6" },
+];
+
+function NewReleases() {
+  const [index, setIndex] = useState(0);
+  const current = releases[index];
+
+  /** The host's own arrows, driving the carousel through its controlled index. */
+  const step = (delta: number): void => {
+    setIndex((current) => (current + delta + releases.length) % releases.length);
+  };
+
+  return (
+    <div className="nr">
+      <div className="nr-head">
+        <span className="nr-title">New this Friday</span>
+        <span className="nr-sub">{releases.length + " albums from artists you follow"}</span>
+        <span className="nr-nav">
+          <button
+            type="button"
+            className="nr-arrow"
+            aria-label="Previous album"
+            onClick={() => step(-1)}
+          >
+            {"\u2039"}
+          </button>
+          <button type="button" className="nr-arrow" aria-label="Next album" onClick={() => step(1)}>
+            {"\u203a"}
+          </button>
+        </span>
+      </div>
+      <Carousel
+        label="New releases"
+        loop
+        index={index}
+        onIndexChange={setIndex}
+        children={releases.map((release) => ({
+          tag: "div",
+          key: release.id,
+          attrs: { class: "nr-slide", "data-release": release.id },
+          children: [
+            {
+              tag: "span",
+              attrs: { class: "nr-cover", "data-hue": release.hue, "aria-hidden": "true" },
+              children: [
+                { tag: "span", attrs: { class: "nr-cover-mark" }, children: [release.title] },
+              ],
+            },
+            { tag: "span", attrs: { class: "nr-name" }, children: [release.title] },
+            { tag: "span", attrs: { class: "nr-artist" }, children: [release.artist] },
+            { tag: "span", attrs: { class: "nr-meta" }, children: [release.tracks + " tracks"] },
+          ],
+        }))}
+      />
+      <p className="tile-note" data-log>
+        {current === undefined
+          ? "no album on screen"
+          : index + 1 + " of " + releases.length + " · " + current.title + " by " + current.artist}
+      </p>
+    </div>
+  );
+}
+
 const collections: readonly Tile[] = [
   {
     id: "collections-book-contents",
@@ -3798,6 +4238,26 @@ const collections: readonly Tile[] = [
     tone: "paper",
     uses: ["FileInput", "Tree", "formatFileSize"],
     Demo: FolderImport,
+  },
+  {
+    id: "collections-credits",
+    title: "Read the credits.",
+    blurb: "Drag the split; the liner notes scroll on their own.",
+    family: "collections",
+    size: "wide",
+    tone: "butter",
+    uses: ["Resizable", "ScrollArea"],
+    Demo: Credits,
+  },
+  {
+    id: "collections-new-releases",
+    title: "Fresh this Friday.",
+    blurb: "Swipe, use the arrow keys or the buttons.",
+    family: "collections",
+    size: "wide",
+    tone: "paper",
+    uses: ["Carousel"],
+    Demo: NewReleases,
   },
 ];
 
@@ -4214,6 +4674,383 @@ function FrameResize() {
   );
 }
 
+/* ---------------------------------------------------------------------------
+   Two motion demos built on one primitive each: a day whose blocks re-stack
+   when the day changes, and a palette whose swatches recolour between sets.
+   --------------------------------------------------------------------------- */
+
+const dayKeys = ["mon", "tue", "wed"] as const;
+type DayKey = (typeof dayKeys)[number];
+
+/** One block on the day rail, in fractional hours from midnight. */
+interface DayBlock {
+  readonly id: string;
+  readonly label: string;
+  readonly start: number;
+  readonly hours: number;
+}
+
+/** The same four projects on three days, so a day change moves them rather than
+ * replacing them; only the times differ. */
+const dayPlans: Readonly<Record<DayKey, readonly DayBlock[]>> = {
+  mon: [
+    { id: "standup", label: "Stand-up", start: 9.25, hours: 1 },
+    { id: "design", label: "Design review", start: 10, hours: 2 },
+    { id: "build", label: "Build clinic", start: 11, hours: 2.5 },
+    { id: "ship", label: "Ship notes", start: 15, hours: 1.5 },
+  ],
+  tue: [
+    { id: "standup", label: "Stand-up", start: 9.75, hours: 1 },
+    { id: "design", label: "Design review", start: 11, hours: 1.5 },
+    { id: "build", label: "Build clinic", start: 12, hours: 2 },
+    { id: "ship", label: "Ship notes", start: 14.5, hours: 2 },
+  ],
+  wed: [
+    { id: "standup", label: "Stand-up", start: 9, hours: 1 },
+    { id: "design", label: "Design review", start: 9.5, hours: 3 },
+    { id: "build", label: "Build clinic", start: 10.5, hours: 4 },
+    { id: "ship", label: "Ship notes", start: 16, hours: 1 },
+  ],
+};
+
+const dayLabels: Readonly<Record<DayKey, string>> = {
+  mon: "Monday",
+  tue: "Tuesday",
+  wed: "Wednesday",
+};
+
+/** The rail shows nine hours of the working day. */
+const dayFrom = 9;
+const dayTo = 18;
+
+/** Where one block sits on the rail, as percentages of it. */
+interface BlockLayout {
+  readonly left: number;
+  readonly width: number;
+  readonly top: number;
+  readonly height: number;
+}
+
+/**
+ * The stacking rule the reference's createSpans/stackSpans encode: each block
+ * takes the first lane free at its start, and every block sharing a cluster of
+ * overlapping blocks gets the cluster's lane count as its width divisor.
+ */
+function stackBlocks(blocks: readonly DayBlock[]): {
+  readonly layout: ReadonlyMap<string, BlockLayout>;
+  readonly lanes: number;
+} {
+  const sorted = [...blocks].sort((a, b) => a.start - b.start || b.hours - a.hours);
+  const laneEnds: number[] = [];
+  const placed = sorted.map((block) => {
+    let lane = laneEnds.findIndex((end) => end <= block.start);
+    if (lane === -1) {
+      lane = laneEnds.length;
+      laneEnds.push(0);
+    }
+    laneEnds[lane] = block.start + block.hours;
+    return { block, lane };
+  });
+
+  // A cluster ends where no block reaches past its furthest end; the widest lane
+  // in the cluster is what every block in it divides by.
+  const lanesByBlock = new Map<string, number>();
+  let cluster: { block: DayBlock; lane: number }[] = [];
+  let reach = -Infinity;
+  let widest = 1;
+  const close = (): void => {
+    if (cluster.length === 0) {
+      return;
+    }
+    const lanes = Math.max(...cluster.map((entry) => entry.lane)) + 1;
+    widest = Math.max(widest, lanes);
+    for (const entry of cluster) {
+      lanesByBlock.set(entry.block.id, lanes);
+    }
+    cluster = [];
+    reach = -Infinity;
+  };
+  for (const entry of placed) {
+    if (entry.block.start >= reach) {
+      close();
+    }
+    cluster.push(entry);
+    reach = Math.max(reach, entry.block.start + entry.block.hours);
+  }
+  close();
+
+  const layout = new Map<string, BlockLayout>();
+  for (const entry of placed) {
+    const lanes = lanesByBlock.get(entry.block.id) ?? 1;
+    layout.set(entry.block.id, {
+      left: (entry.lane * 100) / lanes,
+      width: 100 / lanes,
+      top: ((entry.block.start - dayFrom) / (dayTo - dayFrom)) * 100,
+      height: (entry.block.hours / (dayTo - dayFrom)) * 100,
+    });
+  }
+  return { layout, lanes: widest };
+}
+
+/** A fractional hour as a clock reading, for the block's visible time. */
+function clockOf(hour: number): string {
+  const hours = Math.floor(hour);
+  const minutes = Math.round((hour - hours) * 60);
+  return String(hours).padStart(2, "0") + ":" + String(minutes).padStart(2, "0");
+}
+
+function DayStack() {
+  const [day, setDay] = useState<DayKey>("tue");
+  const [picked, setPicked] = useState("design");
+  const nodes = useRef(new Map<string, HTMLElement>());
+  // The layout the eye last saw, so a day change animates from it rather than
+  // from wherever the stylesheet would have placed the block.
+  const shown = useRef(new Map<string, BlockLayout>());
+  const driver = useMemo(
+    () => ({
+      scheduler: createScheduler(),
+      reducedMotion: () =>
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    }),
+    [],
+  );
+
+  const blocks = dayPlans[day];
+  const stacked = useMemo(() => stackBlocks(blocks), [blocks]);
+
+  useEffect(() => {
+    const next = stacked.layout;
+    const from = shown.current;
+    const paint = (progress: number): void => {
+      for (const [id, target] of next) {
+        const node = nodes.current.get(id);
+        const start = from.get(id) ?? target;
+        if (node === undefined) {
+          continue;
+        }
+        const mix = (a: number, b: number): string =>
+          (a + (b - a) * progress).toFixed(2) + "%";
+        node.style.left = mix(start.left, target.left);
+        node.style.top = mix(start.top, target.top);
+        node.style.width = mix(start.width, target.width);
+        node.style.height = mix(start.height, target.height);
+      }
+    };
+    if (from.size === 0) {
+      paint(1);
+    } else {
+      animate({
+        from: 0,
+        to: 1,
+        spring: { stiffness: 220, damping: 26 },
+        driver,
+        onUpdate: paint,
+      });
+    }
+    shown.current = new Map(next);
+  }, [driver, stacked]);
+
+  const current = blocks.find((block) => block.id === picked);
+
+  return (
+    <div className="dy">
+      <SegmentedControl
+        label="Day"
+        value={day}
+        items={dayKeys.map((key) => ({ value: key, label: dayLabels[key].slice(0, 3) }))}
+        onValueChange={(value) => {
+          const next = dayKeys.find((key) => key === value);
+          if (next !== undefined) {
+            setDay(next);
+          }
+        }}
+      />
+      <div className="dy-rail" role="group" aria-label={dayLabels[day] + " schedule"}>
+        {blocks.map((block) => (
+          <button
+            key={block.id}
+            type="button"
+            className="dy-block"
+            data-block={block.id}
+            data-current={block.id === picked ? "true" : undefined}
+            aria-pressed={block.id === picked ? "true" : "false"}
+            aria-label={block.label + " at " + clockOf(block.start)}
+            ref={(element) => {
+              if (element === null) {
+                nodes.current.delete(block.id);
+              } else {
+                nodes.current.set(block.id, element);
+              }
+            }}
+            onClick={() => setPicked(block.id)}
+          >
+            <span className="dy-name">{block.label}</span>
+            <span className="dy-time">{clockOf(block.start)}</span>
+          </button>
+        ))}
+      </div>
+      <p className="tile-note" data-log>
+        {dayLabels[day] +
+          " · " +
+          blocks.length +
+          " blocks · " +
+          stacked.lanes +
+          " lanes wide" +
+          (current === undefined ? "" : " · " + current.label + " picked")}
+      </p>
+    </div>
+  );
+}
+
+const paletteKeys = ["warm", "cool", "mono"] as const;
+type PaletteKey = (typeof paletteKeys)[number];
+
+/** One swatch per palette slot; the same slot changes colour between palettes. */
+interface Swatch {
+  readonly name: string;
+  readonly hex: string;
+}
+
+const palettes: Readonly<Record<PaletteKey, readonly Swatch[]>> = {
+  warm: [
+    { name: "Ember", hex: "#e4572e" },
+    { name: "Amber", hex: "#f2a541" },
+    { name: "Clay", hex: "#c1666b" },
+    { name: "Rust", hex: "#8c4a2f" },
+    { name: "Sand", hex: "#e8c39e" },
+    { name: "Plum", hex: "#6b3f4f" },
+  ],
+  cool: [
+    { name: "Tide", hex: "#2e6f95" },
+    { name: "Slate", hex: "#4a5b6b" },
+    { name: "Fern", hex: "#3f7d5c" },
+    { name: "Ice", hex: "#9fc4d4" },
+    { name: "Ink", hex: "#1f2d3d" },
+    { name: "Mist", hex: "#c3d5df" },
+  ],
+  mono: [
+    { name: "Charcoal", hex: "#1a1a1a" },
+    { name: "Graphite", hex: "#3d3d3d" },
+    { name: "Pewter", hex: "#5c5c5c" },
+    { name: "Ash", hex: "#7d7d7d" },
+    { name: "Fog", hex: "#a3a3a3" },
+    { name: "Chalk", hex: "#cfcfcf" },
+  ],
+};
+
+const paletteLabels: Readonly<Record<PaletteKey, string>> = {
+  warm: "Warm",
+  cool: "Cool",
+  mono: "Mono",
+};
+
+/** A hex colour as three channels, so two palettes can be mixed per frame. */
+function channelsOf(hex: string): readonly [number, number, number] {
+  const value = hex.replace("#", "");
+  return [
+    Number.parseInt(value.slice(0, 2), 16),
+    Number.parseInt(value.slice(2, 4), 16),
+    Number.parseInt(value.slice(4, 6), 16),
+  ];
+}
+
+function SwatchGrid() {
+  const [palette, setPalette] = useState<PaletteKey>("warm");
+  const [picked, setPicked] = useState(0);
+  const nodes = useRef(new Map<number, HTMLElement>());
+  const shown = useRef<readonly string[]>([]);
+  const driver = useMemo(
+    () => ({
+      scheduler: createScheduler(),
+      reducedMotion: () =>
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    }),
+    [],
+  );
+
+  const swatches = palettes[palette];
+
+  useEffect(() => {
+    const to = swatches.map((swatch) => swatch.hex);
+    const from = shown.current.length === to.length ? shown.current : to;
+    const starts = from.map(channelsOf);
+    const ends = to.map(channelsOf);
+    const paint = (progress: number): void => {
+      for (const [index, node] of nodes.current) {
+        const start = starts[index];
+        const end = ends[index];
+        if (start === undefined || end === undefined) {
+          continue;
+        }
+        const mix = (a: number, b: number): number => Math.round(a + (b - a) * progress);
+        node.style.backgroundColor =
+          "rgb(" + mix(start[0], end[0]) + " " + mix(start[1], end[1]) + " " + mix(start[2], end[2]) + ")";
+      }
+    };
+    if (shown.current.length === 0) {
+      paint(1);
+    } else {
+      animate({ from: 0, to: 1, durationMs: 260, easing: easeOutCubic, driver, onUpdate: paint });
+    }
+    shown.current = to;
+  }, [driver, swatches]);
+
+  const current = swatches[picked];
+
+  return (
+    <div className="sw">
+      <SegmentedControl
+        label="Palette"
+        value={palette}
+        items={paletteKeys.map((key) => ({ value: key, label: paletteLabels[key] }))}
+        onValueChange={(value) => {
+          const next = paletteKeys.find((key) => key === value);
+          if (next !== undefined) {
+            setPalette(next);
+          }
+        }}
+      />
+      <div className="sw-row" role="group" aria-label="Swatches">
+        {swatches.map((swatch, index) => (
+          <button
+            key={String(index)}
+            type="button"
+            className="sw-swatch"
+            data-swatch={index}
+            data-current={index === picked ? "true" : undefined}
+            aria-pressed={index === picked ? "true" : "false"}
+            aria-label={swatch.name + " " + swatch.hex}
+            style={{ backgroundColor: swatch.hex }}
+            ref={(element) => {
+              if (element === null) {
+                nodes.current.delete(index);
+              } else {
+                nodes.current.set(index, element);
+              }
+            }}
+            onClick={() => setPicked(index)}
+          >
+            <span className="sw-check" aria-hidden="true">
+              {index === picked ? "\u2713" : ""}
+            </span>
+          </button>
+        ))}
+      </div>
+      <p className="sw-picked">
+        <span className="sw-chip" style={{ backgroundColor: current?.hex ?? "transparent" }} />
+        <span className="tile-note" data-log>
+          {paletteLabels[palette] +
+            " · " +
+            (current === undefined ? "no swatch" : current.name + " " + current.hex)}
+        </span>
+      </p>
+      <p className="tile-note">{"the same six slots, three colour sets"}</p>
+    </div>
+  );
+}
+
 const motion: readonly Tile[] = [
   {
     id: "motion-throw",
@@ -4306,6 +5143,25 @@ const motion: readonly Tile[] = [
     tone: "blueprint",
     uses: ["createPointerSensor", "systemClock"],
     Demo: FrameResize,
+  },
+  {
+    id: "motion-day",
+    title: "Stack the day.",
+    blurb: "Overlapping events share the width.",
+    family: "motion",
+    size: "tall",
+    tone: "sky",
+    uses: ["SegmentedControl", "animate"],
+    Demo: DayStack,
+  },
+  {
+    id: "motion-palette",
+    title: "Switch the palette.",
+    blurb: "Six swatches recolour between three sets.",
+    family: "motion",
+    tone: "paper",
+    uses: ["SegmentedControl", "animate"],
+    Demo: SwatchGrid,
   },
 ];
 
@@ -4499,6 +5355,195 @@ function Scrub() {
   );
 }
 
+/* ---------------------------------------------------------------------------
+   drag-band: a list that can be pulled past its end. The sensor decides when a
+   press became a drag; past the bound the list resists asymptotically, and
+   letting go springs it home.
+   --------------------------------------------------------------------------- */
+
+const bandRows = [
+  { id: "b1", title: "Harbour Light", meta: "3:42" },
+  { id: "b2", title: "Eleven Summers", meta: "4:08" },
+  { id: "b3", title: "The Long Way Round", meta: "5:11" },
+  { id: "b4", title: "Salt & Tin", meta: "3:26" },
+  { id: "b5", title: "Night Ferry", meta: "4:55" },
+  { id: "b6", title: "Small Hours", meta: "2:58" },
+  { id: "b7", title: "Paper Lanterns", meta: "4:31" },
+  { id: "b8", title: "Thaw", meta: "3:14" },
+];
+
+/** How far the band can travel before the resistance makes it feel fixed. */
+const bandLimit = 90;
+
+/**
+ * What a pull of over pixels looks like after the resistance: asymptotic, so
+ * the first pixels move freely and the last ones barely move at all.
+ */
+function resist(over: number): number {
+  const size = Math.abs(over);
+  return Math.sign(over) * ((size * bandLimit) / (size + bandLimit));
+}
+
+function Band() {
+  const scroller = useRef<HTMLDivElement | null>(null);
+  const sheet = useRef<HTMLDivElement | null>(null);
+  const pull = useRef(0);
+  const raw = useRef(0);
+  const [shown, setShown] = useState(0);
+  const [note, setNote] = useState("drag the list down at the top");
+  const gesture = useRef<{
+    pointerId: number;
+    state: PointerSensorState | undefined;
+    startY: number;
+  } | null>(null);
+  const sensor = useMemo(
+    () => createPointerSensor({ activationDistance: 3, clock: systemClock }),
+    [],
+  );
+  const driver = useMemo(
+    () => ({
+      scheduler: createScheduler(),
+      reducedMotion: () =>
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    }),
+    [],
+  );
+
+  /** Writes the pull straight to the node and mirrors it for the note. */
+  const apply = (value: number): void => {
+    pull.current = value;
+    const node = sheet.current;
+    if (node !== null) {
+      node.style.transform = "translateY(" + value.toFixed(2) + "px)";
+    }
+    setShown(Math.round(Math.abs(value)));
+  };
+
+  const begin = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    if (event.button !== 0) {
+      return;
+    }
+    const started = sensor(undefined, {
+      type: "pointerdown",
+      id: "band",
+      pointerId: event.pointerId,
+      at: { x: event.clientX, y: event.clientY },
+    });
+    gesture.current = { pointerId: event.pointerId, state: started.state, startY: event.clientY };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const move = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    const current = gesture.current;
+    const node = scroller.current;
+    if (current === null || current.pointerId !== event.pointerId || node === null) {
+      return;
+    }
+    const result = sensor(current.state, {
+      type: "pointermove",
+      pointerId: event.pointerId,
+      at: { x: event.clientX, y: event.clientY },
+    });
+    current.state = result.state;
+    const dy = event.clientY - current.startY;
+    const atTop = node.scrollTop <= 0;
+    const atEnd = node.scrollTop + node.clientHeight >= node.scrollHeight - 1;
+    // Only a pull that would leave the list is resisted: inside the list the
+    // browser scrolls, and taking that over would make the band feel stuck.
+    const over = dy > 0 && atTop ? dy : dy < 0 && atEnd ? dy : 0;
+    raw.current = over;
+    apply(resist(over));
+    if (over !== 0) {
+      setNote("pulled " + Math.abs(Math.round(over)) + "px · resisted to " + shown + "px");
+    }
+  };
+
+  const settle = (): void => {
+    const pulled = Math.abs(Math.round(raw.current));
+    const resisted = Math.round(Math.abs(pull.current));
+    raw.current = 0;
+    const from = pull.current;
+    animate({
+      from,
+      to: 0,
+      spring: { stiffness: 260, damping: 20 },
+      driver,
+      onUpdate: apply,
+      onComplete: () => {
+        apply(0);
+        setNote(
+          pulled === 0
+            ? "no pull past the end"
+            : "pulled " + pulled + "px · resisted to " + resisted + "px · sprung home",
+        );
+      },
+    });
+  };
+
+  const end = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    const current = gesture.current;
+    if (current === null) {
+      return;
+    }
+    gesture.current = null;
+    sensor(current.state, {
+      type: event.type === "pointercancel" ? "pointercancel" : "pointerup",
+      pointerId: current.pointerId,
+      at: { x: event.clientX, y: event.clientY },
+    });
+    settle();
+  };
+
+  /** The same pull without a pointer, for a keyboard or a test harness. */
+  const nudge = (): void => {
+    const to = resist(60);
+    // The band remembers the pull as if a pointer had made it, so letting go
+    // reports the same sentence whichever way the pull arrived.
+    raw.current = 60;
+    animate({
+      from: 0,
+      to,
+      durationMs: 160,
+      easing: easeOutCubic,
+      driver,
+      onUpdate: apply,
+      onComplete: () => settle(),
+    });
+  };
+
+  return (
+    <div className="bd">
+      <div
+        className="bd-frame"
+        ref={scroller}
+        role="group"
+        aria-label="Band list"
+        data-pull={shown}
+        onPointerDown={begin}
+        onPointerMove={move}
+        onPointerUp={end}
+        onPointerCancel={end}
+      >
+        <div className="bd-sheet" ref={sheet}>
+          <ul className="bd-list">
+            {bandRows.map((row) => (
+              <li key={row.id} className="bd-row">
+                <span className="bd-title">{row.title}</span>
+                <span className="bd-meta">{row.meta}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <Button label="Pull 60px" onPress={nudge} />
+      <p className="tile-note" data-log>
+        {note}
+      </p>
+    </div>
+  );
+}
+
 const drag: readonly Tile[] = [
   {
     id: "drag-sidebar",
@@ -4556,6 +5601,15 @@ const drag: readonly Tile[] = [
     tone: "paper",
     uses: ["Timeline", "createPointerSensor", "systemClock"],
     Demo: Scrub,
+  },
+  {
+    id: "drag-band",
+    title: "Pull past the end.",
+    blurb: "It resists, then springs home.",
+    family: "drag",
+    tone: "signal",
+    uses: ["createPointerSensor", "systemClock", "animate"],
+    Demo: Band,
   },
 ];
 
@@ -4888,6 +5942,326 @@ function KeyGrid() {
   );
 }
 
+/* ---------------------------------------------------------------------------
+   Two language demos: a seat map navigated by a roving tab stop, and a stop
+   list deleted from a combobox with the timeline following along.
+   --------------------------------------------------------------------------- */
+
+/** The cabin: five rows of six seats, with a few already taken. */
+const seatLetters = ["A", "B", "C", "D", "E", "F"] as const;
+const seatTaken = ["1B", "1C", "2D", "3A", "4E", "4F", "5B"];
+const seatPrice = [58, 48, 38, 28, 18];
+
+function Seats() {
+  const [chosen, setChosen] = useState("3C");
+  const grid = useRef<HTMLDivElement | null>(null);
+  const roving = useRef<RovingFocus | null>(null);
+
+  useEffect(() => {
+    const node = grid.current;
+    if (node === null) {
+      return;
+    }
+    // The engine owns the tab stop and the left/right pair; up and down are the
+    // tile's own because the engine models one axis, and a grid's second axis is
+    // a jump to another row's seat, which is the engine's public focus(index).
+    const engine = createRovingFocus(node, { orientation: "horizontal" });
+    roving.current = engine;
+    return () => {
+      roving.current = null;
+      engine.destroy();
+    };
+  }, []);
+
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
+    const engine = roving.current;
+    const node = grid.current;
+    if (engine === null || node === null) {
+      return;
+    }
+    const step = event.key === "ArrowDown" ? seatLetters.length : event.key === "ArrowUp" ? -seatLetters.length : 0;
+    if (step === 0) {
+      return;
+    }
+    const seats = Array.from(node.querySelectorAll<HTMLElement>("[data-seat]"));
+    const index = seats.findIndex((seat) => seat === document.activeElement);
+    if (index === -1) {
+      return;
+    }
+    event.preventDefault();
+    // Walk a whole row at a time until a free seat is reached: a taken seat in
+    // the row you were heading for is skipped, not entered.
+    for (let target = index + step; target >= 0 && target < seats.length; target += step) {
+      const seat = seats[target];
+      if (seat !== undefined && !seat.hasAttribute("disabled")) {
+        engine.focus(target);
+        return;
+      }
+    }
+  };
+
+  const rowOf = (seat: string): number => Number.parseInt(seat, 10);
+
+  return (
+    <div className="lg-seats-tile">
+      <div
+        className="lg-seats"
+        ref={grid}
+        role="group"
+        aria-label="Cabin seats"
+        onKeyDown={onKeyDown}
+      >
+        {seatPrice.flatMap((price, row) =>
+          seatLetters.map((letter) => {
+            const id = String(row + 1) + letter;
+            const taken = seatTaken.includes(id);
+            return (
+              <button
+                key={id}
+                type="button"
+                className="lg-seat"
+                data-seat={id}
+                data-taken={taken ? "true" : undefined}
+                data-current={id === chosen ? "true" : undefined}
+                disabled={taken}
+                aria-pressed={id === chosen ? "true" : "false"}
+                aria-label={"Seat " + id + (taken ? ", taken" : ", £" + price)}
+                onClick={() => setChosen(id)}
+              >
+                {taken ? "\u00d7" : id}
+              </button>
+            );
+          }),
+        )}
+      </div>
+      <p className="tile-note" data-log>
+        {"seat " +
+          chosen +
+          " · row " +
+          rowOf(chosen) +
+          " · £" +
+          (seatPrice[rowOf(chosen) - 1] ?? 0) +
+          " · " +
+          (seatTaken.length + " taken")}
+      </p>
+      <p className="tile-note">arrows move; taken seats are skipped</p>
+    </div>
+  );
+}
+
+/** The stops a walking tour visits, in order. */
+const tourStops = [
+  { value: "harbour", label: "Harbour", description: "Boats every twenty minutes.", time: "09:10" },
+  { value: "bakery", label: "Bakery", description: "Cardamom buns, if you are early.", time: "10:05" },
+  { value: "museum", label: "Museum", description: "Closed on Mondays.", time: "11:30" },
+  { value: "market", label: "Market", description: "Fish, flowers and a very loud radio.", time: "13:00" },
+  { value: "tower", label: "Tower", description: "Two hundred steps, worth all of them.", time: "15:40" },
+];
+
+function StopList() {
+  const [dropped, setDropped] = useState<readonly string[]>([]);
+  const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState("");
+  const [note, setNote] = useState("pick a stop to delete");
+
+  const remaining = tourStops.filter((stop) => !dropped.includes(stop.value));
+  const items: TimelineItem[] = remaining.map((stop, index) => ({
+    id: stop.value,
+    title: stop.label,
+    description: stop.description,
+    time: stop.time,
+    status: index === 0 ? "active" : "pending",
+  }));
+
+  const drop = (value: string | undefined): void => {
+    setPicked("");
+    setQuery("");
+    const index = tourStops.findIndex((stop) => stop.value === value);
+    const stop = tourStops[index];
+    if (stop === undefined || dropped.includes(stop.value)) {
+      return;
+    }
+    setDropped((list) => [...list, stop.value]);
+    // Where focus would land: the stop that takes this one's place, else the one
+    // before it. That is the sentence the tile reports.
+    const next = tourStops.slice(index + 1).find((row) => !dropped.includes(row.value));
+    const before = tourStops
+      .slice(0, index)
+      .reverse()
+      .find((row) => !dropped.includes(row.value));
+    setNote(
+      "removed " + stop.label + " · focus would land on " + (next?.label ?? before?.label ?? "nothing"),
+    );
+  };
+
+  const restore = (): void => {
+    setDropped([]);
+    setNote("all " + tourStops.length + " stops are back");
+  };
+
+  return (
+    <div className="ls">
+      <TileField label="Delete a stop">
+        <Combobox
+          label="Delete a stop"
+          options={remaining.map((stop) => ({ value: stop.value, label: stop.label }))}
+          value={picked}
+          inputValue={query}
+          onInputChange={setQuery}
+          onValueChange={drop}
+        />
+      </TileField>
+      <div className="ls-timeline">
+        <Timeline label="Walking tour" items={items} />
+      </div>
+      <div className="ls-foot">
+        <Button label="Restore all" onPress={restore} />
+        <p className="tile-note" data-log>
+          {note}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------------
+   language-map: arrow keys that agree with the map. The candidates are the
+   cities' drawn positions, and spatialMove picks the nearest one that way.
+   --------------------------------------------------------------------------- */
+
+/** A city on the map, positioned as a percentage of the map's box. */
+interface MapCity {
+  readonly id: string;
+  readonly name: string;
+  readonly x: number;
+  readonly y: number;
+}
+
+const mapCities: readonly MapCity[] = [
+  { id: "porto", name: "Porto", x: 14, y: 30 },
+  { id: "bilbao", name: "Bilbao", x: 34, y: 18 },
+  { id: "lisboa", name: "Lisboa", x: 22, y: 56 },
+  { id: "madrid", name: "Madrid", x: 52, y: 44 },
+  { id: "faro", name: "Faro", x: 28, y: 82 },
+  { id: "seville", name: "Seville", x: 50, y: 78 },
+  { id: "valencia", name: "Valencia", x: 74, y: 52 },
+];
+
+/** The map's own geometry, in the same percentage space the CSS positions use. */
+const mapCandidates = mapCities.map((city) => ({
+  id: city.id,
+  rect: { x: city.x, y: city.y, width: 0, height: 0 },
+}));
+
+function CityMap() {
+  const [current, setCurrent] = useState("lisboa");
+  const [note, setNote] = useState("arrows pick the nearest city that way");
+  const nodes = useRef(new Map<string, HTMLElement>());
+
+  const city = mapCities.find((row) => row.id === current);
+
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
+    // Enter and Space belong to the focused button itself.
+    if (event.key === "Enter" || event.key === " ") {
+      return;
+    }
+    const next = spatialMove(mapCandidates, current, event.key);
+    if (next === undefined) {
+      return;
+    }
+    event.preventDefault();
+    const from = mapCities.find((row) => row.id === current);
+    const to = mapCities.find((row) => row.id === next);
+    setCurrent(next);
+    nodes.current.get(next)?.focus();
+    if (from !== undefined && to !== undefined) {
+      setNote(event.key + " · " + from.name + " to " + to.name);
+    }
+  };
+
+  return (
+    <div className="lm">
+      <div className="lm-map" role="group" aria-label="Cities" onKeyDown={onKeyDown}>
+        {mapCities.map((row) => (
+          <button
+            key={row.id}
+            type="button"
+            className="lm-city"
+            data-city={row.id}
+            data-current={row.id === current ? "true" : undefined}
+            aria-pressed={row.id === current ? "true" : "false"}
+            tabIndex={row.id === current ? 0 : -1}
+            style={{ left: row.x + "%", top: row.y + "%" }}
+            ref={(element) => {
+              if (element === null) {
+                nodes.current.delete(row.id);
+              } else {
+                nodes.current.set(row.id, element);
+              }
+            }}
+            onClick={() => {
+              setCurrent(row.id);
+              setNote(row.name + " picked");
+            }}
+          >
+            {row.name}
+          </button>
+        ))}
+      </div>
+      <p className="tile-note" data-log>
+        {(city === undefined ? "nowhere" : city.name) + " · " + note}
+      </p>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------------
+   language-parse-date: the same digits read three ways. The locale's field order
+   comes from Intl through @ui-kit/date, so the hint and the parser cannot
+   disagree about which number is the month.
+   --------------------------------------------------------------------------- */
+
+const dateLocales = [
+  { value: "en-US", label: "US" },
+  { value: "en-GB", label: "UK" },
+  { value: "ja-JP", label: "JP" },
+] as const;
+
+/** The field order as words, for the hint under the field. */
+function orderWords(locale: string): string {
+  return dateOrder(locale).join(" · ");
+}
+
+function ParseDate() {
+  const [locale, setLocale] = useState<string>("en-US");
+  const [draft, setDraft] = useState("01/02/2024");
+  const parsed = parseDateInput(draft, locale);
+  const example = formatDateInput({ year: 2024, month: 2, day: 1 }, locale) ?? "2024-02-01";
+  const read = parsed === undefined ? "not a date" : formatDate(parsed, { locale, style: "long" });
+
+  return (
+    <div className="pd">
+      <SegmentedControl
+        label="Locale"
+        value={locale}
+        items={dateLocales.map((row) => ({ value: row.value, label: row.label }))}
+        onValueChange={setLocale}
+      />
+      <TileField label={"A date, written " + locale}>
+        <Input label={"A date, written " + locale} value={draft} onValueChange={setDraft} />
+      </TileField>
+      <p className="pd-order">
+        <span className="tile-label">Field order</span>
+        <span className="pd-words">{orderWords(locale)}</span>
+        <span className="pd-example">{example}</span>
+      </p>
+      <p className="pd-read" data-log>
+        {parsed === undefined ? draft + " · not a date in " + locale : draft + " · " + read}
+      </p>
+    </div>
+  );
+}
+
 const language: readonly Tile[] = [
   {
     id: "language-city-search",
@@ -4988,6 +6362,43 @@ const language: readonly Tile[] = [
     uses: ["createShortcuts", "formatShortcut", "Switch"],
     Demo: KeyGrid,
   },
+  {
+    id: "language-seats",
+    title: "Choose a seat.",
+    blurb: "A keyboard grid that skips taken seats.",
+    family: "language",
+    size: "tall",
+    tone: "blueprint",
+    uses: ["createRovingFocus"],
+    Demo: Seats,
+  },
+  {
+    id: "language-stops",
+    title: "Delete, stay put.",
+    blurb: "Focus lands on the next stop.",
+    family: "language",
+    tone: "sage",
+    uses: ["Timeline", "Combobox", "Button"],
+    Demo: StopList,
+  },
+  {
+    id: "language-map",
+    title: "Arrows follow the map.",
+    blurb: "The nearest city that way wins.",
+    family: "language",
+    tone: "paper",
+    uses: ["spatialMove"],
+    Demo: CityMap,
+  },
+  {
+    id: "language-parse-date",
+    title: "Same digits, new date.",
+    blurb: "Each locale reads its own order.",
+    family: "language",
+    tone: "paper",
+    uses: ["dateOrder", "parseDateInput", "formatDateInput", "formatDate", "SegmentedControl", "Input"],
+    Demo: ParseDate,
+  },
 ];
 
 const reference: readonly Tile[] = [
@@ -5039,7 +6450,7 @@ const reference: readonly Tile[] = [
 
 /* ---------------------------------------------------------------------------
    The planned slots. The sink carries 115 tiles across these seven families;
-   this kit builds 70 of them and the remaining 45 stay in the grid empty and
+   this kit builds 81 of them and the remaining 34 stay in the grid empty and
    badged, because the sink exists to show the taxonomy, and a taxonomy with its
    unimplemented half deleted reads as a smaller kit than it is.
    Reference titles, blurbs and primitive lists are copied from
@@ -5103,27 +6514,11 @@ const planned: readonly Tile[] = [
   },
   // overlays, 10 of the reference's 19.
   {
-    id: "overlays-tokens",
-    title: "Ask, then await.",
-    blurb: "One confirm call answers every row.",
-    family: "overlays",
-    uses: ["AlertDialog", "createConfirm"],
-    planned: true,
-  },
-  {
     id: "overlays-region",
     title: "Open from code.",
     blurb: "Await the region someone picks.",
     family: "overlays",
     uses: ["Dialog", "createDialogController"],
-    planned: true,
-  },
-  {
-    id: "overlays-quick-keys",
-    title: "Keys for your machine.",
-    blurb: "⌘ on a Mac, Ctrl everywhere else.",
-    family: "overlays",
-    uses: ["useShortcut", "useShortcutHint"],
     planned: true,
   },
   {
@@ -5193,22 +6588,6 @@ const planned: readonly Tile[] = [
     planned: true,
   },
   {
-    id: "collections-credits",
-    title: "Read the credits.",
-    blurb: "Liner notes fold away; initials stand in.",
-    family: "collections",
-    uses: ["Avatar", "Collapsible"],
-    planned: true,
-  },
-  {
-    id: "collections-new-releases",
-    title: "Fresh this Friday.",
-    blurb: "Swipe, use the arrow keys or the buttons.",
-    family: "collections",
-    uses: ["Carousel"],
-    planned: true,
-  },
-  {
     id: "collections-club-note",
     title: "Tag the club.",
     blurb: "Type @ to mention a reader.",
@@ -5267,38 +6646,6 @@ const planned: readonly Tile[] = [
       "createChange",
       "createParts",
       "createTransfer",
-      "definePrimitive",
-    ],
-    planned: true,
-  },
-  {
-    id: "motion-day",
-    title: "Stack the day.",
-    blurb: "Overlapping events share the width.",
-    family: "motion",
-    uses: [
-      "createAutoScroll",
-      "createChange",
-      "createParts",
-      "createSpans",
-      "definePrimitive",
-      "stackSpans",
-    ],
-    planned: true,
-  },
-  {
-    id: "motion-palette",
-    title: "Move a handful.",
-    blurb: "Select a few swatches, then drag one.",
-    family: "motion",
-    uses: [
-      "createAutoScroll",
-      "createChange",
-      "createParts",
-      "createReorder",
-      "createRovingFocus",
-      "createSelection",
-      "css",
       "definePrimitive",
     ],
     planned: true,
@@ -5392,21 +6739,6 @@ const planned: readonly Tile[] = [
     planned: true,
   },
   {
-    id: "drag-band",
-    title: "Pull past the end.",
-    blurb: "It resists, then springs home.",
-    family: "drag",
-    uses: [
-      "bindDrag",
-      "clamp",
-      "createVelocityTracker",
-      "dragThreshold",
-      "rubberBand",
-      "solveSpring",
-    ],
-    planned: true,
-  },
-  {
     id: "drag-patch",
     title: "Patch a cable.",
     blurb: "Drag from a source into a channel.",
@@ -5424,14 +6756,6 @@ const planned: readonly Tile[] = [
   },
   // language, 10 of the reference's 19.
   {
-    id: "language-seats",
-    title: "Choose a seat.",
-    blurb: "A keyboard grid that skips taken seats.",
-    family: "language",
-    uses: ["createGridFocus", "createParts", "definePrimitive"],
-    planned: true,
-  },
-  {
     id: "language-sheet",
     title: "Copy a block.",
     blurb: "Shift-select cells, paste back as rows.",
@@ -5448,14 +6772,6 @@ const planned: readonly Tile[] = [
     planned: true,
   },
   {
-    id: "language-parse-date",
-    title: "Same digits, new date.",
-    blurb: "Each locale reads its own order.",
-    family: "language",
-    uses: ["datePattern", "formatDate", "parseDate"],
-    planned: true,
-  },
-  {
     id: "language-weeks",
     title: "Weeks start elsewhere.",
     blurb: "One month, three local grids.",
@@ -5469,22 +6785,6 @@ const planned: readonly Tile[] = [
     blurb: "A stepper primitive doing date math.",
     family: "language",
     uses: ["addDays", "createChange", "createParts", "definePrimitive", "formatDate"],
-    planned: true,
-  },
-  {
-    id: "language-map",
-    title: "Arrows follow the map.",
-    blurb: "The nearest city that way wins.",
-    family: "language",
-    uses: ["nearestInDirection"],
-    planned: true,
-  },
-  {
-    id: "language-stops",
-    title: "Delete, stay put.",
-    blurb: "Focus lands on the next stop.",
-    family: "language",
-    uses: ["createFocusRecovery", "createParts", "createRovingFocus", "definePrimitive"],
     planned: true,
   },
   {

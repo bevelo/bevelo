@@ -437,10 +437,10 @@ export const carousel = defineComponent({
         recognizer: createGestureRecognizer({ axes: swipeDirections() }),
       };
       drag.recognizer.handle(gestureEvent("down", event));
-      const target = event.currentTarget;
-      if (target instanceof Element && typeof target.setPointerCapture === "function") {
-        target.setPointerCapture(event.pointerId);
-      }
+      // No pointer capture on press: capturing on pointerdown retargets the
+      // pointerup to the region, so a click on the Previous/Next buttons or a dot
+      // never reaches the button. Capture is taken in onPointerMove once the
+      // gesture is known to be a slide.
     };
 
     const onPointerMove = (event: Event): void => {
@@ -468,6 +468,13 @@ export const carousel = defineComponent({
         motion = undefined;
         active.basePercent = currentPercent ?? targetPercent();
         active.intent = "along";
+        // Now that this is a slide and not a press, capture the pointer so the
+        // drag keeps tracking outside the region. Capture on move, never on
+        // pointerdown, or a plain click on a control inside the region is lost.
+        const captureTarget = event.currentTarget;
+        if (captureTarget instanceof Element && typeof captureTarget.setPointerCapture === "function") {
+          captureTarget.setPointerCapture(event.pointerId);
+        }
         setReason("gesture", true);
       }
       if (active.intent !== "along") {

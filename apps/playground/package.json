@@ -10,14 +10,15 @@
   },
   "dependencies": {
     "@ui-kit/core": "workspace:*",
-    "@ui-kit/examples": "workspace:*",
-    "@ui-kit/react": "workspace:*",
-    "react": "19.1.1",
-    "react-dom": "19.1.1",
-    "@ui-kit/styles": "workspace:*",
+    "@ui-kit/date": "workspace:*",
     "@ui-kit/dnd": "workspace:*",
+    "@ui-kit/examples": "workspace:*",
     "@ui-kit/motion": "workspace:*",
-    "@ui-kit/shortcuts": "workspace:*"
+    "@ui-kit/react": "workspace:*",
+    "@ui-kit/shortcuts": "workspace:*",
+    "@ui-kit/styles": "workspace:*",
+    "react": "19.1.1",
+    "react-dom": "19.1.1"
   },
   "devDependencies": {
     "@types/react": "19.3.0",

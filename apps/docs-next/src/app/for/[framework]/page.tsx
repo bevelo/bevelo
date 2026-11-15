@@ -1,27 +1,40 @@
-import { ComponentIndex } from "@/components/component-index";
-import { FrameworkTabs } from "@/components/framework-tabs";
-import { frameworkExample } from "@/lib/frameworks";
+import { Example } from "@/components/example";
+import { portedExampleId } from "@/lib/framework-live";
 import { curatedComponents, frameworkLabel, frameworks, isFramework } from "@/lib/framework-meta";
-import { registryComponent } from "@/lib/registry";
 import { ogImageSize } from "@/lib/og";
+import { registryComponents, registryComponent } from "@/lib/registry";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-// The same docs, sectioned by framework: one page per adapter with the same
-// component list, and each component's example as its adapter file, so a
-// reader comparing frameworks reads the same variant in each.
+// The same docs, sectioned by framework: one page per adapter, and each of the
+// curated components with its example live in every framework. The tabs are the
+// component page's tabs, so a reader who follows the framework pages sees the
+// same example, mounted the same way, as the docs' own example section.
+//
+// Every component also has a page of its own in each framework at
+// /for/<framework>/components/<name>, which is what the gallery links to.
 
 export const dynamicParams = false;
 
+/**
+ * A component's page in a framework. React's page is the component page itself:
+ * the framework pages exist for the adapters whose examples are compiled
+ * separately, so React is not given a second copy under /for.
+ */
+function componentHref(framework: string, component: string): string {
+  return framework === "react" ? "/docs/components/" + component : "/for/" + framework + "/components/" + component;
+}
+
 const DESCRIPTION =
-  "The same components, written for each adapter the kit ships: React, Vue, Solid and Svelte. Every example is the adapter's own file, not a translation of another one.";
+  "The same components, written for each adapter the kit ships: React, Vue, Solid and Svelte. Every example is the adapter's own file, compiled by that framework's own compiler and mounted in the browser.";
 
 interface Example {
   name: string;
   title: string;
   description: string;
-  example: NonNullable<ReturnType<typeof frameworkExample>>;
+  /** The example the framework ports; undefined when no tab can run live. */
+  exampleId: string | undefined;
 }
 
 function examples(): Example[] {
@@ -30,14 +43,17 @@ function examples(): Example[] {
     if (doc === undefined) {
       return [];
     }
-    const example = frameworkExample(
-      name,
-      doc.examples.map((entry) => entry.id),
-    );
-    if (example === undefined) {
-      return [];
-    }
-    return [{ name, title: doc.title, description: doc.description, example }];
+    return [
+      {
+        name,
+        title: doc.title,
+        description: doc.description,
+        exampleId: portedExampleId(
+          name,
+          doc.examples.map((entry) => entry.id),
+        ),
+      },
+    ];
   });
 }
 
@@ -48,9 +64,7 @@ export default async function FrameworkPage({ params }: { params: Promise<{ fram
   }
   const label = frameworkLabel(framework);
   const items = examples();
-  const active = items.some((item) => item.example.panels.some((panel) => panel.id === framework))
-    ? framework
-    : "react";
+  const live = items.filter((item) => item.exampleId !== undefined).length;
 
   return (
     <main className="docs-home">
@@ -78,34 +92,53 @@ export default async function FrameworkPage({ params }: { params: Promise<{ fram
       <section className="docs-home-section">
         <h2>Examples</h2>
         <p className="docs-muted">
-          {items.length} curated components, one example each, read from the adapter files under{" "}
-          <code>examples/components/&lt;name&gt;/&lt;framework&gt;/</code>.
+          {live} of {items.length} curated components run live in all four frameworks. Each tab mounts the
+          adapter's own file from <code>examples/components/&lt;name&gt;/&lt;framework&gt;/</code>; the source
+          is one toggle away.
         </p>
         <div className="docs-framework-gallery">
           {items.map((item) => (
             <section key={item.name}>
               <h3>
-                <Link href={"/docs/components/" + item.name}>{item.title}</Link>
+                <Link href={componentHref(framework, item.name)}>
+                  {item.title} for {label}
+                </Link>
               </h3>
               <p>{item.description}</p>
-              <FrameworkTabs
-                title={item.title}
-                initial={active}
-                panels={item.example.panels}
-                missing={item.example.missing.map((id) => frameworkLabel(id))}
-              />
+              {item.exampleId === undefined ? (
+                <p className="docs-example-error" role="note">
+                  No adapter example for {item.title} yet, so there is nothing to mount here. The component
+                  itself ships for {label} in <code>@ui-kit/{item.name}</code>;{" "}
+                  <Link href={"/docs/components/" + item.name}>the component page</Link> has the React one.
+                </p>
+              ) : (
+                <Example key={item.exampleId} component={item.name} id={item.exampleId} initial={framework} />
+              )}
             </section>
           ))}
         </div>
       </section>
 
       <section className="docs-home-section">
-        <h2>All components</h2>
+        <h2>All components in {label}</h2>
         <p className="docs-muted">
-          The component list is the same in every framework. Selecting a card opens that component's page, which
-          starts on React.
+          Every component has a page in this framework, whether or not its example has been ported yet.{" "}
+          {registryComponents.length} components, {registryComponents.length} pages.
         </p>
-        <ComponentIndex />
+        <ul className="docs-card-grid">
+          {registryComponents.map((doc) => (
+            <li key={doc.name}>
+              <Link className="docs-card" href={componentHref(framework, doc.name)}>
+                <span className="docs-card-title">{doc.title}</span>
+                <code className="docs-card-path">{doc.name}</code>
+                <span className="docs-card-description">{doc.description}</span>
+                <span className="docs-card-meta">
+                  @ui-kit/{doc.name} for {label}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
     </main>
   );

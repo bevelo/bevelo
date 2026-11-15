@@ -10,7 +10,7 @@ thing jsdom cannot see:
   JavaScript disabled, and editing a component keeps typed state (true Fast
   Refresh).
 - **playground** (`tests/playground.spec.ts`) - the sink renders all 115 tiles,
-  the planned chip filters them down to its 55, and the schema-derived prop panel
+  the planned chip filters them down to its 34, and the schema-derived prop panel
   changes the preview DOM when `disabled` is toggled.
 
 ## Running it

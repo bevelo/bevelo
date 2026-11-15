@@ -6,6 +6,7 @@
   "description": "Dates: civil date arithmetic, calendars, ranges, formatting.",
   "exports": {
     ".": "./src/index.ts",
+    "./pattern": "./src/pattern.ts",
     "./timezone": "./src/timezone.ts"
   },
   "scripts": {

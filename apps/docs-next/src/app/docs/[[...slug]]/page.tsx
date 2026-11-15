@@ -1,9 +1,5 @@
-import { FrameworkTabs } from "@/components/framework-tabs";
 import { getMDXComponents } from "@/components/mdx";
-import { frameworkExample } from "@/lib/frameworks";
-import { frameworkLabel } from "@/lib/framework-meta";
 import { ogImageSize } from "@/lib/og";
-import { registryComponent } from "@/lib/registry";
 import { source } from "@/lib/source";
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/page";
 import type { Metadata } from "next";
@@ -15,26 +11,17 @@ import { notFound } from "next/navigation";
 // tree and this route cannot disagree about what exists.
 export const dynamicParams = false;
 
-/** The component a page documents, when it is one. */
-function componentFor(slug: string[]): string | undefined {
-  return slug.length === 2 && slug[0] === "components" ? slug[1] : undefined;
-}
-
 export default async function Page({ params }: { params: Promise<{ slug?: string[] }> }) {
   const { slug = [] } = await params;
   const page = source.getPage(slug);
   if (page === undefined) {
     notFound();
   }
-  const component = componentFor(slug);
-  const doc = component === undefined ? undefined : registryComponent(component);
-  const example =
-    component === undefined || doc === undefined
-      ? undefined
-      : frameworkExample(
-          component,
-          doc.examples.map((entry) => entry.id),
-        );
+  // The component page's example sections carry the framework tabs themselves
+  // (components/example.tsx): the React example, then the same one mounted from
+  // the compiled Vue, Solid and Svelte modules, with the adapter source behind a
+  // toggle. Rendering a second, source-only tab block here would be the same
+  // tabs twice.
   const MDX = page.data.body;
   return (
     <DocsPage toc={page.data.toc} full={page.data.full}>
@@ -42,13 +29,6 @@ export default async function Page({ params }: { params: Promise<{ slug?: string
       <DocsDescription>{page.data.description}</DocsDescription>
       <DocsBody>
         <MDX components={getMDXComponents()} />
-        {example === undefined ? null : (
-          <FrameworkTabs
-            title={page.data.title}
-            panels={example.panels}
-            missing={example.missing.map((id) => frameworkLabel(id))}
-          />
-        )}
       </DocsBody>
     </DocsPage>
   );

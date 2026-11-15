@@ -101,3 +101,14 @@ export type {
 } from "./gestures";
 export { createGestureRecognizer, recognize } from "./gestures";
 
+// dnd.spatial: arrow keys as "the candidate in that direction", for boards and
+// maps where document order is not the visual order. Directions are physical;
+// spatialMove takes the reading-direction swap, because that is a policy call.
+export type {
+  Direction,
+  NearestInDirectionOptions,
+  SpatialCandidate,
+  SpatialMoveOptions,
+} from "./spatial";
+export { nearestInDirection, spatialMove } from "./spatial";
+

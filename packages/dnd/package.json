@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Drag and drop: pure drag session machine, sensors, collision, sorting.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./spatial": "./src/spatial.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

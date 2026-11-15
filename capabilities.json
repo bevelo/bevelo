@@ -105,6 +105,15 @@
         ]
       },
       {
+        "id": "dnd.spatial",
+        "status": "owned",
+        "summary": "Arrow keys as \"the nearest candidate in that direction\": cone-first, sideways-penalised distance, stable ties, RTL and row edges as policy.",
+        "exports": [
+          "nearestInDirection",
+          "spatialMove"
+        ]
+      },
+      {
         "id": "dnd.collision",
         "status": "owned",
         "summary": "Five collision strategies with deterministic tie-breaks, composable.",
@@ -324,6 +333,16 @@
           "formatRelative",
           "formatISODate",
           "parseDate"
+        ]
+      },
+      {
+        "id": "date.locale-order",
+        "status": "owned",
+        "summary": "The field order a locale writes, derived from Intl formatToParts (no shipped table), with tolerant parsing and matching output for a date input.",
+        "exports": [
+          "dateOrder",
+          "parseDateInput",
+          "formatDateInput"
         ]
       },
       {

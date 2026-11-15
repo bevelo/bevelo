@@ -16,13 +16,13 @@ test.describe("playground: the sink", () => {
     await expect(page).toHaveTitle("ui-next playground");
     await expect(page.locator(".pg-page h1")).toHaveText("Every family at once");
 
-    // 115 tiles, 45 of them planned slots: the same counts the docs' #sink renders,
+    // 115 tiles, 34 of them planned slots: the same counts the docs' #sink renders,
     // from the same module (apps/playground/src/tiles.tsx).
     await expect(page.locator(".bento .tile").first()).toBeVisible();
     expect(await page.locator(".bento .tile").count()).toBe(115);
-    expect(await page.locator('.tile[data-planned="true"]').count()).toBe(45);
+    expect(await page.locator('.tile[data-planned="true"]').count()).toBe(34);
     await expect(page.locator(".sink-count")).toHaveText("115 tiles");
-    await expect(page.locator(".sink-tally")).toContainText("45 of 115 tiles are planned");
+    await expect(page.locator(".sink-tally")).toContainText("34 of 115 tiles are planned");
   });
 
   test("the planned chip filters the grid", async ({ page }) => {
@@ -40,9 +40,9 @@ test.describe("playground: the sink", () => {
     await page.keyboard.press("Enter");
 
     await expect(plannedChip).toHaveAttribute("aria-pressed", "true");
-    expect(await page.locator(".bento .tile").count()).toBe(45);
-    expect(await page.locator('.tile[data-planned="true"]').count()).toBe(45);
-    await expect(page.locator(".sink-count")).toHaveText("45 of 115 tiles");
+    expect(await page.locator(".bento .tile").count()).toBe(34);
+    expect(await page.locator('.tile[data-planned="true"]').count()).toBe(34);
+    await expect(page.locator(".sink-count")).toHaveText("34 of 115 tiles");
 
     // Clearing brings the whole taxonomy back.
     await page.locator(".sink-bar button", { hasText: "Clear" }).click();
