@@ -1,14 +1,23 @@
-import { Component, useEffect, useState } from "react";
+import { Component, useEffect, useMemo, useState } from "react";
 import type { ErrorInfo, ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import * as core from "@ui-kit/core";
 import { components, examples } from "@ui-kit/examples";
 import type { ComponentDoc } from "@ui-kit/examples";
 import prerendered from "./prerendered.json";
-import { guides, guideBySlug } from "./guides";
-import type { Guide } from "./guides";
+import { guides, guideBySlug, guideBlocks, guideHeadings } from "./content/guides";
+import type { Guide } from "./content/guides";
+import { renderMarkdown } from "./lib/markdown";
+import { referenceRows } from "./lib/reference";
+import { componentOfUrl, createSearchIndex, searchIndex, siteSearchPages } from "./lib/search";
+import type { SearchResult } from "./lib/search";
+import { ChangelogPage } from "./pages/Changelog";
+import { CoreReferencePage } from "./pages/CoreReference";
+import { DataAttributesPage } from "./pages/DataAttributes";
+import { TokensPage, jumpTo } from "./pages/Tokens";
+import { WebElementsPage } from "./pages/WebElements";
 import { ThemeToggle, initTheme } from "./theme";
-import { sourceFor, sourcePath } from "./sources";
+import { sourceFor, sourceForVariant, sourcePath } from "./sources";
+import { Sink } from "./pages/Sink";
 // The kit's own tokens and base layer first, then this app's chrome on top.
 import "@ui-kit/styles/index.css";
 // The examples' own layout classes (row, stack, muted) and their demo look.
@@ -33,47 +42,9 @@ const prerenderedMarkup: Record<string, string> = prerendered;
 //   own prop schema in @ui-kit/core. A prop that exists cannot be missing from
 //   the docs, and a documented prop cannot be one the component does not take.
 
-/**
- * The factory exported under a component's name. A component's folder name is
- * kebab-case (the package subpath) while core exports camelCase, and `switch` is
- * exported as switchControl because `switch` is reserved.
- */
-function exportNameFor(name: string): string {
-  if (name === "switch") {
-    return "switchControl";
-  }
-  return name.replace(/-([a-z])/g, (_match, letter: string) => letter.toUpperCase());
-}
-
-function factoryFor(name: string): { props?: Record<string, unknown> } | undefined {
-  const exported = (core as Record<string, unknown>)[exportNameFor(name)];
-  return typeof exported === "function" ? (exported as { props?: Record<string, unknown> }) : undefined;
-}
-
-interface ApiRow {
-  prop: string;
-  type: string;
-  initial: string;
-}
-
-/** Reads the runtime prop schema: kind, default, and whether the host must pass it. */
-function apiRows(name: string): ApiRow[] {
-  const spec = factoryFor(name)?.props;
-  if (!spec) {
-    return [];
-  }
-  return Object.entries(spec).map(([prop, value]) => {
-    const entry = value as { kind?: string; default?: unknown };
-    const initial =
-      entry.default === undefined
-        ? "—"
-        : typeof entry.default === "function"
-          ? "function"
-          : JSON.stringify(entry.default);
-    return { prop, type: entry.kind ?? "unknown", initial };
-  });
-}
-
+// The API table moved to lib/reference.ts, which reads the same runtime prop
+// schema; the Core reference page and the Web elements page read it from there
+// too, so the three cannot disagree about a component's props.
 
 /**
  * The home screen: what the kit is, how many components there are, and how to
@@ -265,9 +236,16 @@ async function copyText(text: string): Promise<void> {
  *
  * An example is a frame, and the frame has three parts: a head row with the
  * title and the example's own id in mono, the stage the real code renders into,
- * and a footer with the SOURCE toggle and the module's file path. The head row's
+ * and a footer with the SOURCE toggle and the file's path. The head row's
  * heading carries the example's own anchor, so a reader can link one variant
  * rather than the whole page.
+ *
+ * The SOURCE panel opens the variant's own file when the generated tree has one
+ * (examples/components/<name>/react/<variant>.tsx), and the component module
+ * otherwise. The variant file is a generated reference to code that lives in the
+ * module, so it is what a reader looking at one variant wants, and the module is
+ * the fallback because it is the code and it is always there. The footer names
+ * whichever of the two the panel is showing.
  *
  * The stage renders the example's real code; the error boundary above catches a
  * mount failure and swaps in the prerendered snapshot for that id. The boundary
@@ -284,6 +262,10 @@ function ExampleBlock({
   source: string | undefined;
 }) {
   const markup = prerenderedMarkup[example.id];
+  // The variant file first, the module as the fall back (see sources.ts).
+  const variant = sourceForVariant(component, example.id);
+  const code = variant?.code ?? source;
+  const path = variant?.path ?? sourcePath(component);
   const [sourceOpen, setSourceOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const codeId = `${example.id}-source`;
@@ -298,10 +280,10 @@ function ExampleBlock({
   }, [copied]);
 
   async function copy() {
-    if (source === undefined) {
+    if (code === undefined) {
       return;
     }
-    await copyText(source);
+    await copyText(code);
     setCopied(true);
   }
 
@@ -324,7 +306,7 @@ function ExampleBlock({
           </div>
         </ExampleBoundary>
         <div className="frame-foot">
-          {source === undefined ? (
+          {code === undefined ? (
             <span className="frame-path" />
           ) : (
             <>
@@ -337,18 +319,18 @@ function ExampleBlock({
               >
                 Source
               </button>
-              <code className="frame-path">{sourcePath(component)}</code>
+              <code className="frame-path">{path}</code>
             </>
           )}
         </div>
-        {source === undefined ? null : (
+        {code === undefined ? null : (
           <div className="frame-code" id={codeId} hidden={!sourceOpen}>
             <div className="code-block">
               <button type="button" className="copy" onClick={copy} aria-live="polite">
                 {copied ? "Copied" : "Copy"}
               </button>
               <pre tabIndex={0}>
-                <code>{source}</code>
+                <code>{code}</code>
               </pre>
             </div>
           </div>
@@ -359,8 +341,16 @@ function ExampleBlock({
 }
 
 function ComponentPage({ doc, onOpenApi }: { doc: ComponentDoc; onOpenApi: () => void }) {
-  const rows = apiRows(doc.name);
+  const rows = referenceRows(doc.name);
   const source = sourceFor(doc.name);
+  // The page is long by design — every example is mounted — so it opens with a
+  // table of contents rather than making a reader scroll to find the API table.
+  const toc = [
+    ...doc.examples.map((example) => ({ id: example.id, label: example.title })),
+    ...(doc.keyboard?.length ? [{ id: "keyboard", label: "Keyboard" }] : []),
+    ...(doc.notes?.length ? [{ id: "notes", label: "Notes" }] : []),
+    ...(rows.length ? [{ id: "api", label: "API" }] : []),
+  ];
   return (
     <article>
       <header className="hero">
@@ -400,12 +390,25 @@ function ComponentPage({ doc, onOpenApi }: { doc: ComponentDoc; onOpenApi: () =>
         </dl>
       </header>
 
+      <nav className="toc" aria-label={"On this page: " + doc.title}>
+        <p className="section-label">On this page</p>
+        <ul>
+          {toc.map((entry) => (
+            <li key={entry.id}>
+              <button type="button" onClick={() => jumpTo(entry.id)}>
+                {entry.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
       {doc.examples.map((example) => (
         <ExampleBlock key={example.id} example={example} component={doc.name} source={source} />
       ))}
 
       {doc.keyboard?.length ? (
-        <section className="block">
+        <section className="block" id="keyboard">
           <h3>Keyboard</h3>
           <table>
             <thead>
@@ -431,7 +434,7 @@ function ComponentPage({ doc, onOpenApi }: { doc: ComponentDoc; onOpenApi: () =>
       ) : null}
 
       {doc.notes?.length ? (
-        <section className="block">
+        <section className="block" id="notes">
           <h3>Notes</h3>
           <ul>
             {doc.notes.map((note) => (
@@ -445,26 +448,33 @@ function ComponentPage({ doc, onOpenApi }: { doc: ComponentDoc; onOpenApi: () =>
         <section className="block" id="api">
           <h3>API</h3>
           <p className="hint">
-            Generated from the component's prop schema, so this table cannot drift from the code.
+            Generated from the component's prop schema, so this table cannot drift from the code. A
+            prop whose default is an em dash is required in the only sense the contract has: nothing
+            stands in for it, so the component receives undefined unless the host passes it.
           </p>
           <table>
             <thead>
               <tr>
                 <th>Prop</th>
-                <th>Type</th>
+                <th>Kind</th>
                 <th>Default</th>
+                <th>Required</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.prop}>
+                <tr key={row.name}>
                   <td>
-                    <code>{row.prop}</code>
+                    <code>{row.name}</code>
+                    {row.choices === undefined ? null : (
+                      <span className="chip-note">{row.choices.join(" · ")}</span>
+                    )}
                   </td>
-                  <td>{row.type}</td>
+                  <td>{row.kind}</td>
                   <td>
                     <code>{row.initial}</code>
                   </td>
+                  <td>{row.required ? "yes" : "no"}</td>
                 </tr>
               ))}
             </tbody>
@@ -476,9 +486,10 @@ function ComponentPage({ doc, onOpenApi }: { doc: ComponentDoc; onOpenApi: () =>
 }
 
 /**
- * A written guide. The body is authored (guides.tsx); the header and the
- * previous/next links are generated from the guide list, so a guide cannot be
- * added without appearing in the sidebar and in the reading order.
+ * A written guide. The body is authored markdown (content/guides.ts) parsed by
+ * lib/markdown.ts, and the header, the table of contents and the previous/next
+ * links are generated from it, so a guide cannot be added without appearing in
+ * the sidebar and in the reading order.
  */
 function GuidePage({ guide, onOpenGuide }: { guide: Guide; onOpenGuide: (slug: string) => void }) {
   const index = guides.findIndex((candidate) => candidate.slug === guide.slug);
@@ -491,7 +502,19 @@ function GuidePage({ guide, onOpenGuide }: { guide: Guide; onOpenGuide: (slug: s
         <h1>{guide.title}</h1>
         <p className="lead">{guide.summary}</p>
       </header>
-      {guide.body}
+      <nav className="toc" aria-label={"On this page: " + guide.title}>
+        <p className="section-label">On this page</p>
+        <ul>
+          {guideHeadings(guide).map((heading) => (
+            <li key={heading.id}>
+              <button type="button" onClick={() => jumpTo(heading.id)}>
+                {heading.text}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      {renderMarkdown(guideBlocks(guide))}
       <nav className="guide-nav" aria-label="Guides">
         {previous ? (
           <a
@@ -524,6 +547,77 @@ function GuidePage({ guide, onOpenGuide }: { guide: Guide; onOpenGuide: (slug: s
   );
 }
 
+/**
+ * One search hit: the kind of thing that matched, the snippet with its terms
+ * marked, and where it goes. The snippet is written by lib/search.ts from the
+ * page's own text, so the only HTML in it is the mark element it added.
+ */
+function SearchHit({ result, onOpen }: { result: SearchResult; onOpen: (url: string) => void }) {
+  return (
+    <a
+      className="search-hit"
+      href={result.url}
+      onClick={(event) => {
+        event.preventDefault();
+        onOpen(result.url.startsWith("#") ? result.url.slice(1) : result.url);
+      }}
+    >
+      <span className="search-hit-type">{result.type === "page" ? "page" : result.type}</span>
+      <span
+        className="search-hit-text"
+        // The snippet is the page's own text with the matched terms wrapped in
+        // mark by lib/search.ts; nothing else in it is markup.
+        dangerouslySetInnerHTML={{ __html: result.content }}
+      />
+    </a>
+  );
+}
+
+/**
+ * The reference pages: the ones that are not a component, a guide or an example.
+ * They are data for the same reason the guides are — the sidebar, the routes and
+ * the search index all read this list, so a page cannot exist in one and not the
+ * others.
+ */
+const REFERENCE_PAGES = [
+  {
+    route: "tokens",
+    title: "Tokens",
+    summary: "Every --ui-* custom property in effect, with its light and dark value and a swatch.",
+    render: () => <TokensPage />,
+  },
+  {
+    route: "data-attributes",
+    title: "Data attributes",
+    summary: "The data-* and aria-* contract per component, grouped by what the attribute is for.",
+    render: () => <DataAttributesPage />,
+  },
+  {
+    route: "core-reference",
+    title: "Core reference",
+    summary: "The packages and the modules each exports, read from the manifests and entry files.",
+    render: () => <CoreReferencePage />,
+  },
+  {
+    route: "web-elements",
+    title: "Web elements",
+    summary: "The custom-element API: tag, attributes, properties and events for every component.",
+    render: () => <WebElementsPage />,
+  },
+  {
+    route: "changelog",
+    title: "Changelog",
+    summary: "The repo's CHANGELOG.md, parsed and rendered by the same markdown parser as the guides.",
+    render: () => <ChangelogPage />,
+  },
+];
+
+const REFERENCE_SEARCH_PAGES = REFERENCE_PAGES.map((page) => ({
+  url: "#" + page.route,
+  title: page.title,
+  summary: page.summary,
+}));
+
 function App() {
   const [active, setActive] = useState<string>("");
   const [query, setQuery] = useState("");
@@ -551,7 +645,13 @@ function App() {
     : undefined;
   const route = exampleAnchor ? exampleAnchor.component : base;
   const guide = route.startsWith("guides/") ? guideBySlug(route.slice("guides/".length)) : undefined;
-  const doc = !guide && route ? components.find((candidate) => candidate.name === route) : undefined;
+  // #sink is the tile page: the same bento the playground renders, embedded.
+  const sink = route === "sink";
+  const reference = REFERENCE_PAGES.find((page) => page.route === route);
+  const doc =
+    !guide && !sink && reference === undefined && route
+      ? components.find((candidate) => candidate.name === route)
+      : undefined;
 
   // The API table lives on the component page, so the sidebar's API entry only
   // has to move the viewport to it; a reader arriving with #<name>/api in the
@@ -568,15 +668,32 @@ function App() {
     }
     window.scrollTo({ top: 0 });
   }, [active, apiRequested, doc, exampleAnchor]);
-  const needle = query.trim().toLowerCase();
-  const matches = needle
-    ? components.filter(
-        (candidate) =>
-          candidate.name.includes(needle) ||
-          candidate.title.toLowerCase().includes(needle) ||
-          candidate.description.toLowerCase().includes(needle),
-      )
-    : components;
+  // Search is one index over the registry, the guides and the reference pages,
+  // scored by lib/search.ts. It is built once: the content cannot change while
+  // the app is open.
+  const searchPages = useMemo(
+    () => siteSearchPages(components, REFERENCE_SEARCH_PAGES),
+    [],
+  );
+  const searchIndexEntries = useMemo(() => createSearchIndex(searchPages), [searchPages]);
+  const results = useMemo(
+    () => (query.trim() === "" ? [] : searchIndex(searchIndexEntries, query, 24)),
+    [searchIndexEntries, query],
+  );
+  // The sidebar shows components in the order the search ranks them, so the
+  // best match is the first entry in both places; a query that matches no
+  // component falls back to the plain registry order with nothing to offer.
+  const ranked = useMemo(() => {
+    const names: string[] = [];
+    for (const result of results) {
+      const name = componentOfUrl(components, result.url);
+      if (name !== undefined && !names.includes(name)) {
+        names.push(name);
+      }
+    }
+    return names.flatMap((name) => components.filter((candidate) => candidate.name === name));
+  }, [results]);
+  const matches = query.trim() === "" ? components : ranked;
 
   function open(next: string) {
     setActive(next);
@@ -606,14 +723,39 @@ function App() {
           >
             ui-kit
           </a>
-          <input
-            type="search"
-            className="search"
-            placeholder="Search components"
-            aria-label="Search components"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
+          <div className="search-wrap">
+            <input
+              type="search"
+              className="search"
+              placeholder="Search the kit"
+              aria-label="Search components, guides and reference pages"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  setQuery("");
+                }
+              }}
+            />
+            {query.trim() === "" ? null : (
+              <div className="search-results" role="region" aria-label="Search results">
+                {results.length === 0 ? (
+                  <p className="hint">Nothing matches that.</p>
+                ) : (
+                  results.slice(0, 10).map((result) => (
+                    <SearchHit
+                      key={result.id}
+                      result={result}
+                      onOpen={(url) => {
+                        setQuery("");
+                        open(url);
+                      }}
+                    />
+                  ))
+                )}
+              </div>
+            )}
+          </div>
           <ThemeToggle />
         </div>
       </header>
@@ -622,7 +764,7 @@ function App() {
           <nav aria-label="Documentation">
             <a
               href="#"
-              className={!doc && !guide ? "active" : undefined}
+              className={!doc && !guide && !sink && reference === undefined ? "active" : undefined}
               onClick={(event) => {
                 event.preventDefault();
                 open("");
@@ -630,6 +772,30 @@ function App() {
             >
               Overview
             </a>
+            <a
+              href="#sink"
+              className={sink ? "active" : undefined}
+              onClick={(event) => {
+                event.preventDefault();
+                open("sink");
+              }}
+            >
+              Sink
+            </a>
+            <p className="nav-label">Reference</p>
+            {REFERENCE_PAGES.map((page) => (
+              <a
+                key={page.route}
+                href={"#" + page.route}
+                className={page.route === reference?.route ? "active" : undefined}
+                onClick={(event) => {
+                  event.preventDefault();
+                  open(page.route);
+                }}
+              >
+                {page.title}
+              </a>
+            ))}
             <p className="nav-label">Guides</p>
             {guides.map((candidate) => (
               <a
@@ -676,7 +842,11 @@ function App() {
           </nav>
         </aside>
         <main>
-          {guide ? (
+          {sink ? (
+            <Sink />
+          ) : reference !== undefined ? (
+            reference.render()
+          ) : guide ? (
             <GuidePage guide={guide} onOpenGuide={openGuide} />
           ) : doc ? (
             <ComponentPage doc={doc} onOpenApi={() => open(`${doc.name}/api`)} />

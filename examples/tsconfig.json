@@ -1,4 +1,9 @@
 {
   "extends": "../tsconfig.base.json",
-  "include": ["src"]
+  // The authored modules (src/) and the reference layout the generator derives
+  // from them: src/components holds the code, components/<name>/react/ holds one
+  // file per variant that names it, and mount/prerender/shortcuts are the
+  // adapter ports. The generated tree is typechecked on purpose — a broken
+  // reference file must fail here, not in the docs' source panel.
+  "include": ["src", "components", "mount", "prerender", "shortcuts"]
 }

@@ -1,0 +1,6 @@
+/* The design tokens, in the reference kit's shape.
+   The values live in @ui-kit/styles — one stylesheet decides what a component
+   looks like, and the examples do not keep a second copy of it. This file is the
+   reference layout's examples/styles/tokens.css: the place a host would look for
+   the token layer, and the one line that says where it actually comes from. */
+@import "@ui-kit/styles/tokens.css";

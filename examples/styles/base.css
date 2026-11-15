@@ -1,0 +1,6 @@
+/* The base layer, in the reference kit's shape.
+   As with tokens.css, this is a re-export rather than a second stylesheet: the
+   rules that paint a component live in @ui-kit/styles and are written against
+   the attributes the components render (aria-*, data-*), so a copy here would be
+   an older duplicate that the examples import last and therefore win with. */
+@import "@ui-kit/styles/base.css";

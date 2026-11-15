@@ -1,9 +1,14 @@
-/* The playground's chrome: the same design language as the docs site, simpler.
+/* The playground's chrome, the sink's bento language, and the prop panel.
+   Shared by both apps: the playground imports this file as its whole stylesheet,
+   and the docs site imports it through pages/Sink.tsx so the embedded sink looks
+   like the one in the playground.
 
-   The point is the fast loop — pick a component, change its code, see the
-   behaviour — so the page is one column of example frames under a sticky rail.
-   The palette reads the kit's tokens (which this app imports) and falls back to
-   the reference values, so the playground and the docs cannot drift apart. */
+   Two rules keep that safe:
+   1. Everything the playground owns is scoped under .pg, and everything the sink
+      owns under .sink. Nothing here styles bare elements, so the docs site's own
+      chrome cannot be hit by importing this file for the sink.
+   2. Colour comes from light-dark() pairs and the kit's tokens, so the sink
+      follows the page's color-scheme in both apps without a second palette. */
 
 :root {
   color-scheme: light dark;
@@ -39,19 +44,20 @@
   color-scheme: dark;
 }
 
-html,
-body {
-  background: var(--doc-paper);
-}
-
-body {
+/* The playground is its own document, so it owns the page box; the docs page,
+   which only borrows the sink, is untouched by this selector. */
+body:has(> #root > .pg) {
   margin: 0;
+  background: var(--doc-paper);
   color: var(--doc-ink);
   font: var(--text-base) / var(--doc-leading) var(--doc-font);
   -webkit-font-smoothing: antialiased;
 }
 
-.app {
+/* ---------------------------------------------------------------------------
+   Playground shell: a sticky rail of views and components, one scrolling column.
+   --------------------------------------------------------------------------- */
+.pg {
   box-sizing: border-box;
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
@@ -60,10 +66,7 @@ body {
   margin-inline: auto;
 }
 
-/* ---------------------------------------------------------------------------
-   Rail: sticky, full-height, quiet. The component list is the only navigation.
-   --------------------------------------------------------------------------- */
-nav {
+.pg-nav {
   align-self: start;
   position: sticky;
   inset-block-start: 0;
@@ -78,7 +81,7 @@ nav {
   scrollbar-width: thin;
 }
 
-nav .brand {
+.pg-brand {
   margin: 0;
   padding-inline: 10px;
   font-size: var(--text-base);
@@ -87,7 +90,7 @@ nav .brand {
   letter-spacing: -0.01em;
 }
 
-nav .nav-label {
+.pg-label {
   margin: 16px 0 6px;
   padding-inline: 10px;
   font-size: var(--text-xs);
@@ -98,7 +101,7 @@ nav .nav-label {
   color: var(--doc-muted);
 }
 
-nav button {
+.pg-nav button {
   display: flex;
   box-shadow: none;
   align-items: center;
@@ -114,41 +117,38 @@ nav button {
   transition: color 0.15s, background-color 0.15s;
 }
 
-nav button:hover {
+.pg-nav button:hover {
   color: var(--doc-ink);
   background: var(--doc-tint);
 }
 
-nav button.active {
+.pg-nav button.active {
   color: var(--doc-ink);
   background: var(--doc-tint);
   font-weight: 600;
 }
 
-nav button:focus-visible {
+.pg-nav button:focus-visible {
   outline: 2px solid var(--doc-ink);
   outline-offset: -2px;
 }
 
-/* ---------------------------------------------------------------------------
-   One column of examples.
-   --------------------------------------------------------------------------- */
-main {
+.pg-main {
   box-sizing: border-box;
   inline-size: 100%;
-  max-inline-size: 920px;
-  padding: 40px 40px 120px;
+  max-inline-size: 1180px;
+  padding: 32px 32px 120px;
   display: flex;
   flex-direction: column;
   gap: 24px;
 }
 
-.page {
-  padding-block-end: 24px;
+.pg-page {
+  padding-block-end: 20px;
   border-block-end: 1px solid var(--doc-line-faint);
 }
 
-.eyebrow {
+.pg-eyebrow {
   margin: 0 0 8px;
   font-size: var(--text-xs);
   font-weight: 600;
@@ -158,7 +158,7 @@ main {
   color: var(--doc-muted);
 }
 
-.page h1 {
+.pg-page h1 {
   margin: 0 0 10px;
   font-size: var(--text-lg);
   line-height: 1.15;
@@ -166,24 +166,23 @@ main {
   font-weight: 600;
 }
 
-.page p:last-child {
+.pg-page p:last-child {
   margin: 0;
-  max-inline-size: 68ch;
+  max-inline-size: 72ch;
   font-size: var(--text-base);
   line-height: var(--doc-leading);
   color: var(--doc-muted);
 }
 
-/* A card is a frame: title bar, description, stage — the docs site's example
-   frame without the source footer. */
-.card {
+/* One example, framed: title bar, description, stage. */
+.pg-card {
   background: var(--doc-surface-1);
   border: 1px solid var(--doc-line-faint);
   border-radius: var(--doc-radius-surface);
   box-shadow: var(--doc-shadow);
 }
 
-.card header {
+.pg-card header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -196,7 +195,7 @@ main {
   border-start-end-radius: var(--doc-radius-surface);
 }
 
-.card h2 {
+.pg-card h2 {
   margin: 0;
   font-size: var(--text-base);
   font-weight: 600;
@@ -204,7 +203,7 @@ main {
   letter-spacing: -0.005em;
 }
 
-.card header code {
+.pg-card header code {
   flex: none;
   font-family: var(--doc-mono);
   font-size: var(--text-xs);
@@ -212,7 +211,7 @@ main {
   color: var(--doc-muted);
 }
 
-.description {
+.pg-card .pg-description {
   margin: 0;
   padding: 10px 14px 2px;
   font-size: var(--text-sm);
@@ -220,7 +219,7 @@ main {
   color: var(--doc-muted);
 }
 
-.stage {
+.pg-stage {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -234,14 +233,637 @@ main {
 }
 
 /* ---------------------------------------------------------------------------
-   Narrow viewports: the rail stacks above the column.
+   Prop controls: one row per schema prop, a live preview, a reset, the JSON.
    --------------------------------------------------------------------------- */
-@media (max-width: 900px) {
-  .app {
+.controls {
+  background: var(--doc-surface-1);
+  border: 1px solid var(--doc-line-faint);
+  border-radius: var(--doc-radius-surface);
+  box-shadow: var(--doc-shadow);
+  overflow: hidden;
+}
+
+.controls-head {
+  padding: 12px 14px 10px;
+  background: var(--doc-tint);
+  border-block-end: 1px solid var(--doc-line-faint);
+}
+
+.controls-head h3 {
+  margin: 0 0 4px;
+  font-size: var(--text-base);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+.controls-hint {
+  margin: 0;
+  max-inline-size: 80ch;
+  font-size: var(--text-sm);
+  line-height: var(--doc-leading);
+  color: var(--doc-muted);
+}
+
+.controls-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 0;
+}
+
+.controls-fields {
+  padding: 10px 14px 14px;
+  border-inline-end: 1px solid var(--doc-line-faint);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.controls-row {
+  display: grid;
+  grid-template-columns: minmax(148px, 1.35fr) 56px minmax(88px, 1.2fr) minmax(56px, 0.7fr);
+  align-items: center;
+  gap: 8px;
+  min-block-size: 30px;
+}
+
+.controls-name {
+  font-family: var(--doc-mono);
+  font-size: var(--text-xs);
+  color: var(--doc-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.controls-kind {
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--doc-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.controls-default {
+  font-family: var(--doc-mono);
+  font-size: 11px;
+  color: var(--doc-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.controls-input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 26px;
+  padding: 0 8px;
+  font: var(--text-sm) / 1 var(--doc-font);
+  color: var(--doc-ink);
+  background: var(--doc-paper);
+  border: 1px solid var(--doc-line-faint);
+  border-radius: var(--doc-radius-control);
+}
+
+input[type="checkbox"].controls-input {
+  inline-size: 16px;
+  block-size: 16px;
+  padding: 0;
+  accent-color: var(--doc-ink);
+}
+
+.controls-input:focus-visible {
+  outline: 2px solid var(--doc-ink);
+  outline-offset: 1px;
+}
+
+.controls-readonly {
+  font-size: var(--text-xs);
+  line-height: 16px;
+  color: var(--doc-muted);
+  font-style: italic;
+}
+
+.controls-side {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  padding: 10px 14px 14px;
+  gap: 10px;
+}
+
+.controls-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 84px;
+  padding: 14px;
+  overflow: auto;
+  background: var(--doc-tint);
+  border: 1px solid var(--doc-line-faint);
+  border-radius: var(--doc-radius-surface);
+}
+
+.controls-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.controls-button {
+  box-shadow: none;
+  block-size: 26px;
+  padding: 0 10px;
+  font: 500 var(--text-sm) / 1 var(--doc-font);
+  color: var(--doc-ink);
+  background: var(--doc-surface-1);
+  border: 1px solid var(--doc-line-faint);
+  border-radius: var(--doc-radius-control);
+  cursor: pointer;
+}
+
+.controls-button:hover {
+  border-color: var(--doc-line);
+}
+
+.controls-button:focus-visible {
+  outline: 2px solid var(--doc-ink);
+  outline-offset: 1px;
+}
+
+.controls-json {
+  margin: 0;
+  max-block-size: 220px;
+  overflow: auto;
+  padding: 10px 12px;
+  font: 11px/1.5 var(--doc-mono);
+  color: var(--doc-muted);
+  background: var(--doc-paper);
+  border: 1px solid var(--doc-line-faint);
+  border-radius: var(--doc-radius-control);
+}
+
+.controls-empty {
+  margin: 0;
+  padding: 12px 14px;
+  font-size: var(--text-sm);
+  color: var(--doc-muted);
+}
+
+/* ---------------------------------------------------------------------------
+   The sink: filter bar, bento grid, tile frame. The tile tones are the
+   reference's set (bento.css) rebuilt on light-dark() so one stylesheet serves a
+   light and a dark page.
+   --------------------------------------------------------------------------- */
+.sink {
+  --sink-paper: var(--doc-paper);
+  --sink-raised: var(--doc-surface-1);
+  --sink-tint: var(--doc-tint);
+  --sink-rule: var(--doc-line-faint);
+  --sink-ink: var(--doc-ink);
+  --sink-ink-2: light-dark(#4a4a47, #b3b1ab);
+  --sink-ink-3: var(--doc-muted);
+  --sink-signal: light-dark(oklch(0.58 0.17 38), oklch(0.72 0.15 45));
+  --sink-mono: var(--doc-mono);
+  --sink-sans: var(--doc-font);
+  --sink-gap: 12px;
+
+  box-sizing: border-box;
+  inline-size: 100%;
+  color: var(--sink-ink);
+}
+
+.sink *,
+.sink *::before,
+.sink *::after {
+  box-sizing: border-box;
+}
+
+.sink-filter {
+  margin-block-end: 16px;
+}
+
+.sink-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.sink-chips {
+  min-inline-size: 0;
+  flex: 1 1 420px;
+}
+
+/* The chips are the kit's toggle buttons; only their size is the sink's. */
+.sink-chips button {
+  block-size: 24px;
+  min-block-size: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font: 500 11.5px/1 var(--sink-mono);
+}
+
+.sink-search {
+  flex: 0 1 250px;
+}
+
+.sink-mode {
+  flex: none;
+}
+
+.sink-count {
+  margin: 0 0 0 auto;
+  font: 500 12px var(--sink-mono);
+  color: var(--sink-ink-3);
+}
+
+/* The grid: cells are one unit, a tile may take two. auto-fill means the docs'
+   920px column gets three or four columns and the playground's wide column gets
+   more, with no separate breakpoints for each. */
+.bento {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-auto-rows: minmax(150px, auto);
+  grid-auto-flow: dense;
+  gap: var(--sink-gap);
+}
+
+.bento-empty {
+  grid-column: 1 / -1;
+  padding: 64px 0;
+  text-align: center;
+  font-size: 20px;
+  color: var(--sink-ink-3);
+}
+
+/* The tile frame. Every tile shares it; the variety lives inside. */
+.tile {
+  --tile-bg: var(--sink-raised);
+  --tile-ink: var(--sink-ink);
+  --tile-ink-2: var(--sink-ink-2);
+  --tile-ink-3: var(--sink-ink-3);
+  --tile-rule: var(--sink-rule);
+  --tile-surface: var(--sink-raised);
+  --tile-surface-2: var(--sink-tint);
+  --tile-accent: var(--sink-signal);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--tile-bg);
+  color: var(--tile-ink);
+  border: 1px solid var(--tile-rule);
+  scroll-margin-block-start: 24px;
+}
+
+.tile[data-size="wide"] {
+  grid-column: span 2;
+}
+
+.tile[data-size="tall"] {
+  grid-row: span 2;
+}
+
+.tile[data-size="large"] {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+
+.tile-stage {
+  flex: 1;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px;
+  overflow: hidden;
+}
+
+.tile-copy {
+  padding: 0 14px 12px;
+}
+
+.tile-title {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--tile-ink-2);
+}
+
+.tile-title strong {
+  color: var(--tile-ink);
+  font-weight: 600;
+}
+
+.tile-blurb {
+  color: var(--tile-ink-3);
+}
+
+.tile-uses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-block-start: 8px;
+}
+
+.tile-use {
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  block-size: 20px;
+  padding: 0 7px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 999px;
+  background: transparent;
+  font: 500 10.5px/1 var(--sink-mono);
+  color: var(--tile-ink-3);
+  cursor: pointer;
+  transition: color 0.12s, border-color 0.12s, background-color 0.12s;
+}
+
+.tile-use:hover {
+  color: var(--tile-ink);
+  border-color: var(--tile-ink-3);
+  background: var(--tile-surface-2);
+}
+
+.tile-use:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 1px;
+}
+
+.tile-error {
+  margin: 0;
+  font-size: 12px;
+  color: light-dark(oklch(0.5 0.19 25), oklch(0.75 0.16 25));
+}
+
+/* The tones. Each ground is a light-dark() pair, so a tile follows the page's
+   scheme; the dark grounds are dark in both themes, which is their design. No
+   tone pins color-scheme: pinning it made a custom property and the kit's own
+   tokens disagree about which scheme was in effect, and left light text on a
+   light panel. */
+.tile[data-tone="white"] {
+  --tile-bg: var(--sink-raised);
+}
+
+.tile[data-tone="paper"] {
+  --tile-bg: light-dark(oklch(0.955 0.008 85), oklch(0.245 0.01 85));
+  --tile-surface: light-dark(oklch(0.995 0.003 85), oklch(0.29 0.01 85));
+  --tile-surface-2: light-dark(oklch(0.93 0.01 83), oklch(0.32 0.01 85));
+  --tile-ink-2: light-dark(oklch(0.4 0.014 62), oklch(0.82 0.008 85));
+}
+
+.tile[data-tone="butter"] {
+  --tile-bg: light-dark(oklch(0.93 0.07 92), oklch(0.32 0.05 85));
+  --tile-ink: light-dark(oklch(0.28 0.04 70), oklch(0.97 0.03 92));
+  --tile-ink-2: light-dark(oklch(0.45 0.05 72), oklch(0.88 0.04 90));
+  --tile-ink-3: light-dark(oklch(0.56 0.05 75), oklch(0.78 0.05 90));
+  --tile-rule: light-dark(oklch(0.85 0.07 88), oklch(0.4 0.05 88));
+  --tile-surface: light-dark(oklch(0.99 0.02 95), oklch(0.36 0.05 88));
+  --tile-surface-2: light-dark(oklch(0.89 0.08 90), oklch(0.4 0.05 88));
+}
+
+.tile[data-tone="sage"] {
+  --tile-bg: light-dark(oklch(0.9 0.035 150), oklch(0.3 0.03 155));
+  --tile-ink: light-dark(oklch(0.25 0.04 155), oklch(0.95 0.025 150));
+  --tile-ink-2: light-dark(oklch(0.42 0.045 155), oklch(0.84 0.03 150));
+  --tile-ink-3: light-dark(oklch(0.56 0.04 155), oklch(0.74 0.035 150));
+  --tile-rule: light-dark(oklch(0.8 0.045 150), oklch(0.4 0.04 150));
+  --tile-surface: light-dark(oklch(0.98 0.012 140), oklch(0.34 0.035 152));
+  --tile-surface-2: light-dark(oklch(0.86 0.04 150), oklch(0.38 0.04 150));
+}
+
+.tile[data-tone="sky"] {
+  --tile-bg: light-dark(oklch(0.91 0.04 235), oklch(0.3 0.045 245));
+  --tile-ink: light-dark(oklch(0.26 0.05 250), oklch(0.95 0.02 235));
+  --tile-ink-2: light-dark(oklch(0.43 0.06 248), oklch(0.84 0.03 235));
+  --tile-ink-3: light-dark(oklch(0.57 0.05 245), oklch(0.74 0.04 235));
+  --tile-rule: light-dark(oklch(0.82 0.05 238), oklch(0.4 0.05 240));
+  --tile-surface: light-dark(oklch(0.99 0.01 235), oklch(0.34 0.05 243));
+  --tile-surface-2: light-dark(oklch(0.87 0.045 236), oklch(0.38 0.05 240));
+  --tile-accent: light-dark(oklch(0.52 0.15 255), oklch(0.72 0.12 240));
+}
+
+.tile[data-tone="ink"] {
+  --tile-bg: light-dark(oklch(0.26 0.012 60), oklch(0.2 0.012 60));
+  --tile-ink: oklch(0.96 0.006 85);
+  --tile-ink-2: oklch(0.78 0.01 80);
+  --tile-ink-3: oklch(0.62 0.012 75);
+  --tile-rule: oklch(0.34 0.012 65);
+  --tile-surface: oklch(0.3 0.012 62);
+  --tile-surface-2: oklch(0.34 0.012 62);
+  --tile-accent: oklch(0.76 0.15 50);
+}
+
+.tile[data-tone="blueprint"] {
+  --tile-bg: oklch(0.32 0.075 255);
+  --tile-ink: oklch(0.95 0.025 240);
+  --tile-ink-2: oklch(0.82 0.05 245);
+  --tile-ink-3: oklch(0.68 0.06 250);
+  --tile-rule: oklch(0.45 0.08 252);
+  --tile-surface: oklch(0.37 0.08 254);
+  --tile-surface-2: oklch(0.42 0.08 254);
+  --tile-accent: oklch(0.86 0.12 200);
+  background-image:
+    linear-gradient(oklch(1 0 0 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(1 0 0 / 0.05) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.tile[data-tone="signal"] {
+  --tile-bg: light-dark(oklch(0.62 0.18 40), oklch(0.52 0.16 40));
+  --tile-ink: oklch(0.99 0.01 70);
+  --tile-ink-2: oklch(0.95 0.03 60);
+  --tile-ink-3: oklch(0.9 0.05 55);
+  --tile-rule: oklch(0.72 0.14 45);
+  --tile-surface: oklch(0.99 0.01 70);
+  --tile-surface-2: oklch(0.93 0.05 55);
+  --tile-accent: oklch(0.22 0.04 40);
+}
+
+/* ---------------------------------------------------------------------------
+   The demos' shared vocabulary. Everything a demo needs to lay itself out is
+   here, so a tile is markup plus the kit — no per-tile stylesheet.
+   --------------------------------------------------------------------------- */
+.tile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.tile-form > * {
+  min-inline-size: 0;
+}
+
+.tile-centre {
+  align-items: center;
+  text-align: center;
+}
+
+.tile-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-inline-size: 0;
+}
+
+.tile-label {
+  font-size: 10.5px;
+  line-height: 13px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--tile-ink-3);
+}
+
+.tile-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.tile-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--tile-ink-3);
+}
+
+.tile-big {
+  margin: 0;
+  font: 600 30px/1 var(--sink-sans);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.tile-unit {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--tile-ink-2);
+}
+
+.tile-rules {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--tile-ink-3);
+}
+
+.tile-rules li::before {
+  content: "○ ";
+}
+
+.tile-rules li[data-met="true"] {
+  color: var(--tile-ink);
+}
+
+.tile-rules li[data-met="true"]::before {
+  content: "● ";
+  color: var(--tile-accent);
+}
+
+.tile-trigger {
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  block-size: 30px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in oklab, var(--tile-ink) 24%, transparent);
+  border-radius: 999px;
+  background: var(--tile-surface);
+  color: var(--tile-ink);
+  font: 500 13px/1 var(--sink-sans);
+  cursor: pointer;
+  transition: border-color 0.12s, background-color 0.12s;
+}
+
+.tile-trigger:hover {
+  border-color: var(--tile-ink-3);
+}
+
+.tile-trigger:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 2px;
+}
+
+.tile-list {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  min-inline-size: 0;
+  border-radius: 12px;
+  background: var(--tile-surface-2);
+}
+
+.tile-list-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+}
+
+.tile-list-row + .tile-list-row {
+  border-block-start: 1px solid var(--tile-rule);
+}
+
+.tile-list-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-inline-size: 0;
+  font-size: 13px;
+  line-height: 17px;
+}
+
+.tile-list-text .tile-note {
+  font-size: 11.5px;
+}
+
+.tile-sample {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.2;
+  transition: text-align 0s;
+}
+
+.tile-embed {
+  flex: 1;
+  inline-size: 100%;
+  min-block-size: 150px;
+  display: flex;
+}
+
+.tile-embed > * {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* ---------------------------------------------------------------------------
+   Narrow viewports: the rail stacks, and a two-column grid stops pretending to
+   have room for spans.
+   --------------------------------------------------------------------------- */
+@media (max-width: 980px) {
+  .pg {
     grid-template-columns: 1fr;
   }
 
-  nav {
+  .pg-nav {
     position: static;
     block-size: auto;
     padding: 12px 16px;
@@ -249,15 +871,47 @@ main {
     border-block-end: 1px solid var(--doc-line-faint);
   }
 
-  main {
-    padding: 28px 20px 80px;
+  .pg-main {
+    padding: 24px 20px 80px;
+  }
+
+  .controls-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .controls-fields {
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--doc-line-faint);
+  }
+}
+
+@media (max-width: 620px) {
+  .bento {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
+
+  .tile[data-size="wide"],
+  .tile[data-size="large"] {
+    grid-column: auto;
+  }
+
+  .tile[data-size="tall"],
+  .tile[data-size="large"] {
+    grid-row: auto;
+  }
+
+  .sink-count {
+    margin-inline-start: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  .sink *,
+  .sink *::before,
+  .sink *::after,
+  .pg *,
+  .pg *::before,
+  .pg *::after {
     transition-duration: 0s !important;
     animation-duration: 0s !important;
   }

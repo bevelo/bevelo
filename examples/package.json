@@ -9,15 +9,18 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
+    "split": "node scripts/split.mjs",
     "registry": "node scripts/registry.mjs",
     "prerender": "node scripts/prerender.mjs"
   },
   "dependencies": {
     "@ui-kit/core": "workspace:*",
+    "@ui-kit/icons": "workspace:*",
     "@ui-kit/react": "workspace:*",
+    "@ui-kit/shortcuts": "workspace:*",
+    "@ui-kit/styles": "workspace:*",
     "react": "19.1.1",
-    "react-dom": "19.1.1",
-    "@ui-kit/icons": "workspace:*"
+    "react-dom": "19.1.1"
   },
   "devDependencies": {
     "@types/react": "19.3.0",
