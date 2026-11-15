@@ -306,6 +306,32 @@ describe("Popover", () => {
     expect(popoverPanel().hasAttribute("hidden")).toBe(true);
     view.unmount();
   });
+
+  it("renders a kit component inside the panel", async () => {
+    const onPress = vi.fn();
+    const view = render(
+      <Popover>
+        <PopoverTrigger>
+          <button data-trigger="">Details</button>
+        </PopoverTrigger>
+        <PopoverContent label="Delivery details">
+          <p>Dispatched on Tuesday.</p>
+          <Button onClick={onPress}>Track it</Button>
+        </PopoverContent>
+      </Popover>,
+    );
+    await click(trigger());
+    const panel = popoverPanel();
+    // The panel's content is the host's JSX, portalled into the content slot.
+    expect(panel.querySelector('[data-slot="content"] p')?.textContent).toBe(
+      "Dispatched on Tuesday.",
+    );
+    const button = panel.querySelector<HTMLElement>("button");
+    expect(button?.textContent).toBe("Track it");
+    await click(button as HTMLElement);
+    expect(onPress).toHaveBeenCalledTimes(1);
+    view.unmount();
+  });
 });
 
 describe("Dialog", () => {
@@ -448,6 +474,145 @@ describe("Dialog", () => {
     expect(dialogPanel().hasAttribute("hidden")).toBe(false);
     expect(trigger().getAttribute("aria-expanded")).toBe("true");
     view.unmount();
+  });
+
+  it("renders React content in the panel, including a kit component", async () => {
+    const onPress = vi.fn();
+    const view = render(
+      <Dialog defaultOpen>
+        <DialogTrigger>
+          <button data-trigger="">Open</button>
+        </DialogTrigger>
+        <DialogContent label="Announcement">
+          <p>Releases ship on Fridays.</p>
+          <Button onClick={onPress}>Refresh</Button>
+        </DialogContent>
+      </Dialog>,
+    );
+    await settle();
+    const slot = dialogPanel().querySelector('[data-slot="content"]');
+    expect(slot?.querySelector("p")?.textContent).toBe("Releases ship on Fridays.");
+    const button = slot?.querySelector<HTMLElement>("button");
+    expect(button?.textContent).toBe("Refresh");
+    await click(button as HTMLElement);
+    expect(onPress).toHaveBeenCalledTimes(1);
+    view.unmount();
+  });
+
+  it("renders text, expressions and markup in the panel in order", async () => {
+    const view = render(
+      <Dialog defaultOpen>
+        <DialogTrigger>
+          <button data-trigger="">Open</button>
+        </DialogTrigger>
+        <DialogContent label="Count">
+          Three items: {3}
+          <span data-mark="">!</span>
+        </DialogContent>
+      </Dialog>,
+    );
+    await settle();
+    const panel = dialogPanel();
+    expect(panel.querySelector('[data-slot="content"]')?.textContent).toBe("Three items: 3!");
+    expect(panel.querySelector("[data-mark]")?.textContent).toBe("!");
+    view.unmount();
+  });
+
+  it("renders DialogActions as a real row container holding kit components", async () => {
+    const onPress = vi.fn();
+    const view = render(
+      <Dialog defaultOpen>
+        <DialogTrigger>
+          <button data-trigger="">Open</button>
+        </DialogTrigger>
+        <DialogContent label="Row">
+          <p>Body</p>
+          <DialogActions>
+            <Button onClick={onPress}>Save</Button>
+          </DialogActions>
+        </DialogContent>
+      </Dialog>,
+    );
+    await settle();
+    const row = dialogPanel().querySelector<HTMLElement>('[data-part="actions"]');
+    expect(row?.tagName).toBe("DIV");
+    const button = row?.querySelector<HTMLElement>("button");
+    expect(button?.textContent).toBe("Save");
+    await click(button as HTMLElement);
+    expect(onPress).toHaveBeenCalledTimes(1);
+    view.unmount();
+  });
+
+  it("keeps aria-labelledby resolving to a title rendered in the panel's slot", async () => {
+    const view = render(
+      <Dialog defaultOpen>
+        <DialogTrigger>
+          <button data-trigger="">Open</button>
+        </DialogTrigger>
+        <DialogContent label="Settings">
+          <DialogTitle>Settings</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    );
+    await settle();
+    const panel = dialogPanel();
+    const titleId = panel.getAttribute("aria-labelledby") ?? "";
+    expect(titleId).toBeTruthy();
+    const title = document.getElementById(titleId);
+    expect(title?.tagName).toBe("H2");
+    expect(title?.getAttribute("data-part")).toBe("title");
+    // The title is part of the portalled React tree, inside the content slot.
+    expect(title?.closest('[data-slot="content"]')).toBe(
+      panel.querySelector('[data-slot="content"]'),
+    );
+    view.unmount();
+  });
+
+  it("closes from a DialogClose rendered as a real button inside the panel", async () => {
+    const onOpenChange = vi.fn();
+    const view = render(
+      <Dialog defaultOpen onOpenChange={onOpenChange}>
+        <DialogTrigger>
+          <button data-trigger="">Open</button>
+        </DialogTrigger>
+        <DialogContent label="Close inside">
+          <p>Body</p>
+          <DialogClose>Dismiss</DialogClose>
+        </DialogContent>
+      </Dialog>,
+    );
+    await settle();
+    const close = dialogPanel().querySelector<HTMLElement>('button[data-part="close"]');
+    expect(close?.textContent).toBe("Dismiss");
+    await click(close as HTMLElement);
+    expect(dialogPanel().hasAttribute("hidden")).toBe(true);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, "close-press");
+    view.unmount();
+  });
+
+  it("still renders a Child[] description tree passed to DialogContent", async () => {
+    const view = render(
+      <Dialog defaultOpen>
+        <DialogTrigger>
+          <button data-trigger="">Open</button>
+        </DialogTrigger>
+        <DialogContent
+          label="Description children"
+          children={[{ tag: "p", children: ["From a Child[] tree"] }] as unknown as ReactNode}
+        />
+      </Dialog>,
+    );
+    await settle();
+    // No marker in the content: the body is description-shaped, so it takes the
+    // description channel exactly as it did before slots existed.
+    expect(dialogPanel().textContent).toContain("From a Child[] tree");
+    view.unmount();
+  });
+
+  it("still throws when a part is used outside its family", () => {
+    expect(() => render(<DialogClose>Close</DialogClose>)).toThrow(
+      "<DialogClose> must be rendered inside <Dialog>.",
+    );
   });
 });
 
@@ -623,6 +788,24 @@ describe("Tooltip", () => {
     await view.rerender(sample(true));
     expect(tooltipBubble().hasAttribute("hidden")).toBe(false);
     expect(trigger().getAttribute("aria-describedby")).toBe(tooltipBubble().id);
+    view.unmount();
+  });
+
+  it("renders JSX content in the bubble", async () => {
+    const view = render(
+      <Tooltip defaultOpen>
+        <TooltipTrigger>
+          <button data-trigger="" />
+        </TooltipTrigger>
+        <TooltipContent>
+          <strong>Copy</strong> to clipboard
+        </TooltipContent>
+      </Tooltip>,
+    );
+    await settle();
+    const bubble = tooltipBubble();
+    expect(bubble.querySelector("strong")?.textContent).toBe("Copy");
+    expect(bubble.textContent).toBe("Copy to clipboard");
     view.unmount();
   });
 });

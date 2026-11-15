@@ -5,7 +5,7 @@
 // the ordinary React adapter. What differs is where the trigger comes from. A
 // menu trigger is a button the compound package renders; a popover trigger is the
 // *host's* element, because the host needs its own styling, its own icon and its
-// own click handler. So there are four decisions here worth naming:
+// own click handler. So there are five decisions here worth naming:
 //
 // 1. PopoverTrigger clones the host's element instead of wrapping it. The root
 //    needs the anchor element for the positioning engine, and React only gives a
@@ -41,13 +41,16 @@
 //    initial state, and onOpenChange fires for the trigger's request and for the
 //    panel's own closes (Escape, outside press).
 //
-// Content: PopoverContent is a marker. Its children become the panel's
-// description children through toChildren, so they must be text, DOM elements or
-// description children — a kit component inside the panel cannot be mounted,
-// because the panel's DOM belongs to the renderer (the same limitation
-// ./children documents for every description component). Markers must be direct
-// children of <Popover> or of a fragment/array directly under it; anything else
-// among the children is ignored, as Menu does.
+// 5. Content is React content. The core popover renders a content slot and the
+//    adapter portals React children into it, so PopoverContent's JSX is mounted
+//    by React inside the panel: a kit <Button> keeps its own state and handlers
+//    there. A Child[] tree (or plain text) is description-shaped, so the adapter
+//    sends it down the description channel after the slot exactly as before; one
+//    panel should use one of the two channels, not both.
+//
+// PopoverContent is a marker. Markers must be direct children of <Popover> or of
+// a fragment/array directly under it; anything else among the children is
+// ignored, as Menu does.
 
 import {
   Fragment,
@@ -62,9 +65,8 @@ import {
   useState,
 } from "react";
 import type { ReactElement, ReactNode, Ref } from "react";
-import type { Child, Placement } from "@ui-kit/core";
+import type { Placement } from "@ui-kit/core";
 import { Popover as PopoverSurface } from "../popover";
-import { toChildren } from "../children";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -333,9 +335,10 @@ export function Popover(props: PopoverProps): ReactElement {
 
   const content = findPart(children, PopoverContent);
   const label = typeof content?.props["label"] === "string" ? content.props["label"] : "";
-  const contentChildren: Child[] = content
-    ? toChildren(content.props["children"] as ReactNode)
-    : [];
+  // The panel's content is the host's JSX, portalled into the slot by the
+  // adapter. Description children still work: the adapter tells the channels
+  // apart by shape, so a Child[] tree takes the description channel.
+  const contentChildren = (content?.props["children"] as ReactNode | undefined) ?? [];
 
   return (
     <PopoverContext.Provider

@@ -13,17 +13,28 @@
 //    (and drop) them. The click listener is capture-phase so the open request runs
 //    before the host's own onClick.
 //
-// 2. DialogTitle and DialogDescription are read into the panel and *also* given a
-//    relationship the core schema cannot express. The core dialog's props carry a
-//    label string and a description string; it owns its own generated ids and
-//    points aria-describedby at its own paragraph. It has no "label id" prop, so
-//    a JSX <DialogTitle> cannot be referenced by aria-labelledby through props
-//    alone. The root therefore renders the title/description as elements with
-//    ids inside the panel and writes aria-labelledby/aria-describedby onto the
-//    mounted panel element in a layout effect, after the core's own patch. That
-//    is the documented workaround; the panel's element is reachable through the
-//    wrapper's instance ref, and the core patch never removes attributes it does
-//    not declare, so the relationship survives re-renders.
+// 2. Panel content is React content. The core dialog renders a content slot
+//    (instance.slots.content) and the adapter portals React children into it, so
+//    the host's JSX is mounted by React inside the panel: a kit <Button>, a
+//    field or any other component keeps its own state, handlers and focus. That
+//    is why the walk no longer converts the content to description children, and
+//    why a kit component in the panel no longer throws. Description children are
+//    still accepted (a Child[] tree, or plain text, goes down the description
+//    channel after the slot) because the adapter tells the two channels apart by
+//    shape; one panel should use one of them, not both.
+//
+// 3. DialogTitle and DialogDescription are read into the panel as real elements
+//    — an h2 and a p with ids — and *also* given a relationship the core schema
+//    cannot express. The core dialog's props carry a label string and a
+//    description string; it owns its own generated ids and points
+//    aria-describedby at its own paragraph. It has no "label id" prop, so a JSX
+//    <DialogTitle> cannot be referenced by aria-labelledby through props alone.
+//    The root therefore renders the title/description as elements with ids
+//    inside the portalled content and writes aria-labelledby/aria-describedby
+//    onto the mounted panel element in a layout effect, after the core's own
+//    patch. That is the documented workaround; the panel's element is reachable
+//    through the wrapper's instance ref, and the core patch never removes
+//    attributes it does not declare, so the relationship survives re-renders.
 //
 //    DialogContent's `label` prop is still passed through as aria-label, as the
 //    contract asks. A title adds aria-labelledby on top (ARIA gives labelledby
@@ -32,26 +43,25 @@
 //    visible title is always rendered, so the panel never shows a name the user
 //    cannot see.
 //
-// 3. DialogActions is a row appended to the panel content. Its children are
-//    converted with toChildren like the rest of the content, so they must be text,
-//    DOM elements or description children: a kit component cannot be mounted
-//    inside the panel because the panel's DOM belongs to the renderer (the
-//    limitation ./children documents for every description component).
-//
-// 4. DialogClose has two lives. Outside DialogContent it is a real React button
-//    that closes the dialog. Inside DialogContent or DialogActions it is read by
-//    the content walk and becomes an equivalent description button in the panel,
-//    because a React component cannot be mounted inside the renderer's DOM. Both
-//    forms carry data-part="close" and close with reason "close-press".
+// 4. DialogActions is a real row: the root renders <div data-part="actions">
+//    into the panel and its children are React content, so a kit component is
+//    allowed there. DialogClose is a real React button in both positions now.
+//    Outside DialogContent it is rendered by <Dialog> itself; inside the panel it
+//    is passed through the portalled tree and renders the same button there. Both
+//    forms carry data-part="close" and close through the root with reason
+//    "close-press".
 //
 // 5. The open boolean is the root's, and the core dialog is always driven with it
 //    (never defaultOpen), so the trigger's aria-expanded and the panel cannot
 //    disagree. defaultOpen is the root's initial state; onOpenChange receives the
 //    core's reason alongside the value.
 //
-// Markers must be direct children of DialogContent, DialogActions or <Dialog>, or
-// of a fragment/array directly under one of those; anything else among the
-// children is ignored, as Menu does.
+// Markers must be direct children of DialogContent or <Dialog>, or of a
+// fragment/array directly under one of those; anything else among the content
+// children is panel content. A marker nested inside ordinary content is not read
+// (it renders nothing), as Menu ignores a wrapper it did not invent; a part used
+// outside its family (a DialogClose with no <Dialog> above it) throws the same
+// actionable error it always has.
 
 import {
   Fragment,
@@ -66,15 +76,8 @@ import {
   useState,
 } from "react";
 import type { ComponentPropsWithoutRef, ReactElement, ReactNode, Ref } from "react";
-import type {
-  AttrValue,
-  Child,
-  Description,
-  DialogDismissReason,
-  DialogInitialFocus,
-} from "@ui-kit/core";
+import type { DialogDismissReason, DialogInitialFocus } from "@ui-kit/core";
 import { Dialog as DialogSurface } from "../dialog";
-import { toChildren } from "../children";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -134,23 +137,6 @@ export interface DialogCloseProps extends Omit<ComponentPropsWithoutRef<"button"
 // ---------------------------------------------------------------------------
 // Reading helpers (the same shape as ./menu's)
 // ---------------------------------------------------------------------------
-
-/** Flattens a ReactNode to its text. See ./menu's textOf for the reasoning. */
-function textOf(node: ReactNode): string {
-  if (node === null || node === undefined || typeof node === "boolean") {
-    return "";
-  }
-  if (typeof node === "string" || typeof node === "number" || typeof node === "bigint") {
-    return String(node);
-  }
-  if (Array.isArray(node)) {
-    return node.map((child) => textOf(child as ReactNode)).join("");
-  }
-  if (isValidElement(node)) {
-    return textOf((node.props as { children?: ReactNode }).children);
-  }
-  return "";
-}
 
 /** The element with the given part type, through fragments and arrays. */
 function findPart(
@@ -225,115 +211,65 @@ function onlyChild(part: string, children: ReactNode): ReactElement<Record<strin
   throw new Error(`<${part}> expects exactly one child element: the host's trigger.`);
 }
 
-/** The description-button form of a DialogClose, for the panel's own content. */
-function closeButton(props: Record<string, unknown>, close: () => void): Description {
-  const text = textOf(props["children"] as ReactNode) || "Close";
-  const attrs: Record<string, AttrValue> = { type: "button", "data-part": "close" };
-  const className = props["className"];
-  if (typeof className === "string" && className !== "") {
-    attrs["class"] = className;
-  }
-  return {
-    tag: "button",
-    attrs,
-    on: {
-      click: () => {
-        close();
-      },
-    },
-    children: [text],
-  };
-}
-
 /** What the content walk found. */
 interface ContentParts {
-  title: string | undefined;
-  description: string | undefined;
-  actions: ReactNode | undefined;
-  /** Everything that is ordinary panel content, already converted, in order. */
-  nodes: Child[];
+  /** The DialogTitle's content, when the panel has a visible title. */
+  title: { readonly children: ReactNode } | undefined;
+  /** The DialogDescription's content, when the panel has supporting text. */
+  description: { readonly children: ReactNode } | undefined;
+  /** The DialogActions' content, when the panel has an action row. */
+  actions: { readonly children: ReactNode } | undefined;
+  /** Everything that is ordinary panel content, in document order. */
+  nodes: ReactNode[];
 }
 
 /**
  * Walks a DialogContent's children, separating the markers from the content.
  *
- * Fragments and arrays are flattened; any other element is content and is left
- * for toChildren, which is what makes markup and text in the panel work. A
- * DialogClose found at this level becomes the panel's own description button.
+ * Fragments and arrays are flattened; anything that is not a marker is panel
+ * content and is kept as the React node the host wrote, so React mounts it in
+ * the panel's slot. A DialogClose is ordinary content here: it renders itself,
+ * as a real button, wherever the host put it.
  */
-function collectContent(node: ReactNode, parts: ContentParts, close: () => void): void {
+function collectContent(node: ReactNode, parts: ContentParts): void {
   if (node === null || node === undefined || typeof node === "boolean") {
     return;
   }
   if (Array.isArray(node)) {
     for (const child of node) {
-      collectContent(child as ReactNode, parts, close);
+      collectContent(child as ReactNode, parts);
     }
     return;
   }
   if (!isValidElement(node)) {
-    parts.nodes.push(...toChildren(node as ReactNode));
+    parts.nodes.push(node as ReactNode);
     return;
   }
   const element = node as ReactElement<Record<string, unknown>>;
   const type = element.type;
   if (type === Fragment) {
-    collectContent(element.props["children"] as ReactNode, parts, close);
+    collectContent(element.props["children"] as ReactNode, parts);
     return;
   }
   if (type === DialogTitle) {
     if (parts.title === undefined) {
-      parts.title = textOf(element.props["children"] as ReactNode);
+      parts.title = { children: element.props["children"] as ReactNode };
     }
     return;
   }
   if (type === DialogDescription) {
     if (parts.description === undefined) {
-      parts.description = textOf(element.props["children"] as ReactNode);
+      parts.description = { children: element.props["children"] as ReactNode };
     }
     return;
   }
   if (type === DialogActions) {
     if (parts.actions === undefined) {
-      parts.actions = element.props["children"] as ReactNode;
+      parts.actions = { children: element.props["children"] as ReactNode };
     }
     return;
   }
-  if (type === DialogClose) {
-    parts.nodes.push(closeButton(element.props, close));
-    return;
-  }
-  parts.nodes.push(...toChildren(node as ReactNode));
-}
-
-/**
- * Walks a DialogActions' children, converting DialogClose and leaving the rest
- * to toChildren (text, markup or description children).
- */
-function collectActions(node: ReactNode, into: Child[], close: () => void): void {
-  if (node === null || node === undefined || typeof node === "boolean") {
-    return;
-  }
-  if (Array.isArray(node)) {
-    for (const child of node) {
-      collectActions(child as ReactNode, into, close);
-    }
-    return;
-  }
-  if (!isValidElement(node)) {
-    into.push(...toChildren(node as ReactNode));
-    return;
-  }
-  const element = node as ReactElement<Record<string, unknown>>;
-  if (element.type === Fragment) {
-    collectActions(element.props["children"] as ReactNode, into, close);
-    return;
-  }
-  if (element.type === DialogClose) {
-    into.push(closeButton(element.props, close));
-    return;
-  }
-  into.push(...toChildren(node as ReactNode));
+  parts.nodes.push(element);
 }
 
 // ---------------------------------------------------------------------------
@@ -421,19 +357,28 @@ export function DialogContent(_props: DialogContentProps): ReactNode {
 }
 DialogContent.displayName = "DialogContent";
 
-/** The visible title. Renders nothing; the root renders it into the panel. */
+/**
+ * The visible title. Renders nothing; the root renders its children as the
+ * panel's h2 and points the panel's aria-labelledby at it.
+ */
 export function DialogTitle(_props: DialogTitleProps): ReactNode {
   return null;
 }
 DialogTitle.displayName = "DialogTitle";
 
-/** The supporting text. Renders nothing; the root renders it into the panel. */
+/**
+ * The supporting text. Renders nothing; the root renders its children as the
+ * panel's p and points the panel's aria-describedby at it.
+ */
 export function DialogDescription(_props: DialogDescriptionProps): ReactNode {
   return null;
 }
 DialogDescription.displayName = "DialogDescription";
 
-/** The action row. Renders nothing; the root renders it into the panel. */
+/**
+ * The action row. Renders nothing; the root renders its children inside a
+ * <div data-part="actions"> in the panel.
+ */
 export function DialogActions(_props: DialogActionsProps): ReactNode {
   return null;
 }
@@ -442,10 +387,10 @@ DialogActions.displayName = "DialogActions";
 /**
  * The close control.
  *
- * Inside DialogContent/DialogActions the walk reads it and renders an equivalent
- * button into the panel, so this component itself never mounts there. Rendered
- * outside the panel's content (a direct child of <Dialog>), it is a real React
- * button in the host's tree that closes the dialog.
+ * A real React button in both of its positions: rendered outside DialogContent
+ * (a direct child of <Dialog>), the root renders it next to the trigger; inside
+ * the panel it is part of the portalled tree and renders the same button there.
+ * Either way it closes through the root, with reason "close-press".
  */
 export function DialogClose(props: DialogCloseProps): ReactElement {
   const root = useDialogRoot("DialogClose");
@@ -474,9 +419,9 @@ DialogClose.displayName = "DialogClose";
  * The compound dialog.
  *
  * It owns the one open boolean (the host's when `open` is present, its own
- * otherwise), reads the content markers into the panel's description children,
- * wires the title/description ids onto the mounted panel, and mounts the real
- * dialog. It renders a fragment plus that mounted component only.
+ * otherwise), reads the content markers into elements for the panel's content
+ * slot, wires the title/description ids onto the mounted panel, and mounts the
+ * real dialog. It renders a fragment plus that mounted component only.
  */
 export function Dialog(props: DialogProps): ReactElement {
   const {
@@ -517,33 +462,49 @@ export function Dialog(props: DialogProps): ReactElement {
     nodes: [],
   };
   if (content) {
-    collectContent(content.props["children"] as ReactNode, parts, close);
+    collectContent(content.props["children"] as ReactNode, parts);
   }
 
-  const body: Child[] = [];
-  if (parts.title !== undefined) {
-    body.push({
-      tag: "h2",
-      attrs: { id: titleId, "data-part": "title" },
-      children: [parts.title],
-    });
-  }
-  if (parts.description !== undefined) {
-    body.push({
-      tag: "p",
-      attrs: { id: descriptionId, "data-part": "description" },
-      children: [parts.description],
-    });
-  }
-  body.push(...parts.nodes);
-  if (parts.actions !== undefined) {
-    const actionChildren: Child[] = [];
-    collectActions(parts.actions, actionChildren, close);
-    body.push({
-      tag: "div",
-      attrs: { "data-part": "actions" },
-      children: actionChildren,
-    });
+  // The panel's body. With a marker in it, the body is React content: the title
+  // and description become the panel's own elements (ids included) and the
+  // action row its own div, with the host's content between them. Each entry is
+  // keyed because React sees the list, not the host's original positions.
+  //
+  // Without a marker the body is handed over untouched: a Child[] tree (or text)
+  // is description-shaped, so the adapter sends it down the description channel
+  // exactly as before, and JSX is portalled.
+  const hasMarkers =
+    parts.title !== undefined || parts.description !== undefined || parts.actions !== undefined;
+  let body: ReactNode = parts.nodes;
+  if (hasMarkers) {
+    const panel: ReactNode[] = [];
+    if (parts.title !== undefined) {
+      panel.push(
+        <h2 key="title" id={titleId} data-part="title">
+          {parts.title.children}
+        </h2>,
+      );
+    }
+    if (parts.description !== undefined) {
+      panel.push(
+        <p key="description" id={descriptionId} data-part="description">
+          {parts.description.children}
+        </p>,
+      );
+    }
+    panel.push(
+      ...parts.nodes.map((node, index) => (
+        <Fragment key={"content-" + String(index)}>{node}</Fragment>
+      )),
+    );
+    if (parts.actions !== undefined) {
+      panel.push(
+        <div key="actions" data-part="actions">
+          {parts.actions.children}
+        </div>,
+      );
+    }
+    body = panel;
   }
 
   // The core dialog's schema has no "label id" prop, so the relationship is

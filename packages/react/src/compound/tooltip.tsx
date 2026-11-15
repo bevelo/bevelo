@@ -3,7 +3,7 @@
 //
 // Same architecture as ./menu: the parts are markers, the root walks its
 // children once, and the root mounts @ui-kit/core's tooltip through the ordinary
-// React adapter. Four decisions are worth naming:
+// React adapter. Five decisions are worth naming:
 //
 // 1. TooltipTrigger clones the host's element; it does not wrap it and does not
 //    render a button. The ref it adds is how the root learns the anchor. The
@@ -31,10 +31,15 @@
 //    only the initial state, and onOpenChange fires when the delay elapses and
 //    when the core closes on Escape.
 //
-// TooltipContent is a marker: its text becomes the tooltip's label, because the
-// core tooltip's content is a sentence, not a description tree. Markup in it is
-// flattened to its text, as Menu flattens labels; a `content` prop on the root
-// does the same and is the fallback when there is no TooltipContent.
+// 5. TooltipContent is a marker, and it has two shapes. Text content is the
+//    tooltip's label, as before: the core tooltip still accepts a sentence there
+//    and `aria-describedby` points at the element that renders it. JSX content is
+//    React content instead — the core tooltip renders a content slot, so the
+//    adapter portals the host's markup into the bubble and a kit component renders
+//    as itself. The label is left empty for that shape so the sentence is not
+//    rendered twice (once from the portal, once from the label fallback). A
+//    `content` prop on the root is read the same way and is the fallback when
+//    there is no TooltipContent.
 
 import {
   Fragment,
@@ -373,7 +378,19 @@ export function Tooltip(props: TooltipProps): ReactElement {
     : () => anchorElement ?? undefined;
 
   const part = findPart(children, TooltipContent);
-  const label = part ? textOf(part.props["children"] as ReactNode) : textOf(content);
+  const raw = part ? (part.props["children"] as ReactNode) : content;
+  // Text is the label; anything else (JSX, a fragment, an array of elements) is
+  // React content and is portalled into the bubble's slot, so the label stays
+  // empty and the words are rendered exactly once.
+  const textual =
+    raw === null ||
+    raw === undefined ||
+    typeof raw === "boolean" ||
+    typeof raw === "string" ||
+    typeof raw === "number" ||
+    typeof raw === "bigint";
+  const label = textual ? textOf(raw) : "";
+  const bubble: ReactNode = textual ? [] : raw;
 
   return (
     <TooltipContext.Provider
@@ -390,6 +407,7 @@ export function Tooltip(props: TooltipProps): ReactElement {
         placement={placement}
         anchor={anchor}
         onOpenChange={request}
+        children={bubble}
         {...(schedule ? { schedule } : {})}
       />
     </TooltipContext.Provider>

@@ -54,9 +54,9 @@ export const doc: ComponentDoc = {
     "dismissible=false defers rather than blocks: Escape is left unprevented and an outside press is not swallowed, so a page shortcut or the page beneath still sees the gesture. Nothing closes and nothing is reported.",
     "initialFocus is \"first\" (the first tabbable inside, or the panel when there is none), \"panel\" (the panel itself) or \"none\" (focus stays where the host left it).",
     "The panel is portalled into the shared layer root, so the React container stays an empty div; a backdrop is rendered as a sibling for modal dialogs.",
-    "children is a description tree (Child[]), not ReactNode: give it { tag, attrs, on, children } objects. The compound Dialog accepts JSX instead and converts it; only DOM elements convert, because the panel belongs to the renderer.",
-    "Dialog is the compound API: DialogTrigger clones the host's element and writes aria-haspopup/aria-expanded onto it, while DialogContent, DialogTitle, DialogDescription and DialogActions are read into the panel. DialogTitle and DialogDescription are given ids and the panel's aria-labelledby/aria-describedby point at them, which the core schema cannot express as props.",
-    "A DialogClose inside DialogContent or DialogActions becomes the panel's own description button and closes with reason close-press; outside the panel it is a real React button that calls the same close. DialogData keeps the data-driven anchor/api shape and the same reasons.",
+    "The panel renders a content slot, and the React adapter portals children into it — so JSX (including kit components) works in both the data-driven Dialog and the compound DialogContent. A description tree (Child[]) still works as the other channel.",
+    "Dialog is the compound API: DialogTrigger clones the host's element and writes aria-haspopup/aria-expanded onto it, while DialogContent and its parts render inside the panel's slot as ordinary React content, so a kit Button can sit in the actions row. DialogTitle and DialogDescription get ids and the panel's aria-labelledby/aria-describedby point at them.",
+    "A DialogClose is a real React button in both positions and closes with reason close-press; DialogData keeps the data-driven anchor/api shape and the same reasons.",
   ],
   examples: [
     {
