@@ -404,3 +404,11 @@ export {
   tokenInput,
 } from "./components/token-input";
 
+
+// Attaching: behaviour on markup the host already wrote. The components above own
+// their DOM; this layer is the opposite half of the contract.
+export { attach } from "./attaching";
+export type { Attachable, AttachContext, AttachHandle, AttachOptions } from "./attaching";
+
+export { attachedTabs } from "./components/attached-tabs";
+

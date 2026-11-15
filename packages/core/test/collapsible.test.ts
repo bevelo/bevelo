@@ -195,3 +195,29 @@ describe("collapsible lifecycle", () => {
     expect(triggerOf(element).getAttribute("aria-expanded")).toBe("false");
   });
 });
+describe("collapsible ids", () => {
+  it("derives the trigger and panel ids from the id prop on two instances", () => {
+    const options = { id: "more", defaultOpen: true, label: "More" };
+    const a = mount(options);
+    const b = mount(options);
+    for (const instance of [a, b]) {
+      expect(triggerOf(instance.element).id).toBe("more-trigger");
+      expect(triggerOf(instance.element).getAttribute("aria-controls")).toBe("more-panel");
+      expect(panelOf(instance.element)?.id).toBe("more-panel");
+      expect(panelOf(instance.element)?.getAttribute("aria-labelledby")).toBe("more-trigger");
+    }
+  });
+
+  it("gives each instance its own trigger and panel ids when none is passed", () => {
+    const a = mount({ defaultOpen: true });
+    const b = mount({ defaultOpen: true });
+    const triggerIds = [triggerOf(a.element).id, triggerOf(b.element).id];
+    const panelIds = [panelOf(a.element)?.id, panelOf(b.element)?.id];
+    expect(triggerIds[0]).toBeTruthy();
+    expect(panelIds[0]).toBeTruthy();
+    expect(triggerIds[0]).not.toBe(triggerIds[1]);
+    expect(panelIds[0]).not.toBe(panelIds[1]);
+    expect(triggerIds[0]?.endsWith("-trigger")).toBe(true);
+    expect(panelIds[0]?.endsWith("-panel")).toBe(true);
+  });
+});

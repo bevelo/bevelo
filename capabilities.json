@@ -59,10 +59,14 @@
       },
       {
         "id": "motion.layout",
-        "status": "absent",
-        "summary": "Layout animation (FLIP) between two measured states.",
-        "exports": [],
-        "note": "Needs measurement plus a renderer commit; adapt framer-motion's layout animation behind this contract, or add motion.layout when a component needs it."
+        "status": "owned",
+        "summary": "FLIP layout animation: measure, run the layout change, invert, animate back — on the injected clock, reduced-motion aware.",
+        "exports": [
+          "measure",
+          "flipTransform",
+          "applyTransform",
+          "layoutAnimation"
+        ]
       },
       {
         "id": "motion.gesture",
@@ -297,10 +301,15 @@
       },
       {
         "id": "date.tokens",
-        "status": "absent",
-        "summary": "date-fns style token engine and custom locale data.",
-        "exports": [],
-        "note": "Intl covers the UI cases without shipping locale data; add @ui-kit/date-fns as an adapter behind this contract if a host needs arbitrary tokens."
+        "status": "adapted",
+        "summary": "date-fns token format/parse engine, behind the date contract and loaded lazily.",
+        "exports": [
+          "createDateFormat",
+          "dateFnsAdapter",
+          "createDateFnsPort"
+        ],
+        "package": "@ui-kit/date-fns",
+        "note": "Adapted in @ui-kit/date-fns: createDateFormat delegates token format/parse to date-fns behind the date contract, and dateFnsAdapter loads the library lazily so importing the package never requires it. The tests inject a stand-in, so the seam is proven without the dependency present."
       },
       {
         "id": "date.timezone",

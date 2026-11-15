@@ -344,3 +344,25 @@ describe("otp-input", () => {
     expect(sanitizeOtp("1a2-", "alphanumeric")).toBe("1a2");
   });
 });
+describe("otp-input ids", () => {
+  it("derives one id per cell from the id prop on two instances", () => {
+    const a = mount({ id: "code", length: 4 });
+    const b = mount({ id: "code", length: 4 });
+    for (const instance of [a, b]) {
+      expect(cellsOf(instance).map((cell) => cell.id)).toEqual([
+        "code-cell-0",
+        "code-cell-1",
+        "code-cell-2",
+        "code-cell-3",
+      ]);
+    }
+  });
+
+  it("generates no cell ids when no id is passed, so nothing can collide", () => {
+    const a = mount({ length: 4 });
+    const b = mount({ length: 4 });
+    for (const instance of [a, b]) {
+      expect(instance.element.querySelectorAll("[id]")).toHaveLength(0);
+    }
+  });
+});

@@ -1,4 +1,6 @@
-// A textarea: the input component's contract around a multi-line control.
+// A textarea: the input component's contract around a multi-line control. The
+// clear button's accessible name is a prop (`clearLabel`) rather than a fixed
+// English word, so a host can translate its own copy.
 //
 // Two things are different in the DOM and therefore in the code. Its value is a
 // property, not an attribute (the element's text content is only the *default*
@@ -40,6 +42,8 @@ export const textarea = defineComponent({
     id: prop.text(""),
     describedBy: prop.text(""),
     clearable: prop.boolean(false),
+    /** Accessible name of the clear button. */
+    clearLabel: prop.text("Clear"),
     onValueChange: prop.fn<(value: string) => void>(),
     onEnter: prop.fn<(value: string) => void>(),
     onClear: prop.fn<() => void>(),
@@ -230,7 +234,9 @@ export const textarea = defineComponent({
                 tag: "button",
                 attrs: {
                   type: "button",
-                  "aria-label": "Clear",
+                  // An empty override would leave the control unnamed; the
+                  // default word is a better fallback than no name at all.
+                  "aria-label": p.clearLabel || "Clear",
                   "data-clear": "",
                   disabled: p.disabled || p.readOnly ? true : undefined,
                 },

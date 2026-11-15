@@ -285,3 +285,25 @@ describe("toggle group api", () => {
     expect(pressedValues(element)).toEqual([]);
   });
 });
+describe("toggle group ids", () => {
+  it("puts the id prop on the group, identically on two instances", () => {
+    const a = mount({ items, id: "formatting" });
+    const b = mount({ items, id: "formatting" });
+    for (const instance of [a, b]) {
+      expect(instance.element.id).toBe("formatting");
+      // The buttons are addressed by data-value, not by id: the group's own id
+      // is the only one the component owns.
+      expect(instance.element.querySelectorAll("[id]")).toHaveLength(0);
+      expect(buttons(instance.element).every((button) => !button.hasAttribute("id"))).toBe(true);
+    }
+  });
+
+  it("generates no id when the host passes none, so nothing can collide", () => {
+    const a = mount({ items });
+    const b = mount({ items });
+    for (const instance of [a, b]) {
+      expect(instance.element.hasAttribute("id")).toBe(false);
+      expect(instance.element.querySelectorAll("[id]")).toHaveLength(0);
+    }
+  });
+});

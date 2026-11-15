@@ -7,6 +7,10 @@
 // would be a picker; this component reports "the user asked for one" through
 // `onOpenPicker` and leaves the panel, the month and the overlay to the picker.
 //
+// The picker button is named from the field ("Choose date, Start date") because
+// several date fields on one page would otherwise all announce the same "Choose
+// date"; `pickerLabel` overrides it for a host with its own wording.
+//
 // Dates are never read from the clock and never parsed by hand: `parseDate`
 // from @ui-kit/date does the locale-aware work and `formatISODate` is the form
 // a committed value takes.
@@ -77,6 +81,9 @@ export const dateInput = defineComponent({
     today: prop.data<CivilDate>(DEFAULT_TODAY),
     /** Whether the picker button is rendered. */
     pickable: prop.boolean(true),
+    /** Overrides the picker button's accessible name; empty derives it from the
+     * field's label so several date fields stay distinguishable. */
+    pickerLabel: prop.text(""),
     onValueChange: prop.fn<(date: CivilDate | undefined) => void>(),
     /** Called with the raw text when a commit cannot be parsed or is out of range. */
     onInvalid: prop.fn<(text: string) => void>(),
@@ -249,12 +256,18 @@ export const dateInput = defineComponent({
           },
         };
 
+        // A host override wins; otherwise the field's own label is part of the
+        // name, which is what tells two date fields apart in a screen reader's
+        // control list.
+        const pickerName =
+          p.pickerLabel || (p.label === "" ? "Choose date" : `Choose date, ${p.label}`);
+
         const pickerButton: Description | null = p.pickable
           ? {
               tag: "button",
               attrs: {
                 type: "button",
-                "aria-label": "Choose date",
+                "aria-label": pickerName,
                 "data-picker-toggle": "",
                 disabled: p.disabled ? true : undefined,
               },

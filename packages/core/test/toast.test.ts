@@ -255,6 +255,27 @@ describe("toast lifecycle", () => {
   });
 });
 
+describe("toast naming", () => {
+  it("uses dismissLabel on every close button", () => {
+    mount({
+      dismissLabel: "Dismiss notification",
+      messages: [message({ id: "a" }), message({ id: "b", title: "Later" })],
+    });
+    flush();
+    const buttons = items().map((item) => item.querySelector("button"));
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) {
+      expect(button?.getAttribute("aria-label")).toBe("Dismiss notification");
+    }
+  });
+
+  it("keeps Dismiss as the default name", () => {
+    mount({ messages: [message()] });
+    flush();
+    expect(items()[0]?.querySelector("button")?.getAttribute("aria-label")).toBe("Dismiss");
+  });
+});
+
 describe("toast announcements", () => {
   it("announces through its own live region, never through the platform announcer", () => {
     const announcer = vi.fn();

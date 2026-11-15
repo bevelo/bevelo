@@ -313,3 +313,35 @@ describe("tabs api", () => {
     expect(selectedValues(element)).toEqual(["one"]);
   });
 });
+describe("tabs ids", () => {
+  it("derives every tab and panel id from the id prop on two instances", () => {
+    const options = { id: "t", items, mountAllPanels: true };
+    const a = mount(options);
+    const b = mount(options);
+    for (const instance of [a, b]) {
+      for (const entry of items) {
+        expect(tabOf(instance.element, entry.value)?.id).toBe("t-tab-" + entry.value);
+        expect(tabOf(instance.element, entry.value)?.getAttribute("aria-controls")).toBe(
+          "t-panel-" + entry.value,
+        );
+        expect(panelOf(instance.element, entry.value)?.id).toBe("t-panel-" + entry.value);
+        expect(panelOf(instance.element, entry.value)?.getAttribute("aria-labelledby")).toBe(
+          "t-tab-" + entry.value,
+        );
+      }
+    }
+  });
+
+  it("gives each instance its own id set when none is passed", () => {
+    const a = mount({ items, mountAllPanels: true });
+    const b = mount({ items, mountAllPanels: true });
+    for (const entry of items) {
+      const firstTab = tabOf(a.element, entry.value)?.id;
+      const firstPanel = panelOf(a.element, entry.value)?.id;
+      expect(firstTab).toBeTruthy();
+      expect(firstPanel).toBeTruthy();
+      expect(firstTab).not.toBe(tabOf(b.element, entry.value)?.id);
+      expect(firstPanel).not.toBe(panelOf(b.element, entry.value)?.id);
+    }
+  });
+});

@@ -37,6 +37,13 @@ export type TabsActivationMode = "automatic" | "manual";
 // ids have to be unique in a document and stable for the instance's life. A
 // counter is deterministic (unlike time or randomness), so a render sequence is
 // reproducible; a host that renders the same tree twice should pass `id`.
+//
+// A host that renders the same tree on the server and then hydrates it should
+// pass `id` for a stable id in server-rendered output. Without it the counter is
+// the only source, and a server render and the hydration that follows it need
+// not agree on the value. Two tablists that share an id are a host error — ids
+// must be unique in a document, so deriving them from one shared prefix only
+// works for one of the two.
 let instances = 0;
 function nextId(): string {
   instances += 1;
@@ -60,7 +67,10 @@ const tabsProps = {
   onValueChange: prop.fn<(value: string) => void>(),
   /** The tabs, in render order. */
   items: prop.list<TabItem>([]),
-  /** Id prefix for the tab and panel ids. */
+  /** Id prefix for the tab and panel ids. Pass `id` for a stable id in
+   * server-rendered output; it is generated from a counter when absent.
+   * Rendering two tablists with the same id is a host error — ids must be unique
+   * in a document. */
   id: prop.text(""),
   /** Accessible name of the tablist. */
   label: prop.text(""),
@@ -131,7 +141,9 @@ export const tabs = defineComponent({
   name: "tabs",
   props: tabsProps,
   setup({ props, signal }) {
-    const autoId = nextId();
+    // Allocated on first use, so a host-supplied id consumes no counter value.
+    let autoId: string | undefined;
+    const idPrefix = (): string => props.peek().id || (autoId ??= nextId());
     // The uncontrolled selection. Written only while `value` is absent, so a
     // controlled tablist never renders a value the host did not hand over.
     const uncontrolled = signal<string>(props.peek().defaultValue);
@@ -230,7 +242,7 @@ export const tabs = defineComponent({
         const current = props();
         const active = activeOf(current, uncontrolled());
         const stop = tabStopOf(current, active, focus());
-        const prefix = current.id || autoId;
+        const prefix = idPrefix();
 
         const tabView = (item: TabItem): Description => {
           const selected = item.value === active;

@@ -13,7 +13,13 @@
 import { defineComponent, prop } from "../component";
 
 /** Ids are only for wiring aria-describedby; a counter is enough and keeps the
- * rendered tree deterministic (no randomness, no clock). */
+ * rendered tree deterministic (no randomness, no clock).
+ *
+ * A host that renders the same tree on the server and then hydrates it should
+ * pass `id` for a stable id in server-rendered output. Without it the counter is
+ * the only source, and a server render and the hydration that follows it need
+ * not agree on the value. Two instances that share an id are a host error — ids
+ * must be unique in a document. */
 let instanceCount = 0;
 
 export const passwordInput = defineComponent({
@@ -29,10 +35,21 @@ export const passwordInput = defineComponent({
      * ignored: the toggle belongs to the user once the component exists. */
     visible: prop.boolean(false),
     onValueChange: prop.fn<(value: string) => void>(),
+    /** Id prefix for the visually hidden hint that describes the input. Pass
+     * `id` for a stable id in server-rendered output; it is generated from a
+     * counter when absent. Rendering two instances with the same id is a host
+     * error — ids must be unique in a document. */
+    id: prop.text(""),
   },
   setup({ props, scope, signal }) {
     let control: HTMLInputElement | undefined;
-    const hintId = `password-input-hint-${(instanceCount += 1)}`;
+    // Allocated on first use, so a host-supplied id consumes no counter value.
+    let generatedHintId: string | undefined;
+    const hintId = (): string => {
+      const hostId = props.peek().id;
+      if (hostId !== "") return hostId + "-hint";
+      return (generatedHintId ??= `password-input-hint-${(instanceCount += 1)}`);
+    };
 
     const internal = signal(props.peek().value ?? props.peek().defaultValue);
     const revealed = signal(props.peek().visible);
@@ -137,6 +154,7 @@ export const passwordInput = defineComponent({
         const value = p.value ?? internal();
         const shown = revealed();
         const empty = value === "";
+        const hint = hintId();
         return {
           tag: "div",
           attrs: {
@@ -151,7 +169,7 @@ export const passwordInput = defineComponent({
                 type: shown ? "text" : "password",
                 value,
                 "aria-label": p.label || undefined,
-                "aria-describedby": hintId,
+                "aria-describedby": hint,
                 "aria-disabled": p.disabled ? "true" : undefined,
                 autocomplete: "current-password",
                 disabled: p.disabled ? true : undefined,
@@ -199,7 +217,7 @@ export const passwordInput = defineComponent({
             {
               tag: "span",
               attrs: {
-                id: hintId,
+                id: hint,
                 "aria-live": "polite",
                 "data-visually-hidden": "",
                 "data-hint": "",

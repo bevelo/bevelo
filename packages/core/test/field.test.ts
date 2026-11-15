@@ -149,3 +149,43 @@ describe("field", () => {
     expect(element.textContent).toBe("Before");
   });
 });
+describe("field ids", () => {
+  it("derives every id from the id prop, identically on two instances", () => {
+    // Two fields sharing an id is a host error — ids must be unique in a
+    // document — but the attributes still follow the prop verbatim.
+    const a = mount({ label: "Email", hint: "Hint", error: "Bad", id: "email" });
+    const b = mount({ label: "Email", hint: "Hint", error: "Bad", id: "email" });
+    for (const instance of [a, b]) {
+      expect(instance.api.controlId()).toBe("email");
+      expect(instance.api.labelId()).toBe("email-label");
+      expect(instance.api.describedBy()).toBe("email-hint email-error");
+      const caption = instance.element.querySelector("label");
+      expect(caption?.id).toBe("email-label");
+      expect(caption?.getAttribute("for")).toBe("email");
+      expect(instance.element.querySelector("#email-hint")?.textContent).toBe("Hint");
+      expect(instance.element.querySelector("#email-error")?.textContent).toBe("Bad");
+    }
+    expect(a.api.describedBy()).toBe(b.api.describedBy());
+  });
+
+  it("generates one shared id set per instance when no id is given", () => {
+    const a = mount({ label: "A", hint: "Hint", error: "Bad" });
+    const b = mount({ label: "B", hint: "Hint", error: "Bad" });
+    const idsOf = (instance: ReturnType<typeof mount>): string[] => [
+      instance.api.controlId(),
+      instance.api.labelId(),
+      ...instance.api.describedBy().split(" "),
+    ];
+    const first = idsOf(a);
+    const second = idsOf(b);
+    for (const id of first) {
+      // Every id hangs off the one generated base, and no id repeats across
+      // instances: two fields never collide.
+      expect(id.startsWith(a.api.controlId())).toBe(true);
+      expect(second).not.toContain(id);
+    }
+    for (const id of a.api.describedBy().split(" ")) {
+      expect(document.getElementById(id)).not.toBeNull();
+    }
+  });
+});

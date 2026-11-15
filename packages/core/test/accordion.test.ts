@@ -311,3 +311,72 @@ describe("accordion api", () => {
     expect(trigger(element, "one")?.getAttribute("aria-expanded")).toBe("false");
   });
 });
+describe("accordion ids", () => {
+  it("derives every trigger and panel id from the id prop on two instances", () => {
+    const options = { id: "acc", items, defaultValue: ["one"], keepMounted: true };
+    const a = mount(options);
+    const b = mount(options);
+    for (const instance of [a, b]) {
+      for (const entry of items) {
+        expect(trigger(instance.element, entry.value)?.id).toBe("acc-trigger-" + entry.value);
+        expect(trigger(instance.element, entry.value)?.getAttribute("aria-controls")).toBe(
+          "acc-panel-" + entry.value,
+        );
+        const region = panel(instance.element, entry.value);
+        expect(region?.id).toBe("acc-panel-" + entry.value);
+        expect(region?.getAttribute("aria-labelledby")).toBe("acc-trigger-" + entry.value);
+      }
+    }
+  });
+
+  it("gives each instance its own id set when none is passed", () => {
+    const a = mount({ items, defaultValue: ["one"], keepMounted: true });
+    const b = mount({ items, defaultValue: ["one"], keepMounted: true });
+    for (const entry of items) {
+      const firstTrigger = trigger(a.element, entry.value)?.id;
+      const firstPanel = panel(a.element, entry.value)?.id;
+      expect(firstTrigger).toBeTruthy();
+      expect(firstPanel).toBeTruthy();
+      expect(firstTrigger).not.toBe(trigger(b.element, entry.value)?.id);
+      expect(firstPanel).not.toBe(panel(b.element, entry.value)?.id);
+    }
+  });
+});
+
+describe("accordion headings", () => {
+  it("wraps each trigger in an h3 by default", () => {
+    const instance = mount({ items });
+    const root = instance.element;
+    expect(root.querySelectorAll("h3")).toHaveLength(3);
+    for (const entry of items) {
+      const button = trigger(root, entry.value);
+      expect(button?.parentElement?.tagName).toBe("H3");
+      // The heading sits inside the item wrapper, so a section still owns its
+      // state attributes and the heading adds only the outline level.
+      expect(button?.parentElement?.parentElement?.getAttribute("data-value")).toBe(entry.value);
+    }
+  });
+
+  it("takes the heading level from headingLevel", () => {
+    const instance = mount({ items, headingLevel: 2 });
+    expect(trigger(instance.element, "one")?.parentElement?.tagName).toBe("H2");
+    expect(instance.element.querySelectorAll("h2")).toHaveLength(3);
+  });
+
+  it("clamps the heading level to 1..6", () => {
+    const low = mount({ items, headingLevel: 0 });
+    expect(trigger(low.element, "one")?.parentElement?.tagName).toBe("H1");
+    const high = mount({ items, headingLevel: 99 });
+    expect(trigger(high.element, "one")?.parentElement?.tagName).toBe("H6");
+  });
+
+  it("keeps the panel labelled by the trigger button, not the heading", () => {
+    const instance = mount({ items, defaultValue: ["one"], headingLevel: 2 });
+    const button = trigger(instance.element, "one");
+    const region = panel(instance.element, "one");
+    expect(button).not.toBeNull();
+    expect(button?.parentElement?.tagName).toBe("H2");
+    expect(button?.parentElement?.hasAttribute("id")).toBe(false);
+    expect(region?.getAttribute("aria-labelledby")).toBe(button?.id);
+  });
+});

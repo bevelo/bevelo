@@ -547,3 +547,30 @@ async function waitFor(check: () => boolean, timeoutMs = 5000): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 16));
   }
 }
+describe("sortable ids", () => {
+  it("derives the instructions id from the id prop on two instances", () => {
+    const a = mount({ id: "sections" });
+    const b = mount({ id: "sections" });
+    for (const instance of [a, b]) {
+      const id = instructions(instance).getAttribute("id");
+      expect(id).toBe("sections-instructions");
+      // APG: the list and every row describe themselves with that element.
+      expect(instance.element.getAttribute("aria-describedby")).toBe(id);
+      for (const entry of instance.props().items) {
+        expect(item(instance, entry.id).getAttribute("aria-describedby")).toBe(id);
+      }
+    }
+  });
+
+  it("gives each instance its own instructions id when none is passed", () => {
+    const a = mount();
+    const b = mount();
+    const first = instructions(a).getAttribute("id");
+    const second = instructions(b).getAttribute("id");
+    expect(first).toBeTruthy();
+    expect(second).toBeTruthy();
+    expect(first).not.toBe(second);
+    expect(a.element.getAttribute("aria-describedby")).toBe(first);
+    expect(b.element.getAttribute("aria-describedby")).toBe(second);
+  });
+});

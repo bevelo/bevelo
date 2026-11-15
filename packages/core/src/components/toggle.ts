@@ -9,9 +9,11 @@
 // either double-toggle a real browser or invent a second activation path to keep
 // in sync. The tests therefore click, which is the event both paths converge on.
 //
-// The icon is decorative whenever a label exists: the label is the button's
-// accessible name, so the icon is wrapped in an aria-hidden span. An icon-only
-// toggle has no label to lean on, and its content becomes the name.
+// The icon is decorative whenever the button has another name: with a label the
+// text is the name, so the icon is wrapped in an aria-hidden span. An icon-only
+// toggle has no label to lean on, and its content becomes the name — unless the
+// host names it through `ariaLabel` or `labelledBy`, which add an accessible
+// name without inventing visible text. The label prop stays the visible text.
 
 import { defineComponent, prop } from "../component";
 import type { Child } from "../render";
@@ -39,8 +41,12 @@ export const toggle = defineComponent({
     defaultPressed: prop.boolean(false),
     /** Refuses every press. */
     disabled: prop.boolean(false),
-    /** The button's text, and its accessible name. */
+    /** The button's visible text, and its accessible name. */
     label: prop.text(""),
+    /** An accessible name for an icon-only toggle. */
+    ariaLabel: prop.text(""),
+    /** Names the toggle from another element, for a label owned by the host. */
+    labelledBy: prop.text(""),
     /** Decorative content shown before the label. */
     icon: prop.list<Child>([]),
     /** Reports the next value; the host owns what follows. */
@@ -122,6 +128,8 @@ export const toggle = defineComponent({
           attrs: {
             type: "button",
             "aria-pressed": pressed ? "true" : "false",
+            "aria-label": current.ariaLabel || undefined,
+            "aria-labelledby": current.labelledBy || undefined,
             // Both attributes are written: the native one takes the button out
             // of the tab order and stops the click, aria-disabled says why.
             disabled: current.disabled ? true : undefined,
@@ -138,7 +146,10 @@ export const toggle = defineComponent({
                   tag: "span",
                   attrs: {
                     "data-icon": "",
-                    "aria-hidden": current.label ? "true" : undefined,
+                    "aria-hidden":
+                      current.label || current.ariaLabel || current.labelledBy
+                        ? "true"
+                        : undefined,
                   },
                   children: [...current.icon],
                 }

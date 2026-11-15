@@ -10,6 +10,14 @@
 // the DOM, while the tab stop of an OTP is a function of the value and has to
 // follow re-renders. Rendering tabindex from state, as calendar.ts does, keeps
 // the two from fighting.
+//
+// Ids: the cells are addressed by their position (data-index) and named by their
+// aria-label, so the component needs no id to work — none is generated. A host
+// that labels the group with `aria-labelledby` may pass `id` and get one stable
+// per-cell id per box. A host whose server-rendered cells must hydrate against
+// the same ids should pass `id` for a stable id in server-rendered output. Two
+// instances rendering the same id is a host error — ids must be unique in a
+// document.
 
 import { defineComponent, prop } from "../component";
 import type { Description } from "../render";
@@ -69,6 +77,11 @@ export const otpInput = defineComponent({
     /** Called once each time the code becomes complete. */
     onComplete: prop.fn<(value: string) => void>(),
     onValueChange: prop.fn<(value: string) => void>(),
+    /** Id prefix for the cells (`${id}-cell-<index>`). Pass `id` for a stable id
+     * in server-rendered output; no id is generated when it is absent. Rendering
+     * two instances with the same id is a host error — ids must be unique in a
+     * document. */
+    id: prop.text(""),
   },
   setup({ props, scope, signal }) {
     const internal = signal<string[]>(toCells(undefined, cellCount(props.peek().length)));
@@ -234,6 +247,7 @@ export const otpInput = defineComponent({
           key: "cell:" + index,
           attrs: {
             type: "text",
+            id: p.id === "" ? undefined : p.id + "-cell-" + index,
             inputmode: p.type === "numeric" ? "numeric" : "text",
             autocomplete: index === 0 ? "one-time-code" : "off",
             maxlength: 1,

@@ -171,6 +171,13 @@ const INSTRUCTIONS_STYLE =
   "position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap";
 
 // A describedby target needs a document-unique id; a counter is deterministic.
+//
+// A host that renders the same tree on the server and then hydrates it should
+// pass `id` for a stable id in server-rendered output. Without it the counter is
+// the only source, and a server render and the hydration that follows it need
+// not agree on the value. Two lists that share an id are a host error — ids must
+// be unique in a document, so deriving them from one shared prefix only works
+// for one of the two.
 let instances = 0;
 function nextInstructionsId(): string {
   instances += 1;
@@ -195,12 +202,23 @@ export const sortable = defineComponent({
     disabled: prop.boolean(false),
     /** Accessible name for the list. */
     label: prop.text(""),
+    /** Id prefix for the instructions element that `aria-describedby` points at.
+     * Pass `id` for a stable id in server-rendered output; it is generated from a
+     * counter when absent. Rendering two lists with the same id is a host error —
+     * ids must be unique in a document. */
+    id: prop.text(""),
     /** The keyboard contract announced through aria-describedby. Hosts override
      * it to say "section" instead of "item", or to localise it. */
     keyboardInstructions: prop.text(DEFAULT_KEYBOARD_INSTRUCTIONS),
   },
   setup({ props, machine, signal, scope }) {
-    const instructionsId = nextInstructionsId();
+    // Allocated on first use, so a host-supplied id consumes no counter value.
+    let generatedInstructionsId: string | undefined;
+    const instructionsId = (): string => {
+      const hostId = props.peek().id;
+      if (hostId !== "") return hostId + "-instructions";
+      return (generatedInstructionsId ??= nextInstructionsId());
+    };
     let root: HTMLElement | undefined;
     /** The live element of each item, kept by the refs the descriptions carry. */
     const elements = new Map<string, HTMLElement>();
@@ -814,6 +832,7 @@ export const sortable = defineComponent({
         // Read through the signal, not peek: a move of the roving stop is what
         // re-renders the tabindex.
         const tabbable = rovingStop(p.items, focused());
+        const instructions = instructionsId();
         return {
           tag: "div",
           attrs: {
@@ -823,7 +842,7 @@ export const sortable = defineComponent({
             "aria-label": p.label === "" ? undefined : p.label,
             // APG: the list and each row describe the keyboard contract, so a
             // screen-reader user hears it when either becomes current.
-            "aria-describedby": instructionsId,
+            "aria-describedby": instructions,
             "data-state": phase,
             "data-orientation": p.orientation,
             "data-disabled": p.disabled ? "" : undefined,
@@ -841,7 +860,7 @@ export const sortable = defineComponent({
               tag: "div",
               key: "instructions",
               attrs: {
-                id: instructionsId,
+                id: instructions,
                 "data-part": "instructions",
                 style: INSTRUCTIONS_STYLE,
               },
@@ -853,7 +872,7 @@ export const sortable = defineComponent({
               ref: elementRef(item.id),
               attrs: {
                 role: "listitem",
-                "aria-describedby": instructionsId,
+                "aria-describedby": instructions,
                 "data-id": item.id,
                 "data-dragging": dragging && current === item.id ? "" : undefined,
                 "data-over": over === item.id ? "" : undefined,

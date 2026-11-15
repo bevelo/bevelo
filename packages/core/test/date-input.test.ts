@@ -21,7 +21,7 @@ const control = (instance: ReturnType<typeof dateInput>): HTMLInputElement =>
   instance.element.querySelector("input") as HTMLInputElement;
 
 const pickerButton = (root: Element): HTMLButtonElement | null =>
-  root.querySelector<HTMLButtonElement>('button[aria-label="Choose date"]');
+  root.querySelector<HTMLButtonElement>("button[data-picker-toggle]");
 
 function type(input: HTMLInputElement, value: string): void {
   input.value = value;
@@ -91,6 +91,33 @@ describe("date-input rendering", () => {
     const readOnly = mount({ readOnly: true });
     expect(control(readOnly).hasAttribute("readonly")).toBe(true);
     expect(readOnly.element.hasAttribute("data-readonly")).toBe(true);
+  });
+});
+
+describe("date-input naming", () => {
+  it("names the picker button from the field label", () => {
+    const instance = mount({ label: "Start date" });
+    expect(pickerButton(instance.element)?.getAttribute("aria-label")).toBe(
+      "Choose date, Start date",
+    );
+  });
+
+  it("falls back to a bare Choose date when the field has no label", () => {
+    const instance = mount({ label: "" });
+    expect(pickerButton(instance.element)?.getAttribute("aria-label")).toBe("Choose date");
+  });
+
+  it("lets pickerLabel override the derived name", () => {
+    const instance = mount({ label: "Start date", pickerLabel: "Open the calendar" });
+    expect(pickerButton(instance.element)?.getAttribute("aria-label")).toBe("Open the calendar");
+  });
+
+  it("keeps two date fields distinguishable by their button names", () => {
+    const start = mount({ label: "Start date" });
+    const end = mount({ label: "End date" });
+    expect(pickerButton(start.element)?.getAttribute("aria-label")).not.toBe(
+      pickerButton(end.element)?.getAttribute("aria-label"),
+    );
   });
 });
 

@@ -19,6 +19,9 @@
 //    is the smallest setTimeout wrapper, and every handle is cancelled when the
 //    instance is disposed or the message leaves.
 //
+// The close button's accessible name is a prop (`dismissLabel`) rather than a
+// fixed English word, so a host can translate it like the rest of its copy.
+//
 // The region is portalled so an ancestor's `overflow: hidden` or stacking
 // context cannot clip it.
 
@@ -81,6 +84,8 @@ export const toast = defineComponent({
     messages: prop.list<ToastMessage>([]),
     /** Accessible name of the region. */
     label: prop.text("Notifications"),
+    /** Accessible name of every close button, one name for the whole region. */
+    dismissLabel: prop.text("Dismiss"),
     /** Where the region is anchored; a styling and stacking decision. */
     position: prop.choice(
       ["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"] as const,
@@ -217,7 +222,9 @@ export const toast = defineComponent({
             tag: "button",
             attrs: {
               type: "button",
-              "aria-label": "Dismiss",
+              // An empty override would leave the control unnamed; the default
+              // word is a better fallback than no name at all.
+              "aria-label": current.dismissLabel || "Dismiss",
               "data-part": "close",
             },
             on: { click: () => dismiss(message.id) },

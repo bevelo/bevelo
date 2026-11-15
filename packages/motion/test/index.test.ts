@@ -28,6 +28,10 @@ const functions = [
   "framesFromSpring",
   "animate",
   "createPresence",
+  "measure",
+  "flipTransform",
+  "applyTransform",
+  "layoutAnimation",
 ] as const;
 
 describe("public surface", () => {

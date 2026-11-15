@@ -217,4 +217,21 @@ describe("textarea", () => {
     expect(control.getAttribute("placeholder")).toBeNull();
     expect(control.hasAttribute("disabled")).toBe(false);
   });
+
+  it("names the clear button from clearLabel", () => {
+    const instance = mount({
+      clearable: true,
+      defaultValue: "hi",
+      clearLabel: "Empty the note",
+    });
+    const control = controlOf(instance);
+    const button = instance.element.querySelector(
+      'button[aria-label="Empty the note"]',
+    ) as HTMLButtonElement;
+    expect(button).not.toBeNull();
+    button.click();
+    settle();
+    expect(control.value).toBe("");
+    expect(document.activeElement).toBe(control);
+  });
 });

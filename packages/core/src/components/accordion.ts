@@ -14,6 +14,10 @@
 // anything, and the flush that rewrites tabindex comes a microtask after the key,
 // so the handler focuses the element it already has instead of the one the next
 // render would find.
+//
+// Each trigger sits inside an `<hN>` (`headingLevel`, default 3) so the sections
+// appear in landmark navigation. The heading is a wrapper only: the button still
+// owns the open state and is what the panel's `aria-labelledby` points at.
 
 import { defineComponent, prop } from "../component";
 import type { ResolvedProps } from "../component";
@@ -40,6 +44,13 @@ export type AccordionType = "single" | "multiple";
 // instance's life. A counter is deterministic — unlike time or randomness — so a
 // render sequence stays reproducible; a host that renders the same tree twice
 // (server, then hydration) should pass `id`.
+//
+// A host that renders the same tree on the server and then hydrates it should
+// pass `id` for a stable id in server-rendered output. Without it the counter is
+// the only source, and a server render and the hydration that follows it need
+// not agree on the value. Two accordions that share an id are a host error — ids
+// must be unique in a document, so deriving them from one shared prefix only
+// works for one of the two.
 let instances = 0;
 function nextId(): string {
   instances += 1;
@@ -71,17 +82,33 @@ const accordionProps = {
   collapsible: prop.boolean(true),
   /** Disables every trigger at once. */
   disabled: prop.boolean(false),
+  /** Heading level around each trigger, clamped to 1..6; APG expects a heading
+   * so the sections appear in landmark navigation. */
+  headingLevel: prop.number(3),
   /** Keeps a closed panel in the DOM, marked `hidden`, for CSS animation. */
   keepMounted: prop.boolean(false),
   /** Reports the next open set; the host owns what follows. */
   onValueChange: prop.fn<(values: string[]) => void>(),
   /** The disclosures, in render order. */
   items: prop.list<AccordionItem>([]),
-  /** Id prefix for the trigger and panel ids. */
+  /** Id prefix for the trigger and panel ids. Pass `id` for a stable id in
+   * server-rendered output; it is generated from a counter when absent.
+   * Rendering two accordions with the same id is a host error — ids must be
+   * unique in a document. */
   id: prop.text(""),
 };
 
 type AccordionProps = ResolvedProps<typeof accordionProps>;
+
+/**
+ * The heading tag around a trigger. A host number is clamped instead of trusted:
+ * `<h7>` is not an element, and an out-of-range level would silently produce a
+ * plain div wrapper with no heading semantics.
+ */
+function headingTag(level: number): string {
+  const whole = Number.isFinite(level) ? Math.floor(level) : 3;
+  return "h" + String(Math.min(6, Math.max(1, whole)));
+}
 
 function isEnabled(props: AccordionProps, item: AccordionItem): boolean {
   return !props.disabled && item.disabled !== true;
@@ -110,7 +137,9 @@ export const accordion = defineComponent({
   name: "accordion",
   props: accordionProps,
   setup({ props, signal }) {
-    const autoId = nextId();
+    // Allocated on first use, so a host-supplied id consumes no counter value.
+    let autoId: string | undefined;
+    const idPrefix = (): string => props.peek().id || (autoId ??= nextId());
     // The uncontrolled copy of the open set. It is written only while `value`
     // is absent, so a controlled accordion never renders a value the host did
     // not hand over.
@@ -219,7 +248,7 @@ export const accordion = defineComponent({
         const current = props();
         const open = normalizeOpen(current.value ?? uncontrolled(), current.type);
         const stop = tabStopOf(current, open, focus());
-        const prefix = current.id || autoId;
+        const prefix = idPrefix();
 
         const itemView = (item: AccordionItem): Description => {
           const isOpen = open.includes(item.value);
@@ -237,39 +266,48 @@ export const accordion = defineComponent({
             },
             children: [
               {
-                tag: "button",
-                attrs: {
-                  type: "button",
-                  id: triggerId,
-                  "aria-expanded": isOpen ? "true" : "false",
-                  // Always written, even while the panel is unmounted: the
-                  // attribute says which region this trigger owns, and making it
-                  // appear a render after the press would be heard as a change.
-                  "aria-controls": panelId,
-                  "aria-disabled": disabled ? "true" : undefined,
-                  "data-state": state,
-                  "data-disabled": disabled ? "" : undefined,
-                  "data-value": item.value,
-                  tabindex: stop === item.value ? 0 : -1,
-                },
-                on: {
-                  click: () => toggleItem(item),
-                  keydown: (event) => {
-                    if (event instanceof KeyboardEvent) {
-                      onTriggerKeyDown(event, item);
-                    }
+                // APG recommends a heading around each trigger so the sections
+                // appear in landmark navigation. The heading is only a wrapper:
+                // the button owns the state and still names the panel, so
+                // aria-labelledby never points at the heading.
+                tag: headingTag(current.headingLevel),
+                children: [
+                  {
+                    tag: "button",
+                    attrs: {
+                      type: "button",
+                      id: triggerId,
+                      "aria-expanded": isOpen ? "true" : "false",
+                      // Always written, even while the panel is unmounted: the
+                      // attribute says which region this trigger owns, and making it
+                      // appear a render after the press would be heard as a change.
+                      "aria-controls": panelId,
+                      "aria-disabled": disabled ? "true" : undefined,
+                      "data-state": state,
+                      "data-disabled": disabled ? "" : undefined,
+                      "data-value": item.value,
+                      tabindex: stop === item.value ? 0 : -1,
+                    },
+                    on: {
+                      click: () => toggleItem(item),
+                      keydown: (event) => {
+                        if (event instanceof KeyboardEvent) {
+                          onTriggerKeyDown(event, item);
+                        }
+                      },
+                    },
+                    ref: (element) => {
+                      // The ref is re-created every render, so the null call always
+                      // pairs with the set that follows in the same patch.
+                      if (element instanceof HTMLElement) {
+                        triggerElements.set(item.value, element);
+                      } else {
+                        triggerElements.delete(item.value);
+                      }
+                    },
+                    children: [item.label],
                   },
-                },
-                ref: (element) => {
-                  // The ref is re-created every render, so the null call always
-                  // pairs with the set that follows in the same patch.
-                  if (element instanceof HTMLElement) {
-                    triggerElements.set(item.value, element);
-                  } else {
-                    triggerElements.delete(item.value);
-                  }
-                },
-                children: [item.label],
+                ],
               },
               isOpen || current.keepMounted
                 ? {

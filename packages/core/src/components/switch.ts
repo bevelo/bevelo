@@ -8,6 +8,11 @@
 // Disabled switches stay focusable-but-not-tabbable (`aria-disabled` +
 // `tabindex=-1`), the pattern the button component uses for the same reason: a
 // switch that becomes disabled under the pointer should not throw focus away.
+//
+// `label` is visible text, so an icon-only switch would have no name at all.
+// `ariaLabel` names it without inventing visible text, and `labelledBy` lets the
+// name come from a shared element (a form row's label, say). A visible label
+// stays the text content; the two attributes only supply the accessible name.
 
 import { defineComponent, prop } from "../component";
 import type { Description } from "../render";
@@ -22,6 +27,10 @@ const switchControl = defineComponent({
     defaultChecked: prop.boolean(false),
     disabled: prop.boolean(false),
     label: prop.text(""),
+    /** An accessible name for an icon-only switch. */
+    ariaLabel: prop.text(""),
+    /** Names the switch from another element, for a label owned by the host. */
+    labelledBy: prop.text(""),
     name: prop.text(""),
     value: prop.text(""),
     onCheckedChange: prop.fn<(checked: boolean) => void>(),
@@ -75,6 +84,10 @@ const switchControl = defineComponent({
             type: "button",
             role: "switch",
             "aria-checked": checked ? "true" : "false",
+            // The visible label stays the text content; these are the two other
+            // channels a host can name the control through.
+            "aria-label": p.ariaLabel || undefined,
+            "aria-labelledby": p.labelledBy || undefined,
             name: p.name || undefined,
             value: p.value || undefined,
             "aria-disabled": p.disabled ? "true" : undefined,

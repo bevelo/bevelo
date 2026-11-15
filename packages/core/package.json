@@ -68,7 +68,9 @@
     "./waterfall": "./src/components/waterfall.ts",
     "./color-picker": "./src/components/color-picker.ts",
     "./image-cropper": "./src/components/image-cropper.ts",
-    "./token-input": "./src/components/token-input.ts"
+    "./token-input": "./src/components/token-input.ts",
+    "./attaching": "./src/attaching.ts",
+    "./attached-tabs": "./src/components/attached-tabs.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

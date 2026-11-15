@@ -35,7 +35,14 @@ type NoContext = Record<never, never>;
 // A host id wins; otherwise the instance gets one from a counter, because the
 // ids have to be unique in a document and stable for the instance's life. A
 // counter is deterministic (unlike time or randomness), so a render sequence is
-// reproducible; a host that renders the same tree twice should pass `id`.
+// reproducible.
+//
+// A host that renders the same tree on the server and then hydrates it should
+// pass `id` for a stable id in server-rendered output. Without it the counter is
+// the only source, and a server render and the hydration that follows it need
+// not agree on the value. Two collapsibles that share an id are a host error — ids
+// must be unique in a document, so deriving them from one shared prefix only
+// works for one of the two.
 let instances = 0;
 function nextId(): string {
   instances += 1;
@@ -55,7 +62,10 @@ const collapsibleProps = {
   label: prop.text(""),
   /** The panel's content. */
   children: prop.list<Child>([]),
-  /** Id prefix for the trigger and panel ids. */
+  /** Id prefix for the trigger and panel ids. Pass `id` for a stable id in
+   * server-rendered output; it is generated from a counter when absent.
+   * Rendering two collapsibles with the same id is a host error — ids must be
+   * unique in a document. */
   id: prop.text(""),
 };
 
@@ -63,7 +73,9 @@ export const collapsible = defineComponent({
   name: "collapsible",
   props: collapsibleProps,
   setup({ props, scope, machine }) {
-    const autoId = nextId();
+    // Allocated on first use, so a host-supplied id consumes no counter value.
+    let autoId: string | undefined;
+    const idPrefix = (): string => props.peek().id || (autoId ??= nextId());
 
     const m = machine<CollapsibleStates, NoContext, CollapsibleEvents>({
       initial: props.peek().defaultOpen ? "open" : "closed",
@@ -151,7 +163,7 @@ export const collapsible = defineComponent({
       view() {
         const current = props();
         const open = current.open ?? m.state() === "open";
-        const prefix = current.id || autoId;
+        const prefix = idPrefix();
         const triggerId = prefix + "-trigger";
         const panelId = prefix + "-panel";
         const state = open ? "open" : "closed";

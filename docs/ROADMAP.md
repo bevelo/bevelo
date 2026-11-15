@@ -97,3 +97,21 @@ Still open: a visible autoplay pause control (WCAG 2.2.2), reference-counted car
 accordion heading levels, controlled `switch` naming, `menu` typeahead buffering, a mouse
 affordance on the date picker, generation of ids for SSR, and the `date-picker`/`command`
 focus details listed in the audit.
+## Closing the last four gaps
+
+1. **Accessibility wrap-up** — carousel has a real pause/play control and reference-counted
+   pausing (focus, hover and the control each hold a reason), accordion triggers are wrapped in
+   a heading of a configurable level, switch/toggle take `ariaLabel`/`labelledBy` for icon-only
+   use, and toast/textarea/picker names are overridable instead of hard-coded English.
+2. **SSR-stable ids** — every component that owns ids takes `id`, and generated ids are only
+   allocated on first use, so a server render and its hydration agree; two instances sharing an
+   `id` is documented as a host error.
+3. **The attaching layer** — `attach(definition, { root })` for behaviour on markup the host
+   already wrote: no rendering, roles discovered through `data-<role>`, attributes and listeners
+   restored on dispose. `attachedTabs` is the first behaviour on it (36 tests).
+4. **Library breadth behind the contract** — `motion.layout` (FLIP: measure, run, invert,
+   animate back, reduced-motion aware) moves from absent to owned; `date.tokens` moves from
+   absent to adapted through the new `@ui-kit/date-fns`, which delegates to date-fns behind the
+   date contract and loads it lazily.
+
+Registry: **24 owned, 1 adapted, 8 absent** (`pnpm capabilities`).

@@ -207,3 +207,29 @@ describe("password-input", () => {
     expect(control.getAttribute("type")).toBe("password");
   });
 });
+describe("password-input ids", () => {
+  it("derives the hint id from the id prop, identically on two instances", () => {
+    const a = mount({ id: "pw" });
+    const b = mount({ id: "pw" });
+    for (const instance of [a, b]) {
+      expect(inputOf(instance).getAttribute("aria-describedby")).toBe("pw-hint");
+      const hint = instance.element.querySelector("#pw-hint");
+      expect(hint?.getAttribute("aria-live")).toBe("polite");
+      expect(hint?.hasAttribute("data-hint")).toBe(true);
+      // The hint is the only element the component gives an id.
+      expect(instance.element.querySelectorAll("[id]")).toHaveLength(1);
+    }
+  });
+
+  it("gives each instance its own hint id when none is passed", () => {
+    const a = mount();
+    const b = mount();
+    const first = inputOf(a).getAttribute("aria-describedby");
+    const second = inputOf(b).getAttribute("aria-describedby");
+    expect(first).toBeTruthy();
+    expect(second).toBeTruthy();
+    expect(first).not.toBe(second);
+    expect(a.element.querySelector("#" + first)).not.toBeNull();
+    expect(b.element.querySelector("#" + second)).not.toBeNull();
+  });
+});

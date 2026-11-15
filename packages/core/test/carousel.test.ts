@@ -62,6 +62,10 @@ function button(part: "previous" | "next"): HTMLButtonElement {
   return element;
 }
 
+function autoplayButton(root: Element): HTMLButtonElement | null {
+  return root.querySelector<HTMLButtonElement>('[data-part="autoplay"]');
+}
+
 function key(name: string): KeyboardEvent {
   const event = new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true });
   region().dispatchEvent(event);
@@ -394,6 +398,108 @@ describe("carousel autoplay", () => {
     expect(timers).toHaveLength(1);
     instance.dispose();
     expect(timers[0]?.cancelled).toBe(true);
+  });
+});
+
+describe("carousel autoplay control", () => {
+  it("renders a named play/pause button only when autoplay is configured", () => {
+    const plain = mount({ children: SLIDES });
+    flush();
+    expect(autoplayButton(plain.element)).toBeNull();
+
+    const instance = mount({ children: SLIDES, autoplayMs: 1000, reducedMotion: false });
+    flush();
+    const control = autoplayButton(instance.element);
+    expect(control).not.toBeNull();
+    expect(control?.getAttribute("type")).toBe("button");
+    expect(control?.getAttribute("aria-label")).toBe("Pause");
+    expect(control?.getAttribute("data-state")).toBe("playing");
+  });
+
+  it("pauses and resumes from the control and runs no tick while paused", () => {
+    const { schedule, timers } = fakeSchedule();
+    const instance = mount({ children: SLIDES, autoplayMs: 1000, schedule, reducedMotion: false });
+    flush();
+    expect(timers).toHaveLength(1);
+
+    click(autoplayButton(instance.element) as HTMLElement);
+    expect(region().getAttribute("data-state")).toBe("paused");
+    expect(autoplayButton(instance.element)?.getAttribute("aria-label")).toBe("Play");
+    expect(timers[0]?.cancelled).toBe(true);
+    expect(timers).toHaveLength(1);
+
+    // A tick the host scheduler had already queued must not advance the slide.
+    timers[0]?.run();
+    flush();
+    expect(region().getAttribute("data-index")).toBe("0");
+
+    click(autoplayButton(instance.element) as HTMLElement);
+    expect(autoplayButton(instance.element)?.getAttribute("aria-label")).toBe("Pause");
+    expect(timers).toHaveLength(2);
+    expect(timers[1]?.cancelled).toBe(false);
+    timers[1]?.run();
+    flush();
+    expect(region().getAttribute("data-index")).toBe("1");
+  });
+
+  it("keeps the carousel paused until focus and hover have both left", () => {
+    const { schedule, timers } = fakeSchedule();
+    mount({ children: SLIDES, autoplayMs: 500, schedule, reducedMotion: false });
+    flush();
+    expect(timers).toHaveLength(1);
+
+    region().dispatchEvent(new Event("pointerenter", { bubbles: false }));
+    region().dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    flush();
+    expect(region().getAttribute("data-state")).toBe("paused");
+    expect(timers[0]?.cancelled).toBe(true);
+
+    // Leaving focus must not resume while the pointer is still over the region.
+    region().dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: null }));
+    flush();
+    expect(region().getAttribute("data-state")).toBe("paused");
+    expect(timers).toHaveLength(1);
+
+    region().dispatchEvent(new Event("pointerleave", { bubbles: false }));
+    flush();
+    expect(region().getAttribute("data-state")).toBe("playing");
+    expect(timers).toHaveLength(2);
+    expect(timers[1]?.cancelled).toBe(false);
+  });
+
+  it("keeps reporting the user's choice while a transient pause holds the carousel", () => {
+    const instance = mount({ children: SLIDES, autoplayMs: 500, reducedMotion: false });
+    flush();
+
+    region().dispatchEvent(new Event("pointerenter", { bubbles: false }));
+    flush();
+    expect(region().getAttribute("data-state")).toBe("paused");
+    // The pointer paused the carousel, but the control still says what a press
+    // will do: start or stop autoplay.
+    expect(autoplayButton(instance.element)?.getAttribute("aria-label")).toBe("Pause");
+
+    click(autoplayButton(instance.element) as HTMLElement);
+    expect(autoplayButton(instance.element)?.getAttribute("aria-label")).toBe("Play");
+    expect(autoplayButton(instance.element)?.getAttribute("data-state")).toBe("paused");
+
+    // Leaving the pointer does not undo the user's pause.
+    region().dispatchEvent(new Event("pointerleave", { bubbles: false }));
+    flush();
+    expect(region().getAttribute("data-state")).toBe("paused");
+  });
+
+  it("reports paused and stays still under reduced motion", () => {
+    const { schedule, timers } = fakeSchedule();
+    const instance = mount({ children: SLIDES, autoplayMs: 1000, schedule, reducedMotion: true });
+    flush();
+    expect(timers).toHaveLength(0);
+    const control = autoplayButton(instance.element);
+    expect(control?.getAttribute("aria-label")).toBe("Play");
+    expect(control?.getAttribute("data-state")).toBe("paused");
+
+    click(control as HTMLElement);
+    expect(region().getAttribute("data-state")).toBe("paused");
+    expect(timers).toHaveLength(0);
   });
 });
 

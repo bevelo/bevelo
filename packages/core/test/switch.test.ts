@@ -154,3 +154,31 @@ describe("switch", () => {
   });
 });
 
+describe("switch naming", () => {
+  it("names an icon-only switch from ariaLabel", () => {
+    const instance = mount({ ariaLabel: "Wi-Fi" });
+    expect(instance.element.getAttribute("aria-label")).toBe("Wi-Fi");
+    expect(instance.element.hasAttribute("aria-labelledby")).toBe(false);
+    // The name is for assistive technology only; nothing visible was invented.
+    expect(instance.element.textContent).toBe("");
+    expect(instance.element.getAttribute("role")).toBe("switch");
+  });
+
+  it("takes its name from labelledBy when the host owns the label", () => {
+    const owned = document.createElement("span");
+    owned.id = "wifi-label";
+    owned.textContent = "Wi-Fi";
+    document.body.append(owned);
+    const instance = mount({ labelledBy: "wifi-label" });
+    expect(instance.element.getAttribute("aria-labelledby")).toBe("wifi-label");
+    expect(instance.element.hasAttribute("aria-label")).toBe(false);
+  });
+
+  it("leaves both naming attributes off when the visible label names it", () => {
+    const instance = mount({ label: "Wifi" });
+    expect(instance.element.textContent).toBe("Wifi");
+    expect(instance.element.hasAttribute("aria-label")).toBe(false);
+    expect(instance.element.hasAttribute("aria-labelledby")).toBe(false);
+  });
+});
+

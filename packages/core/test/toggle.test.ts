@@ -159,3 +159,28 @@ describe("toggle props", () => {
     expect(element.getAttribute("aria-pressed")).toBe("false");
   });
 });
+
+describe("toggle naming", () => {
+  it("names an icon-only toggle from ariaLabel and hides the icon", () => {
+    const instance = mount({
+      ariaLabel: "Bold",
+      icon: [{ tag: "span", attrs: { "data-glyph": "b" }, children: ["B"] }],
+    });
+    expect(instance.element.getAttribute("aria-label")).toBe("Bold");
+    expect(instance.element.querySelector("[data-icon]")?.getAttribute("aria-hidden")).toBe("true");
+    expect(instance.element.textContent).toBe("B");
+  });
+
+  it("takes its name from labelledBy when the host owns the label", () => {
+    const instance = mount({ labelledBy: "bold-label" });
+    expect(instance.element.getAttribute("aria-labelledby")).toBe("bold-label");
+    expect(instance.element.hasAttribute("aria-label")).toBe(false);
+  });
+
+  it("keeps the visible label as text and leaves both naming attributes off", () => {
+    const instance = mount({ label: "Bold" });
+    expect(instance.element.textContent).toBe("Bold");
+    expect(instance.element.hasAttribute("aria-label")).toBe(false);
+    expect(instance.element.hasAttribute("aria-labelledby")).toBe(false);
+  });
+});

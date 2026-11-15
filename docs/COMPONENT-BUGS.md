@@ -1,9 +1,11 @@
 # Component bugs found while writing examples
 
-> **Status (this round): 20 of the findings are fixed, each with a test that fails
-> without the fix.** The rest are listed below with what they need. The fixes are in
-> `components/*.ts` beside their tests; the two adapter-level ones (React composition,
-> portals) are in `packages/react`.
+> **Status: 26 findings are fixed, each with a test that fails without the fix.** The rest
+> are listed below with what they need. A second round closed the accessibility items and the
+> SSR ids: carousel has a real pause control with counted pausing, accordion triggers sit in a
+> heading, switch/toggle take `ariaLabel`/`labelledBy`, toast/textarea/picker names are
+> overridable, and every component that owns ids takes `id` (generated ids are allocated only
+> when used, so server and client agree).
 
 ## Fixed
 
@@ -29,6 +31,12 @@
 | #37 | date-picker: controlled `open` not synced into the machine | the props effect drives the graph |
 | #38 | select: clear pointer-only, `aria-controls` dangling | Delete clears on the trigger; `aria-controls` only while open |
 | #39 | listbox: typeahead swallowed unmatched keys | `preventDefault` only on a match |
+| #2b | carousel: no pause control (WCAG 2.2.2) | a visible pause/play button whenever autoplay is configured |
+| #4 | unnameable icon-only controls | `ariaLabel`/`labelledBy` on switch and toggle; `dismissLabel` on toast; `clearLabel` on textarea; the date picker's name derives from its field label |
+| #5 | accordion triggers were bare buttons | `headingLevel` wraps each trigger in a heading |
+| #8 | carousel autoplay pause not counted | focus, hover and the control each hold a reason |
+| #15 | SSR-unstable generated ids | an `id` prop everywhere ids are owned, with lazy counter allocation |
+| #34 | date-input picker name was hard-coded | derived from the field label, overridable |
 
 Also fixed while integrating the examples (see the table at the end of this file).
 

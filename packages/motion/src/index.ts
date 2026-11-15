@@ -1,9 +1,9 @@
 // Public surface of @ui-kit/motion.
 //
 // Layering, top to bottom: clock (time as an input) -> easing/spring/keyframes
-// (pure motion maths) -> animate (the loop) -> presence (mount/unmount policy).
-// Everything exported here is finished; helpers that only these modules need stay
-// unexported.
+// (pure motion maths) -> animate (the loop) -> presence (mount/unmount policy) ->
+// layout (FLIP over a real element's rect). Everything exported here is finished;
+// helpers that only these modules need stay unexported.
 
 export {
   createManualScheduler,
@@ -56,3 +56,15 @@ export {
   type PresenceOptions,
   type PresencePhase,
 } from "./presence";
+
+export {
+  applyTransform,
+  flipTransform,
+  layoutAnimation,
+  measure,
+  type LayoutElement,
+  type LayoutOptions,
+  type LayoutRect,
+  type LayoutSnapshot,
+  type LayoutTransform,
+} from "./layout";

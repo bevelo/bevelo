@@ -10,6 +10,7 @@ packages/virtual  @ui-kit/virtual  range math, size index, anchoring, scroll bin
 packages/date     @ui-kit/date     civil dates, calendars, ranges, Intl formatting
 packages/react    @ui-kit/react    the React adapter over a component instance
 packages/web      @ui-kit/web      the custom element adapter (defineElement)
+packages/date-fns @ui-kit/date-fns the date-fns adapter behind the date contract
 examples          @ui-kit/examples runnable examples, one file per component
 apps/playground   the examples, with a nav — the place to poke at behaviour
 apps/docs         the same examples as documentation
@@ -97,3 +98,19 @@ where they can be and bound to the DOM only in one small module:
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — the four layers, every decision with
   the alternative it rejects, how this differs from Vue's reactivity and from
   ui-sdk's primitive/slot model, and what comes next.
+### Two ways to use a component
+
+Components own their DOM: they render a description tree and patch it. The opposite half of
+the contract is `attaching` — the host writes the markup and the kit supplies behaviour.
+
+```ts
+import { attach, attachedTabs } from "@ui-kit/core";
+
+const handle = attach(attachedTabs, { root: document.querySelector("[data-tabs]")! });
+// set roles, ids, aria-selected, roving tabindex and the arrow keys on the host's own markup
+handle.dispose(); // restores every attribute it wrote
+```
+
+The attaching layer never creates, moves or removes a node. It writes attributes, adds
+delegated listeners and restores both on dispose. `attachedTabs` is the first behaviour built
+on it; the layer is what a page with existing HTML uses instead of a component.

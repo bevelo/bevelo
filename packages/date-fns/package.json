@@ -1,0 +1,25 @@
+{
+  "name": "@ui-kit/date-fns",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "date-fns adapter: the token format/parse engine behind the @ui-kit/date contract.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vp test run"
+  },
+  "dependencies": {
+    "@ui-kit/date": "workspace:*"
+  },
+  "peerDependencies": {
+    "date-fns": ">=4"
+  },
+  "peerDependenciesMeta": {
+    "date-fns": {
+      "optional": true
+    }
+  }
+}

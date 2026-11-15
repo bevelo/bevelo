@@ -19,17 +19,29 @@
 //    are ordinary controls; arrow keys follow the axis, Home/End jump to the
 //    ends. The arrows are disabled at the ends when `loop` is false rather than
 //    silently doing nothing.
-// 3. Autoplay stops while the region has focus or the pointer is over it. That
-//    pause is a machine state, not a flag: a paused carousel must also stop
-//    scheduling, and the state name is what the effect that owns the timer reads.
-//    Without loop, autoplay stops at the last slide because the `next` event is
-//    refused there and a refused event never reschedules.
+// 3. Autoplay pauses are reference-counted. Focus, the pointer and the play
+//    control each add a reason and take only their own away, so leaving focus
+//    while the pointer is still over the region stays paused. That pause is a
+//    machine state, not a flag: a paused carousel must also stop scheduling, and
+//    the state name is what the effect that owns the timer reads. Without loop,
+//    autoplay stops at the last slide because the `next` event is refused there
+//    and a refused event never reschedules.
 // 4. Inactive slides are `inert` as well as `aria-hidden`. aria-hidden alone
 //    removes a slide from the accessibility tree but leaves its links and
 //    buttons in the tab order — the classic aria-hidden-focus violation, which
 //    makes Tab disappear into an invisible slide. inert takes the subtree out
 //    of focus, hit-testing and the accessibility tree in one attribute; the
 //    active slide has neither attribute.
+// 5. The play/pause button exists only when autoplay is configured (autoplayMs
+//    above zero), because a control that cannot do anything is noise. It reports
+//    the user's choice, not the momentary state: a press adds or removes the
+//    manual reason, and the label changes once even while focus or the pointer is
+//    holding the carousel still. That is the APG rotation control's behaviour,
+//    and it is the only shape that is operable: the pointer and the focus are
+//    inevitably inside the region at the moment the control is pressed, so a
+//    label derived from the momentary state would flip and make the press mean
+//    the opposite of what the user just saw. Reduced motion removes autoplay
+//    entirely, so the button reports paused there.
 //
 // Slides are host content, one Child per slide, taken positionally: rendering a
 // callback per slide would make the description tree depend on host data.
@@ -63,6 +75,9 @@ export interface CarouselApi {
 }
 
 type CarouselStates = "playing" | "paused";
+
+/** Why autoplay is holding still; each reason is added and removed on its own. */
+type CarouselPauseReason = "focus" | "hover" | "manual";
 
 interface CarouselContext {
   readonly index: number;
@@ -128,7 +143,7 @@ export const carousel = defineComponent({
     /** Overrides the platform's reduced-motion answer. */
     reducedMotion: prop.data<boolean>(),
   },
-  setup({ props, machine, scope }) {
+  setup({ props, machine, scope, signal }) {
     let track: HTMLElement | undefined;
     let currentPercent: number | undefined;
     let motion: Animation | undefined;
@@ -149,6 +164,11 @@ export const carousel = defineComponent({
       (props.peek().schedule ?? scheduleWithTimeout)(run, delayMs);
 
     const isReduced = (): boolean => props.peek().reducedMotion ?? prefersReducedMotion();
+
+    // Why autoplay is not running. A set rather than a boolean because the
+    // reasons arrive and leave independently: release one and autoplay only
+    // resumes when nothing else is holding it.
+    const pauseReasons = signal<ReadonlySet<CarouselPauseReason>>(new Set());
 
     function report(index: number): void {
       props.peek().onIndexChange?.(index);
@@ -236,6 +256,20 @@ export const carousel = defineComponent({
       m.send("go", { index, reason });
     };
 
+    const setReason = (reason: CarouselPauseReason, active: boolean): void => {
+      const current = pauseReasons.peek();
+      if (current.has(reason) === active) {
+        return;
+      }
+      const next = new Set(current);
+      if (active) {
+        next.add(reason);
+      } else {
+        next.delete(reason);
+      }
+      pauseReasons.set(next);
+    };
+
     const pause = (): void => {
       if (m.state.peek() === "playing") {
         m.send("pause", undefined);
@@ -246,6 +280,29 @@ export const carousel = defineComponent({
       if (m.state.peek() === "paused" && props.peek().autoplayMs > 0 && !isReduced()) {
         m.send("resume", undefined);
       }
+    };
+
+    // Reasons -> machine state in one place, so no listener has to know what
+    // the other listeners did.
+    scope.effect(() => {
+      const current = props();
+      const held = pauseReasons().size > 0 || !(current.autoplayMs > 0) || isReduced();
+      if (held) {
+        pause();
+      } else {
+        resume();
+      }
+    });
+
+    /** The play/pause control's press; the rule is decision 5 in the header. */
+    const toggleAutoplay = (): void => {
+      if (!(props.peek().autoplayMs > 0)) {
+        return;
+      }
+      // Toggling the manual reason, never the machine's momentary state: focus
+      // or hover may have paused the carousel a moment before the press and
+      // that must not make the press mean the opposite of its label.
+      setReason("manual", !pauseReasons.peek().has("manual"));
     };
 
     const applyPercent = (percent: number): void => {
@@ -283,6 +340,11 @@ export const carousel = defineComponent({
       }
       const handle = schedule(() => {
         timer = undefined;
+        // A tick a host scheduler already queued can still fire after a pause;
+        // a paused carousel must not advance on it.
+        if (m.state.peek() !== "playing") {
+          return;
+        }
         m.send("next", { reason: "autoplay" });
       }, current.autoplayMs);
       timer = handle;
@@ -371,11 +433,11 @@ export const carousel = defineComponent({
           if (next instanceof Node && element.contains(next)) {
             return;
           }
-          resume();
+          setReason("focus", false);
         };
-        const onFocusIn = (): void => pause();
-        const onPointerEnter = (): void => pause();
-        const onPointerLeave = (): void => resume();
+        const onFocusIn = (): void => setReason("focus", true);
+        const onPointerEnter = (): void => setReason("hover", true);
+        const onPointerLeave = (): void => setReason("hover", false);
         element.addEventListener("focusin", onFocusIn);
         element.addEventListener("focusout", onFocusOut);
         element.addEventListener("pointerenter", onPointerEnter);
@@ -398,6 +460,12 @@ export const carousel = defineComponent({
         const count = carouselSlideCount(current.slideCount, current.children);
         const index = clampIndex(current.index ?? m.context().index, count);
         const paused = m.state() === "paused";
+        // The control reports the user's choice: a transient focus or hover
+        // pause must not flip the label under the pointer that caused it.
+        const controlPaused =
+          pauseReasons().has("manual") ||
+          (current.reducedMotion ?? prefersReducedMotion()) ||
+          !(current.autoplayMs > 0);
         const vertical = current.orientation === "vertical";
 
         const slides: Child[] = [];
@@ -526,6 +594,22 @@ export const carousel = defineComponent({
               },
               children: ["Next"],
             },
+            current.autoplayMs > 0
+              ? {
+                  tag: "button",
+                  attrs: {
+                    type: "button",
+                    // The visible word and the accessible name are the same:
+                    // a play/pause control should not be an icon with a name
+                    // only a screen reader hears.
+                    "aria-label": controlPaused ? "Play" : "Pause",
+                    "data-part": "autoplay",
+                    "data-state": controlPaused ? "paused" : "playing",
+                  },
+                  on: { click: toggleAutoplay },
+                  children: [controlPaused ? "Play" : "Pause"],
+                }
+              : null,
             {
               tag: "div",
               attrs: { "data-part": "dots", role: "group", "aria-label": "Choose a slide" },

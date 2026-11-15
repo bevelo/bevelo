@@ -25,6 +25,13 @@ export interface FieldApi {
 // Field ids must be unique per instance and stable across renders, or a control
 // wired to them loses its label the first time the host updates props. A
 // creation counter is deterministic; nothing here reads a clock or randomness.
+//
+// A host that renders the same tree on the server and then hydrates it should
+// pass `id` for a stable id in server-rendered output. Without it the counter is
+// the only source, and a server render and the hydration that follows it need
+// not agree on the value. Two fields that share an id are a host error — ids
+// must be unique in a document, so deriving them from one shared prefix only
+// works for one of the two.
 let sequence = 0;
 
 export const field = defineComponent({
@@ -36,15 +43,21 @@ export const field = defineComponent({
     required: prop.boolean(false),
     disabled: prop.boolean(false),
     invalid: prop.boolean(false),
-    /** The control's id; generated when absent. */
+    /** The control's id prefix. Pass `id` for a stable id in server-rendered
+     * output; it is generated from a counter when absent. Rendering two fields
+     * with the same id is a host error — ids must be unique in a document. */
     id: prop.text(""),
     /** The host's control (usually one of this kit's form components). */
     children: prop.list<Child>([]),
   },
   setup({ props }) {
-    const generated = `ui-field-${(sequence += 1)}`;
+    // Allocated on first use, so a field that was given an id consumes no
+    // counter value and the generated ids stay a function of the fields that
+    // actually need them.
+    let generated: string | undefined;
+    const generatedId = (): string => (generated ??= `ui-field-${(sequence += 1)}`);
 
-    const controlId = (): string => props.peek().id || generated;
+    const controlId = (): string => props.peek().id || generatedId();
     const labelId = (): string => `${controlId()}-label`;
     const hintId = (): string => `${controlId()}-hint`;
     const errorId = (): string => `${controlId()}-error`;
@@ -70,7 +83,7 @@ export const field = defineComponent({
       } satisfies FieldApi,
       view() {
         const p = props();
-        const id = p.id || generated;
+        const id = p.id || generatedId();
         const hintElement: Description | null = p.hint
           ? {
               tag: "div",
