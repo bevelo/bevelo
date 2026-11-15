@@ -55,7 +55,7 @@ test.describe("docs: without JavaScript", () => {
     // theme button a reader can use as soon as hydration runs.
     await expect(sidebar(page)).toBeVisible();
     await expect(sidebar(page).getByRole("link", { name: "Button", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Toggle Theme" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Switch to the (light|dark) theme/ })).toBeVisible();
   });
 });
 
@@ -164,7 +164,7 @@ test.describe("docs: the sidebar and the search index", () => {
     await nav.getByRole("link", { name: "Tokens", exact: true }).click();
     await expect(page).toHaveURL(/\/docs\/tokens$/);
     await expect(pageHeading(page)).toContainText("Tokens");
-    await expect(nav.getByRole("link", { name: "Tokens", exact: true })).toHaveAttribute("data-active", "true");
+    await expect(nav.getByRole("link", { name: "Tokens", exact: true })).toHaveAttribute("aria-current", "page");
   });
 
   test("search finds a component page and a reference page", async ({ request }) => {

@@ -16,23 +16,35 @@ export function ComponentTable({ component }: { component: string }) {
     return <p className="docs-muted">This component adds no keyboard interactions of its own.</p>;
   }
   return (
-    <div className="docs-table-wrap">
-      <table>
+    <div className="not-prose my-6 overflow-x-auto border border-fd-border">
+      <table data-docs-table="" className="w-full border-collapse text-start text-[15px] sm:text-sm">
         <thead>
           <tr>
-            <th scope="col">Keys</th>
-            <th scope="col">Does</th>
+            <th
+              scope="col"
+              className="border-b border-fd-border px-4 py-2.5 text-start align-bottom text-[13px] font-normal whitespace-nowrap text-fd-muted-foreground"
+            >
+              Keys
+            </th>
+            <th
+              scope="col"
+              className="border-b border-fd-border px-4 py-2.5 text-start align-bottom text-[13px] font-normal whitespace-nowrap text-fd-muted-foreground"
+            >
+              Does
+            </th>
           </tr>
         </thead>
         <tbody>
           {entries.map((entry) => (
             <tr key={entry.keys + ":" + entry.does}>
-              <td>
+              <td className="border-b border-fd-border/60 px-4 py-2.5 align-top whitespace-nowrap text-fd-foreground/80 [tr:last-child>&]:border-0">
                 {entry.keys.split(" ").map((key) => (
                   <kbd key={key}>{key}</kbd>
                 ))}
               </td>
-              <td>{entry.does}</td>
+              <td className="border-b border-fd-border/60 px-4 py-2.5 align-top text-fd-foreground/80 [tr:last-child>&]:border-0">
+                {entry.does}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -48,9 +60,11 @@ export function ComponentNotes({ component }: { component: string }) {
     return <p className="docs-muted">No notes beyond its keyboard table.</p>;
   }
   return (
-    <ul>
+    <ul className="not-prose my-4 flex list-disc flex-col gap-2 ps-5 text-[15px] leading-[1.65] text-fd-foreground/75 marker:text-fd-foreground/30">
       {notes.map((note) => (
-        <li key={note}>{note}</li>
+        <li key={note} className="ps-1">
+          {note}
+        </li>
       ))}
     </ul>
   );

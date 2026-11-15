@@ -2,8 +2,8 @@
   "title": "Docs",
   "pages": [
     "index",
-    "---Guides---",
     "getting-started",
+    "---Guides---",
     "using-react",
     "styling",
     "keyboard-and-focus",

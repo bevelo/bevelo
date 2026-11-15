@@ -1,7 +1,9 @@
+import { SiteHeader } from "@/components/site/site-header";
+import { SiteMobileBar } from "@/components/site/site-mobile-bar";
+import { SITE_DESCRIPTION } from "@/lib/site";
 import { RootProvider } from "fumadocs-ui/provider/next";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
-import { SITE_DESCRIPTION } from "@/lib/site";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 // The kit's tokens and base layer first, then the examples' layout classes, then
@@ -32,8 +34,12 @@ export default function Layout({ children }: { children: ReactNode }) {
       className={GeistSans.variable + " " + GeistMono.variable}
       suppressHydrationWarning
     >
-      <body className="flex min-h-dvh flex-col">
-        <RootProvider>{children}</RootProvider>
+      <body className="site-body">
+        <RootProvider>
+          <SiteHeader />
+          <SiteMobileBar />
+          {children}
+        </RootProvider>
       </body>
     </html>
   );

@@ -286,39 +286,27 @@ test.describe("docs-next: a guide page and its sidebar", () => {
 
     // The sidebar knows where the reader is: the guide's own entry is the only
     // active one.
-    await expect(sidebar(page).locator('a[data-active="true"]')).toHaveText(["Styling"]);
+    await expect(sidebar(page).locator('a[aria-current="page"]')).toHaveText(["Styling"]);
     await expect(sidebar(page).getByRole("link", { name: "Styling", exact: true })).toHaveAttribute(
-      "data-active",
-      "true",
+      "aria-current",
+      "page",
     );
   });
 
-  test("the sidebar groups components into families that expand and navigate", async ({ page }) => {
+  test("the sidebar groups components into families that navigate", async ({ page }) => {
     await page.goto(COMPONENT_PAGE);
-    const nav = sidebar(page);
-    const forms = nav.getByRole("button", { name: "Forms", exact: true });
+    const shell = sidebar(page);
+    // The shell's sidebar is the reference's: uppercase family labels over plain
+    // links (no disclosures), so a family is a label plus its components.
+    await expect(shell.getByText("Forms", { exact: true }).first()).toBeVisible();
+    await expect(shell.getByText("Overlays", { exact: true }).first()).toBeVisible();
+    await expect(shell.getByRole("link", { name: "Checkbox", exact: true })).toBeVisible();
 
-    // The family folders are the component list's structure: open on a component
-    // page, each one a disclosure whose children are that family's components.
-    await expect(forms).toHaveAttribute("data-state", "open");
-    const checkbox = nav.getByRole("link", { name: "Checkbox", exact: true });
-    await expect(checkbox).toBeVisible();
-
-    await forms.click();
-    await expect(forms).toHaveAttribute("data-state", "closed");
-    await expect(checkbox).toBeHidden();
-
-    await forms.click();
-    await expect(forms).toHaveAttribute("data-state", "open");
-    await expect(checkbox).toBeVisible();
-
-    // Overlays is a second family, with its own components; its first entry
-    // navigates the docs route and the sidebar follows.
-    await expect(nav.getByRole("button", { name: "Overlays", exact: true })).toHaveAttribute("data-state", "open");
-    await nav.getByRole("link", { name: "Dialog", exact: true }).click();
+    // A second family's first entry navigates, and the rail follows the page.
+    await shell.getByRole("link", { name: "Dialog", exact: true }).click();
     await expect(page).toHaveURL(/\/docs\/components\/dialog$/);
     await expect(page.locator("#nd-page h1").first()).toContainText("Dialog");
-    await expect(nav.getByRole("link", { name: "Dialog", exact: true })).toHaveAttribute("data-active", "true");
+    await expect(shell.locator('a[aria-current="page"]').first()).toHaveText("Dialog");
   });
 });
 
@@ -330,7 +318,8 @@ test.describe("docs-next: theme", () => {
   test("the app's toggle flips class=dark and color-scheme, and remembers it", async ({ page }) => {
     await page.goto(COMPONENT_PAGE);
     const html = page.locator("html");
-    const toggle = page.getByRole("button", { name: "Toggle Theme" });
+    // The shell's own toggle: its accessible name states the next theme.
+    const toggle = page.getByRole("button", { name: /Switch to the (light|dark) theme/ });
     const scheme = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
 
     await expect(html).toHaveClass(/(^|\s)light(\s|$)/);

@@ -14,6 +14,11 @@ import type { KeyboardEvent, ReactNode } from "react";
  * panel and says the example does not exist yet, instead of showing React's code
  * under another framework's name. The toggle is the earlier source panel: the
  * tab's own file, no longer the only thing a tab can show.
+ *
+ * The frame is the reference docs' example frame: a square hairline box, a tab
+ * bar across its top with the language on the right, the preview centred under
+ * it, and the caption outside the box. The source opens under the preview as a
+ * full-width code panel.
  */
 
 /** One framework's tab. */
@@ -52,6 +57,15 @@ export interface FrameworkTabsData {
 function sentenceList(labels: string[]): string {
   return labels.length <= 1 ? (labels[0] ?? "") : labels.slice(0, -1).join(", ") + " or " + labels[labels.length - 1];
 }
+
+// The docs page sits inside the kit's own global stylesheet, which styles every
+// button and every [role="tab"]; these utilities are marked important so the
+// reference's square, mono, compact tab wins over that base layer.
+const tabClass =
+  "h-auto! justify-start! rounded-none! shadow-none! border! px-2.5! py-1! font-mono! text-[11px]! font-medium! tracking-[0.04em]! uppercase! outline-none transition-colors focus-visible:ring-2 focus-visible:ring-fd-ring/40";
+const tabSelected = "border-fd-border! bg-fd-background! text-fd-foreground!";
+const tabIdle =
+  "border-transparent! bg-transparent! text-fd-muted-foreground! hover:text-fd-foreground! focus-visible:text-fd-foreground!";
 
 export function FrameworkTabs({
   component,
@@ -120,78 +134,101 @@ export function FrameworkTabs({
       : "No " + sentenceList(missing) + " example for this variant yet.";
 
   return (
-    <figure className="docs-framework" data-component={component} data-variant={variant} data-example={exampleId}>
-      <div className="docs-framework-bar">
-        <div
-          ref={list}
-          role="tablist"
-          aria-label={title + " example by framework"}
-          className="docs-framework-tablist"
-          onKeyDown={onKeyDown}
-        >
-          {panels.map((panel) => (
-            <button
-              key={panel.id}
-              type="button"
-              role="tab"
-              id={base + "-" + panel.id + "-tab"}
-              aria-selected={panel.id === current.id}
-              aria-controls={base + "-" + panel.id + "-panel"}
-              tabIndex={panel.id === current.id ? 0 : -1}
-              className="docs-framework-tab"
-              data-framework-tab={panel.id}
-              onClick={() => select(panel.id, false)}
-            >
-              {panel.label}
-            </button>
-          ))}
-        </div>
-        <span className="docs-framework-language">{current.language}</span>
-        {/* React's source is generated for the variants an adapter ports; a
-            variant with no port has only its live example here, so a toggle
-            with nothing behind it would be a dead control. */}
-        {current.code === "" ? null : (
-          <button
-            type="button"
-            className="docs-framework-tab docs-framework-toggle"
-            aria-expanded={sourceOpen}
-            aria-controls={base + "-" + current.id + "-source"}
-            onClick={() => setSourceOpen((open) => !open)}
+    <figure
+      className="docs-framework not-prose min-w-0 max-w-full"
+      style={{ border: "0", borderRadius: 0, overflow: "visible", background: "transparent", margin: "1.5rem 0" }}
+      data-component={component}
+      data-variant={variant}
+      data-example={exampleId}
+    >
+      <div className="overflow-hidden border border-fd-border bg-fd-background">
+        <div className="flex flex-wrap items-center gap-2 border-b border-fd-border bg-fd-background px-2 py-1.5">
+          <div
+            ref={list}
+            role="tablist"
+            aria-label={title + " example by framework"}
+            className="flex flex-wrap items-center gap-1"
+            onKeyDown={onKeyDown}
           >
-            {sourceOpen ? "Hide source" : "Show source"}
-          </button>
-        )}
+            {panels.map((panel) => (
+              <button
+                key={panel.id}
+                type="button"
+                role="tab"
+                id={base + "-" + panel.id + "-tab"}
+                aria-selected={panel.id === current.id}
+                aria-controls={base + "-" + panel.id + "-panel"}
+                tabIndex={panel.id === current.id ? 0 : -1}
+                className={tabClass + " " + (panel.id === current.id ? tabSelected : tabIdle)}
+                data-framework-tab={panel.id}
+                onClick={() => select(panel.id, false)}
+              >
+                {panel.label}
+              </button>
+            ))}
+          </div>
+          <span className="ms-auto font-mono text-[11px] tracking-[0.04em] text-fd-muted-foreground uppercase">
+            {current.language}
+          </span>
+          {/* React's source is generated for the variants an adapter ports; a
+              variant with no port has only its live example here, so a toggle
+              with nothing behind it would be a dead control. */}
+          {current.code === "" ? null : (
+            <button
+              type="button"
+              className={
+                "docs-framework-toggle " +
+                tabClass +
+                " " +
+                (sourceOpen ? tabSelected : tabIdle) +
+                " ms-1"
+              }
+              aria-expanded={sourceOpen}
+              aria-controls={base + "-" + current.id + "-source"}
+              onClick={() => setSourceOpen((open) => !open)}
+            >
+              {sourceOpen ? "Hide source" : "Show source"}
+            </button>
+          )}
+        </div>
+        <div
+          role="tabpanel"
+          id={base + "-" + current.id + "-panel"}
+          aria-labelledby={base + "-" + current.id + "-tab"}
+          tabIndex={0}
+          className="flex min-h-56 flex-wrap items-center justify-center gap-3 px-6 py-12 text-fd-foreground outline-none focus-visible:ring-2 focus-visible:ring-fd-ring/30 sm:px-10"
+          data-framework-panel={current.id}
+        >
+          {current.id === "react" ? (
+            react
+          ) : current.available ? (
+            <FrameworkExample component={component} framework={current.id} variant={variant} />
+          ) : (
+            <p className="docs-example-error m-0 text-sm text-fd-muted-foreground" role="note">
+              There is no {current.label} example for this variant yet, so this tab only has the note.
+            </p>
+          )}
+        </div>
+        {sourceOpen && current.code !== "" ? (
+          <pre
+            id={base + "-" + current.id + "-source"}
+            className="m-0 overflow-x-auto border-t border-fd-border bg-fd-muted/30 p-4 font-mono text-xs leading-5 text-fd-foreground/85 outline-none focus-visible:ring-2 focus-visible:ring-fd-ring/30"
+            tabIndex={0}
+          >
+            <code>{current.code}</code>
+          </pre>
+        ) : null}
       </div>
-      <div
-        role="tabpanel"
-        id={base + "-" + current.id + "-panel"}
-        aria-labelledby={base + "-" + current.id + "-tab"}
-        tabIndex={0}
-        className="docs-example-stage"
-        data-framework-panel={current.id}
+      <figcaption
+        className="mt-3 px-1 text-sm leading-relaxed text-pretty text-fd-muted-foreground"
+        style={{ border: 0, background: "transparent", padding: "0 0.25rem", marginTop: "0.75rem" }}
       >
-        {current.id === "react" ? (
-          react
-        ) : current.available ? (
-          <FrameworkExample component={component} framework={current.id} variant={variant} />
-        ) : (
-          <p className="docs-example-error" role="note">
-            There is no {current.label} example for this variant yet, so this tab only has the note.
-          </p>
-        )}
-      </div>
-      <figcaption className="docs-example-caption">
         {current.id === "react"
           ? caption
           : current.available
             ? "The same example, written for " + current.label + ": " + current.path
             : note}
       </figcaption>
-      {sourceOpen && current.code !== "" ? (
-        <pre id={base + "-" + current.id + "-source"} className="docs-framework-code" tabIndex={0}>
-          <code>{current.code}</code>
-        </pre>
-      ) : null}
     </figure>
   );
 }
