@@ -83,3 +83,9 @@ export {
   type LayoutSnapshot,
   type LayoutTransform,
 } from "./layout";
+
+export {
+  createTimeline,
+  type Timeline,
+  type TimelineOptions,
+} from "./timeline";

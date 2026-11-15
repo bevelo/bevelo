@@ -15,23 +15,24 @@ import type { Page } from "playwright/test";
 
 const COMPONENT_PAGE = "/docs/components/button";
 
-/** The component page's first example figure: the one with framework tabs. */
+/**
+ * The component page's first example figure: the ported variant's figure, which
+ * is the one the rest of the suite drives. Every variant is a figure of its own
+ * (the page shows all of a component's variants), so a locator that has to mean
+ * one figure must scope itself to this one.
+ */
 function frameworkFigure(page: Page) {
   return page.locator("figure.docs-framework").first();
 }
 
-/**
- * One framework's tab. The app currently renders the React tab twice (the page
- * prepends one and the framework list contributes another), so a framework's
- * tab is addressed by its first match; see the known issue in e2e/README.md.
- */
+/** One framework's tab, inside the first figure. */
 function frameworkTab(page: Page, framework: string) {
   return frameworkFigure(page).locator(`[data-framework-tab="${framework}"]`).first();
 }
 
-/** The panel a tab opens: one element, rewritten to the selected framework. */
+/** The panel that figure's selected tab opens. */
 function frameworkPanel(page: Page, framework: string) {
-  return page.locator(`[data-framework-panel="${framework}"]`);
+  return frameworkFigure(page).locator(`[data-framework-panel="${framework}"]`);
 }
 
 /** The docs sidebar, not the page's table of contents. */
@@ -66,6 +67,44 @@ test.describe("docs-next: a component page", () => {
       .locator("[data-framework-tab]")
       .evaluateAll((elements) => [...new Set(elements.map((element) => element.getAttribute("data-framework-tab")))]);
     expect(frameworks).toEqual(["react", "vue", "solid", "svelte"]);
+  });
+
+  test("renders every variant of the component, each with its own framework tabs", async ({ page }) => {
+    await page.goto(COMPONENT_PAGE);
+
+    // The registry has six button variants, and the page is the whole list: one
+    // figure per variant, in registry order, not one example standing in for the
+    // component. The variant is what the tabs are keyed on, so every figure has
+    // the four tabs (React runs; only the variant the adapters port mounts a
+    // second runtime).
+    const figures = await page.locator("figure.docs-framework").evaluateAll((elements) =>
+      elements.map((element) => ({
+        example: element.getAttribute("data-example"),
+        tabs: [...element.querySelectorAll("[data-framework-tab]")].map((tab) => tab.getAttribute("data-framework-tab")),
+        selected: [...element.querySelectorAll('[data-framework-tab][aria-selected="true"]')].map((tab) =>
+          tab.getAttribute("data-framework-tab"),
+        ),
+      })),
+    );
+    expect(figures.map((figure) => figure.example)).toEqual([
+      "button-basic",
+      "button-disabled",
+      "button-pending",
+      "button-children",
+      "button-on-click",
+      "button-icon",
+    ]);
+    for (const figure of figures) {
+      expect(figure.tabs).toEqual(["react", "vue", "solid", "svelte"]);
+      expect(figure.selected).toEqual(["react"]);
+    }
+
+    // A variant the adapters do not port says so on its framework tab instead of
+    // mounting something else or hiding the tab.
+    const disabled = page.locator("[data-example='button-disabled']");
+    await disabled.locator('[data-framework-tab="vue"]').click();
+    await expect(disabled.locator('[role="note"]').first()).toContainText("no Vue example for this variant");
+    await expect(disabled.locator("[data-framework-mount]")).toHaveCount(0);
   });
 
   test("the Vue tab mounts a real Vue component and logs its own press", async ({ page }) => {
@@ -171,6 +210,40 @@ test.describe("docs-next: a framework page", () => {
     const mount = page.locator('[data-framework-mount="vue"]');
     await expect(mount.getByRole("combobox", { name: "Size" })).toBeVisible();
     await expect(mount.locator("p[data-log]")).toContainText("medium selected");
+  });
+
+  test("/for/vue/components/table lists every variant, framework-first where the port exists", async ({ page }) => {
+    await page.goto("/for/vue/components/table");
+    await expect(page.locator("main h1").first()).toContainText("Table for Vue");
+
+    // The page is the component's whole variant list, in registry order. The
+    // adapters port one variant (table's "sortable"), so exactly that figure
+    // opens on Vue and the others fall back to React rather than claiming a
+    // port they do not have.
+    const figures = await page.locator("figure.docs-framework").evaluateAll((elements) =>
+      elements.map((element) => ({
+        variant: element.getAttribute("data-variant"),
+        selected: [...element.querySelectorAll('[data-framework-tab][aria-selected="true"]')].map((tab) =>
+          tab.getAttribute("data-framework-tab"),
+        ),
+      })),
+    );
+    expect(figures.map((figure) => figure.variant)).toEqual([
+      "sortable",
+      "multiple-selection",
+      "actions",
+      "single-selection",
+      "empty",
+    ]);
+    expect(figures.map((figure) => figure.selected)).toEqual([["vue"], ["react"], ["react"], ["react"], ["react"]]);
+    await expect(page.locator('[data-example="table-sortable"] [data-framework-mount="vue"]')).toHaveAttribute(
+      "data-v-app",
+      "",
+    );
+
+    // The page says how much of the component the adapter covers before the
+    // reader scrolls, so a React figure is never a surprise.
+    await expect(page.locator(".docs-home-section p.docs-muted").first()).toContainText("1 of 5 variants has a Vue example");
   });
 });
 

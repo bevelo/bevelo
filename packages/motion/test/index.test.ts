@@ -36,6 +36,7 @@ const functions = [
   "flipTransform",
   "applyTransform",
   "layoutAnimation",
+  "createTimeline",
 ] as const;
 
 describe("public surface", () => {

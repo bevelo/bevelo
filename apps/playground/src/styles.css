@@ -3218,6 +3218,419 @@ input[type="checkbox"].controls-input {
 }
 
 /* ---------------------------------------------------------------------------
+   Sink batch five: the demos added with the timeline/reorder primitives.
+   --------------------------------------------------------------------------- */
+
+/* forms-seat-map: four rows of six seats, one tab stop. */
+.st {
+  gap: 6px;
+}
+
+.st-cabin {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 12px;
+  background: var(--tile-surface);
+}
+
+.st-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.st-row-label {
+  inline-size: 12px;
+  font: 500 9.5px/1 var(--sink-mono);
+  color: var(--tile-ink-3);
+}
+
+.st-seat {
+  flex: 1;
+  block-size: 24px;
+  padding: 0;
+  border: 1px solid var(--tile-rule);
+  border-radius: 5px;
+  background: var(--tile-surface);
+  font: 500 9.5px/1 var(--sink-mono);
+  color: var(--tile-ink-2);
+  cursor: pointer;
+}
+
+.st-seat:hover:not([data-sold="true"]) {
+  background: var(--tile-surface-2);
+}
+
+.st-seat[data-sold="true"] {
+  border-style: dashed;
+  color: var(--tile-ink-3);
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.st-seat[data-picked="true"] {
+  border-color: var(--tile-accent);
+  background: var(--tile-accent);
+  color: var(--tile-surface);
+  font-weight: 600;
+}
+
+.st-seat:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 1px;
+}
+
+/* overlays-mention: a name in a sentence, and the card it opens. */
+.mn-copy {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--tile-ink-2);
+}
+
+.mn-name {
+  padding: 1px 5px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 5px;
+  background: var(--tile-surface-2);
+  font: 600 12px/1.4 var(--sink-sans);
+  color: var(--tile-accent);
+  cursor: default;
+}
+
+.mn-name:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 2px;
+}
+
+.mn-card {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 8px;
+  inline-size: 150px;
+  padding: 10px;
+}
+
+.mn-avatar {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 999px;
+  background: var(--tile-accent);
+  color: var(--tile-surface);
+  font: 600 11px/1 var(--sink-sans);
+}
+
+.mn-who {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-inline-size: 0;
+}
+
+.mn-name-text {
+  font: 600 12px/16px var(--sink-sans);
+  color: var(--tile-ink);
+}
+
+.mn-role {
+  font-size: 10.5px;
+  line-height: 14px;
+  color: var(--tile-ink-3);
+}
+
+.mn-body {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--tile-ink-2);
+}
+
+/* collections-seasons: the accordion and its episode list. */
+.cls-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cls-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cls-episode {
+  font-size: 11.5px;
+  color: var(--tile-ink-2);
+}
+
+.cls-length {
+  font: 500 9.5px/1 var(--sink-mono);
+  color: var(--tile-ink-3);
+}
+
+/* collections-playlist-genres: the combobox and the chips it feeds. */
+.cg-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-block-size: 24px;
+}
+
+.cg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 999px;
+  background: var(--tile-surface-2);
+  font: 500 10.5px/1 var(--sink-sans);
+  color: var(--tile-ink-2);
+  cursor: pointer;
+}
+
+.cg-chip:hover {
+  border-color: var(--tile-accent);
+  color: var(--tile-ink);
+}
+
+.cg-chip span {
+  font-size: 12px;
+  line-height: 1;
+  color: var(--tile-ink-3);
+}
+
+/* motion-split: the two panes the divider moves. */
+.ms-frame {
+  block-size: 138px;
+  min-inline-size: 0;
+}
+
+.ms-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-sizing: border-box;
+  block-size: 100%;
+  padding: 8px 10px;
+  overflow: hidden;
+  border: 1px solid var(--tile-rule);
+  border-radius: 10px;
+  background: var(--tile-surface);
+}
+
+.ms-pane-title {
+  font: 600 9.5px/1 var(--sink-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--tile-ink-3);
+}
+
+.ms-code {
+  margin: 0;
+  overflow: hidden;
+  font: 500 10px/15px var(--sink-mono);
+  color: var(--tile-ink-2);
+  white-space: pre-wrap;
+}
+
+.ms-preview {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  border-radius: 7px;
+  background: color-mix(in oklab, var(--tile-accent) 14%, transparent);
+  font: 600 11px/1 var(--sink-mono);
+  color: var(--tile-ink);
+}
+
+/* drag-patch: sources on the left, the channel rack on the right. */
+.pb {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.pb-sources {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pb-source {
+  padding: 6px 4px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 7px;
+  background: var(--tile-surface);
+  font: 600 9.5px/1 var(--sink-mono);
+  letter-spacing: 0.04em;
+  color: var(--tile-ink-2);
+  cursor: grab;
+  touch-action: none;
+}
+
+.pb-source:hover {
+  border-color: var(--tile-ink-3);
+}
+
+.pb-source[data-dragging="true"] {
+  border-color: var(--tile-accent);
+  color: var(--tile-accent);
+  cursor: grabbing;
+}
+
+.pb-source:focus-visible,
+.pb-channel:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 1px;
+}
+
+.pb-rack {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pb-channel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 8px;
+  background: var(--tile-surface);
+  cursor: grab;
+  touch-action: none;
+  transition: transform 120ms ease-out;
+}
+
+.pb-channel[data-drop="true"] {
+  border-color: var(--tile-accent);
+  box-shadow: inset 0 0 0 1px var(--tile-accent);
+}
+
+.pb-channel[data-dragged="true"] {
+  z-index: 1;
+  cursor: grabbing;
+  transition: none;
+  box-shadow: 0 6px 18px -8px color-mix(in oklab, var(--tile-ink) 40%, transparent);
+}
+
+.pb-grip {
+  font: 500 9px/1 var(--sink-mono);
+  color: var(--tile-ink-3);
+}
+
+.pb-channel-name {
+  flex: 1;
+  font: 600 10px/1 var(--sink-mono);
+  color: var(--tile-ink-2);
+}
+
+.pb-led {
+  inline-size: 7px;
+  block-size: 7px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 999px;
+  background: transparent;
+}
+
+.pb-led[data-on="true"] {
+  border-color: var(--tile-accent);
+  background: var(--tile-accent);
+  box-shadow: 0 0 6px color-mix(in oklab, var(--tile-accent) 70%, transparent);
+}
+
+/* language-weeks: the place switches and the grid they redraw. */
+.lg-weeks-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-inline-size: 0;
+}
+
+.lg-weeks-places {
+  display: flex;
+  gap: 4px;
+}
+
+.lg-weeks-place {
+  padding: 3px 8px;
+  border: 1px solid var(--tile-rule);
+  border-radius: 999px;
+  background: var(--tile-surface);
+  font: 500 10px/1.4 var(--sink-sans);
+  color: var(--tile-ink-2);
+  cursor: pointer;
+}
+
+.lg-weeks-place[aria-pressed="true"] {
+  border-color: var(--tile-accent);
+  background: color-mix(in oklab, var(--tile-accent) 18%, var(--tile-surface));
+  color: var(--tile-ink);
+  font-weight: 600;
+}
+
+.lg-weeks-place:focus-visible {
+  outline: 2px solid var(--tile-accent);
+  outline-offset: 2px;
+}
+
+.lg-weeks-cal {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-inline-size: 0;
+}
+
+.lg-weeks-month {
+  margin: 0;
+  font: 600 11px/15px var(--sink-sans);
+  color: var(--tile-ink);
+}
+
+.lg-weeks-grid {
+  inline-size: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font: 500 9.5px/1 var(--sink-mono);
+  color: var(--tile-ink-2);
+  text-align: center;
+}
+
+.lg-weeks-grid th {
+  padding: 2px 0;
+  font-weight: 600;
+  color: var(--tile-ink-3);
+}
+
+.lg-weeks-grid td {
+  padding: 3px 0;
+  border-radius: 4px;
+}
+
+.lg-weeks-grid td[data-outside="true"] {
+  color: color-mix(in oklab, var(--tile-ink-3) 45%, transparent);
+}
+
+/* language-nights: the number and the two dates it decides. */
+.lg-nights-tile {
+  gap: 6px;
+}
+
+/* ---------------------------------------------------------------------------
    Narrow viewports: the rail stacks, and a two-column grid stops pretending to
    have room for spans.
    --------------------------------------------------------------------------- */

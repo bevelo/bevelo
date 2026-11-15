@@ -89,6 +89,14 @@
           "parallel",
           "tween"
         ]
+      },
+      {
+        "id": "motion.timeline",
+        "status": "owned",
+        "summary": "A viewport over a duration: pixels-per-millisecond zoom clamped to 1..40, a pan clamped into the duration, time/x conversions, and a zoom that holds the time under its anchor still. Pure maths, no DOM and no clock.",
+        "exports": [
+          "createTimeline"
+        ]
       }
     ],
     "dnd": [
@@ -150,6 +158,16 @@
         "exports": [
           "applySort",
           "sortableStrategy"
+        ]
+      },
+      {
+        "id": "dnd.reorder",
+        "status": "owned",
+        "summary": "Reorder maths for one-item moves: the permutation, the centre-to-centre offsets for the moved and displaced rows, and the midpoint insertion slot a point drops into.",
+        "exports": [
+          "reorder",
+          "moveWithin",
+          "dropIndexAt"
         ]
       },
       {

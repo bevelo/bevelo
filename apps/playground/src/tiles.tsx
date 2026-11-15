@@ -115,12 +115,25 @@ import type { MenuDataProps } from "@ui-kit/react";
 import { animate, createScheduler, easeOutCubic } from "@ui-kit/motion";
 import {
   createPointerSensor,
+  dropIndexAt,
+  moveWithin,
+  rectContains,
   rectIntersection,
+  reorder,
   spatialMove,
   systemClock,
 } from "@ui-kit/dnd";
-import type { Point, PointerSensorState } from "@ui-kit/dnd";
-import { dateOrder, formatDate, formatDateInput, parseDateInput } from "@ui-kit/date";
+import type { Point, PointerSensorState, Rect } from "@ui-kit/dnd";
+import {
+  addDays,
+  dateOrder,
+  formatDate,
+  formatDateInput,
+  generateMonthGrid,
+  parseDateInput,
+  weekdayNames,
+} from "@ui-kit/date";
+import type { Weekday } from "@ui-kit/date";
 import { createShortcuts, formatShortcut } from "@ui-kit/shortcuts";
 import type { ShortcutInfo, Shortcuts } from "@ui-kit/shortcuts";
 import { Filter, matches } from "./filter";
@@ -3073,6 +3086,112 @@ function Promo() {
   );
 }
 
+/* ---------------------------------------------------------------------------
+   forms-seat-map: a two-axis grid with one tab stop. The arrow keys are the grid
+   engine's answer, not a handler per seat; taken seats are disabled in the engine
+   too, so movement skips them rather than landing on a control that cannot focus.
+   --------------------------------------------------------------------------- */
+
+const seatRows = ["A", "B", "C", "D"] as const;
+const seatColumns = 6;
+const soldSeats = new Set(["A2", "B5", "C1", "D4"]);
+const seatName = (row: number, column: number): string =>
+  (seatRows[row] ?? "?") + String(column + 1);
+
+function SeatMap() {
+  const [chosen, setChosen] = useState("B3");
+  const [tabStop, setTabStop] = useState(1 * seatColumns + 2);
+  const seats = useRef<(HTMLButtonElement | null)[]>([]);
+  const grid = useMemo(
+    () =>
+      createGridFocus({
+        columns: () => seatColumns,
+        rows: () => seatRows.length,
+        isDisabled: (row, column) => soldSeats.has(seatName(row, column)),
+      }),
+    [],
+  );
+
+  useEffect(() => {
+    grid.setActive(tabStop);
+  }, [grid, tabStop]);
+
+  const go = (flat: number): void => {
+    setTabStop(flat);
+    seats.current[flat]?.focus();
+  };
+
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      const name = seatName(Math.floor(tabStop / seatColumns), tabStop % seatColumns);
+      if (!soldSeats.has(name)) {
+        setChosen(name);
+      }
+      return;
+    }
+    if (!grid.key(event.key)) {
+      return;
+    }
+    event.preventDefault();
+    const cell = grid.active();
+    if (cell !== undefined) {
+      go(cell.row * seatColumns + cell.column);
+    }
+  };
+
+  return (
+    <div className="tile-form st">
+      <p className="tile-label">Cabin · pick a seat</p>
+      <div className="st-cabin" role="grid" aria-label="Seat map" onKeyDown={onKeyDown}>
+        {seatRows.map((rowLabel, row) => (
+          <div className="st-row" role="row" key={rowLabel}>
+            <span className="st-row-label" aria-hidden="true">
+              {rowLabel}
+            </span>
+            {Array.from({ length: seatColumns }, (_, column) => {
+              const flat = row * seatColumns + column;
+              const name = seatName(row, column);
+              const sold = soldSeats.has(name);
+              return (
+                <button
+                  key={name}
+                  ref={(element) => {
+                    seats.current[flat] = element;
+                  }}
+                  type="button"
+                  role="gridcell"
+                  className="st-seat"
+                  aria-label={name + (sold ? " taken" : "")}
+                  aria-selected={name === chosen}
+                  aria-disabled={sold ? true : undefined}
+                  tabIndex={flat === tabStop ? 0 : -1}
+                  data-seat={name}
+                  data-sold={sold ? "true" : undefined}
+                  data-picked={name === chosen ? "true" : undefined}
+                  onClick={() => {
+                    if (sold) {
+                      return;
+                    }
+                    grid.setActive(flat);
+                    setTabStop(flat);
+                    setChosen(name);
+                  }}
+                >
+                  {String(column + 1)}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      <p className="tile-note" data-log>
+        {chosen + " selected · " + String(soldSeats.size) + " taken"}
+      </p>
+    </div>
+  );
+}
+
 const forms: readonly Tile[] = [
   {
     id: "forms-checkout",
@@ -3200,6 +3319,16 @@ const forms: readonly Tile[] = [
     tone: "sage",
     uses: ["Input", "Button"],
     Demo: Promo,
+  },
+  {
+    id: "forms-seat-map",
+    title: "Pick a seat.",
+    blurb: "Arrow through the cabin, press to choose.",
+    family: "forms",
+    size: "wide",
+    tone: "paper",
+    uses: ["createGridFocus"],
+    Demo: SeatMap,
   },
 ];
 
@@ -3651,6 +3780,80 @@ function Tokens() {
   );
 }
 
+/* ---------------------------------------------------------------------------
+   overlays-mention: a hover card anchored to a name in a sentence. The card is
+   the primitive's; the paragraph keeps the mention as a real button so it can be
+   focused from the keyboard, which opens the same card.
+   --------------------------------------------------------------------------- */
+
+const mentionPeople = {
+  ada: {
+    initials: "AL",
+    name: "Ada Lovelace",
+    role: "Reviewer · two changes requested",
+    note: "Reviews everything before noon. Pings are answered the same day.",
+  },
+} as const;
+
+function Mention() {
+  const [open, setOpen] = useState(false);
+  const [target, setTarget] = useState<HTMLButtonElement | null>(null);
+  const [note, setNote] = useState("hover or focus the mention");
+  const person = mentionPeople.ada;
+  /** The host opens the card on hover and focus, so the host writes the note too. */
+  const show = (next: boolean): void => {
+    setOpen(next);
+    setNote(next ? person.name + " · " + person.role : "card closed");
+  };
+  return (
+    <div className="tile-form tile-centre mn">
+      <p className="mn-copy">
+        Ask{" "}
+        <button
+          type="button"
+          className="mn-name"
+          ref={setTarget}
+          onMouseEnter={() => show(true)}
+          onMouseLeave={() => show(false)}
+          onFocus={() => show(true)}
+          onBlur={() => show(false)}
+        >
+          @ada
+        </button>{" "}
+        before this ships.
+      </p>
+      <HoverCard
+        open={open}
+        label={person.name}
+        anchor={() => target ?? undefined}
+        placement="bottom-start"
+        onOpenChange={setOpen}
+        children={[
+          {
+            tag: "div",
+            attrs: { class: "mn-card" },
+            children: [
+              { tag: "span", attrs: { class: "mn-avatar" }, children: [person.initials] },
+              {
+                tag: "span",
+                attrs: { class: "mn-who" },
+                children: [
+                  { tag: "span", attrs: { class: "mn-name-text" }, children: [person.name] },
+                  { tag: "span", attrs: { class: "mn-role" }, children: [person.role] },
+                ],
+              },
+              { tag: "p", attrs: { class: "mn-body" }, children: [person.note] },
+            ],
+          },
+        ]}
+      />
+      <p className="tile-note" data-log>
+        {note}
+      </p>
+    </div>
+  );
+}
+
 const overlays: readonly Tile[] = [
   {
     id: "overlays-invite",
@@ -3777,6 +3980,15 @@ const overlays: readonly Tile[] = [
     tone: "paper",
     uses: ["TokenInput", "Button"],
     Demo: Tokens,
+  },
+  {
+    id: "overlays-mention",
+    title: "Know who's who.",
+    blurb: "Pause on a mention to meet them.",
+    family: "overlays",
+    tone: "sky",
+    uses: ["HoverCard"],
+    Demo: Mention,
   },
 ];
 
@@ -4128,6 +4340,150 @@ function NewReleases() {
   );
 }
 
+/* ---------------------------------------------------------------------------
+   collections-seasons: one season open at a time. The accordion owns the open
+   set; the note reports which of the four it holds, so opening a second one is
+   visible as the first closing.
+   --------------------------------------------------------------------------- */
+
+const podcastSeasons: readonly {
+  readonly value: string;
+  readonly label: string;
+  readonly meta: string;
+  readonly episodes: readonly (readonly [string, string])[];
+}[] = [
+  {
+    value: "s1",
+    label: "Season one",
+    meta: "8 episodes",
+    episodes: [
+      ["Low tide", "42 min"],
+      ["Harbour lights", "38 min"],
+      ["The ferry", "41 min"],
+    ],
+  },
+  {
+    value: "s2",
+    label: "Season two",
+    meta: "10 episodes",
+    episodes: [
+      ["Salt air", "45 min"],
+      ["Night watch", "39 min"],
+      ["Tide charts", "44 min"],
+    ],
+  },
+  {
+    value: "s3",
+    label: "Season three",
+    meta: "9 episodes",
+    episodes: [
+      ["Cold open", "36 min"],
+      ["The long way", "48 min"],
+      ["Low season", "41 min"],
+    ],
+  },
+];
+
+function Seasons() {
+  const [open, setOpen] = useState<string[]>(["s3"]);
+  const openSeason = podcastSeasons.find((season) => season.value === open[0]);
+  return (
+    <div className="tile-form cls">
+      <span className="tile-label">Low Tide Radio</span>
+      <Accordion
+        id="sink-seasons"
+        type="single"
+        value={open}
+        onValueChange={(next) => setOpen([...next])}
+        items={podcastSeasons.map((season) => ({
+          value: season.value,
+          label: season.label + " · " + season.meta,
+          content: [
+            {
+              tag: "ul",
+              attrs: { class: "cls-list" },
+              children: season.episodes.map(([title, length]) => ({
+                tag: "li",
+                children: [
+                  { tag: "span", attrs: { class: "cls-episode" }, children: [title] },
+                  { tag: "span", attrs: { class: "cls-length" }, children: [length] },
+                ],
+              })),
+            },
+          ],
+        }))}
+      />
+      <p className="tile-note" data-log>
+        {openSeason === undefined
+          ? "all folded"
+          : "open: " + openSeason.label + " · " + String(openSeason.episodes.length) + " episodes"}
+      </p>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------------
+   collections-playlist-genres: every genre picked becomes a chip the reader can
+   drop again. The combobox stays the source of the pick; the chips are the list
+   the tile keeps, so removing one never desynchronises the two.
+   --------------------------------------------------------------------------- */
+
+const genreOptions = [
+  { value: "dream-pop", label: "Dream pop" },
+  { value: "post-rock", label: "Post-rock" },
+  { value: "shoegaze", label: "Shoegaze" },
+  { value: "slowcore", label: "Slowcore" },
+  { value: "ambient", label: "Ambient" },
+];
+
+function PlaylistGenres() {
+  const [picked, setPicked] = useState<string[]>(["dream-pop", "post-rock"]);
+  const [value, setValue] = useState("");
+  const add = (next: string): void => {
+    setValue(next);
+    setPicked((current) => (current.includes(next) ? current : [...current, next]));
+  };
+  const labelOf = (id: string): string =>
+    genreOptions.find((genre) => genre.value === id)?.label ?? id;
+  return (
+    <div className="tile-form cg">
+      <span className="tile-label">Genres for Night Bus Mix</span>
+      <Combobox
+        label="Add a genre"
+        value={value}
+        options={genreOptions}
+        onValueChange={add}
+      />
+      <div className="cg-chips" data-chips={picked.length}>
+        {picked.map((id) => (
+          <button
+            key={id}
+            type="button"
+            className="cg-chip"
+            data-genre={id}
+            aria-label={"Remove " + labelOf(id)}
+            onClick={() => {
+              setPicked((current) => current.filter((genre) => genre !== id));
+            }}
+          >
+            {labelOf(id)}
+            <span aria-hidden="true">×</span>
+          </button>
+        ))}
+      </div>
+      <p className="tile-note" data-log>
+        {picked.length === 0
+          ? "Add a genre to fill it"
+          : String(picked.length) +
+            (picked.length === 1 ? " genre" : " genres") +
+            " · about " +
+            String(picked.length * 37 + 12) +
+            " songs match"}
+      </p>
+    </div>
+  );
+}
+
 const collections: readonly Tile[] = [
   {
     id: "collections-book-contents",
@@ -4258,6 +4614,25 @@ const collections: readonly Tile[] = [
     tone: "paper",
     uses: ["Carousel"],
     Demo: NewReleases,
+  },
+  {
+    id: "collections-seasons",
+    title: "Season by season.",
+    blurb: "One season open at a time.",
+    family: "collections",
+    tone: "paper",
+    uses: ["Accordion"],
+    Demo: Seasons,
+  },
+  {
+    id: "collections-playlist-genres",
+    title: "Tag a playlist.",
+    blurb: "Each genre you pick becomes a chip.",
+    family: "collections",
+    size: "wide",
+    tone: "paper",
+    uses: ["Combobox"],
+    Demo: PlaylistGenres,
   },
 ];
 
@@ -5051,6 +5426,59 @@ function SwatchGrid() {
   );
 }
 
+/* ---------------------------------------------------------------------------
+   motion-split: two panes whose divider is a real separator. The sizes are the
+   component's report, so the note below only shows what the drag or the arrow
+   keys actually committed.
+   --------------------------------------------------------------------------- */
+
+function Split() {
+  const [sizes, setSizes] = useState<number[]>([62, 38]);
+  return (
+    <div className="tile-form ms">
+      <div className="ms-frame">
+        <Resizable
+          label="Workspace split"
+          panels={[
+            { id: "code", defaultSize: 62, min: 30 },
+            { id: "preview", defaultSize: 38, min: 20 },
+          ]}
+          onResize={setSizes}
+          children={[
+            {
+              tag: "div",
+              attrs: { class: "ms-pane" },
+              children: [
+                { tag: "span", attrs: { class: "ms-pane-title" }, children: ["Code"] },
+                {
+                  tag: "pre",
+                  attrs: { class: "ms-code" },
+                  children: ["const split = " + String(Math.round(sizes[0] ?? 62)) + ";"],
+                },
+              ],
+            },
+            {
+              tag: "div",
+              attrs: { class: "ms-pane" },
+              children: [
+                { tag: "span", attrs: { class: "ms-pane-title" }, children: ["Preview"] },
+                {
+                  tag: "div",
+                  attrs: { class: "ms-preview" },
+                  children: [Math.round(sizes[0] ?? 62) + " / " + Math.round(sizes[1] ?? 38)],
+                },
+              ],
+            },
+          ]}
+        />
+      </div>
+      <p className="tile-note" data-log>
+        {(sizes[0] ?? 62).toFixed(0) + "% / " + (sizes[1] ?? 38).toFixed(0) + "% · drag the divider or use the arrows"}
+      </p>
+    </div>
+  );
+}
+
 const motion: readonly Tile[] = [
   {
     id: "motion-throw",
@@ -5162,6 +5590,16 @@ const motion: readonly Tile[] = [
     tone: "paper",
     uses: ["SegmentedControl", "animate"],
     Demo: SwatchGrid,
+  },
+  {
+    id: "motion-split",
+    title: "Split the workspace.",
+    blurb: "Drag the divider, or nudge it with the arrows.",
+    family: "motion",
+    size: "wide",
+    tone: "blueprint",
+    uses: ["Resizable"],
+    Demo: Split,
   },
 ];
 
@@ -5544,6 +5982,277 @@ function Band() {
   );
 }
 
+/* ---------------------------------------------------------------------------
+   drag-patch: a patch bay built on the reorder maths. Dragging a source onto a
+   channel uses dropIndexAt's midpoint rule to decide which channel is under the
+   pointer; dragging a channel row uses moveWithin's centre-to-centre offsets to
+   preview the swap and reorder() to commit it. The cables are keyed by channel,
+   so a row may move without unplugging.
+   --------------------------------------------------------------------------- */
+
+const patchSources: readonly { readonly id: string; readonly label: string }[] = [
+  { id: "mic", label: "MIC" },
+  { id: "gtr", label: "GTR" },
+  { id: "bass", label: "BASS" },
+];
+
+const patchChannelNames = { ch1: "CH 1", ch2: "CH 2", ch3: "CH 3" } as const;
+type ChannelId = keyof typeof patchChannelNames;
+
+interface PatchCable {
+  readonly source: string;
+  readonly channel: ChannelId;
+}
+
+interface ChannelPreview {
+  readonly from: number;
+  readonly to: number;
+  readonly draggedDy: number;
+  readonly offsets: readonly { readonly id: ChannelId; readonly dy: number }[];
+}
+
+function PatchBay() {
+  const [order, setOrder] = useState<ChannelId[]>(["ch1", "ch2", "ch3"]);
+  const [cables, setCables] = useState<PatchCable[]>([{ source: "mic", channel: "ch2" }]);
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [drop, setDrop] = useState<ChannelId | null>(null);
+  const [preview, setPreview] = useState<ChannelPreview | null>(null);
+  const [note, setNote] = useState("MIC into CH 2 · drag a source onto a channel");
+  const rows = useRef(new Map<ChannelId, HTMLDivElement>());
+  const gesture = useRef<
+    | {
+        readonly kind: "cable";
+        readonly source: string;
+        readonly pointerId: number;
+        drop: ChannelId | null;
+      }
+    | {
+        readonly kind: "channel";
+        readonly from: number;
+        readonly pointerId: number;
+        readonly startY: number;
+        readonly rects: readonly Rect[];
+      }
+    | null
+  >(null);
+
+  /** The rows' measured slots, in the order they are rendered. */
+  const measure = (list: readonly ChannelId[]): Rect[] =>
+    list.map((id) => {
+      const box = rows.current.get(id)?.getBoundingClientRect();
+      return box === undefined
+        ? { x: 0, y: 0, width: 0, height: 0 }
+        : { x: box.x, y: box.y, width: box.width, height: box.height };
+    });
+
+  /** Patching a pair that is already patched unplugs it; a channel takes one cable. */
+  const patch = (source: string, channel: ChannelId): void => {
+    const same = cables.some((cable) => cable.source === source && cable.channel === channel);
+    const rest = cables.filter((cable) => cable.channel !== channel);
+    setCables(same ? rest : [...rest, { source, channel }]);
+    const label = source.toUpperCase();
+    setNote(
+      same
+        ? label + " unplugged from " + patchChannelNames[channel]
+        : label + " into " + patchChannelNames[channel],
+    );
+  };
+
+  const startCable = (event: ReactPointerEvent<HTMLButtonElement>, source: string): void => {
+    if (event.button !== 0) {
+      return;
+    }
+    gesture.current = { kind: "cable", source, pointerId: event.pointerId, drop: null };
+    setDragging(source);
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  };
+
+  const moveCable = (event: ReactPointerEvent<HTMLButtonElement>): void => {
+    const current = gesture.current;
+    if (current === null || current.kind !== "cable" || current.pointerId !== event.pointerId) {
+      return;
+    }
+    // dropIndexAt answers "which gap", which is the right question for a rack
+    // slot. A cable needs the channel under the pointer, so the gap narrows the
+    // candidates to its two neighbours and containment picks between them.
+    const point = { x: event.clientX, y: event.clientY };
+    const rects = measure(order);
+    const slot = dropIndexAt(rects, point, "vertical");
+    const below = rects[slot];
+    const above = rects[slot - 1];
+    const next =
+      below !== undefined && rectContains(below, point)
+        ? order[slot] ?? null
+        : above !== undefined && rectContains(above, point)
+          ? order[slot - 1] ?? null
+          : null;
+    current.drop = next;
+    setDrop(next);
+  };
+
+  const endCable = (event: ReactPointerEvent<HTMLButtonElement>): void => {
+    const current = gesture.current;
+    if (current === null || current.kind !== "cable") {
+      return;
+    }
+    gesture.current = null;
+    if (current.drop !== null) {
+      patch(current.source, current.drop);
+    }
+    setDragging(null);
+    setDrop(null);
+  };
+
+  /** Enter or Space on a source patches it into the first free channel. */
+  const keyboardPatch = (source: string): void => {
+    const free = order.find((id) => !cables.some((cable) => cable.channel === id)) ?? order[0];
+    if (free !== undefined) {
+      patch(source, free);
+    }
+  };
+
+  const startChannel = (event: ReactPointerEvent<HTMLDivElement>, from: number): void => {
+    if (event.button !== 0) {
+      return;
+    }
+    gesture.current = {
+      kind: "channel",
+      from,
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      rects: measure(order),
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  };
+
+  const moveChannel = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    const current = gesture.current;
+    if (current === null || current.kind !== "channel" || current.pointerId !== event.pointerId) {
+      return;
+    }
+    const raw = dropIndexAt(current.rects, { x: event.clientX, y: event.clientY }, "vertical");
+    const to = Math.max(0, Math.min(order.length - 1, raw > current.from ? raw - 1 : raw));
+    const move = moveWithin(current.rects, current.from, to);
+    const offsets = (move?.displaced ?? []).flatMap((shift) => {
+      const id = order[shift.from];
+      return id === undefined ? [] : [{ id, dy: shift.dy }];
+    });
+    setPreview({ from: current.from, to, draggedDy: event.clientY - current.startY, offsets });
+  };
+
+  const endChannel = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    const current = gesture.current;
+    if (current === null || current.kind !== "channel") {
+      return;
+    }
+    gesture.current = null;
+    const to = preview?.to ?? current.from;
+    const moved = order[current.from];
+    if (to !== current.from && moved !== undefined) {
+      setOrder((list) => reorder(list, current.from, to));
+      setNote(patchChannelNames[moved] + " to slot " + String(to + 1));
+    }
+    setPreview(null);
+  };
+
+  const nudgeChannel = (id: ChannelId, direction: -1 | 1): void => {
+    const from = order.indexOf(id);
+    const to = Math.max(0, Math.min(order.length - 1, from + direction));
+    if (from !== to) {
+      setOrder(reorder(order, from, to));
+      setNote(patchChannelNames[id] + " to slot " + String(to + 1));
+    }
+  };
+
+  const draggedRow = preview === null ? null : order[preview.from] ?? null;
+  const offsetFor = (id: ChannelId): number | undefined =>
+    preview?.offsets.find((entry) => entry.id === id)?.dy;
+
+  return (
+    <div className="tile-form pb">
+      <div className="pb-sources" role="group" aria-label="Sources">
+        {patchSources.map((source) => (
+          <button
+            key={source.id}
+            type="button"
+            className="pb-source"
+            data-source={source.id}
+            data-dragging={dragging === source.id ? "true" : undefined}
+            aria-label={source.label + " source"}
+            onPointerDown={(event) => startCable(event, source.id)}
+            onPointerMove={moveCable}
+            onPointerUp={endCable}
+            onPointerCancel={endCable}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                keyboardPatch(source.id);
+              }
+            }}
+          >
+            {source.label}
+          </button>
+        ))}
+      </div>
+      <div className="pb-rack" role="list" aria-label="Patch channels">
+        {order.map((id, index) => {
+          const cable = cables.find((entry) => entry.channel === id);
+          const isDragged = draggedRow === id && preview !== null;
+          const dy = offsetFor(id);
+          return (
+            <div
+              key={id}
+              ref={(element) => {
+                if (element === null) {
+                  rows.current.delete(id);
+                } else {
+                  rows.current.set(id, element);
+                }
+              }}
+              className="pb-channel"
+              role="listitem"
+              tabIndex={0}
+              aria-label={patchChannelNames[id] + (cable === undefined ? ", empty" : ", " + cable.source)}
+              data-channel={id}
+              data-cable={cable === undefined ? undefined : cable.source}
+              data-drop={drop === id ? "true" : undefined}
+              data-dragged={isDragged ? "true" : undefined}
+              style={{
+                transform: isDragged
+                  ? "translateY(" + (preview?.draggedDy ?? 0) + "px)"
+                  : dy === undefined
+                    ? undefined
+                    : "translateY(" + dy + "px)",
+              }}
+              onPointerDown={(event) => startChannel(event, index)}
+              onPointerMove={moveChannel}
+              onPointerUp={endChannel}
+              onPointerCancel={endChannel}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+                  event.preventDefault();
+                  nudgeChannel(id, event.key === "ArrowUp" ? -1 : 1);
+                }
+              }}
+            >
+              <span className="pb-grip" aria-hidden="true">
+                ⋮⋮
+              </span>
+              <span className="pb-channel-name">{patchChannelNames[id]}</span>
+              <span className="pb-led" data-on={cable === undefined ? undefined : "true"} aria-hidden="true" />
+            </div>
+          );
+        })}
+      </div>
+      <p className="tile-note" data-log>
+        {note}
+      </p>
+    </div>
+  );
+}
+
 const drag: readonly Tile[] = [
   {
     id: "drag-sidebar",
@@ -5610,6 +6319,16 @@ const drag: readonly Tile[] = [
     tone: "signal",
     uses: ["createPointerSensor", "systemClock", "animate"],
     Demo: Band,
+  },
+  {
+    id: "drag-patch",
+    title: "Patch a cable.",
+    blurb: "Drag a source into a channel, or reorder the rack.",
+    family: "drag",
+    size: "wide",
+    tone: "paper",
+    uses: ["createPointerSensor", "systemClock", "dropIndexAt", "moveWithin", "reorder"],
+    Demo: PatchBay,
   },
 ];
 
@@ -6288,6 +7007,124 @@ function ParseDate() {
   );
 }
 
+/* ---------------------------------------------------------------------------
+   language-weeks: one month, three locales, each starting on its own weekday.
+   The grid, the header and the month name all come from @ui-kit/date, so what
+   the tile shows is the primitive's answer rather than a hand-written table.
+   --------------------------------------------------------------------------- */
+
+interface WeekPlace {
+  readonly city: string;
+  readonly locale: string;
+  readonly weekStartsOn: Weekday;
+}
+
+/** Lisbon is the fallback, so the first place is known to exist. */
+const lisbon: WeekPlace = { city: "Lisbon", locale: "en-GB", weekStartsOn: 1 };
+const weekPlaces: readonly [WeekPlace, ...WeekPlace[]] = [
+  lisbon,
+  { city: "Chicago", locale: "en-US", weekStartsOn: 0 },
+  { city: "Cairo", locale: "ar-EG", weekStartsOn: 6 },
+];
+
+/** The month all three grids show; December 2026 starts on a Tuesday. */
+const weekMonth = { year: 2026, month: 12, day: 1 } as const;
+
+function Weeks() {
+  const [placeIndex, setPlaceIndex] = useState(0);
+  const place = weekPlaces[placeIndex] ?? lisbon;
+  const weeks = generateMonthGrid({
+    month: weekMonth,
+    weekStartsOn: place.weekStartsOn,
+    showOutsideDays: true,
+  });
+  const names = weekdayNames(place.locale, place.weekStartsOn);
+  const monthTitle = formatDate(weekMonth, { locale: place.locale, style: "long" });
+  const rtl = place.locale.startsWith("ar");
+
+  return (
+    <div className="lg-weeks-tile">
+      <div className="lg-weeks-places" role="group" aria-label="Place">
+        {weekPlaces.map((item, index) => (
+          <button
+            key={item.city}
+            type="button"
+            className="lg-weeks-place"
+            aria-pressed={index === placeIndex}
+            data-place={item.city}
+            onClick={() => setPlaceIndex(index)}
+          >
+            {item.city}
+          </button>
+        ))}
+      </div>
+      <div className="lg-weeks-cal" lang={place.locale} dir={rtl ? "rtl" : "ltr"}>
+        <p className="lg-weeks-month">{monthTitle}</p>
+        <table className="lg-weeks-grid">
+          <thead>
+            <tr>
+              {names.map((name, index) => (
+                <th key={index} scope="col">
+                  {name}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {weeks.map((week, weekIndex) => (
+              <tr key={weekIndex}>
+                {week.map((cell, cellIndex) => (
+                  <td
+                    key={cellIndex}
+                    data-outside={cell.inMonth ? undefined : "true"}
+                  >
+                    {cell.date.day}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="tile-note" data-log>
+        {place.city + " · first column " + (names[0] ?? "")}
+      </p>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------------
+   language-nights: date arithmetic behind a stepper. One number moves the
+   departure date, and the trip length is addDays' answer, not a second counter.
+   --------------------------------------------------------------------------- */
+
+/** The day the traveller enters the Schengen area. */
+const schengenArrival = { year: 2026, month: 5, day: 12 } as const;
+
+function SchengenNights() {
+  const [days, setDays] = useState(30);
+  const leave = addDays(schengenArrival, days);
+  const short = (date: { year: number; month: number; day: number }): string =>
+    formatDate(date, { locale: "en-GB", style: "medium" });
+
+  return (
+    <div className="tile-form tile-centre lg-nights-tile">
+      <p className="tile-label">Schengen days</p>
+      <NumberInput
+        label="Schengen days"
+        value={days}
+        min={1}
+        max={90}
+        onValueChange={(value) => setDays(value ?? 1)}
+      />
+      <p className="tile-big">{days}</p>
+      <p className="tile-note" data-log>
+        {"In " + short(schengenArrival) + " → out " + short(leave)}
+      </p>
+    </div>
+  );
+}
+
 const language: readonly Tile[] = [
   {
     id: "language-city-search",
@@ -6425,6 +7262,25 @@ const language: readonly Tile[] = [
     uses: ["dateOrder", "parseDateInput", "formatDateInput", "formatDate", "SegmentedControl", "Input"],
     Demo: ParseDate,
   },
+  {
+    id: "language-weeks",
+    title: "Weeks start elsewhere.",
+    blurb: "One month, three local grids.",
+    family: "language",
+    size: "wide",
+    tone: "paper",
+    uses: ["generateMonthGrid", "weekdayNames", "formatDate"],
+    Demo: Weeks,
+  },
+  {
+    id: "language-nights",
+    title: "Count the days.",
+    blurb: "A stepper doing the date maths.",
+    family: "language",
+    tone: "sage",
+    uses: ["NumberInput", "addDays", "formatDate"],
+    Demo: SchengenNights,
+  },
 ];
 
 const reference: readonly Tile[] = [
@@ -6476,7 +7332,7 @@ const reference: readonly Tile[] = [
 
 /* ---------------------------------------------------------------------------
    The planned slots. The sink carries 115 tiles across these seven families;
-   this kit builds 81 of them and the remaining 34 stay in the grid empty and
+   this kit builds 89 of them and the remaining 26 stay in the grid empty and
    badged, because the sink exists to show the taxonomy, and a taxonomy with its
    unimplemented half deleted reads as a smaller kit than it is.
    Reference titles, blurbs and primitive lists are copied from
@@ -6498,14 +7354,6 @@ const reference: readonly Tile[] = [
  */
 const planned: readonly Tile[] = [
   // forms, 6 of the reference's 20.
-  {
-    id: "forms-seat-map",
-    title: "Pick a seat.",
-    blurb: "Arrow through the cabin, press to choose.",
-    family: "forms",
-    uses: ["Button", "Toggle"],
-    planned: true,
-  },
   {
     id: "forms-passport",
     title: "Add your passport.",
@@ -6545,14 +7393,6 @@ const planned: readonly Tile[] = [
     blurb: "Await the region someone picks.",
     family: "overlays",
     uses: ["Dialog", "createDialogController"],
-    planned: true,
-  },
-  {
-    id: "overlays-mention",
-    title: "Know who's who.",
-    blurb: "Pause on a mention to meet them.",
-    family: "overlays",
-    uses: ["HoverCard"],
     planned: true,
   },
   {
@@ -6606,14 +7446,6 @@ const planned: readonly Tile[] = [
     planned: true,
   },
   {
-    id: "collections-seasons",
-    title: "Season by season.",
-    blurb: "One season open at a time.",
-    family: "collections",
-    uses: ["Accordion"],
-    planned: true,
-  },
-  {
     id: "collections-club-note",
     title: "Tag the club.",
     blurb: "Type @ to mention a reader.",
@@ -6627,14 +7459,6 @@ const planned: readonly Tile[] = [
     blurb: "Results load as you type.",
     family: "collections",
     uses: ["Autocomplete", "useAsyncOptions"],
-    planned: true,
-  },
-  {
-    id: "collections-playlist-genres",
-    title: "Tag a playlist.",
-    blurb: "Each genre you pick becomes a chip.",
-    family: "collections",
-    uses: ["Combobox"],
     planned: true,
   },
   {
@@ -6747,14 +7571,6 @@ const planned: readonly Tile[] = [
     uses: ["bindDrag", "sectorOf"],
     planned: true,
   },
-  {
-    id: "motion-split",
-    title: "Split the workspace.",
-    blurb: "Drag the dividers between panels.",
-    family: "motion",
-    uses: ["Resizable"],
-    planned: true,
-  },
   // drag, 4 of the reference's 8.
   {
     id: "drag-toasts",
@@ -6762,22 +7578,6 @@ const planned: readonly Tile[] = [
     blurb: "Past a third, letting go dismisses it.",
     family: "drag",
     uses: ["bindDrag", "dragThreshold", "scrubTo"],
-    planned: true,
-  },
-  {
-    id: "drag-patch",
-    title: "Patch a cable.",
-    blurb: "Drag from a source into a channel.",
-    family: "drag",
-    uses: [
-      "connectMessage",
-      "createChange",
-      "createConnect",
-      "createParts",
-      "css",
-      "definePrimitive",
-      "live",
-    ],
     planned: true,
   },
   // language, 10 of the reference's 19.
@@ -6795,22 +7595,6 @@ const planned: readonly Tile[] = [
       "formatNumber",
       "textToCells",
     ],
-    planned: true,
-  },
-  {
-    id: "language-weeks",
-    title: "Weeks start elsewhere.",
-    blurb: "One month, three local grids.",
-    family: "language",
-    uses: ["firstDayOfWeek", "monthGrid", "monthNames", "numberFormatter", "weekdayNames"],
-    planned: true,
-  },
-  {
-    id: "language-nights",
-    title: "Count the days.",
-    blurb: "A stepper primitive doing date math.",
-    family: "language",
-    uses: ["addDays", "createChange", "createParts", "definePrimitive", "formatDate"],
     planned: true,
   },
   {

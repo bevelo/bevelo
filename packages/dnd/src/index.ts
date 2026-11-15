@@ -101,6 +101,12 @@ export type {
 } from "./gestures";
 export { createGestureRecognizer, recognize } from "./gestures";
 
+// dnd.reorder: the permutation a one-item move produces, the centre-to-centre
+// offsets that animate it, and the midpoint slot a point drops into. Pure
+// rectangles and indices, so a list can render a move without a drag session.
+export type { ReorderMove, ReorderOffset } from "./reorder";
+export { dropIndexAt, moveWithin, reorder } from "./reorder";
+
 // dnd.spatial: arrow keys as "the candidate in that direction", for boards and
 // maps where document order is not the visual order. Directions are physical;
 // spatialMove takes the reading-direction swap, because that is a policy call.
