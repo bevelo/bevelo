@@ -4,9 +4,11 @@ import type { DialogApi } from "@ui-kit/core";
 import type { Child } from "@ui-kit/core";
 import type { ComponentDoc } from "../types";
 
-// The panel's content is a description tree, not React elements: the instance
-// builds and patches its own DOM, so `children` is a Child[] the renderer owns.
-function body(close: () => void): Child[] {
+// The panel's content can be written two ways, and both are the same thing at
+// runtime: a description tree (a Child[] the renderer owns), or JSX that the
+// React adapter converts into one. JSX is what a host will reach for; the
+// description form is what an adapter without React would hand over.
+function describedBody(close: () => void): Child[] {
   return [
     {
       tag: "p",
@@ -66,7 +68,7 @@ export const doc: ComponentDoc = {
                 setOpen(next);
                 setLog(`onOpenChange(${next}, "${reason}")`);
               }}
-              children={body(() => setOpen(false))}
+              children={describedBody(() => setOpen(false))}
             />
             <p className="muted" data-log>
               {log}
@@ -98,7 +100,7 @@ export const doc: ComponentDoc = {
               label="Release notes"
               description="The panel owns its own open state here."
               onOpenChange={(next, reason) => setLog(`${next ? "open" : "closed"} after "${reason}"`)}
-              children={body(() => dialog.current?.api.close())}
+              children={describedBody(() => dialog.current?.api.close())}
             />
             <p className="muted" data-log>
               {log}
@@ -195,6 +197,35 @@ export const doc: ComponentDoc = {
               ]}
             />
           </div>
+        );
+      },
+    },
+    {
+      id: "dialog-jsx-children",
+      title: "Authored with JSX",
+      description:
+        "The same panel, written as JSX. The React adapter converts elements into the description tree the component renders, so a host composes with ordinary markup — text, nested elements and their handlers — instead of hand-written description objects.",
+      render() {
+        const [open, setOpen] = useState(false);
+        return (
+          <>
+            <button type="button" onClick={() => setOpen(true)}>
+              Open with JSX
+            </button>
+            <Dialog
+              open={open}
+              onOpenChange={(next) => setOpen(next)}
+              label="Written as JSX"
+            >
+              <p>
+                JSX children become the component's own DOM. A <strong>strong</strong>{" "}
+                element, a handler and plain text all survive the conversion.
+              </p>
+              <button type="button" onClick={() => setOpen(false)}>
+                Close
+              </button>
+            </Dialog>
+          </>
         );
       },
     },
