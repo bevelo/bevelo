@@ -352,6 +352,29 @@
           "zoneIds"
         ]
       }
+    ],
+    "shortcuts": [
+      {
+        "id": "shortcuts.registry",
+        "status": "owned",
+        "summary": "One key listener, named scopes, layer-aware dispatch, platform-correct modifier mapping and aria-keyshortcuts text.",
+        "exports": [
+          "createShortcuts",
+          "formatShortcut",
+          "matchesShortcut"
+        ]
+      }
+    ],
+    "styles": [
+      {
+        "id": "styles.tokens",
+        "status": "owned",
+        "summary": "Design tokens as custom properties, light and dark by preference or data-theme, and a base layer written against the components' own attributes.",
+        "exports": [
+          "tokens.css",
+          "base.css"
+        ]
+      }
     ]
   }
 }

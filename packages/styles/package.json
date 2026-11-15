@@ -1,0 +1,15 @@
+{
+  "name": "@ui-kit/styles",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Design tokens, a base layer for every component's attributes, and the theme entry point.",
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./src/tokens.css",
+    "./base.css": "./src/base.css",
+    "./index.css": "./src/index.css"
+  },
+  "files": [
+    "src"
+  ]
+}

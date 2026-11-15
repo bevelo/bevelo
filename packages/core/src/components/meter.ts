@@ -17,80 +17,34 @@
 // optimal everywhere until a host supplies thresholds.
 
 import { defineComponent, prop } from "../component";
+import { gaugeClamp, gaugePercent, gaugeRegions, gaugeState } from "../foundation/gauge";
+import type { GaugeOptions, GaugeRegions, GaugeState } from "../foundation/gauge";
 
-export type MeterState = "optimal" | "suboptimal" | "critical";
+// The gauge maths lives in the foundation (../foundation/gauge): the HTML meter
+// algorithm, the percent and the clamp are shared with progress and with any
+// host that reports a value over a range. The names this component already
+// exported stay importable from here, with their original signatures.
+
+export type MeterState = GaugeState;
 
 /** The normalised thresholds; also what a stylesheet may read. */
-export interface MeterRegions {
-  readonly min: number;
-  readonly max: number;
-  readonly low: number;
-  readonly high: number;
-  readonly optimum: number;
-}
+export type MeterRegions = GaugeRegions;
 
-export interface MeterOptions {
-  readonly min: number;
-  readonly max: number;
-  readonly low?: number | undefined;
-  readonly high?: number | undefined;
-  readonly optimum?: number | undefined;
-}
-
-function finiteOr(value: number | undefined, fallback: number): number {
-  return value !== undefined && Number.isFinite(value) ? value : fallback;
-}
+export type MeterOptions = GaugeOptions;
 
 /** Normalises thresholds into [min, max] with low <= high. */
 export function meterRegions(options: MeterOptions): MeterRegions {
-  const min = finiteOr(options.min, 0);
-  const max = Math.max(min, finiteOr(options.max, 100));
-  const clampToRange = (value: number): number => Math.min(max, Math.max(min, value));
-  const lowRaw = clampToRange(finiteOr(options.low, min));
-  const highRaw = clampToRange(finiteOr(options.high, max));
-  // A host that swaps low and high meant two thresholds around a middle, not a
-  // broken range; ordering them keeps the regions non-empty.
-  const low = Math.min(lowRaw, highRaw);
-  const high = Math.max(lowRaw, highRaw);
-  const optimum = clampToRange(finiteOr(options.optimum, (low + high) / 2));
-  return { min, max, low, high, optimum };
+  return gaugeRegions(options);
 }
 
 /** Clamps a value into the meter's range. */
 export function meterClamp(value: number, regions: MeterRegions): number {
-  if (regions.max <= regions.min) {
-    return regions.min;
-  }
-  return Math.min(regions.max, Math.max(regions.min, value));
+  return gaugeClamp(value, regions.min, regions.max);
 }
 
 /** The state the HTML spec assigns to a value in these regions. */
 export function meterState(value: number, regions: MeterRegions): MeterState {
-  const current = meterClamp(Number.isFinite(value) ? value : regions.min, regions);
-
-  if (regions.optimum < regions.low) {
-    if (current < regions.low) {
-      return "optimal";
-    }
-    return current > regions.high ? "critical" : "suboptimal";
-  }
-
-  if (regions.optimum > regions.high) {
-    if (current > regions.high) {
-      return "optimal";
-    }
-    return current < regions.low ? "critical" : "suboptimal";
-  }
-
-  return current < regions.low || current > regions.high ? "critical" : "optimal";
-}
-
-function percentOf(value: number, regions: MeterRegions): number {
-  if (regions.max <= regions.min) {
-    return 0;
-  }
-  const ratio = (value - regions.min) / (regions.max - regions.min);
-  return Math.round(Math.min(1, Math.max(0, ratio)) * 10000) / 100;
+  return gaugeState({ value, ...regions });
 }
 
 export const meter = defineComponent({
@@ -112,15 +66,15 @@ export const meter = defineComponent({
   setup({ props }) {
     const read = () => {
       const p = props();
-      const regions = meterRegions({
+      const regions = gaugeRegions({
         min: p.min,
         max: p.max,
         low: p.low,
         high: p.high,
         optimum: p.optimum,
       });
-      const value = meterClamp(p.value, regions);
-      return { p, regions, value, state: meterState(value, regions) };
+      const value = gaugeClamp(p.value, regions.min, regions.max);
+      return { p, regions, value, state: gaugeState({ value, ...regions }) };
     };
 
     return {
@@ -147,7 +101,7 @@ export const meter = defineComponent({
             "aria-label": p.label === "" ? undefined : p.label,
             "data-state": state,
             "data-value": value,
-            "data-percent": percentOf(value, regions),
+            "data-percent": gaugePercent(value, regions.min, regions.max),
             "data-low": regions.low,
             "data-high": regions.high,
             "data-optimum": regions.optimum,

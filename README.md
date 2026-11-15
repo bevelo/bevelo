@@ -11,6 +11,9 @@ packages/date     @ui-kit/date     civil dates, calendars, ranges, Intl formatti
 packages/react    @ui-kit/react    the React adapter over a component instance
 packages/web      @ui-kit/web      the custom element adapter (defineElement)
 packages/date-fns @ui-kit/date-fns the date-fns adapter behind the date contract
+packages/shortcuts @ui-kit/shortcuts keyboard shortcuts in named scopes, layer-aware
+packages/testing  @ui-kit/testing  mount, checkAria, checkPattern, markup round-trip
+packages/styles   @ui-kit/styles   design tokens and the base layer, light and dark
 examples          @ui-kit/examples runnable examples, one file per component
 apps/playground   the examples, with a nav — the place to poke at behaviour
 apps/docs         the same examples as documentation
@@ -119,7 +122,7 @@ on it; the layer is what a page with existing HTML uses instead of a component.
 
 | package | what it owns | tests |
 |---|---|---|
-| `@ui-kit/core` | the kernel (signals, machines, renderer, components), the platform layer, two engines (roving, positioning), **59 components**, and the attaching layer | 1,598 |
+| `@ui-kit/core` | the kernel (signals, machines, renderer, components), the platform layer, two engines (roving, positioning), **59 components**, the attaching layer and six foundation modules | 1,714 |
 | `@ui-kit/motion` | clock, easing, closed-form springs, keyframes, presence, FLIP layout, orchestration | 194 |
 | `@ui-kit/dnd` | geometry, collision, sensors, gestures, drag session, sortable maths, modifiers, multi-container | 206 |
 | `@ui-kit/virtual` | range maths, Fenwick size index, anchoring, headers and column windowing | 113 |
@@ -127,8 +130,15 @@ on it; the layer is what a page with existing HTML uses instead of a component.
 | `@ui-kit/date-fns` | the token format/parse engine, delegated behind the date contract | 28 |
 | `@ui-kit/react` | the React adapter, including JSX-to-description children and row renderers | 37 |
 | `@ui-kit/web` | the custom element adapter | 22 |
+| `@ui-kit/shortcuts` | one key listener, named scopes, layer-aware dispatch, platform-correct chords | 38 |
+| `@ui-kit/testing` | mount, aria invariants, APG pattern runner, markup round-trip | 52 |
+| `@ui-kit/styles` | tokens, the base layer, light and dark (no JS, no build step) | — |
 
-That is 2,438 tests. `pnpm verify` runs the four gates in order: typecheck every project, run
+Against the reference kit the measured state is in docs/GAP-ANALYSIS.md: ahead on components and
+on the two DOM contracts, level on styling/shortcuts/testing/prerender, behind only on framework
+breadth (vue/solid/svelte are not installable offline) and on release engineering (coverage, e2e).
+
+That is 2,510 tests. `pnpm verify` runs the four gates in order: typecheck every project, run
 every suite, validate the capability registry, build both apps.
 
 Capabilities are declared, not assumed: `capabilities.json` lists **30 owned and 3 adapted, none

@@ -1,0 +1,15 @@
+{
+  "$comment": "Gzipped source per package, with headroom. See scripts/check-size.mjs for why source size and not a tree-shaken bundle.",
+  "limitBytes": {
+    "core": 250000,
+    "motion": 24000,
+    "dnd": 32000,
+    "virtual": 16000,
+    "date": 23000,
+    "date-fns": 8000,
+    "react": 12000,
+    "web": 8000,
+    "shortcuts": 12000,
+    "testing": 14000
+  }
+}

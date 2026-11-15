@@ -6,14 +6,17 @@
     "dev": "vp dev --port 5321 --strictPort",
     "build": "vp build",
     "preview": "vp preview --port 5321 --strictPort",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "llms": "node scripts/check-llms.mjs",
+    "llms:check": "node scripts/check-llms.mjs --check"
   },
   "dependencies": {
     "@ui-kit/core": "workspace:*",
     "@ui-kit/examples": "workspace:*",
     "@ui-kit/react": "workspace:*",
     "react": "19.1.1",
-    "react-dom": "19.1.1"
+    "react-dom": "19.1.1",
+    "@ui-kit/styles": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "19.3.0",

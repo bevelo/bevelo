@@ -72,7 +72,13 @@
     "./attaching": "./src/attaching.ts",
     "./attached-tabs": "./src/components/attached-tabs.ts",
     "./table": "./src/components/table.ts",
-    "./tree-grid": "./src/components/tree-grid.ts"
+    "./tree-grid": "./src/components/tree-grid.ts",
+    "./foundation/color": "./src/foundation/color.ts",
+    "./foundation/number": "./src/foundation/number.ts",
+    "./foundation/image": "./src/foundation/image.ts",
+    "./foundation/gauge": "./src/foundation/gauge.ts",
+    "./foundation/text": "./src/foundation/text.ts",
+    "./foundation/storage": "./src/foundation/storage.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

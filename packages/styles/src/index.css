@@ -1,0 +1,6 @@
+/* @ui-kit/styles — one import for a host: tokens first, then the base layer.
+   The two files stay separate so a host that already owns the design tokens can
+   import ./base.css alone (and the reverse), which is why this file is a bundle
+   of two @imports and nothing else. */
+@import "./tokens.css";
+@import "./base.css";

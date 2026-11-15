@@ -2,6 +2,8 @@ import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { components } from "@ui-kit/examples";
 import type { ComponentDoc } from "@ui-kit/examples";
+// The kit's own tokens and base layer first, then this app's chrome on top.
+import "@ui-kit/styles/index.css";
 import "./styles.css";
 
 // The playground runs the same example modules the docs site renders. Its job is

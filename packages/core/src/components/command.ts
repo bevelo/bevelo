@@ -64,6 +64,15 @@ export interface CommandGroup {
 }
 
 /** Decides whether an item matches the query. Pure, so a host can replace it. */
+/** The bit of a shortcuts registry the palette uses; see @ui-kit/shortcuts. */
+export interface ShortcutRegistrar {
+  register(
+    keys: string,
+    handler: (event: KeyboardEvent) => void,
+    options?: { id?: string; description?: string; scope?: string },
+  ): () => void;
+}
+
 export type CommandFilter = (item: CommandItem, query: string) => boolean;
 
 /** Matches the label and every keyword, case-insensitively; an empty query matches all. */
@@ -168,6 +177,15 @@ export const command = defineComponent({
     onQueryChange: prop.fn<(query: string) => void>(),
     /** Overrides label+keyword matching. */
     filter: prop.fn<CommandFilter>(),
+    /**
+     * A chord that opens the palette, like "mod+k". Structural, so any object with a
+     * `register` method works — normally `createShortcuts()` from @ui-kit/shortcuts.
+     * Core does not depend on that package: the palette is told what to register
+     * with, the same way it is told what to render.
+     */
+    shortcuts: prop.data<ShortcutRegistrar>(),
+    /** The chord registered with `shortcuts`, e.g. "mod+k". */
+    openShortcut: prop.text(""),
   },
   setup({ props, machine, scope }) {
     const uid = "ui-command-" + String((instances += 1));
@@ -181,7 +199,46 @@ export const command = defineComponent({
     let openSeen = false;
     let releaseFocus: (() => void) | undefined;
     let releaseDismissals: (() => void) | undefined;
+    let releaseShortcut: (() => void) | undefined;
     let releaseTrap: (() => void) | undefined;
+    let boundChord: string | undefined;
+    let boundRegistrar: ShortcutRegistrar | undefined;
+    // Registered once: the chord opens the palette, and the host puts
+    // aria-keyshortcuts on whatever it renders as a trigger (the panel is
+    // portalled, so the palette cannot name a control it does not own).
+    const bindShortcut = () => {
+      releaseShortcut?.();
+      releaseShortcut = undefined;
+      const p = props.peek();
+      const registrar = p.shortcuts;
+      if (!registrar || p.openShortcut === "") {
+        return;
+      }
+      boundChord = p.openShortcut;
+      boundRegistrar = registrar;
+      releaseShortcut = registrar.register(
+        p.openShortcut,
+        () => {
+          // The chord is a user gesture like a click on a trigger, so it goes
+          // through the same request path: controlled hosts hear it, uncontrolled
+          // ones move their machine.
+          request(!isOpenNow(), "imperative");
+        },
+        { id: uid + "-open", description: "Open the command palette" },
+      );
+    };
+
+    // A changed chord or a replaced registry rebinds; an unchanged one does not,
+    // so a re-render never churns the host's registry.
+    scope.effect(() => {
+      const p = props();
+      if (!mounted) {
+        return;
+      }
+      if (p.openShortcut !== boundChord || p.shortcuts !== boundRegistrar) {
+        bindShortcut();
+      }
+    });
 
     const queryText = atom(props.peek().query ?? "");
     const activeId = atom<string | undefined>(undefined);
@@ -499,9 +556,12 @@ export const command = defineComponent({
         panelElement = element;
         mounted = true;
         sync();
+        bindShortcut();
         return () => {
           mounted = false;
           deactivate();
+          releaseShortcut?.();
+          releaseShortcut = undefined;
           releaseFocus?.();
           releaseFocus = undefined;
           pendingFocus = false;

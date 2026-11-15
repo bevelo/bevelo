@@ -11,33 +11,19 @@
 // stays a signal: loading -> loaded, loading -> error, and error is terminal.
 
 import { defineComponent, prop } from "../component";
+import { initials } from "../foundation/text";
 import type { Child } from "../render";
+
+// The initials rule lives in the foundation (../foundation/text), where a host
+// can use it without an avatar; the name this component already published stays
+// importable from here.
+export { initials } from "../foundation/text";
 
 /** What the image is doing right now. */
 export type AvatarStatus = "loading" | "loaded" | "error";
 
 /** The three sizes the stylesheet has rules for. */
 export type AvatarSize = "sm" | "md" | "lg";
-
-/**
- * The initials a name falls back to: the first letter of the first and last
- * words, so "Ada Lovelace" is "AL". A single word keeps one letter — a second
- * letter from the same word reads like a typo rather than an abbreviation.
- */
-export function initials(name: string): string {
-  const words = name.trim().split(/\s+/u).filter((word) => word !== "");
-  const first = words[0];
-  if (first === undefined) {
-    return "";
-  }
-  const firstLetter = Array.from(first)[0] ?? "";
-  if (words.length === 1) {
-    return firstLetter.toUpperCase();
-  }
-  const last = words[words.length - 1] ?? "";
-  const lastLetter = Array.from(last)[0] ?? "";
-  return (firstLetter + lastLetter).toUpperCase();
-}
 
 export const avatar = defineComponent({
   name: "avatar",

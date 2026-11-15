@@ -187,6 +187,9 @@ importers:
       '@ui-kit/react':
         specifier: workspace:*
         version: link:../../packages/react
+      '@ui-kit/styles':
+        specifier: workspace:*
+        version: link:../../packages/styles
       react:
         specifier: 19.1.1
         version: 19.1.1
@@ -212,6 +215,9 @@ importers:
       '@ui-kit/react':
         specifier: workspace:*
         version: link:../../packages/react
+      '@ui-kit/styles':
+        specifier: workspace:*
+        version: link:../../packages/styles
       react:
         specifier: 19.1.1
         version: 19.1.1
@@ -296,6 +302,20 @@ importers:
       react-dom:
         specifier: 19.1.1
         version: 19.1.1(react@19.1.1)
+
+  packages/shortcuts:
+    dependencies:
+      '@ui-kit/core':
+        specifier: workspace:*
+        version: link:../core
+
+  packages/styles: {}
+
+  packages/testing:
+    dependencies:
+      '@ui-kit/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/virtual: {}
 

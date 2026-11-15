@@ -20,3 +20,4 @@ this repository.
 - `3fd1067` (2026-11-15) feat(docs): examples for the table family, table styles, and the release gate
 - `c2020f8` (2026-11-15) docs: collect the batch specs under docs/specs
 - `d242147` (2026-11-15) docs: record the completed state in the roadmap
+- `7bbc2d9` (2026-11-15) feat: gesture recognition, swipe in the carousel and the drawer, docs search

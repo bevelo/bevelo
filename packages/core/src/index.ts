@@ -428,3 +428,76 @@ export type {
 export { treeGrid } from "./components/tree-grid";
 export type { TreeGridColumn } from "./components/tree-grid";
 
+
+// Types that a host needs when it writes the props of a component, or handles a
+// callback. They are exported from each component's own module too; the root
+// barrel carries them because a package consumer should not have to know which
+// file a type lives in.
+export type { AttachProps } from "./attaching";
+export type {
+  AttachedTabsActivationMode,
+  AttachedTabsApi,
+  AttachedTabsOrientation,
+  AttachedTabsProps,
+} from "./components/attached-tabs";
+export type { AutocompleteApi, AutocompleteFilter, AutocompleteReason } from "./components/autocomplete";
+export type { CarouselApi, CarouselReason } from "./components/carousel";
+export type {
+  ColorFormat,
+  ColorPickerEvents,
+  ColorPickerStates,
+  Hsv,
+  Rgba,
+} from "./components/color-picker";
+export type {
+  CommandApi,
+  CommandDismissReason,
+  CommandFilter,
+  CommandGroup,
+  CommandItem,
+  CommandMatch,
+  ShortcutRegistrar,
+} from "./components/command";
+export type { DrawerDismissReason } from "./components/drawer";
+export type {
+  CropChange,
+  CropRect,
+  ImageCropperContext,
+  ImageCropperEvents,
+  ImageCropperStates,
+  Offset,
+  ViewportSize,
+} from "./components/image-cropper";
+export type { IndexedOption, ListboxOption, OptionSection, ValueChange } from "./components/listbox";
+export type {
+  MenuCloseReason,
+  MenuEvents,
+  MenuItem,
+  MenuItemKind,
+  MenuStates,
+} from "./components/menu";
+export type { NavigationMenuItem } from "./components/navigation-menu";
+export type { SelectValueChange } from "./components/select";
+export type {
+  Token,
+  TokenInputContext,
+  TokenInputEvents,
+  TokenInputStates,
+} from "./components/token-input";
+export type { WaterfallItem, WaterfallPlacement } from "./components/waterfall";
+
+
+// Foundation: the maths a component needs, kept out of the component. Each module
+// is pure except storage (which takes a Storage) — no DOM, no clocks, no randomness.
+// Names a component already exports at the root are not repeated here: the component
+// re-exports the same binding from the foundation module it now imports.
+export { hexToRgb, rgbToHsv, hsvToRgb, rgbToHex, relativeLuminance, contrastRatio, mix } from "./foundation/color";
+export { formatNumber, parseNumber, percentOf, stepNumber } from "./foundation/number";
+export type { FormatNumberOptions, ParseNumberOptions } from "./foundation/number";
+export { fitContain, scaleBy, aspectRatio, dataUrlBytes } from "./foundation/image";
+export { gaugeClamp, gaugeRegions, gaugeState, gaugePercent, indeterminateValue } from "./foundation/gauge";
+export type { GaugeOptions, GaugeRegions, GaugeState } from "./foundation/gauge";
+export { formatBytes, formatList, pluralise, truncate } from "./foundation/text";
+export { createPreferences, memoryStorage } from "./foundation/storage";
+export type { Preferences, PreferencesOptions } from "./foundation/storage";
+// `initials` reaches the root through the avatar, which imports it from foundation/text.

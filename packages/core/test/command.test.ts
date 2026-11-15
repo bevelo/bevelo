@@ -515,3 +515,67 @@ describe("command state", () => {
     expect(activeDescendant()).toBe(selected[0]?.id);
   });
 });
+describe("command shortcut registration", () => {
+  function registrar() {
+    const registered: { keys: string; handler: (event: KeyboardEvent) => void; id?: string }[] = [];
+    return {
+      registered,
+      register(keys: string, handler: (event: KeyboardEvent) => void, options?: { id?: string }) {
+        registered.push({ keys, handler, ...(options?.id === undefined ? {} : { id: options.id }) });
+        return () => {
+          const index = registered.findIndex((entry) => entry.handler === handler);
+          if (index !== -1) {
+            registered.splice(index, 1);
+          }
+        };
+      },
+    };
+  }
+
+  it("registers the chord with the host's registry and opens on it", () => {
+    const shortcuts = registrar();
+    const instance = mount({ shortcuts, openShortcut: "mod+k", groups: [{ id: "g", label: "Commands", items: [{ id: "a", label: "Alpha" }] }] });
+    document.body.append(instance.element);
+    flush();
+    expect(shortcuts.registered).toHaveLength(1);
+    expect(shortcuts.registered[0]?.keys).toBe("mod+k");
+    expect(panel()?.hidden).toBe(true);
+    shortcuts.registered[0]!.handler(new KeyboardEvent("keydown", { key: "k" }));
+    flush();
+    expect(panel()?.hidden).toBe(false);
+  });
+
+  it("registers nothing without a chord or without a registry", () => {
+    const shortcuts = registrar();
+    const a = mount({ shortcuts, groups: [] });
+    document.body.append(a.element);
+    flush();
+    const b = mount({ openShortcut: "mod+k", groups: [] });
+    document.body.append(b.element);
+    flush();
+    expect(shortcuts.registered).toHaveLength(0);
+  });
+
+  it("releases the registration on dispose", () => {
+    const shortcuts = registrar();
+    const instance = mount({ shortcuts, openShortcut: "mod+k", groups: [] });
+    document.body.append(instance.element);
+    flush();
+    expect(shortcuts.registered).toHaveLength(1);
+    instance.dispose();
+    expect(shortcuts.registered).toHaveLength(0);
+  });
+
+  it("rebinds when the chord changes and not when it does not", () => {
+    const shortcuts = registrar();
+    const instance = mount({ shortcuts, openShortcut: "mod+k", groups: [] });
+    document.body.append(instance.element);
+    flush();
+    instance.update({ shortcuts, openShortcut: "mod+j", groups: [] });
+    flush();
+    expect(shortcuts.registered.map((entry) => entry.keys)).toEqual(["mod+j"]);
+    instance.update({ shortcuts, openShortcut: "mod+j", groups: [] });
+    flush();
+    expect(shortcuts.registered).toHaveLength(1);
+  });
+});

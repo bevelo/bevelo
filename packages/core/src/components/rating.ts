@@ -21,6 +21,7 @@
 // numeric field.
 
 import { defineComponent, prop } from "../component";
+import { clampNumber, roundNumber } from "../foundation/number";
 import type { Child } from "../render";
 
 export type RatingStarState = "filled" | "empty" | "half";
@@ -30,7 +31,7 @@ export function ratingStarCount(max: number): number {
   if (!Number.isFinite(max)) {
     return 5;
   }
-  return Math.max(1, Math.floor(max));
+  return clampNumber(Math.floor(max), 1);
 }
 
 /** Snaps a raw value into the rating's range, halving it only when allowed. */
@@ -39,8 +40,9 @@ export function ratingValue(value: number, max: number, allowHalf: boolean): num
   if (!Number.isFinite(value)) {
     return 0;
   }
-  const clamped = Math.min(count, Math.max(0, value));
-  return allowHalf ? Math.round(clamped * 2) / 2 : Math.round(clamped);
+  const clamped = clampNumber(value, 0, count);
+  // Half stars are a rounding rule, not a step: round to whole or half units.
+  return allowHalf ? roundNumber(clamped * 2, 0) / 2 : roundNumber(clamped, 0);
 }
 
 /** The state of one star for the current value. */
@@ -62,7 +64,7 @@ export function ratingStarState(
 /** The star an "activate" key belongs to when focus is on the slider itself. */
 export function ratingStarIndex(value: number, max: number): number {
   const count = ratingStarCount(max);
-  return Math.min(count - 1, Math.max(0, Math.ceil(value) - 1));
+  return clampNumber(Math.ceil(value) - 1, 0, count - 1);
 }
 
 const STAR = "\u2605";

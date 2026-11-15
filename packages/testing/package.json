@@ -1,0 +1,17 @@
+{
+  "name": "@ui-kit/testing",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Test toolkit: mount a component, check ARIA and APG keyboard patterns, render markup.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vp test run"
+  },
+  "dependencies": {
+    "@ui-kit/core": "workspace:*"
+  }
+}

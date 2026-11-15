@@ -5,27 +5,24 @@
 // defaulting to zero. Zero is a value and must render as one.
 
 import { defineComponent, prop } from "../component";
+import { gaugeClamp, gaugePercent } from "../foundation/gauge";
 
+// The gauge maths lives in the foundation (../foundation/gauge), so a progress
+// bar, a meter and a host all report the same share and the same clamp. These
+// two names stay importable from here because this component already exported
+// them.
 function numberOr(value: number, fallback: number): number {
   return Number.isFinite(value) ? value : fallback;
 }
 
 /** The share of the range a value covers, 0..100, rounded to two decimals. */
 export function progressPercent(value: number, min: number, max: number): number {
-  if (max <= min) {
-    return 0;
-  }
-  const ratio = (value - min) / (max - min);
-  const clamped = Math.min(1, Math.max(0, ratio));
-  return Math.round(clamped * 10000) / 100;
+  return gaugePercent(value, min, max);
 }
 
 /** Clamps a value into the range; a zero or negative span collapses to min. */
 export function progressClamp(value: number, min: number, max: number): number {
-  if (max <= min) {
-    return min;
-  }
-  return Math.min(max, Math.max(min, value));
+  return gaugeClamp(value, min, max);
 }
 
 export const progress = defineComponent({

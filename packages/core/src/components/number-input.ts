@@ -14,43 +14,16 @@
 // a known range.
 
 import { defineComponent, prop } from "../component";
+import { clampNumber, decimalsOf, parseNumber, stepNumber } from "../foundation/number";
+
+// The number maths lives in the foundation (../foundation/number): rounding,
+// stepping and parsing are questions every numeric widget asks, and they are
+// testable there with plain values. The names this component already published
+// stay importable from here.
+export { clampNumber, decimalsOf, roundNumber } from "../foundation/number";
 
 /** How many steps Shift and PageUp/PageDown move at once. */
 export const NUMBER_INPUT_BIG_STEPS = 10;
-
-/** The number of decimal places a number needs to be written exactly. */
-export function decimalsOf(value: number): number {
-  if (!Number.isFinite(value)) {
-    return 0;
-  }
-  for (let places = 0; places <= 20; places += 1) {
-    if (Number(value.toFixed(places)) === value) {
-      return places;
-    }
-  }
-  return 20;
-}
-
-/** Clamps to whichever bounds exist; an absent bound does not clamp. */
-export function clampNumber(value: number, min?: number, max?: number): number {
-  let next = value;
-  if (min !== undefined) {
-    next = Math.max(min, next);
-  }
-  if (max !== undefined) {
-    next = Math.min(max, next);
-  }
-  return next;
-}
-
-/**
- * Rounds to a fixed number of decimal places, so repeated 0.1 steps never
- * render 0.30000000000000004.
- */
-export function roundNumber(value: number, places: number): number {
-  const factor = 10 ** Math.max(0, Math.min(20, Math.trunc(places)));
-  return Math.round(value * factor) / factor;
-}
 
 export const numberInput = defineComponent({
   name: "number-input",
@@ -125,12 +98,7 @@ export const numberInput = defineComponent({
           return undefined;
         }
       }
-      const trimmed = text.trim();
-      if (trimmed === "") {
-        return undefined;
-      }
-      const value = Number(trimmed);
-      return Number.isFinite(value) ? value : undefined;
+      return parseNumber(text);
     };
 
     /** Reports a value; returns whether it differs from the current one. */
@@ -174,7 +142,7 @@ export const numberInput = defineComponent({
       const step = Number.isFinite(p.step) && p.step > 0 ? p.step : 1;
       const current = readValue();
       const base = current === undefined ? clampNumber(0, p.min, p.max) : current;
-      const next = clampNumber(roundNumber(base + steps * step, decimalsOf(step)), p.min, p.max);
+      const next = stepNumber(base, step, steps, p.min, p.max);
       if (Object.is(next, current)) {
         return;
       }

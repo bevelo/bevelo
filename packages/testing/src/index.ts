@@ -1,0 +1,38 @@
+// The public surface of @ui-kit/testing.
+//
+// The toolkit exists so component tests state the contract — this role, this
+// name, this key sequence — instead of re-implementing mounting and ARIA
+// bookkeeping in every file. It is a development dependency; no component
+// imports it.
+
+export { mount } from "./mount";
+export type {
+  MountableInstance,
+  Mounted,
+  MountOptions,
+} from "./mount";
+
+export {
+  accessibleName,
+  accessibleRole,
+  AriaError,
+  checkAria,
+} from "./aria";
+export type {
+  AriaAttributeValue,
+  AriaCheckOptions,
+  AriaExpectation,
+  AriaProblem,
+  AriaProblemCode,
+  AriaReport,
+} from "./aria";
+
+export { checkPattern, PatternError } from "./pattern";
+export type {
+  PatternExpectation,
+  PatternReport,
+  PatternStep,
+} from "./pattern";
+
+export { MarkupParseError, parseMarkup, renderMarkup } from "./markup";
+export type { MarkupNode } from "./markup";

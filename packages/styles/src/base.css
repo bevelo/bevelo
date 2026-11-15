@@ -1,0 +1,2914 @@
+/* @ui-kit/styles — the base layer.
+
+   The components put their state in attributes — role, aria-*, data-* — and this
+   file turns those attributes into a look. Every selector here is keyed on an
+   attribute a component actually emits (see packages/core/src/components), so a
+   host's class names stay free, and a variant is one selector rather than a
+   parallel class vocabulary.
+
+   Two rules keep this file honest:
+   - tokens only. Every colour, length, radius, shadow and duration comes from
+     tokens.css (or is a calc() of one), so a host that themes tokens gets a
+     themed kit and no rule here needs a second opinion.
+   - grouped in the same order as packages/core/src/components, one comment per
+     group naming the attribute that drives its rules. A component's group is
+     the answer to "what does this attribute look like".
+
+   Components own geometry they were given (a carousel's transform, a table
+   column's width, a virtual list's row offset): those arrive as inline styles
+   and this file never writes the same property a component writes inline, so
+   there is one owner per value. */
+
+/* Shared — the portal root.
+   Every portalled panel (dialog, menu, select, popover, toast ...) is a child of
+   this one element, which the platform layer creates. The z-index is on the root
+   so panels paint above page content, and document order inside the root decides
+   the order between panels — the reason there is one root and not one per
+   overlay. */
+[data-ui-kit-layer-root] {
+  position: relative;
+  z-index: var(--ui-z-overlay);
+}
+
+/* Shared — box model and inherited typography.
+   :where() keeps the specificity at zero so every group below can override
+   these with a plain selector. */
+:where(button, input, textarea, select, [role], [data-part], [data-dialog-backdrop]) {
+  box-sizing: border-box;
+}
+
+:where(button, input, textarea, select, [role], [data-part]) {
+  font-family: var(--ui-font-sans);
+}
+
+/* A control inherits the page's font size and colour instead of the browser's
+   13px default, which is what makes an unstyled <input> next to kit markup look
+   like a different product. */
+:where(button, input, textarea, select) {
+  font-size: var(--ui-size-sm);
+  line-height: var(--ui-line-base);
+  color: var(--ui-color-text);
+}
+
+/* Shared — the focus ring.
+   One ring for every focusable thing the kit renders. :focus-visible, not
+   :focus, so a pointer press does not leave a ring behind; the offset keeps the
+   ring off the border it would otherwise blend into. */
+:where(
+  button,
+  input,
+  textarea,
+  select,
+  [role="button"],
+  [role="tab"],
+  [role="option"],
+  [role="menuitem"],
+  [role="menuitemcheckbox"],
+  [role="menuitemradio"],
+  [role="treeitem"],
+  [role="slider"],
+  [role="spinbutton"],
+  [role="combobox"],
+  [role="checkbox"],
+  [role="switch"],
+  [role="radio"],
+  [role="scrollbar"],
+  [role="tree"],
+  [tabindex]:not([tabindex="-1"])
+):focus-visible {
+  outline: calc(var(--ui-border-width) * 2) solid var(--ui-color-accent);
+  outline-offset: var(--ui-border-width);
+}
+
+/* Shared — invalid. */
+:where(input, textarea, select)[aria-invalid="true"],
+:where(input, textarea, select)[data-invalid],
+[data-invalid] > :where(input, textarea, select) {
+  border-color: var(--ui-color-danger);
+}
+
+/* Shared — disabled.
+   The kit's convention is aria-disabled on a focusable control (a disabled
+   control stays in the tab order and stays announced), plus data-disabled as the
+   stylesheet's mirror. Both are styled so a host that renders either one gets
+   the same look. */
+:where(
+  button,
+  input,
+  textarea,
+  select,
+  [role="button"],
+  [role="tab"],
+  [role="option"],
+  [role="menuitem"],
+  [role="menuitemcheckbox"],
+  [role="menuitemradio"],
+  [role="treeitem"],
+  [role="radio"],
+  [role="checkbox"],
+  [role="switch"],
+  [role="spinbutton"]
+)[aria-disabled="true"],
+:where(
+  button,
+  input,
+  textarea,
+  select,
+  [role="button"],
+  [role="tab"],
+  [role="option"],
+  [role="menuitem"],
+  [role="menuitemcheckbox"],
+  [role="menuitemradio"],
+  [role="treeitem"],
+  [role="radio"],
+  [role="checkbox"],
+  [role="switch"],
+  [role="spinbutton"]
+)[data-disabled] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Shared — hidden.
+   The components keep a closed panel in the DOM (a tooltip must stay
+   aria-describedby-addressable, and a scroll area's hidden bar is load-bearing),
+   so the hidden attribute has to win over the display values set in this file. */
+[hidden] {
+  display: none !important;
+}
+
+/* Shared — surfaces.
+   Anything that floats over the page: one background, border, radius and
+   shadow. The components position these (inline position/transform from the
+   positioning engine or their own mount), so this file only paints. */
+:where(
+  [data-ui-kit-layer-root] > [role="dialog"],
+  [data-ui-kit-layer-root] > [role="alertdialog"],
+  [data-menu-panel],
+  [data-select-panel],
+  [data-combobox-panel],
+  [data-calendar-panel],
+  [data-part="popup"],
+  [data-part="panel"]
+) {
+  background: var(--ui-color-surface-raised);
+  border: var(--ui-border-width) solid var(--ui-color-border);
+  border-radius: var(--ui-radius-lg);
+  box-shadow: var(--ui-shadow-2);
+  color: var(--ui-color-text);
+}
+
+/* Shared — transitions.
+   Only properties that a state change actually moves; never layout. Reduced
+   motion turns them off at the end of the file. */
+:where(
+  button,
+  [role="option"],
+  [role="menuitem"],
+  [role="menuitemcheckbox"],
+  [role="menuitemradio"],
+  [role="treeitem"],
+  [role="tab"],
+  input,
+  textarea,
+  select,
+  [role="checkbox"],
+  [role="switch"],
+  [role="radio"]
+) {
+  transition:
+    background-color var(--ui-duration-fast) var(--ui-ease-standard),
+    border-color var(--ui-duration-fast) var(--ui-ease-standard),
+    color var(--ui-duration-fast) var(--ui-ease-standard),
+    opacity var(--ui-duration-fast) var(--ui-ease-standard);
+}
+
+/* Shared — text fields.
+   The kit renders native input / textarea / select for text entry, and they all
+   take one box: same padding, border, radius and surface. Component groups
+   below change the size (otp digits, time segments, number spinners) or wrap
+   the field with a clear button; the box itself is written once here.
+
+   The type selectors are excluded from the reset list because the kit styles
+   them as shapes, not as text boxes: a checkbox is a box you draw, a range is a
+   track you paint, a file input is hidden behind its dropzone. */
+/* The selector is wrapped in :where() on purpose: five :not() clauses would
+   otherwise add up to a specificity no component override could beat, and the
+   otp/time/number groups below size their own fields. At zero specificity the
+   rule still beats the browser's default form styling, which is all it needs. */
+:where(
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(
+      [type="hidden"]
+    ),
+  textarea,
+  select
+) {
+  display: block;
+  inline-size: 100%;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border: var(--ui-border-width) solid var(--ui-color-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-color-surface-raised);
+  color: var(--ui-color-text);
+  font-family: inherit;
+  font-size: var(--ui-size-sm);
+  line-height: var(--ui-line-base);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--ui-color-text-muted);
+}
+
+:where(input, textarea, select):focus-visible {
+  border-color: var(--ui-color-accent);
+}
+
+/* ==========================================================================
+   accordion — data-type / data-orientation on the root, data-state and
+   data-value on an item, aria-expanded on the trigger, role=region on the panel.
+   The heading element between item and button is the host's semantic level, so
+   its margins are reset rather than its tag restyled.
+   ========================================================================== */
+div[data-orientation][data-type]:not([role]) {
+  display: block;
+  border: var(--ui-border-width) solid var(--ui-color-border);
+  border-radius: var(--ui-radius-md);
+  overflow: hidden;
+}
+
+div[data-orientation][data-type]:not([role]) > [data-value] {
+  border-block-start: var(--ui-border-width) solid var(--ui-color-border);
+}
+
+div[data-orientation][data-type]:not([role]) > [data-value]:first-child {
+  border-block-start: 0;
+}
+
+div[data-orientation][data-type]:not([role]) > [data-value] > :is(h1, h2, h3, h4, h5, h6) {
+  margin: 0;
+  font: inherit;
+}
+
+div[data-orientation][data-type]:not([role]) > [data-value] > :is(h1, h2, h3, h4, h5, h6) > button {
+  inline-size: 100%;
+  justify-content: space-between;
+  padding: var(--ui-space-3) var(--ui-space-4);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  font-size: var(--ui-size-sm);
+  font-weight: var(--ui-weight-medium);
+  text-align: start;
+}
+
+div[data-orientation][data-type]:not([role]) button[aria-expanded]:hover {
+  background: color-mix(in oklab, var(--ui-color-text) 5%, transparent);
+}
+
+/* The disclosure arrow is presentation, so it is a pseudo-element rather than
+   an icon element the component would have to render. */
+div[data-orientation][data-type]:not([role]) button[aria-expanded]::after {
+  content: "\25BE";
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-size-xs);
+  transition: transform var(--ui-duration-fast) var(--ui-ease-standard);
+}
+
+div[data-orientation][data-type]:not([role]) button[aria-expanded="true"]::after {
+  transform: rotate(180deg);
+}
+
+div[data-orientation][data-type]:not([role]) [role="region"][data-value] {
+  padding: var(--ui-space-3) var(--ui-space-4) var(--ui-space-4);
+  font-size: var(--ui-size-sm);
+  color: var(--ui-color-text-muted);
+}
+
+/* ==========================================================================
+   alert-dialog — role=alertdialog; data-part=actions on the button row and
+   data-part=cancel / data-part=confirm on the two buttons.
+   ========================================================================== */
+[role="alertdialog"] {
+  position: fixed;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  transform: translate(-50%, -50%);
+  z-index: var(--ui-z-overlay);
+  inline-size: min(calc(100vw - var(--ui-space-8)), calc(var(--ui-space-1) * 110));
+  padding: var(--ui-space-5);
+}
+
+[role="alertdialog"] [data-part="actions"] {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--ui-space-2);
+  margin-block-start: var(--ui-space-5);
+}
+
+[role="alertdialog"] [data-part="confirm"] {
+  background: var(--ui-color-accent);
+  border-color: var(--ui-color-accent);
+  color: var(--ui-color-accent-text);
+}
+
+[role="alertdialog"] [data-part="confirm"]:hover {
+  background: color-mix(in oklab, var(--ui-color-text) 12%, var(--ui-color-accent));
+  border-color: color-mix(in oklab, var(--ui-color-text) 12%, var(--ui-color-accent));
+}
+
+/* ==========================================================================
+   attached-tabs — the behaviour writes role=tablist / role=tab / role=tabpanel
+   onto host markup, and data-tabs / data-tablist / data-tab / data-tab-panel mark
+   the elements before and after attach. The tab look is shared with the tabs
+   component below, so only the markers that exist before attach are styled here.
+   ========================================================================== */
+[data-tabs] {
+  display: block;
+}
+
+[data-tablist] {
+  display: flex;
+  gap: var(--ui-space-1);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   autocomplete — data-part=root / input / popup / option / loading / empty,
+   data-active on the highlighted row, data-state=open|closed on root and popup.
+   The popup is a child of the root (not portalled), so the root is the
+   positioning context.
+   ========================================================================== */
+[data-part="root"] {
+  position: relative;
+  display: block;
+}
+
+[data-part="root"] > input {
+  inline-size: 100%;
+}
+
+[data-part="popup"] {
+  position: absolute;
+  inset-block-start: calc(100% + var(--ui-space-1));
+  inset-inline-start: 0;
+  inset-inline-end: 0;
+  z-index: var(--ui-z-dropdown);
+  max-block-size: calc(var(--ui-space-1) * 75);
+  overflow: auto;
+  padding: var(--ui-space-1);
+}
+
+[data-part="popup"] [role="listbox"] {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  min-inline-size: 0;
+}
+
+[data-part="option"] {
+  display: flex;
+  align-items: center;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border-radius: var(--ui-radius-sm);
+  font-size: var(--ui-size-sm);
+  cursor: pointer;
+}
+
+[data-part="option"][data-active] {
+  background: color-mix(in oklab, var(--ui-color-accent) 16%, transparent);
+}
+
+[data-part="option"]:hover {
+  background: color-mix(in oklab, var(--ui-color-text) 6%, transparent);
+}
+
+[data-part="loading"],
+[data-part="empty"] {
+  padding: var(--ui-space-2) var(--ui-space-3);
+  font-size: var(--ui-size-sm);
+  color: var(--ui-color-text-muted);
+}
+
+/* ==========================================================================
+   avatar — data-part=avatar / image / initials, data-size=sm|md|lg and
+   data-state on the root. The size vocabulary is the component's, the pixels are
+   a base-layer decision (space-1 is 4px, so the multipliers are 24/32/44).
+   ========================================================================== */
+[data-part="avatar"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  overflow: hidden;
+  inline-size: calc(var(--ui-space-1) * 8);
+  block-size: calc(var(--ui-space-1) * 8);
+  border: var(--ui-border-width) solid var(--ui-color-border);
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-color-surface-raised);
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-size-sm);
+  font-weight: var(--ui-weight-medium);
+}
+
+[data-part="avatar"][data-size="sm"] {
+  inline-size: calc(var(--ui-space-1) * 6);
+  block-size: calc(var(--ui-space-1) * 6);
+  font-size: var(--ui-size-xs);
+}
+
+[data-part="avatar"][data-size="lg"] {
+  inline-size: calc(var(--ui-space-1) * 11);
+  block-size: calc(var(--ui-space-1) * 11);
+  font-size: var(--ui-size-base);
+}
+
+[data-part="avatar"] [data-part="image"] {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* ==========================================================================
+   button — aria-pressed / aria-checked / aria-disabled / aria-busy and
+   data-state=pending|disabled. A button is the same control whether it is a
+   <button> or role=button, so both are styled together.
+   ========================================================================== */
+button,
+[role="button"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-space-2);
+  padding: var(--ui-space-2) var(--ui-space-3);
+  background: var(--ui-color-surface-raised);
+  border: var(--ui-border-width) solid var(--ui-color-border);
+  border-radius: var(--ui-radius-md);
+  font-size: var(--ui-size-sm);
+  font-weight: var(--ui-weight-medium);
+  line-height: var(--ui-line-tight);
+  color: var(--ui-color-text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+button:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled]),
+[role="button"]:hover:not([aria-disabled="true"]):not([data-disabled]) {
+  border-color: var(--ui-color-border-strong);
+}
+
+button:active:not(:disabled):not([aria-disabled="true"]):not([data-disabled]),
+[role="button"]:active:not([aria-disabled="true"]):not([data-disabled]) {
+  background: color-mix(in oklab, var(--ui-color-text) 8%, var(--ui-color-surface-raised));
+}
+
+/* A pressed toggle and a checked checkbox-button share the "on" look: accent
+   border, faint accent fill, normal text. */
+button[aria-pressed="true"],
+[role="button"][aria-pressed="true"] {
+  border-color: var(--ui-color-accent);
+  background: color-mix(in oklab, var(--ui-color-accent) 14%, var(--ui-color-surface-raised));
+  color: var(--ui-color-text);
+}
+
+button[aria-pressed="true"]:hover,
+[role="button"][aria-pressed="true"]:hover {
+  background: color-mix(in oklab, var(--ui-color-accent) 20%, var(--ui-color-surface-raised));
+}
+
+/* A pending button is busy, not disabled: it keeps its look and only says so
+   through the cursor. */
+button[data-state="pending"],
+button[aria-busy="true"] {
+  cursor: progress;
+}
+
+button:disabled,
+button[data-state="disabled"],
+button[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   calendar — role=grid / row / columnheader / gridcell, data-date, data-outside,
+   data-today, data-selected, data-disabled, aria-current=date. The cell is the
+   button (there is no inner control), so the ring and the focus land on the cell.
+   ========================================================================== */
+[role="grid"] {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--ui-space-1);
+  font-size: var(--ui-size-sm);
+}
+
+/* A row is presentation for the grid: display: contents makes the cells the
+   grid's own items, so the seven-column template lays out days and weekday
+   headers alike (without it each row is one grid item and the days stack). */
+[role="grid"] > [role="row"] {
+  display: contents;
+}
+
+[role="grid"] [role="columnheader"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-block: var(--ui-space-1);
+  font-size: var(--ui-size-xs);
+  font-weight: var(--ui-weight-medium);
+  color: var(--ui-color-text-muted);
+}
+
+[role="grid"] [role="gridcell"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  border-radius: var(--ui-radius-sm);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+[role="grid"] [role="gridcell"]:hover:not([data-disabled]) {
+  background: color-mix(in oklab, var(--ui-color-text) 8%, transparent);
+}
+
+[role="grid"] [role="gridcell"][data-outside] {
+  color: var(--ui-color-text-muted);
+  opacity: 0.6;
+}
+
+[role="grid"] [role="gridcell"][data-today] {
+  font-weight: var(--ui-weight-semibold);
+  box-shadow: inset 0 0 0 var(--ui-border-width) var(--ui-color-accent);
+}
+
+[role="grid"] [role="gridcell"][data-selected],
+[role="grid"] [role="gridcell"][aria-selected="true"] {
+  background: var(--ui-color-accent);
+  color: var(--ui-color-accent-text);
+}
+
+[role="grid"] [role="gridcell"][data-disabled] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   carousel — data-part=region / viewport / track / slide / previous / next /
+   dots / dot / autoplay, data-orientation, data-index, data-active,
+   data-disabled. The track's transform is the component's inline style; this
+   file only declares the transition that makes it read as a slide.
+   ========================================================================== */
+[data-part="region"] {
+  position: relative;
+  display: grid;
+  gap: var(--ui-space-2);
+}
+
+[data-part="viewport"] {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--ui-radius-md);
+}
+
+[data-part="track"] {
+  display: flex;
+  transition: transform var(--ui-duration-base) var(--ui-ease-standard);
+  will-change: transform;
+}
+
+[data-part="region"][data-orientation="vertical"] [data-part="track"] {
+  flex-direction: column;
+}
+
+[data-part="slide"] {
+  flex: 0 0 100%;
+  min-inline-size: 0;
+}
+
+[data-part="previous"],
+[data-part="next"] {
+  position: absolute;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  z-index: var(--ui-z-layer);
+  inline-size: calc(var(--ui-space-1) * 9);
+  block-size: calc(var(--ui-space-1) * 9);
+  padding: 0;
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-color-surface-raised);
+  box-shadow: var(--ui-shadow-1);
+}
+
+[data-part="previous"] {
+  inset-inline-start: var(--ui-space-2);
+}
+
+[data-part="next"] {
+  inset-inline-end: var(--ui-space-2);
+}
+
+[data-part="previous"][data-disabled],
+[data-part="next"][data-disabled] {
+  opacity: 0.4;
+}
+
+[data-part="dots"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-space-2);
+}
+
+[data-part="dot"] {
+  inline-size: calc(var(--ui-space-1) * 2);
+  block-size: calc(var(--ui-space-1) * 2);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-full);
+  background: color-mix(in oklab, var(--ui-color-text) 22%, transparent);
+}
+
+[data-part="dot"][data-active] {
+  background: var(--ui-color-accent);
+}
+
+[data-part="autoplay"] {
+  inline-size: calc(var(--ui-space-1) * 9);
+  block-size: calc(var(--ui-space-1) * 9);
+  padding: 0;
+  border-radius: var(--ui-radius-full);
+}
+
+/* ==========================================================================
+   checkbox — input[type=checkbox] (native), button[role=checkbox] (button
+   shape), span[role=checkbox] (the table family's cell shape), data-indicator
+   and data-state=checked|unchecked|indeterminate on the root.
+   ========================================================================== */
+label[data-state] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  font-size: var(--ui-size-sm);
+  cursor: pointer;
+}
+
+label[data-state][aria-disabled="true"],
+label[data-state][data-disabled] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+input[type="checkbox"] {
+  inline-size: calc(var(--ui-space-1) * 4);
+  block-size: calc(var(--ui-space-1) * 4);
+  margin: 0;
+  accent-color: var(--ui-color-accent);
+  cursor: pointer;
+}
+
+/* The drawn shape. A button keeps its own padding reset here because the shared
+   button rule above made it a padded control. */
+button[role="checkbox"],
+span[role="checkbox"] {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: calc(var(--ui-space-1) * 4);
+  block-size: calc(var(--ui-space-1) * 4);
+  padding: 0;
+  border: var(--ui-border-width) solid var(--ui-color-border-strong);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-color-surface-raised);
+  color: var(--ui-color-accent-text);
+  cursor: pointer;
+}
+
+button[role="checkbox"][aria-checked="true"],
+span[role="checkbox"][aria-checked="true"],
+button[role="checkbox"][data-indeterminate],
+span[role="checkbox"][data-indeterminate] {
+  background: var(--ui-color-accent);
+  border-color: var(--ui-color-accent);
+}
+
+[data-indicator] {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+[data-indicator][data-state="checked"]::after {
+  content: "";
+  inline-size: calc(var(--ui-space-1) * 1);
+  block-size: calc(var(--ui-space-1) * 2);
+  border: solid var(--ui-color-accent-text);
+  border-width: 0 calc(var(--ui-border-width) * 2) calc(var(--ui-border-width) * 2) 0;
+  transform: translateY(calc(var(--ui-space-1) * -0.25)) rotate(45deg);
+}
+
+[data-indicator][data-state="indeterminate"]::after {
+  content: "";
+  inline-size: calc(var(--ui-space-1) * 2);
+  block-size: calc(var(--ui-border-width) * 2);
+  background: var(--ui-color-accent-text);
+}
+
+/* ==========================================================================
+   collapsible — data-state on the root and on the panel, aria-expanded on the
+   trigger. Only a collapsible trigger has aria-expanded with no haspopup and no
+   data-value, which is how this rule avoids the accordion and select triggers.
+   ========================================================================== */
+button[aria-expanded]:not([aria-haspopup]):not([role]):not([data-value]) {
+  justify-content: space-between;
+}
+
+[role="region"][aria-labelledby]:not([data-value]) {
+  padding-block-start: var(--ui-space-2);
+  font-size: var(--ui-size-sm);
+}
+
+/* ==========================================================================
+   color-picker — data-trigger / data-swatch / data-value on the trigger,
+   data-square / data-hue / data-hex / data-preview / data-preset inside the
+   panel, data-format and data-color on the root. The colour itself is written
+   by the component as an inline background (it is a value, not a design
+   decision); this file gives it a shape and a size.
+   ========================================================================== */
+[data-trigger] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+
+[data-swatch] {
+  display: inline-block;
+  flex: none;
+  inline-size: calc(var(--ui-space-1) * 5);
+  block-size: calc(var(--ui-space-1) * 5);
+  border: var(--ui-border-width) solid var(--ui-color-border-strong);
+  border-radius: var(--ui-radius-sm);
+}
+
+[data-trigger] > [data-value] {
+  font-family: var(--ui-font-mono);
+  font-size: var(--ui-size-xs);
+  color: var(--ui-color-text-muted);
+}
+
+[data-ui-kit-layer-root] > [role="dialog"][data-format] {
+  padding: var(--ui-space-3);
+  inline-size: max-content;
+  z-index: var(--ui-z-dropdown);
+  display: grid;
+  gap: var(--ui-space-2);
+}
+
+[data-square] {
+  inline-size: calc(var(--ui-space-1) * 60);
+  block-size: calc(var(--ui-space-1) * 40);
+  border-radius: var(--ui-radius-sm);
+  cursor: crosshair;
+  border: var(--ui-border-width) solid var(--ui-color-border);
+}
+
+[data-hue] {
+  inline-size: calc(var(--ui-space-1) * 60);
+  block-size: calc(var(--ui-space-2) * 3);
+  border-radius: var(--ui-radius-full);
+  cursor: pointer;
+}
+
+[data-hex] {
+  font-family: var(--ui-font-mono);
+  inline-size: calc(var(--ui-space-1) * 24);
+}
+
+[data-preview] {
+  inline-size: 100%;
+  block-size: calc(var(--ui-space-1) * 8);
+  border: var(--ui-border-width) solid var(--ui-color-border);
+  border-radius: var(--ui-radius-sm);
+}
+
+[data-preset] {
+  inline-size: calc(var(--ui-space-1) * 6);
+  block-size: calc(var(--ui-space-1) * 6);
+  padding: 0;
+  border-radius: var(--ui-radius-sm);
+}
+
+/* ==========================================================================
+   combobox — role=combobox on the input, data-combobox-panel on the portalled
+   listbox wrapper, data-state=open|closed, data-count, data-empty, data-selected
+   and data-active on a row.
+   ========================================================================== */
+div[data-state]:has(> input[role="combobox"]) {
+  display: block;
+}
+
+[data-combobox-panel] {
+  min-inline-size: calc(var(--ui-space-1) * 50);
+  max-block-size: calc(var(--ui-space-1) * 75);
+  overflow: auto;
+  padding: var(--ui-space-1);
+  z-index: var(--ui-z-dropdown);
+}
+
+[data-combobox-panel] [role="listbox"] {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  min-inline-size: 0;
+}
+
+/* ==========================================================================
+   command — data-part=panel / input / list / group-label / option /
+   option-label / option-shortcut / empty, data-state, data-group, data-active.
+   The panel's position and z-index are inline (it is centred on the viewport),
+   so only its paint and its inner layout belong here.
+   ========================================================================== */
+[data-part="panel"] {
+  display: grid;
+  gap: var(--ui-space-2);
+  inline-size: min(calc(100vw - var(--ui-space-8)), calc(var(--ui-space-1) * 140));
+  padding: var(--ui-space-3);
+  overflow: hidden;
+}
+
+[data-part="panel"] > [data-part="input"] {
+  inline-size: 100%;
+}
+
+[data-part="list"] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  max-block-size: calc(var(--ui-space-1) * 75);
+  overflow: auto;
+  padding: 0;
+  margin: 0;
+}
+
+[data-part="group-label"] {
+  padding: var(--ui-space-2) var(--ui-space-3) var(--ui-space-1);
+  font-size: var(--ui-size-xs);
+  font-weight: var(--ui-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: calc(var(--ui-size-xs) * 0.06);
+  color: var(--ui-color-text-muted);
+}
+
+[data-part="option"] {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border-radius: var(--ui-radius-sm);
+  font-size: var(--ui-size-sm);
+  cursor: pointer;
+}
+
+[data-part="option"][data-active] {
+  background: color-mix(in oklab, var(--ui-color-accent) 16%, transparent);
+}
+
+[data-part="option"] [data-part="option-label"] {
+  flex: 1;
+}
+
+[data-part="option"] [data-part="option-shortcut"] {
+  font-family: var(--ui-font-mono);
+  font-size: var(--ui-size-xs);
+  color: var(--ui-color-text-muted);
+}
+
+/* ==========================================================================
+   date-input — data-picker-toggle and data-picker-icon on the button/icon,
+   data-pickable, data-invalid, data-empty and data-state on the root. The root
+   is the positioning context for the picker's popup.
+   ========================================================================== */
+div:has(> [data-picker-toggle]) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+div:has(> [data-picker-toggle]) > input {
+  padding-inline-end: calc(var(--ui-space-1) * 10);
+}
+
+[data-picker-toggle] {
+  position: absolute;
+  inset-inline-end: var(--ui-space-1);
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  inline-size: calc(var(--ui-space-1) * 7);
+  block-size: calc(var(--ui-space-1) * 7);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-color-text-muted);
+}
+
+[data-picker-toggle]:hover {
+  color: var(--ui-color-text);
+}
+
+[data-picker-icon]::before {
+  content: "\25A6";
+  font-size: var(--ui-size-sm);
+}
+
+/* ==========================================================================
+   date-picker — data-calendar-panel / data-calendar-nav / data-calendar-host,
+   data-state=open|closed, data-invalid, data-empty, data-picker-toggle. The
+   panel is a sibling of the field inside the root (not portalled), so the root
+   anchors it.
+   ========================================================================== */
+[data-calendar-panel] {
+  position: absolute;
+  inset-block-start: calc(100% + var(--ui-space-1));
+  inset-inline-start: 0;
+  z-index: var(--ui-z-dropdown);
+  padding: var(--ui-space-3);
+  inline-size: max-content;
+}
+
+[data-calendar-nav] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-2);
+  margin-block-end: var(--ui-space-2);
+}
+
+[data-calendar-nav] button {
+  inline-size: calc(var(--ui-space-1) * 8);
+  block-size: calc(var(--ui-space-1) * 8);
+  padding: 0;
+}
+
+/* ==========================================================================
+   dialog — role=dialog (or role=alertdialog) with data-role, data-modal,
+   data-dismissible, data-state=open|closed; data-dialog-backdrop on the
+   portalled backdrop; data-part=description on the description paragraph.
+   A panel that is a dialog is centred here; an anchored panel (popover,
+   hover-card, colour picker) is positioned by the engine and only painted, so
+   the centring selector requires data-role.
+   ========================================================================== */
+[data-ui-kit-layer-root] > [role="dialog"][data-role] {
+  position: fixed;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  transform: translate(-50%, -50%);
+  z-index: var(--ui-z-overlay);
+  inline-size: min(calc(100vw - var(--ui-space-8)), calc(var(--ui-space-1) * 130));
+  max-block-size: calc(100vh - var(--ui-space-8));
+  overflow: auto;
+  padding: var(--ui-space-5);
+}
+
+[data-ui-kit-layer-root] > [role="dialog"][data-role] [data-part="description"] {
+  margin: 0 0 var(--ui-space-4);
+  font-size: var(--ui-size-sm);
+  color: var(--ui-color-text-muted);
+}
+
+[data-dialog-backdrop] {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ui-z-layer);
+  background: color-mix(in oklab, var(--ui-color-text) 40%, transparent);
+}
+
+/* ==========================================================================
+   drawer — the dialog family plus data-side=top|right|bottom|left and the
+   size (written inline as width or height). The centred dialog rule above is
+   undone here; each side pins the panel to its edge.
+   ========================================================================== */
+[data-ui-kit-layer-root] > [role="dialog"][data-side] {
+  transform: none;
+  inline-size: auto;
+  max-inline-size: none;
+  block-size: auto;
+  max-block-size: 100vh;
+  padding: var(--ui-space-5);
+}
+
+[data-side="right"] {
+  inset-block: 0;
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  inline-size: calc(var(--ui-space-1) * 80);
+  max-inline-size: calc(100vw - var(--ui-space-6));
+}
+
+[data-side="left"] {
+  inset-block: 0;
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  inline-size: calc(var(--ui-space-1) * 80);
+  max-inline-size: calc(100vw - var(--ui-space-6));
+}
+
+[data-side="top"] {
+  inset-inline: 0;
+  inset-block-start: 0;
+  inset-block-end: auto;
+  block-size: calc(var(--ui-space-1) * 60);
+  max-block-size: calc(100vh - var(--ui-space-6));
+}
+
+[data-side="bottom"] {
+  inset-inline: 0;
+  inset-block-start: auto;
+  inset-block-end: 0;
+  block-size: calc(var(--ui-space-1) * 60);
+  max-block-size: calc(100vh - var(--ui-space-6));
+}
+/* ==========================================================================
+   field — data-hint / data-error on the message elements, data-invalid,
+   data-required and data-disabled on the root.
+   ========================================================================== */
+[data-hint]:not([data-visually-hidden]) {
+  font-size: var(--ui-size-xs);
+  color: var(--ui-color-text-muted);
+}
+
+[data-error] {
+  font-size: var(--ui-size-xs);
+  color: var(--ui-color-danger);
+}
+
+/* ==========================================================================
+   file-input — role=group with data-file-count / data-dropzone / data-dragover /
+   data-multiple on the root, data-action=choose|remove on buttons,
+   data-file-list / data-file / data-file-name / data-file-size on the list.
+   ========================================================================== */
+[role="group"][data-file-count] {
+  display: grid;
+  gap: var(--ui-space-2);
+}
+
+[role="group"][data-file-count] > input[type="file"] {
+  display: none;
+}
+
+[data-dropzone] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-space-1);
+  padding: var(--ui-space-6);
+  border: calc(var(--ui-border-width) * 2) dashed var(--ui-color-border);
+  border-radius: var(--ui-radius-md);
+  background: color-mix(in oklab, var(--ui-color-text) 3%, var(--ui-color-surface));
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-size-sm);
+  text-align: center;
+}
+
+[role="group"][data-dragover] [data-dropzone],
+[data-dropzone][data-state="dragover"] {
+  border-color: var(--ui-color-accent);
+  background: color-mix(in oklab, var(--ui-color-accent) 8%, var(--ui-color-surface));
+}
+
+[data-file-list] {
+  display: grid;
+  gap: var(--ui-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-file] {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  padding: var(--ui-space-1) var(--ui-space-2);
+  border: var(--ui-border-width) solid var(--ui-color-border);
+  border-radius: var(--ui-radius-sm);
+  font-size: var(--ui-size-sm);
+}
+
+[data-file-name] {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-file-size] {
+  font-size: var(--ui-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-color-text-muted);
+}
+
+[data-file] [data-action="remove"] {
+  padding: 0 var(--ui-space-1);
+  border: 0;
+  background: transparent;
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-size-sm);
+}
+
+/* ==========================================================================
+   hover-card — role=dialog with data-state and an engine-written
+   data-placement. It is an anchored panel rather than a modal one, so it only
+   gets the surface from the shared rule plus the anchored-panel sizing below.
+   ========================================================================== */
+:where([data-ui-kit-layer-root] > [role="dialog"]:not([data-role])) {
+  max-inline-size: min(calc(100vw - var(--ui-space-8)), calc(var(--ui-space-1) * 90));
+  padding: var(--ui-space-4);
+  z-index: var(--ui-z-dropdown);
+}
+
+/* ==========================================================================
+   image-cropper — data-viewport / data-image / data-crop / data-controls /
+   data-zoom-slider, data-state, data-dragging, data-zoom, data-offset-x/y.
+   The viewport and crop geometry are inline (measured pixels); this file paints
+   the frame and the dimmed outside.
+   ========================================================================== */
+[data-viewport] {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--ui-radius-md);
+  background: color-mix(in oklab, var(--ui-color-text) 8%, var(--ui-color-surface));
+  touch-action: none;
+}
+
+[data-image] {
+  display: block;
+  max-inline-size: none;
+  transform-origin: center center;
+  user-select: none;
+}
+
+[data-crop] {
+  border: calc(var(--ui-border-width) * 2) solid var(--ui-color-accent);
+  box-shadow: 0 0 0 100vmax color-mix(in oklab, var(--ui-color-text) 45%, transparent);
+  cursor: move;
+  touch-action: none;
+}
+
+[data-controls] {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  padding-block-start: var(--ui-space-2);
+}
+
+[data-controls] button {
+  inline-size: calc(var(--ui-space-1) * 9);
+  block-size: calc(var(--ui-space-1) * 9);
+  padding: 0;
+}
+
+input[type="range"] {
+  accent-color: var(--ui-color-accent);
+}
+
+[data-zoom-slider] {
+  flex: 1;
+}
+
+/* ==========================================================================
+   input — data-part=input-wrapper on the wrapper, data-clearable / data-clear /
+   data-clear-icon, data-state=empty|filled, data-invalid, data-disabled,
+   data-readonly, data-required on the input and the wrapper.
+   ========================================================================== */
+[data-part="input-wrapper"] {
+  position: relative;
+  display: block;
+}
+
+[data-part="input-wrapper"] > input {
+  inline-size: 100%;
+  padding-inline-end: calc(var(--ui-space-1) * 9);
+}
+
+[data-part="input-wrapper"] > [data-clear] {
+  position: absolute;
+  inset-inline-end: var(--ui-space-1);
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  inline-size: calc(var(--ui-space-1) * 7);
+  block-size: calc(var(--ui-space-1) * 7);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: transparent;
+  color: var(--ui-color-text-muted);
+}
+
+[data-clear-icon]::before {
+  content: "\00D7";
+  font-size: var(--ui-size-sm);
+  line-height: 1;
+}
+
+/* ==========================================================================
+   label — data-required / data-required-marker / data-disabled on the label.
+   ========================================================================== */
+label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+  font-size: var(--ui-size-sm);
+  font-weight: var(--ui-weight-medium);
+  color: var(--ui-color-text);
+}
+
+label[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+[data-required-marker] {
+  color: var(--ui-color-danger);
+}
+
+/* ==========================================================================
+   listbox — role=listbox and role=option; data-active is the keyboard cursor,
+   aria-selected the committed choice, aria-disabled a blocked row. Panels that
+   wrap a listbox (select, combobox, autocomplete, command, token-input) reset
+   the outer frame, so a listbox is only framed when it stands alone.
+   ========================================================================== */
+[role="listbox"] {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ui-space-1) / 2);
+  margin: 0;
+  padding: var(--ui-space-1);
+  list-style: none;
+  border: var(--ui-border-width) solid var(--ui-color-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-color-surface-raised);
+  min-inline-size: calc(var(--ui-space-1) * 50);
+}
+
+[role="listbox"] [role="group"] {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ui-space-1) / 2);
+}
+
+:where([data-select-panel], [data-combobox-panel], [data-part="popup"], [data-part="list"])
+  [role="listbox"] {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ui-space-1) / 2);
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+[role="option"] {
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border-radius: var(--ui-radius-sm);
+  font-size: var(--ui-size-sm);
+  cursor: pointer;
+}
+
+[role="option"]:hover:not([aria-disabled="true"]) {
+  background: color-mix(in oklab, var(--ui-color-text) 6%, transparent);
+}
+
+[role="option"][data-active] {
+  background: color-mix(in oklab, var(--ui-color-accent) 16%, transparent);
+}
+
+[role="option"][aria-selected="true"] {
+  background: color-mix(in oklab, var(--ui-color-accent) 18%, transparent);
+  color: var(--ui-color-text);
+  font-weight: var(--ui-weight-medium);
+}
+
+[role="option"][aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   menu — role=menu on every panel with data-menu-panel (the root and every
+   submenu, each engine-positioned), data-depth on submenus, data-menu-key on an
+   item, data-kind, data-menu-label / data-menu-shortcut / data-menu-arrow,
+   data-menu-separator and data-menu-group.
+   ========================================================================== */
+[data-menu-panel] {
+  position: fixed;
+  z-index: var(--ui-z-dropdown);
+  min-inline-size: calc(var(--ui-space-1) * 50);
+  max-block-size: calc(100vh - var(--ui-space-8));
+  overflow: auto;
+  padding: var(--ui-space-1);
+}
+
+[data-menu-panel] [data-menu-key] {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border-radius: var(--ui-radius-sm);
+  font-size: var(--ui-size-sm);
+  cursor: pointer;
+}
+
+[data-menu-panel] [data-menu-key]:hover:not([aria-disabled="true"]) {
+  background: color-mix(in oklab, var(--ui-color-text) 7%, transparent);
+}
+
+[data-menu-panel] [data-menu-key][aria-checked="true"] {
+  font-weight: var(--ui-weight-medium);
+  color: var(--ui-color-accent);
+}
+
+[data-menu-panel] [data-menu-key][aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+[data-menu-label] {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+[data-menu-shortcut] {
+  font-family: var(--ui-font-mono);
+  font-size: var(--ui-size-xs);
+  color: var(--ui-color-text-muted);
+}
+
+[data-menu-arrow] {
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-size-xs);
+}
+
+[data-menu-separator] {
+  block-size: var(--ui-border-width);
+  margin: var(--ui-space-1) 0;
+  background: var(--ui-color-border);
+  border: 0;
+}
+
+[data-menu-group] {
+  padding-block: var(--ui-space-1);
+}
+
+/* ==========================================================================
+   menubar — role=menubar with data-orientation and data-count on the root,
+   role=menuitem buttons with aria-expanded and data-state=open|closed.
+   ========================================================================== */
+div[role="menubar"] {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+  padding: var(--ui-space-1);
+  border: var(--ui-border-width) solid var(--ui-color-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-color-surface-raised);
+}
+
+ul[role="menubar"] {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+ul[role="menubar"] > li {
+  list-style: none;
+}
+
+[role="menubar"] > button,
+[role="menubar"] [role="menuitem"] {
+  border: 0;
+  background: transparent;
+  padding: var(--ui-space-1) var(--ui-space-3);
+}
+
+[role="menubar"] [aria-expanded="true"] {
+  background: color-mix(in oklab, var(--ui-color-text) 8%, transparent);
+}
+
+/* ==========================================================================
+   meter — role=meter, data-state=optimal|suboptimal|critical (from the low /
+   high / optimum thresholds), data-percent for the fill, data-value for the
+   number. The fill is the only place CSS reads a state as a length.
+   ========================================================================== */
+[role="meter"] {
+  position: relative;
+  display: block;
+  inline-size: calc(var(--ui-space-1) * 55);
+  block-size: calc(var(--ui-space-1) * 2);
+  overflow: hidden;
+  border-radius: var(--ui-radius-full);
+  background: color-mix(in oklab, var(--ui-color-text) 12%, transparent);
+}
+
+[role="meter"]::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: calc(attr(data-percent type(<number>), 0) * 1%);
+  border-radius: inherit;
+  background: var(--ui-color-success);
+}
+
+[role="meter"][data-state="suboptimal"]::after {
+  background: var(--ui-color-warning);
+}
+
+[role="meter"][data-state="critical"]::after {
+  background: var(--ui-color-danger);
+}
+
+/* ==========================================================================
+   navigation-menu — nav with data-orientation and data-state, a ul[role=menubar]
+   inside, role=none list items, menuitem buttons with aria-expanded, and a
+   data-menu-panel region per open item.
+   ========================================================================== */
+nav[data-orientation] {
+  position: relative;
+}
+
+nav[data-orientation] > ul[role="menubar"] > li[role="none"] {
+  list-style: none;
+}
+
+[data-menu-panel][role="region"] {
+  position: absolute;
+}
+
+/* ==========================================================================
+   number-input — input[role=spinbutton] with aria-value* plus data-step=down|up
+   buttons. The wrapper is identified by those step buttons, which no other
+   component puts beside a field.
+   ========================================================================== */
+div:has(> [data-step="up"]) {
+  display: inline-flex;
+  align-items: stretch;
+}
+
+div:has(> [data-step="up"]) > [role="spinbutton"] {
+  inline-size: calc(var(--ui-space-1) * 20);
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+div:has(> [data-step="up"]) > [data-step] {
+  inline-size: calc(var(--ui-space-1) * 8);
+  padding: 0;
+  border-radius: 0;
+  font-size: var(--ui-size-sm);
+  line-height: 1;
+}
+
+div:has(> [data-step="up"]) > [data-step]:last-child {
+  border-start-end-radius: var(--ui-radius-md);
+  border-end-end-radius: var(--ui-radius-md);
+}
+
+/* ==========================================================================
+   otp-input — role=group with data-length and data-filled-count, one input per
+   digit with data-index and data-filled.
+   ========================================================================== */
+[role="group"][data-length] {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+
+[role="group"][data-length] > input {
+  inline-size: calc(var(--ui-space-1) * 10);
+  block-size: calc(var(--ui-space-1) * 12);
+  padding: 0;
+  border-color: var(--ui-color-border-strong);
+  font-family: var(--ui-font-mono);
+  font-size: var(--ui-size-lg);
+  text-align: center;
+}
+
+[role="group"][data-length] > input[data-filled] {
+  border-color: var(--ui-color-accent);
+}
+
+/* ==========================================================================
+   pagination — nav with data-page / data-page-count, a ul of li, buttons with
+   data-page or data-direction, data-current, data-ellipsis.
+   ========================================================================== */
+nav[data-page-count] > ul {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+nav[data-page-count] li {
+  list-style: none;
+}
+
+nav[data-page-count] button {
+  min-inline-size: calc(var(--ui-space-1) * 8);
+  padding: var(--ui-space-1);
+  border: 0;
+  background: transparent;
+  font-variant-numeric: tabular-nums;
+}
+
+nav[data-page-count] button[data-current] {
+  background: var(--ui-color-accent);
+  color: var(--ui-color-accent-text);
+}
+
+nav[data-page-count] button[data-current]:hover {
+  background: color-mix(in oklab, var(--ui-color-text) 12%, var(--ui-color-accent));
+}
+
+[data-ellipsis] {
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-size-sm);
+  padding-inline: var(--ui-space-1);
+}
+
+/* ==========================================================================
+   password-input — a wrapper identified by its data-action=toggle-reveal
+   button, data-revealed on the input and the button, data-hint in a live region
+   that is visually hidden.
+   ========================================================================== */
+div:has(> [data-action="toggle-reveal"]) {
+  position: relative;
+  display: block;
+}
+
+div:has(> [data-action="toggle-reveal"]) > input {
+  inline-size: 100%;
+  padding-inline-end: calc(var(--ui-space-1) * 12);
+}
+
+[data-action="toggle-reveal"] {
+  position: absolute;
+  inset-inline-end: var(--ui-space-1);
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  inline-size: calc(var(--ui-space-1) * 7);
+  block-size: calc(var(--ui-space-1) * 7);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: transparent;
+  color: var(--ui-color-text-muted);
+}
+
+[data-visually-hidden] {
+  position: absolute;
+  inline-size: var(--ui-border-width);
+  block-size: var(--ui-border-width);
+  margin: calc(var(--ui-border-width) * -1);
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   popover — role=dialog, data-state=open|closed, engine-written data-placement
+   and inline transform. The anchored-panel sizing lives with the hover-card
+   above; the popover's own area is content, so it adds nothing else.
+   ========================================================================== */
+
+/* ==========================================================================
+   progress — role=progressbar, data-percent for the fill, data-indeterminate
+   while unknown. The track is the element, the fill is its ::after, because the
+   component only renders a value label.
+   ========================================================================== */
+[role="progressbar"] {
+  position: relative;
+  display: block;
+  inline-size: calc(var(--ui-space-1) * 55);
+  block-size: calc(var(--ui-space-1) * 2);
+  overflow: hidden;
+  border-radius: var(--ui-radius-full);
+  background: color-mix(in oklab, var(--ui-color-text) 12%, transparent);
+}
+
+[role="progressbar"]::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: calc(attr(data-percent type(<number>), 0) * 1%);
+  border-radius: inherit;
+  background: var(--ui-color-accent);
+  transition: inline-size var(--ui-duration-base) var(--ui-ease-standard);
+}
+
+[role="progressbar"][data-indeterminate]::after {
+  inline-size: 40%;
+  animation: ui-kit-indeterminate calc(var(--ui-duration-base) * 6) var(--ui-ease-standard) infinite;
+}
+
+@keyframes ui-kit-indeterminate {
+  from {
+    inset-inline-start: -40%;
+  }
+
+  to {
+    inset-inline-start: 100%;
+  }
+}
+
+[role="progressbar"] [data-part="value"] {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  padding-block-start: var(--ui-space-1);
+  font-size: var(--ui-size-xs);
+  color: var(--ui-color-text-muted);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   radio — role=radiogroup with data-orientation on the root, role=radio with
+   aria-checked and data-value on an item. The circle is drawn here; the
+   segmented-control's radios look like buttons, so the circle is scoped to a
+   radiogroup.
+   ========================================================================== */
+[role="radiogroup"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-3);
+}
+
+[role="radiogroup"][data-orientation="vertical"] {
+  flex-direction: column;
+}
+
+[role="radiogroup"] > [role="radio"] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  font-size: var(--ui-size-sm);
+  cursor: pointer;
+}
+
+[role="radiogroup"] > [role="radio"]::before {
+  content: "";
+  flex: none;
+  inline-size: calc(var(--ui-space-1) * 4);
+  block-size: calc(var(--ui-space-1) * 4);
+  border: var(--ui-border-width) solid var(--ui-color-border-strong);
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-color-surface-raised);
+}
+
+[role="radiogroup"] > [role="radio"][aria-checked="true"]::before {
+  border-color: var(--ui-color-accent);
+  box-shadow: inset 0 0 0 var(--ui-space-1) var(--ui-color-accent);
+}
+
+[role="radiogroup"] > [role="radio"][aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   rating — role=slider with data-part=rating, data-value, data-max,
+   data-allow-half; each star is a span or button with data-part=star and
+   data-state=empty|half|full|readonly.
+   ========================================================================== */
+[data-part="rating"] {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--ui-space-1) / 2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+[data-part="rating"] [data-part="star"] {
+  all: unset;
+  display: inline-block;
+  color: var(--ui-color-border-strong);
+  font-size: var(--ui-size-xl);
+  line-height: 1;
+}
+
+[data-part="rating"] [data-part="star"][data-state="full"] {
+  color: var(--ui-color-warning);
+}
+
+[data-part="rating"] [data-part="star"][data-state="half"] {
+  color: color-mix(in oklab, var(--ui-color-warning) 55%, var(--ui-color-border-strong));
+}
+
+[data-part="rating"] button[data-part="star"] {
+  cursor: pointer;
+}
+
+[data-part="rating"][data-disabled] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+[data-part="rating"][data-readonly] {
+  cursor: default;
+}
+
+/* ==========================================================================
+   resizable — role=group with data-direction and data-state=dragging, visible
+   panels with data-panel / data-id / data-index / data-size, and a
+   role=separator with aria-orientation and data-active while dragging.
+   ========================================================================== */
+[role="group"][data-direction] {
+  display: flex;
+  align-items: stretch;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+[role="group"][data-direction="vertical"] {
+  flex-direction: column;
+}
+
+[data-panel] {
+  overflow: auto;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+[role="separator"][data-separator] {
+  flex: none;
+  background: var(--ui-color-border);
+  border: 0;
+}
+
+[role="separator"][data-separator][aria-orientation="vertical"] {
+  inline-size: var(--ui-space-1);
+  cursor: col-resize;
+}
+
+[role="separator"][data-separator][aria-orientation="horizontal"] {
+  block-size: var(--ui-space-1);
+  cursor: row-resize;
+}
+
+[role="separator"][data-separator]:hover,
+[role="separator"][data-separator][data-active] {
+  background: var(--ui-color-accent);
+}
+
+/* ==========================================================================
+   scroll-area — data-scroll-x / data-scroll-y / data-scrollable-x /
+   data-scrollable-y / data-dragging on the region, data-viewport on the
+   viewport, data-scrollbar and data-thumb on the bars, data-axis on both.
+   ========================================================================== */
+[data-scroll-x] [data-viewport] {
+  overflow: auto;
+  scrollbar-width: none;
+}
+
+[data-scroll-x] [data-viewport]::-webkit-scrollbar {
+  display: none;
+}
+
+[data-scrollbar] {
+  position: absolute;
+  border-radius: var(--ui-radius-full);
+  background: color-mix(in oklab, var(--ui-color-text) 8%, transparent);
+  z-index: var(--ui-z-layer);
+}
+
+[data-scrollbar][data-axis="vertical"] {
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: var(--ui-space-2);
+}
+
+[data-scrollbar][data-axis="horizontal"] {
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: var(--ui-space-2);
+}
+
+[role="scrollbar"][data-thumb] {
+  position: absolute;
+  border-radius: var(--ui-radius-full);
+  background: color-mix(in oklab, var(--ui-color-text) 32%, transparent);
+  cursor: grab;
+  touch-action: none;
+}
+
+[role="scrollbar"][data-thumb][data-axis="vertical"] {
+  inset-inline: 0;
+}
+
+[role="scrollbar"][data-thumb][data-axis="horizontal"] {
+  inset-block: 0;
+}
+
+[data-dragging] [role="scrollbar"][data-thumb] {
+  cursor: grabbing;
+}
+
+/* A single marker for "a pointer drag is in progress" (scroll area, image
+   cropper, sortable, drawer); selecting text during one is an accident. */
+[data-dragging] {
+  user-select: none;
+}
+
+/* ==========================================================================
+   segmented-control — role=group with data-count / data-orientation /
+   data-value, role=radio buttons with aria-checked and data-value.
+   ========================================================================== */
+[role="group"][data-count] {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--ui-space-1) / 2);
+  padding: calc(var(--ui-space-1) / 2);
+  border: var(--ui-border-width) solid var(--ui-color-border);
+  border-radius: var(--ui-radius-md);
+  background: color-mix(in oklab, var(--ui-color-text) 5%, var(--ui-color-surface));
+}
+
+[role="group"][data-count][data-orientation="vertical"] {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+[role="group"][data-count] > [role="radio"] {
+  padding: var(--ui-space-1) var(--ui-space-3);
+  border-radius: var(--ui-radius-sm);
+  font-size: var(--ui-size-sm);
+  cursor: pointer;
+}
+
+[role="group"][data-count] > [role="radio"][aria-checked="true"] {
+  background: var(--ui-color-surface-raised);
+  color: var(--ui-color-text);
+  font-weight: var(--ui-weight-medium);
+  box-shadow: var(--ui-shadow-1);
+}
+
+[role="group"][data-count] > [role="radio"][aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   select — a role=combobox trigger button with data-select-value and
+   data-placeholder, a portalled data-select-panel with a role=listbox inside,
+   data-state=open|closed on the root and the trigger, data-state on options.
+   ========================================================================== */
+div[data-state]:has(> button[role="combobox"]) {
+  display: inline-block;
+}
+
+button[role="combobox"] {
+  justify-content: space-between;
+  gap: var(--ui-space-2);
+  min-inline-size: calc(var(--ui-space-1) * 50);
+  font-weight: var(--ui-weight-normal);
+  text-align: start;
+}
+
+[data-select-value] {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+}
+
+button[data-placeholder] [data-select-value] {
+  color: var(--ui-color-text-muted);
+}
+
+[data-select-panel] {
+  position: fixed;
+  z-index: var(--ui-z-dropdown);
+  min-inline-size: calc(var(--ui-space-1) * 50);
+  max-block-size: calc(var(--ui-space-1) * 75);
+  overflow: auto;
+  padding: var(--ui-space-1);
+}
+
+/* ==========================================================================
+   separator — role=separator with aria-orientation and data-orientation, or
+   the decorative shape ([data-decorative]), where data-orientation is the only
+   attribute present. data-label turns the rule into a labelled rule.
+   ========================================================================== */
+[role="separator"],
+[data-decorative][data-orientation] {
+  flex: none;
+  border: 0;
+  background: var(--ui-color-border);
+}
+
+[role="separator"][aria-orientation="horizontal"],
+[role="separator"][data-orientation="horizontal"],
+[data-decorative][data-orientation="horizontal"] {
+  inline-size: 100%;
+  block-size: var(--ui-border-width);
+  margin-block: var(--ui-space-1);
+}
+
+[role="separator"][aria-orientation="vertical"],
+[role="separator"][data-orientation="vertical"],
+[data-decorative][data-orientation="vertical"] {
+  align-self: stretch;
+  inline-size: var(--ui-border-width);
+  block-size: auto;
+  min-block-size: calc(var(--ui-space-1) * 5);
+  margin-inline: var(--ui-space-1);
+}
+
+[role="separator"][data-label] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  block-size: var(--ui-border-width);
+  background: var(--ui-color-border);
+}
+
+[role="separator"][data-label]::before {
+  content: attr(data-label);
+  padding-inline: var(--ui-space-2);
+  background: var(--ui-color-surface);
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-size-xs);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   slider — role=slider with data-percent as the one number CSS reads,
+   data-orientation, data-value and data-state=dragging. Vertical sliders fill
+   from the bottom, so the fill and the thumb swap their inset axis.
+   ========================================================================== */
+[role="slider"][data-percent] {
+  position: relative;
+  display: block;
+  inline-size: calc(var(--ui-space-1) * 55);
+  block-size: calc(var(--ui-space-1) * 5);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-full);
+  background: color-mix(in oklab, var(--ui-color-text) 12%, transparent);
+  cursor: pointer;
+  touch-action: none;
+}
+
+[role="slider"][data-percent]::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: calc(attr(data-percent type(<number>), 0) * 1%);
+  border-radius: inherit;
+  background: var(--ui-color-accent);
+}
+
+[role="slider"][data-percent]::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: calc(attr(data-percent type(<number>), 0) * 1%);
+  transform: translate(-50%, -50%);
+  inline-size: calc(var(--ui-space-1) * 4);
+  block-size: calc(var(--ui-space-1) * 4);
+  border: calc(var(--ui-border-width) * 2) solid var(--ui-color-accent);
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-color-surface);
+  box-shadow: var(--ui-shadow-1);
+}
+
+[role="slider"][data-orientation="vertical"][data-percent] {
+  inline-size: calc(var(--ui-space-1) * 5);
+  block-size: calc(var(--ui-space-1) * 55);
+}
+
+[role="slider"][data-orientation="vertical"][data-percent]::before {
+  inset-inline: 0;
+  inset-block-start: auto;
+  inset-block-end: 0;
+  inline-size: auto;
+  block-size: calc(attr(data-percent type(<number>), 0) * 1%);
+}
+
+[role="slider"][data-orientation="vertical"][data-percent]::after {
+  inset-inline-start: 50%;
+  inset-block-start: auto;
+  inset-block-end: calc(attr(data-percent type(<number>), 0) * 1%);
+  transform: translate(-50%, 50%);
+}
+
+[role="slider"][data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   sortable — role=list with data-state=lifting|dragging|idle, data-orientation
+   and data-disabled; role=listitem rows with data-id, data-dragging and
+   data-over; data-part=instructions is the visually hidden aria-describedby
+   target.
+   ========================================================================== */
+[role="list"][data-state] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[role="list"][data-state][data-orientation="horizontal"] {
+  flex-direction: row;
+}
+
+[role="list"][data-state] > [role="listitem"] {
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border: var(--ui-border-width) solid var(--ui-color-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-color-surface-raised);
+  font-size: var(--ui-size-sm);
+  cursor: grab;
+}
+
+[role="list"][data-state] > [role="listitem"][data-dragging] {
+  cursor: grabbing;
+  opacity: 0.6;
+}
+
+[role="list"][data-state] > [role="listitem"][data-over] {
+  outline: calc(var(--ui-border-width) * 2) dashed var(--ui-color-accent);
+  outline-offset: calc(var(--ui-border-width) * 2);
+}
+
+[data-part="instructions"] {
+  position: absolute;
+  inline-size: var(--ui-border-width);
+  block-size: var(--ui-border-width);
+  margin: calc(var(--ui-border-width) * -1);
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   switch — role=switch with aria-checked and data-state, and data-thumb as the
+   moving part. The travel distance is the track width minus the thumb and its
+   insets, expressed in space units so a themed scale keeps it aligned.
+   ========================================================================== */
+[role="switch"] {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  inline-size: calc(var(--ui-space-1) * 10);
+  block-size: calc(var(--ui-space-1) * 6);
+  padding: 0;
+  border: var(--ui-border-width) solid var(--ui-color-border);
+  border-radius: var(--ui-radius-full);
+  background: color-mix(in oklab, var(--ui-color-text) 15%, transparent);
+  cursor: pointer;
+}
+
+[role="switch"][aria-checked="true"] {
+  background: var(--ui-color-accent);
+  border-color: var(--ui-color-accent);
+}
+
+[role="switch"][aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+[data-thumb] {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: calc(var(--ui-space-1) / 2);
+  transform: translateY(-50%);
+  inline-size: calc(var(--ui-space-1) * 5);
+  block-size: calc(var(--ui-space-1) * 5);
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-color-surface);
+  box-shadow: var(--ui-shadow-1);
+  transition: transform var(--ui-duration-fast) var(--ui-ease-standard);
+}
+
+[role="switch"][aria-checked="true"] [data-thumb] {
+  transform: translate(calc(var(--ui-space-1) * 4), -50%);
+}
+
+/* ==========================================================================
+   table — table[role=table|grid] with data-selection and data-empty,
+   thead[data-sticky], th[data-column|data-kind|data-align|data-sortable] and
+   aria-sort, button[data-sort], tr[data-selected|data-disabled],
+   td[data-row-selection] and the span[role=checkbox] selection cell. The
+   tree-grid shares the cell rules (see its group) and adds the twisty.
+   ========================================================================== */
+table[role="table"],
+table[role="grid"],
+table[role="treegrid"] {
+  border-collapse: collapse;
+  inline-size: 100%;
+  font-size: var(--ui-size-sm);
+}
+
+table[role="table"] caption,
+table[role="grid"] caption,
+table[role="treegrid"] caption {
+  padding-block-end: var(--ui-space-1);
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-size-xs);
+  text-align: start;
+}
+
+table[role="table"] th,
+table[role="table"] td,
+table[role="grid"] th,
+table[role="grid"] td,
+table[role="treegrid"] th,
+table[role="treegrid"] td {
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border-block-end: var(--ui-border-width) solid var(--ui-color-border);
+  text-align: start;
+  vertical-align: middle;
+}
+
+table[role="table"] thead th,
+table[role="grid"] thead th,
+table[role="treegrid"] thead th {
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-size-xs);
+  font-weight: var(--ui-weight-semibold);
+  letter-spacing: calc(var(--ui-size-xs) * 0.06);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* The cell alignment rule has to match the padding rule's specificity, so the
+   table element is part of the selector (a bare attribute selector would lose
+   to "table[role] th" and every column would stay start-aligned). */
+table :is(th, td)[data-align="end"] {
+  text-align: end;
+}
+
+table :is(th, td)[data-align="center"] {
+  text-align: center;
+}
+
+thead[data-sticky] th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--ui-z-layer);
+  background: var(--ui-color-surface);
+  box-shadow: 0 var(--ui-border-width) 0 var(--ui-color-border);
+}
+
+th button[data-sort] {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+  cursor: pointer;
+}
+
+th button[data-sort]:focus-visible {
+  outline: calc(var(--ui-border-width) * 2) solid var(--ui-color-accent);
+  outline-offset: calc(var(--ui-border-width) * 2);
+}
+
+th[aria-sort="ascending"] button[data-sort]::after {
+  content: "\2191";
+  font-size: var(--ui-size-xs);
+}
+
+th[aria-sort="descending"] button[data-sort]::after {
+  content: "\2193";
+  font-size: var(--ui-size-xs);
+}
+
+tbody tr[data-selected] {
+  background: color-mix(in oklab, var(--ui-color-text) 7%, transparent);
+}
+
+tbody tr[data-disabled] {
+  opacity: 0.5;
+}
+
+tr[data-empty] td,
+[role="status"][data-empty] {
+  padding: var(--ui-space-4);
+  color: var(--ui-color-text-muted);
+  text-align: center;
+}
+
+/* ==========================================================================
+   tabs — role=tablist / role=tab / role=tabpanel (written by the tabs
+   component and by attached-tabs onto host markup), data-orientation,
+   aria-selected, data-state=active|inactive, hidden inactive panels.
+   ========================================================================== */
+:is([role="tablist"], [data-tablist]) {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+  border-block-end: var(--ui-border-width) solid var(--ui-color-border);
+}
+
+:is([role="tablist"], [data-tablist])[aria-orientation="vertical"],
+:is([role="tablist"], [data-tablist])[data-orientation="vertical"] {
+  flex-direction: column;
+  align-items: stretch;
+  border-block-end: 0;
+  border-inline-end: var(--ui-border-width) solid var(--ui-color-border);
+}
+
+:is([role="tab"], [data-tab]) {
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border: 0;
+  border-block-end: calc(var(--ui-border-width) * 2) solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-size-sm);
+  font-weight: var(--ui-weight-medium);
+  cursor: pointer;
+}
+
+:is([role="tab"], [data-tab]):hover:not([aria-disabled="true"]) {
+  color: var(--ui-color-text);
+}
+
+:is([role="tab"], [data-tab])[aria-selected="true"] {
+  color: var(--ui-color-text);
+  border-block-end-color: var(--ui-color-accent);
+}
+
+:is([role="tab"], [data-tab])[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+:is([role="tabpanel"], [data-tab-panel]) {
+  padding: var(--ui-space-4) 0;
+  font-size: var(--ui-size-sm);
+}
+
+/* ==========================================================================
+   textarea — a wrapper identified by its textarea child; data-count with
+   data-over, data-autoresize, data-clearable / data-clear / data-clear-icon.
+   ========================================================================== */
+textarea {
+  inline-size: 100%;
+  min-block-size: calc(var(--ui-space-1) * 24);
+  resize: vertical;
+}
+
+textarea[data-autoresize] {
+  resize: none;
+  overflow: hidden;
+}
+
+div:has(> textarea) {
+  position: relative;
+  display: block;
+}
+
+div:has(> textarea) > textarea {
+  padding-block-end: calc(var(--ui-space-1) * 8);
+}
+
+div:has(> textarea) > [data-count] {
+  position: absolute;
+  inset-block-end: var(--ui-space-1);
+  inset-inline-end: var(--ui-space-2);
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+div:has(> textarea) > [data-count][data-over] {
+  color: var(--ui-color-danger);
+}
+
+div:has(> textarea) > [data-clear] {
+  position: absolute;
+  inset-block-start: var(--ui-space-1);
+  inset-inline-end: var(--ui-space-1);
+  display: grid;
+  place-items: center;
+  inline-size: calc(var(--ui-space-1) * 7);
+  block-size: calc(var(--ui-space-1) * 7);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: transparent;
+  color: var(--ui-color-text-muted);
+}
+
+/* ==========================================================================
+   time-input — a segmented hour/minute field (data-separator between two
+   role=spinbutton inputs) or a single data-single field, data-state,
+   data-disabled, data-readonly, data-hour12, data-step.
+   ========================================================================== */
+div[data-step]:has(> [data-separator]) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+  padding: var(--ui-space-1) var(--ui-space-2);
+  border: var(--ui-border-width) solid var(--ui-color-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-color-surface-raised);
+}
+
+div[data-step]:has(> [data-separator]) > input {
+  inline-size: calc(var(--ui-space-1) * 12);
+  padding: var(--ui-space-1);
+  border: 0;
+  background: transparent;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+div[data-step]:has(> [data-separator]) > [data-separator] {
+  color: var(--ui-color-text-muted);
+}
+
+[data-single] > input {
+  inline-size: calc(var(--ui-space-1) * 24);
+}
+
+/* ==========================================================================
+   timeline — ol[data-part=timeline] with data-orientation; li[data-part=item]
+   with data-id and data-status; data-part=icon / title / status / description /
+   time inside.
+   ========================================================================== */
+[data-part="timeline"] {
+  display: grid;
+  gap: var(--ui-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-part="timeline"][data-orientation="horizontal"] {
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+
+[data-part="timeline"] [data-part="item"] {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: var(--ui-space-1) var(--ui-space-3);
+}
+
+[data-part="timeline"] [data-part="icon"] {
+  display: grid;
+  place-items: center;
+  grid-row: 1 / span 3;
+  inline-size: calc(var(--ui-space-1) * 6);
+  block-size: calc(var(--ui-space-1) * 6);
+  border-radius: var(--ui-radius-full);
+  background: color-mix(in oklab, var(--ui-color-accent) 22%, transparent);
+  color: var(--ui-color-accent);
+}
+
+[data-part="timeline"] [data-part="title"] {
+  font-size: var(--ui-size-sm);
+  font-weight: var(--ui-weight-semibold);
+}
+
+[data-part="timeline"] [data-part="status"] {
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-size-xs);
+  letter-spacing: calc(var(--ui-size-xs) * 0.06);
+  text-transform: uppercase;
+}
+
+[data-part="timeline"] [data-part="description"] {
+  grid-column: 2;
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-size-sm);
+}
+
+[data-part="timeline"] [data-part="time"] {
+  grid-column: 2;
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-part="timeline"] [data-status="success"] [data-part="icon"] {
+  background: color-mix(in oklab, var(--ui-color-success) 22%, transparent);
+  color: var(--ui-color-success);
+}
+
+[data-part="timeline"] [data-status="warning"] [data-part="icon"] {
+  background: color-mix(in oklab, var(--ui-color-warning) 22%, transparent);
+  color: var(--ui-color-warning);
+}
+
+[data-part="timeline"] [data-status="danger"] [data-part="icon"],
+[data-part="timeline"] [data-status="error"] [data-part="icon"] {
+  background: color-mix(in oklab, var(--ui-color-danger) 22%, transparent);
+  color: var(--ui-color-danger);
+}
+
+/* ==========================================================================
+   toast — a portalled role=region with data-position, and one item per message
+   with data-status=info|success|warning|error, data-id and aria-atomic; title /
+   description / close parts carry data-part.
+   ========================================================================== */
+[role="region"][data-position] {
+  position: fixed;
+  z-index: var(--ui-z-overlay);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+  inline-size: min(calc(100vw - var(--ui-space-6)), calc(var(--ui-space-1) * 90));
+  pointer-events: none;
+}
+
+[data-position="top-left"] {
+  inset-block-start: var(--ui-space-4);
+  inset-inline-start: var(--ui-space-4);
+}
+
+[data-position="top-center"] {
+  inset-block-start: var(--ui-space-4);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+}
+
+[data-position="top-right"] {
+  inset-block-start: var(--ui-space-4);
+  inset-inline-end: var(--ui-space-4);
+}
+
+[data-position="bottom-left"] {
+  inset-block-end: var(--ui-space-4);
+  inset-inline-start: var(--ui-space-4);
+}
+
+[data-position="bottom-center"] {
+  inset-block-end: var(--ui-space-4);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+}
+
+[data-position="bottom-right"] {
+  inset-block-end: var(--ui-space-4);
+  inset-inline-end: var(--ui-space-4);
+}
+
+[role="region"][data-position] > [data-id] {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--ui-space-1) var(--ui-space-2);
+  padding: var(--ui-space-3);
+  border: var(--ui-border-width) solid var(--ui-color-border);
+  border-inline-start: calc(var(--ui-border-width) * 4) solid var(--ui-color-accent);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-color-surface-raised);
+  box-shadow: var(--ui-shadow-2);
+  color: var(--ui-color-text);
+}
+
+[role="region"][data-position] > [data-status="success"] {
+  border-inline-start-color: var(--ui-color-success);
+}
+
+[role="region"][data-position] > [data-status="warning"] {
+  border-inline-start-color: var(--ui-color-warning);
+}
+
+[role="region"][data-position] > [data-status="error"] {
+  border-inline-start-color: var(--ui-color-danger);
+}
+
+[role="region"][data-position] [data-part="title"] {
+  font-size: var(--ui-size-sm);
+  font-weight: var(--ui-weight-semibold);
+}
+
+[role="region"][data-position] [data-part="description"] {
+  grid-column: 1;
+  margin: 0;
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-size-sm);
+}
+
+[role="region"][data-position] [data-part="close"] {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: start;
+  inline-size: calc(var(--ui-space-1) * 7);
+  block-size: calc(var(--ui-space-1) * 7);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-color-text-muted);
+}
+
+/* ==========================================================================
+   toggle — aria-pressed is the state (the shared button rule paints it);
+   data-icon is the optional glyph slot.
+   ========================================================================== */
+[data-icon] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ==========================================================================
+   toggle-group — role=group with data-orientation and data-type,
+   aria-pressed buttons with data-value. The group is one control: adjacent
+   buttons share their edges and the first/last keep the outer radius.
+   ========================================================================== */
+[role="group"][data-type]:has(> button[aria-pressed]) {
+  display: inline-flex;
+  align-items: stretch;
+}
+
+[role="group"][data-type][data-orientation="vertical"]:has(> button[aria-pressed]) {
+  flex-direction: column;
+}
+
+[role="group"][data-type] > button[aria-pressed] {
+  border-radius: 0;
+  border-inline-end-width: 0;
+}
+
+[role="group"][data-type] > button[aria-pressed]:first-child {
+  border-start-start-radius: var(--ui-radius-md);
+  border-end-start-radius: var(--ui-radius-md);
+}
+
+[role="group"][data-type] > button[aria-pressed]:last-child {
+  border-start-end-radius: var(--ui-radius-md);
+  border-end-end-radius: var(--ui-radius-md);
+  border-inline-end-width: var(--ui-border-width);
+}
+
+[role="group"][data-type][data-orientation="vertical"] > button[aria-pressed] {
+  border-inline-end-width: var(--ui-border-width);
+  border-block-end-width: 0;
+}
+
+[role="group"][data-type][data-orientation="vertical"] > button[aria-pressed]:first-child {
+  border-start-start-radius: var(--ui-radius-md);
+  border-start-end-radius: var(--ui-radius-md);
+  border-end-start-radius: 0;
+}
+
+[role="group"][data-type][data-orientation="vertical"] > button[aria-pressed]:last-child {
+  border-start-end-radius: 0;
+  border-end-end-radius: var(--ui-radius-md);
+  border-end-start-radius: var(--ui-radius-md);
+  border-block-end-width: var(--ui-border-width);
+}
+
+/* ==========================================================================
+   token-input — role=group with data-chips / data-field, data-token chips with
+   data-token-id / data-token-label / data-remove, and a data-listbox that opens
+   under the field.
+   ========================================================================== */
+[role="group"]:has(> [data-chips]) {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-1);
+  padding: var(--ui-space-1);
+  border: var(--ui-border-width) solid var(--ui-color-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-color-surface-raised);
+}
+
+[data-chips] {
+  display: contents;
+}
+
+[data-token] {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--ui-space-1) / 2);
+  padding: calc(var(--ui-space-1) / 2) var(--ui-space-2);
+  border-radius: var(--ui-radius-sm);
+  background: color-mix(in oklab, var(--ui-color-accent) 14%, transparent);
+  font-size: var(--ui-size-xs);
+}
+
+[data-token] [data-remove] {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-size-sm);
+  line-height: 1;
+  cursor: pointer;
+}
+
+[role="group"]:has(> [data-chips]) > [data-field] {
+  flex: 1;
+  min-inline-size: calc(var(--ui-space-1) * 24);
+  padding: var(--ui-space-1);
+  border: 0;
+  background: transparent;
+}
+
+[role="group"]:has(> [data-chips]) > [data-listbox] {
+  position: absolute;
+  inset-block-start: calc(100% + var(--ui-space-1));
+  inset-inline: 0;
+  z-index: var(--ui-z-dropdown);
+  max-block-size: calc(var(--ui-space-1) * 75);
+  overflow: auto;
+}
+
+/* ==========================================================================
+   toolbar — role=toolbar with aria-orientation / data-orientation and
+   data-count, buttons with data-value / data-state and aria-pressed.
+   ========================================================================== */
+[role="toolbar"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-1);
+  padding: var(--ui-space-1);
+  border: var(--ui-border-width) solid var(--ui-color-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-color-surface-raised);
+}
+
+[role="toolbar"][aria-orientation="vertical"],
+[role="toolbar"][data-orientation="vertical"] {
+  flex-direction: column;
+  align-items: stretch;
+  flex-wrap: nowrap;
+}
+
+[role="toolbar"] > button {
+  border: 0;
+  background: transparent;
+}
+
+[role="toolbar"] > button:hover:not([aria-disabled="true"]) {
+  background: color-mix(in oklab, var(--ui-color-text) 8%, transparent);
+}
+
+[role="toolbar"] > button[aria-pressed="true"] {
+  background: color-mix(in oklab, var(--ui-color-accent) 16%, transparent);
+}
+
+/* ==========================================================================
+   tooltip — role=tooltip with data-state and data-placement, hidden while
+   closed so its id stays in the description. Inverse colours: the text colour
+   as the background and the surface as the text, so it reads as an overlay in
+   both themes.
+   ========================================================================== */
+[role="tooltip"] {
+  position: fixed;
+  z-index: var(--ui-z-dropdown);
+  max-inline-size: calc(var(--ui-space-1) * 60);
+  padding: var(--ui-space-1) var(--ui-space-2);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-color-text);
+  color: var(--ui-color-surface);
+  font-size: var(--ui-size-xs);
+  line-height: var(--ui-line-base);
+  box-shadow: var(--ui-shadow-2);
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   tree — role=tree with data-disabled, role=treeitem with aria-level /
+   aria-expanded / aria-selected / data-level / data-expanded. Indentation is
+   inline padding from the component (it is a number it computed), so only the
+   row's own look is here.
+   ========================================================================== */
+[role="tree"] {
+  margin: 0;
+  padding: var(--ui-space-1);
+  border: var(--ui-border-width) solid var(--ui-color-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-color-surface-raised);
+  list-style: none;
+}
+
+[role="tree"] [role="treeitem"] {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  padding: var(--ui-space-1) var(--ui-space-2);
+  border-radius: var(--ui-radius-sm);
+  font-size: var(--ui-size-sm);
+  cursor: pointer;
+}
+
+[role="tree"] [role="treeitem"]:hover {
+  background: color-mix(in oklab, var(--ui-color-text) 6%, transparent);
+}
+
+[role="tree"] [role="treeitem"][aria-selected="true"] {
+  background: color-mix(in oklab, var(--ui-color-accent) 16%, transparent);
+}
+
+[role="tree"] [role="treeitem"][aria-expanded]::before {
+  content: "\25B8";
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-size-xs);
+  transition: transform var(--ui-duration-fast) var(--ui-ease-standard);
+}
+
+[role="tree"] [role="treeitem"][aria-expanded="true"]::before {
+  transform: rotate(90deg);
+}
+
+[role="tree"] [role="treeitem"][aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   tree-grid — table[role=treegrid] with data-selection and data-sticky-header,
+   rows with aria-level / aria-expanded / data-level / data-expanded, the twisty
+   button[data-toggle] and its spacer data-toggle-placeholder. Cell rules come
+   from the table group; only the hierarchy marks are here.
+   ========================================================================== */
+table[role="treegrid"] thead[data-sticky-header] th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--ui-z-layer);
+  background: var(--ui-color-surface);
+}
+
+table[role="treegrid"] tbody tr[data-selected] {
+  background: color-mix(in oklab, var(--ui-color-accent) 12%, transparent);
+}
+
+button[data-toggle] {
+  all: unset;
+  display: inline-grid;
+  place-items: center;
+  inline-size: calc(var(--ui-space-1) * 4);
+  block-size: calc(var(--ui-space-1) * 4);
+  margin-inline-end: var(--ui-space-1);
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-color-text-muted);
+  cursor: pointer;
+}
+
+button[data-toggle]::before {
+  content: "\25B8";
+  font-size: var(--ui-size-xs);
+  transition: transform var(--ui-duration-fast) var(--ui-ease-standard);
+}
+
+button[data-toggle][aria-expanded="true"]::before {
+  transform: rotate(90deg);
+}
+
+button[data-toggle][aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+[data-toggle-placeholder] {
+  display: inline-block;
+  inline-size: calc(var(--ui-space-1) * 4);
+  margin-inline-end: var(--ui-space-1);
+}
+
+/* ==========================================================================
+   trigger-menu — data-trigger-menu / data-state on the wrapper, the trigger
+   button inside it, and data-menu-host as the slot the managed menu mounts
+   into. The menu itself is portalled and styled by the menu group.
+   ========================================================================== */
+[data-trigger-menu] {
+  position: relative;
+  display: inline-block;
+}
+
+[data-menu-host] {
+  display: block;
+}
+
+/* ==========================================================================
+   virtual-list — role=list with data-visible and an inline height/overflow,
+   absolutely positioned role=listitem rows (inline top and height), a
+   data-part=spacer that carries the content height and data-empty.
+   ========================================================================== */
+[role="list"][data-visible] {
+  position: relative;
+  overflow: auto;
+  border: var(--ui-border-width) solid var(--ui-color-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-color-surface-raised);
+}
+
+[role="list"][data-visible] > [role="listitem"] {
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border-block-end: var(--ui-border-width) solid var(--ui-color-border);
+  font-size: var(--ui-size-sm);
+}
+
+[data-part="spacer"] {
+  pointer-events: none;
+}
+
+[role="list"][data-visible] > [data-empty] {
+  padding: var(--ui-space-4);
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-size-sm);
+}
+
+/* ==========================================================================
+   waterfall — data-part=container with data-columns / data-count, role=listitem
+   items with data-id / data-column / data-part=item and inline geometry, and the
+   data-part=spacer that gives the container its scroll height.
+   ========================================================================== */
+[data-part="container"] {
+  position: relative;
+  display: block;
+  overflow: auto;
+  border-radius: var(--ui-radius-md);
+}
+
+[data-part="container"] > [data-part="item"] {
+  position: absolute;
+  overflow: hidden;
+  padding: var(--ui-space-2);
+  border: var(--ui-border-width) solid var(--ui-color-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-color-surface-raised);
+}
+
+/* ==========================================================================
+   Reduced motion.
+   Every transition and animation this file declares is decoration around a
+   state change that still happens: the state is in the attributes, so a user who
+   asked for less motion loses only the interpolation. The indeterminate
+   progress fill becomes a static half-full bar rather than a blank track.
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  :where(
+    button,
+    input,
+    textarea,
+    select,
+    [role],
+    [data-part]
+  ) {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  [data-part="track"] {
+    transition: none;
+  }
+
+  [role="slider"][data-percent]::after,
+  [data-thumb] {
+    transition: none;
+  }
+
+  [role="progressbar"][data-indeterminate]::after {
+    animation: none;
+    inset-inline-start: 0;
+    inline-size: 50%;
+  }
+}
