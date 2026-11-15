@@ -44,8 +44,8 @@
 // request is reported through `onOpenChange` so the host can update its own
 // state instead of fighting a second copy.
 
-import { defineComponent, prop } from "../component";
-import type { ResolvedProps, SetupContext, SetupResult } from "../component";
+import { contentSlot, defineComponent, prop } from "../component";
+import type { ResolvedProps, SetupContext, SetupResult, Slots } from "../component";
 import type { AttrValue, Child } from "../render";
 import { bindDismissals, focusFirst, pushLayer, rememberFocus, trapFocus } from "../platform";
 import type { DismissReason, Layer } from "../platform";
@@ -166,6 +166,11 @@ export function setupDialog<S extends DialogSchema>(
   const role: DialogRole = options.role ?? "dialog";
   const id = nextId();
   const descriptionId = `${id}-description`;
+  // The host's content slot. It is the panel's first child so its element has a
+  // stable position: the description paragraph, the host's description children
+  // and the action row all come and go after it, which is what keeps a portal
+  // target valid across patches.
+  const slots: Slots = {};
 
   const m = machine<DialogStates, NoContext, DialogEvents>({
     initial: props.peek().defaultOpen ? "open" : "closed",
@@ -361,6 +366,7 @@ export function setupDialog<S extends DialogSchema>(
   };
 
   return {
+    slots,
     api: {
       isOpen,
       open: () => request(true, "imperative"),
@@ -404,7 +410,7 @@ export function setupDialog<S extends DialogSchema>(
         hidden: open ? undefined : true,
         ...options.panelAttrs?.(current),
       };
-      const body: Child[] = [];
+      const body: Child[] = [contentSlot(slots, "content", "div")];
       if (described) {
         body.push({
           tag: "p",

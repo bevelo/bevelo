@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { icon } from "@ui-kit/icons";
 import { Button, Radio } from "@ui-kit/react";
 import type { ComponentDoc } from "../types";
 
@@ -184,6 +185,37 @@ export const doc: ComponentDoc = {
               ]}
             />
             <p data-log>selected: {value}</p>
+          </div>
+        );
+      },
+    },
+    {
+      id: "radio-custom-marks",
+      title: "Custom marks and item icons",
+      description:
+        "indicator replaces the drawn circle for every radio in the group with the host's content, and an item's icon renders before its label. Both slots are aria-hidden, so the labels still name their radios: the mark never speaks, and each radio is read once.",
+      render() {
+        const [value, setValue] = useState("light");
+        return (
+          <div className="stack">
+            <Radio
+              label="Theme"
+              value={value}
+              onValueChange={setValue}
+              indicator={[icon("check")]}
+              items={[
+                { value: "light", label: "Light", icon: [icon("sun")] },
+                { value: "dark", label: "Dark", icon: [icon("moon")] },
+                { value: "system", label: "System", icon: [icon("monitor")] },
+              ]}
+            />
+            <p className="muted" data-log>
+              selected: {value}
+            </p>
+            <p className="muted">
+              The check is the group's mark; the sun, moon and monitor are each item's icon. Both
+              are aria-hidden, so Light, Dark and System remain the accessible names.
+            </p>
           </div>
         );
       },

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 // `Dialog` with its parts is the compound React API; `DialogData` is the
 // data-driven wrapper whose children are a description tree.
 import {
+  Button,
   Dialog as DialogCompound,
   DialogActions,
   DialogClose,
@@ -250,6 +251,31 @@ export const doc: ComponentDoc = {
               {log}
             </p>
           </div>
+        );
+      },
+    },
+    {
+      id: "dialog-react-content",
+      title: "React content in the panel",
+      description:
+        "The panel renders a content slot, and the React adapter portals children into it — so a kit <Button> can live inside a dialog, keep its own behaviour, and be reached by the focus trap. Before slots existed, panel content had to be description children.",
+      render() {
+        const [open, setOpen] = useState(false);
+        const [log, setLog] = useState("no decision");
+        return (
+          <>
+            <button type="button" onClick={() => setOpen(true)}>
+              Archive project…
+            </button>
+            <Dialog open={open} onOpenChange={setOpen} label="Archive project">
+              <p>Archiving hides the project from the workspace. You can restore it later.</p>
+              <div className="row">
+                <Button onClick={() => { setLog("kept"); setOpen(false); }}>Keep it</Button>
+                <Button onClick={() => { setLog("archived"); setOpen(false); }}>Archive</Button>
+              </div>
+              <p data-log>{log}</p>
+            </Dialog>
+          </>
         );
       },
     },

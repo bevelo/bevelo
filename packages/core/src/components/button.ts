@@ -8,7 +8,8 @@
 // (or resets) the form it belongs to. Synthesising the press there would call
 // preventDefault and swallow the submission (bug #7).
 
-import { defineComponent, prop } from "../component";
+import { contentSlot, defineComponent, prop } from "../component";
+import type { Slots } from "../component";
 import type { Child } from "../render";
 
 /** How a press was made, and the event behind it. */
@@ -63,6 +64,10 @@ export const button = defineComponent({
     onPress: prop.fn<(event: Event | undefined, details: PressDetails) => unknown>(),
   },
   setup({ props, machine }) {
+    // The host's content lives in a slot inside the button: a React host portals
+    // its JSX there, a custom element moves its light-DOM children in. The slot
+    // comes first, so the label or the description children follow it.
+    const slots: Slots = {};
     const m = machine<ButtonStates, ButtonContext, ButtonEvents>({
       initial: "idle",
       create: () => ({ error: undefined }),
@@ -117,6 +122,7 @@ export const button = defineComponent({
     };
 
     return {
+      slots,
       api: {
         press,
         get pending() {
@@ -166,7 +172,12 @@ export const button = defineComponent({
               press(event);
             },
           },
-          children: p.children.length > 0 ? p.children : [p.label],
+          // Slot first: host content, then the description channel the schema
+          // still accepts (an explicit list, else the label fallback).
+          children: [
+            contentSlot(slots, "content", "span"),
+            ...(p.children.length > 0 ? p.children : [p.label]),
+          ],
         };
       },
     };

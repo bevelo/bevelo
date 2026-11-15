@@ -19,6 +19,18 @@
 //             applies (the schema says the prop is a list) so every other prop
 //             stays a pass-through and data props such as `items` keep working.
 //
+//             A component that renders a content slot (`instance.slots.content`)
+//             is the better case: React children are **portalled** into that
+//             element instead of converted, so a kit component can live inside a
+//             kit component (<Button><Icon/></Button>) and React owns the nodes it
+//             renders (their state survives re-renders). Description children keep
+//             working: a Child[] tree a host passes is still converted and lands in
+//             the component's description channel (after the slot), and a component
+//             without a slot converts as before. The two channels are told apart by
+//             shape: text, numbers and `{ tag }` descriptions are descriptions,
+//             anything else (a React element, a fragment, an array of them) is React
+//             content.
+//
 //   events    the schema names a callback the way the kit thinks about it
 //             (`onPress`, `onCheckedChange`, `onValueChange`), while a React
 //             host reaches for the DOM idiom (`onClick`, `onChange`). A component
@@ -39,8 +51,10 @@
 //             schema never declared.
 
 import { createElement as reactCreateElement, useRef } from "react";
+import { createPortal } from "react-dom";
 import type { ReactElement, ReactNode } from "react";
-import type { Child, PropsOf, PropSpec } from "@ui-kit/core";
+import { flush } from "@ui-kit/core";
+import type { Child, Description, PropsOf, PropSpec } from "@ui-kit/core";
 import type { ComponentFactory } from "./use-component";
 import { useComponent, useIsomorphicLayoutEffect } from "./use-component";
 import { toChildren } from "./children";
@@ -184,6 +198,38 @@ function isFunction(value: unknown): value is (...args: unknown[]) => unknown {
   return typeof value === "function";
 }
 
+function isDescription(value: unknown): value is Description {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    typeof (value as { tag?: unknown }).tag === "string"
+  );
+}
+
+/**
+ * Whether children are the description channel (which the schema's list prop
+ * takes) rather than React content.
+ *
+ * Text, numbers and descriptions are descriptions, and so is an array of them:
+ * those convert exactly as they did before slots existed, and a host that already
+ * builds Child[] keeps working. Anything else — a React element, a component, a
+ * fragment, an array of those — is React content and is portalled when the
+ * component offers a slot. The two are distinguished by shape because a React
+ * element is not a description: it has a type, not a tag.
+ */
+function isDescriptionContent(node: unknown): boolean {
+  if (node === null || node === undefined || typeof node === "boolean") {
+    return true;
+  }
+  if (typeof node === "string" || typeof node === "number" || typeof node === "bigint") {
+    return true;
+  }
+  if (Array.isArray(node)) {
+    return (node as readonly unknown[]).every(isDescriptionContent);
+  }
+  return isDescription(node);
+}
+
 /**
  * Wraps a component definition as a React component.
  *
@@ -227,9 +273,17 @@ export function createReactComponent<
     const { ref, ...rest } = props as unknown as PropsOf<Schema_> & { ref?: RefProp<Ref> };
     const given = rest as Record<string, unknown>;
     const content = given["children"];
+    // Which channel the content belongs to is decided by its shape, so the
+    // instance can be created with the right props: descriptions convert as they
+    // always did, React content is withheld here and portalled once the instance
+    // has told us where its slot is (below).
+    const descriptionChannel = content === undefined || isDescriptionContent(content);
     let translated: Record<string, unknown> | undefined;
     if (convertsChildren && content !== undefined) {
-      translated = { ...given, children: toChildren(content as ReactNode) };
+      translated = {
+        ...given,
+        children: descriptionChannel ? toChildren(content as ReactNode) : [],
+      };
     }
     for (const [name, convert] of Object.entries(renderProps)) {
       const value = (translated ?? given)[name];
@@ -257,6 +311,36 @@ export function createReactComponent<
     const instanceProps: PropsOf<Schema_> = (translated ?? given) as unknown as PropsOf<Schema_>;
     const instance = useComponent(factory, instanceProps);
     const host = useRef<HTMLDivElement | null>(null);
+
+    // A content slot is the component's own DOM, created by the first patch, so
+    // it is already there on this render. React content goes into it as a portal,
+    // which is what lets kit components nest and React keep ownership (and state)
+    // of the nodes it renders. Description content took the description channel
+    // above. A component with no slot keeps today's behaviour and refuses content
+    // it cannot convert, with ./children's message.
+    const slot = instance.slots?.content;
+    const portalled =
+      convertsChildren && !descriptionChannel && content !== undefined && slot !== undefined
+        ? createPortal(content as ReactNode, slot)
+        : undefined;
+
+    // A component with no slot keeps today's behaviour: React content is
+    // converted to descriptions. That decision needs the instance (the slot is
+    // what tells the two cases apart) while the props had to be handed to
+    // useComponent before the instance existed, so the conversion is applied
+    // from the first layout effect, after useComponent's own update. It throws
+    // here, during render, for content the description channel refuses.
+    const converted =
+      convertsChildren && !descriptionChannel && content !== undefined && slot === undefined
+        ? toChildren(content as ReactNode)
+        : undefined;
+    useIsomorphicLayoutEffect(() => {
+      if (converted === undefined) {
+        return;
+      }
+      instance.update({ ...instanceProps, children: converted } as PropsOf<Schema_>);
+      flush();
+    });
 
     // Place the element into React's container, and re-place it only if the
     // container node itself changed. A component whose root is portalled has
@@ -288,7 +372,7 @@ export function createReactComponent<
       };
     });
 
-    return reactCreateElement(container, { ref: host });
+    return reactCreateElement(container, { ref: host }, portalled);
   }
 
   Component.displayName = factory.name;

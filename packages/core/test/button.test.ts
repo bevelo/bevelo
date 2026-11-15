@@ -15,6 +15,13 @@ function mount(options: Parameters<typeof button>[0] = {}) {
 }
 
 describe("button", () => {
+  it("renders the content slot a host fills", () => {
+    const instance = mount({ label: "Save" });
+    const slot = instance.element.querySelector("[data-slot=content]");
+    expect(slot).toBeInstanceOf(HTMLElement);
+    expect(instance.slots?.content).toBe(slot);
+  });
+
   it("renders a native button with its type and label", () => {
     const instance = mount({ label: "Save", type: "submit" });
     const element = instance.element as HTMLButtonElement;

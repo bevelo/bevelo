@@ -509,3 +509,10 @@ export type {
   CheckboxGroupOrientation,
 } from "./components/checkbox-group";
 
+
+// Slots: elements a component renders for the host's own content. An adapter
+// fills them (React portals children into one; the web adapter adopts light DOM),
+// which is what lets a React component live inside a kit component.
+export { contentSlot } from "./component";
+export type { Slots } from "./component";
+

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { icon } from "@ui-kit/icons";
 import { Checkbox } from "@ui-kit/react";
 import type { ComponentDoc } from "../types";
 
@@ -142,6 +143,33 @@ export const doc: ComponentDoc = {
             <Checkbox renderAsButton label="Unavailable pin" disabled />
             <p className="muted" data-log>
               pinned: {String(pinned)}
+            </p>
+          </div>
+        );
+      },
+    },
+    {
+      id: "checkbox-custom-mark",
+      title: "Custom mark: a star",
+      description:
+        "indicator replaces the tick with the host's content — a star icon here — in one unchecked and one checked box. The mark is aria-hidden inside span[data-indicator], so the label stays the accessible name and the star is never announced; the drawing itself follows the state.",
+      render() {
+        const [watched, setWatched] = useState(false);
+        return (
+          <div className="stack">
+            <Checkbox
+              label="Watch this repository"
+              indicator={[icon("star")]}
+              checked={watched}
+              onCheckedChange={setWatched}
+            />
+            <Checkbox label="Watch releases" indicator={[icon("star")]} defaultChecked />
+            <p className="muted" data-log>
+              watching: {String(watched)}
+            </p>
+            <p className="muted">
+              A screen reader reads the label and the checked state, never the star: the mark is
+              decoration, and the label is the checkbox's name.
             </p>
           </div>
         );

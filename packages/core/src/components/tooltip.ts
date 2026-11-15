@@ -26,10 +26,12 @@
 // `aria-describedby` pointing at the id keeps describing the anchor: browsers
 // compute a description from a referenced element whether or not it is visible.
 
-import { defineComponent, prop } from "../component";
+import { contentSlot, defineComponent, prop } from "../component";
+import type { Slots } from "../component";
 import { PLACEMENTS, positionElement } from "../engines/positioning";
 import type { Placement, PositionBinding } from "../engines/positioning";
 import { bindDismissals } from "../platform";
+import type { Child } from "../render";
 
 /** A scheduled callback that can still be called off. */
 export interface ScheduleHandle {
@@ -76,6 +78,12 @@ export const tooltip = defineComponent({
   props: {
     /** The text the tooltip shows and announces. */
     label: prop.text(""),
+    /**
+     * Content nodes; the rich form of `label`. They render after the content slot
+     * and the label is the fallback when there are none, so a host that already
+     * passes a label keeps working.
+     */
+    children: prop.list<Child>([]),
     /** The host's value. A present value makes the tooltip controlled. */
     open: prop.data<boolean>(),
     /** What is shown when the host does not control it. */
@@ -97,6 +105,10 @@ export const tooltip = defineComponent({
   },
   setup({ props, scope, machine }) {
     const autoId = nextId();
+    // The host's content slot: always rendered, even while the bubble is hidden,
+    // so a portal target exists before the tooltip ever opens and the host's
+    // nodes survive the open/close cycle.
+    const slots: Slots = {};
 
     const m = machine<TooltipStates, NoContext, TooltipEvents>({
       initial: props.peek().defaultOpen ? "open" : "closed",
@@ -232,6 +244,7 @@ export const tooltip = defineComponent({
     };
 
     return {
+      slots,
       api: {
         /** Opens after delayDuration; a pending close is cancelled. */
         show(): void {
@@ -273,7 +286,11 @@ export const tooltip = defineComponent({
             // of the description the anchor computes.
             hidden: open ? undefined : true,
           },
-          children: [p.label],
+          // Slot first, then the description channel (children, else the label).
+          children: [
+            contentSlot(slots, "content", "div"),
+            ...(p.children.length > 0 ? p.children : [p.label]),
+          ],
         };
       },
       mount(element) {

@@ -32,7 +32,8 @@
 //   refuses open()/toggle(), while close() always works so an open panel can
 //   never get stuck. It does not disable the host's trigger for it.
 
-import { defineComponent, prop } from "../component";
+import { contentSlot, defineComponent, prop } from "../component";
+import type { Slots } from "../component";
 import { PLACEMENTS, positionElement } from "../engines/positioning";
 import type { Placement, PositionBinding } from "../engines/positioning";
 import {
@@ -89,6 +90,10 @@ export const popover = defineComponent({
     children: prop.list<Child>([]),
   },
   setup({ props, scope, machine }) {
+    // The host's content slot. It exists whether the panel is open or closed and
+    // is always the panel's first child, so a React portal's target never changes
+    // when the panel opens (and its state survives the close/open round trip).
+    const slots: Slots = {};
     const m = machine<PopoverStates, NoContext, PopoverEvents>({
       // A disabled panel starts closed and does not reopen by itself when the
       // veto lifts: `defaultOpen` is the initial state, not an intention the
@@ -272,6 +277,7 @@ export const popover = defineComponent({
     };
 
     return {
+      slots,
       api: {
         /** Opens the panel, unless disabled. */
         open(): void {
@@ -307,7 +313,10 @@ export const popover = defineComponent({
             tabindex: -1,
             hidden: open ? undefined : true,
           },
-          children: open ? [...p.children] : [],
+          // Slot first, then the description children the schema still accepts.
+          children: open
+            ? [contentSlot(slots, "content", "div"), ...p.children]
+            : [contentSlot(slots, "content", "div")],
         };
       },
       mount(element) {

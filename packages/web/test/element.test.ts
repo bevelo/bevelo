@@ -68,6 +68,27 @@ type ButtonElement = InstanceType<typeof Button>;
 const FancyProbe = defineElement(probe, { tag: "ui-fancy-probe", extends: "div" });
 type FancyProbeElement = InstanceType<typeof FancyProbe>;
 
+// A definition that declares a children prop but renders no content slot: it is
+// the one case the adapter still cannot adopt DOM for.
+const listing = defineComponent({
+  name: "listing",
+  props: { children: prop.list<string>([]) },
+  setup({ props }) {
+    return {
+      view() {
+        return {
+          tag: "div",
+          attrs: { "data-part": "listing" },
+          children: [...props().children],
+        };
+      },
+    };
+  },
+});
+
+const Listing = defineElement(listing, { tag: "ui-listing" });
+type ListingElement = InstanceType<typeof Listing>;
+
 function create<ElementType extends HTMLElement>(tag: string): ElementType {
   return document.createElement(tag) as ElementType;
 }
@@ -288,20 +309,52 @@ describe("defineElement", () => {
     expect(element.textContent).toBe("host text");
   });
 
-  it("leaves light-DOM children alone and warns once when the definition declares children", () => {
+  it("adopts light-DOM children into the content slot on connect", () => {
+    const element = create<ButtonElement>("ui-button");
+    element.append("save");
+    document.body.append(element);
+
+    const slot = element.instance.slots?.content;
+    expect(slot?.getAttribute("data-slot")).toBe("content");
+    expect(slot?.textContent).toBe("save");
+    // The slot is the component's own element, inside the button it rendered.
+    expect(element.querySelector("button [data-slot=content]")).toBe(slot);
+    // The host's nodes moved; the host itself holds only the component element.
+    expect(element.childNodes).toHaveLength(1);
+  });
+
+  it("returns adopted nodes to the host on disconnect, markup intact", () => {
+    const element = create<ButtonElement>("ui-button");
+    const icon = document.createElement("span");
+    icon.setAttribute("data-icon", "check");
+    icon.textContent = "Save";
+    element.append(icon);
+    document.body.append(element);
+    expect(element.querySelector("button [data-slot=content] [data-icon=check]")).toBe(icon);
+
+    element.remove();
+
+    // The instance element is gone, its node came back, and the element kept the
+    // children it moved in rather than losing them with the disposed component.
+    expect(element.querySelector("button")).toBeNull();
+    expect(icon.parentElement).toBe(element);
+    expect(element.querySelector("[data-icon=check]")?.textContent).toBe("Save");
+  });
+
+  it("leaves light-DOM children alone and warns once when the definition has no slot", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    const first = create<ButtonElement>("ui-button");
+    const first = create<ListingElement>("ui-listing");
     first.append("save");
     document.body.append(first);
 
-    const second = create<ButtonElement>("ui-button");
+    const second = create<ListingElement>("ui-listing");
     second.append("cancel");
     document.body.append(second);
 
     expect(warn).toHaveBeenCalledTimes(1);
     expect(String(warn.mock.calls[0]?.[0])).toContain("light-DOM");
-    expect(first.querySelector("button")?.textContent).toBe("");
+    expect(first.querySelector("[data-part=listing]")?.textContent).toBe("");
     expect(first.textContent).toContain("save");
   });
 

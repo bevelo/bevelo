@@ -1,6 +1,20 @@
 import { useState } from "react";
+import { icon } from "@ui-kit/icons";
 import { Switch } from "@ui-kit/react";
 import type { ComponentDoc } from "../types";
+
+/**
+ * One face of the switch's two-state mark.
+ *
+ * The indicator slot is a single list the component renders in both states, so a
+ * mark that has to say two things hands over both faces and lets the stylesheet
+ * pick: the svg carries data-mark, and base.css hides the face that does not
+ * belong to the state on the wrapper. The icon is decorative either way.
+ */
+function stateMark(name: "sun" | "moon", state: "on" | "off") {
+  const base = icon(name);
+  return { ...base, attrs: { ...base.attrs, "data-mark": state } };
+}
 
 export const doc: ComponentDoc = {
   name: "switch",
@@ -98,6 +112,28 @@ export const doc: ComponentDoc = {
             <p data-log>{log}</p>
             <p className="muted">
               Focus it, then press Space: the log changes. Press Enter: nothing is reported.
+            </p>
+          </div>
+        );
+      },
+    },
+    {
+      id: "switch-custom-mark",
+      title: "Custom mark: sun and moon",
+      description:
+        "indicator replaces the thumb. Both faces live in the one slot — a sun for off, a moon for on — and each svg carries data-mark, which the stylesheet uses to paint the face of the current state, so the mark reads as two states while the track keeps its 40x24 size and travel. The mark is aria-hidden, and the label plus aria-checked still describe the switch.",
+      render() {
+        const mark = [stateMark("sun", "off"), stateMark("moon", "on")];
+        return (
+          <div className="stack">
+            <div className="row">
+              <Switch label="Night shift" indicator={mark} />
+              <Switch label="Bedtime mode" defaultChecked indicator={mark} />
+            </div>
+            <p className="muted">
+              Off shows the sun, on shows the moon, and the mark travels with the thumb. Its
+              wrapper is aria-hidden, so a switch is read as its label plus its state, and the face
+              is never announced.
             </p>
           </div>
         );

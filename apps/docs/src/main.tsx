@@ -2,12 +2,13 @@ import { Component, useEffect, useState } from "react";
 import type { ErrorInfo, ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import * as core from "@ui-kit/core";
-import { components } from "@ui-kit/examples";
+import { components, examples } from "@ui-kit/examples";
 import type { ComponentDoc } from "@ui-kit/examples";
 import prerendered from "./prerendered.json";
 import { guides, guideBySlug } from "./guides";
 import type { Guide } from "./guides";
 import { ThemeToggle, initTheme } from "./theme";
+import { sourceFor, sourcePath } from "./sources";
 // The kit's own tokens and base layer first, then this app's chrome on top.
 import "@ui-kit/styles/index.css";
 // The examples' own layout classes (row, stack, muted) and their demo look.
@@ -91,7 +92,7 @@ function Overview({
   return (
     <article className="overview">
       <header>
-        <h2>ui-kit</h2>
+        <h1>ui-kit</h1>
         <p className="lead">
           A component kit with its own kernel: a signal graph, a state machine runtime, a
           description renderer and a platform layer, with motion, drag and drop, virtualisation
@@ -221,51 +222,142 @@ class ExampleBoundary extends Component<
 }
 
 /**
+ * The module that produced an example, as text, with a way to take it away.
+ *
+ * A <details> rather than a tab or a toggle: the source is supporting evidence,
+ * not a second view of the page, so it stays collapsed until a reader asks for
+ * it. The text is the module itself, loaded at build time by sources.ts — the
+ * same file the example came from, so the panel cannot show code that never ran.
+ */
+function ExampleSource({ component, source }: { component: string; source: string }) {
+  const [copied, setCopied] = useState(false);
+
+  // "Copied" is feedback, not state the page keeps: it reverts on its own.
+  useEffect(() => {
+    if (!copied) {
+      return;
+    }
+    const timer = window.setTimeout(() => setCopied(false), 1600);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(source);
+    } catch {
+      // The async clipboard needs a secure context and a permission; the
+      // selection copy is the fallback where it is unavailable.
+      const area = document.createElement("textarea");
+      area.value = source;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.append(area);
+      area.select();
+      document.execCommand("copy");
+      area.remove();
+    }
+    setCopied(true);
+  }
+
+  return (
+    <details className="source-panel">
+      <summary>Source</summary>
+      <div className="code-head">
+        <code>{sourcePath(component)}</code>
+        <button type="button" className="copy" onClick={copy} aria-live="polite">
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+      <pre tabIndex={0}>
+        <code>{source}</code>
+      </pre>
+    </details>
+  );
+}
+
+/**
  * One example, mounted.
  *
  * The block renders the example's real code straight into `.stage`; the error
  * boundary above catches a mount failure and swaps in the prerendered snapshot
  * for that id. The boundary is keyed by the example so a failure cannot outlive
- * its example when the route changes.
+ * its example when the route changes. The heading carries the example's own
+ * anchor, so a reader can link one variant rather than the whole page.
  */
 function ExampleBlock({
   example,
   component,
+  source,
 }: {
   example: ComponentDoc["examples"][number];
   component: string;
+  source: string | undefined;
 }) {
   const markup = prerenderedMarkup[example.id];
   return (
     <section className="example" id={example.id}>
-      <h3>{example.title}</h3>
-      <p>{example.description}</p>
+      <h3>
+        <span>{example.title}</span>
+        <a className="anchor" href={`#${example.id}`} aria-label={`Link to ${example.title}`}>
+          #
+        </a>
+      </h3>
+      <p className="example-description">{example.description}</p>
       <ExampleBoundary key={example.id} id={example.id} markup={markup}>
         <div className="stage">
           <example.render />
         </div>
       </ExampleBoundary>
-      <p className="source">
-        <code>{example.id}</code> — <code>examples/src/components/{component}.tsx</code>
-      </p>
+      {source === undefined ? null : <ExampleSource component={component} source={source} />}
     </section>
   );
 }
 
-function ComponentPage({ doc }: { doc: ComponentDoc }) {
+function ComponentPage({ doc, onOpenApi }: { doc: ComponentDoc; onOpenApi: () => void }) {
   const rows = apiRows(doc.name);
+  const source = sourceFor(doc.name);
   return (
     <article>
-      <header>
-        <h2>
-          {doc.title} <span className="tag">{doc.name}</span>
-        </h2>
+      <header className="hero">
+        <p className="eyebrow">Component</p>
+        <h1>
+          {doc.title}
+          <span className="tag">{doc.name}</span>
+        </h1>
         <p className="lead">{doc.description}</p>
-        {doc.spec ? <p className="spec">Pattern: {doc.spec}</p> : null}
+        <dl className="meta">
+          {doc.spec ? (
+            <div>
+              <dt>Pattern</dt>
+              <dd>{doc.spec}</dd>
+            </div>
+          ) : null}
+          <div>
+            <dt>Examples</dt>
+            <dd>{doc.examples.length}</dd>
+          </div>
+          {rows.length ? (
+            <div>
+              <dt>Reference</dt>
+              <dd>
+                <a
+                  href={`#${doc.name}/api`}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onOpenApi();
+                  }}
+                >
+                  API table
+                </a>
+              </dd>
+            </div>
+          ) : null}
+        </dl>
       </header>
 
       {doc.examples.map((example) => (
-        <ExampleBlock key={example.id} example={example} component={doc.name} />
+        <ExampleBlock key={example.id} example={example} component={doc.name} source={source} />
       ))}
 
       {doc.keyboard?.length ? (
@@ -352,7 +444,7 @@ function GuidePage({ guide, onOpenGuide }: { guide: Guide; onOpenGuide: (slug: s
     <article className="guide">
       <header>
         <p className="eyebrow">Guide</p>
-        <h2>{guide.title}</h2>
+        <h1>{guide.title}</h1>
         <p className="lead">{guide.summary}</p>
       </header>
       {guide.body}
@@ -406,20 +498,32 @@ function App() {
   }, []);
 
   const apiRequested = active.endsWith("/api");
-  const route = apiRequested ? active.slice(0, -"/api".length) : active;
+  const base = apiRequested ? active.slice(0, -"/api".length) : active;
+  // An example has an id of its own and is a route of its own: #button-basic
+  // opens the button page with that example at the top. It keeps one page per
+  // component while making a single variant linkable.
+  const exampleAnchor = base
+    ? examples.find((candidate) => candidate.id === base)
+    : undefined;
+  const route = exampleAnchor ? exampleAnchor.component : base;
   const guide = route.startsWith("guides/") ? guideBySlug(route.slice("guides/".length)) : undefined;
   const doc = !guide && route ? components.find((candidate) => candidate.name === route) : undefined;
 
   // The API table lives on the component page, so the sidebar's API entry only
   // has to move the viewport to it; a reader arriving with #<name>/api in the
-  // URL starts at the table. Every other route starts at the top.
+  // URL starts at the table. An example anchor does the same for its block.
+  // Every other route starts at the top.
   useEffect(() => {
     if (apiRequested && doc) {
       document.getElementById("api")?.scrollIntoView?.({ block: "start" });
       return;
     }
+    if (exampleAnchor && doc) {
+      document.getElementById(exampleAnchor.id)?.scrollIntoView?.({ block: "start" });
+      return;
+    }
     window.scrollTo({ top: 0 });
-  }, [active, apiRequested, doc]);
+  }, [active, apiRequested, doc, exampleAnchor]);
   const needle = query.trim().toLowerCase();
   const matches = needle
     ? components.filter(
@@ -460,18 +564,18 @@ function App() {
         <span className="topbar-note">
           {components.length} components · {guides.length} guides
         </span>
+        <input
+          type="search"
+          className="search"
+          placeholder="Search components"
+          aria-label="Search components"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
         <ThemeToggle />
       </header>
       <div className="docs">
         <aside>
-          <input
-            type="search"
-            className="search"
-            placeholder="Search components"
-            aria-label="Search components"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
           <nav aria-label="Documentation">
             <a
               href="#"
@@ -532,7 +636,7 @@ function App() {
           {guide ? (
             <GuidePage guide={guide} onOpenGuide={openGuide} />
           ) : doc ? (
-            <ComponentPage doc={doc} />
+            <ComponentPage doc={doc} onOpenApi={() => open(`${doc.name}/api`)} />
           ) : (
             <Overview onOpen={open} onOpenGuide={openGuide} />
           )}

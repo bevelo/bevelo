@@ -66,6 +66,17 @@ afterEach(() => {
 });
 
 describe("popover rendering", () => {
+  it("renders a content slot that survives the closed state", () => {
+    const instance = mount();
+    const slot = instance.element.querySelector("[data-slot=content]");
+    expect(slot).toBeInstanceOf(HTMLElement);
+    expect(instance.slots?.content).toBe(slot);
+
+    instance.api.open();
+    settle();
+    expect(instance.slots?.content).toBe(slot);
+  });
+
   it("renders a closed, hidden panel under the layer root with no dialog role", () => {
     const instance = mount({ label: "Filters" });
     const panel = instance.element;
@@ -77,7 +88,11 @@ describe("popover rendering", () => {
     expect(panel.getAttribute("data-state")).toBe("closed");
     expect(panel.hasAttribute("hidden")).toBe(true);
     expect(panel.getAttribute("aria-modal")).toBeNull();
-    expect(panel.children).toHaveLength(0);
+    // The only child is the (empty) content slot: a closed panel renders neither
+    // the host's content nor any chrome.
+    expect(panel.children).toHaveLength(1);
+    expect(panel.firstElementChild?.getAttribute("data-slot")).toBe("content");
+    expect(panel.firstElementChild?.childNodes).toHaveLength(0);
     expect(panel.parentElement?.hasAttribute("data-ui-kit-layer-root")).toBe(true);
     expect(instance.api.isOpen()).toBe(false);
     expect(panel.style.position).toBe("fixed");
@@ -122,7 +137,10 @@ describe("popover rendering", () => {
     expect(panel.hasAttribute("aria-label")).toBe(false);
     expect(panel.hasAttribute("aria-modal")).toBe(false);
     expect(panel.hasAttribute("hidden")).toBe(true);
-    expect(panel.children).toHaveLength(0);
+    // The slot outlives the open period; the content inside it does not.
+    expect(panel.children).toHaveLength(1);
+    expect(panel.firstElementChild?.getAttribute("data-slot")).toBe("content");
+    expect(panel.firstElementChild?.childNodes).toHaveLength(0);
   });
 
   it("renders the panel, its content and a placement when defaultOpen is set", () => {

@@ -1,12 +1,36 @@
+/* The docs app's chrome.
+   The components come from @ui-kit/styles; everything here is the page around
+   them: the shell, the navigation, the reading column, the stage frame, and the
+   source panel. Two rules hold it together:
+
+   1. Every colour is mixed from currentColor over Canvas, so light and dark use
+      one palette and cannot disagree. Muted text and code stays above 4.5:1 in
+      both themes by construction (62% and 88% of the text colour).
+   2. Prose is measured, stages are not. Text blocks stop at --measure; the
+      stage takes the full content width so wide components (a table, a
+      waterfall) have room, which is the one thing a component site needs a wide
+      column for. */
+
 :root {
-  /* The theme is one attribute on <html> plus the used colour scheme; every
-     colour below is mixed from currentColor, so the two agree by construction. */
   color-scheme: light dark;
-  font: 15px/1.65 ui-sans-serif, system-ui, sans-serif;
-  --topbar-block: 48px;
-  --border: color-mix(in srgb, currentColor 16%, transparent);
+  font: 15px/1.65 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --topbar-block: 52px;
+  --border: color-mix(in srgb, currentColor 15%, transparent);
+  --border-strong: color-mix(in srgb, currentColor 28%, transparent);
   --surface: color-mix(in srgb, currentColor 4%, transparent);
-  --muted: color-mix(in srgb, currentColor 60%, transparent);
+  --surface-strong: color-mix(in srgb, currentColor 8%, transparent);
+  --muted: color-mix(in srgb, currentColor 62%, transparent);
+  --code-text: color-mix(in srgb, currentColor 88%, transparent);
+  --measure: 66ch;
+  --radius: 10px;
+  /* The type scale. Five steps is enough for prose, a footnote, a section
+     heading and the page title; anything more is a palette, not a scale. */
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-md: 1.0625rem;
+  --text-lg: 1.3125rem;
+  --text-xl: 1.75rem;
 }
 
 /* system = follow the OS (the default, and the pre-JS state); the two pins
@@ -36,6 +60,10 @@ body {
   min-block-size: 100vh;
 }
 
+/* ---------------------------------------------------------------------------
+   Topbar: brand, counts, search, theme. Sticky so search is reachable from
+   anywhere; every in-page jump accounts for its height via scroll-margin.
+   --------------------------------------------------------------------------- */
 .topbar {
   position: sticky;
   inset-block-start: 0;
@@ -44,32 +72,55 @@ body {
   block-size: var(--topbar-block);
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   padding-inline: 24px;
   border-block-end: 1px solid var(--border);
-  background: Canvas;
+  background: color-mix(in srgb, Canvas 88%, transparent);
+  backdrop-filter: blur(8px);
 }
 
 .brand {
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-weight: 650;
+  letter-spacing: -0.015em;
   color: inherit;
   text-decoration: none;
 }
 
 .topbar-note {
-  font-size: 12px;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.search {
+  inline-size: min(260px, 30vw);
+  margin-inline-start: auto;
+  box-sizing: border-box;
+  padding: 5px 11px;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+
+.search::placeholder {
   color: var(--muted);
 }
 
+.search:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
 .theme-toggle {
-  margin-inline-start: auto;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
+  padding: 4px 11px;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: inherit;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -78,7 +129,7 @@ body {
 }
 
 .theme-toggle:hover {
-  border-color: currentColor;
+  border-color: var(--border-strong);
 }
 
 .theme-toggle:focus-visible {
@@ -86,13 +137,17 @@ body {
   outline-offset: 2px;
 }
 
+/* ---------------------------------------------------------------------------
+   Shell: a fixed navigation column and a reading column. The reading column is
+   wide enough for a stage; the prose inside it is not.
+   --------------------------------------------------------------------------- */
 .docs {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: 232px minmax(0, 1fr);
 }
 
 aside {
-  padding: 28px 18px;
+  padding: 24px 14px;
   border-inline-end: 1px solid var(--border);
   position: sticky;
   inset-block-start: var(--topbar-block);
@@ -107,65 +162,217 @@ aside nav {
 }
 
 aside a {
-  color: inherit;
-  text-decoration: none;
-  padding: 5px 10px;
+  padding: 6px 10px;
   border-radius: 6px;
   color: var(--muted);
-  font-size: 14px;
+  text-decoration: none;
+  font-size: 13.5px;
+  line-height: 1.35;
 }
 
-aside a.active {
-  background: var(--surface);
+aside a:hover {
   color: inherit;
+  background: color-mix(in srgb, currentColor 4%, transparent);
 }
 
-main {
-  padding: 44px 56px 96px;
-  max-width: 820px;
+/* The active component earns a second signal beyond weight: a surface and a
+   2px bar, so it is findable at a glance in a list of sixty. */
+aside a.active {
+  color: CanvasText;
+  font-weight: 600;
+  background: var(--surface-strong);
+  box-shadow: inset 2px 0 0 currentColor;
 }
 
-article header h2 {
-  margin: 0 0 8px;
-  font-size: 28px;
+aside a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.nav-label {
+  margin: 18px 0 4px;
+  padding-inline: 10px;
+  font-size: 10.5px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--muted);
+}
+
+.nav-row {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
+  align-items: center;
+  gap: 4px;
+}
+
+.nav-row > a:first-child {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The API entry is a peer of the row it belongs to: same baseline, same inset,
+   a smaller label. It must not look like a separate page. */
+aside .api-link {
+  flex: none;
+  align-self: center;
+  padding: 2px 7px;
+  font-size: 10px;
+  line-height: 1.5;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+
+aside .api-link.active,
+aside .api-link:hover {
+  color: CanvasText;
+  background: var(--surface);
+  border-color: var(--border-strong);
+}
+
+/* ---------------------------------------------------------------------------
+   Reading column
+   --------------------------------------------------------------------------- */
+main {
+  padding: 46px 56px 120px;
+  max-inline-size: 1060px;
+}
+
+h1,
+h2,
+h3 {
+  color: CanvasText;
+}
+
+.hero {
+  padding-block-end: 30px;
+  border-block-end: 1px solid var(--border);
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  font-size: 10.5px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+
+.hero h1 {
+  margin: 0 0 14px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: clamp(1.9rem, 1.2rem + 1.6vw, 2.45rem);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: 680;
 }
 
 .tag {
-  font-size: 12px;
-  font-family: ui-monospace, monospace;
+  padding: 2px 9px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--muted);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 999px;
-  padding: 1px 8px;
 }
 
 .lead {
-  margin: 0 0 8px;
-  font-size: 16px;
+  margin: 0;
+  max-inline-size: var(--measure);
+  font-size: var(--text-md);
+  line-height: 1.62;
 }
 
-.spec {
-  margin: 0 0 32px;
+/* The hero's facts: pattern, example count, API entry. A definition list because
+   each is a label and a value, and the label is the part that needs the small
+   type. */
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 32px;
+  margin: 22px 0 0;
+  padding: 0;
+}
+
+.meta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.meta dt {
+  font-size: 10.5px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
   color: var(--muted);
-  font-size: 13px;
 }
 
+.meta dd {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.meta a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--border-strong);
+}
+
+.meta a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* ---------------------------------------------------------------------------
+   Examples: a heading, a measured description, a wide stage, a collapsed
+   source panel. The border is the section break; the spacing is the rhythm.
+   --------------------------------------------------------------------------- */
 .example {
+  padding-block: 38px;
   border-block-start: 1px solid var(--border);
-  padding-block: 26px;
 }
 
 .example h3 {
-  margin: 0 0 4px;
-  font-size: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-size: var(--text-md);
+  font-weight: 650;
+  letter-spacing: -0.008em;
 }
 
-.example > p {
-  margin: 0 0 14px;
+.example .anchor {
   color: var(--muted);
+  text-decoration: none;
+  font-weight: 400;
+  opacity: 0.45;
+}
+
+.example h3:hover .anchor,
+.example .anchor:focus-visible {
+  opacity: 1;
+}
+
+.example .example-description {
+  margin: 0 0 16px;
+  max-inline-size: var(--measure);
+  color: var(--muted);
+  font-size: var(--text-base);
 }
 
 /* The stage is a frame, not a layout: one flex row, top-aligned, so a component
@@ -176,58 +383,191 @@ article header h2 {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 18px;
+  padding: 22px 24px;
   border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
+  border-radius: var(--radius);
+  background:
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, currentColor 2.5%, transparent),
+      transparent 42px
+    ),
+    color-mix(in srgb, currentColor 3.5%, Canvas);
 }
 
-.source {
-  font-size: 12px;
+/* ---------------------------------------------------------------------------
+   Source: the module that produced the example, collapsed until asked for.
+   Plain preformatted text on purpose — a highlighter is a dependency, and this
+   is evidence rather than a feature.
+   --------------------------------------------------------------------------- */
+.source-panel {
+  margin-block-start: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, currentColor 2.5%, transparent);
+  overflow: hidden;
+}
+
+.source-panel > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 15px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 10.5px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
   color: var(--muted);
 }
 
-.block {
+.source-panel > summary::-webkit-details-marker {
+  display: none;
+}
+
+.source-panel > summary::before {
+  content: "▸";
+  font-size: 10px;
+  transition: transform 120ms ease-out;
+}
+
+.source-panel[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.source-panel > summary:hover {
+  color: inherit;
+}
+
+.source-panel > summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 13px 8px 15px;
   border-block-start: 1px solid var(--border);
-  padding-block: 24px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.code-head code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.copy {
+  flex: none;
+  padding: 3px 10px;
+  font: inherit;
+  font-size: 11.5px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.copy:hover {
+  color: CanvasText;
+  border-color: var(--border-strong);
+}
+
+.copy:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.source-panel pre {
+  margin: 0;
+  padding: 15px 16px;
+  max-block-size: 440px;
+  overflow: auto;
+  border-block-start: 1px solid var(--border);
+  background: color-mix(in srgb, currentColor 3%, transparent);
+  color: var(--code-text);
+  font: 12.5px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace;
+  tab-size: 2;
+  scrollbar-width: thin;
+}
+
+.source-panel pre code {
+  font: inherit;
+  white-space: pre;
+}
+
+/* ---------------------------------------------------------------------------
+   Prose sections: keyboard, notes, API. Same rhythm as examples, no stage.
+   --------------------------------------------------------------------------- */
+.block {
+  padding-block: 32px;
+  border-block-start: 1px solid var(--border);
 }
 
 .block h3 {
-  margin: 0 0 10px;
-  font-size: 15px;
+  margin: 0 0 12px;
+  font-size: var(--text-sm);
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
 }
 
 .hint {
-  margin: 0 0 12px;
+  margin: 0 0 14px;
+  max-inline-size: var(--measure);
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--text-sm);
+}
+
+.block > ul,
+.block > p {
+  max-inline-size: var(--measure);
 }
 
 table {
-  border-collapse: collapse;
   inline-size: 100%;
-  font-size: 14px;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
 }
 
 th,
 td {
   text-align: start;
   vertical-align: top;
-  padding: 7px 12px 7px 0;
+  padding: 8px 16px 8px 0;
   border-block-end: 1px solid var(--border);
 }
 
 th {
-  font-weight: 600;
-  font-size: 12px;
+  font-weight: 650;
+  font-size: 10.5px;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.07em;
   color: var(--muted);
 }
 
+tbody tr:last-child td {
+  border-block-end: 0;
+}
+
+td code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.94em;
+  color: var(--code-text);
+}
+
 kbd {
-  font: 12px/1.4 ui-monospace, monospace;
-  border: 1px solid var(--border);
+  font: 11.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  border: 1px solid var(--border-strong);
+  border-block-end-width: 2px;
   border-radius: 5px;
   padding: 1px 5px;
   margin-inline-end: 4px;
@@ -243,21 +583,23 @@ li + li {
   margin-block-start: 6px;
 }
 
-.search {
-  inline-size: 100%;
-  box-sizing: border-box;
-  margin-block-end: 10px;
-  padding: 6px 9px;
-  font: inherit;
-  font-size: 13px;
-  color: inherit;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 7px;
+#api,
+.example {
+  scroll-margin-block-start: calc(var(--topbar-block) + 20px);
 }
 
+/* ---------------------------------------------------------------------------
+   Overview
+   --------------------------------------------------------------------------- */
 .overview .lead {
-  max-width: 60ch;
+  max-inline-size: 60ch;
+}
+
+.overview h1 {
+  margin: 0 0 10px;
+  font-size: clamp(1.9rem, 1.2rem + 1.6vw, 2.45rem);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
 }
 
 .stats {
@@ -275,15 +617,15 @@ li + li {
 }
 
 .stats dt {
-  font-size: 12px;
+  font-size: 10.5px;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   color: var(--muted);
 }
 
 .stats dd {
   margin: 0;
-  font-size: 26px;
+  font-size: var(--text-xl);
   font-variant-numeric: tabular-nums;
 }
 
@@ -304,7 +646,7 @@ li + li {
   gap: 8px;
   padding: 9px 12px;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-sm);
   color: inherit;
   text-align: start;
   background: var(--surface);
@@ -314,7 +656,12 @@ li + li {
 }
 
 .component-index button:hover {
-  border-color: currentColor;
+  border-color: var(--border-strong);
+}
+
+.component-index button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 
 .component-index code {
@@ -323,77 +670,36 @@ li + li {
 }
 
 /* ---------------------------------------------------------------------------
-   Navigation: three groups in one column — overview, the written guides, and
-   the components. The API entry only exists while its component page is open:
-   it is an anchor into that page, not a second page to maintain.
+   Guides: authored prose, so the typography is the only structure.
    --------------------------------------------------------------------------- */
-.nav-label {
-  margin: 16px 0 3px;
-  padding-inline: 10px;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-}
-
-.nav-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.nav-row > a:first-child {
-  flex: 1;
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-aside .api-link {
-  flex: none;
-  padding: 2px 6px;
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  text-decoration: none;
-  color: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: 5px;
-}
-
-aside .api-link.active,
-aside .api-link:hover {
-  color: inherit;
-  border-color: currentColor;
-}
-
-#api {
-  scroll-margin-block-start: calc(var(--topbar-block) + 12px);
-}
-
-/* The guides: authored prose, so the typography is the only structure. */
 .guide > header {
-  margin-block-end: 28px;
+  margin-block-end: 30px;
+  padding-block-end: 26px;
+  border-block-end: 1px solid var(--border);
 }
 
-.guide .eyebrow {
-  margin: 0 0 4px;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--muted);
+.guide h1 {
+  margin: 0 0 12px;
+  font-size: clamp(1.7rem, 1.1rem + 1.4vw, 2.15rem);
+  line-height: 1.15;
+  letter-spacing: -0.022em;
 }
 
 .guide h3 {
-  margin: 30px 0 6px;
-  font-size: 15px;
+  margin: 34px 0 8px;
+  font-size: var(--text-md);
+  font-weight: 650;
+}
+
+.guide p,
+.guide ul,
+.guide pre {
+  max-inline-size: var(--measure);
 }
 
 .guide p,
 .guide ul {
-  margin: 0 0 14px;
+  margin: 0 0 15px;
 }
 
 .guide li {
@@ -407,42 +713,23 @@ aside .api-link:hover {
 }
 
 .guide pre {
-  margin: 0 0 16px;
-  padding: 12px 14px;
+  margin: 0 0 18px;
+  padding: 13px 15px;
   overflow: auto;
-  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
-  font: 12px/1.6 ui-monospace, monospace;
+  background: color-mix(in srgb, currentColor 3%, transparent);
+  color: var(--code-text);
+  font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .guide code {
-  font-family: ui-monospace, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.92em;
 }
 
 .guide pre code {
   font-size: inherit;
-}
-
-.guide-nav {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  margin-block-start: 40px;
-  padding-block-start: 18px;
-  border-block-start: 1px solid var(--border);
-  font-size: 13px;
-}
-
-.guide-nav a {
-  color: inherit;
-  text-decoration: none;
-}
-
-.guide-nav a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 .guide-index {
@@ -451,6 +738,7 @@ aside .api-link:hover {
   padding: 0;
   display: grid;
   gap: 8px;
+  max-inline-size: 620px;
 }
 
 .guide-index a {
@@ -466,11 +754,58 @@ aside .api-link:hover {
 }
 
 .guide-index a:hover {
-  border-color: currentColor;
+  border-color: var(--border-strong);
 }
 
 .guide-index .hint {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
+.guide-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-block-start: 44px;
+  padding-block-start: 18px;
+  border-block-start: 1px solid var(--border);
+  font-size: var(--text-sm);
+}
+
+.guide-nav a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.guide-nav a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------------------------------------------------------------------------
+   Narrow viewports: the navigation stops being a fixed column and the reading
+   column keeps its own padding. Nothing is hidden; the page just stacks.
+   --------------------------------------------------------------------------- */
+@media (max-width: 900px) {
+  .docs {
+    grid-template-columns: 1fr;
+  }
+
+  aside {
+    position: static;
+    block-size: auto;
+    padding: 18px 20px;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--border);
+  }
+
+  main {
+    padding: 32px 22px 80px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .source-panel > summary::before {
+    transition: none;
+  }
+}

@@ -161,13 +161,66 @@ export interface SetupContext<Schema_ extends Schema> {
   signal<T>(initial: T): Atom<T>;
 }
 
+/** Host content slots: the elements a component rendered for the host to fill,
+ * keyed by the name the component gave the slot. */
+export type Slots = Record<string, HTMLElement | undefined>;
+
 export interface SetupResult<Api> {
   /** Pure: the element tree for the current state. */
   view(): Description;
   /** The imperative surface adapters expose. */
   api?: Api;
+  /**
+   * Elements the view rendered for host content, keyed by slot name.
+   *
+   * A slot is the component's answer to "a description tree cannot hold a host's
+   * own nodes": it renders a plain element marked `data-slot` and records it
+   * here, and the adapter decides what to put inside. Core never learns what a
+   * React node or a light-DOM child is, which is what keeps the layer
+   * host-agnostic.
+   */
+  slots?: Slots;
   /** Runs once the root element exists; return a cleanup. */
   mount?(element: HTMLElement): Cleanup | void;
+}
+
+// A slot's ref is cached per slots map, so the ref function keeps its identity
+// across renders. render.ts only calls a ref again when the function changed
+// (or the element is replaced), so a stable ref means the recorded element is
+// written once and a host's portal target never churns.
+const slotRefs = new WeakMap<Slots, Map<string, (element: Element | null) => void>>();
+
+function refFor(slots: Slots, name: string): (element: Element | null) => void {
+  let refs = slotRefs.get(slots);
+  if (refs === undefined) {
+    refs = new Map();
+    slotRefs.set(slots, refs);
+  }
+  let ref = refs.get(name);
+  if (ref === undefined) {
+    ref = (element) => {
+      slots[name] = element instanceof HTMLElement ? element : undefined;
+    };
+    refs.set(name, ref);
+  }
+  return ref;
+}
+
+/**
+ * Renders the element a host fills through `instance.slots[name]`.
+ *
+ * The component owns the slot's element and its `data-slot` hook, nothing
+ * inside it: the adapter portals or adopts the host's nodes there. Components
+ * that offer a slot should keep it as the **first** child of the element they
+ * put it in, so its DOM node survives every patch and a portal target stays
+ * valid; description children and the component's own chrome follow it.
+ */
+export function contentSlot(slots: Slots, name: string, tag = "span"): Description {
+  return {
+    tag,
+    attrs: { "data-slot": name },
+    ref: refFor(slots, name),
+  };
 }
 
 export interface ComponentInstance<Schema_ extends Schema, Api> {
@@ -175,6 +228,12 @@ export interface ComponentInstance<Schema_ extends Schema, Api> {
    * view changes the root tag (which is an error, not a rename). */
   readonly element: HTMLElement;
   readonly api: Api;
+  /**
+   * The elements the component rendered for host content, or `undefined` when it
+   * offers no slot. Filled by the first patch, so an adapter can read it as soon
+   * as the factory returns.
+   */
+  readonly slots: Slots | undefined;
   /** Replaces props; defaults refill anything left out. */
   update(next: PropsOf<Schema_>): void;
   /** The props currently in effect. */
@@ -246,6 +305,7 @@ export function defineComponent<
     return {
       element,
       api: result.api as Api,
+      slots: result.slots,
       props: () => propsAtom.peek(),
       update(next) {
         if (disposed) {

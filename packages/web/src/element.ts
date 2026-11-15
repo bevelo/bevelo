@@ -13,14 +13,14 @@
 // holds no component policy of its own: any behaviour visible here came from the
 // component definition.
 //
-// Light-DOM children are the one place the two hosts are not yet equal. A
-// component that augments host markup (dialog, tabs, menu) needs an attaching
-// layer that does not exist yet, so the kit's components own their DOM. When a
-// definition declares no `children` prop the adapter moves the host's children
-// into the instance's element; when it does declare one, the adapter cannot turn
-// DOM into the description children the prop expects, so it leaves the host's
-// markup alone and warns once in development. Closing that gap is a separate
-// adapter contract, not a patch to this one.
+// Light-DOM children follow the same contract React uses: a component that
+// renders a content slot (`instance.slots.content`) gets the host's light-DOM
+// nodes adopted into that slot on connect and moved back to the host on
+// disconnect, so a moved element keeps its markup. A definition with no
+// `children` prop moves them into its own element, as before. Only a component
+// that declares a children prop but renders no slot is still a gap: the adapter
+// cannot turn DOM into the description children that prop expects, so it leaves
+// the host's markup alone and warns once in development.
 //
 // Deliberately absent: an `upgradeAll(tag)` helper. Custom elements upgrade
 // themselves once defined; a manual sweep would only race the registry.
@@ -233,7 +233,7 @@ export function defineElement<Schema_ extends Schema, Api>(
     }
     warnedAboutChildren = true;
     console.warn(
-      `[ui-kit] <${tag}>: light-DOM children are not adopted when the component declares a children prop. Set the children property instead; DOM-to-description adoption needs the attaching layer.`,
+      `[ui-kit] <${tag}>: light-DOM children are not adopted because the component declares a children prop but renders no content slot. Set the children property instead.`,
     );
   }
 
@@ -264,12 +264,15 @@ export function defineElement<Schema_ extends Schema, Api>(
         ? (this.shadowRoot ?? this.attachShadow({ mode: "open" }))
         : this;
 
-      // Capture before placing the instance element, so neither the capture nor
-      // the child count can include the node this adapter is about to add. With
-      // a children prop the host's markup is not adopted at all (the warning
-      // below explains why).
+      // The slot the component rendered for host content, if it offers one: that
+      // is where the host's light-DOM children go. Capture before placing the
+      // instance element, so neither the capture nor the child count can include
+      // the node this adapter is about to add. A component with a children prop
+      // and no slot has nowhere to put DOM, so its markup is left alone (the
+      // warning below explains why).
+      const slot = instance.slots?.content;
       const lightChildCount = this.childNodes.length;
-      const hostChildren = declaresChildren ? [] : [...this.childNodes];
+      const hostChildren = slot !== undefined || !declaresChildren ? [...this.childNodes] : [];
 
       // A parented root was placed by the renderer (a portal owns its own home
       // in the layer root). Moving it here would defeat that, so only an
@@ -277,15 +280,19 @@ export function defineElement<Schema_ extends Schema, Api>(
       if (instance.element.parentElement === null) {
         host.append(instance.element);
         state.placed = instance.element;
-        if (hostChildren.length > 0) {
-          for (const node of hostChildren) {
-            instance.element.append(node);
-          }
-          state.adopted = hostChildren;
-        }
       }
 
-      if (declaresChildren && lightChildCount > 0) {
+      // A slot is inside the instance's element wherever that element lives, so
+      // adoption works for a portalled panel too.
+      const target = slot ?? state.placed ?? undefined;
+      if (target !== undefined && hostChildren.length > 0) {
+        for (const node of hostChildren) {
+          target.append(node);
+        }
+        state.adopted = hostChildren;
+      }
+
+      if (declaresChildren && slot === undefined && lightChildCount > 0) {
         warnAboutChildren();
       }
     }

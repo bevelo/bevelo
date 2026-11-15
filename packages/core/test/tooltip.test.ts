@@ -80,6 +80,13 @@ afterEach(() => {
 });
 
 describe("tooltip rendering", () => {
+  it("renders a content slot in the bubble", () => {
+    const instance = mount({ label: "Help" });
+    const slot = instance.element.querySelector("[data-slot=content]");
+    expect(slot).toBeInstanceOf(HTMLElement);
+    expect(instance.slots?.content).toBe(slot);
+  });
+
   it("renders a hidden role=tooltip with its text and a generated id", () => {
     const instance = mount({ label: "Copy to clipboard" });
     const panel = instance.element;

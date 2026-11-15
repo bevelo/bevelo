@@ -802,6 +802,46 @@ span[role="checkbox"][data-indeterminate]::after,
   background: var(--ui-color-accent-text);
 }
 
+/* A custom mark is host content inside the shared [data-indicator] wrapper, not
+   the box this file draws. Three rules make the wrapper safe for arbitrary
+   content, and they are the whole contract of the slot:
+
+   - the drawn glyph (the tick and the dash just above) belongs to the drawn
+     box, so it is suppressed when the wrapper has content of its own; painting
+     both would put a tick under the host's icon;
+   - the mark is sized to the wrapper, never bigger than it, so an icon, an
+     image or a glyph cannot spill out of the control's row — the wrapper keeps
+     the control's 16px and the grid rule above centres what is inside it;
+   - the mark takes the ink of the state it is in: muted while the control is
+     off, on-accent while it is on, which is what lets one icon read as two
+     states of the same box.
+
+   The switch reuses the same wrapper for its thumb; it sets its own size in its
+   group further down. */
+[data-indicator][data-state]:has(> *)::after {
+  content: none;
+}
+
+[data-indicator] > svg,
+[data-indicator] > img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+[data-indicator][data-state="unchecked"] {
+  color: var(--ui-color-border-strong);
+}
+
+/* A mark that means two things — a sun and a moon, an open and a closed eye.
+   The component has one indicator slot for both states, so a host puts both
+   faces in it and marks each with data-mark; the state on the wrapper paints the
+   one that belongs to it. */
+[data-indicator][data-state="on"] > [data-mark="off"],
+[data-indicator][data-state="off"] > [data-mark="on"] {
+  display: none;
+}
+
 /* ==========================================================================
    collapsible — data-state on the root and on the panel, aria-expanded on the
    trigger. Only a collapsible trigger has aria-expanded with no haspopup and no

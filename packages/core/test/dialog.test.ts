@@ -63,6 +63,14 @@ function trigger(): HTMLButtonElement {
 const button = (text: string): Child => ({ tag: "button", attrs: { type: "button" }, children: [text] });
 
 describe("dialog rendering", () => {
+  it("renders a content slot inside the panel", () => {
+    const instance = mount({ defaultOpen: true });
+    flush();
+    const slot = instance.element.querySelector("[data-slot=content]");
+    expect(slot).toBeInstanceOf(HTMLElement);
+    expect(instance.slots?.content).toBe(slot);
+  });
+
   it("renders a closed panel that is hidden, labelled and a focus landing site", () => {
     mount();
     flush();
