@@ -1,0 +1,8 @@
+import { table } from "@ui-kit/core";
+import { createReactComponent } from "./component";
+
+// Cells are description children (`Child[]`) rather than React nodes: a cell is
+// data handed to the component, not a subtree it renders. Wrap a cell that needs
+// JSX with toChildren() from ./children, or use the children prop style used by
+// the other components.
+export const Table = createReactComponent(table);

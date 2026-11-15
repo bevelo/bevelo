@@ -9,7 +9,8 @@
     "build": "vp run -r build",
     "playground": "vp run --filter @ui-kit/playground dev",
     "docs": "vp run --filter @ui-kit/docs dev",
-    "capabilities": "node scripts/capabilities.mjs"
+    "capabilities": "node scripts/capabilities.mjs",
+    "verify": "pnpm typecheck && pnpm test && pnpm capabilities && pnpm build"
   },
   "devDependencies": {
     "typescript": "5.9.3",

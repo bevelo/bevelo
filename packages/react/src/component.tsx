@@ -38,7 +38,7 @@ export interface ReactComponentOptions {
    * converter receives the host's function and must return the function the
    * component expects (e.g. one whose result went through `toChildren`).
    */
-  renderProps?: Record<string, (value: unknown) => unknown>;
+  renderProps?: Record<string, (value: unknown) => unknown> | undefined;
 }
 
 type RefProp<Ref> =
@@ -71,6 +71,22 @@ type ReactPropsOf<Schema_ extends Schema> = Schema_ extends {
   : PropsOf<Schema_>;
 
 /**
+ * The props for a component that offers a content-returning callback.
+ *
+ * A renderRow-style prop is typed in the schema as a function returning Child[];
+ * a React host hands it a function returning ReactNode, and the declared converter
+ * runs before the component sees it. The signature is deliberately permissive: the
+ * adapter cannot know the argument list, only that the result is React content.
+ */
+type WidenedRenderProps<W extends string> = [W] extends [never]
+  ? unknown
+  : {
+      // any[] rather than never[]: the adapter does not know a callback prop's
+      // arguments, only that the host's result is React content.
+      [K in W]?: ((...args: any[]) => ReactNode | readonly Child[]) | undefined;
+    };
+
+/**
  * Wraps a component definition as a React component.
  *
  * `ref` receives the **instance** (or whatever `refValue` maps it to), not the
@@ -81,21 +97,25 @@ export function createReactComponent<
   Schema_ extends Schema,
   Api,
   Ref = unknown,
+  Widened extends string = never,
 >(
   factory: ComponentFactory<Schema_, Api>,
   options: ReactComponentOptions & {
+    renderProps?: { [K in Widened]: (value: unknown) => unknown } | undefined;
     refValue?: ((instance: { api: Api; element: HTMLElement }) => Ref) | undefined;
   } = {},
 ) {
   const container = options.container ?? "div";
   const refValue = options.refValue;
-  const renderProps = options.renderProps ?? {};
+  const renderProps = (options.renderProps ?? {}) as Record<string, (value: unknown) => unknown>;
   // Read once: the schema is a property of the definition, not of a render.
   const schema = factory.props as Record<string, PropSpec<unknown> | undefined>;
   const convertsChildren = schema["children"]?.kind === "list";
 
+  type PublicProps = Omit<ReactPropsOf<Schema_>, Widened> & WidenedRenderProps<Widened>;
+
   function Component(
-    props: ReactPropsOf<Schema_> & { ref?: RefProp<Ref> },
+    props: PublicProps & { ref?: RefProp<Ref> },
   ) {
     // The public props are wider than the schema's only in `children`; the
     // instance's props are the schema's, so the shape is read back through it.

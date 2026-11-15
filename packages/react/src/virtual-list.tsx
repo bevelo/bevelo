@@ -1,4 +1,5 @@
 import { virtualList } from "@ui-kit/core";
+import type { Child } from "@ui-kit/core";
 import type { ReactNode } from "react";
 import { createReactComponent } from "./component";
 import { toChildren } from "./children";
@@ -15,7 +16,8 @@ export const VirtualList = createReactComponent(virtualList, {
   renderProps: {
     renderRow: (render) =>
       typeof render === "function"
-        ? (index: number) => toChildren((render as (index: number) => ReactNode)(index))
+        ? (index: number) =>
+            toChildren((render as (index: number) => ReactNode | readonly Child[])(index))
         : undefined,
   },
 });

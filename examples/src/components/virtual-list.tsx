@@ -58,11 +58,32 @@ function useFilledRows(
   }, [list, format, onWindow, emptyText]);
 }
 
+/**
+ * Reads the scroller's own data-visible attribute without touching the rows —
+ * the renderRow variant needs the window, not the row text.
+ */
+function useVisibleWindow(
+  list: RefObject<VirtualListHandle | null>,
+  onWindow: (visible: string) => void,
+): void {
+  useEffect(() => {
+    const root = list.current?.element;
+    if (root === undefined) {
+      return;
+    }
+    const read = (): void => onWindow(root.getAttribute("data-visible") ?? "");
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(root, { attributes: true, attributeFilter: ["data-visible"] });
+    return () => observer.disconnect();
+  }, [list, onWindow]);
+}
+
 export const doc: ComponentDoc = {
   name: "virtual-list",
   title: "Virtual list",
   description:
-    "A windowed list: the element is the scroller and only the rows in view exist in the DOM. Rows are empty, fixed-height placeholders keyed by data-index, and the host fills them, so a list of thousands stays cheap while the content stays the host's business.",
+    "A windowed list: the element is the scroller and only the rows in view exist in the DOM. Rows are empty, fixed-height placeholders keyed by data-index that the host either fills itself or lets renderRow fill, so a list of thousands stays cheap while the content stays the host's business.",
   spec: "APG: List (windowed)",
   keyboard: [
     {
@@ -71,13 +92,14 @@ export const doc: ComponentDoc = {
     },
   ],
   notes: [
-    "Rows are empty divs with a fixed inline height and data-index. The host fills them after every patch — these examples write text into each row from a MutationObserver on the scroller — so a row that leaves the window and comes back has to be filled again.",
-    "There is no render prop on purpose: the description tree cannot depend on host data, and a row that stays visible keeps its node, so a host can keep richer content in it until it leaves the window.",
+    "Rows are empty divs with a fixed inline height and data-index when the host has no renderRow. The filling examples below write text into each row from a MutationObserver on the scroller, so a row that leaves the window and comes back has to be filled again; renderRow removes that job.",
+    "renderRow is the seam for row content that is computed from the data position: a function of the index only, whose result the React adapter converts with toChildren. Rows stay keyed by index, so a window that moves by one keeps the nodes it still shows and rebuilds the two that entered; the component never re-renders a row on its own, so content that depends on host state has to reach it through a prop that changes.",
+    "With renderRow the row's children are replaced on every patch of the window: a row that leaves the window and comes back is built again from the same index, which is what makes the function's contract \"the row at this position\", not \"this DOM node\".",
     "itemSize is fixed, because a window computed from varying heights would need measurement this layer does not own.",
     "height is the viewport for the first paint, before the element has a box; from the first scroll on the element's own box is the truth, so a host can size the list with CSS instead.",
     "count is the size of the data set, not of the rendered window: it drives the spacer and the accessible count. A non-finite or negative count is normalised to zero, which also renders the empty slot.",
-    "The scroller is the component root: role=list, tabindex=0, aria-rowcount set to the data count, and data-visible holding the half-open window \"start-end\" (end exclusive).",
-    "The rows are not direct children of the list: they sit inside the spacer div that carries the total height, so role=list has no listitem children of its own. Combined with aria-rowcount, which ARIA only supports on table, grid and treegrid, the data-set count and the row relationships are both likely to be missed by a screen reader.",
+    "The scroller is the component root: role=list, tabindex=0, and data-visible holding the half-open window \"start-end\" (end exclusive).",
+    "The rows are the list's own children and the spacer follows them, so role=list has listitem children as ARIA requires. Each row carries aria-setsize (the data count) and aria-posinset (its 1-based position), which is how a screen reader announces \"row 4 of 5000\" while four rows exist; the spacer is aria-hidden geometry.",
 
     "The instance API exposes scrollToIndex(index, align) and visibleRange().",
   ],
@@ -185,6 +207,36 @@ export const doc: ComponentDoc = {
             />
             <p className="muted" data-log>
               overscan 3: {looseWindow === "" ? "not measured yet" : looseWindow}
+            </p>
+          </div>
+        );
+      },
+    },
+    {
+      id: "virtual-list-render-row",
+      title: "Rows as JSX",
+      description:
+        "renderRow is a function of the data index: the React adapter converts the JSX it returns, so the row reads as a formatted invoice with a data-invoice attribute and still no per-row component state. Scroll it and the window line follows.",
+      render() {
+        const list = useRef<VirtualListHandle | null>(null);
+        const [windowText, setWindowText] = useState("");
+        useVisibleWindow(list, setWindowText);
+        return (
+          <div className="stack">
+            <VirtualList
+              ref={list}
+              label="Invoices, rendered from JSX"
+              count={1000}
+              itemSize={28}
+              height={200}
+              renderRow={(index) => (
+                <span data-part="invoice" data-invoice={index + 1}>
+                  {`INV-${String(index + 1).padStart(4, "0")} · £${((index % 9) + 1) * 25}.00`}
+                </span>
+              )}
+            />
+            <p className="muted" data-log>
+              rendered window (end exclusive): {windowText === "" ? "not measured yet" : windowText}
             </p>
           </div>
         );

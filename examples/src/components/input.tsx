@@ -14,7 +14,8 @@ export const doc: ComponentDoc = {
   notes: [
     "Controlled or not: a present value prop is the truth the input renders, otherwise it keeps its own copy. The DOM is written only when it differs from that value, so a controlled update that changes nothing does not move the caret.",
     "A controlled host that ignores a change sees it snap back: on the input event the value is reported, and the DOM is rewritten from the prop before the rejected character paints.",
-    "clearable is read once, when the instance is created, because an input cannot contain a button: a clearable input has a wrapper div as its root and a plain input is the root. Changing clearable later does not re-wrap it.",
+    "The root is always a wrapper div and the control is the input inside it, so clearable can be turned on and off after mount: the button appears or disappears inside the same root, which is not replaced, so the input keeps its value and caret. An input cannot contain the clear button, which is why the wrapper exists rather than the control being the root.",
+    "The clear button exists only while there is something to clear, and it is disabled on a disabled or readOnly input. The wrapper repeats the input's data-state, data-disabled, data-invalid and data-clearable so a stylesheet can lay out the button beside the control.",
     "Escape clears only when clearable, the value is not empty, and the input is neither disabled nor readOnly; the clear button and Escape both call onClear and put focus back in the input.",
     "Enter calls onEnter with the current value and does not prevent the default, so inside a form it still submits.",
     "label becomes aria-label only — for a visible caption use field (or label) and pass the id and describedBy it hands out. type is one of text, email, password, search, tel, url; autocomplete and inputMode are forwarded verbatim.",
@@ -86,6 +87,35 @@ export const doc: ComponentDoc = {
               defaultValue="ada"
               clearable
               onClear={() => setLog("cleared")}
+              onValueChange={(value) => setLog(value === "" ? "empty" : `"${value}"`)}
+            />
+            <p className="muted" data-log>
+              {log}
+            </p>
+          </div>
+        );
+      },
+    },
+    {
+      id: "input-clearable-toggled",
+      title: "Clearable, switched on after mount",
+      description:
+        "The wrapper is the root from the first render, so turning clearable on later does not replace anything: the clear button appears, Escape starts clearing, and the value and caret stay where they were. Turning it off again removes the button and the Escape behaviour.",
+      render() {
+        const [clearable, setClearable] = useState(false);
+        const [log, setLog] = useState("nothing cleared yet");
+        return (
+          <div className="stack">
+            <div className="row">
+              <button type="button" onClick={() => setClearable((on) => !on)}>
+                clearable: {clearable ? "on" : "off"}
+              </button>
+            </div>
+            <Input
+              label="Nickname"
+              defaultValue="ada"
+              clearable={clearable}
+              onClear={() => setLog("cleared by button or Escape")}
               onValueChange={(value) => setLog(value === "" ? "empty" : `"${value}"`)}
             />
             <p className="muted" data-log>

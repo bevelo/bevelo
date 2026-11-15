@@ -48,20 +48,22 @@ import { doc as doc39 } from "./components/separator";
 import { doc as doc40 } from "./components/slider";
 import { doc as doc41 } from "./components/sortable";
 import { doc as doc42 } from "./components/switch";
-import { doc as doc43 } from "./components/tabs";
-import { doc as doc44 } from "./components/textarea";
-import { doc as doc45 } from "./components/time-input";
-import { doc as doc46 } from "./components/timeline";
-import { doc as doc47 } from "./components/toast";
-import { doc as doc48 } from "./components/toggle";
-import { doc as doc49 } from "./components/toggle-group";
-import { doc as doc50 } from "./components/token-input";
-import { doc as doc51 } from "./components/toolbar";
-import { doc as doc52 } from "./components/tooltip";
-import { doc as doc53 } from "./components/tree";
-import { doc as doc54 } from "./components/trigger-menu";
-import { doc as doc55 } from "./components/virtual-list";
-import { doc as doc56 } from "./components/waterfall";
+import { doc as doc43 } from "./components/table";
+import { doc as doc44 } from "./components/tabs";
+import { doc as doc45 } from "./components/textarea";
+import { doc as doc46 } from "./components/time-input";
+import { doc as doc47 } from "./components/timeline";
+import { doc as doc48 } from "./components/toast";
+import { doc as doc49 } from "./components/toggle";
+import { doc as doc50 } from "./components/toggle-group";
+import { doc as doc51 } from "./components/token-input";
+import { doc as doc52 } from "./components/toolbar";
+import { doc as doc53 } from "./components/tooltip";
+import { doc as doc54 } from "./components/tree";
+import { doc as doc55 } from "./components/tree-grid";
+import { doc as doc56 } from "./components/trigger-menu";
+import { doc as doc57 } from "./components/virtual-list";
+import { doc as doc58 } from "./components/waterfall";
 
 export type { ComponentDoc, ComponentRegistry, Example, KeyboardEntry } from "./types";
 
@@ -124,6 +126,8 @@ export const components: readonly ComponentDoc[] = [
   doc54,
   doc55,
   doc56,
+  doc57,
+  doc58,
 ];
 
 /** Every example across every component, for a flat index or a search page. */

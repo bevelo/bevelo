@@ -78,7 +78,7 @@ class UnsupportedContentError extends Error {
  * and anything the renderer could not reproduce (a React component, a portal, a
  * style object) throws a message that names the prop and the alternative.
  */
-export function toChildren(node: ReactNode): Child[] {
+export function toChildren(node: ReactNode | readonly Child[]): Child[] {
   const children: Child[] = [];
   convert(node, children);
   return children;

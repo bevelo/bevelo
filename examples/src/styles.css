@@ -453,3 +453,166 @@ button:focus-visible,
   color: color-mix(in srgb, currentColor 60%, transparent);
   font-size: 13px;
 }
+/* The table family.
+   Selection and sort state live in ARIA and data attributes, so a state is one
+   selector. The checkbox shape is drawn here rather than in the component: the
+   component emits span[role=checkbox] with aria-checked and data-indeterminate,
+   which is the same contract the kit's checkbox component follows. */
+table[role="table"],
+table[role="grid"],
+table[role="treegrid"] {
+  border-collapse: collapse;
+  inline-size: 100%;
+  font-size: 14px;
+}
+
+table caption {
+  text-align: start;
+  color: color-mix(in srgb, currentColor 60%, transparent);
+  font-size: 12px;
+  padding-block-end: 6px;
+}
+
+table th,
+table td {
+  text-align: start;
+  padding: 7px 12px;
+  border-block-end: 1px solid var(--ui-border);
+  vertical-align: middle;
+}
+
+table th {
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: color-mix(in srgb, currentColor 60%, transparent);
+  white-space: nowrap;
+}
+
+table th[data-align="end"],
+table td[data-align="end"] {
+  text-align: end;
+}
+
+table th[data-align="center"],
+table td[data-align="center"] {
+  text-align: center;
+}
+
+thead[data-sticky] th {
+  position: sticky;
+  top: 0;
+  background: Canvas;
+  box-shadow: 0 1px 0 var(--ui-border);
+  z-index: 1;
+}
+
+/* Sort headers are buttons inside the th; they must not look like buttons. */
+th button[data-sort] {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+th button[data-sort]:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+th[aria-sort="ascending"] button[data-sort]::after {
+  content: "↑";
+  font-size: 11px;
+}
+
+th[aria-sort="descending"] button[data-sort]::after {
+  content: "↓";
+  font-size: 11px;
+}
+
+tbody tr[data-selected] {
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+
+tbody tr:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: -2px;
+}
+
+tbody tr[aria-disabled="true"] {
+  opacity: 0.5;
+}
+
+/* One checkbox shape for the table family and the checkbox component. */
+[role="checkbox"] {
+  inline-size: 16px;
+  block-size: 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: 4px;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  background: transparent;
+}
+
+[role="checkbox"][aria-checked="true"],
+[role="checkbox"][data-indeterminate] {
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+}
+
+[role="checkbox"][aria-checked="true"]::after {
+  content: "";
+  inline-size: 4px;
+  block-size: 8px;
+  border: solid Canvas;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+
+[role="checkbox"][data-indeterminate]::after {
+  content: "";
+  inline-size: 8px;
+  block-size: 2px;
+  background: Canvas;
+}
+
+[role="checkbox"][aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* The tree grid's twisty: the component renders a button with aria-expanded and
+   no glyph, because the glyph is presentation. */
+button[data-toggle] {
+  all: unset;
+  cursor: pointer;
+  inline-size: 16px;
+  block-size: 16px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 4px;
+  color: color-mix(in srgb, currentColor 60%, transparent);
+  margin-inline-end: 4px;
+}
+
+button[data-toggle]::before {
+  content: "▸";
+  font-size: 10px;
+  transition: transform 120ms ease-out;
+}
+
+button[aria-expanded="true"][data-toggle]::before {
+  transform: rotate(90deg);
+}
+
+button[data-toggle][aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+table [role="treeitem"] {
+  cursor: pointer;
+}

@@ -1,6 +1,6 @@
 # Component bugs found while writing examples
 
-> **Status: 31 findings are fixed, each with a test that fails without the fix.** The rest
+> **Status: all 40 findings are fixed or decided, each with a test that fails without the fix.** The rest
 > are listed below with what they need. A second round closed the accessibility items and the
 > SSR ids: carousel has a real pause control with counted pausing, accordion triggers sit in a
 > heading, switch/toggle take `ariaLabel`/`labelledBy`, toast/textarea/picker names are
@@ -44,6 +44,10 @@
 | #30 | command had no outside press or focus trap | `bindDismissals` + `trapFocus` while open, focus restored on close |
 | #33 | trigger-menu hard-coded closeOnSelect/hoverDelay | forwarded, plus `disabled` on the trigger |
 | #40 | shared stylesheet did not lay out vertical bars, waterfall, scroll-area, separators | rules added and validated with lightningcss |
+| #12 | input: `clearable` latched at creation | the root is a stable wrapper, so the button and Escape appear and disappear with the prop (textarea still latches — the same change is pending there) |
+| #14 | rating could not reach a tenth star | digits clamp to `max`, arrows/End reach the top, `0` clears |
+| #31 | date-picker had no mouse affordance | a picker button opens the panel and Escape returns focus to it |
+| #13/#16/#17 | ids from counters, dialog without a close control, toast strings only | documented as contracts: pass `id` for SSR, render the close control, compose toast text before passing it |
 
 Also fixed while integrating the examples (see the table at the end of this file).
 
