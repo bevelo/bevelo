@@ -231,6 +231,14 @@ describe("menu rendering", () => {
   });
 });
 
+/** The smallest list whose first row is stable across renders. */
+function aboutItemsForFocus(): MenuItem[] {
+  return [
+    { id: "copy", label: "Copy" },
+    { id: "paste", label: "Paste" },
+  ];
+}
+
 describe("menu keyboard", () => {
   it("moves focus with the arrow keys and skips disabled items", () => {
     const instance = mount({ defaultOpen: true, items });
@@ -355,6 +363,20 @@ describe("menu keyboard", () => {
     expect(event.defaultPrevented).toBe(false);
     expect(submenuPanel("view")).toBeNull();
     expect(instance.element.getAttribute("data-state")).toBe("closed");
+  });
+
+  it("focuses the first item again after a close and reopen", () => {
+    const instance = mount({ defaultOpen: true, items: aboutItemsForFocus() });
+    settle();
+    expect(document.activeElement?.getAttribute("data-value")).toBe("copy");
+
+    key(document.activeElement as Element, "Escape");
+    settle();
+    instance.api.open();
+    settle();
+    // The panel's items are re-created on open; the focus pass has to run after
+    // this flush's patch, not before it.
+    expect(document.activeElement?.getAttribute("data-value")).toBe("copy");
   });
 
   it("leaves a disabled item unactivatable from the keyboard", () => {
@@ -567,6 +589,103 @@ describe("menu dismissal", () => {
     key(document.body, "Escape");
     settle();
     expect(panel.getAttribute("data-state")).toBe("open");
+  });
+});
+
+describe("menu typeahead", () => {
+  /** Labels chosen so a prefix and its last letter point at different rows. */
+  const aboutItems: MenuItem[] = [
+    { id: "copy", label: "Copy" },
+    { id: "about", label: "About" },
+    { id: "bold", label: "Bold" },
+  ];
+
+  function pressed(): string | undefined {
+    return document.activeElement?.getAttribute("data-value") ?? undefined;
+  }
+
+  it("accumulates a prefix instead of restarting at every letter", () => {
+    mount({ defaultOpen: true, items: aboutItems });
+    settle();
+    expect(pressed()).toBe("copy");
+
+    key(document.activeElement as Element, "a");
+    settle();
+    expect(pressed()).toBe("about");
+
+    key(document.activeElement as Element, "b");
+    settle();
+    // "ab" is still About; a single-letter search would have jumped to Bold.
+    expect(pressed()).toBe("about");
+  });
+
+  it("restarts from the last character when the extension matches nothing", () => {
+    mount({ defaultOpen: true, items: aboutItems });
+    settle();
+
+    key(document.activeElement as Element, "a");
+    settle();
+    expect(pressed()).toBe("about");
+
+    key(document.activeElement as Element, "c");
+    settle();
+    // "ac" matches nothing, so this is a fresh search for "c" and lands on Copy.
+    expect(pressed()).toBe("copy");
+  });
+
+  it("expires the prefix through the injected scheduler", () => {
+    const fake = clock();
+    mount({ defaultOpen: true, items: aboutItems, schedule: fake.schedule });
+    settle();
+
+    key(document.activeElement as Element, "a");
+    settle();
+    expect(pressed()).toBe("about");
+    expect(fake.delay()).toBe(500);
+
+    fake.run();
+    key(document.activeElement as Element, "b");
+    settle();
+    // The buffer expired, so "b" is a fresh search for Bold, not "ab" for About.
+    expect(pressed()).toBe("bold");
+  });
+
+  it("clears the prefix when an arrow moves the highlight", () => {
+    mount({ defaultOpen: true, items: aboutItems });
+    settle();
+
+    key(document.activeElement as Element, "a");
+    settle();
+    expect(pressed()).toBe("about");
+
+    key(document.activeElement as Element, "ArrowDown");
+    settle();
+    expect(pressed()).toBe("bold");
+
+    key(document.activeElement as Element, "b");
+    settle();
+    // A fresh "b" search keeps Bold; a stale "ab" would have gone back to About.
+    expect(pressed()).toBe("bold");
+  });
+
+  it("drops the prefix when the menu closes and reopens", () => {
+    const instance = mount({ defaultOpen: true, items: aboutItems });
+    settle();
+
+    key(document.activeElement as Element, "a");
+    settle();
+    expect(pressed()).toBe("about");
+
+    key(document.activeElement as Element, "Escape");
+    settle();
+    instance.api.open();
+    settle();
+    expect(pressed()).toBe("copy");
+
+    key(document.activeElement as Element, "b");
+    settle();
+    // A fresh "b" search lands on Bold; a surviving "ab" would land on About.
+    expect(pressed()).toBe("bold");
   });
 });
 

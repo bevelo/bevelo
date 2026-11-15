@@ -67,6 +67,53 @@ function click(target: Element): void {
   target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
 }
 
+function hover(target: Element): void {
+  target.dispatchEvent(new PointerEvent("pointerenter", { bubbles: false }));
+}
+
+/** A clock a test advances by hand, so hover intent needs no waiting. */
+function clock(): {
+  schedule: (run: () => void, delayMs: number) => { cancel(): void };
+  run(): void;
+  delay(): number | undefined;
+} {
+  let pending: { run: () => void; delayMs: number } | undefined;
+  return {
+    schedule(run, delayMs) {
+      pending = { run, delayMs };
+      return {
+        cancel() {
+          if (pending && pending.run === run) {
+            pending = undefined;
+          }
+        },
+      };
+    },
+    run() {
+      const next = pending;
+      pending = undefined;
+      next?.run();
+    },
+    delay() {
+      return pending?.delayMs;
+    },
+  };
+}
+
+/** A submenu gives the forwarded hoverDelay something to schedule. */
+const submenuItems: MenuItem[] = [
+  { id: "copy", label: "Copy" },
+  {
+    id: "more",
+    label: "More",
+    kind: "submenu",
+    children: [
+      { id: "one", label: "One" },
+      { id: "two", label: "Two" },
+    ],
+  },
+];
+
 afterEach(() => {
   for (const instance of instances) {
     instance.dispose();
@@ -233,6 +280,85 @@ describe("trigger-menu selection", () => {
     settle();
     expect(panel.getAttribute("data-placement")).toBe("bottom-start");
     expect(panel.style.transform).toBe("translate(100px, 82px)");
+  });
+});
+
+describe("trigger-menu forwarded props", () => {
+  it("keeps the panel open after a choice when closeOnSelect is false", () => {
+    const onSelect = vi.fn();
+    const instance = mount({
+      triggerLabel: "Actions",
+      items,
+      onSelect,
+      closeOnSelect: false,
+    });
+    click(buttonOf(instance));
+    settle();
+    click(itemByValue(instance.element, "copy"));
+    settle();
+    expect(onSelect).toHaveBeenCalledWith("copy");
+    expect(instance.api.isOpen()).toBe(true);
+    expect(panelOf(instance)?.getAttribute("data-state")).toBe("open");
+    expect(buttonOf(instance).getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("does not open from a disabled trigger and announces aria-disabled", () => {
+    const instance = mount({ triggerLabel: "Actions", items, disabled: true });
+    expect(buttonOf(instance).getAttribute("aria-disabled")).toBe("true");
+    expect(buttonOf(instance).getAttribute("data-disabled")).toBe("");
+
+    click(buttonOf(instance));
+    settle();
+    expect(instance.api.isOpen()).toBe(false);
+    expect(buttonOf(instance).getAttribute("aria-expanded")).toBe("false");
+
+    key(buttonOf(instance), "Enter");
+    settle();
+    expect(instance.api.isOpen()).toBe(false);
+
+    instance.api.open();
+    settle();
+    expect(instance.api.isOpen()).toBe(false);
+    expect(panelOf(instance)?.hasAttribute("hidden")).toBe(true);
+  });
+
+  it("forwards hoverDelay and the scheduler to the hosted menu", () => {
+    const fake = clock();
+    const instance = mount({
+      triggerLabel: "Actions",
+      items: submenuItems,
+      schedule: fake.schedule,
+      hoverDelay: 250,
+      defaultOpen: true,
+    });
+    settle();
+
+    hover(itemByValue(instance.element, "more"));
+    settle();
+    expect(document.querySelector('[data-menu-panel="more"]')).toBeNull();
+    expect(fake.delay()).toBe(250);
+
+    fake.run();
+    settle();
+    expect(document.querySelector('[data-menu-panel="more"]')).not.toBeNull();
+    expect(itemByValue(instance.element, "more").getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("forwards the scheduler to the hosted menu's typeahead", () => {
+    const fake = clock();
+    const instance = mount({
+      triggerLabel: "Actions",
+      items,
+      schedule: fake.schedule,
+      defaultOpen: true,
+    });
+    settle();
+    const panel = panelOf(instance) as HTMLElement;
+    key(panel, "p");
+    settle();
+    expect(document.activeElement?.getAttribute("data-value")).toBe("paste");
+    // The hosted menu armed its prefix expiry on the injected clock.
+    expect(fake.delay()).toBe(500);
   });
 });
 

@@ -25,12 +25,18 @@
 //   longer exists. A close by selection returns focus too, because the command
 //   was chosen from the trigger; a close by an outside press does not, because
 //   the pointer already went somewhere else.
+// - The wrapper forwards "closeOnSelect", "hoverDelay" and "schedule" rather
+//   than hard-coding them, because they are properties of the menu it hosts:
+//   suppressing the close-on-select and injecting a test clock are exactly the
+//   things a host of the panel would configure. "disabled" is the trigger's own
+//   state, so it is announced as aria-disabled and blocks opening (not closing).
 
 import { defineComponent, prop } from "../component";
 import { PLACEMENTS } from "../engines/positioning";
 import type { Description } from "../render";
 import { menu } from "./menu";
 import type { MenuItem } from "./menu";
+import type { Schedule } from "./tooltip";
 
 type MenuInstance = ReturnType<typeof menu>;
 
@@ -60,6 +66,15 @@ export const triggerMenu = defineComponent({
     defaultOpen: prop.boolean(false),
     /** Reported whenever the open value changes. */
     onOpenChange: prop.fn<(open: boolean) => void>(),
+    /** Whether choosing a command closes the panel. */
+    closeOnSelect: prop.boolean(true),
+    /** How long a hover waits before a submenu opens, in milliseconds. */
+    hoverDelay: prop.number(120),
+    /** The clock hover intent and typeahead run on. Defaults to setTimeout. */
+    schedule: prop.fn<Schedule>(),
+    /** A disabled trigger is announced and cannot be focused away, but never
+     * opens the panel. */
+    disabled: prop.boolean(false),
   },
   setup({ props, scope, signal }) {
     // The mirror exists for the uncontrolled case only: it is what
@@ -111,13 +126,20 @@ export const triggerMenu = defineComponent({
       }
     };
 
+    const isDisabled = (): boolean => props.peek().disabled;
+
     const toggle = (): void => {
       if (!child) {
         return;
       }
       if (isOpen()) {
+        // Closing stays allowed while disabled: a stuck panel is worse than a
+        // trigger that cannot reopen.
         returnFocus = false;
         child.api.close();
+        return;
+      }
+      if (isDisabled()) {
         return;
       }
       returnFocus = false;
@@ -134,7 +156,9 @@ export const triggerMenu = defineComponent({
         items: p.items,
         placement: p.placement,
         label: p.label === "" ? p.triggerLabel : p.label,
-        closeOnSelect: true,
+        closeOnSelect: p.closeOnSelect,
+        hoverDelay: p.hoverDelay,
+        schedule: p.schedule,
         open: p.open,
         defaultOpen: p.defaultOpen,
         onSelect: (id: string): void => {
@@ -177,6 +201,9 @@ export const triggerMenu = defineComponent({
     return {
       api: {
         open(): void {
+          if (isDisabled()) {
+            return;
+          }
           returnFocus = false;
           child?.api.open();
         },
@@ -203,6 +230,11 @@ export const triggerMenu = defineComponent({
             id: "trigger-menu-" + String(instanceId),
             "aria-haspopup": "menu",
             "aria-expanded": open ? "true" : "false",
+            // A disabled trigger stays focusable and announced (the kit's
+            // convention for disabled controls), so aria-disabled is the state,
+            // not the native attribute.
+            "aria-disabled": p.disabled ? "true" : undefined,
+            "data-disabled": p.disabled ? "" : undefined,
             "data-state": open ? "open" : "closed",
           },
           ref: buttonRef,

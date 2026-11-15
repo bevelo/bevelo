@@ -38,12 +38,12 @@ React app today.
 | covered | missing |
 |---|---|
 | rect geometry, five collision strategies with deterministic tie-breaks | multiple containers and cross-container dragging |
-| pointer and keyboard **sensors as pure reducers** — one machine, so a keyboard drag is the same code path | modifiers (restrict to window/edges/snap), multi-drag, drag overlays |
+| pointer and keyboard **sensors as pure reducers** — one machine, so a keyboard drag is the same code path | modifiers (restrict to window, rect, grid snap, axis lock) — owned
 | drag session machine (idle → pending → dragging → settling) with activation distance and long-press on an injected clock | transform animation of siblings (needs `@ui-kit/motion` wired into a sortable component) |
 | sortable permutation, autoscroll policy, DOM measurement helpers, announcements hook | droppable *zones*/file drops, framework adapters, full a11y announcement text |
 
 Verdict: replaces dnd-kit's *decision layer* and is easier to test than dnd-kit, but
-the component surface (sortable list with animated gaps, multi-container boards) is
+the component surface (sortable list with animated gaps, multi-container boards (containerAt/insertionFor/moveAcrossContainers/applyBoardMove) — owned
 not there yet.
 
 ### `@ui-kit/motion` vs framer-motion

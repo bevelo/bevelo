@@ -18,8 +18,8 @@ export const doc: ComponentDoc = {
   notes: [
     "Uncontrolled unless checked is passed. With checked, the component renders the host's value and reports the next one through onCheckedChange; it never renders a private copy of a controlled value, so a controlled switch with no handler does not move.",
     "disabled writes aria-disabled and tabindex=-1 instead of the native disabled attribute, so a switch that becomes disabled under the pointer keeps focus but leaves the tab order.",
-    "label is rendered inside the button and is therefore its accessible name. There is no aria-label or aria-labelledby prop, so a switch with an empty label has no name to give it.",
-    "name and value are written to the button, but the button is type=button and does not take part in form submission, so neither prop has an observable effect in a form today.",
+    "label is rendered inside the button and is therefore its accessible name; an icon-only switch is named with ariaLabel or labelledBy instead.",
+    "With name set, the switch renders a hidden input[type=checkbox] so it takes part in form submission; value defaults to the HTML 'on', and a disabled switch disables its input so nothing is submitted.",
   ],
   examples: [
     {

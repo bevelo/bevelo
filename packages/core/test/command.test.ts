@@ -288,6 +288,106 @@ describe("command keyboard", () => {
   });
 });
 
+describe("command dismissal and focus", () => {
+  it("closes on an outside press and reports the reason", () => {
+    const onOpenChange = vi.fn();
+    mount({ defaultOpen: true, groups: groupsOf(), onOpenChange });
+    flush();
+    document.body.dispatchEvent(
+      new PointerEvent("pointerdown", { bubbles: true, composed: true, cancelable: true }),
+    );
+    flush();
+    expect(onOpenChange).toHaveBeenCalledWith(false, "outside-press");
+    expect(panel()?.getAttribute("data-state")).toBe("closed");
+    expect(panel()?.hasAttribute("hidden")).toBe(true);
+  });
+
+  it("leaves a press inside the panel alone", () => {
+    const onOpenChange = vi.fn();
+    mount({ defaultOpen: true, groups: groupsOf(), onOpenChange });
+    flush();
+    options()[0]?.dispatchEvent(
+      new PointerEvent("pointerdown", { bubbles: true, composed: true, cancelable: true }),
+    );
+    flush();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(panel()?.getAttribute("data-state")).toBe("open");
+  });
+
+  it("traps Tab inside the panel and wraps to the first focusable", () => {
+    mount({ defaultOpen: true, groups: groupsOf() });
+    flush();
+    const field = input();
+    expect(document.activeElement).toBe(field);
+
+    const event = new KeyboardEvent("keydown", {
+      key: "Tab",
+      bubbles: true,
+      cancelable: true,
+    });
+    field.dispatchEvent(event);
+    flush();
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(field);
+
+    const backward = new KeyboardEvent("keydown", {
+      key: "Tab",
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    field.dispatchEvent(backward);
+    flush();
+    expect(backward.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(field);
+  });
+
+  it("closes on Escape and restores the focus that opened it", () => {
+    const before = document.createElement("button");
+    document.body.append(before);
+    before.focus();
+    const onOpenChange = vi.fn();
+    const instance = mount({ groups: groupsOf(), onOpenChange });
+    flush();
+
+    instance.api.open();
+    flush();
+    expect(document.activeElement).toBe(input());
+
+    key(input(), "Escape");
+    flush();
+    expect(onOpenChange).toHaveBeenCalledWith(false, "escape-key");
+    expect(document.activeElement).toBe(before);
+  });
+
+  it("opens without a previously focused element and closes cleanly", () => {
+    const instance = mount({ groups: groupsOf() });
+    flush();
+    expect(() => {
+      instance.api.open();
+      flush();
+    }).not.toThrow();
+    expect(document.activeElement).toBe(input());
+    key(input(), "Escape");
+    flush();
+    expect(instance.api.isOpen()).toBe(false);
+  });
+
+  it("stops closing on outside presses after it has closed", () => {
+    const onOpenChange = vi.fn();
+    mount({ defaultOpen: true, groups: groupsOf(), onOpenChange });
+    flush();
+    key(input(), "Escape");
+    flush();
+    onOpenChange.mockClear();
+    document.body.dispatchEvent(
+      new PointerEvent("pointerdown", { bubbles: true, composed: true, cancelable: true }),
+    );
+    flush();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+});
+
 describe("command pointer and disabled", () => {
   it("runs a clicked option and closes", () => {
     const onRun = vi.fn();

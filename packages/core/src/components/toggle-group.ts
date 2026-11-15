@@ -32,7 +32,7 @@
 
 import { defineComponent, prop } from "../component";
 import type { ResolvedProps } from "../component";
-import type { Description } from "../render";
+import type { Child, Description } from "../render";
 
 /** One button in the group. */
 export interface ToggleGroupItem {
@@ -42,6 +42,10 @@ export interface ToggleGroupItem {
   readonly label: string;
   /** A disabled button cannot be pressed or reached with the arrows. */
   readonly disabled?: boolean;
+  /** Content rendered before the label; composition by description. It is
+   * wrapped in an aria-hidden element, so the label stays the accessible name
+   * and an icon-only button is named by `label` rather than by glyph text. */
+  readonly icon?: readonly Child[];
 }
 
 /** `single` keeps at most one value pressed; `multiple` keeps a set. */
@@ -237,6 +241,21 @@ export const toggleGroup = defineComponent({
           const isPressed = pressed.includes(item.value);
           const disabled = current.disabled || item.disabled === true;
           const state = isPressed ? "on" : "off";
+          // The icon slot is a wrapper, not a bare child: aria-hidden on the
+          // wrapper keeps the button's name the label even when the icon is an
+          // image or text glyph, and one wrapper means a host's icon description
+          // needs no aria attributes of its own. A hidden icon is still rendered
+          // for a disabled button, so the layout does not shift when the group
+          // is disabled.
+          const icon: Description | null =
+            item.icon !== undefined && item.icon.length > 0
+              ? {
+                  tag: "span",
+                  key: "icon",
+                  attrs: { "data-icon": "", "aria-hidden": "true" },
+                  children: item.icon,
+                }
+              : null;
           return {
             tag: "button",
             key: item.value,
@@ -266,7 +285,7 @@ export const toggleGroup = defineComponent({
                 buttonElements.delete(item.value);
               }
             },
-            children: [item.label],
+            children: icon === null ? [item.label] : [icon, item.label],
           };
         };
 

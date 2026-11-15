@@ -120,10 +120,11 @@ describe("switch", () => {
     expect(checkedOf(instance.element)).toBe("true");
   });
 
-  it("carries its form name and value", () => {
+  it("carries no dead name/value on the button it does not submit", () => {
     const instance = mount({ name: "wifi", value: "on" });
-    expect(instance.element.getAttribute("name")).toBe("wifi");
-    expect(instance.element.getAttribute("value")).toBe("on");
+    expect(instance.element.hasAttribute("name")).toBe(false);
+    expect(instance.element.hasAttribute("value")).toBe(false);
+    expect(instance.element.getAttribute("role")).toBe("switch");
   });
 
   it("toggles from its api", () => {
@@ -151,6 +152,85 @@ describe("switch", () => {
     settle();
     expect(instance.element.textContent).toBe("Before");
     expect(checkedOf(instance.element)).toBe("false");
+  });
+});
+
+const formValueOf = (root: Element): HTMLInputElement | null =>
+  root.querySelector<HTMLInputElement>("input[data-form-value]");
+
+describe("switch form association", () => {
+  it("submits its value through a hidden checkbox when checked", () => {
+    const instance = mount({ name: "wifi", value: "on" });
+    const input = formValueOf(instance.element);
+    expect(input).not.toBeNull();
+    expect(input?.type).toBe("checkbox");
+    expect(input?.name).toBe("wifi");
+    expect(input?.value).toBe("on");
+    expect(input?.checked).toBe(false);
+    // The companion is not a second control: it is hidden from both the tab path
+    // and the accessibility tree.
+    expect(input?.hidden).toBe(true);
+    expect(input?.getAttribute("aria-hidden")).toBe("true");
+    expect(input?.getAttribute("tabindex")).toBe("-1");
+
+    instance.element.click();
+    settle();
+    expect(checkedOf(instance.element)).toBe("true");
+    expect(formValueOf(instance.element)?.checked).toBe(true);
+  });
+
+  it("puts the value into a real form submission while checked", () => {
+    const form = document.createElement("form");
+    document.body.append(form);
+    const instance = switchControl({ name: "wifi", value: "on" });
+    form.append(instance.element);
+
+    // Unchecked, a checkbox contributes no entry at all.
+    expect(new FormData(form).has("wifi")).toBe(false);
+    instance.element.click();
+    settle();
+    // Checked, the form reads the switch's name and value, not a dead button prop.
+    expect(new FormData(form).get("wifi")).toBe("on");
+  });
+
+  it("submits nothing after a second press unchecks it", () => {
+    const instance = mount({ name: "wifi", value: "on" });
+    instance.element.click();
+    settle();
+    instance.element.click();
+    settle();
+    expect(checkedOf(instance.element)).toBe("false");
+    expect(formValueOf(instance.element)?.checked).toBe(false);
+  });
+
+  it("takes the checked state from a controlled host", () => {
+    const instance = mount({ name: "wifi", value: "on", checked: true });
+    expect(formValueOf(instance.element)?.checked).toBe(true);
+    instance.update({ name: "wifi", value: "on", checked: false });
+    settle();
+    expect(formValueOf(instance.element)?.checked).toBe(false);
+  });
+
+  it("leaves the value to the HTML default when the host gives none", () => {
+    const instance = mount({ name: "wifi" });
+    const input = formValueOf(instance.element);
+    expect(input?.hasAttribute("value")).toBe(false);
+    // A checkbox with no value attribute submits "on", not "".
+    expect(input?.value).toBe("on");
+  });
+
+  it("renders no hidden input when the switch is unnamed", () => {
+    const unnamed = mount({ label: "Wifi", value: "on" });
+    expect(formValueOf(unnamed.element)).toBeNull();
+    expect(unnamed.element.querySelector("input")).toBeNull();
+    expect(unnamed.element.getAttribute("role")).toBe("switch");
+  });
+
+  it("takes its form value out of the submission when disabled", () => {
+    const instance = mount({ name: "wifi", value: "on", checked: true, disabled: true });
+    const input = formValueOf(instance.element);
+    expect(input?.checked).toBe(true);
+    expect(input?.disabled).toBe(true);
   });
 });
 

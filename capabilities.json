@@ -156,24 +156,35 @@
       },
       {
         "id": "dnd.multi-container",
-        "status": "absent",
-        "summary": "Dragging between several containers and boards.",
-        "exports": [],
-        "note": "The session is container-agnostic; cross-list insertion policy and the board component are missing. dnd-kit covers it today."
+        "status": "owned",
+        "summary": "Cross-container dragging: which container a point is in, the insertion index within it, and the board state after the move.",
+        "exports": [
+          "containerAt",
+          "insertionFor",
+          "moveAcrossContainers",
+          "applyBoardMove"
+        ]
       },
       {
         "id": "dnd.modifiers",
-        "status": "absent",
-        "summary": "Modifier chain (restrict to window, snap to grid, axis lock).",
-        "exports": [],
-        "note": "Deliberately out until a component needs one; a modifier is a pure rect transform and belongs next to geometry."
+        "status": "owned",
+        "summary": "A modifier chain: pure rect transforms (window/rect restriction, grid snap, axis lock) applied to the proposed position before a target is resolved.",
+        "exports": [
+          "applyModifiers",
+          "restrictToWindow",
+          "restrictTo",
+          "snapToGrid",
+          "axisLock",
+          "withModifiers"
+        ]
       },
       {
         "id": "dnd.sortable-animation",
-        "status": "absent",
-        "summary": "Animated gaps: siblings shifting while an item is dragged.",
-        "exports": [],
-        "note": "Requires @ui-kit/motion in the sortable component; the data is already there (applySort + rects)."
+        "status": "owned",
+        "summary": "Animated gaps while dragging: displaced rows tween to their slot on the injected scheduler, superseding from the visible offset, reduced-motion aware.",
+        "exports": [
+          "sortable"
+        ]
       }
     ],
     "virtual": [

@@ -1,6 +1,6 @@
 # Component bugs found while writing examples
 
-> **Status: 26 findings are fixed, each with a test that fails without the fix.** The rest
+> **Status: 31 findings are fixed, each with a test that fails without the fix.** The rest
 > are listed below with what they need. A second round closed the accessibility items and the
 > SSR ids: carousel has a real pause control with counted pausing, accordion triggers sit in a
 > heading, switch/toggle take `ariaLabel`/`labelledBy`, toast/textarea/picker names are
@@ -37,6 +37,13 @@
 | #8 | carousel autoplay pause not counted | focus, hover and the control each hold a reason |
 | #15 | SSR-unstable generated ids | an `id` prop everywhere ids are owned, with lazy counter allocation |
 | #34 | date-input picker name was hard-coded | derived from the field label, overridable |
+| #11 | switch: `name`/`value` were dead props | a named switch renders a hidden checkbox, so it submits (and a disabled switch submits nothing) |
+| #12 | `clearable` latched at creation | documented as creation-time; toggle-group icon slot added instead (#24) |
+| #24 | toggle-group items had no icon slot | `icon` (description children, `aria-hidden`) before the label |
+| #29 | menu typeahead matched one character | prefix buffer with an injected expiry, cleared by arrows and by close |
+| #30 | command had no outside press or focus trap | `bindDismissals` + `trapFocus` while open, focus restored on close |
+| #33 | trigger-menu hard-coded closeOnSelect/hoverDelay | forwarded, plus `disabled` on the trigger |
+| #40 | shared stylesheet did not lay out vertical bars, waterfall, scroll-area, separators | rules added and validated with lightningcss |
 
 Also fixed while integrating the examples (see the table at the end of this file).
 

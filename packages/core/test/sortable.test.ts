@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import type { Scheduler } from "@ui-kit/motion";
+import { createManualScheduler } from "@ui-kit/motion";
 import type { SortableItem } from "../src/components/sortable";
 import { sortable } from "../src/components/sortable";
 import { flush } from "../src/signal";
@@ -535,6 +537,209 @@ describe("sortable motion", () => {
     await waitFor(() => translateOf(item(instance, "b"))?.y === -40);
     expect(translateOf(item(instance, "b"))).toEqual({ x: 0, y: -40 });
     instance.dispose();
+  });
+});
+
+/**
+ * A manual clock that also counts frame requests. The count is how a test proves
+ * "this wrote its final value without asking for a frame", which is the whole
+ * reduced-motion and animateGaps:false contract.
+ */
+function countedClock(): {
+  readonly scheduler: Scheduler;
+  readonly advance: (ms: number) => void;
+  readonly frames: () => number;
+} {
+  const manual = createManualScheduler();
+  let frames = 0;
+  const scheduler: Scheduler = {
+    now: () => manual.now(),
+    request(callback) {
+      frames += 1;
+      return manual.request(callback);
+    },
+    cancel: (handle) => manual.cancel(handle),
+  };
+  return { scheduler, advance: (ms) => manual.advance(ms), frames: () => frames };
+}
+
+describe("sortable gap animation", () => {
+  it("animates a displaced row to its slot over gapDurationMs", () => {
+    const clock = countedClock();
+    const instance = mount({
+      scheduler: clock.scheduler,
+      reducedMotion: false,
+      gapDurationMs: 180,
+    });
+    stubLayout(instance);
+    const element = dragPast(instance, "a", "b");
+
+    // The motion is scheduled, not written: the row is still where the host drew it.
+    expect(translateOf(item(instance, "b"))).toBeUndefined();
+    expect(clock.frames()).toBeGreaterThan(0);
+
+    clock.advance(90);
+    const midway = translateOf(item(instance, "b"));
+    expect(midway?.x).toBe(0);
+    expect(midway?.y).toBeLessThan(0);
+    expect(midway?.y).toBeGreaterThan(-40);
+
+    clock.advance(90);
+    expect(translateOf(item(instance, "b"))).toEqual({ x: 0, y: -40 });
+    // Dropping returns every row to its rendered slot.
+    pointer(element, "pointerup", { clientX: 20, clientY: 70 });
+    settle();
+    expect(item(instance, "b").style.transform).toBe("");
+  });
+
+  it("restarts a running gap from the visible offset instead of jumping", () => {
+    const clock = countedClock();
+    const instance = mount({
+      scheduler: clock.scheduler,
+      reducedMotion: false,
+      gapDurationMs: 180,
+    });
+    stubLayout(instance);
+    dragPast(instance, "a", "b");
+    // Beta is on its way to -40; interrupt it while it is visibly mid-gap.
+    clock.advance(80);
+    const midway = translateOf(item(instance, "b"));
+    expect(midway?.y).toBeLessThan(0);
+    expect(midway?.y).toBeGreaterThan(-40);
+
+    // Alpha moves on over Gamma: the order changes again while Beta is moving.
+    pointer(item(instance, "a"), "pointermove", { clientX: 20, clientY: 110 });
+    settle();
+    // Superseding must start from the frame Beta is showing, not snap to its
+    // previous target (-40) and not restart from its origin.
+    expect(translateOf(item(instance, "b"))?.y).toBeCloseTo(midway?.y ?? 0, 5);
+    clock.advance(180);
+    expect(translateOf(item(instance, "b"))).toEqual({ x: 0, y: -40 });
+  });
+
+  it("starts a reversed gap from the visible offset, not the old target", () => {
+    const clock = countedClock();
+    const instance = mount({
+      scheduler: clock.scheduler,
+      reducedMotion: false,
+      gapDurationMs: 180,
+    });
+    stubLayout(instance);
+    const active = item(instance, "b");
+    pointer(active, "pointerdown", { clientX: 20, clientY: 60 });
+    settle();
+    pointer(active, "pointermove", { clientX: 20, clientY: 50 });
+    settle();
+    // Delta -40: Beta is over Alpha, so Alpha opens the gap at +40.
+    pointer(active, "pointermove", { clientX: 20, clientY: 10 });
+    settle();
+    expect(instance.api.order()).toEqual(["b", "a", "c"]);
+    clock.advance(80);
+    const midway = translateOf(item(instance, "a"));
+    expect(midway?.y).toBeGreaterThan(0);
+    expect(midway?.y).toBeLessThan(40);
+
+    // Delta +40: Beta is over Gamma, so Alpha's slot is home again and its
+    // target flips to 0 mid-flight. It must continue from where it is.
+    pointer(active, "pointermove", { clientX: 20, clientY: 90 });
+    settle();
+    expect(instance.api.order()).toEqual(["a", "c", "b"]);
+    expect(translateOf(item(instance, "a"))?.y).toBeCloseTo(midway?.y ?? 0, 5);
+    clock.advance(180);
+    expect(item(instance, "a").style.transform).toBe("");
+  });
+
+  it("stops a gap superseded before its first frame instead of letting it run", () => {
+    const clock = countedClock();
+    const instance = mount({
+      scheduler: clock.scheduler,
+      reducedMotion: false,
+      gapDurationMs: 180,
+    });
+    stubLayout(instance);
+    const active = item(instance, "b");
+    pointer(active, "pointerdown", { clientX: 20, clientY: 60 });
+    settle();
+    pointer(active, "pointermove", { clientX: 20, clientY: 50 });
+    settle();
+    // Alpha is asked to move down a slot, but no frame has run yet, so its
+    // visible offset is still the origin.
+    pointer(active, "pointermove", { clientX: 20, clientY: 10 });
+    settle();
+    expect(item(instance, "a").style.transform).toBe("");
+    // Alpha's slot is home again before its first frame. Superseding must stop
+    // the motion that was heading to +40; leaving it running would move a row
+    // the order says has not moved.
+    pointer(active, "pointermove", { clientX: 20, clientY: 90 });
+    settle();
+    expect(instance.api.order()).toEqual(["a", "c", "b"]);
+    clock.advance(180);
+    expect(item(instance, "a").style.transform).toBe("");
+  });
+
+  it("writes the final offset immediately under reduced motion, scheduling no frames", () => {
+    const clock = countedClock();
+    const instance = mount({ scheduler: clock.scheduler, reducedMotion: true });
+    stubLayout(instance);
+    dragPast(instance, "a", "b");
+    expect(translateOf(item(instance, "b"))).toEqual({ x: 0, y: -40 });
+    expect(clock.frames()).toBe(0);
+  });
+
+  it("animateGaps: false keeps the instant behaviour and schedules nothing", () => {
+    const clock = countedClock();
+    const calls: string[][] = [];
+    const instance = mount({
+      scheduler: clock.scheduler,
+      reducedMotion: false,
+      animateGaps: false,
+      onReorder: (ids) => calls.push(ids),
+    });
+    stubLayout(instance);
+    const element = dragPast(instance, "a", "b");
+    expect(translateOf(item(instance, "b"))).toEqual({ x: 0, y: -40 });
+    expect(clock.frames()).toBe(0);
+    pointer(element, "pointerup", { clientX: 20, clientY: 70 });
+    settle();
+    expect(calls).toEqual([["b", "a", "c"]]);
+  });
+
+  it("gapDurationMs decides when the gap finishes", () => {
+    const clock = countedClock();
+    const instance = mount({
+      scheduler: clock.scheduler,
+      reducedMotion: false,
+      gapDurationMs: 100,
+    });
+    stubLayout(instance);
+    dragPast(instance, "a", "b");
+    clock.advance(99);
+    const almost = translateOf(item(instance, "b"));
+    expect(almost?.y).toBeGreaterThan(-40);
+    expect(almost?.y).toBeLessThan(0);
+    // The final frame lands exactly on the target, never a hair short of it.
+    clock.advance(1);
+    expect(translateOf(item(instance, "b"))).toEqual({ x: 0, y: -40 });
+  });
+
+  it("still reports the dropped order while gaps are animating", () => {
+    const clock = countedClock();
+    const calls: string[][] = [];
+    const instance = mount({
+      scheduler: clock.scheduler,
+      reducedMotion: false,
+      onReorder: (ids) => calls.push(ids),
+    });
+    stubLayout(instance);
+    const element = dragPast(instance, "a", "b");
+    clock.advance(90);
+    pointer(element, "pointerup", { clientX: 20, clientY: 70 });
+    settle();
+    expect(calls).toEqual([["b", "a", "c"]]);
+    // Every row is back to the slot the host renders, whatever was in flight.
+    for (const id of ["a", "b", "c"]) {
+      expect(item(instance, id).style.transform).toBe("");
+    }
   });
 });
 

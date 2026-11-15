@@ -13,6 +13,18 @@
 // `ariaLabel` names it without inventing visible text, and `labelledBy` lets the
 // name come from a shared element (a form row's label, say). A visible label
 // stays the text content; the two attributes only supply the accessible name.
+//
+// Form association: a button that is not a submitter never contributes to a
+// form submission, so `name`/`value` on the visible button would be dead
+// props. The value is carried by a hidden checkbox rendered inside the control
+// whenever a name is given — one root element, one control to style, and the
+// value a form reads is the checked state the switch shows. The hidden input is
+// a companion, not a second control: it is hidden from the accessibility tree,
+// out of the tab order, and disabled with the switch so a disabled switch
+// submits nothing. It sits inside the control but inside no `<label>` wrapper —
+// this component adds no label element of its own, so a click has exactly one
+// activation path (the button's toggle) and the checkbox is only ever read by
+// form submission.
 
 import { defineComponent, prop } from "../component";
 import type { Description } from "../render";
@@ -31,7 +43,11 @@ const switchControl = defineComponent({
     ariaLabel: prop.text(""),
     /** Names the switch from another element, for a label owned by the host. */
     labelledBy: prop.text(""),
+    /** Form field name. A named switch renders a hidden checkbox with this name
+     * inside the control, so the on state is part of a form submission. */
     name: prop.text(""),
+    /** The submitted value while the switch is on. Omitted, the checkbox keeps
+     * the HTML default ("on"). */
     value: prop.text(""),
     onCheckedChange: prop.fn<(checked: boolean) => void>(),
   },
@@ -78,6 +94,27 @@ const switchControl = defineComponent({
         const text: Description | null = p.label
           ? { tag: "span", attrs: { "data-label": "" }, children: [p.label] }
           : null;
+        // The form value. Rendered only when the host names the control: without
+        // a name a checkbox submits nothing, so the element would be noise.
+        // `value` is omitted rather than empty when the host gives none, which
+        // leaves the HTML default ("on") in place of an empty string.
+        const formValue: Description | null =
+          p.name === ""
+            ? null
+            : {
+                tag: "input",
+                attrs: {
+                  type: "checkbox",
+                  hidden: true,
+                  "aria-hidden": "true",
+                  tabindex: -1,
+                  name: p.name,
+                  value: p.value === "" ? undefined : p.value,
+                  checked,
+                  disabled: p.disabled ? true : undefined,
+                  "data-form-value": "",
+                },
+              };
         return {
           tag: "button",
           attrs: {
@@ -88,8 +125,8 @@ const switchControl = defineComponent({
             // channels a host can name the control through.
             "aria-label": p.ariaLabel || undefined,
             "aria-labelledby": p.labelledBy || undefined,
-            name: p.name || undefined,
-            value: p.value || undefined,
+            // No name/value here: a type=button element does not submit, so the
+            // only form-carrying node is the hidden input above.
             "aria-disabled": p.disabled ? "true" : undefined,
             tabindex: p.disabled ? -1 : 0,
             "data-state": state,
@@ -113,7 +150,7 @@ const switchControl = defineComponent({
               }
             },
           },
-          children: [thumb, text],
+          children: [thumb, text, formValue],
         };
       },
     };

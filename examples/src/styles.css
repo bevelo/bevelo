@@ -59,6 +59,30 @@ button[aria-selected="true"] {
   flex-wrap: wrap;
 }
 
+/* A vertical toolbar or menubar is the same control laid out as a column.
+   The orientation reaches CSS two ways: aria-orientation is the attribute the
+   keyboard contract follows (Up/Down move), and data-orientation is what a
+   component emits even where it has no ARIA mirror to keep in sync (menubar is
+   horizontal-only today, so its vertical selector is the rule a future
+   orientation would land on rather than one that fires now). Matching both
+   spells means the layout cannot disagree with the keys. */
+[role="toolbar"][aria-orientation="vertical"],
+[role="toolbar"][data-orientation="vertical"],
+[role="menubar"][aria-orientation="vertical"],
+[role="menubar"][data-orientation="vertical"] {
+  flex-direction: column;
+  align-items: stretch;
+  flex-wrap: nowrap;
+}
+
+[role="toolbar"][aria-orientation="vertical"] > button,
+[role="toolbar"][data-orientation="vertical"] > button,
+[role="menubar"][aria-orientation="vertical"] > button,
+[role="menubar"][data-orientation="vertical"] > button {
+  justify-content: flex-start;
+  text-align: start;
+}
+
 [role="tabpanel"],
 [role="region"],
 [role="dialog"] {
@@ -75,19 +99,33 @@ button[aria-selected="true"] {
   background: var(--ui-surface);
 }
 
-[role="separator"] {
+/* Separator: a visible rule in both of its forms. A semantic separator is
+   role=separator with aria-orientation; a decorative one is role=none and
+   carries no ARIA at all, so the rule keys off data-orientation — the attribute
+   both forms emit — and the aria variants are listed alongside it for a host
+   that renders the role by hand. */
+[role="separator"],
+[data-decorative][data-orientation] {
   flex: none;
+  border: 0;
   background: var(--ui-border);
 }
 
-[role="separator"][aria-orientation="horizontal"] {
+[role="separator"][aria-orientation="horizontal"],
+[role="separator"][data-orientation="horizontal"],
+[data-decorative][data-orientation="horizontal"] {
   inline-size: 100%;
   block-size: 1px;
+  margin-block: 4px;
 }
 
-[role="separator"][aria-orientation="vertical"] {
+[role="separator"][aria-orientation="vertical"],
+[role="separator"][data-orientation="vertical"],
+[data-decorative][data-orientation="vertical"] {
   inline-size: 1px;
   block-size: 20px;
+  align-self: stretch;
+  margin-inline: 4px;
 }
 
 [role="listbox"],
@@ -258,6 +296,144 @@ button:focus-visible,
 [data-waterfall],
 [data-carousel] {
   display: block;
+}
+
+/* Waterfall: the component computes geometry (top, height, column share) and
+   writes it inline, because it is numbers, not a design decision. The
+   stylesheet states the positioning contract those numbers rely on (the
+   container is the positioned block the items are offset against) and paints
+   the card; it never sets top/left/width/height, which would fight the inline
+   values. Items are scoped to a waterfall container because `item` is a part
+   name other components use too (timeline). */
+[data-part="container"] {
+  display: block;
+  position: relative;
+  overflow: auto;
+}
+
+[data-part="container"] > [data-part="item"] {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+}
+
+/* The spacer carries the content height and is aria-hidden; it must not take
+   pointer events, or the empty part of the list would swallow clicks on a
+   scrollbar. */
+[data-part="spacer"] {
+  pointer-events: none;
+}
+
+/* Scroll area: the viewport scrolls natively with the browser's bars hidden, and
+   the region's own bars are absolutely placed siblings. Both bars are always
+   rendered and hidden with the `hidden` attribute when that axis does not
+   overflow, so display:none for [hidden] is load-bearing, not decoration.
+   The viewport rule is scoped through the scroll area's own data-scroll-x
+   marker because image-cropper calls its pane data-viewport too, and hiding
+   that pane's native scrolling would be this stylesheet deciding another
+   component's behaviour. */
+[data-scroll-x] [data-viewport] {
+  overflow: auto;
+  scrollbar-width: none;
+}
+
+[data-scroll-x] [data-viewport]::-webkit-scrollbar {
+  display: none;
+}
+
+[data-scrollbar] {
+  position: absolute;
+  border-radius: 999px;
+  background: var(--ui-surface);
+  z-index: 1;
+}
+
+[data-scrollbar][data-axis="vertical"] {
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: 8px;
+}
+
+[data-scrollbar][data-axis="horizontal"] {
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 8px;
+}
+
+[data-scrollbar][hidden] {
+  display: none;
+}
+
+/* The thumb is the interactive part of the bar: role=scrollbar, the tab stop,
+   the drag target and the keyboard handler all live here. `touch-action: none`
+   keeps a pointer drag from turning into a page scroll on a touch screen. */
+[role="scrollbar"][data-thumb] {
+  position: absolute;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 35%, transparent);
+  cursor: grab;
+  touch-action: none;
+}
+
+[role="scrollbar"][data-thumb][data-axis="vertical"] {
+  inset-inline: 0;
+}
+
+[role="scrollbar"][data-thumb][data-axis="horizontal"] {
+  inset-block: 0;
+}
+
+[data-dragging] [role="scrollbar"][data-thumb] {
+  cursor: grabbing;
+}
+
+/* `data-dragging` is the shared "a drag is in progress" marker: scroll-area puts
+   it on the region, image-cropper on its viewport, sortable on the row being
+   dragged. Text selection during any of them is an accident, so the rule is not
+   scoped to one component. */
+[data-dragging] {
+  user-select: none;
+}
+
+/* Avatar: `sm | md | lg` is the component's vocabulary and data-size is how it
+   reaches CSS, so the pixels live here rather than in the component. The image
+   fills the circle and is cropped rather than distorted. */
+[data-part="avatar"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-sizing: border-box;
+  inline-size: 32px;
+  block-size: 32px;
+  border: 1px solid var(--ui-border);
+  border-radius: 50%;
+  background: var(--ui-surface);
+}
+
+[data-part="avatar"] [data-part="image"] {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+[data-part="avatar"][data-size="sm"] {
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+[data-part="avatar"][data-size="md"] {
+  inline-size: 32px;
+  block-size: 32px;
+}
+
+[data-part="avatar"][data-size="lg"] {
+  inline-size: 44px;
+  block-size: 44px;
 }
 
 .stack {

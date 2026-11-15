@@ -26,6 +26,15 @@
 // reader's announcement of the new position then trailed the visual order.
 // Rejected: leaving the step to the sensor's default and asking hosts to
 // narrow the gap; the component is the only layer that has the measured rects.
+//
+// The gap closing itself is motion, and motion is an input. A displaced row
+// animates from the offset it is currently showing to the offset its prospective
+// slot gives it, over `gapDurationMs`, on an injected `scheduler` — so a test can
+// step frames instead of sleeping. Two moves in the same drag compose because a
+// new animation starts from the *current visual* offset (the last frame's value),
+// never from the previous target: superseding an animation must not make the row
+// jump to where it was going. Reduced motion, or `animateGaps: false`, writes the
+// final offset synchronously, with no frame requested at all.
 
 import type {
   CancelReason,
@@ -50,7 +59,7 @@ import {
   systemClock,
   translateRect,
 } from "@ui-kit/dnd";
-import type { Animation, Driver } from "@ui-kit/motion";
+import type { Animation, Driver, Scheduler } from "@ui-kit/motion";
 import { animate, createScheduler, easeOut } from "@ui-kit/motion";
 import { defineComponent, prop } from "../component";
 import type { Description } from "../render";
@@ -108,10 +117,11 @@ export interface SortableApi {
 const ORIGIN: Point = { x: 0, y: 0 };
 
 /**
- * Duration of a gap closing. Short enough that the eye reads it as the list
- * rearranging rather than as an item travelling; longer would lag the pointer.
+ * Default duration of a gap closing. Short enough that the eye reads it as the
+ * list rearranging rather than as an item travelling; longer would lag the
+ * pointer. A host overrides it with `gapDurationMs`.
  */
-const SHIFT_MS = 150;
+const DEFAULT_GAP_DURATION_MS = 180;
 
 /** Why each item carries a transform, and what it is currently showing. */
 interface Motion {
@@ -210,6 +220,17 @@ export const sortable = defineComponent({
     /** The keyboard contract announced through aria-describedby. Hosts override
      * it to say "section" instead of "item", or to localise it. */
     keyboardInstructions: prop.text(DEFAULT_KEYBOARD_INSTRUCTIONS),
+    /** Whether the rows a drag displaces animate to their new slots instead of
+     * jumping. `false` restores the instant behaviour and schedules no frames. */
+    animateGaps: prop.boolean(true),
+    /** How long a gap closing takes, in milliseconds. 0 means instant. */
+    gapDurationMs: prop.number(DEFAULT_GAP_DURATION_MS),
+    /** Frame source for the gap motion. Keep it stable for the instance's life,
+     * as the scheduler is read once; defaults to the platform's frame clock. */
+    scheduler: prop.data<Scheduler>(),
+    /** Overrides the platform's reduced-motion answer, the same seam carousel
+     * exposes; a test can then decide the motion policy. */
+    reducedMotion: prop.data<boolean>(),
   },
   setup({ props, machine, signal, scope }) {
     // Allocated on first use, so a host-supplied id consumes no counter value.
@@ -237,9 +258,15 @@ export const sortable = defineComponent({
 
     const motions = new Map<string, Motion>();
 
+    // Read once: a scheduler is a frame source for the instance's life, and a
+    // host that swapped it mid-drag would leave frames queued on both.
+    const scheduler = props.peek().scheduler ?? createScheduler();
+    /** The motion policy: the host's override, else the platform's answer. */
+    const isReduced = (): boolean =>
+      props.peek().reducedMotion ?? prefersReducedMotion();
     const driver: Driver = {
-      scheduler: createScheduler(),
-      reducedMotion: () => prefersReducedMotion(),
+      scheduler,
+      reducedMotion: isReduced,
     };
 
     let pointerState: PointerSensorState | undefined;
@@ -517,19 +544,56 @@ export const sortable = defineComponent({
       return created;
     };
 
-    /** Animates an item from the offset it shows to the slot it should occupy. */
+    /** Writes the final offset with no frame requested, cancelling any motion. */
+    const showInstantly = (motion: Motion, element: HTMLElement, target: Point): void => {
+      motion.applied = target;
+      writeOffset(element, target);
+    };
+
+    /**
+     * Animates an item from the offset it shows to the slot it should occupy.
+     *
+     * `from` is the last value an animation frame wrote — the position the eye
+     * currently sees — not the target of an animation still in flight. That is
+     * what makes a second move compose instead of jumping: the new motion starts
+     * exactly where the old one was interrupted.
+     */
     const shiftTo = (id: string, element: HTMLElement, target: Point): void => {
       const motion = record(id);
-      if (motion.applied.x === target.x && motion.applied.y === target.y) return;
+      // Settled already: nothing to write and nothing to cancel.
+      if (
+        motion.animation === undefined &&
+        motion.applied.x === target.x &&
+        motion.applied.y === target.y
+      ) {
+        return;
+      }
       const from = motion.applied;
       motion.token += 1;
       const token = motion.token;
+      // Supersede: stop the old motion before deciding the new one. Its callbacks
+      // are fenced off by the token, so it cannot write a stale value.
       motion.animation?.stop();
+      motion.animation = undefined;
+
+      const requested = props.peek().gapDurationMs;
+      const durationMs = Number.isFinite(requested) && requested > 0 ? requested : 0;
+      if (!props.peek().animateGaps || durationMs === 0 || isReduced()) {
+        showInstantly(motion, element, target);
+        return;
+      }
+      // A cancelled motion can leave the visible offset exactly on the target
+      // (a move and its reverse before the first frame): the row is already
+      // there, so finish it rather than start a zero-length animation.
+      if (from.x === target.x && from.y === target.y) {
+        showInstantly(motion, element, target);
+        return;
+      }
       motion.animation = animate({
         from: 0,
         to: 1,
         easing: easeOut,
-        durationMs: SHIFT_MS,
+        durationMs,
         driver,
         onUpdate(progress: number) {
           if (motion.token !== token) return;

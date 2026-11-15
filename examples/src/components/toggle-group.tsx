@@ -55,7 +55,7 @@ export const doc: ComponentDoc = {
     "Arrows move focus only; they never change a value. Movement clamps at the ends rather than wrapping.",
     "One button carries tabindex=0: the one the user last moved to while it is still reachable, otherwise a pressed one, otherwise the first enabled one.",
     "disabled removes the tab stop entirely (every button is aria-disabled); an individually disabled item is skipped by the arrows and cannot be pressed.",
-    "label becomes the group's accessible name. Each button's label is both its visible text and its accessible name, so there is no icon-only button here — use Toolbar when a button needs an icon in front of a name.",
+    "label becomes the group's accessible name. An item's icon is rendered before its label and hidden from assistive technology, so the label stays the accessible name — an icon-only item therefore needs a label.",
     "Passing value makes the group controlled; onValueChange reports the next list and the host owns what follows. The instance API also exposes values() and toggle(value).",
   ],
   examples: [

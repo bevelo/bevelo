@@ -15,7 +15,13 @@
 // 2. The panel is portalled and centred with position:fixed + translate, not by
 //    the positioning engine. It is anchored to the viewport, not to a trigger,
 //    so there is no rect to compute and nothing to flip.
-// 3. Query is controlled the same way dialog's open is: a present `query` prop
+// 3. While open the palette is a layer. An outside press closes it through
+//    bindDismissals (like popover), and Tab cycles inside the panel while it is
+//    visible, so the palette cannot be left open behind a keyboard that has
+//    tabbed away from it. Both are released on close: a closed palette must not
+//    swallow presses or hold focus. Escape still closes from inside the panel,
+//    where the input's own handler claims it first.
+// 4. Query is controlled the same way dialog's open is: a present `query` prop
 //    makes it controlled and typing is reported through `onQueryChange`; when
 //    the prop is absent the palette owns the text. Without the callback a
 //    controlled query would be write-only, so the callback exists even though
@@ -27,12 +33,12 @@
 // component's. The host binds the shortcut and calls api.open()/api.toggle().
 
 import { defineComponent, prop } from "../component";
-import { rememberFocus } from "../platform";
+import { bindDismissals, rememberFocus, trapFocus } from "../platform";
 import type { AttrValue, Child } from "../render";
 import { atom } from "../signal";
 
 /** Why the palette opened or closed; reported to the host. */
-export type CommandDismissReason = "escape-key" | "run" | "imperative";
+export type CommandDismissReason = "escape-key" | "outside-press" | "run" | "imperative";
 
 /** One runnable command. */
 export interface CommandItem {
@@ -169,10 +175,13 @@ export const command = defineComponent({
     const inputId = uid + "-input";
 
     let input: HTMLInputElement | undefined;
+    let panelElement: HTMLElement | undefined;
     let mounted = false;
     let pendingFocus = false;
     let openSeen = false;
     let releaseFocus: (() => void) | undefined;
+    let releaseDismissals: (() => void) | undefined;
+    let releaseTrap: (() => void) | undefined;
 
     const queryText = atom(props.peek().query ?? "");
     const activeId = atom<string | undefined>(undefined);
@@ -254,6 +263,28 @@ export const command = defineComponent({
         return;
       }
       m.send(target ? "open" : "close", { reason });
+    };
+
+    // While open the palette is a layer: an outside press closes it and Tab
+    // cycles inside the panel instead of leaving it. Both are document-level
+    // facts the description tree cannot express, so they are bound on open and
+    // released on close — a closed palette must not keep swallowing presses.
+    const activate = (): void => {
+      if (!panelElement || releaseDismissals) {
+        return;
+      }
+      releaseDismissals = bindDismissals(panelElement, (reason) => {
+        request(false, reason);
+        return true;
+      });
+      releaseTrap = trapFocus(panelElement);
+    };
+
+    const deactivate = (): void => {
+      releaseDismissals?.();
+      releaseDismissals = undefined;
+      releaseTrap?.();
+      releaseTrap = undefined;
     };
 
     const queryValue = (): string => props.peek().query ?? queryText.peek();
@@ -411,7 +442,11 @@ export const command = defineComponent({
         openSeen = open;
         if (open) {
           releaseFocus = rememberFocus();
+          activate();
         } else {
+          // Released before focus is restored: the trap would otherwise pull
+          // focus straight back into a panel that is closing.
+          deactivate();
           releaseFocus?.();
           releaseFocus = undefined;
         }
@@ -461,15 +496,18 @@ export const command = defineComponent({
         },
       },
       mount(element) {
+        panelElement = element;
         mounted = true;
         sync();
         return () => {
           mounted = false;
+          deactivate();
           releaseFocus?.();
           releaseFocus = undefined;
           pendingFocus = false;
           openSeen = false;
           input = undefined;
+          panelElement = undefined;
           // The panel is portalled into the shared layer root: a host removing
           // the instance must not leave it there.
           element.remove();
@@ -583,6 +621,10 @@ export const command = defineComponent({
           portal: true,
           ref: (element) => {
             if (element instanceof HTMLElement) {
+              panelElement = element;
+              // Runs after the patch applied this flush's attributes: the
+              // hidden state, the input's value and the open/closed edges are
+              // DOM facts, not description facts.
               sync();
             }
           },

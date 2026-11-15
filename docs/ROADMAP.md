@@ -115,3 +115,22 @@ focus details listed in the audit.
    date contract and loads it lazily.
 
 Registry: **24 owned, 1 adapted, 8 absent** (`pnpm capabilities`).
+## Drag and drop, finished
+
+The three dnd capabilities that were listed as absent are now owned:
+
+- **dnd.modifiers** — a modifier is a pure rect transform, so it lives next to geometry:
+  `restrictToWindow`, `restrictTo`, `snapToGrid`, `axisLock`, folded by `applyModifiers`
+  (order-sensitive by design) and wired into a sensor set with `withModifiers`, so collision,
+  sortable order and the preview all see the constrained position.
+- **dnd.multi-container** — `containerAt` (innermost wins), `insertionFor` (the same midpoint
+  rule as sortable), `moveAcrossContainers` and `applyBoardMove`; the session stays
+  container-agnostic and the board state is data.
+- **dnd.sortable-animation** — the sortable component animates the gaps: displaced rows tween
+  on the injected scheduler, a second move supersedes from the visible offset, reduced motion
+  writes the final position without a frame, and `animateGaps={false}` restores the old
+  instant behaviour.
+
+Registry: **27 owned, 1 adapted, 5 absent**. Still deliberately absent: time-zone arithmetic,
+virtualised headers for a table that does not exist, variant orchestration, gesture recognition
+(it belongs to the sensors), and framework bindings beyond the two adapters.

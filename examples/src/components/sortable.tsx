@@ -123,5 +123,34 @@ export const doc: ComponentDoc = {
         );
       },
     },
+    {
+      id: "sortable-gap-speed",
+      title: "Slower or instant gaps",
+      description:
+        "gapDurationMs decides how long the other rows take to slide into their new slots, and animateGaps={false} removes the motion entirely — the rows jump. Both keep the order the drop reported.",
+      render() {
+        const [rows, setRows] = useState(initialRows);
+        const [instant, setInstant] = useState(false);
+        return (
+          <div className="stack">
+            <div className="row">
+              <button type="button" onClick={() => setInstant((value) => !value)}>
+                {instant ? "Animate the gaps" : "Make the gaps instant"}
+              </button>
+              <span className="muted">
+                {instant ? "animateGaps: false" : "gapDurationMs: 400"}
+              </span>
+            </div>
+            <Sortable
+              label="Rows with configurable gaps"
+              items={rows}
+              animateGaps={!instant}
+              gapDurationMs={400}
+              onReorder={(ids) => setRows((current) => inOrder(current, ids))}
+            />
+          </div>
+        );
+      },
+    },
   ],
 };

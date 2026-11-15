@@ -83,6 +83,85 @@ describe("toggle group rendering", () => {
   });
 });
 
+describe("toggle group icon slot", () => {
+  const star: ToggleGroupItem["icon"] = [
+    { tag: "span", attrs: { "data-icon": "star" }, children: ["*"] },
+  ];
+
+  it("renders an icon before the label, hidden from the accessible name", () => {
+    const instance = mount({
+      items: [{ value: "bold", label: "Bold", icon: star }],
+    });
+    const button = buttonOf(instance.element, "bold");
+    expect(button).not.toBeNull();
+    const slot = button?.querySelector<HTMLElement>("[data-icon]");
+    expect(slot).not.toBeNull();
+    // The wrapper is aria-hidden, so an icon glyph cannot become the button's
+    // name: the label remains the accessible name.
+    expect(slot?.getAttribute("aria-hidden")).toBe("true");
+    expect(slot?.querySelector('[data-icon="star"]')).not.toBeNull();
+    expect(button?.firstElementChild).toBe(slot);
+    // Before the label: the icon slot precedes the text in document order.
+    const labelNode = [...(button?.childNodes ?? [])].find(
+      (node) => node.nodeType === Node.TEXT_NODE,
+    );
+    expect(labelNode?.textContent).toBe("Bold");
+    if (slot !== null && slot !== undefined && labelNode !== undefined) {
+      expect(
+        slot.compareDocumentPosition(labelNode) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+    expect(button?.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("renders no icon slot when the item has none", () => {
+    const instance = mount({ items });
+    for (const button of buttons(instance.element)) {
+      expect(button.querySelector("[data-icon]")).toBeNull();
+      expect(button.textContent).toMatch(/^(Bold|Italic|Underline)$/);
+    }
+  });
+
+  it("keeps the icon hidden and the label empty for an icon-only item", () => {
+    const instance = mount({
+      items: [{ value: "bold", label: "", icon: star }],
+      label: "Formatting",
+    });
+    const button = buttonOf(instance.element, "bold");
+    const slot = button?.querySelector<HTMLElement>("[data-icon]");
+    expect(slot?.getAttribute("aria-hidden")).toBe("true");
+    // The icon's glyph is in the DOM text, but aria-hidden keeps it out of the
+    // name: an item with no label names the button from nothing, which is the
+    // documented consequence of label being the name channel.
+    expect(button?.textContent).toBe("*");
+    expect(button?.getAttribute("data-value")).toBe("bold");
+    expect(button?.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("keeps a disabled item's icon rendered and hidden", () => {
+    const instance = mount({
+      items: [{ value: "bold", label: "Bold", icon: star, disabled: true }],
+    });
+    const button = buttonOf(instance.element, "bold");
+    expect(button?.getAttribute("aria-disabled")).toBe("true");
+    expect(button?.querySelector("[data-icon]")?.getAttribute("aria-hidden")).toBe("true");
+    expect(button?.textContent).toBe("*Bold");
+  });
+
+  it("re-renders an icon added or removed by the host", () => {
+    const instance = mount({ items: [{ value: "bold", label: "Bold" }] });
+    const rootElement = instance.element;
+    expect(buttonOf(rootElement, "bold")?.querySelector("[data-icon]")).toBeNull();
+    instance.update({ items: [{ value: "bold", label: "Bold", icon: star }] });
+    settle();
+    expect(buttonOf(rootElement, "bold")?.querySelector("[data-icon]")).not.toBeNull();
+    instance.update({ items: [{ value: "bold", label: "Bold" }] });
+    settle();
+    expect(buttonOf(rootElement, "bold")?.querySelector("[data-icon]")).toBeNull();
+    expect(buttonOf(rootElement, "bold")?.textContent).toBe("Bold");
+  });
+});
+
 describe("toggle group selection", () => {
   it("replaces the pressed button in single mode", () => {
     const onValueChange = vi.fn();

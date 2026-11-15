@@ -65,3 +65,26 @@ export { applySort, sortableStrategy } from "./sortable";
 
 export type { DraggedPreview, DraggedPreviewOptions, MeasuredSource } from "./dom";
 export { announceDrag, draggedPreview, measureRects, observeRects } from "./dom";
+
+// dnd.modifiers: a pure rect transform applied to the proposed position before the
+// session resolves a target, so collision, sortable order and preview all agree.
+export type { Modifier, ModifierFrame, ModifierSensorSet, ModifierState } from "./modifiers";
+export {
+  applyModifiers,
+  axisLock,
+  restrictTo,
+  restrictToWindow,
+  snapToGrid,
+  withModifiers,
+} from "./modifiers";
+
+// dnd.multi-container: which container a point is in, where the item would land in
+// it, and the board state that results. The session stays container-agnostic.
+export type { Axis, BoardMove, BoardState, Container, Insertion, ItemRect } from "./multi-container";
+export {
+  applyBoardMove,
+  containerAt,
+  insertionFor,
+  moveAcrossContainers,
+} from "./multi-container";
+

@@ -22,8 +22,8 @@
 // - One roving engine per panel, from ../engines/roving. Exactly one item per
 //   panel carries tabindex=0, arrows move, Home/End jump, disabled items are
 //   skipped. What the engine cannot know — Right opens a submenu, Left closes
-//   it, Enter/Space activate, first-letter typeahead, Escape closes the current
-//   level — is one keydown handler per panel beside it.
+//   it, Enter/Space activate, multi-character typeahead, Escape closes the
+//   current level — is one keydown handler per panel beside it.
 // - Escape is not handled by that keydown handler. Every open panel is a layer
 //   through bindDismissals, so Escape closes the topmost level and nothing
 //   else: two open panels cannot both close from one press.
@@ -31,6 +31,13 @@
 //   like tooltip and hover-card, so a host (or a test) owns the clock. Opening
 //   by key or by click focuses the first enabled item; opening by hover does
 //   not, because the pointer has not asked to be moved.
+// - Typeahead accumulates a prefix, not a keystroke: "ab" jumps to "About"
+//   instead of treating the "b" as a fresh search. A prefix that stops matching
+//   restarts from the last character (the usual "type the same letter again to
+//   cycle" fallback), the buffer expires on the same injected "schedule" prop
+//   after 500ms, and any navigation key clears it. The buffer is also cleared
+//   whenever the open panel changes, so a submenu search does not inherit the
+//   parent's prefix.
 // - Checkbox and radio items keep their checked state in this component only
 //   while the host does not pass "checked" on them: a menu command that reported
 //   onSelect but never changed aria-checked would be a lie to a screen reader. A
@@ -107,6 +114,9 @@ const ITEM_SELECTOR = '[role="menuitem"],[role="menuitemcheckbox"],[role="menuit
 /** Submenus open beside their trigger, never above or below it. */
 const SUBMENU_PLACEMENT: Placement = "right-start";
 
+/** How long a typed typeahead prefix stays current. */
+const TYPEAHEAD_RESET_MS = 500;
+
 /** The runtime key of the root panel; submenu keys are prefixed so an item
  * called "root" cannot collide with it. */
 const ROOT_KEY = "root:";
@@ -177,7 +187,7 @@ export const menu = defineComponent({
     closeOnSelect: prop.boolean(true),
     /** How long a hover waits before a submenu opens, in milliseconds. */
     hoverDelay: prop.number(120),
-    /** The clock hover intent runs on. Defaults to setTimeout. */
+    /** The clock hover intent and typeahead expiry run on. Defaults to setTimeout. */
     schedule: prop.fn<Schedule>(),
   },
   setup({ props, scope, signal, machine }) {
@@ -230,6 +240,11 @@ export const menu = defineComponent({
     let pendingTimer: ScheduleHandle | undefined;
     let pendingPath: string | undefined;
     let pendingFocus: string | undefined;
+    // The typeahead prefix and its expiry. One buffer for the menu: moving to
+    // another panel (or closing) clears it, so a submenu search never inherits
+    // the prefix that opened its parent.
+    let typeaheadPrefix = "";
+    let typeaheadTimer: ScheduleHandle | undefined;
 
     scope.effect(() => {
       const p = props();
@@ -250,6 +265,23 @@ export const menu = defineComponent({
       pendingTimer?.cancel();
       pendingTimer = undefined;
       pendingPath = undefined;
+    };
+
+    const clearTypeahead = (): void => {
+      typeaheadPrefix = "";
+      typeaheadTimer?.cancel();
+      typeaheadTimer = undefined;
+    };
+
+    /** Remembers a typed prefix and starts its expiry on the injected clock. */
+    const holdTypeahead = (prefix: string): void => {
+      typeaheadPrefix = prefix;
+      typeaheadTimer?.cancel();
+      const schedule = props.peek().schedule ?? scheduleWithTimeout;
+      typeaheadTimer = schedule(() => {
+        typeaheadTimer = undefined;
+        typeaheadPrefix = "";
+      }, TYPEAHEAD_RESET_MS);
     };
 
     const isSubmenuOpen = (path: readonly string[]): boolean => {
@@ -346,12 +378,14 @@ export const menu = defineComponent({
         return;
       }
       cancelPendingOpen();
+      clearTypeahead();
       openPath.set(current.slice(0, -1));
       focusTrigger(current);
     };
 
     const closeMenu = (reason: MenuCloseReason): void => {
       cancelPendingOpen();
+      clearTypeahead();
       pendingFocus = undefined;
       openPath.set([]);
       m.send("close", { reason });
@@ -359,6 +393,9 @@ export const menu = defineComponent({
 
     const openSubmenu = (path: readonly string[], focus: boolean): void => {
       cancelPendingOpen();
+      // A new panel is a new search surface: the prefix that found the parent
+      // must not survive into its children.
+      clearTypeahead();
       const current = openPath.peek();
       const same =
         current.length === path.length && path.every((id, index) => current[index] === id);
@@ -470,7 +507,19 @@ export const menu = defineComponent({
       if (items.length === 0) {
         return;
       }
+      const labelOf = (candidate: HTMLElement): string =>
+        candidate.querySelector("[data-menu-label]")?.textContent?.trim().toLowerCase() ?? "";
       const character = event.key.toLowerCase();
+      const extended = typeaheadPrefix + character;
+      // Extend the prefix only while an enabled item can still match it.
+      // Otherwise this keystroke starts a new search, which is the "press the
+      // letter again to cycle" fallback every menu typeahead has.
+      const prefix = items.some(
+        (item) => !isItemDisabled(item) && labelOf(item).startsWith(extended),
+      )
+        ? extended
+        : character;
+      holdTypeahead(prefix);
       const active = document.activeElement;
       const start = items.findIndex((item) => item === active || item.contains(active));
       for (let step = 1; step <= items.length; step += 1) {
@@ -479,9 +528,7 @@ export const menu = defineComponent({
         if (!candidate || isItemDisabled(candidate)) {
           continue;
         }
-        const label =
-          candidate.querySelector("[data-menu-label]")?.textContent?.trim().toLowerCase() ?? "";
-        if (label.startsWith(character)) {
+        if (labelOf(candidate).startsWith(prefix)) {
           event.preventDefault();
           runtime.engine.focus(index);
           return;
@@ -505,6 +552,18 @@ export const menu = defineComponent({
       }
       if (event.altKey || event.ctrlKey || event.metaKey) {
         return;
+      }
+      // Navigation keys break a typeahead run: the user is moving by position,
+      // not typing a prefix.
+      if (
+        event.key === "ArrowUp" ||
+        event.key === "ArrowDown" ||
+        event.key === "ArrowLeft" ||
+        event.key === "ArrowRight" ||
+        event.key === "Home" ||
+        event.key === "End"
+      ) {
+        clearTypeahead();
       }
       const target = event.target;
       const closest = target instanceof Element ? target.closest(ITEM_SELECTOR) : null;
@@ -920,6 +979,11 @@ export const menu = defineComponent({
         },
       },
       view() {
+        // Read, not peek: the view must run for a submenu-chain change just as
+        // it does for props or the open state, and — because effects run in the
+        // order they subscribed — the view has to be queued before
+        // reconcile's focus pass, which needs this flush's items in the DOM.
+        openPath();
         const p = props();
         const open = isOpen();
         const attrs: Record<string, string | number | boolean | undefined> = {
@@ -956,6 +1020,7 @@ export const menu = defineComponent({
         });
         return () => {
           cancelPendingOpen();
+          clearTypeahead();
           for (const runtimeKey of [...runtimes.keys()]) {
             teardown(runtimeKey);
           }
