@@ -2145,6 +2145,13 @@
       ]
     },
     {
+      "component": "sortable-engine",
+      "parts": [
+        "handle",
+        "instructions"
+      ]
+    },
+    {
       "component": "switch",
       "parts": [
         "thumb"

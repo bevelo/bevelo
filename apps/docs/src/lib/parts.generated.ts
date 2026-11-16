@@ -47,6 +47,7 @@ export const COMPONENT_PARTS: readonly PartRow[] = [
   { component: "select", parts: ["all", "button", "icon", "indicator", "input", "label", "listbox", "option", "status"] },
   { component: "slider", parts: ["fill", "thumb", "track"] },
   { component: "sortable", parts: ["instructions"] },
+  { component: "sortable-engine", parts: ["handle", "instructions"] },
   { component: "switch", parts: ["thumb"] },
   { component: "tabs", parts: ["icon", "indicator", "list", "panel", "tab"] },
   { component: "textarea", parts: ["textarea-wrapper"] },

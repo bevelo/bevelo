@@ -263,6 +263,7 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 | `select` | `all`, `button`, `icon`, `indicator`, `input`, `label`, `listbox`, `option`, `status` |
 | `slider` | `fill`, `thumb`, `track` |
 | `sortable` | `instructions` |
+| `sortable-engine` | `handle`, `instructions` |
 | `switch` | `thumb` |
 | `tabs` | `icon`, `indicator`, `list`, `panel`, `tab` |
 | `textarea` | `textarea-wrapper` |

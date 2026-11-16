@@ -64,12 +64,13 @@
       "path": "packages/core",
       "description": null,
       "entryPoints": 83,
-      "modules": 85,
-      "lines": 37808,
+      "modules": 86,
+      "lines": 38623,
       "dependsOn": [
-        "@ui-kit/dnd",
         "@ui-kit/date",
+        "@ui-kit/dnd",
         "@ui-kit/motion",
+        "@ui-kit/runtime",
         "@ui-kit/virtual"
       ]
     },
@@ -104,9 +105,11 @@
       "path": "packages/dnd",
       "description": "Drag and drop: pure drag session machine, sensors, collision, sorting.",
       "entryPoints": 2,
-      "modules": 14,
-      "lines": 2744,
-      "dependsOn": []
+      "modules": 20,
+      "lines": 4149,
+      "dependsOn": [
+        "@ui-kit/runtime"
+      ]
     },
     {
       "name": "@ui-kit/motion",
@@ -115,9 +118,11 @@
       "path": "packages/motion",
       "description": "Animation: springs, easings, keyframes, presence — with a deterministic clock.",
       "entryPoints": 2,
-      "modules": 10,
-      "lines": 1893,
-      "dependsOn": []
+      "modules": 28,
+      "lines": 8113,
+      "dependsOn": [
+        "@ui-kit/runtime"
+      ]
     },
     {
       "name": "@ui-kit/virtual",
@@ -136,14 +141,16 @@
       "role": "The React adapter: one wrapper per component, the server pass, children conversion and the primitive (part takeover) layer.",
       "path": "packages/react",
       "description": null,
-      "entryPoints": 77,
-      "modules": 86,
-      "lines": 7795,
+      "entryPoints": 78,
+      "modules": 89,
+      "lines": 10254,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/date",
         "@ui-kit/dnd",
         "@ui-kit/icons",
+        "@ui-kit/motion",
+        "@ui-kit/runtime",
         "@ui-kit/shortcuts"
       ]
     },
@@ -258,7 +265,7 @@
       "description": null,
       "entryPoints": 0,
       "modules": 22,
-      "lines": 11601,
+      "lines": 11602,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/examples",
@@ -289,13 +296,16 @@
       "role": "The runnable registry both docs apps and the playground render.",
       "path": "examples",
       "description": null,
-      "entryPoints": 2,
+      "entryPoints": 4,
       "modules": 78,
       "lines": 11099,
       "dependsOn": [
         "@ui-kit/core",
+        "@ui-kit/dnd",
         "@ui-kit/icons",
+        "@ui-kit/motion",
         "@ui-kit/react",
+        "@ui-kit/runtime",
         "@ui-kit/shortcuts",
         "@ui-kit/solid",
         "@ui-kit/styles",
@@ -310,8 +320,8 @@
       "path": "apps/playground",
       "description": null,
       "entryPoints": 0,
-      "modules": 331,
-      "lines": 28276,
+      "modules": 333,
+      "lines": 28456,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/date",
