@@ -3,6 +3,8 @@
 // It owns the tracks, evaluates them in the compute pass, writes them in the write
 // pass, and can present the current intent with no animation at all — which is what a
 // server render, reduced motion and a test all need.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import { createEnvironment, getClientRect } from "@ui-kit/runtime";
 import type { Environment, FrameLoop, Rect } from "@ui-kit/runtime";

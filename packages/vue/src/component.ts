@@ -20,6 +20,8 @@
 // `slots` synchronously, so the teleport target is known when the render
 // function runs. That ordering is what makes a real slot possible at all — a
 // teleport cannot be one render late.
+//
+// @stable — follows semver.
 
 import { Teleport, defineComponent, h } from "vue";
 import type { Component, VNode } from "vue";

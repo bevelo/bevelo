@@ -14,6 +14,8 @@
 // Dates are never read from the clock and never parsed by hand: `parseDate`
 // from @ui-kit/date does the locale-aware work and `formatISODate` is the form
 // a committed value takes.
+//
+// @stable — follows semver.
 
 import { addDays, compare, formatISODate, parseDate } from "@ui-kit/date";
 import type { CivilDate } from "@ui-kit/date";

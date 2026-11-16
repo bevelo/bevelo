@@ -1,6 +1,8 @@
 // The environment: one matchMedia listener for the whole tree, plus viewport and
 // pixel ratio. A component that reads matchMedia itself is a component that can
 // disagree with the rest of the app.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type { Environment, Size } from "./types";
 

@@ -22,6 +22,8 @@
 // only translations are the names React spells differently (`class`, `for`,
 // `tabindex`, ...) and `style`, which React takes as an object and a description
 // carries as text.
+//
+// @stable — follows semver.
 
 import { createElement, Fragment } from "react";
 import type { ReactNode } from "react";

@@ -62,6 +62,8 @@
 // (it renders nothing), as Menu ignores a wrapper it did not invent; a part used
 // outside its family (a DialogClose with no <Dialog> above it) throws the same
 // actionable error it always has.
+//
+// @stable — follows semver.
 
 import {
   Fragment,

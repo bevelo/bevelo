@@ -31,6 +31,8 @@
 //   instance: React inserts `instance.element` and calls `update`, a custom
 //   element does the same from attributes. The component itself never has a
 //   hook only one host could call.
+//
+// @stable — follows semver.
 
 import type { CanonicalEventName } from "./event-names";
 import { canonicalEventName } from "./event-names";

@@ -14,6 +14,8 @@
 //    reverse creation order. Components are built out of scopes rather than
 //    host lifecycles, which is what lets one component run in React, in a
 //    custom element, or in a test with no DOM at all.
+//
+// @stable — follows semver.
 
 export type Cleanup = () => void;
 

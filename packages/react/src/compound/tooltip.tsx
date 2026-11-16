@@ -48,6 +48,8 @@
 //    registers the anchor) and must spread them; the native hover/focus
 //    listeners are unchanged, so keyboard (focus) activation still opens the
 //    bubble. TooltipContent therefore has no `render`, and its type says why.
+//
+// @stable — follows semver.
 
 import {
   Fragment,

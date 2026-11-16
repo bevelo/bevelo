@@ -28,6 +28,8 @@
 //
 // The region is portalled so an ancestor's `overflow: hidden` or stacking
 // context cannot clip it.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import { atom } from "../signal";

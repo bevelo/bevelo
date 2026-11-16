@@ -16,6 +16,8 @@
 // mounted: a reference that does not resolve is a broken relationship, and the
 // panel is unmounted while closed (a host that wants it kept asks for that by
 // rendering the content itself).
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import { instanceIdFor, lazyInstanceId } from "../id";

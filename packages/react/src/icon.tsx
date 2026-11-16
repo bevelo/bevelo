@@ -1,3 +1,6 @@
+/**
+ * @stable
+ */
 import { icon } from "@ui-kit/icons";
 import type { IconName, IconOptions } from "@ui-kit/icons";
 import { createElement } from "react";

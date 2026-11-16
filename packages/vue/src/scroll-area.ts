@@ -3,6 +3,8 @@
 //
 // One thin wrapper for the Vue adapter: it places the element and
 // forwards props; behaviour lives in @ui-kit/core.
+//
+// @stable — follows semver.
 
 import { scrollArea } from "@ui-kit/core";
 import { createVueComponent } from "./component";

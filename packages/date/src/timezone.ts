@@ -21,6 +21,8 @@
 //
 // Nothing here reads the host zone or the host clock: every function takes the
 // zone and the instant as arguments, which is what makes the DST edges testable.
+//
+// @stable — follows semver.
 
 import { addDays } from "./arithmetic";
 import { fromDate, toDate } from "./civil";

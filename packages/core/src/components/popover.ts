@@ -31,6 +31,8 @@
 // - `disabled` is a veto, not a second trigger: it closes an open panel and
 //   refuses open()/toggle(), while close() always works so an open panel can
 //   never get stuck. It does not disable the host's trigger for it.
+//
+// @stable — follows semver.
 
 import { PANEL_SLOT, contentSlot, defineComponent, panelSlot, prop } from "../component";
 import type { Slots } from "../component";

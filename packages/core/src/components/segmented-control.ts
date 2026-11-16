@@ -11,6 +11,8 @@
 // signal when only `defaultValue` is given. Both paths report through
 // onChange; the controlled path never writes back, so the host's copy stays
 // the single source of truth.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import { createRovingFocus } from "../engines/roving";

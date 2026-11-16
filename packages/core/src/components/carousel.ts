@@ -53,6 +53,8 @@
 //
 // Slides are host content, one Child per slide, taken positionally: rendering a
 // callback per slide would make the description tree depend on host data.
+//
+// @stable — follows semver.
 
 import { createGestureRecognizer } from "@ui-kit/dnd";
 import type { GestureEvent, SwipeDirection } from "@ui-kit/dnd";

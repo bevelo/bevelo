@@ -40,6 +40,8 @@
 // sits inside the control but inside no extra `<label>` wrapper — in the
 // convenience shape the label is the root, and a click on it reaches the button
 // through the label's own activation, so there is exactly one activation path.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import type { Child, Description } from "../render";

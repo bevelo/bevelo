@@ -7,6 +7,8 @@
 //
 // Fractional arguments are rejected for the same reason: silently truncating
 // "add 1.5 days" would hide a unit mismatch in the caller's code.
+//
+// @stable — follows semver.
 
 import { assertValidDateTime, assertWeekday, assertInteger } from "./internal";
 import {

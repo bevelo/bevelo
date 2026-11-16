@@ -2,6 +2,8 @@
 // pointer pipeline. Globals are inputs (no function reads document, window or a clock
 // on its own), and time is a value the loop hands to its jobs — which is what lets a
 // jsdom test, a server render and a real browser run the same code.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 /** A point in viewport coordinates. */
 export interface Point { readonly x: number; readonly y: number }

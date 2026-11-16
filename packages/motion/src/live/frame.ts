@@ -12,6 +12,8 @@
 //
 // A host that wants to own the frame passes `frame` explicitly (every engine API takes one),
 // so this is only the default a component falls back to.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import { createFrameLoop } from "@ui-kit/runtime";
 import type { FrameLoop } from "@ui-kit/runtime";

@@ -8,6 +8,8 @@
 // event, so the session can hold any sensor without knowing the shape of its
 // initial state, and a cancel can reset it to "never seen an event" instead of
 // replaying a synthetic event through a reducer it does not understand.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type { Clock } from "./clock";
 import type { Point } from "./geometry";

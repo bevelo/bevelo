@@ -20,6 +20,8 @@
 //    scrollable region is focusable because a keyboard user needs to reach the
 //    scroll keys; a region whose content fits answers those keys with no-ops,
 //    so keeping tabindex=0 there adds a dead stop to the page's tab order.
+//
+// @stable — follows semver.
 
 import { createScheduler } from "@ui-kit/motion";
 import { defineComponent, prop } from "../component";

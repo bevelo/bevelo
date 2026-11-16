@@ -16,6 +16,8 @@
 // with object-fit: cover), so the overflow at zoom Z is viewport * (Z - 1) and
 // the offsets can only move by half of it. That is the clamp: panning can never
 // reveal the empty page behind the photograph.
+//
+// @stable — follows semver.
 
 import type {
   CancelReason,

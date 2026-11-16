@@ -37,6 +37,8 @@
 //
 // An empty table still renders the header band and a `role="status"` cell, so a
 // screen reader hears "No rows" instead of an unexplained absence of content.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import { createGridFocus } from "../engines/grid";

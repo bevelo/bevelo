@@ -4,6 +4,8 @@
 //
 // The same element is rendered by `field`, so the association (`for`), the
 // required marker's aria-hidden and the disabled guard are written once, here.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import type { Description } from "../render";

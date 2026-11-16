@@ -29,6 +29,8 @@
 // A declared prop that is a function is *not* a Vue listener: Vue only treats
 // `onX` as a listener when it is in `attrs`, so `onPress` reaches the
 // instance as a callback prop and never as a DOM event handler.
+//
+// @stable — follows semver.
 
 import { onBeforeUnmount, onMounted, ref, watchEffect } from "vue";
 import type { Ref } from "vue";

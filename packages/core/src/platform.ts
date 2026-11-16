@@ -22,6 +22,8 @@
 //
 // Only one document is supported. An iframe host would need a document
 // parameter on the layer and inert helpers; overlays do not run there today.
+//
+// @stable — follows semver.
 
 import type { Cleanup } from "./signal";
 

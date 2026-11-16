@@ -34,6 +34,8 @@
 // - Measurement is one path only. Chromium's live value ranges would measure the
 //   caret without a mirror, but a fast path only one engine runs is code no test
 //   in this repository can execute; the mirror is what every environment gets.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import { positionElement } from "../engines/positioning";

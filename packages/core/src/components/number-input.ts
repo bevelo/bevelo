@@ -12,6 +12,8 @@
 // unbounded input simply never disables its buttons and omits
 // aria-valuemin/max, which is how the ARIA spec describes a spinbutton without
 // a known range.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import { clampNumber, decimalsOf, parseNumber, stepNumber } from "../foundation/number";

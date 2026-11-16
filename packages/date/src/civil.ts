@@ -9,6 +9,8 @@
 // most date libraries do. Then "add one day" is an 86_400_000ms addition,
 // which is wrong across a DST transition, and every field accessor depends on
 // the host zone — the two bug classes this package exists to remove.
+//
+// @stable — follows semver.
 
 import {
   assertInteger,

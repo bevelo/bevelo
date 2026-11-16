@@ -10,6 +10,8 @@
 // Nothing here throws at the host: callbacks are called inside a try/catch, and
 // a rejected file is reported through onReject with a reason code rather than an
 // exception.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import type { Description } from "../render";

@@ -38,6 +38,8 @@
 // for the ids a stylesheet or a test pins. A document composed out of unseeded
 // descriptions needs the same help: two instances of one component kind would
 // both be `ui-kit-dialog-1`, so the host passes `id` (or the adapter, a seed).
+//
+// @stable — follows semver.
 
 /** One counter per prefix, owned by one pass (or by one document). */
 export interface IdSequence {

@@ -57,6 +57,8 @@
 //    inside its own panel, so there is no element in this layer to replace. The
 //    panels are core DOM for the same reason, and their prop types say that
 //    instead of accepting a function nothing would call.
+//
+// @stable — follows semver.
 
 import {
   Fragment,

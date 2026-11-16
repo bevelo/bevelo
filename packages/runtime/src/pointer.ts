@@ -1,6 +1,8 @@
 // The DOM half of every pointer sensor: one press, its moves, its release — with
 // pointer capture, coalesced samples, velocity, and the primary-button guard
 // applied once instead of once per component.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type {
   CancelReason,

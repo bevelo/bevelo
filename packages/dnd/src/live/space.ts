@@ -9,6 +9,8 @@
 // RectCache per space, created on the first read: the cache owns the stale-measurement
 // policy (it listens for scroll and resize), and a second measurement path here would be
 // the duplicated invalidation policy the runtime package exists to delete.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import { createRectCache } from "@ui-kit/runtime";
 import type { Rect, RectCache } from "@ui-kit/runtime";

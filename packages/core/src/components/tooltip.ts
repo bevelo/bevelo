@@ -25,6 +25,8 @@
 // The text is rendered even while closed, under `hidden`, so that
 // `aria-describedby` pointing at the id keeps describing the anchor: browsers
 // compute a description from a referenced element whether or not it is visible.
+//
+// @stable — follows semver.
 
 import { contentSlot, defineComponent, prop } from "../component";
 import type { Slots } from "../component";

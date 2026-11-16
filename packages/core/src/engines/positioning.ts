@@ -26,6 +26,8 @@
 // Alignment is physical: "start" is the left/top edge regardless of writing
 // direction. A positioning engine that guessed at direction would have to read
 // computed styles, which is the measurement this module exists to avoid.
+//
+// @stable — follows semver.
 
 export const PLACEMENTS = [
   "top",

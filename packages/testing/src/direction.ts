@@ -10,6 +10,8 @@
 // result the original produced. That way one function checks a tablist, a radio
 // group, a segmented control and a slider, and a component that ignores `dir`
 // fails without needing to know which component it is.
+//
+// @stable — follows semver.
 
 import { mount } from "./mount";
 import type { MountableInstance, Mounted } from "./mount";

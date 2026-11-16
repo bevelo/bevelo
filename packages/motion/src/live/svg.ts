@@ -42,6 +42,8 @@
 // createTrack with its continuity, the frame's read/compute/write ordering, the style writer for
 // the CSS half, and the transform order. Rejected alternative: a standalone animation that reads
 // attributes directly, which would be a second interruption model.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type { Environment, FrameLoop, Rect } from "@ui-kit/runtime";
 import { createEnvironment, getClientRect } from "@ui-kit/runtime";

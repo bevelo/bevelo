@@ -15,6 +15,8 @@
 // `[data-slot="radio"]` to the 16px circle, so the words cannot live in that
 // element. The row keeps the click handler (a label's activation only reaches a
 // labelable descendant, and a span is not one) and mirrors the state for CSS.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import type { Child, Description } from "../render";

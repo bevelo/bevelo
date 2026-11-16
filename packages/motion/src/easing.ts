@@ -5,6 +5,8 @@
 // The named curves are written as closed forms rather than as cubic-bezier
 // control points. Both are possible; a closed form needs no solver, is exact at
 // the endpoints and reads as the shape it is.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 /** Maps normalised progress (0..1) to an eased fraction (0..1, or beyond for overshoot curves). */
 export type Easing = (progress: number) => number;

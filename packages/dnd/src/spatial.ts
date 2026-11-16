@@ -15,6 +15,8 @@
 // decision, which is why spatialMove takes an `rtl` option and this function
 // does not. No DOM here either: the caller measures rects and passes them in,
 // which is what makes the rule testable and usable on the server.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type { Point, Rect } from "./geometry";
 import { center } from "./geometry";

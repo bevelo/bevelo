@@ -29,6 +29,8 @@
 // publish the same start/end events, so this layer would not need to know how a drag was
 // driven; the arrow-key navigation that builds the selection is the keyboard layer's, not
 // this one's.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type { Point } from "../geometry";
 import type { DragController, DragLifecycleEvent, Plan, PlanEntry } from "./types";

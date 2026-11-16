@@ -6,6 +6,8 @@
 // module "what order results?", "what should each row look like mid-move?" and
 // "which slot is under the cursor?" without touching a sensor or the DOM. The
 // rectangle helpers take measured rects in visual order and never measure.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type { Point, Rect } from "./geometry";
 import { center } from "./geometry";

@@ -26,6 +26,8 @@
 //   is what a screen reader reads and what a consumer sorts by.
 // - Disabled options are rendered and announced, but skipped by navigation,
 //   typeahead and selection, and carry no click handler at all.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import { instanceIdFor, lazyInstanceId } from "../id";

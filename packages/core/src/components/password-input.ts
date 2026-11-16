@@ -14,6 +14,8 @@
 // focus. So the selection and focus are captured before the switch and put back
 // after it — synchronously, in the handler, and again after the render that
 // follows, because the render also writes the type attribute.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import { isFocused } from "../platform";

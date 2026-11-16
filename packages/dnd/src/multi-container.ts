@@ -8,6 +8,8 @@
 // feeds the session's measured items to its collision strategy and asks this
 // module the cross-container questions, which is why nothing here reads a
 // sensor, a clock or the DOM.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type { Point, Rect } from "./geometry";
 import { rectContains } from "./geometry";

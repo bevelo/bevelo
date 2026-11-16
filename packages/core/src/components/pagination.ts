@@ -12,6 +12,8 @@
 // while Previous/Next stay ordinary tab stops at either end of the list — a
 // screen reader user can reach them by Tab, and arrowing between numbers does
 // not land on a button that leaves the page.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import type { Description } from "../render";

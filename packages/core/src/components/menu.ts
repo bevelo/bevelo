@@ -67,6 +67,8 @@
 //
 // It composes with menubar rather than replacing it: a menubar is a bar of
 // triggers (one tab stop, no popup), and this is the popup each trigger opens.
+//
+// @stable — follows semver.
 
 import { PANEL_SLOT, defineComponent, panelSlot, prop } from "../component";
 import type { Slots } from "../component";

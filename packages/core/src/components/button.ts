@@ -7,6 +7,8 @@
 // keeps its own Enter/Space activation, because only that native click submits
 // (or resets) the form it belongs to. Synthesising the press there would call
 // preventDefault and swallow the submission (bug #7).
+//
+// @stable — follows semver.
 
 import { contentSlot, defineComponent, prop } from "../component";
 import type { Slots } from "../component";

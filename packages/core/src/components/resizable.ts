@@ -22,6 +22,8 @@
 //    limits that cannot add up to 100 (two panels capped at 40%, say) describe no
 //    layout at all, so they are not applied and the host's shares stand: a frozen
 //    separator is a smaller lie than an empty 20% of the group.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import type { Child } from "../render";

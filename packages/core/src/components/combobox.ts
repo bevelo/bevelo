@@ -17,6 +17,8 @@
 //
 // Selection is single-value here. Multi-value entry needs chips and a different
 // keyboard contract, and pretending this component has it would hide that.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import { instanceIdFor, lazyInstanceId } from "../id";

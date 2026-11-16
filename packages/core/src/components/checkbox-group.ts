@@ -40,6 +40,8 @@
 // Disabled: an item's `disabled` (or the group's) removes it from the arrows and
 // from the tab order, and a press is refused. A fully disabled group has no tab
 // stop at all, which is the honest answer rather than one that goes nowhere.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import type { Description } from "../render";

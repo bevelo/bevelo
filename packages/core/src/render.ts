@@ -20,6 +20,8 @@
 //    natural parent's childNodes no longer contains it. A portalled part is
 //    outside the component's DOM subtree, so queries must go through the
 //    element a `ref` or `mount` received, never through `root.querySelector`.
+//
+// @stable — follows semver.
 
 import { layerRoot, registerPortal } from "./platform";
 

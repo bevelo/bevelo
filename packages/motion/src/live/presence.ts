@@ -13,6 +13,8 @@
 // is what turns an interrupted exit into a ghost and a zero-duration exit into a
 // 200 ms delay. A timeout is also a second source of truth next to the segment that
 // already knows how long it runs.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type { FrameLoop } from "@ui-kit/runtime";
 import type { Stage } from "./types";

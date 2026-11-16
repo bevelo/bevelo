@@ -18,6 +18,8 @@
 // the same ids should pass `id` for a stable id in server-rendered output. Two
 // instances rendering the same id is a host error — ids must be unique in a
 // document.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import type { Child, Description } from "../render";

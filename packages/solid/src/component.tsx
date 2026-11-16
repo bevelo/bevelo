@@ -29,6 +29,8 @@
 // builds its DOM and fills `slots` synchronously, so the portal target is known
 // when the render function returns. `onMount` then places the element; a Portal
 // cannot be one render late.
+//
+// @stable — follows semver.
 
 import { createEffect, onCleanup, onMount } from "solid-js";
 import type { JSX } from "solid-js";

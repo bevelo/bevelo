@@ -12,6 +12,8 @@
 // would disagree with the host the first time the host cleared it. `expanded`
 // works the same way: when it is present the host is in charge, and the internal
 // copy only exists for uncontrolled use.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import type { Child } from "../render";

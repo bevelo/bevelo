@@ -30,6 +30,8 @@
 //    render late). If that render never commits, the instance is unreachable —
 //    `useLayoutEffect` never ran for it — so it is released by the same
 //    microtask rule when a later render replaces it.
+//
+// @stable — follows semver.
 
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { flush } from "@ui-kit/core";

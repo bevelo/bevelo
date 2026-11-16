@@ -6,6 +6,8 @@
 //
 // Every function here is pure: no DOM, no clock, and no mutation of the items it is
 // given. That is what lets the same input be evaluated twice in a test and compared.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type { Rect } from "../geometry";
 import { applySort } from "../sortable";

@@ -5,6 +5,8 @@
 // The split matters: intent comes from the host's state and is read as a function, so
 // a signal, a machine state, a drag delta and a scroll offset are all the same shape. A
 // track never becomes the source of a value the host already owns.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type { FrameLoop, Rect } from "@ui-kit/runtime";
 import type { Policy, PropertyRole, ResolvedPolicy } from "../pure/types";

@@ -1,3 +1,6 @@
+/**
+ * @stable
+ */
 import { virtualList } from "@ui-kit/core";
 import type { Child } from "@ui-kit/core";
 import type { ReactNode } from "react";

@@ -23,6 +23,8 @@
 // per tree. A stage owns one element's writer, so a provider would only be a
 // registry with a lookup per render and no invariant to enforce; the element's
 // own lifetime is already the right scope.
+//
+// @stable — follows semver.
 
 import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";

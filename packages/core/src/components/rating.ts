@@ -19,6 +19,8 @@
 // not have. The top of the range is still reachable: End jumps to it and ArrowUp
 // steps onto it from 9. A rating with max >= 10 is a keyboard slide, not a
 // numeric field.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import { clampNumber, roundNumber } from "../foundation/number";

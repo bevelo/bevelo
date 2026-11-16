@@ -26,6 +26,8 @@
 // `handle` is exported on the instance rather than being purely internal, so a
 // host that already owns a key listener (a terminal, an iframe bridge, a test
 // harness) can drive the same dispatch without a second listener.
+//
+// @stable — follows semver.
 
 import { layers } from "@ui-kit/core/platform";
 import {

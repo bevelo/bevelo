@@ -21,6 +21,8 @@
 //    listeners; the layer runs that cleanup on dispose. `context.set` is a
 //    convenience for attributes a whole role shares; it remembers the
 //    previous value of each one so teardown is exact.
+//
+// @stable — follows semver.
 
 import type { AnnouncePriority } from "./platform";
 import { announce as announceOnPlatform } from "./platform";

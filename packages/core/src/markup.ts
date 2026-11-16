@@ -14,6 +14,8 @@
 //   is rendered in the natural position in the markup. The client moves it to the
 //   layer root once the component mounts, which is a DOM decision the server
 //   cannot make.
+//
+// @stable — follows semver.
 
 import type { AttrValue, Child, Description } from "./render";
 

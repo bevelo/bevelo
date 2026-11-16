@@ -17,6 +17,8 @@
 //
 // A path is written as SVG path data, never as markup: `icon()` decides how it is
 // painted, and this file decides only where the line goes.
+//
+// @stable — follows semver.
 
 /** One subpath of an icon: SVG path data, and whether it also paints a fill.
  *

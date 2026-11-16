@@ -36,6 +36,8 @@
 //   state the only source of truth.
 // - The trigger's aria-controls names the listbox only while the panel is open:
 //   a combobox must not point at an id that is not in the document.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import { instanceIdFor, lazyInstanceId } from "../id";

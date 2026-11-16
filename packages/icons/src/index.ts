@@ -17,6 +17,8 @@
 //    what lets core, react and web each depend on it in one direction.
 // 3. Paint is decided here, geometry in paths.ts. Size, stroke width, and the
 //    decorative-or-labelled decision are the only things a caller sets.
+//
+// @stable — follows semver.
 
 import { ICON_PATHS } from "./paths";
 import type { IconName, IconPath } from "./paths";

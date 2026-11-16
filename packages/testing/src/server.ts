@@ -10,6 +10,8 @@
 // It traps the globals rather than inspecting the source because a component can
 // reach the DOM through a helper three modules down, and because a trap tests the
 // real path: `describe()` is exactly what the React adapter runs on a server pass.
+//
+// @stable — follows semver.
 
 import type { ComponentInstance, Described, PropsOf, PropSpec } from "@ui-kit/core";
 import { toMarkup } from "@ui-kit/core";

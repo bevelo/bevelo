@@ -42,6 +42,8 @@
 // say otherwise`. Rejected alternative: reading `matches` alone, which reports true for a
 // focused element in jsdom whether it was tabbed to or clicked, and makes the one behaviour
 // this module exists for unobservable.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 /** What createGestureState needs. */
 export interface GestureStateOptions {

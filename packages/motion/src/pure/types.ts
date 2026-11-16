@@ -7,6 +7,8 @@
 // AnimationPlaybackControls). An animation owns a frame subscription and callbacks, so
 // it cannot be handed to WAAPI, cannot be sampled twice, and has to be cancelled and
 // re-created to be interrupted. A segment is data.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type { Easing } from "../easing";
 

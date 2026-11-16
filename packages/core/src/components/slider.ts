@@ -17,6 +17,8 @@
 // host is the only thing that can move the thumb. `label`/`labelledBy` name the
 // role=slider element, which cannot satisfy its accessible-name requirement
 // without one of them.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 

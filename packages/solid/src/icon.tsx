@@ -3,6 +3,8 @@
 //
 // The markup is the set's own static data (never host or user text), which is why
 // writing it as HTML is safe here.
+//
+// @stable — follows semver.
 import { icon } from "@ui-kit/icons";
 import type { IconName, IconOptions } from "@ui-kit/icons";
 import { toMarkup } from "@ui-kit/core";

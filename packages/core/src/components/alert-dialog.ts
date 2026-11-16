@@ -16,6 +16,8 @@
 // Confirm reports through onConfirm — is what makes the pattern testable. A
 // host that needs different wording passes `confirmLabel`/`cancelLabel`; it
 // does not rebuild the footer.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import type { Child } from "../render";

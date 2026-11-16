@@ -10,6 +10,8 @@
 // handler attached to a host node cannot be carried into one — a host that needs
 // interactive row content should build it from descriptions (or use the React
 // adapter, where the conversion preserves handlers).
+//
+// @stable — follows semver.
 
 import type { Child, AttrValue } from "@ui-kit/core";
 

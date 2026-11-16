@@ -9,6 +9,8 @@
 //    focused element — the path components actually own — and returns the
 //    event so a test can assert whether the component claimed it. A synthetic
 //    keyup would be a second activation path the toolkit cannot predict.
+//
+// @stable — follows semver.
 
 import { flush as flushEffects } from "@ui-kit/core";
 import { accessibleName, accessibleRole } from "./aria";

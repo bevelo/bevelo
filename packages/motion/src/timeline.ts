@@ -8,6 +8,8 @@
 // conversions are that pair inverted, and the setters are where the clamping
 // lives, so a pointer handler can call them with anything and get a usable
 // viewport back rather than an exception mid-gesture.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 /**
  * How far the timeline is zoomed in, in pixels per millisecond. The range is

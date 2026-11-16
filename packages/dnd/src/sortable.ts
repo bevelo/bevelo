@@ -1,6 +1,8 @@
 // Sorting is the pure half of a sortable list: a permutation of ids, and a
 // collision strategy that respects the list's axis. Neither knows what a drag
 // session is, so both can be checked with plain objects.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type { Collision, CollisionCandidate, Strategy } from "./collision";
 import { closestCenter } from "./collision";

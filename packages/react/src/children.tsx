@@ -33,6 +33,8 @@
 //    the prop and the fix, and `hasUnsupportedContent` returns the short reason
 //    without throwing, so a host rendering user-provided content can check
 //    before it renders.
+//
+// @stable — follows semver.
 
 import { Fragment, isValidElement } from "react";
 import type { ReactElement, ReactNode } from "react";

@@ -20,6 +20,8 @@
 // approximation into a page-level failure. Rejected alternative: throw a TypeError
 // for an un-invertible transform, which reads as first-class in a test and as a
 // crash in a component.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type { MeasureOptions, Rect, RectCache } from "./types";
 

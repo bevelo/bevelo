@@ -22,6 +22,8 @@
 //    and the axis are `aria-hidden`. One roving tab stop across the rows comes
 //    from `createRovingFocus`; the engine owns Up/Down/Home/End and the tabindex,
 //    this component owns Left/Right (collapse/expand) and Enter (select).
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import { createRovingFocus } from "../engines/roving";

@@ -3,6 +3,8 @@
 //
 // One thin wrapper for the Vue adapter: it places the element and
 // forwards props; behaviour lives in @ui-kit/core.
+//
+// @stable — follows semver.
 
 import { virtualList } from "@ui-kit/core";
 import { createVueComponent } from "./component";

@@ -31,6 +31,8 @@
 //    layout box cannot be derived (a rotated, skewed or zero-scaled one) is skipped and
 //    counted as settled: the runtime says so through canMeasureLayout, and a documented
 //    limit beats a plausible wrong box.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import { canMeasureLayout, createEnvironment, createRectCache } from "@ui-kit/runtime";
 import type { Environment, FrameLoop, Rect, RectCache } from "@ui-kit/runtime";

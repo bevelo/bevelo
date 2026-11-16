@@ -1,3 +1,6 @@
+/**
+ * @stable
+ */
 import type { SizeIndex } from "./measure";
 
 /**

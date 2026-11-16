@@ -47,6 +47,8 @@
 // box, not against every clipping ancestor, which is the second reason the observer is the
 // default. Rejected alternative: no fallback, which makes every "appears on scroll" component
 // test need a browser and every old engine report false forever.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import { createEnvironment, createRectCache } from "@ui-kit/runtime";
 import { processFrameLoop } from "./frame";

@@ -1,3 +1,6 @@
+/**
+ * @stable
+ */
 import { sortable } from "@ui-kit/core";
 import { createReactComponent } from "./component";
 import type { PropsOfComponent } from "./component";

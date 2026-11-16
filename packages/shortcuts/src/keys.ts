@@ -16,6 +16,8 @@
 // what the kit binds; the limitation is documented on matchesShortcut instead of
 // being papered over with an event.code fallback, which would make one chord mean
 // different keys on different layouts.
+//
+// @stable — follows semver.
 
 /** Which modifier "mod" resolves to. Passed explicitly in tests and on a host
  * that renders hints for a platform other than the one it runs on. */

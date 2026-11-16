@@ -1,3 +1,6 @@
+/**
+ * @stable
+ */
 import { Fragment, createContext, createElement, isValidElement, useContext } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { tabs } from "@ui-kit/core";

@@ -8,6 +8,8 @@
 // previous one returned, so a snap followed by a restriction and a restriction
 // followed by a snap are deliberately different drags (see applyModifiers); a caller
 // chooses an order and gets it, and a test pins the difference.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type { Point, Rect, Size } from "./geometry";
 import type { DragEvent, SensorReducer } from "./sensors";

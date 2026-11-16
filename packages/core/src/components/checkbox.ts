@@ -25,6 +25,8 @@
 //
 // The shape is a creation-time choice: the runtime replaces an element whose
 // root tag changes, so an instance keeps the shape it was built with.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import type { Child, Description } from "../render";

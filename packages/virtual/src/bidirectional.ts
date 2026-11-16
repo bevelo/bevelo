@@ -1,3 +1,6 @@
+/**
+ * @stable
+ */
 import { normalizeCount } from "./sizes";
 
 /** Options for {@link createWindow}. */

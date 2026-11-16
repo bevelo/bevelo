@@ -17,6 +17,8 @@
 // Keys are the engine's keyboard contract: arrows adjust by one, Shift by ten,
 // and the square maps Left/Right to saturation and Up/Down to brightness, which
 // is the APG's two-axis reading of a 2-D control.
+//
+// @stable — follows semver.
 
 import { PANEL_SLOT, defineComponent, panelSlot, prop } from "../component";
 import type { Slots } from "../component";

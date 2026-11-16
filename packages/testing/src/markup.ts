@@ -10,6 +10,8 @@
 // browser HTML parser: no comments, no raw-text elements, no error recovery. A
 // stricter parser is the right tool here because a malformed fixture should
 // fail at the fixture.
+//
+// @stable — follows semver.
 
 import type { Description } from "@ui-kit/core";
 

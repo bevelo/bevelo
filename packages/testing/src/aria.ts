@@ -8,6 +8,8 @@
 // Role and name come from core (`accessibleRole`, `accessibleName`): the agent
 // layer needs the same answers, and two copies would drift. They are re-exported
 // here so a component test keeps one import.
+//
+// @stable — follows semver.
 
 import { accessibleName, accessibleRole } from "@ui-kit/core";
 

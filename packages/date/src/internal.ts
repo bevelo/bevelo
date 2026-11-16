@@ -8,6 +8,8 @@
 // The type imports from ./civil are erased at runtime (verbatimModuleSyntax
 // keeps them `import type`), so civil.ts can import these helpers without a
 // runtime cycle.
+//
+// @stable — follows semver.
 
 import type { CivilDate, CivilDateTime, CivilTime } from "./civil";
 

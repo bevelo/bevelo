@@ -100,6 +100,8 @@
 // - A listener React has no event prop for is attached through the root's ref
 //   only; a part has no ref of its own, so such a listener is dropped for a
 //   non-root part.
+//
+// @stable — follows semver.
 
 import {
   createContext,

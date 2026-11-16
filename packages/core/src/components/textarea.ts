@@ -8,6 +8,8 @@
 // rendered as a child — writing text into a live textarea would move the caret.
 // And its height can be a function of its content, which is a measurement, so it
 // happens in mount and after an input event, never inside `view`.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import type { Description } from "../render";

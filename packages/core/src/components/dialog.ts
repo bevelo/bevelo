@@ -43,6 +43,8 @@
 // view reads, the machine only tracks the uncontrolled fallback, and every
 // request is reported through `onOpenChange` so the host can update its own
 // state instead of fighting a second copy.
+//
+// @stable — follows semver.
 
 import { contentSlot, defineComponent, panelSlot, prop } from "../component";
 import type { ResolvedProps, SetupContext, SetupResult, Slots } from "../component";

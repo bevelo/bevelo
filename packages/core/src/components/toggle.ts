@@ -14,6 +14,8 @@
 // toggle has no label to lean on, and its content becomes the name — unless the
 // host names it through `ariaLabel` or `labelledBy`, which add an accessible
 // name without inventing visible text. The label prop stays the visible text.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import type { Child } from "../render";

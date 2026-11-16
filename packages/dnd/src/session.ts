@@ -3,6 +3,8 @@
 // the sensor owns the device, the collision strategy owns the geometry and the
 // binding owns the DOM. Nothing here reads the clock, because every drag event
 // already carries the time it happened.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type { CollisionCandidate, Strategy } from "./collision";
 import type { Point } from "./geometry";

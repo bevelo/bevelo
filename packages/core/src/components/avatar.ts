@@ -9,6 +9,8 @@
 // The image lifecycle is a small machine in spirit, but a machine would add a
 // state layer whose only transitions are "the browser told us something", so it
 // stays a signal: loading -> loaded, loading -> error, and error is terminal.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import { initials } from "../foundation/text";

@@ -24,6 +24,8 @@
 // Rejected alternative: one job on the default "sample" beat, which is either a frame
 // late on every release or starts the children before the parent moves, depending on
 // job registration order.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type { FrameLoop } from "@ui-kit/runtime";
 import type { Stage } from "./types";

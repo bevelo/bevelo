@@ -50,6 +50,8 @@
 //             gets a double call. The alias itself is not forwarded to the
 //             instance: it exists to be translated, and a component that saw it
 //             would be reading a prop its schema declared only as a convenience.
+//
+// @stable — follows semver.
 
 import { createElement as reactCreateElement, useId, useRef } from "react";
 import { createPortal } from "react-dom";

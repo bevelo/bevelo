@@ -31,6 +31,8 @@
 //   gesture, never two (see `resolveProps` in ./component);
 // - adapters derive their host-name -> schema-name map with `eventMapFor`, so
 //   adding an alias here adds it to every adapter.
+//
+// @stable — follows semver.
 
 /** Canonical event prop name -> the names it also answers to. */
 export const eventNameAliases = {

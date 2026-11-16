@@ -45,6 +45,8 @@
 // - Orientation: horizontal bars open on Down and move on Left/Right; vertical
 //   ones move on Up/Down and open on Right. The open key follows the axis that
 //   points into the panel.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import { instanceIdFor, lazyInstanceId } from "../id";

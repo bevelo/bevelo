@@ -10,6 +10,8 @@
 // ARIA follows the WAI-ARIA menubar pattern: role=menubar on the row,
 // role=menuitem with aria-haspopup=menu and aria-expanded on each button, and a
 // roving tabindex from the shared engine.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import { createRovingFocus } from "../engines/roving";

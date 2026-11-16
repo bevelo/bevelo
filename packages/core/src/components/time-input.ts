@@ -8,6 +8,8 @@
 //
 // A time has no date, so there is no clock here either: nothing is initialised
 // from Date, and an absent value renders as two empty spinbuttons.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import type { Description } from "../render";

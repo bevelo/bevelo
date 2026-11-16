@@ -4,6 +4,8 @@
 // datetime for machines, and a status is both a data attribute for the
 // stylesheet and a word in the item's content: colour alone would leave the
 // state invisible to anyone who cannot see it.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import type { Child } from "../render";

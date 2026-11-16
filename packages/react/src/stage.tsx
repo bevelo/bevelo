@@ -20,6 +20,8 @@
 // and the engine's frame cannot overwrite each other. Rejected alternative: keep
 // present in the style prop always, which makes every intent change a React style
 // write that lands on the animated value and shows up as a one-frame jump.
+//
+// @stable — follows semver.
 
 import { createElement, useMemo } from "react";
 import type {

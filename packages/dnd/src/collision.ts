@@ -6,6 +6,8 @@
 // better, and ties are broken by the candidate's index in the input order. The
 // number is only comparable inside one strategy's result; the strategies measure
 // different things (centre distance, overlap area, edge distance).
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type { Point, Rect } from "./geometry";
 import { center, intersectionArea, rectContains } from "./geometry";

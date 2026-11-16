@@ -16,6 +16,8 @@
 // different root. The wrapper is therefore always the root, and `clearable`
 // only decides whether the button is rendered inside it — which is what makes
 // the prop work at any time. The control is found with a query, never by tag.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import type { Description } from "../render";

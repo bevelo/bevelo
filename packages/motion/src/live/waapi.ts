@@ -42,6 +42,8 @@
 //
 // Nothing here calls requestAnimationFrame: the wall clock is frame.scheduler.now(), and the
 // browser's own currentTime owns the animation once it starts.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type { FrameLoop } from "@ui-kit/runtime";
 import type { Segment } from "../pure/types";

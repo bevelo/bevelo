@@ -1,3 +1,6 @@
+/**
+ * @stable
+ */
 import { DEFAULT_OVERSCAN } from "./range";
 import { normalizeCount, normalizeLength, normalizeOverscan, sanitizeSize } from "./sizes";
 

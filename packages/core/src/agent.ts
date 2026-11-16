@@ -25,6 +25,8 @@
 //
 // What this is not: a page crawler. It describes the kit's own semantics (roles,
 // ARIA state, form values, focus) plus the text between them, not every div.
+//
+// @stable — follows semver.
 
 import { accessibleName, accessibleRole } from "./a11y";
 import { flush } from "./signal";

@@ -4,6 +4,8 @@
 // without a DOM. Weeks are aligned to the caller's weekStartsOn; the package
 // never reads the host locale for that, because a calendar's first column is a
 // product decision, not an operating-system one.
+//
+// @stable — follows semver.
 
 import { assertValidDate, assertWeekday } from "./internal";
 import { dayOfWeek, dayOfYear, daysInMonth, fromEpochDay, isLeapYear, toEpochDay } from "./civil";

@@ -3,6 +3,8 @@
 // "Indeterminate" is not a value: when no value is given there is nothing to
 // announce, so aria-valuenow and the styling hooks disappear rather than
 // defaulting to zero. Zero is a value and must render as one.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import { gaugeClamp, gaugePercent } from "../foundation/gauge";

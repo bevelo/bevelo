@@ -5,6 +5,8 @@
 // renders `children` instead of a control of its own: the control needs its own
 // props (value, type, items), and a field that guessed them would be a second
 // input component. The host wires `aria-describedby` to `describedBy()`.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import type { Child, Description } from "../render";

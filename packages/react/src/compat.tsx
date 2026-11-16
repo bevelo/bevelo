@@ -208,6 +208,8 @@
 //     last delta. A host that wants a drop animation has to own the stage that animates
 //     it, which is exactly the code this file will not write for it.
 //
+//
+// @stable — follows semver.
 import {
   Children,
   Fragment,

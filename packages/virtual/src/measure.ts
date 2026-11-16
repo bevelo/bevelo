@@ -1,3 +1,6 @@
+/**
+ * @stable
+ */
 import { clampIndex, isSize, normalizeCount, sanitizeSize } from "./sizes";
 
 /** What a size index is built from: a fixed item count and a fallback estimate. */

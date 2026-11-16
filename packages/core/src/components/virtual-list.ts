@@ -27,6 +27,8 @@
 // The fixed height is what keeps the window honest: a row that grew with its
 // content would move every row below it and invalidate the range it was rendered
 // for.
+//
+// @stable — follows semver.
 
 import { createScheduler } from "@ui-kit/motion";
 import { computeRange, createVirtualizer } from "@ui-kit/virtual";

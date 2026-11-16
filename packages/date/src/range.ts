@@ -7,6 +7,8 @@
 //
 // Every function normalizes its inputs first, so calling with a reversed range
 // (which happens while dragging a selection) is well defined rather than a bug.
+//
+// @stable — follows semver.
 
 import { assertValidDate } from "./internal";
 import { fromEpochDay, toEpochDay } from "./civil";

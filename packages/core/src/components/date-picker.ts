@@ -18,6 +18,8 @@
 // change, so the grid, its keyboard contract and its roving tabindex have one
 // implementation. The field is rendered inline (the date-input component is a
 // sibling, not a part) but shares date-input's pure parsing helpers.
+//
+// @stable — follows semver.
 
 import { addMonths, parseDate, startOfMonth } from "@ui-kit/date";
 import { lazyInstanceId } from "../id";

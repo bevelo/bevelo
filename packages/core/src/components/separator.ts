@@ -5,6 +5,8 @@
 // thing: a decorative line is removed from the accessibility tree entirely
 // (role=none and no ARIA), while a semantic one is exposed as a separator and
 // needs a name when it is not obvious from context.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 

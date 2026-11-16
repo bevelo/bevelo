@@ -19,6 +19,8 @@
 // - A duplicate label is ignored rather than re-added: the list is a set of
 //   labels as far as a person is concerned, and two identical chips are always a
 //   mistake.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import { createRovingFocus } from "../engines/roving";

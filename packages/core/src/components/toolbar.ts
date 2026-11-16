@@ -13,6 +13,8 @@
 // one thing that makes a toolbar a toolbar — the single tab stop and the arrows
 // that move it. Each entry is a discriminated union member so an entry that is
 // an input cannot also be a link, and the renderer switches on `kind`.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import type { Child } from "../render";

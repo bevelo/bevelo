@@ -13,6 +13,8 @@
 // cannot be selected, manual mode selects on Enter/Space, and a horizontal
 // tablist follows the reading direction. Panels are unmounted unless the host
 // asks to mount them all, in which case the inactive ones are marked `hidden`.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import { instanceIdFor, lazyInstanceId } from "../id";

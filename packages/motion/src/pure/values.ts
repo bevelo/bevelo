@@ -5,6 +5,8 @@
 // and times a CSS value can carry, and complex strings. Everything else is
 // "opaque": not interpolated, and the target value is applied at the end of the
 // segment.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type { ParsedValue } from "./types";
 

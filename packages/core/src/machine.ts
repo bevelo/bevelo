@@ -15,6 +15,8 @@
 //
 // Nothing here touches the DOM or knows what a component is, so a whole
 // interaction can be tested by sending events.
+//
+// @stable — follows semver.
 
 export type StateName = string;
 

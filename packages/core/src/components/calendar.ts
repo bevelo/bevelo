@@ -15,6 +15,8 @@
 // one, and a month in which every day is blocked has no tab stop at all. A focus
 // ring on a cell that cannot be chosen is a dead end a screen reader has no way
 // to explain.
+//
+// @stable — follows semver.
 
 import {
   addDays,

@@ -4,6 +4,8 @@
 // The pure half next door already answers the hard questions — what collides with
 // what, what the order becomes — as functions over rects and ids. Nothing in this
 // file reads geometry itself; it is the seam between those answers and elements.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type { FrameLoop, Rect, RectCache } from "@ui-kit/runtime";
 import type { Strategy } from "../collision";

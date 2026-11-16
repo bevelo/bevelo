@@ -30,6 +30,8 @@
 //   suppressing the close-on-select and injecting a test clock are exactly the
 //   things a host of the panel would configure. "disabled" is the trigger's own
 //   state, so it is announced as aria-disabled and blocks opening (not closing).
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import { instanceIdFor, lazyInstanceId } from "../id";

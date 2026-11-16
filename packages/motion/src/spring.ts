@@ -11,6 +11,8 @@
 //   where the motion ends up.
 // - Pretending every spring is underdamped: a critically damped spring computed
 //   with the sine formula divides by a zero frequency and returns NaN.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type { Easing } from "./easing";
 

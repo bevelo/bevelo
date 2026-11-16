@@ -63,6 +63,8 @@
 //    uses, not a second prop: one activation path, so a host that also writes
 //    its own handler cannot double-toggle. The panel is core DOM, so
 //    PopoverContent has no `render` and its type says so.
+//
+// @stable — follows semver.
 
 import {
   Fragment,

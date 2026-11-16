@@ -4,6 +4,8 @@
 // runner dispatches the keydown to whatever is focused, settles the render, and
 // asserts; the first step that disagrees throws with its number, so a failure
 // names the key that broke instead of a DOM diff.
+//
+// @stable — follows semver.
 
 import { flush as flushEffects } from "@ui-kit/core";
 import { accessibleName, accessibleRole } from "./aria";

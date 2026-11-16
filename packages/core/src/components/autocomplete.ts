@@ -26,6 +26,8 @@
 // a click on a suggestion cannot blur the input before the click lands. The
 // popup is a sibling of the input, not portalled: a suggestion list is part of
 // the field's box, and clipping it is the stylesheet's job.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import { instanceIdFor, lazyInstanceId } from "../id";

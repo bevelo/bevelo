@@ -21,6 +21,8 @@
 // key on, and loses nothing but the div. The state is the primitive layer's
 // snapshot with the group's own facts (`orientation`, `attached`) alongside it;
 // a group has no machine, so the rest of the snapshot is the empty value.
+//
+// @stable — follows semver.
 
 import type { ReactElement, ReactNode, Ref } from "react";
 import { reactAttributes } from "./describe";

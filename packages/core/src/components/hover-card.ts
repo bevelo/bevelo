@@ -23,6 +23,8 @@
 // children are only rendered while open: unlike the tooltip's text, they are not
 // part of any accessible description, so there is nothing to keep for the closed
 // state.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import { PLACEMENTS, positionElement } from "../engines/positioning";

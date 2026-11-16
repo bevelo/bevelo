@@ -1,6 +1,8 @@
 // Time is an input, like the driver in every other package: a sensor that read
 // performance.now() itself could not be replayed, so its delay and long-press
 // tests would depend on how fast the test machine ran.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 /** The only way this package reads the time. Injected, never imported as a global. */
 export interface Clock {

@@ -9,6 +9,8 @@
 // Civil dates have no zone, so they are formatted as a UTC instant; formatting
 // them in the host zone would show the previous or next day for users west or
 // east of it.
+//
+// @stable — follows semver.
 
 import { assertValidDate, assertValidDateTime, hasIntl, pad, utcMilliseconds } from "./internal";
 import type { CivilDate, CivilDateTime } from "./civil";

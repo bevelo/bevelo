@@ -21,6 +21,8 @@
 // Because the host owns the elements, every write is remembered per element and
 // restored on dispose. That includes ids the layer generated, so tearing the
 // behaviour down leaves the document as it was authored.
+//
+// @stable — follows semver.
 
 import type { AttachContext, Attachable } from "../attaching";
 import { createInstanceId } from "../id";

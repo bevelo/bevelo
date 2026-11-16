@@ -44,6 +44,8 @@
 // so a swipe past the threshold still dismisses. A drawer that swiped in
 // `swipeToDismiss: false`, or a drawer that is not `dismissible`, ignores the
 // drag entirely: no follow, no dismissal.
+//
+// @stable — follows semver.
 
 import { createGestureRecognizer } from "@ui-kit/dnd";
 import { defineComponent, prop } from "../component";

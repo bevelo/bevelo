@@ -31,6 +31,8 @@
 // would need a document-level key listener with modifier normalisation, focus
 // restoration and collision policy — that is a shortcuts layer's job, not a
 // component's. The host binds the shortcut and calls api.open()/api.toggle().
+//
+// @stable — follows semver.
 
 import { defineComponent, panelSlot, prop } from "../component";
 import type { Slots } from "../component";

@@ -24,6 +24,8 @@
 //
 // Deliberately absent: an `upgradeAll(tag)` helper. Custom elements upgrade
 // themselves once defined; a manual sweep would only race the registry.
+//
+// @stable — follows semver.
 
 import type { ComponentInstance, PropSpec, PropsOf } from "@ui-kit/core";
 

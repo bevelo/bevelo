@@ -28,6 +28,8 @@
 //             arguments the schema prop passes. When a host passes both names,
 //             the Svelte one wins and the schema name is ignored — not merged —
 //             so a host migrating one prop at a time never gets a double call.
+//
+// @stable — follows semver.
 
 import type { ComponentInstance, PropSpec, PropsOf } from "@ui-kit/core";
 

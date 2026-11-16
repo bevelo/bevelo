@@ -11,6 +11,8 @@
 // renders tabindex on a roving item, because the engine would fight the patch on
 // the next render. A component therefore marks its items (or names a selector)
 // and calls refresh() once the DOM has changed.
+//
+// @stable — follows semver.
 
 export type RovingOrientation = "horizontal" | "vertical";
 

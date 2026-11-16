@@ -35,6 +35,8 @@
 // report. Composing it with @ui-kit/virtual later means replacing the item list
 // with the window's slice and keeping `layoutWaterfall` as the position source;
 // the two do not conflict, because both express position as absolute top/height.
+//
+// @stable — follows semver.
 
 import { createScheduler } from "@ui-kit/motion";
 import type { Scheduler } from "@ui-kit/motion";

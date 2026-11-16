@@ -15,6 +15,8 @@
 // strategy directly. That is the per-component code this layer deletes, and a second
 // "translate the active rect, collide, sort" is one that can disagree with the session
 // about what `over` means.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type {
   PointerSignal,

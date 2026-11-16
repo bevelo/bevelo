@@ -1,3 +1,6 @@
+/**
+ * @stable
+ */
 import { createElement, isValidElement } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { field } from "@ui-kit/core";

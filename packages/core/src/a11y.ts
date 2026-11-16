@@ -13,6 +13,8 @@
 // elements they render. It is not a general accname implementation — it does not
 // concatenate `aria-labelledby` targets with spaces the way a browser does for
 // mixed content, for instance.
+//
+// @stable — follows semver.
 
 /** Whitespace normalisation: what a screen reader says, not the text nodes that
  * produced it. */

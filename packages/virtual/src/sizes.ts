@@ -2,6 +2,8 @@
 // the DOM layer. One definition of "a valid size" keeps the pure modules and the
 // binding from disagreeing about a NaN measurement or a negative estimate; such a
 // disagreement surfaces as a gap or a jump in the list, never as an error.
+//
+// @stable — follows semver.
 
 /**
  * A size is valid when it is a finite, non-negative number of pixels. Zero is

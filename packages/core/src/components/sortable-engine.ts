@@ -39,6 +39,8 @@
 // hidden instructions element referenced from the list and every row (the APG pattern).
 // A keyboard move is announced through the platform's live region, or the host's
 // `announce`, because a transform is invisible to a screen reader.
+//
+// @stable — follows semver.
 
 import type {
   DragController,

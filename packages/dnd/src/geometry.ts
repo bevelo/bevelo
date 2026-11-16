@@ -3,6 +3,8 @@
 // resized, so a measurement can be zero-sized, negative or NaN, and a throw
 // inside a pointer handler would end the interaction. Bad input therefore
 // propagates as NaN or as an empty result, never as an exception.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 /** A position in viewport coordinates, matching clientX/clientY. */
 export interface Point {

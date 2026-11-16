@@ -15,6 +15,8 @@
 // The defaults the spec does not require are the ones a range needs: low = min,
 // high = max and optimum in the middle of them, which makes a plain meter
 // optimal everywhere until a host supplies thresholds.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import { gaugeClamp, gaugePercent, gaugeRegions, gaugeState } from "../foundation/gauge";

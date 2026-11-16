@@ -18,6 +18,8 @@
 // Time is an input. Both loops hand their jobs one timestamp and never ask what
 // time it is themselves, which is what lets the manual loop produce the values a
 // browser would.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type {
   Beat,

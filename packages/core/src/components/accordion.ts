@@ -18,6 +18,8 @@
 // Each trigger sits inside an `<hN>` (`headingLevel`, default 3) so the sections
 // appear in landmark navigation. The heading is a wrapper only: the button still
 // owns the open state and is what the panel's `aria-labelledby` points at.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import { instanceIdFor, lazyInstanceId } from "../id";

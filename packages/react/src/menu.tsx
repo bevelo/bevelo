@@ -1,3 +1,6 @@
+/**
+ * @stable
+ */
 import { menu } from "@ui-kit/core";
 import { createReactComponent } from "./component";
 import type { PropsOfComponent } from "./component";

@@ -1,3 +1,6 @@
+/**
+ * @stable
+ */
 import { normalizeCount, normalizeLength, normalizeOverscan, sanitizeSize, isSize } from "./sizes";
 
 /** How many extra items to render on each side of the viewport. */

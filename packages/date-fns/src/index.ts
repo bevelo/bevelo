@@ -17,6 +17,8 @@
 // a missing peer into a package that cannot even be imported. The price of the
 // lazy form is that the adapter's four functions are asynchronous: a dynamic
 // import cannot be awaited from a synchronous function.
+//
+// @stable — follows semver.
 
 import type { CivilDate, DateRange } from "@ui-kit/date";
 import { differenceInDays, isValidDate, normalizeRange } from "@ui-kit/date";

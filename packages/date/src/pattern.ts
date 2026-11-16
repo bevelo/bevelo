@@ -14,6 +14,8 @@
 // pinned to the Gregorian calendar and Latin digits, because a Thai user asking
 // for 2024-02-03 must get 2024 and not 2567, and a parser cannot read a year in
 // another numbering system back.
+//
+// @stable — follows semver.
 
 import type { CivilDate } from "./civil";
 import { isValidDate } from "./civil";

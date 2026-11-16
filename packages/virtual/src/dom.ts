@@ -1,3 +1,6 @@
+/**
+ * @stable
+ */
 import { DEFAULT_OVERSCAN, computeRange, type Range, type RangeInput } from "./range";
 import { clampIndex, isSize, normalizeCount, sanitizeSize } from "./sizes";
 

@@ -1,3 +1,6 @@
+/**
+ * @stable
+ */
 import { createContext, createElement, isValidElement, useContext } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { colorPicker } from "@ui-kit/core";

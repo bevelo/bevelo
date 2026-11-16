@@ -1,3 +1,6 @@
+/**
+ * @stable
+ */
 import { Fragment, createElement, isValidElement, useRef } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { slider } from "@ui-kit/core";

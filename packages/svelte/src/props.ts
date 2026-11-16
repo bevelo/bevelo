@@ -5,6 +5,8 @@
 // svelte2tsx, so the props are derived from the schema the same way the React
 // adapter derives them: the schema, minus `children` (a Svelte snippet is the
 // framework's own content), with the schema's alias props included.
+//
+// @stable — follows semver.
 
 import type { Child, PropSpec, PropsOf } from "@ui-kit/core";
 import type { Snippet } from "svelte";

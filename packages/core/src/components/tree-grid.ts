@@ -21,6 +21,8 @@
 //   and internal otherwise, exactly like tree.ts. The api exists so a host that
 //   controls them can still ask what is on screen (visibleIds) or drive a row
 //   (toggle) without synthesising a click.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import { createGridFocus } from "../engines/grid";

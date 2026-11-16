@@ -35,6 +35,8 @@
 // never from the previous target: superseding an animation must not make the row
 // jump to where it was going. Reduced motion, or `animateGaps: false`, writes the
 // final offset synchronously, with no frame requested at all.
+//
+// @stable — follows semver.
 
 import type {
   CancelReason,

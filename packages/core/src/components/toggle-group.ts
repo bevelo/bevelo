@@ -29,6 +29,8 @@
 // convention a host could break. It is a value, not a machine state, because the
 // host may control it and because a machine's state is one value while a group
 // holds a set.
+//
+// @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
 import type { ResolvedProps } from "../component";
