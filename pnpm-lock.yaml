@@ -444,7 +444,11 @@ importers:
 
   packages/icons: {}
 
-  packages/motion: {}
+  packages/motion:
+    dependencies:
+      '@ui-kit/runtime':
+        specifier: workspace:*
+        version: link:../runtime
 
   packages/react:
     dependencies:
@@ -482,6 +486,8 @@ importers:
       react-dom:
         specifier: 19.1.1
         version: 19.1.1(react@19.1.1)
+
+  packages/runtime: {}
 
   packages/shortcuts:
     dependencies:
