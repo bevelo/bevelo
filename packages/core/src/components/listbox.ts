@@ -11,25 +11,41 @@
 // only for uncontrolled use. The component owns one thing the host does not
 // care about: which row is active for the keyboard.
 //
-// Three decisions worth naming:
+// Four decisions worth naming:
 //
-// - Typeahead has no clock. A per-keystroke buffer grows while the letters
-//   match; when the extended buffer stops matching it restarts with the new
-//   letter, and any navigation key clears it. A timer would make the result
-//   depend on wall time, which is exactly what this kit keeps out of components.
-// - A printable key is only claimed when it moved the active row. A listbox is
-//   also the panel of a select and a combobox; swallowing every letter that
-//   matched nothing would eat the host's own typing.
-// - Group headings wrap only consecutive options that share a `group`; a group
-//   named again later becomes a second role=group with the same label. Keeping
-//   original option order matters more than merging headings, because the order
-//   is what a screen reader reads and what a consumer sorts by.
+// - The keyboard model, the type-ahead buffer and the group bucketing are
+//   foundation/lists' (keyboard.ts, typeahead.ts, grouping.ts), not this file's:
+//   the highlighted row is an id — the option's value — and the foundation
+//   decides where a key takes it. What stays here is the option model those
+//   modules do not know about: the DOM id derived from a host-array position,
+//   the aria-activedescendant resolution, and the report policy.
+// - Typeahead has no clock: foundation/lists keeps the buffer as a value it
+//   hands back, so "typing restarts on a failed prefix" needs no timer either.
+// - Group headings wrap only consecutive options that share a `group`; that
+//   consecutive-run rule is grouping.ts' `sectionItems`, so a group named again
+//   later is a second role=group with the same label.
 // - Disabled options are rendered and announced, but skipped by navigation,
 //   typeahead and selection, and carry no click handler at all.
 //
 // @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
+import {
+  enabledIds,
+  firstEnabledId,
+  lastEnabledId,
+  listIntent,
+  moveTarget,
+  rowIndex,
+  sectionItems,
+  selectAllIn,
+  selectRow,
+  selectionHas,
+  selectionOf,
+  toggleRow,
+  typeaheadStep,
+} from "../foundation/lists";
+import type { TypeaheadRow } from "../foundation/lists";
 import { instanceIdFor, lazyInstanceId } from "../id";
 import type { Child } from "../render";
 
@@ -78,7 +94,12 @@ export function asValues(
   return typeof value === "string" ? [value] : value;
 }
 
-/** Whether a value is selected in a multi-value list. */
+/** Whether a value is selected in a multi-value list.
+ *
+ * This is the option model's membership test on a plain array, not a second copy
+ * of selection.ts: a `Selection` is built where a press is decided, and building
+ * one per row in a render path would allocate for every option on every patch.
+ * The predicate is the same `includes`. */
 export function isSelected(selected: readonly string[], value: string): boolean {
   return selected.includes(value);
 }
@@ -88,39 +109,57 @@ export function indexOptions(options: readonly ListboxOption[]): IndexedOption[]
   return options.map((option, index) => ({ option, index }));
 }
 
-/** Splits indexed options into the runs the markup wraps in role=group. */
-export function groupOptionSections(entries: readonly IndexedOption[]): OptionSection[] {
-  const sections: { group: string | undefined; options: IndexedOption[] }[] = [];
-  for (const entry of entries) {
-    const group = entry.option.group;
-    const last = sections[sections.length - 1];
-    if (last !== undefined && last.group === group) {
-      last.options.push(entry);
-    } else {
-      sections.push({ group, options: [entry] });
-    }
+/**
+ * The rows the foundation navigates. The option's value is the id a highlight
+ * moves by, its label is what type-ahead is typed at, and only `disabled` can
+ * take it out of reach; a row built here carries nothing the foundation does not
+ * ask for. Built per call because the host's array is the only truth about
+ * which rows exist: a cache would go stale exactly when a filter changes it.
+ */
+function navigableRows(entries: readonly IndexedOption[]): TypeaheadRow[] {
+  return entries.map((entry) => ({
+    id: entry.option.value,
+    label: entry.option.label,
+    disabled: entry.option.disabled === true,
+  }));
+}
+
+/** The position of an id in the rendered options, or undefined when it is not
+ * one of them. Positions are this module's own model: they are what the DOM id
+ * in aria-activedescendant is derived from, and nothing else uses them. */
+function positionOf(
+  entries: readonly IndexedOption[],
+  id: string | null,
+): number | undefined {
+  if (id === null) {
+    return undefined;
   }
-  return sections;
+  const index = rowIndex(navigableRows(entries), id);
+  return index === -1 ? undefined : index;
+}
+
+/**
+ * Splits indexed options into the runs the markup wraps in role=group.
+ *
+ * The bucketing is grouping.ts' `sectionItems` — consecutive rows sharing a
+ * heading are one section, and a heading named again later starts another. The
+ * field is renamed here because `options` is this model's name for its rows.
+ */
+export function groupOptionSections(entries: readonly IndexedOption[]): OptionSection[] {
+  return sectionItems(entries, (entry) => entry.option.group).map((section) => ({
+    group: section.group,
+    options: section.items,
+  }));
 }
 
 /** The first enabled position, or undefined when every row is disabled. */
 export function firstEnabled(entries: readonly IndexedOption[]): number | undefined {
-  for (let index = 0; index < entries.length; index += 1) {
-    if (entries[index]?.option.disabled !== true) {
-      return index;
-    }
-  }
-  return undefined;
+  return positionOf(entries, firstEnabledId(navigableRows(entries)));
 }
 
 /** The last enabled position, or undefined when every row is disabled. */
 export function lastEnabled(entries: readonly IndexedOption[]): number | undefined {
-  for (let index = entries.length - 1; index >= 0; index -= 1) {
-    if (entries[index]?.option.disabled !== true) {
-      return index;
-    }
-  }
-  return undefined;
+  return positionOf(entries, lastEnabledId(navigableRows(entries)));
 }
 
 /** The first enabled selected position, used when a widget opens on its value. */
@@ -128,13 +167,9 @@ export function firstSelectedEnabled(
   entries: readonly IndexedOption[],
   selected: readonly string[],
 ): number | undefined {
-  for (let index = 0; index < entries.length; index += 1) {
-    const entry = entries[index];
-    if (entry !== undefined && entry.option.disabled !== true && selected.includes(entry.option.value)) {
-      return index;
-    }
-  }
-  return undefined;
+  const selection = selectionOf(selected);
+  const chosen = enabledIds(navigableRows(entries)).find((id) => selectionHas(selection, id));
+  return positionOf(entries, chosen ?? null);
 }
 
 /** The position currently described by aria-activedescendant, if it still exists
@@ -143,78 +178,61 @@ export function resolveActive(entries: readonly IndexedOption[], value: string |
   if (value === undefined) {
     return undefined;
   }
-  for (let index = 0; index < entries.length; index += 1) {
-    const entry = entries[index];
-    if (entry !== undefined && entry.option.value === value) {
-      return entry.option.disabled === true ? undefined : index;
-    }
+  const index = positionOf(entries, value);
+  if (index === undefined) {
+    return undefined;
   }
-  return undefined;
+  return entries[index]?.option.disabled === true ? undefined : index;
 }
 
 /**
- * The enabled position one arrow press away, clamped at the ends.
+ * The enabled position one step away, clamped at the ends. `step` is a count of
+ * enabled rows — an arrow is ±1, PageUp/PageDown is the foundation's page — or
+ * "first"/"last" for Home and End. It is written out rather than named as
+ * keyboard.ts' `ListStep` so that a stable export does not name an experimental
+ * type: the shapes are the same, and the foundation's tag may yet change.
  *
- * `from` is undefined when nothing is active yet: ArrowDown then lands on the
- * first row and ArrowUp on the last, which is what a listbox with no selection
- * should do.
+ * `from` is undefined when nothing is active yet: a forward step then lands on
+ * the first row and a backward one on the last, which is what a listbox with no
+ * selection should do. Both decisions are keyboard.ts' `moveTarget` with
+ * wrapping off; a position at the end of the list comes back unchanged rather
+ * than missing, because the same module's rule is that an end clamps instead of
+ * clearing the highlight.
  */
 export function moveEnabled(
   entries: readonly IndexedOption[],
   from: number | undefined,
-  step: 1 | -1,
+  step: number | "first" | "last",
 ): number | undefined {
-  if (entries.length === 0) {
-    return undefined;
-  }
-  let index = (from ?? (step > 0 ? -1 : entries.length)) + step;
-  while (index >= 0 && index < entries.length) {
-    if (entries[index]?.option.disabled !== true) {
-      return index;
-    }
-    index += step;
-  }
-  return undefined;
+  const rows = navigableRows(entries);
+  const fromId = from === undefined ? null : (entries[from]?.option.value ?? null);
+  return positionOf(entries, moveTarget(rows, fromId, step, { wrap: false }));
 }
 
 /**
  * The position a typeahead buffer points at, searching forward from the active
  * row and wrapping once.
  *
- * Matching is prefix, case-insensitive, on the label only: option values are
- * host identity and may be ids or slugs a user never types.
+ * Matching is prefix, on the label only, and folded the way every search here is
+ * folded: option values are host identity and may be ids or slugs a user never
+ * types, and "caf" has to reach "Café". typeahead.ts' `typeaheadStep` is asked
+ * for one keystroke with an empty search behind it, which is this function's
+ * whole question; the buffer a widget keeps across keys is that module's
+ * `{ buffer, target, claimed }`.
  */
 export function typeaheadEnabled(
   entries: readonly IndexedOption[],
   from: number | undefined,
   buffer: string,
 ): number | undefined {
-  const needle = buffer.toLowerCase();
-  if (needle === "" || entries.length === 0) {
-    return undefined;
-  }
-  const start = from ?? -1;
-  for (let step = 1; step <= entries.length; step += 1) {
-    const index = (start + step + entries.length) % entries.length;
-    const entry = entries[index];
-    if (entry !== undefined && entry.option.disabled !== true) {
-      if (entry.option.label.toLowerCase().startsWith(needle)) {
-        return index;
-      }
-    }
-  }
-  return undefined;
+  const fromId = from === undefined ? null : (entries[from]?.option.value ?? null);
+  const step = typeaheadStep(navigableRows(entries), fromId, "", buffer);
+  return step.claimed ? positionOf(entries, step.target) : undefined;
 }
 
 /** Every enabled value in the rows, in order, deduplicated. */
 export function enabledValues(entries: readonly IndexedOption[]): string[] {
-  const values: string[] = [];
-  for (const entry of entries) {
-    if (entry.option.disabled !== true && !values.includes(entry.option.value)) {
-      values.push(entry.option.value);
-    }
-  }
-  return values;
+  return enabledIds(navigableRows(entries));
 }
 
 /** A callback signature shared by listbox, select and combobox. Undefined is a
@@ -264,16 +282,31 @@ export const listbox = defineComponent({
 
     const entriesNow = (): IndexedOption[] => indexOptions(props.peek().options);
 
-    const currentActive = (entries: readonly IndexedOption[]): number | undefined =>
-      resolveActive(entries, active.peek());
-
-    const setActiveIndex = (entries: readonly IndexedOption[], index: number | undefined): void => {
-      if (index === undefined) {
-        return;
+    /**
+     * The highlighted id, or null when the rendered rows cannot reach it.
+     *
+     * The signal holds the id — the option's value — because that is what the
+     * foundation navigates by and what aria-activedescendant is resolved from;
+     * a row that a re-render removed, or that is disabled, has no highlight to
+     * speak of, and the next key starts from an edge.
+     */
+    const highlightOf = (rows: readonly TypeaheadRow[]): string | null => {
+      const current = active.peek();
+      if (current === undefined) {
+        return null;
       }
-      const entry = entries[index];
-      if (entry !== undefined) {
-        active.set(entry.option.value);
+      const index = rowIndex(rows, current);
+      if (index === -1 || rows[index]?.disabled === true) {
+        return null;
+      }
+      return current;
+    };
+
+    /** Moves the highlight to an id the foundation answered with. A null answer
+     * means there is nowhere to go, so the highlight stays where it is. */
+    const setHighlight = (id: string | null): void => {
+      if (id !== null) {
+        active.set(id);
       }
     };
 
@@ -304,33 +337,40 @@ export const listbox = defineComponent({
         return;
       }
       const selected = currentValues();
+      const selection = selectionOf(selected);
       if (p.multiple) {
-        const next = selected.includes(value)
-          ? selected.filter((entry) => entry !== value)
-          : [...selected, value];
-        writeSelection(next, [...next]);
+        // selection.ts decides what a toggle does and where the range anchor
+        // ends up; the order ids are reported in is the order they were chosen.
+        const next = toggleRow(selection, value);
+        writeSelection(next.ids, [...next.ids]);
         return;
       }
       if (selected.length === 1 && selected[0] === value) {
+        // Report policy, not selection maths: re-choosing the chosen row of a
+        // single-select list is not a change, so the host hears nothing.
         return;
       }
-      writeSelection([value], value);
+      writeSelection(selectRow(selection, value).ids, value);
     };
 
-    /** Ctrl/Cmd+A: every enabled value, replacing the current set. */
+    /** Ctrl/Cmd+A: every enabled value, or none once they are all chosen. */
     const chooseAll = (): void => {
       const p = props.peek();
       if (disposed || p.disabled || !p.multiple) {
         return;
       }
-      const next = enabledValues(entriesNow());
       const selected = currentValues();
+      // selection.ts answers what "all" means over the rows that exist: the
+      // enabled ones, toggled off once every one of them is chosen, with a
+      // chosen value outside that set left alone.
+      const next = selectAllIn(selectionOf(selected), enabledValues(entriesNow()));
       const unchanged =
-        next.length === selected.length && next.every((value) => selected.includes(value));
+        next.ids.length === selected.length &&
+        next.ids.every((id, index) => id === selected[index]);
       if (unchanged) {
         return;
       }
-      writeSelection(next, [...next]);
+      writeSelection(next.ids, [...next.ids]);
     };
 
     const onOptionClick = (option: ListboxOption): void => {
@@ -348,9 +388,10 @@ export const listbox = defineComponent({
         return;
       }
       const entries = entriesNow();
-      const selected = currentValues();
-      const index = firstSelectedEnabled(entries, selected) ?? firstEnabled(entries);
-      setActiveIndex(entries, index);
+      // Opening on the value is this component's policy; which enabled row is
+      // first and which chosen row is first are the option model's answers.
+      const index = firstSelectedEnabled(entries, currentValues()) ?? firstEnabled(entries);
+      setHighlight(index === undefined ? null : (entries[index]?.option.value ?? null));
       typed = "";
     };
 
@@ -358,8 +399,6 @@ export const listbox = defineComponent({
       if (!(event instanceof KeyboardEvent) || disposed || props.peek().disabled) {
         return;
       }
-      const entries = entriesNow();
-      const current = currentActive(entries);
       const p = props.peek();
       const key = event.key;
 
@@ -373,66 +412,44 @@ export const listbox = defineComponent({
         return;
       }
 
-      if (key === "ArrowDown" || key === "ArrowUp") {
-        event.preventDefault();
-        typed = "";
-        setActiveIndex(entries, moveEnabled(entries, current, key === "ArrowDown" ? 1 : -1));
-        return;
-      }
-      if (key === "Home") {
-        event.preventDefault();
-        typed = "";
-        setActiveIndex(entries, firstEnabled(entries));
-        return;
-      }
-      if (key === "End") {
-        event.preventDefault();
-        typed = "";
-        setActiveIndex(entries, lastEnabled(entries));
-        return;
-      }
-      if (key === "Enter") {
-        event.preventDefault();
-        typed = "";
-        const entry = current === undefined ? undefined : entries[current];
-        if (entry !== undefined) {
-          choose(entry.option.value);
-        }
-        return;
-      }
-      if (key === " " || key === "Spacebar") {
-        event.preventDefault();
-        typed = "";
-        const entry = current === undefined ? undefined : entries[current];
-        if (entry !== undefined) {
-          choose(entry.option.value);
-        }
-        return;
-      }
-      if (key === "Tab") {
+      // Which keys this list has an opinion about is keyboard.ts' `listIntent`:
+      // the arrows, PageUp/PageDown with the foundation's page size, Home/End,
+      // Enter/Space as activation, and one printable character as type-ahead.
+      // A key it does not name — Tab, Escape, a shortcut — stays unclaimed here.
+      const intent = listIntent(event);
+      if (intent === undefined) {
         typed = "";
         return;
       }
-      if (
-        key.length === 1 &&
-        !event.ctrlKey &&
-        !event.metaKey &&
-        !event.altKey
-      ) {
-        const extended = typed + key;
-        const extendedMatch = typeaheadEnabled(entries, current, extended);
-        const buffer = extendedMatch === undefined ? key : extended;
-        const index = typeaheadEnabled(entries, current, buffer);
-        if (index === undefined) {
-          // Nothing matched, so this key belongs to whatever contains us: leave
-          // the event unclaimed and start the next buffer from scratch.
-          typed = "";
+      const rows = navigableRows(entriesNow());
+      const from = highlightOf(rows);
+
+      if (intent.kind === "type") {
+        // The buffer is typeahead.ts' value, handed back extended, restarted or
+        // emptied. Only the keystroke that moved the highlight is consumed: a
+        // listbox is also the panel of a select and a combobox, and swallowing
+        // a letter that matched nothing would eat the host's own typing.
+        const step = typeaheadStep(rows, from, typed, intent.text);
+        typed = step.buffer;
+        if (!step.claimed) {
           return;
         }
-        typed = buffer;
-        setActiveIndex(entries, index);
         event.preventDefault();
+        setHighlight(step.target);
+        return;
       }
+
+      event.preventDefault();
+      typed = "";
+      if (intent.kind === "activate") {
+        if (from !== null) {
+          choose(from);
+        }
+        return;
+      }
+      // wrap: false — a listbox stops at the ends, and the foundation's rule for
+      // an end is to clamp rather than to clear the highlight.
+      setHighlight(moveTarget(rows, from, intent.step, { wrap: false }));
     };
 
     const rootRef = (element: Element | null): void => {

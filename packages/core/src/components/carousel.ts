@@ -45,11 +45,15 @@
 // 6. A swipe is recognised only along the axis the slides sit on: the recogniser
 //    is given the two directions that axis allows, so a perpendicular swipe is
 //    filtered out before it reaches the component and the page keeps its scroll.
-//    The track follows the pointer from the frame the gesture took over (an
-//    in-flight slide stops there), clamped to one slide's width, and the release
-//    settles through the same `animate` call an index change uses — reduced
-//    motion ends it synchronously. Autoplay adds its pause reason only once the
-//    gesture is known to be along the axis, so a scroll never stops rotation.
+//    The gesture's phases are foundation/direct-manipulation's session (pending
+//    until the pointer travels past its slop) and the track's percent is its
+//    dragPoint (the axis lock, plus one slide of travel as the bounds). Which
+//    axis owns a gesture stays here, because the page's scroll is a policy, not
+//    shared maths. The track follows the pointer from the frame the gesture took
+//    over (an in-flight slide stops there) and the release settles through the
+//    same `animate` call an index change uses — reduced motion ends it
+//    synchronously. Autoplay adds its pause reason only once the gesture is
+//    known to be along the axis, so a scroll never stops rotation.
 //
 // Slides are host content, one Child per slide, taken positionally: rendering a
 // callback per slide would make the description tree depend on host data.
@@ -61,6 +65,9 @@ import type { GestureEvent, SwipeDirection } from "@ui-kit/dnd";
 import { animate, easeOutCubic, createScheduler } from "@ui-kit/motion";
 import type { Animation, Driver, Scheduler } from "@ui-kit/motion";
 import { defineComponent, prop } from "../component";
+import { dragPoint, idleSession, reduceSession, sessionValue } from "../foundation/direct-manipulation";
+import type { ManipulationSession, Point, SessionOptions } from "../foundation/direct-manipulation";
+import { clampNumber } from "../foundation/number";
 import type { Child } from "../render";
 import { scheduleWithTimeout } from "./tooltip";
 import type { Schedule } from "./tooltip";
@@ -69,8 +76,19 @@ import type { Description } from "../render";
 /** How long one slide takes to travel, in milliseconds. */
 const SLIDE_MS = 300;
 
-/** Pixels a press may travel before the gesture is committed to an axis. */
+/**
+ * Pixels a press may travel along the slides' axis before the gesture is
+ * committed. Eight is this component's policy for “a swipe is deliberate”,
+ * handed to the foundation's session rather than re-implemented as a distance
+ * test here.
+ */
 const SWIPE_INTENT_SLOP = 8;
+
+/** Percent of travel one drag may give the track: one whole slide, either way. */
+const SWIPE_TRAVEL = 100;
+
+/** The session's phase rule is the foundation's; only the distance is this file's. */
+const SWIPE_SESSION: SessionOptions = { slop: SWIPE_INTENT_SLOP };
 
 /** Why the index changed; reported to no callback today, kept for hosts that
  * want to mirror the component's vocabulary in their own analytics. */
@@ -129,22 +147,25 @@ function clampIndex(value: number, count: number): number {
     return 0;
   }
   const floored = Number.isFinite(value) ? Math.floor(value) : 0;
-  return Math.min(count - 1, Math.max(0, floored));
+  return clampNumber(floored, 0, count - 1);
 }
 
 /**
- * What the pointer has told us so far. `intent` is the axis lock: a gesture is
- * undecided until it travels past `SWIPE_INTENT_SLOP`, then it belongs to the
- * slides' axis ("along") or to the page ("cross"). Only "along" pauses autoplay
- * and moves the track.
+ * What the pointer has told us so far.
+ *
+ * The session is the gesture's phases and its value (the track's percent):
+ * pending until the pointer travels past the slop, active while the slides
+ * follow it, and cancelled when the axis decision gives the gesture to the
+ * page. `basePercent` is the percent the track had when the gesture took over,
+ * which every move is measured from, so a press during an animation takes over
+ * where the animation had reached instead of jumping to where it started.
  */
 interface CarouselDrag {
   readonly pointerId: number;
-  readonly startX: number;
-  readonly startY: number;
   /** Percent the track had when the drag took over; undefined until it does. */
   basePercent: number | undefined;
-  intent: "pending" | "along" | "cross";
+  /** The gesture itself, from foundation/direct-manipulation's session. */
+  session: ManipulationSession<number>;
   readonly recognizer: ReturnType<typeof createGestureRecognizer>;
 }
 
@@ -405,6 +426,36 @@ export const carousel = defineComponent({
     };
 
     /**
+     * Where the track sits, in percent, after a move from the press at `origin`.
+     *
+     * The track is a one-dimensional drag, so the foundation computes it: the
+     * axis lock discards the cross-axis part of a gesture (a scrub along the
+     * rail is not a diagonal), and the bounds stop the travel one whole slide
+     * from the point the drag took over, which is as far as the track may go
+     * before the slide the user is dragging toward. `extent` is the DOM edge: a
+     * slide's measured length, the one fact only layout knows.
+     */
+    const trackPercent = (base: number, origin: Point, at: Point): number => {
+      const extent = slideExtent();
+      if (extent <= 0) {
+        return base;
+      }
+      const vertical = swipeVertical();
+      const scale = 100 / extent;
+      const moved = dragPoint(
+        vertical ? { x: 0, y: base } : { x: base, y: 0 },
+        { x: (origin.x - at.x) * scale, y: (origin.y - at.y) * scale },
+        {
+          axis: vertical ? "y" : "x",
+          bounds: vertical
+            ? { x: 0, y: base - SWIPE_TRAVEL, width: 0, height: SWIPE_TRAVEL * 2 }
+            : { x: base - SWIPE_TRAVEL, y: 0, width: SWIPE_TRAVEL * 2, height: 0 },
+        },
+      );
+      return vertical ? moved.y : moved.x;
+    };
+
+    /**
      * Settles the track after a gesture that did not move the slides. An accepted
      * swipe needs no call here: the index changed and the motion effect below runs
      * exactly this animation, starting from the percent the drag left behind.
@@ -458,12 +509,18 @@ export const carousel = defineComponent({
       if (event.isPrimary === false || (event.pointerType === "mouse" && event.button !== 0)) {
         return;
       }
+      // The session starts holding the track where it is: a press that never
+      // travels leaves the value there, which is the foundation's pending phase.
+      const at: Point = { x: event.clientX, y: event.clientY };
+      const percent = currentPercent ?? targetPercent();
       drag = {
         pointerId: event.pointerId,
-        startX: event.clientX,
-        startY: event.clientY,
         basePercent: undefined,
-        intent: "pending",
+        session: reduceSession(
+          idleSession(percent),
+          { type: "press", pointerId: event.pointerId, at, value: percent },
+          SWIPE_SESSION,
+        ),
         recognizer: createGestureRecognizer({ axes: swipeDirections() }),
       };
       drag.recognizer.handle(gestureEvent("down", event));
@@ -479,25 +536,61 @@ export const carousel = defineComponent({
       }
       const active = drag;
       active.recognizer.handle(gestureEvent("move", event));
-      const dx = event.clientX - active.startX;
-      const dy = event.clientY - active.startY;
-      const along = swipeVertical() ? dy : dx;
-      const across = swipeVertical() ? dx : dy;
-      if (active.intent === "pending") {
-        if (Math.abs(along) <= SWIPE_INTENT_SLOP && Math.abs(across) <= SWIPE_INTENT_SLOP) {
-          return;
-        }
+      const session = active.session;
+      if (session.phase !== "pending" && session.phase !== "active") {
+        // The gesture is over (or was given to the page): the moves that follow
+        // are the page's, not the track's.
+        return;
+      }
+      const at: Point = { x: event.clientX, y: event.clientY };
+      const origin = session.origin;
+      const vertical = swipeVertical();
+      const dx = at.x - origin.x;
+      const dy = at.y - origin.y;
+      // The session measures how far the gesture has travelled *along* the axis
+      // the slides own, so the point handed to it is the pointer projected onto
+      // that axis: a gesture that has only moved across the carousel is still
+      // pending, and a diagonal start stays undecided until the finger has moved
+      // far enough along the rail. Measuring the whole diagonal instead would let
+      // one angled sample cancel a swipe.
+      const travel: Point = vertical
+        ? { x: origin.x, y: at.y }
+        : { x: at.x, y: origin.y };
+      // The base is the percent the track had when the gesture takes over; before
+      // that it is where the track is now, because nothing has moved it yet.
+      const base = active.basePercent ?? currentPercent ?? targetPercent();
+      const next = trackPercent(base, origin, at);
+      // The session owns the pending phase: a press that has not travelled past
+      // the slop along the slides' axis moves nothing.
+      active.session = reduceSession(
+        session,
+        { type: "move", pointerId: event.pointerId, at: travel, value: next },
+        SWIPE_SESSION,
+      );
+      if (active.session.phase !== "active") {
+        return;
+      }
+      if (active.basePercent === undefined) {
+        // The first move past the slop decides which axis owns the gesture. That
+        // decision is this component's: the page's scroll is a policy, not shared
+        // maths, so only the movement the slides' axis owns continues.
+        const along = vertical ? dy : dx;
+        const across = vertical ? dx : dy;
         if (Math.abs(along) <= Math.abs(across)) {
-          // The page owns this gesture: no preventDefault and no pause reason, so
-          // scrolling neither fights the carousel nor stops its rotation.
-          active.intent = "cross";
+          // The page owns this gesture: a cancel, not a live manipulation, so no
+          // preventDefault and no pause reason — scrolling neither fights the
+          // carousel nor stops its rotation.
+          active.session = reduceSession(
+            active.session,
+            { type: "cancel", pointerId: event.pointerId },
+            SWIPE_SESSION,
+          );
           return;
         }
         // The pointer takes over from the frame the slide motion reached.
         motion?.stop();
         motion = undefined;
-        active.basePercent = currentPercent ?? targetPercent();
-        active.intent = "along";
+        active.basePercent = base;
         // Now that this is a slide and not a press, capture the pointer so the
         // drag keeps tracking outside the region. Capture on move, never on
         // pointerdown, or a plain click on a control inside the region is lost.
@@ -507,20 +600,11 @@ export const carousel = defineComponent({
         }
         setReason("gesture", true);
       }
-      if (active.intent !== "along") {
-        return;
-      }
       if (event.cancelable) {
         event.preventDefault();
       }
-      const extent = slideExtent();
-      if (extent <= 0) {
-        return;
-      }
-      // Clamped to one slide's width: the track never travels past the slide the
-      // pointer is dragging toward.
-      const percent = Math.max(-100, Math.min(100, (along / extent) * 100));
-      currentPercent = (active.basePercent ?? 0) - percent;
+      // The session holds the value the gesture produced; the track renders it.
+      currentPercent = sessionValue(active.session);
       applyPercent(currentPercent);
     };
 

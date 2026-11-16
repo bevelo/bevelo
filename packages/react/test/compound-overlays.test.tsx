@@ -9,7 +9,7 @@
 import { act } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PRESENCE_TIMEOUT } from "@ui-kit/core";
 import type { Schedule } from "@ui-kit/core";
 import * as barrel from "../src/index";
@@ -164,12 +164,41 @@ function manualScheduler(): ManualScheduler {
 }
 
 /** Runs one scheduled job inside act, as the elapsed delay would. */
+/**
+ * jsdom cannot answer a media query, and the kit's tooltip gates its affordance
+ * on the platform foundation's input profile: `inputProfile(snapshot).hovers` is
+ * false where the primary pointer is coarse and nothing can hover, so a pointer
+ * that never arrives cannot open a bubble it could not close. Every test here
+ * drives the trigger with a mouse (pointerenter, focus), so the environment
+ * states one.
+ */
+function stubMousePointer(): void {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: (query: string) => ({
+      matches: query.includes("hover") || query.includes("pointer: fine"),
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  });
+}
+
 async function elapse(job: { run: () => void }): Promise<void> {
   await act(async () => {
     job.run();
   });
   await settle();
 }
+
+beforeEach(() => {
+  stubMousePointer();
+});
 
 afterEach(() => {
   // The kit's portal root outlives body.innerHTML: empty it so each test sees
@@ -179,6 +208,7 @@ afterEach(() => {
     root.remove();
   }
   document.body.innerHTML = "";
+  delete (window as { matchMedia?: unknown }).matchMedia;
 });
 
 describe("barrel", () => {

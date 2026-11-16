@@ -1,5 +1,3 @@
-"use client";
-
 import { useSearchContext } from "fumadocs-ui/contexts/search";
 
 /**

@@ -50,6 +50,8 @@
 import { createGestureRecognizer } from "@ui-kit/dnd";
 import { defineComponent, prop } from "../component";
 import type { ResolvedProps } from "../component";
+import { axisOf } from "../foundation/popups";
+import { prefersReducedMotion } from "../platform";
 import type { AttrValue, Child } from "../render";
 import { dialogProps, setupDialog } from "./dialog";
 import type { DialogApi, DialogControls, DialogDismissReason } from "./dialog";
@@ -110,11 +112,10 @@ interface DragState {
   y: number;
 }
 
-function axisOf(side: DrawerSide): "x" | "y" {
-  return side === "left" || side === "right" ? "x" : "y";
-}
-
-/** Which way along the axis points at the drawer's edge: right/down are positive. */
+/** Which way along the axis points at the drawer's edge: right/down are positive.
+ * The axis itself is `axisOf` from the popups foundation — the same question
+ * every anchored overlay asks — and only the direction is this component's
+ * policy, because an edge is a thing a drawer has and a popup does not. */
 function edgeSign(side: DrawerSide): 1 | -1 {
   return side === "left" || side === "top" ? -1 : 1;
 }
@@ -132,12 +133,6 @@ function transformOf(side: DrawerSide, offset: number): string {
   return axisOf(side) === "x"
     ? `translate(${signed}px, 0px)`
     : `translate(0px, ${signed}px)`;
-}
-
-/** The platform's reduced-motion answer, tolerating an environment without it. */
-function prefersReducedMotion(): boolean {
-  const query = globalThis.matchMedia;
-  return typeof query === "function" && query("(prefers-reduced-motion: reduce)").matches;
 }
 
 export const drawer = defineComponent({

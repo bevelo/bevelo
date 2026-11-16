@@ -36,10 +36,24 @@
 //   state the only source of truth.
 // - The trigger's aria-controls names the listbox only while the panel is open:
 //   a combobox must not point at an id that is not in the document.
+// - The keyboard model (which key moves where, how far PageUp goes, whether an
+//   end wraps), the search filter and "select all" are foundation/lists'
+//   decisions. This file decides only what a select does with them: opening,
+//   closing, what a choice reports, and that a closed trigger keeps Home and End
+//   for itself.
 //
 // @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
+import {
+  filterItems,
+  listIntent,
+  selectAllIn,
+  selectionHas,
+  selectionOf,
+  toggleRow,
+} from "../foundation/lists";
+import type { ListStep } from "../foundation/lists";
 import { instanceIdFor, lazyInstanceId } from "../id";
 import { PLACEMENTS, positionElement } from "../engines/positioning";
 import type { Placement, PositionBinding } from "../engines/positioning";
@@ -47,15 +61,15 @@ import { bindDismissals } from "../platform";
 import type { DismissReason } from "../platform";
 import type { Child } from "../render";
 import {
+  asValues,
+  enabledValues,
   firstEnabled,
   firstSelectedEnabled,
   groupOptionSections,
   indexOptions,
-  lastEnabled,
   moveEnabled,
   optionDomId,
   resolveActive,
-  asValues,
 } from "./listbox";
 import type { IndexedOption, ListboxOption } from "./listbox";
 
@@ -228,13 +242,17 @@ export const select = defineComponent({
     /**
      * The rows the panel shows. A search field filters them by label; the
      * select-all row is navigation-only and never part of the host's options.
+     *
+     * The match itself is filter.ts' `filterItems` — folded, so "cafe" reaches
+     * "Café", and an empty query is the whole list rather than a filter that
+     * happens to pass everything.
      */
     const visibleEntries = (): IndexedOption[] => {
-      const p = props.peek();
-      const needle = p.searchable ? query.peek().trim().toLowerCase() : "";
-      return optionEntries().filter(
-        (entry) => needle === "" || entry.option.label.toLowerCase().includes(needle),
-      );
+      const entries = optionEntries();
+      if (!props.peek().searchable) {
+        return entries;
+      }
+      return filterItems(entries, query.peek(), (entry) => entry.option.label);
     };
 
     const selectAllEnabled = (): boolean => props.peek().multiple && props.peek().selectAll;
@@ -320,10 +338,11 @@ export const select = defineComponent({
       active.set(option.value);
       const selected = selectedValues();
       if (p.multiple) {
-        const next = selected.includes(option.value)
-          ? selected.filter((value) => value !== option.value)
-          : [...selected, option.value];
-        writeSelection(next, [...next]);
+        // selection.ts decides what a toggle means; a select's own half is that
+        // a multi-select stays open, because a panel that closes after every
+        // choice cannot express a second one.
+        const next = toggleRow(selectionOf(selected), option.value);
+        writeSelection(next.ids, [...next.ids]);
         return;
       }
       writeSelection([option.value], option.value);
@@ -336,12 +355,11 @@ export const select = defineComponent({
       checked: boolean;
       indeterminate: boolean;
     } => {
-      const values = visibleEntries()
-        .map((entry) => entry.option)
-        .filter((option) => option.disabled !== true)
-        .map((option) => option.value);
-      const selected = selectedValues();
-      const chosen = values.filter((value) => selected.includes(value));
+      const values = enabledValues(visibleEntries());
+      const selection = selectionOf(selectedValues());
+      const chosen = values.filter((value) => selectionHas(selection, value));
+      // The tri-state is this row's own presentation (aria-checked="mixed"); the
+      // question behind it — is every covered row chosen — is selection.ts'.
       return {
         values,
         checked: values.length > 0 && chosen.length === values.length,
@@ -355,15 +373,15 @@ export const select = defineComponent({
       if (disposed || p.disabled || p.readOnly) {
         return;
       }
-      const { values, checked } = selectAllState();
+      const { values } = selectAllState();
       if (values.length === 0) {
         return;
       }
-      const selected = selectedValues();
-      const next = checked
-        ? selected.filter((value) => !values.includes(value))
-        : [...selected, ...values.filter((value) => !selected.includes(value))];
-      writeSelection(next, [...next]);
+      // selection.ts answers "all of what the query left": every covered row
+      // joins, or every one of them leaves once all are chosen, and a chosen
+      // value the query hid is left alone.
+      const next = selectAllIn(selectionOf(selectedValues()), values);
+      writeSelection(next.ids, [...next.ids]);
     };
 
     /** The search field filters the rows as its text changes. */
@@ -385,28 +403,27 @@ export const select = defineComponent({
       }
       const open = isOpen();
       const key = event.key;
-      if (key === "ArrowDown" || key === "ArrowUp") {
-        event.preventDefault();
-        if (!open) {
-          openPicker();
-        }
-        moveActive(key === "ArrowDown" ? 1 : -1);
-        return;
-      }
-      if (key === "Home" || key === "End") {
+      // The field sits inside an open listbox, so every key keyboard.ts names is
+      // the list's: Home and End belong to the highlight here (the list is
+      // displayed), and a printable character stays the field's own.
+      const intent = listIntent(event);
+      if (intent?.kind === "move") {
         if (!open) {
           return;
         }
         event.preventDefault();
-        edgeActive(key === "End");
+        moveActive(intent.step);
         return;
       }
-      if (key === "Enter") {
+      if (intent?.kind === "activate") {
         event.preventDefault();
         chooseActive();
         if (isOpen()) {
           searchInput?.focus();
         }
+        return;
+      }
+      if (intent?.kind === "type") {
         return;
       }
       if (key === "Escape") {
@@ -426,18 +443,11 @@ export const select = defineComponent({
       searchInput = element instanceof HTMLInputElement ? element : undefined;
     };
 
-    const moveActive = (step: 1 | -1): void => {
+    /** One step of the list's keyboard model: a count of rows, or an end. The
+     * target is the option model's (moveEnabled -> keyboard.ts' moveTarget). */
+    const moveActive = (step: ListStep): void => {
       const entries = navEntries();
       const index = moveEnabled(entries, resolveActive(entries, active.peek()), step);
-      const entry = index === undefined ? undefined : entries[index];
-      if (entry !== undefined) {
-        active.set(entry.option.value);
-      }
-    };
-
-    const edgeActive = (last: boolean): void => {
-      const entries = navEntries();
-      const index = last ? lastEnabled(entries) : firstEnabled(entries);
       const entry = index === undefined ? undefined : entries[index];
       if (entry !== undefined) {
         active.set(entry.option.value);
@@ -486,27 +496,30 @@ export const select = defineComponent({
         clear();
         return;
       }
-      if (key === "ArrowDown" || key === "ArrowUp") {
-        event.preventDefault();
-        if (!open) {
-          openPicker();
-          if (key === "ArrowUp") {
-            edgeActive(true);
+      // Which keys the list owns is keyboard.ts' intent. It is asked with
+      // `homeEnd: open`, because a closed trigger is not a list yet: Home and
+      // End belong to the page until the panel is on screen.
+      const intent = listIntent(event, { homeEnd: open });
+      if (intent === undefined) {
+        if (key === "Escape") {
+          if (!open) {
+            return;
           }
+          event.preventDefault();
+          closePicker(true);
           return;
         }
-        moveActive(key === "ArrowDown" ? 1 : -1);
-        return;
-      }
-      if (key === "Home" || key === "End") {
-        if (!open) {
-          return;
+        if (key === "Tab" && open) {
+          closePicker(false);
         }
-        event.preventDefault();
-        edgeActive(key === "End");
         return;
       }
-      if (key === "Enter" || key === " " || key === "Spacebar") {
+      if (intent.kind === "type") {
+        // A select's trigger is a button and has never typed at itself, so the
+        // character is left for whatever contains the select.
+        return;
+      }
+      if (intent.kind === "activate") {
         event.preventDefault();
         if (!open) {
           openPicker();
@@ -515,17 +528,21 @@ export const select = defineComponent({
         chooseActive();
         return;
       }
-      if (key === "Escape") {
-        if (!open) {
+      // A move. Closed, only an arrow opens the panel; Home, End and the page
+      // keys need a list on screen to move through and stay unclaimed.
+      if (!open) {
+        if (key !== "ArrowDown" && key !== "ArrowUp") {
           return;
         }
         event.preventDefault();
-        closePicker(true);
+        openPicker();
+        if (key === "ArrowUp") {
+          moveActive("last");
+        }
         return;
       }
-      if (key === "Tab" && open) {
-        closePicker(false);
-      }
+      event.preventDefault();
+      moveActive(intent.step);
     };
 
     const deactivatePanel = (): void => {

@@ -348,6 +348,37 @@ describe("dialog focus", () => {
     expect(document.activeElement).toBe(opener);
   });
 
+  it("does not take focus back from where the user moved it", () => {
+    const opener = trigger();
+    opener.focus();
+    const elsewhere = trigger();
+    const instance = mount({ defaultOpen: true, modal: false, children: [button("One")] });
+    flush();
+    // The panel took focus when it opened (initialFocus defaults to "first").
+    expect(document.activeElement).toBe(panel()?.querySelector("button"));
+
+    // The user deliberately moved on; closing is not a reason to undo that.
+    // rememberFocus used to pull focus back to the opener regardless.
+    elsewhere.focus();
+    instance.api.close();
+    flush();
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
+  it("lets focus fall to the document when the opener is gone", () => {
+    const opener = trigger();
+    opener.focus();
+    const instance = mount({ defaultOpen: true, children: [button("One")] });
+    flush();
+    opener.remove();
+    instance.api.close();
+    flush();
+    // Focus must not be forced onto a detached node: the restore decision asks
+    // whether the opener still exists, and answers "body" when it does not.
+    expect(panel()?.getAttribute("data-state")).toBe("closed");
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it("traps Tab inside a modal panel", () => {
     mount({ defaultOpen: true, modal: true, children: [button("First"), button("Last")] });
     flush();

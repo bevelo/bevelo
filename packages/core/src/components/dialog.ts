@@ -3,8 +3,10 @@
 // The component owns the open/closed graph and the markup; the document belongs
 // to platform.ts, so this file never installs an Escape listener or walks the
 // page to make it inert. It asks for a layer (`pushLayer`), binds the layer's
-// dismissals to the panel (`bindDismissals`), traps focus while modal, and
-// remembers/restores focus around the open period.
+// dismissals to the panel (`bindDismissals`), traps focus while modal, and hands
+// focus back on close through the release `rememberFocus` returns, whose
+// destination — the trigger, the document, or nowhere — is the popups
+// foundation's `decideFocusRestore` decision rather than this component's.
 //
 // Three decisions shape the rest:
 //
@@ -328,7 +330,12 @@ export function setupDialog<S extends DialogSchema>(
   let layerModal: boolean | undefined;
   let unbindDismissals: (() => void) | undefined;
   let untrap: (() => void) | undefined;
-  let releaseFocusMemory: (() => void) | undefined;
+  // The focus hand-back for the open period, and whether the panel ever moved
+  // focus into itself: the two facts `decideFocusRestore` (through the release
+  // `rememberFocus` returns) needs to choose between the opener, the document and
+  // leaving focus alone.
+  let releaseFocus: ReturnType<typeof rememberFocus> | undefined;
+  let tookInitialFocus = false;
   let panelPresence: LayerPresence | undefined;
   let backdropPresence: LayerPresence | undefined;
 
@@ -336,7 +343,8 @@ export function setupDialog<S extends DialogSchema>(
     if (!panel) {
       return;
     }
-    releaseFocusMemory = rememberFocus();
+    releaseFocus = rememberFocus();
+    tookInitialFocus = current.initialFocus !== "none";
     layer = pushLayer(panel, { modal: current.modal });
     layerModal = current.modal;
     unbindDismissals = bindDismissals(panel, (reason) => dismiss(reason));
@@ -351,16 +359,19 @@ export function setupDialog<S extends DialogSchema>(
     untrap = undefined;
     unbindDismissals?.();
     unbindDismissals = undefined;
+    // Releasing the layer restores inertness and the scroll lock before focus is
+    // handed back: a trigger that is still inert cannot take it.
     layer?.release();
     layer = undefined;
     layerModal = undefined;
-    if (restore) {
-      // The release `rememberFocus` returned is the scoped form of
-      // platform.restoreFocus: it can only put focus back where this dialog took
-      // it, never where some later overlay did.
-      releaseFocusMemory?.();
+    if (restore && panel) {
+      // Scoped to this dialog's opener, so it can never put focus where a later
+      // overlay took it. Where it goes — the opener, the document, or nowhere —
+      // is `decideFocusRestore`'s decision, not this component's.
+      releaseFocus?.({ panel, tookFocus: tookInitialFocus });
     }
-    releaseFocusMemory = undefined;
+    releaseFocus = undefined;
+    tookInitialFocus = false;
   };
 
   /**

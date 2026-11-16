@@ -70,6 +70,11 @@ describe("autocomplete filtering", () => {
     expect(filterOptions(SUGGESTIONS, "zzz")).toEqual([]);
   });
 
+  it("folds accents in the default match", () => {
+    expect(filterOptions(["Café", "Tea"], "cafe")).toEqual(["Café"]);
+    expect(defaultAutocompleteFilter("Café", "caf")).toBe(true);
+  });
+
   it("uses a custom filter when one is given", () => {
     const prefix = (option: string, query: string) => option.startsWith(query);
     expect(filterOptions(SUGGESTIONS, "Ap", prefix)).toEqual(["Apple", "Apricot"]);

@@ -63,9 +63,9 @@
       "role": "Signals, machines, the description renderer, the platform layer, the engines and every component.",
       "path": "packages/core",
       "description": null,
-      "entryPoints": 83,
-      "modules": 86,
-      "lines": 38623,
+      "entryPoints": 92,
+      "modules": 183,
+      "lines": 57212,
       "dependsOn": [
         "@ui-kit/date",
         "@ui-kit/dnd",
@@ -82,7 +82,7 @@
       "description": "Dates: civil date arithmetic, calendars, ranges, formatting.",
       "entryPoints": 2,
       "modules": 9,
-      "lines": 1972,
+      "lines": 1988,
       "dependsOn": []
     },
     {
@@ -93,7 +93,7 @@
       "description": "date-fns adapter: the token format/parse engine behind the @ui-kit/date contract.",
       "entryPoints": 0,
       "modules": 1,
-      "lines": 372,
+      "lines": 374,
       "dependsOn": [
         "@ui-kit/date"
       ]
@@ -106,7 +106,7 @@
       "description": "Drag and drop: pure drag session machine, sensors, collision, sorting.",
       "entryPoints": 2,
       "modules": 20,
-      "lines": 4149,
+      "lines": 4310,
       "dependsOn": [
         "@ui-kit/runtime"
       ]
@@ -118,8 +118,8 @@
       "path": "packages/motion",
       "description": "Animation: springs, easings, keyframes, presence — with a deterministic clock.",
       "entryPoints": 2,
-      "modules": 28,
-      "lines": 8113,
+      "modules": 29,
+      "lines": 8916,
       "dependsOn": [
         "@ui-kit/runtime"
       ]
@@ -132,7 +132,7 @@
       "description": "Virtualisation: range math with variable sizes, measurement, anchoring.",
       "entryPoints": 1,
       "modules": 8,
-      "lines": 1135,
+      "lines": 1155,
       "dependsOn": []
     },
     {
@@ -143,7 +143,7 @@
       "description": null,
       "entryPoints": 78,
       "modules": 89,
-      "lines": 10254,
+      "lines": 10469,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/date",
@@ -162,7 +162,7 @@
       "description": null,
       "entryPoints": 62,
       "modules": 65,
-      "lines": 1300,
+      "lines": 1428,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/icons"
@@ -176,7 +176,7 @@
       "description": null,
       "entryPoints": 64,
       "modules": 68,
-      "lines": 1113,
+      "lines": 1117,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/icons"
@@ -190,7 +190,7 @@
       "description": null,
       "entryPoints": 62,
       "modules": 66,
-      "lines": 1352,
+      "lines": 1482,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/icons"
@@ -204,7 +204,7 @@
       "description": null,
       "entryPoints": 1,
       "modules": 3,
-      "lines": 451,
+      "lines": 455,
       "dependsOn": [
         "@ui-kit/core"
       ]
@@ -217,7 +217,7 @@
       "description": "Iconography as data: named 24x24 path descriptions an adapter turns into an svg.",
       "entryPoints": 0,
       "modules": 2,
-      "lines": 281,
+      "lines": 285,
       "dependsOn": []
     },
     {
@@ -228,7 +228,7 @@
       "description": "Keyboard shortcuts: one listener, named scopes, layer awareness, aria-keyshortcuts.",
       "entryPoints": 0,
       "modules": 3,
-      "lines": 743,
+      "lines": 747,
       "dependsOn": [
         "@ui-kit/core"
       ]
@@ -252,7 +252,7 @@
       "description": "Test toolkit: mount a component, check ARIA and APG keyboard patterns, render markup.",
       "entryPoints": 0,
       "modules": 7,
-      "lines": 1684,
+      "lines": 1696,
       "dependsOn": [
         "@ui-kit/core"
       ]

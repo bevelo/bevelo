@@ -10,6 +10,7 @@ import {
   lockScroll,
   pushLayer,
   registerPortal,
+  prefersReducedMotion,
   rememberFocus,
   restoreFocus,
   setAnnouncer,
@@ -673,6 +674,109 @@ describe("rememberFocus and restoreFocus", () => {
     other.focus();
     release();
     expect(document.activeElement).toBe(other);
+  });
+});
+
+describe("the focus hand-back a popup gives", () => {
+  /** A panel portalled into the layer root, with a control inside it. */
+  function panelWithControl(): { panel: HTMLElement; control: HTMLElement } {
+    const panel = document.createElement("div");
+    panel.setAttribute("tabindex", "-1");
+    const control = document.createElement("button");
+    panel.append(control);
+    layerRoot().append(panel);
+    return { panel, control };
+  }
+
+  it("gives focus back to the opener when it can still take it", () => {
+    const opener = make("button");
+    opener.focus();
+    const release = rememberFocus();
+    const { panel, control } = panelWithControl();
+    control.focus();
+    release({ panel, tookFocus: true });
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it("lets focus fall to the document when the opener is disabled", () => {
+    // The close usually disables the trigger that opened the panel: focus() on it
+    // fails silently, which is the failure a reader notices as the keyboard
+    // having stopped working.
+    const opener = make("button");
+    opener.focus();
+    const release = rememberFocus();
+    opener.setAttribute("disabled", "");
+    const { panel, control } = panelWithControl();
+    control.focus();
+    release({ panel, tookFocus: true });
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("lets focus fall to the document when there was no opener", () => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement) {
+      active.blur();
+    }
+    const release = rememberFocus();
+    const { panel, control } = panelWithControl();
+    control.focus();
+    release({ panel, tookFocus: true });
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("leaves focus where the user moved it", () => {
+    // The user tabbed to a field outside the panel; closing the panel is not a
+    // reason to undo that. The blind restore always pulled focus back.
+    const opener = make("button");
+    opener.focus();
+    const release = rememberFocus();
+    const { panel } = panelWithControl();
+    const elsewhere = make("button");
+    elsewhere.focus();
+    release({ panel, tookFocus: true });
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
+  it("gives nothing back when the panel never took focus", () => {
+    const opener = make("button");
+    opener.focus();
+    const release = rememberFocus();
+    const { panel } = panelWithControl();
+    const elsewhere = make("button");
+    elsewhere.focus();
+    release({ panel, tookFocus: false });
+    expect(document.activeElement).toBe(elsewhere);
+  });
+});
+
+describe("prefersReducedMotion", () => {
+  it("reads the preference through the media snapshot", () => {
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      writable: true,
+      value: (query: string) => ({
+        matches: query.includes("prefers-reduced-motion"),
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+      }),
+    });
+    try {
+      expect(prefersReducedMotion()).toBe(true);
+    } finally {
+      delete (window as { matchMedia?: unknown }).matchMedia;
+    }
+  });
+
+  it("answers no preference for a document with no window", () => {
+    // A document built by the parser has no defaultView; there is nobody to ask,
+    // and the snapshot's fallback (no preference) is the answer.
+    const detached = document.implementation.createHTMLDocument("detached");
+    expect(prefersReducedMotion(detached)).toBe(false);
   });
 });
 

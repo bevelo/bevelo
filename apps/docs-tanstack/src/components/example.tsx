@@ -1,5 +1,3 @@
-"use client";
-
 import { FrameworkTabs } from "@/components/framework-tabs";
 import type { FrameworkPanelData } from "@/components/framework-tabs";
 import { exampleVariantOf, frameworkTabs, reactSourceFor } from "@/lib/framework-live";

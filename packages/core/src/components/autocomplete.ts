@@ -27,9 +27,17 @@
 // popup is a sibling of the input, not portalled: a suggestion list is part of
 // the field's box, and clipping it is the stylesheet's job.
 //
+// The filter and the keyboard model are foundation/lists': filter.ts decides
+// which suggestions a query leaves and how "café" folds, keyboard.ts decides
+// which key moves the highlight, how far, and when Home/End stop being the
+// caret's. This file decides what the field means — text vs value, and that the
+// text's own value is not a query.
+//
 // @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
+import { filterItems, listIntent, matchesQuery, moveTarget } from "../foundation/lists";
+import type { ListStep } from "../foundation/lists";
 import { instanceIdFor, lazyInstanceId } from "../id";
 import type { Child } from "../render";
 import { atom } from "../signal";
@@ -37,11 +45,10 @@ import { atom } from "../signal";
 /** Decides whether an option matches the typed text. */
 export type AutocompleteFilter = (option: string, query: string) => boolean;
 
-/** Case-insensitive substring match; an empty query matches everything. */
-export const defaultAutocompleteFilter: AutocompleteFilter = (option, query) => {
-  const needle = query.trim().toLowerCase();
-  return needle === "" || option.toLowerCase().includes(needle);
-};
+/** The default match: filter.ts' folded substring test, so "cafe" reaches
+ * "Café"; an empty query matches everything. */
+export const defaultAutocompleteFilter: AutocompleteFilter = (option, query) =>
+  matchesQuery(option, query.trim());
 
 /** The filtering contract, exported so a host can show its own count. */
 export function filterOptions(
@@ -49,7 +56,15 @@ export function filterOptions(
   query: string,
   filter: AutocompleteFilter = defaultAutocompleteFilter,
 ): string[] {
-  return options.filter((option) => filter(option, query));
+  const needle = query.trim();
+  if (needle === "") {
+    return [...options];
+  }
+  // The default is filter.ts' match; a host's predicate is asked the query as it
+  // was typed, which is the contract this function has always had.
+  return filter === defaultAutocompleteFilter
+    ? filterItems(options, needle, (option) => option)
+    : options.filter((option) => filter(option, query));
 }
 
 /** Why the popup opened or closed, reported in no callback today; kept named so
@@ -287,7 +302,10 @@ export const autocomplete = defineComponent({
       input?.focus();
     };
 
-    const move = (delta: 1 | -1): void => {
+    /** One step of the list's keyboard model: a count of rows, or an end.
+     * A suggestion is its own id, so keyboard.ts' `moveTarget` navigates the
+     * strings directly — no position to map back from. */
+    const move = (step: ListStep): void => {
       if (props.peek().disabled) {
         return;
       }
@@ -296,32 +314,10 @@ export const autocomplete = defineComponent({
         return;
       }
       openPopup("keyboard");
-      const current = activeIndexOf(visible);
-      let next = current === -1 ? (delta === 1 ? 0 : visible.length - 1) : current + delta;
-      if (next < 0) {
-        next = 0;
-      }
-      if (next >= visible.length) {
-        next = visible.length - 1;
-      }
-      const candidate = visible[next];
-      if (candidate !== undefined) {
-        activeOption.set(candidate);
-      }
-    };
-
-    const edge = (to: "first" | "last"): void => {
-      if (props.peek().disabled) {
-        return;
-      }
-      const visible = visibleOptions();
-      if (visible.length === 0) {
-        return;
-      }
-      openPopup("keyboard");
-      const candidate = to === "first" ? visible[0] : visible[visible.length - 1];
-      if (candidate !== undefined) {
-        activeOption.set(candidate);
+      const rows = visible.map((option) => ({ id: option }));
+      const target = moveTarget(rows, activeOption.peek() ?? null, step, { wrap: false });
+      if (target !== null) {
+        activeOption.set(target);
       }
     };
 
@@ -338,38 +334,39 @@ export const autocomplete = defineComponent({
       if (!(event instanceof KeyboardEvent) || props.peek().disabled) {
         return;
       }
-      switch (event.key) {
-        case "ArrowDown":
-          move(1);
-          break;
-        case "ArrowUp":
-          move(-1);
-          break;
-        case "Home":
-          // Home and End belong to the text caret while the popup is closed;
-          // only an open list has options for them to jump between.
-          if (!isOpenNow()) {
-            return;
-          }
-          edge("first");
-          break;
-        case "End":
-          if (!isOpenNow()) {
-            return;
-          }
-          edge("last");
-          break;
-        case "Enter":
-          chooseActive();
-          break;
-        case "Escape":
-        case "Esc":
+      const open = isOpenNow();
+      const key = event.key;
+      // Home and End belong to the text caret while the popup is closed; only an
+      // open list has options for them to jump between. keyboard.ts owns that
+      // switch as `homeEnd`.
+      const intent = listIntent(event, { homeEnd: open });
+      if (intent === undefined) {
+        if (key === "Escape" || key === "Esc") {
           closePopup("escape-key");
-          break;
-        default:
+          event.preventDefault();
+        }
+        return;
+      }
+      if (intent.kind === "type") {
+        // The field types it.
+        return;
+      }
+      if (intent.kind === "activate") {
+        if (key === " " || key === "Spacebar") {
+          // A space in the field is a space in the text being searched.
           return;
+        }
+        event.preventDefault();
+        chooseActive();
+        return;
+      }
+      // A move. Closed, only an arrow has a list to move through: Home, End and
+      // the page keys stay the caret's until the popup opens.
+      if (!open && key !== "ArrowDown" && key !== "ArrowUp") {
+        return;
       }
       event.preventDefault();
+      move(intent.step);
     };
 
     const onInput = (event: Event): void => {

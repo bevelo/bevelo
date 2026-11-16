@@ -992,10 +992,62 @@ export type {
   ForegroundOptions,
 } from "./foundation/color";
 
-
-
 // The foundation domains: one explicit block per domain.
 // statements, not stars, so a name has to be written here to be published — which is the point.
+export {
+  backingChanged,
+  canvasSizing,
+  isPaintable,
+  MAX_BACKING_SIDE,
+  sameSizing,
+  usableDpr,
+  backingRectToCss,
+  backingToCss,
+  backingToWorld,
+  cameraMatrix,
+  clampScale,
+  cssRectToBacking,
+  cssToBacking,
+  FIT_DEFAULTS,
+  fitToBounds,
+  IDENTITY_CAMERA,
+  panBy,
+  screenRectToWorld,
+  screenToWorld,
+  visibleWorldRect,
+  worldRectToScreen,
+  worldToBacking,
+  worldToScreen,
+  zoomAt,
+  containsPoint,
+  hitTest,
+  hitTestAll,
+  hitTestScreen,
+  DEFAULT_DIRTY_RECTS,
+  dirtyBatch,
+  dirtyRects,
+  intersectRects,
+  markDirty,
+  markEverythingDirty,
+  outwardRect,
+  unionRect,
+  applyCanvasSizing,
+  bindCanvasResize,
+  readCanvasCssSize,
+  readDevicePixelRatio,
+  syncCanvasSizing,
+} from "./foundation/canvas";
+export type {
+  CanvasSizing,
+  CanvasSizingOptions,
+  Camera,
+  FitOptions,
+  HitTarget,
+  DirtyBatch,
+  DirtyOptions,
+  CanvasSync,
+} from "./foundation/canvas";
+
 export {
   clampDayKey,
   compareDays,
@@ -1143,6 +1195,72 @@ export type {
   Matrix,
   Transform,
 } from "./foundation/direct-manipulation";
+
+export {
+  normalizeOpenSet,
+  openState,
+  resolveOpen,
+  resolveOpenSet,
+  toggleOpen,
+  toggleOpenSet,
+  isPanelVisible,
+  panelPresence,
+  phaseAfter,
+} from "./foundation/disclosure";
+export type {
+  DisclosureState,
+  DisclosureType,
+  TogglePolicy,
+  DisclosurePhase,
+  DisclosurePhaseEvent,
+  PanelPresence,
+  PanelPresenceOptions,
+  PhaseOptions,
+} from "./foundation/disclosure";
+
+export {
+  gaugeAngle,
+  gaugeAngleRange,
+  gaugePointAtAngle,
+  gaugeValueAtAngle,
+  gaugeValueAtPoint,
+  gaugeIndeterminate,
+  gaugeRegionArcs,
+  gaugeTicks,
+  MAX_GAUGE_TICKS,
+} from "./foundation/gauge";
+export type {
+  GaugeAngleOptions,
+  GaugeAngleRange,
+  GaugeRegionArc,
+  GaugeRegionOptions,
+  GaugeTick,
+  GaugeTickOptions,
+} from "./foundation/gauge";
+
+export {
+  coverScale,
+  coverSize,
+  cropSourceRect,
+  zoomAtPointer,
+  zoomRange,
+  selectSrcsetWidth,
+  EXIF_ORIENTATIONS,
+  exifOrientation,
+  orientationSize,
+  orientationSwapsAxes,
+  orientationTransform,
+  applyOrientation,
+} from "./foundation/image";
+export type {
+  CropSourceInput,
+  PointerZoom,
+  ZoomRange,
+  SrcsetWidthsInput,
+  ExifOrientation,
+  OrientationTransform,
+  OrientedCanvas,
+} from "./foundation/image";
 
 export {
   isTouchDevice,

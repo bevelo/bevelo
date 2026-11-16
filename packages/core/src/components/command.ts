@@ -27,6 +27,10 @@
 //    controlled query would be write-only, so the callback exists even though
 //    the brief did not list it.
 //
+// The keyboard model and the match/rank behind the filter are foundation/lists'
+// (keyboard.ts, filter.ts): this file decides what a palette does with a step —
+// run, close, search — not where a step lands.
+//
 // Keyboard registration is deliberately absent: an `openShortcut` prop ("mod+k")
 // would need a document-level key listener with modifier normalisation, focus
 // restoration and collision policy — that is a shortcuts layer's job, not a
@@ -36,6 +40,8 @@
 
 import { defineComponent, panelSlot, prop } from "../component";
 import type { Slots } from "../component";
+import { listIntent, matchesQuery, moveTarget, rankItems } from "../foundation/lists";
+import type { ListStep } from "../foundation/lists";
 import { instanceIdFor, lazyInstanceId } from "../id";
 import { bindDismissals, rememberFocus, trapFocus } from "../platform";
 import type { AttrValue, Child } from "../render";
@@ -82,17 +88,16 @@ export interface ShortcutRegistrar {
 
 export type CommandFilter = (item: CommandItem, query: string) => boolean;
 
-/** Matches the label and every keyword, case-insensitively; an empty query matches all. */
-export const defaultCommandFilter: CommandFilter = (item, query) => {
-  const needle = query.trim().toLowerCase();
-  if (needle === "") {
-    return true;
-  }
-  if (item.label.toLowerCase().includes(needle)) {
-    return true;
-  }
-  return (item.keywords ?? []).some((keyword) => keyword.toLowerCase().includes(needle));
-};
+/** The text an item is matched by: its label first, then every keyword, scored
+ * separately so a "starts with" rank stays meaningful for each piece. */
+function itemSearchText(item: CommandItem): readonly string[] {
+  return [item.label, ...(item.keywords ?? [])];
+}
+
+/** Matches the label and every keyword, folded the way every search here folds;
+ * an empty query matches all. */
+export const defaultCommandFilter: CommandFilter = (item, query) =>
+  itemSearchText(item).some((piece) => matchesQuery(piece, query));
 
 /** A group with only the items that survived the filter. */
 export interface CommandMatch {
@@ -104,15 +109,24 @@ export interface CommandMatch {
  * The filtering contract, exported so a host can render its own count or test
  * the same predicate the palette uses. Empty groups are dropped, because a
  * heading with no rows under it is noise.
+ *
+ * The default does more than filter: it ranks (filter.ts' `rankItems`), because
+ * the row Enter runs should be the row the reader meant rather than the first one
+ * that happened to match. Ties keep the host's order, and the groups keep it too
+ * — group order is the document order a screen reader reads. A host's predicate
+ * answers yes or no, so it filters without ranking.
  */
 export function filterCommandGroups(
   groups: readonly CommandGroup[],
   query: string,
-  filter: CommandFilter = defaultCommandFilter,
+  filter?: CommandFilter,
 ): CommandMatch[] {
   const matches: CommandMatch[] = [];
   for (const group of groups) {
-    const items = group.items.filter((item) => filter(item, query));
+    const items =
+      filter === undefined
+        ? rankItems(group.items, query, itemSearchText)
+        : group.items.filter((item) => filter(item, query));
     if (items.length > 0) {
       matches.push({ group, items });
     }
@@ -355,11 +369,7 @@ export const command = defineComponent({
     const queryValue = (): string => props.peek().query ?? queryText.peek();
 
     const matches = (): CommandMatch[] =>
-      filterCommandGroups(
-        props.peek().groups,
-        queryValue(),
-        props.peek().filter ?? defaultCommandFilter,
-      );
+      filterCommandGroups(props.peek().groups, queryValue(), props.peek().filter);
 
     const flatOptions = (matched: readonly CommandMatch[] = matches()): FlatOption[] => {
       const options: FlatOption[] = [];
@@ -403,30 +413,25 @@ export const command = defineComponent({
       return options.findIndex((option) => !option.item.disabled);
     };
 
-    /** Moves by one enabled row, stopping at the ends rather than wrapping. */
-    const move = (delta: 1 | -1): void => {
+    /**
+     * One step of the list's keyboard model: a count of enabled rows, or an end.
+     *
+     * A command is already id-shaped — an item has an id and a disabled flag —
+     * so keyboard.ts' `moveTarget` navigates the flattened rows directly and the
+     * stored row is still the id, never a position. The "first enabled row is
+     * already current" fallback is resolveActiveIndex's, because a palette must
+     * never point aria-activedescendant at nothing.
+     */
+    const move = (step: ListStep): void => {
       const options = flatOptions();
-      let index = resolveActiveIndex(options);
-      while (true) {
-        const next = index + delta;
-        if (next < 0 || next >= options.length) {
-          return;
-        }
-        const candidate = options[next];
-        if (candidate && !candidate.item.disabled) {
-          activeId.set(candidate.item.id);
-          return;
-        }
-        index = next;
-      }
-    };
-
-    const edge = (to: "first" | "last"): void => {
-      const options = flatOptions();
-      const order = to === "first" ? options : [...options].reverse();
-      const found = order.find((option) => !option.item.disabled);
-      if (found) {
-        activeId.set(found.item.id);
+      const current = options[resolveActiveIndex(options)]?.item.id ?? null;
+      const rows = options.map((option) => ({
+        id: option.item.id,
+        disabled: option.item.disabled === true,
+      }));
+      const target = moveTarget(rows, current, step, { wrap: false });
+      if (target !== null) {
+        activeId.set(target);
       }
     };
 
@@ -450,30 +455,33 @@ export const command = defineComponent({
       if (!(event instanceof KeyboardEvent) || !isOpenNow()) {
         return;
       }
-      switch (event.key) {
-        case "ArrowDown":
-          move(1);
-          break;
-        case "ArrowUp":
-          move(-1);
-          break;
-        case "Home":
-          edge("first");
-          break;
-        case "End":
-          edge("last");
-          break;
-        case "Enter":
-          runActive();
-          break;
-        case "Escape":
-        case "Esc":
+      const key = event.key;
+      // Which keys the palette owns is keyboard.ts' intent: the arrows, the page
+      // keys, Home/End, Enter as activation, one printable character as typing.
+      const intent = listIntent(event);
+      if (intent === undefined) {
+        if (key === "Escape" || key === "Esc") {
           request(false, "escape-key");
-          break;
-        default:
+          event.preventDefault();
+        }
+        return;
+      }
+      if (intent.kind === "type") {
+        // The field types it.
+        return;
+      }
+      if (intent.kind === "activate") {
+        if (key === " " || key === "Spacebar") {
+          // A space in the palette's field belongs to the query; the same space
+          // on a host's own button in the panel belongs to the button.
           return;
+        }
+        event.preventDefault();
+        runActive();
+        return;
       }
       event.preventDefault();
+      move(intent.step);
     };
 
     const onInput = (event: Event): void => {
@@ -588,7 +596,7 @@ export const command = defineComponent({
         const matched = filterCommandGroups(
           current.groups,
           current.query ?? queryText(),
-          current.filter ?? defaultCommandFilter,
+          current.filter,
         );
         const options = flatOptions(matched);
         // The explicit read subscribes the view to the active row; without it a

@@ -177,6 +177,12 @@ describe("combobox filtering", () => {
     expect(filter).not.toHaveBeenCalled();
   });
 
+  it("folds accents in the default filter", () => {
+    mount({ options: [{ value: "cafe", label: "Café" }, { value: "tea", label: "Tea" }] });
+    type("cafe");
+    expect(optionElements().map((option) => option.textContent)).toEqual(["Café"]);
+  });
+
   it("shows a status message when nothing matches", () => {
     mount();
     type("zzz");

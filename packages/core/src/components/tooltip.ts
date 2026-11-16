@@ -32,6 +32,7 @@ import { contentSlot, defineComponent, prop } from "../component";
 import type { Slots } from "../component";
 import { PLACEMENTS, positionElement } from "../engines/positioning";
 import type { Placement, PositionBinding } from "../engines/positioning";
+import { inputProfile, readMediaSnapshot } from "../foundation/platform";
 import { instanceIdFor, lazyInstanceId } from "../id";
 import {
   bindDismissals,
@@ -188,6 +189,22 @@ export const tooltip = defineComponent({
     let presence: LayerPresence | undefined;
 
     /**
+     * Whether the device offers hover at all.
+     *
+     * A tooltip is a hover affordance, and "can this device hover" is the
+     * platform foundation's input-profile question: false on a coarse pointer
+     * with no trackpad — a phone — where a bubble the pointer opened could never
+     * be closed by that pointer leaving. A window that cannot be asked has no
+     * answer, and the snapshot's own conservative fallback (no hover) is used,
+     * because an affordance nobody can trigger is better than one nobody can
+     * dismiss.
+     */
+    const hoverAvailable = (): boolean => {
+      const view = panel?.ownerDocument.defaultView;
+      return view !== null && view !== undefined && inputProfile(readMediaSnapshot(view)).hovers;
+    };
+
+    /**
      * Brings the document in line with the rendered bubble: runs from the panel's
      * ref after every patch, so it follows the render rather than another effect.
      */
@@ -272,8 +289,18 @@ export const tooltip = defineComponent({
     return {
       slots,
       api: {
-        /** Opens after delayDuration; a pending close is cancelled. */
+        /**
+         * Opens after delayDuration; a pending close is cancelled.
+         *
+         * Does nothing where the input cannot hover: this is the one entry point
+         * that means "the pointer arrived", and it is the only place the device
+         * can be consulted without changing the controlled value, which remains
+         * the host's truth.
+         */
         show(): void {
+          if (!hoverAvailable()) {
+            return;
+          }
           cancel();
           if (isOpen()) {
             return;

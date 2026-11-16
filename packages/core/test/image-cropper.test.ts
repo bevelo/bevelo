@@ -275,6 +275,26 @@ describe("image-cropper zoom", () => {
     expect(instance.api.zoom()).toBe(1);
   });
 
+  it("zooms about the pointer, so the pixel under it stays put", () => {
+    const instance = mount({ minZoom: 1, maxZoom: 4 }, { width: 200, height: 200 });
+    // A wheel on the right edge of a 200x200 viewport: the pivot is 100px right
+    // of the centre, so 1x -> 1.25x moves the image 25px left. The pivot is
+    // foundation/direct-manipulation’s transformAbout, and the cover clamp
+    // happens to allow exactly that much travel, so both numbers are exact.
+    viewport(instance).dispatchEvent(
+      new WheelEvent("wheel", {
+        deltaY: -100,
+        clientX: 200,
+        clientY: 100,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    settle();
+    expect(instance.api.zoom()).toBe(1.25);
+    expect(instance.api.offset()).toEqual({ x: -25, y: 0 });
+  });
+
   it("zooms from the crop area's keyboard, including Shift and the ends", () => {
     const instance = mount({ minZoom: 1, maxZoom: 4 });
     key(cropArea(instance), "ArrowRight");

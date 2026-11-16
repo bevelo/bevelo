@@ -160,17 +160,23 @@ describe("computePosition flipping", () => {
     expect(result.x).toBe(88);
   });
 
-  it("falls back to a perpendicular side when neither preferred nor opposite fits", () => {
+  it("stays on the roomier side when neither preferred nor opposite fits", () => {
+    // An anchor taller than the free space above and below it.
+    //
+    // The perpendicular fallback this used to assert is gone: a menu with no
+    // room above or below belongs on its side, which is what solvePosition in
+    // foundation/popups decides. The roomier side is "bottom" here, and the box
+    // stays attached to the anchor instead of being lifted over its trigger.
     const result = computePosition({
-      // An anchor taller than the free space above and below it.
       anchor: anchorAt(150, 20, 80, 240),
       floating: FLOATING,
       viewport: VIEWPORT,
       placement: "top",
     });
-    expect(result.placement).toBe("right");
-    expect(result.x).toBe(238);
-    expect(result.y).toBe(115);
+    expect(result.placement).toBe("bottom");
+    // 150 + (80 - 100) / 2 = 140, 20 + 240 + 8 = 268.
+    expect(result.x).toBe(140);
+    expect(result.y).toBe(268);
   });
 
   it("keeps the alignment when it flips", () => {
@@ -218,8 +224,12 @@ describe("computePosition shifting", () => {
     expect(result.x).toBe(DEFAULT_PADDING);
   });
 
-  it("clamps both axes when no side has room", () => {
+  it("clamps the cross axis but never lifts the box over its anchor", () => {
     // A floating element almost as large as the viewport cannot fit on any side.
+    // Only the cross axis is clamped; the side the placement chose is not, because
+    // a box too tall for its side has to stay attached to its anchor and report
+    // the overflow. The old engine clamped both axes and put the menu over its own
+    // trigger.
     const result = computePosition({
       anchor: anchorAt(0, 0, 400, 300),
       floating: { width: 390, height: 290 },
@@ -228,7 +238,23 @@ describe("computePosition shifting", () => {
     });
     expect(result.placement).toBe("bottom");
     expect(result.x).toBe(DEFAULT_PADDING);
-    expect(result.y).toBe(DEFAULT_PADDING);
+    // Below the anchor: 0 + 300 + 8.
+    expect(result.y).toBe(308);
+  });
+
+  it("leaves with its anchor instead of parking at the boundary edge", () => {
+    // The anchor has scrolled out of the viewport to the left. Clamping alone
+    // would put the panel at the padded edge, detached from the element it
+    // belongs to; the solver limits the shift to the anchor's own span.
+    const result = computePosition({
+      anchor: anchorAt(-500, 100),
+      floating: FLOATING,
+      viewport: VIEWPORT,
+      placement: "bottom-start",
+    });
+    // Clamped to 8, then held inside [anchor.x - width, anchor.x + anchor.width]:
+    // -500 + 80 = -420.
+    expect(result.x).toBe(-420);
   });
 
   it("keeps a leading edge on screen when the floating element is wider than the viewport", () => {
@@ -318,6 +344,17 @@ describe("positionElement binding", () => {
     binding.destroy();
   });
 
+  it("publishes the room the chosen side leaves for a stylesheet to cap with", () => {
+    const { anchor, floating, placement } = setup();
+    const binding = positionElement(anchor, floating, { placement });
+    // jsdom's window is 1024x768. Below the anchor there is 768 - 8 - (100 + 20 +
+    // 8) = 632px of room, and the cross axis gets the padded viewport width. The
+    // numbers are solveSize's; the engine only writes them down.
+    expect(floating.style.getPropertyValue("--available-height")).toBe("632px");
+    expect(floating.style.getPropertyValue("--available-width")).toBe(`${window.innerWidth - 16}px`);
+    binding.destroy();
+  });
+
   it("reports the placement it actually used after a flip", () => {
     const { anchor, floating } = setup();
     anchor.getBoundingClientRect = () => rect(150, 0, 80, 20);
@@ -371,6 +408,22 @@ describe("positionElement binding", () => {
 
     binding.destroy();
     expect(disconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it("positions in a document with no window instead of refusing", () => {
+    // No defaultView means no viewport to fit into: the boundary is empty, the
+    // solver flips above the anchor (the only side with room) and holds the box
+    // within the anchor's span. The answer is still a position — an overlay that
+    // threw here would break a detached-document render.
+    const detached = document.implementation.createHTMLDocument("detached");
+    const anchor = detached.createElement("button");
+    const floating = detached.createElement("div");
+    anchor.getBoundingClientRect = () => rect(150, 100, 80, 20);
+    floating.getBoundingClientRect = () => rect(0, 0, 100, 50);
+    const binding = positionElement(anchor, floating, { placement: "bottom" });
+    expect(floating.getAttribute("data-placement")).toBe("top");
+    expect(floating.style.transform).toBe("translate(50px, 42px)");
+    binding.destroy();
   });
 
   it("defaults to a bottom placement", () => {

@@ -1,5 +1,3 @@
-"use client";
-
 import { liveEntry } from "@/lib/framework-live";
 import type { FrameworkId } from "@/lib/framework-meta";
 import { useEffect, useRef, useState } from "react";

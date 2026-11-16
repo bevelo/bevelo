@@ -205,6 +205,18 @@ describe("dataUrlBytes", () => {
     expect(dataUrlBytes("data:,")).toBe(0);
   });
 
+  it("counts the bytes of a raw UTF-8 payload, including a surrogate pair", () => {
+    // Encoded: three bytes. Raw: the code point's own width. A pair: four bytes
+    // across two UTF-16 units.
+    expect(dataUrlBytes("data:text/plain,%E2%82%AC")).toBe(3);
+    expect(dataUrlBytes("data:text/plain,\u20ac")).toBe(3);
+    expect(dataUrlBytes("data:text/plain,\u{1f600}")).toBe(4);
+    expect(dataUrlBytes("data:text/plain,a\u{1f600}b")).toBe(6);
+    // An escaped percent that is not a byte stays one character.
+    expect(dataUrlBytes("data:text/plain,100%")).toBe(4);
+    expect(dataUrlBytes("data:text/plain,%zz")).toBe(3);
+  });
+
   it("reports nothing for text that is not a data URL", () => {
     expect(dataUrlBytes("")).toBe(0);
     expect(dataUrlBytes("https://example.com/a.png")).toBe(0);

@@ -26,6 +26,8 @@
 // @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
+import { resizeRect } from "../foundation/direct-manipulation";
+import { clampNumber, roundNumber } from "../foundation/number";
 import type { Child } from "../render";
 
 /** One panel of the group. Sizes are percentages of the group's length. */
@@ -78,10 +80,11 @@ interface Limits {
   readonly max: number;
 }
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
-
+/**
+ * A broken percentage is zero. A NaN in a flex basis collapses the group with
+ * no clue where, so this is the group’s reading of bad host data, not shared
+ * maths (foundation/number’s clampNumber handles the bounds).
+ */
 function finite(value: number): number {
   return Number.isFinite(value) ? value : 0;
 }
@@ -92,17 +95,21 @@ const HUNDREDTHS = 100;
 /** A whole group, in hundredths of a percent. */
 const TOTAL = 100 * HUNDREDTHS;
 
-/** Percentages are kept at two decimals: a pixel at a 1000px group. */
-function round2(value: number): number {
-  return Math.round(value * HUNDREDTHS) / HUNDREDTHS;
-}
+/**
+ * A pair is a box with one axis: the panel before the separator, whose east
+ * edge is the separator. The second axis is a unit an east grip never touches,
+ * which is what makes it inert rather than invented.
+ */
+const PAIR_UNIT = 1;
 
 function limitsOf(panel: ResizablePanel | undefined): Limits {
   if (panel === undefined) return { min: 0, max: 100 };
-  const max = clamp(finite(panel.max ?? 100), 0, 100);
+  // The clamp is foundation/number’s, so a host cap of 130 and a negative
+  // minimum are read the same way here as in every other numeric widget.
+  const max = clampNumber(finite(panel.max ?? 100), 0, 100);
   // A min above the max is data corruption, not a layout; the max wins so the
   // pair maths has an interval to work with.
-  const min = clamp(finite(panel.min ?? 0), 0, max);
+  const min = clampNumber(finite(panel.min ?? 0), 0, max);
   return { min, max };
 }
 
@@ -173,14 +180,21 @@ function initialSizes(panels: readonly ResizablePanel[]): number[] {
   const shares = sharesOf(panels);
   const clamped = shares.map((value, index) => {
     const limits = limitsInHundredths(panels[index]);
-    return clamp(value, limits.min, limits.max);
+    return clampNumber(value, limits.min, limits.max);
   });
   const complete = fillResidual(clamped, panels);
   const sizes = complete ? clamped : shares;
   return sizes.map((value) => value / HUNDREDTHS);
 }
 
-/** The interval the panel before a separator may take, keeping the pair's total. */
+/**
+ * The interval the panel before a separator may take, keeping the pair’s total.
+ *
+ * This is the model, not the maths, which is why it survives: two panels’
+ * limits and their total become one box’s floor and ceiling. The clamping is
+ * foundation/direct-manipulation’s resizeRect — and deriving the interval from
+ * it would be circular, since resizeRect takes exactly these limits as input.
+ */
 function pairLimits(
   origin: readonly number[],
   index: number,
@@ -224,15 +238,15 @@ function separatorRange(
   index: number,
   panels: readonly ResizablePanel[],
 ): { readonly now: number; readonly min: number; readonly max: number } {
-  const now = round2(sizes[index] ?? 0);
+  const now = roundNumber(sizes[index] ?? 0, 2);
   const limits = pairLimits(sizes, index, panels);
   if (limits === undefined || limits.low > limits.high) {
     return { now, min: now, max: now };
   }
   return {
     now,
-    min: round2(Math.min(limits.low, now)),
-    max: round2(Math.max(limits.high, now)),
+    min: roundNumber(Math.min(limits.low, now), 2),
+    max: roundNumber(Math.max(limits.high, now), 2),
   };
 }
 
@@ -240,6 +254,9 @@ function separatorRange(
  * Moves the panel before a separator to `target`, clamped by both panels'
  * limits, and gives the change to its neighbour so the pair's total is
  * unchanged.
+ *
+ * Pure in percent: the caller has turned pixels into percent before calling,
+ * because only the DOM knows the group's length (see the drag effect below).
  */
 function resizePair(
   origin: readonly number[],
@@ -251,13 +268,29 @@ function resizePair(
   if (limits === undefined) return [...origin];
   const left = origin[index] ?? 0;
   const right = origin[index + 1] ?? 0;
-  // A pair whose limits do not intersect cannot be split any other way: keep
-  // the size it has instead of silently violating one of the two limits.
-  const nextLeft = limits.low > limits.high ? limits.current : clamp(target, limits.low, limits.high);
+  // The clamp is resizeRect’s: the pair is a box resized from its east edge, so
+  // only the edge under the pointer moves and the total cannot drift — the
+  // anchored-edge rule, not a second copy of it. A pair whose limits do not
+  // intersect is the one case it cannot answer (no split satisfies both panels),
+  // and there the current split stands.
+  const nextLeft =
+    limits.low > limits.high
+      ? left
+      : resizeRect(
+          { x: 0, y: 0, width: left, height: PAIR_UNIT },
+          "e",
+          { x: target - left, y: 0 },
+          {
+            min: { width: limits.low, height: 0 },
+            max: { width: limits.high, height: PAIR_UNIT },
+          },
+        ).width;
   const next = [...origin];
-  const rounded = round2(nextLeft);
+  // Two decimals is the unit published (aria-valuenow, the flex basis): the
+  // number module rounds exactly where a 0.01 grid step writes 49.980000000000004.
+  const rounded = roundNumber(nextLeft, 2);
   next[index] = rounded;
-  next[index + 1] = round2(left + right - rounded);
+  next[index + 1] = roundNumber(left + right - rounded, 2);
   return next;
 }
 
@@ -364,6 +397,8 @@ export const resizable = defineComponent({
                 const panels = props.peek().panels;
                 const base = drag.origin[drag.index];
                 if (base === undefined) return;
+                // Pixels become percent here and nowhere else: `extent` is the
+                // group's measured length, the one fact only the DOM has.
                 const delta = ((finite(event.pointer) - drag.pointer) / drag.extent) * 100;
                 sizes.set(resizePair(drag.origin, drag.index, base + delta, panels));
               },

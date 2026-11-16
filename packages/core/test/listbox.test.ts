@@ -248,6 +248,44 @@ describe("listbox keyboard", () => {
     expect(instance.api.values()).toEqual([]);
   });
 
+  it("moves a page at a time with PageDown and PageUp", () => {
+    const many: ListboxOption[] = Array.from({ length: 14 }, (_, index) => ({
+      value: "row-" + String(index),
+      label: "Row " + String(index),
+    }));
+    const instance = mount({ options: many });
+    press(instance, "Home");
+    expect(activeId(instance)).toBe(optionElements(instance)[0]?.id);
+    // The page is keyboard.ts' DEFAULT_PAGE_SIZE: ten enabled rows.
+    press(instance, "PageDown");
+    expect(activeId(instance)).toBe(optionElements(instance)[10]?.id);
+    press(instance, "PageUp");
+    expect(activeId(instance)).toBe(optionElements(instance)[0]?.id);
+  });
+
+  it("folds accents in typeahead", () => {
+    const instance = mount({
+      options: [
+        { value: "cafe", label: "Café" },
+        { value: "tea", label: "Tea" },
+      ],
+    });
+    press(instance, "c");
+    press(instance, "a");
+    press(instance, "f");
+    expect(activeId(instance)).toBe(optionElements(instance)[0]?.id);
+  });
+
+  it("clears every enabled row with a second Ctrl+A", () => {
+    const onValueChange = vi.fn();
+    const instance = mount({ options: fruit, multiple: true, onValueChange });
+    press(instance, "a", { ctrlKey: true });
+    expect(onValueChange).toHaveBeenLastCalledWith(["apple", "banana", "cherry"]);
+    // selection.ts' select-all toggles: the second press puts the list back.
+    press(instance, "a", { ctrlKey: true });
+    expect(onValueChange).toHaveBeenLastCalledWith([]);
+  });
+
   it("does not claim the key that breaks a typeahead prefix", () => {
     const instance = mount({ options: fruit });
     press(instance, "b");

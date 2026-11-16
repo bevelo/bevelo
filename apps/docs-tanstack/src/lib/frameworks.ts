@@ -3,6 +3,14 @@ import path from "node:path";
 import ts from "typescript";
 import { frameworks, type FrameworkId } from "./framework-meta";
 
+// Reads the examples tree with node:fs and parses it with the TypeScript
+// compiler, so it must never reach a browser bundle. The only module that imports
+// it is page-markdown.server.ts, which TanStack Start's import protection mocks
+// for the client; the client's half of the same data is the generated map in
+// lib/framework-live.ts. Its file name is unchanged from the Next app because
+// scripts/generate-framework-examples.mjs imports it by that path - the pipeline
+// is the same code, so its inputs are too.
+
 export {
   curatedComponents,
   type FrameworkId,

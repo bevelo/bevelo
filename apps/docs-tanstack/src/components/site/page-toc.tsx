@@ -1,10 +1,8 @@
-"use client";
-
 import type { TOCProps } from "fumadocs-ui/layouts/docs/page/slots/toc";
 import { useActiveAnchor, useTOCItems } from "fumadocs-ui/components/toc";
 import { ArrowUpRight, CircleArrowUp } from "lucide-react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+// The framework adapter's Link and usePathname, over TanStack Router.
+import { Link, usePathname } from "fumadocs-core/framework";
 
 /** The notice the column ends on, under a hairline. */
 export function BetaNote({ className }: { className?: string }) {
@@ -30,7 +28,7 @@ export function BetaNote({ className }: { className?: string }) {
 export function PageToc(_props: TOCProps) {
   const items = useTOCItems();
   const active = useActiveAnchor();
-  const pathname = usePathname() ?? "/";
+  const pathname = usePathname();
   const entries = items.filter((item) => item.depth <= 3);
 
   return (

@@ -18,9 +18,17 @@
 // Selection is single-value here. Multi-value entry needs chips and a different
 // keyboard contract, and pretending this component has it would hide that.
 //
+// The filtering and the keyboard model are foundation/lists': filter.ts folds
+// the query once and answers "which rows survive", keyboard.ts answers which key
+// moves the highlight and how far. What is left here is the combobox's own
+// policy — that the displayed label is not a query, when the panel opens, and
+// what a choice fills the field with.
+//
 // @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
+import { filterItems, listIntent, matchesQuery } from "../foundation/lists";
+import type { ListStep } from "../foundation/lists";
 import { instanceIdFor, lazyInstanceId } from "../id";
 import { positionElement } from "../engines/positioning";
 import type { PositionBinding } from "../engines/positioning";
@@ -31,7 +39,6 @@ import {
   firstEnabled,
   groupOptionSections,
   indexOptions,
-  lastEnabled,
   moveEnabled,
   optionDomId,
   resolveActive,
@@ -46,9 +53,10 @@ interface ComboboxEvents {
   set: { open: boolean };
 }
 
-/** The default filter: a case-insensitive substring match on the label. */
+/** The default filter: the folded substring match filter.ts defines, so "cafe"
+ * reaches "Café" and a reader never has to type the accent. */
 export function defaultOptionFilter(option: ListboxOption, query: string): boolean {
-  return option.label.toLowerCase().includes(query.toLowerCase());
+  return matchesQuery(option.label, query);
 }
 
 const comboboxProps = {
@@ -219,8 +227,13 @@ export const combobox = defineComponent({
       if (query === "") {
         return all;
       }
-      const filter = p.filter ?? defaultOptionFilter;
-      return all.filter((entry) => filter(entry.option, query));
+      // A host's predicate is asked the trimmed query, exactly as before. The
+      // default is filter.ts' folded match, which is also the one
+      // defaultOptionFilter publishes.
+      const filter = p.filter;
+      return filter === undefined
+        ? filterItems(all, query, (entry) => entry.option.label)
+        : all.filter((entry) => filter(entry.option, query));
     };
 
     const visibleEntries = (): IndexedOption[] => filterEntries(effectiveQuery());
@@ -374,18 +387,10 @@ export const combobox = defineComponent({
       }
     };
 
-    const moveActive = (step: 1 | -1): void => {
+    /** One step of the list's keyboard model: a count of rows, or an end. */
+    const moveActive = (step: ListStep): void => {
       const entries = navEntries();
       const index = moveEnabled(entries, resolveActive(entries, active.peek()), step);
-      const entry = index === undefined ? undefined : entries[index];
-      if (entry !== undefined) {
-        active.set(entry.option.value);
-      }
-    };
-
-    const edgeActive = (last: boolean): void => {
-      const entries = navEntries();
-      const index = last ? lastEnabled(entries) : firstEnabled(entries);
       const entry = index === undefined ? undefined : entries[index];
       if (entry !== undefined) {
         active.set(entry.option.value);
@@ -427,27 +432,34 @@ export const combobox = defineComponent({
       }
       const open = isOpen();
       const key = event.key;
-      if (key === "ArrowDown" || key === "ArrowUp") {
-        event.preventDefault();
-        if (!open) {
-          openPicker();
-          if (key === "ArrowUp") {
-            edgeActive(true);
+      // The field is a text field, so Home and End belong to the caret until the
+      // panel is open. That "when is the key the list's" decision is keyboard.ts'
+      // `homeEnd` option, asked here rather than re-derived.
+      const intent = listIntent(event, { homeEnd: open });
+      if (intent === undefined) {
+        if (key === "Escape") {
+          if (!open) {
+            return;
           }
+          event.preventDefault();
+          closeWithoutChoosing(true);
           return;
         }
-        moveActive(key === "ArrowDown" ? 1 : -1);
+        if (key === "Tab" && open) {
+          closeWithoutChoosing(false);
+        }
         return;
       }
-      if (key === "Home" || key === "End") {
-        if (!open) {
+      if (intent.kind === "type") {
+        // The field types it.
+        return;
+      }
+      if (intent.kind === "activate") {
+        if (key === " " || key === "Spacebar") {
+          // A space in a combobox's field is a space in its query; only a list
+          // with real focus activates on one.
           return;
         }
-        event.preventDefault();
-        edgeActive(key === "End");
-        return;
-      }
-      if (key === "Enter") {
         event.preventDefault();
         if (!open) {
           openPicker();
@@ -456,17 +468,21 @@ export const combobox = defineComponent({
         chooseActive();
         return;
       }
-      if (key === "Escape") {
-        if (!open) {
+      // A move. Closed, only an arrow opens the panel; Home, End and the page
+      // keys need a list on screen to move through and stay unclaimed.
+      if (!open) {
+        if (key !== "ArrowDown" && key !== "ArrowUp") {
           return;
         }
         event.preventDefault();
-        closeWithoutChoosing(true);
+        openPicker();
+        if (key === "ArrowUp") {
+          moveActive("last");
+        }
         return;
       }
-      if (key === "Tab" && open) {
-        closeWithoutChoosing(false);
-      }
+      event.preventDefault();
+      moveActive(intent.step);
     };
 
     const deactivatePanel = (): void => {

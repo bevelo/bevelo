@@ -45,7 +45,6 @@ import {
   focusFirst,
   lockScroll,
   rememberFocus,
-  restoreFocus,
   setInertOuter,
   STARTING_STYLE_ATTRIBUTE,
   trapFocus,
@@ -195,9 +194,32 @@ export const popover = defineComponent({
     let releaseTrap: (() => void) | undefined;
     let releaseInert: (() => void) | undefined;
     let releaseScroll: (() => void) | undefined;
+    /** The focus hand-back a modal panel holds while it is open. */
+    let releaseFocus: ReturnType<typeof rememberFocus> | undefined;
     let focused = false;
+    /**
+     * Whether focus was inside the panel when it last was: read when the panel
+     * closes, because the close render empties the panel and the browser's focus
+     * loss on that removal is not the user moving focus.
+     */
+    let focusHeld = false;
     let mounted = false;
     let presence: LayerPresence | undefined;
+
+    const onPanelFocusIn = (): void => {
+      focusHeld = true;
+    };
+
+    const onPanelFocusOut = (event: FocusEvent): void => {
+      const target = event.target;
+      // A removed node loses focus with no related target; that is this
+      // component's own close emptying the panel, not a move to decide about.
+      if (target instanceof Node && !target.isConnected) {
+        return;
+      }
+      const next = event.relatedTarget;
+      focusHeld = next instanceof Node && panel !== undefined && panel.contains(next);
+    };
 
     /**
      * Brings the document in line with the rendered panel. Runs from the panel's
@@ -274,8 +296,11 @@ export const popover = defineComponent({
         return true;
       });
       if (p.modal) {
-        rememberFocus();
+        releaseFocus = rememberFocus();
         focused = true;
+        focusHeld = true;
+        panel.addEventListener("focusin", onPanelFocusIn);
+        panel.addEventListener("focusout", onPanelFocusOut);
         releaseTrap = trapFocus(panel);
         releaseInert = setInertOuter(true, [panel]);
         releaseScroll = lockScroll(panel.ownerDocument);
@@ -302,11 +327,21 @@ export const popover = defineComponent({
       bindingAnchor = undefined;
       bindingPlacement = undefined;
       panel?.removeAttribute("data-placement");
+      panel?.removeEventListener("focusin", onPanelFocusIn);
+      panel?.removeEventListener("focusout", onPanelFocusOut);
       if (focused) {
         focused = false;
-        // After the inert release: focus cannot land on an inert trigger.
-        restoreFocus();
+        // After the inert release, because focus cannot land on an inert
+        // trigger. Where it lands is `decideFocusRestore`'s answer: the opener
+        // when it can still take focus, the document when it cannot, and nowhere
+        // at all when the user moved focus themselves. `focusInside` is passed
+        // because the close render empties the panel before this runs.
+        if (panel) {
+          releaseFocus?.({ panel, tookFocus: true, focusInside: focusHeld });
+        }
       }
+      releaseFocus = undefined;
+      focusHeld = false;
     };
 
     return {

@@ -1,10 +1,8 @@
-"use client";
-
 import { Logo } from "@/components/site/logo";
 import { frameworks } from "@/lib/framework-meta";
 import { ChevronDown } from "lucide-react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+// The framework adapter's Link and usePathname, over TanStack Router.
+import { Link, usePathname } from "fumadocs-core/framework";
 import { useState } from "react";
 
 /**
@@ -13,7 +11,7 @@ import { useState } from "react";
  * without a second navigation to maintain.
  */
 export function SiteMobileBar() {
-  const pathname = usePathname() ?? "/";
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   return (
     <div className="site-mobile-bar">

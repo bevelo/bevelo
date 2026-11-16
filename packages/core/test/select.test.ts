@@ -305,6 +305,29 @@ describe("select opening and closing", () => {
   });
 });
 
+describe("select search", () => {
+  it("folds accents in the search field", () => {
+    mount({
+      options: [
+        { value: "cafe", label: "Café" },
+        { value: "tea", label: "Tea" },
+      ],
+      searchable: true,
+      defaultOpen: true,
+    });
+    const input = document.querySelector<HTMLInputElement>('[data-slot="select-input"]');
+    expect(input).not.toBeNull();
+    if (input === null) {
+      return;
+    }
+    input.value = "cafe";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    settle();
+    // filter.ts folds both sides, so the reader never has to type the accent.
+    expect(optionElements().map((row) => row.getAttribute("data-value"))).toEqual(["cafe"]);
+  });
+});
+
 describe("select clear", () => {
   it("renders a clear button inside the trigger when clearable and selected", () => {
     const instance = mount({ defaultValue: "apple", clearable: true });

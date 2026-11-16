@@ -1,5 +1,3 @@
-"use client";
-
 import { useTheme } from "fumadocs-ui/provider/base";
 import { Moon, Sun } from "lucide-react";
 import { useSyncExternalStore } from "react";

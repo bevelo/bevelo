@@ -1,6 +1,7 @@
 .output
 .tanstack
 .source
+dist
 node_modules
 *.tsbuildinfo
 
@@ -9,4 +10,3 @@ node_modules
 # own source. The module map next to it (src/generated/framework-examples.ts) is
 # text, so it stays with the rest of src/generated.
 src/generated/framework-examples/
-src/routeTree.gen.ts

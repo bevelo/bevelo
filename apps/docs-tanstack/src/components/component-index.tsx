@@ -1,5 +1,7 @@
 import { registryComponents } from "@/lib/registry";
-import Link from "next/link";
+// fumadocs' framework adapter's Link, not Next's: it renders TanStack Router's
+// Link, so a card navigates inside the router instead of reloading the document.
+import { Link } from "fumadocs-core/framework";
 
 /**
  * Every component, as cards. The grid is the registry's, so a component that

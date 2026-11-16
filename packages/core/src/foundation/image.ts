@@ -7,92 +7,32 @@
 // viewport * (Z - 1) and the image can move by at most half of it. That is what
 // keeps a pan from revealing the empty page behind the photograph.
 //
-// @stable — shipped: a component relies on this module, so its names follow semver.
+// Five modules carry this surface, and this file is where a host reaches them:
+//
+//   image-geometry.ts     sizes, offsets, the crop rectangle and the clamps
+//                         (@stable — they shipped before the completion)
+//   image-crop.ts         cover maths, the zoom range, a pointer-anchored zoom
+//                         and the crop in the source's own pixels (@experimental)
+//   image-srcset.ts       choosing a candidate width for a display and a ratio
+//                         (@experimental)
+//   image-orientation.ts  EXIF 1-8 as a decision: which way the picture is turned
+//                         and which way it is mirrored (@experimental)
+//   image-dom.ts          the one file that writes the decision onto a canvas
+//                         (@experimental)
+//
+// The completion modules are re-exported here so the module a component already
+// imports keeps publishing one image surface. Nothing in core imports them yet,
+// which is why they are still @experimental.
+//
+// @stable — follows semver.
 
-/** A width and a height in pixels. */
-export interface Size {
-  readonly width: number;
-  readonly height: number;
-}
+import type { Size } from "./image-geometry";
+import { round2 } from "./image-geometry";
 
-/** A position in pixels; the cropper's is measured from the image's centre. */
-export interface Offset {
-  readonly x: number;
-  readonly y: number;
-}
-
-/** The crop rectangle, in viewport pixels. */
-export interface CropRect {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
-
-function round2(value: number): number {
-  return Math.round(value * 100) / 100;
-}
-
-/** Keeps a zoom inside the range the host allowed. A non-finite zoom is the
- * minimum: a broken number must not become an infinite scale. */
-export function clampZoom(zoom: number, min: number, max: number): number {
-  if (!Number.isFinite(zoom)) {
-    return min;
-  }
-  const lower = Math.min(min, max);
-  const upper = Math.max(min, max);
-  return Math.min(upper, Math.max(lower, zoom));
-}
-
-/**
- * How far the image may be panned on each axis before the viewport shows
- * through.
- *
- * At zoom 1 the image exactly covers the viewport, so there is nowhere to go;
- * every extra unit of zoom adds one viewport's worth of image, half of which
- * can be revealed on each side.
- */
-export function maxOffset(viewport: Size, zoom: number): Offset {
-  const overflowX = Math.max(0, viewport.width * (zoom - 1));
-  const overflowY = Math.max(0, viewport.height * (zoom - 1));
-  return { x: overflowX / 2, y: overflowY / 2 };
-}
-
-/** Clamps an offset into what keeps the image covering the viewport. */
-export function clampOffset(offset: Offset, viewport: Size, zoom: number): Offset {
-  const limit = maxOffset(viewport, zoom);
-  return {
-    x: round2(Math.min(limit.x, Math.max(-limit.x, offset.x))),
-    y: round2(Math.min(limit.y, Math.max(-limit.y, offset.y))),
-  };
-}
-
-/**
- * The crop rectangle for a viewport and an optional aspect ratio.
- *
- * Without an aspect the crop is the whole viewport, because the viewport is
- * already the window the user framed. With one it is the largest rectangle of
- * that aspect that fits, centred: the constraint has to cost as little of the
- * visible image as possible, and the edges stay even on both sides.
- */
-export function computeCrop(input: {
-  readonly viewport: Size;
-  readonly aspect?: number | undefined;
-}): CropRect {
-  const { width, height } = input.viewport;
-  const aspect = input.aspect;
-  if (aspect === undefined || !Number.isFinite(aspect) || aspect <= 0) {
-    return { x: 0, y: 0, width, height };
-  }
-  const cropWidth = Math.min(width, height * aspect);
-  const cropHeight = aspect === 0 ? height : cropWidth / aspect;
-  return {
-    x: round2((width - cropWidth) / 2),
-    y: round2((height - cropHeight) / 2),
-    width: round2(cropWidth),
-    height: round2(cropHeight),
-  };
-}
+/** The geometry lives in a file of its own so the completions can read it
+ * without a cycle. The names are published from here, exactly as before. */
+export { clampOffset, clampZoom, computeCrop, maxOffset } from "./image-geometry";
+export type { CropRect, Offset, Size } from "./image-geometry";
 
 /** Width divided by height; 0 when the height is not a usable positive number,
  * because a division by zero has no aspect to report. */
@@ -191,3 +131,25 @@ export function dataUrlBytes(dataUrl: string): number {
   }
   return percentEncodedBytes(payload);
 }
+
+// The completion: the covering maths, a pointer-anchored zoom, the crop in the
+// source's own pixels, srcset width selection and EXIF orientation. All
+// @experimental until a component ships on them; the adapter that writes the
+// orientation onto a canvas is the last export.
+export { coverScale, coverSize, cropSourceRect, zoomAtPointer, zoomRange } from "./image-crop";
+export type { CropSourceInput, PointerZoom, ZoomRange } from "./image-crop";
+
+export { selectSrcsetWidth } from "./image-srcset";
+export type { SrcsetWidthsInput } from "./image-srcset";
+
+export {
+  EXIF_ORIENTATIONS,
+  exifOrientation,
+  orientationSize,
+  orientationSwapsAxes,
+  orientationTransform,
+} from "./image-orientation";
+export type { ExifOrientation, OrientationTransform } from "./image-orientation";
+
+export { applyOrientation } from "./image-dom";
+export type { OrientedCanvas } from "./image-dom";

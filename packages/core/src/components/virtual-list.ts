@@ -1,9 +1,10 @@
 // A virtual list: the root is the scroller, and only the rows in view exist in
-// the DOM. The window itself is @ui-kit/virtual's job: createVirtualizer turns
-// scroll and resize events into ranges, and computeRange supplies the frames the
-// binding cannot — the first paint, before the element has a box, and any frame
-// whose props changed under a measurement taken for the old ones. This component
-// owns no window maths of its own.
+// the DOM. The window itself is not this component's maths: foundation/lists'
+// listWindow turns a count, a scroll position, a viewport and a row height into
+// the slice to render, and @ui-kit/virtual's createVirtualizer supplies the
+// event-driven half a pure function cannot — scroll and resize, coalesced. This
+// component reads the numbers (from props, or from the element's box, or from the
+// binding's measurement) and renders the slice; it computes no window of its own.
 //
 // Rows are placeholders. Every visible index renders an empty
 // <div data-index role="listitem"> with a fixed inline height; a host (or the
@@ -31,16 +32,18 @@
 // @stable — follows semver.
 
 import { createScheduler } from "@ui-kit/motion";
-import { computeRange, createVirtualizer } from "@ui-kit/virtual";
-import type { Range, Virtualizer, VirtualizerAlign } from "@ui-kit/virtual";
+import { createVirtualizer } from "@ui-kit/virtual";
+import type { Virtualizer, VirtualizerAlign } from "@ui-kit/virtual";
 import { defineComponent, prop } from "../component";
+import { listWindow, scrollToIndex as windowScrollToIndex } from "../foundation/lists";
+import type { ListWindow } from "../foundation/lists";
 import type { Child } from "../render";
 
 /** Where {@link virtualList}'s scrollToIndex puts an item in the viewport. */
 export type VirtualListAlign = VirtualizerAlign;
 
 /** The rendered window: [start, end), the same half-open interval
- * @ui-kit/virtual's computeRange returns. */
+ * foundation/lists' listWindow returns. */
 export interface VirtualListVisibleRange {
   readonly start: number;
   /** Exclusive: end - start rows are rendered. */
@@ -57,7 +60,7 @@ export interface VirtualListVisibleRange {
  * window twice.
  */
 interface MeasuredWindow {
-  readonly range: Range;
+  readonly range: ListWindow;
   readonly count: number;
   readonly itemSize: number;
   readonly overscan: number;
@@ -104,7 +107,7 @@ export const virtualList = defineComponent({
 
     const measured = signal<MeasuredWindow | undefined>(undefined);
 
-    const range = scope.computed<Range>(() => {
+    const range = scope.computed<ListWindow>(() => {
       const p = props();
       const live = measured();
       if (
@@ -119,14 +122,15 @@ export const virtualList = defineComponent({
       // No binding, or one whose last measurement described older props. The
       // viewport is the element's box once it has one and the height prop until
       // then, because the first paint happens before the host has inserted the
-      // element.
+      // element. Both are facts about this element; the arithmetic over them is
+      // foundation/lists'.
       const viewport = root !== undefined && root.clientHeight > 0 ? root.clientHeight : p.height;
-      return computeRange({
+      return listWindow({
         count: p.count,
         scroll: root?.scrollTop ?? 0,
         viewport,
         overscan: p.overscan,
-        estimate: () => p.itemSize,
+        size: p.itemSize,
       });
     });
 
@@ -177,9 +181,31 @@ export const virtualList = defineComponent({
 
     return {
       api: {
-        /** Scrolls so the given index sits at the start, centre or end of the viewport. */
+        /**
+         * Scrolls so the given index sits at the start, centre or end of the viewport.
+         * foundation/lists' `scrollToIndex` decides the position (it clamps to the
+         * scrollable range); writing it to the scroller and asking the binding to
+         * re-measure is this component's half, because the binding owns the element
+         * and only it can report a range it did not compute.
+         */
         scrollToIndex(index: number, align: VirtualListAlign = "start"): void {
-          virtualizer?.scrollToIndex(index, align);
+          const element = root;
+          if (element === undefined || virtualizer === undefined) {
+            return;
+          }
+          const p = props.peek();
+          element.scrollTop = windowScrollToIndex(
+            {
+              count: p.count,
+              scroll: element.scrollTop,
+              viewport: element.clientHeight,
+              overscan: p.overscan,
+              size: p.itemSize,
+            },
+            index,
+            align,
+          );
+          virtualizer.update();
         },
         /** The window on screen right now. */
         visibleRange(): VirtualListVisibleRange {

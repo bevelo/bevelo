@@ -1,5 +1,3 @@
-"use client";
-
 import { FrameworkExample } from "@/components/framework-example";
 import type { FrameworkId } from "@/lib/framework-meta";
 import { useId, useRef, useState } from "react";

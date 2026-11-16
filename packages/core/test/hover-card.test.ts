@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { hoverCard } from "../src/components/hover-card";
 import type { Schedule } from "../src/components/tooltip";
 import { flush } from "../src/signal";
@@ -28,6 +28,31 @@ function rect(x: number, y: number, width: number, height: number): DOMRect {
     bottom: y + height,
     toJSON: () => ({}),
   } as DOMRect;
+}
+
+/**
+ * jsdom cannot be asked about the pointer, and the card is gated on the platform
+ * foundation's input profile, so a test states the device it means: a mouse is
+ * the ordinary case, "touch" a coarse pointer that cannot hover.
+ */
+function stubPointer(kind: "mouse" | "touch"): void {
+  const mouse = kind === "mouse";
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: (query: string) => ({
+      matches: mouse
+        ? query.includes("hover") || query.includes("pointer: fine")
+        : query.includes("pointer: coarse"),
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  });
 }
 
 function anchorAt(x = 200, y = 100): HTMLAnchorElement {
@@ -66,6 +91,10 @@ function escape(): KeyboardEvent {
   return event;
 }
 
+beforeEach(() => {
+  stubPointer("mouse");
+});
+
 afterEach(() => {
   for (const instance of instances) {
     instance.dispose();
@@ -75,6 +104,7 @@ afterEach(() => {
   document.documentElement.style.overflow = "";
   window.innerWidth = 1024;
   window.innerHeight = 768;
+  delete (window as { matchMedia?: unknown }).matchMedia;
 });
 
 describe("hover-card rendering", () => {
@@ -211,6 +241,30 @@ describe("hover-card delays", () => {
     closed.api.hide();
     expect(scheduler.jobs).toHaveLength(0);
     expect(closed.element.getAttribute("data-state")).toBe("closed");
+  });
+});
+
+describe("hover-card input profile", () => {
+  it("does not open on a device that cannot hover", () => {
+    stubPointer("touch");
+    const scheduler = manualScheduler();
+    const onOpenChange = vi.fn();
+    const instance = mount({ label: "Ada", schedule: scheduler.schedule, onOpenChange });
+    instance.api.show();
+    settle();
+    // A card opened by a hover needs a hover to leave by; on a coarse pointer
+    // with no trackpad there is none, so show() schedules nothing.
+    expect(scheduler.jobs).toHaveLength(0);
+    expect(instance.element.getAttribute("data-state")).toBe("closed");
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("still follows a controlled open on a device that cannot hover", () => {
+    stubPointer("touch");
+    const instance = mount({ label: "Ada", open: false });
+    instance.update({ label: "Ada", open: true });
+    settle();
+    expect(instance.element.getAttribute("data-state")).toBe("open");
   });
 });
 

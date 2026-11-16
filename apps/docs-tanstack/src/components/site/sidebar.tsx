@@ -1,9 +1,8 @@
-"use client";
-
 import type { SidebarPageTreeComponents } from "fumadocs-ui/components/sidebar/page-tree";
 import type * as PageTree from "fumadocs-core/page-tree";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+// The framework adapter's Link and usePathname: next/link and next/navigation's
+// hooks, answered by TanStack Router through fumadocs-core/framework/tanstack.
+import { Link, usePathname } from "fumadocs-core/framework";
 
 // The reference's sidebar is words on a page: a group label, then plain links,
 // with no cards, no chevrons and no room for a second row. These renderers keep
@@ -19,7 +18,7 @@ function Separator({ item }: { item: PageTree.Separator }) {
 }
 
 function Item({ item }: { item: PageTree.Item }) {
-  const pathname = usePathname() ?? "/";
+  const pathname = usePathname();
   const active = isActive(item.url, pathname);
   if (item.external === true) {
     return (
@@ -52,7 +51,7 @@ function Folder({
   item: PageTree.Folder;
   children: React.ReactNode;
 }) {
-  const pathname = usePathname() ?? "/";
+  const pathname = usePathname();
   return (
     <div className="site-sidebar-group">
       {item.index === undefined ? (

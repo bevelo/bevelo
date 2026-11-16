@@ -118,8 +118,9 @@ function fromAttribute(spec: PropSpec<unknown>, raw: string): unknown {
 /** Production builds stay quiet about the light-DOM limitation; everything
  * else (dev server, tests, unbundled browser use) warns once. */
 function isDevelopment(): boolean {
-  const meta = import.meta as unknown as { env?: { PROD?: boolean } };
-  return meta.env?.PROD !== true;
+  // The property is read in place, not through an alias: a bundler rewrites `import.meta.env`
+  // statically, and an alias makes it a dynamic access that the dev runner rejects outright.
+  return (import.meta as unknown as { env?: { PROD?: boolean } }).env?.PROD !== true;
 }
 
 /**

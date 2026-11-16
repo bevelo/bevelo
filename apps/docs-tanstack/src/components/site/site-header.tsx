@@ -1,13 +1,11 @@
-"use client";
-
 import { GitHubLink } from "@/components/site/github-link";
 import { Logo } from "@/components/site/logo";
 import { SiteSearch } from "@/components/site/site-search";
 import { ThemeToggle } from "@/components/site/theme-toggle";
 import { frameworks } from "@/lib/framework-meta";
 import { ChevronDown } from "lucide-react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+// fumadocs' framework adapter: TanStack Router answers the Link and the hook.
+import { Link, usePathname } from "fumadocs-core/framework";
 import { useEffect, useId, useRef, useState } from "react";
 
 // The sections the reference's top bar names. Our docs have no agents guide, so
@@ -108,7 +106,7 @@ function FrameworkMenu() {
  * docs layout's own header carries the menu and the search.
  */
 export function SiteHeader() {
-  const pathname = usePathname() ?? "/";
+  const pathname = usePathname();
 
   return (
     <header className="site-header">

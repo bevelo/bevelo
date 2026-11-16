@@ -19,6 +19,12 @@
 // same injected scheduler as the tooltip, imported rather than copied so a host
 // implements one clock for both.
 //
+// A device that cannot hover gets no card at all. show() asks the platform
+// foundation's input profile first, and that is false on a coarse pointer with no
+// trackpad: a card the pointer opened could never be closed by that pointer
+// leaving, so the honest answer on touch is "there is no hover here" rather than
+// a preview that stays up.
+//
 // The panel is portalled, positioned by the engine and hidden while closed. Its
 // children are only rendered while open: unlike the tooltip's text, they are not
 // part of any accessible description, so there is nothing to keep for the closed
@@ -28,6 +34,7 @@
 
 import { defineComponent, prop } from "../component";
 import { PLACEMENTS, positionElement } from "../engines/positioning";
+import { inputProfile, readMediaSnapshot } from "../foundation/platform";
 import type { Placement, PositionBinding } from "../engines/positioning";
 import {
   bindDismissals,
@@ -148,6 +155,12 @@ export const hoverCard = defineComponent({
     let mounted = false;
     let presence: LayerPresence | undefined;
 
+    /** Whether the input can hover; see the module header. */
+    const hoverAvailable = (): boolean => {
+      const view = panel?.ownerDocument.defaultView;
+      return view !== null && view !== undefined && inputProfile(readMediaSnapshot(view)).hovers;
+    };
+
     /**
      * Brings the document in line with the rendered card: runs from the panel's
      * ref after every patch, so it follows the render rather than another effect.
@@ -226,8 +239,14 @@ export const hoverCard = defineComponent({
 
     return {
       api: {
-        /** Opens after openDelay; a pending close is cancelled. */
+        /**
+         * Opens after openDelay; a pending close is cancelled. Does nothing on a
+         * device that cannot hover — a controlled `open` stays the host's truth.
+         */
         show(): void {
+          if (!hoverAvailable()) {
+            return;
+          }
           cancel();
           if (isOpen()) {
             return;

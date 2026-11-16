@@ -15,7 +15,7 @@
 import { act } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   Menu,
   MenuContent,
@@ -134,6 +134,34 @@ function Sample(props: Partial<MenuProps> = {}) {
   );
 }
 
+/**
+ * jsdom cannot answer a media query, and the kit's tooltip gates its affordance
+ * on the platform foundation's input profile: `inputProfile(snapshot).hovers` is
+ * false where the primary pointer is coarse and nothing can hover. These tests
+ * reach the trigger with a mouse (focus, pointerenter), so the environment states
+ * one — the same declaration compound-overlays.test.tsx makes.
+ */
+function stubMousePointer(): void {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: (query: string) => ({
+      matches: query.includes("hover") || query.includes("pointer: fine"),
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  });
+}
+
+beforeEach(() => {
+  stubMousePointer();
+});
+
 afterEach(() => {
   // The kit's portal root outlives body.innerHTML: an unmounted menu's panel
   // stays under it, and the next layerRoot() call re-appends the same detached
@@ -144,6 +172,7 @@ afterEach(() => {
     root.remove();
   }
   document.body.innerHTML = "";
+  delete (window as { matchMedia?: unknown }).matchMedia;
 });
 
 describe("MenuTrigger", () => {

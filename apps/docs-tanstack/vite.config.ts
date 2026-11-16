@@ -42,7 +42,22 @@ export default defineConfig({
     // @tanstack/router-plugin is not added separately: tanstackStart() embeds it
     // and passes it the options it needs, so adding it again would generate the
     // route tree twice.
-    tanstackStart(),
+    tanstackStart({
+      // Prerendering is off, and this is the one place the port is not at parity.
+      //
+      // Next wrote every route to static HTML at build time (generateStaticParams
+      // plus static rendering). The equivalent here is the plugin's crawler -
+      // prerender: { enabled: true, crawlLinks: true } - and it is the wrong
+      // switch for this app as it stands: the crawl starts its own server on an
+      // ephemeral port, and in this environment that server never accepted a
+      // connection (UND_ERR_CONNECT_TIMEOUT on the first page), so the build
+      // failed rather than producing a half-written dist. The routes render on
+      // demand instead: identical HTML, rendered per request. Turning the crawl
+      // back on is a one-line change once that server starts reliably.
+      //
+      // Next had no sitemap either, so none is written.
+      sitemap: { enabled: false },
+    }),
     react(),
   ],
   resolve: {
@@ -50,6 +65,15 @@ export default defineConfig({
     // alias is cheaper than a plugin that has to parse the config to find the
     // same string.
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+    // One React, for the workspace packages too.
+    //
+    // @ui-kit/examples renders every example this app mounts, and its package.json
+    // pins React 19.1.1 while fumadocs 16.19 needs useEffectEvent (React 19.2+:
+    // its TOC hooks import it). pnpm gives a package that pins a version its own
+    // copy, so without this line the examples would render through a second React
+    // and every hook call in them would throw. dedupe resolves every "react"
+    // import in the graph - workspace source included - from this app.
+    dedupe: ["react", "react-dom"],
   },
   // The kit ships TypeScript source through workspace links; pre-bundling it in
   // dev would freeze those modules behind a cache. The playground excludes them

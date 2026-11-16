@@ -28,11 +28,13 @@ import type {
 } from "@ui-kit/dnd";
 import { createPointerSensor, systemClock } from "@ui-kit/dnd";
 import { defineComponent, prop } from "../component";
+import { RESIZE_HANDLES, mapPoint, transformAbout } from "../foundation/direct-manipulation";
 import {
   clampOffset,
   clampZoom,
   computeCrop,
   maxOffset,
+  scaleBy,
 } from "../foundation/image";
 import type { CropRect, Offset, Size } from "../foundation/image";
 
@@ -79,14 +81,6 @@ export interface ImageCropperContext {
   readonly offsetX: number;
   readonly offsetY: number;
 }
-
-/**
- * The eight grips a crop box shows, clockwise from the top-left corner.
- *
- * The reference writes the same list in its example markup; a cropper in this
- * kit draws its own, so the list is here rather than in a host's render.
- */
-const CROP_HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"] as const;
 
 /** How much one zoom press moves the scale. */
 const ZOOM_STEP = 0.25;
@@ -209,13 +203,56 @@ export const imageCropper = defineComponent({
     const settleOffset = (offset: Offset, zoom: number): Offset =>
       clampOffset(offset, measure(), zoom);
 
-    const zoomTo = (zoom: number): void => {
+    /**
+     * The point under the pointer, in viewport-centre coordinates, or undefined
+     * when nothing has a layout (jsdom, or before the first paint): a zoom
+     * without a measurable pivot stays the centred zoom it always was.
+     */
+    const anchorOf = (event: WheelEvent): Offset | undefined => {
+      if (!viewport) {
+        return undefined;
+      }
+      const rect = viewport.getBoundingClientRect();
+      if (!(rect.width > 0) || !(rect.height > 0)) {
+        return undefined;
+      }
+      return {
+        x: event.clientX - rect.left - rect.width / 2,
+        y: event.clientY - rect.top - rect.height / 2,
+      };
+    };
+
+    /**
+     * Zooms, keeping the image point under `anchor` where it is when there is
+     * one.
+     *
+     * The pivot is the foundation's transformAbout: the content under the
+     * pointer must not move, which is one composition about that point. Zooming
+     * about the viewport centre instead throws the photograph away from the
+     * cursor at 4x, and the pan the user then has to make is the bug this
+     * avoids. The result is still clamped by the cover rule (clampOffset), so a
+     * pivot can never reveal the page behind the image.
+     */
+    const zoomToAt = (zoom: number, anchor: Offset | undefined): void => {
       if (props.peek().disabled) {
         return;
       }
+      const context = current();
       const next = settleZoom(zoom);
-      const offsets = settleOffset({ x: current().offsetX, y: current().offsetY }, next);
+      const scale = context.zoom > 0 ? next / context.zoom : 1;
+      const moved =
+        anchor === undefined
+          ? { x: context.offsetX, y: context.offsetY }
+          : mapPoint(transformAbout(anchor, { scale }), {
+              x: context.offsetX,
+              y: context.offsetY,
+            });
+      const offsets = settleOffset(moved, next);
       m.send("set", { zoom: next, offsetX: offsets.x, offsetY: offsets.y });
+    };
+
+    const zoomTo = (zoom: number): void => {
+      zoomToAt(zoom, undefined);
     };
 
     const zoomBy = (delta: number): void => {
@@ -312,7 +349,8 @@ export const imageCropper = defineComponent({
         return;
       }
       event.preventDefault();
-      zoomBy(event.deltaY > 0 ? -ZOOM_STEP : ZOOM_STEP);
+      // The wheel is the one zoom with a pointer to zoom around.
+      zoomToAt(current().zoom + (event.deltaY > 0 ? -ZOOM_STEP : ZOOM_STEP), anchorOf(event));
     };
 
     // ---------------------------------------------------------------------
@@ -396,14 +434,14 @@ export const imageCropper = defineComponent({
         return;
       }
       const context = current();
-      // object-fit: cover, then the zoom the user asked for.
-      const base = Math.max(
-        viewportSize.width / width,
-        viewportSize.height / height,
-      );
-      const scale = base * context.zoom;
-      const drawnWidth = width * scale;
-      const drawnHeight = height * scale;
+      // object-fit: cover, then the zoom the user asked for. The drawn size is
+      // foundation/image's scaled size (scaleBy), not a multiplication here: it
+      // is the same "size times a factor, rounded to a pixel" every image
+      // consumer asks for, and a negative or broken factor answers empty there.
+      const cover = Math.max(viewportSize.width / width, viewportSize.height / height);
+      const drawn = scaleBy(cover * context.zoom, { width, height });
+      const drawnWidth = drawn.width;
+      const drawnHeight = drawn.height;
       // The image is centred in the viewport and panned by the offsets; the crop
       // box sits inside the viewport. What the preview shows is the box, so the
       // background moves by the crop's own top-left.
@@ -535,7 +573,9 @@ export const imageCropper = defineComponent({
                     // the keyboard (arrows, Home/End) is what moves the frame of
                     // the image inside it. aria-hidden keeps eight wordless boxes
                     // out of the accessibility tree.
-                    ...CROP_HANDLES.map((position) => ({
+                    // The foundation's eight grips (foundation/direct-manipulation)
+                    // rather than a second spelling of the compass points here.
+                    ...RESIZE_HANDLES.map((position) => ({
                       tag: "span",
                       key: "handle-" + position,
                       attrs: {

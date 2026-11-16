@@ -136,3 +136,43 @@ Wave 3 (canvas, disclosure, gauge/image completion, kernel-as-facade) and wave 4
 `tooltip` move onto these modules and their private copies are deleted. Until that wave lands the gap is real
 but invisible to a user, which is why the plan puts it last: a foundation nobody consumes is a second
 implementation with better comments.
+
+## Wave 3 and the wiring wave
+
+**Wave 3** added `canvas` (size model with the effective post-rounding ratio, camera transform, edge-stable
+hit testing, dirty-rect batching, one adapter) and `disclosure` (controlled-wins open resolution, four
+phases, per-phase mounted/hidden/inert), and completed `gauge` (124 → 563: value↔angle with a clamped
+inverse, tick and region arcs, an indeterminate answer where `null` ≠ zero) and `image` (191 → 690: cover
+scale, pointer-anchored zoom, srcset selection that never under-resolves, and EXIF 1–8 applied to a canvas
+sized for the turned picture).
+
+**The wiring wave is the one that makes the foundation visible.** Components gave up their private copies:
+
+| consumer | before → after | what it stopped doing itself |
+|---|---|---|
+| `listbox` | 593 → 610 (code 453 → 407) | every navigation helper, the type-ahead buffer, grouping, selection maths |
+| `select` / `combobox` / `autocomplete` / `command` | −90 lines of duplicated maths across four files | edge/step arithmetic, two copies of the filter, ranking |
+| `virtual-list` | 281 → 307 (code 160 → 178) | the window calculation and the scroll target |
+| `resizable` | 576 → 611 | `clamp`/`round2`, and the pair clamp now *is* the anchored-edge resize |
+| `image-cropper` | 711 → 751 | the handle table, the scale products, and a wheel zoom that did not pivot |
+| `carousel` | 972 → 1,056 | the swipe-intent field and three comparisons, the percent clamp |
+| `dialog`/`popover` | +11 / +35 | blind focus restoration |
+| `tooltip`/`hover-card` | +27 / +19 | showing on touch |
+| `engines/positioning.ts` | 375 → **274** | the whole positioning algorithm (`computePosition` is now a projection of `solvePosition`) |
+| `platform.ts` | 1,306 → 1,371 | 90 lines of duplicated maths (inert, scroll lock, matchMedia, trap decision, restore) |
+
+Behaviour that genuinely improved, not merely moved: **accent-folded matching everywhere** ("cafe" finds
+"Café", type-ahead included), **PageUp/PageDown in all five list components**, **command ranks within a
+group** so Enter runs the best match rather than the first, **listbox Ctrl+A toggles** without dropping a
+chosen disabled value, a wheel zoom that keeps the pixel under the cursor, **tooltips and hover cards that
+no longer appear on touch**, a menu with no room above or below that stays on its side, focus that is never
+stolen back when the user has moved it, and a canvas whose dimensions follow the EXIF-rotated picture.
+
+### Numbers, whole program
+
+| | before | after |
+|---|---|---|
+| foundation domains | 7 files, 1,298 lines | **16 domains + 4 completed modules, ~20,000 lines** |
+| tests | 4,225 | **5,397** (foundation alone: 1,741) |
+| duplicated maths removed from components | — | ~600 lines |
+| stability | unstated | **1,433 declarations tagged, gated in verify** |

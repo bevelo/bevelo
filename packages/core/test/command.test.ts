@@ -98,6 +98,26 @@ describe("command filtering", () => {
     expect(all.flatMap((match) => match.items)).toHaveLength(4);
   });
 
+  it("ranks the best match first inside a group", () => {
+    const groups: CommandGroup[] = [
+      {
+        id: "g",
+        label: "Group",
+        items: [
+          { id: "refile", label: "Refile document" },
+          { id: "file", label: "File open" },
+        ],
+      },
+    ];
+    // "File open" starts with the query while "Refile document" only contains
+    // it, so filter.ts' rankItems puts it first although the host listed it
+    // second — the row Enter runs should be the row the reader meant.
+    expect(filterCommandGroups(groups, "file")[0]?.items.map((item) => item.id)).toEqual([
+      "file",
+      "refile",
+    ]);
+  });
+
   it("matches case-insensitively through a custom filter", () => {
     expect(defaultCommandFilter({ id: "a", label: "Save As" }, "save")).toBe(true);
     const exact = filterCommandGroups(groupsOf(), "OPEN", (item) => item.id === "open");

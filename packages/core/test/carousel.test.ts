@@ -721,6 +721,25 @@ describe("carousel swipe", () => {
     expect(trackOffset()).toBeCloseTo(0, 5);
   });
 
+  it("stays undecided after a diagonal start, then follows the slides’ axis", () => {
+    const instance = mount({ children: SLIDES });
+    flush();
+    stubExtent(instance, 400);
+
+    // The first sample is 7,7: past the slop on the diagonal but only 7 along
+    // the rail. The session’s slop is measured along the slides’ axis (the
+    // foundation gets the pointer projected onto it), so the gesture is still
+    // undecided and the next, clearly horizontal sample owns the track.
+    region().dispatchEvent(pointer("down", 300, 100, 0));
+    region().dispatchEvent(pointer("move", 307, 107, 100));
+    flush();
+    expect(trackOffset()).toBeCloseTo(0, 5);
+
+    region().dispatchEvent(pointer("move", 260, 104, 200));
+    flush();
+    // 40px of a 400px slide, measured from the press: a tenth of one slide.
+    expect(trackOffset()).toBeCloseTo(-10, 5);
+  });
   it("swipes along the axis of a vertical carousel", () => {
     const instance = mount({ children: SLIDES, orientation: "vertical", defaultIndex: 1 });
     flush();

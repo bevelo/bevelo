@@ -20,14 +20,35 @@
 //    what it was, and counted helpers (inert, scroll lock) only restore on the
 //    last release.
 //
+// What this file keeps is the edge, not the decision. Which regions go inert,
+// what locking the scrollbar costs in layout, when a focused region may pull
+// focus back, and where focus goes when a popup closes are all answered by
+// `foundation/platform` and `foundation/popups` as values over data; this module
+// reads the document into that data and applies the answer. The split is the one
+// the whole foundation follows — a decision that lives in a DOM helper is a
+// decision nobody can test. It is also why the same arithmetic no longer has two
+// copies: the media query, the scrollbar gap and the inert walk this file used to
+// own are now the foundation's, with their own tests.
+//
 // Only one document is supported. An iframe host would need a document
 // parameter on the layer and inert helpers; overlays do not run there today.
 //
 // @stable — follows semver.
 
+import {
+  applyInertRegions,
+  focusPull,
+  lockPageScroll,
+  readMediaSnapshot,
+} from "./foundation/platform";
+import { decideFocusRestore } from "./foundation/popups";
 import type { Cleanup } from "./signal";
 
 const ESCAPE_KEYS = new Set(["Escape", "Esc"]);
+/** The two channels the inert pass reads: the root the overlays live in, and the
+ * live regions an announcement needs to stay reachable. They are the contract
+ * between this module (which creates them) and `foundation/platform`'s adapter
+ * (which classifies them), so the strings are stated in both and may not drift. */
 const PORTAL_ROOT_ATTRIBUTE = "data-ui-kit-layer-root";
 const ANNOUNCER_ATTRIBUTE = "data-ui-kit-announcer";
 /** Hidden from sight, not from assistive technology: the opposite of what a
@@ -143,6 +164,14 @@ export function registerPortal(node: Element, owner: Element | null): void {
 // Layer stack
 // ---------------------------------------------------------------------------
 
+// The order lives here, not in `foundation/popups`' `createLayerStack`, because a
+// layer is an element with listeners in this document and every question is asked
+// from inside one of those listeners. The foundation models the same order as
+// data for a host that does not hold elements; going through it would put a
+// translation between each question and its answer, and the verdict it does not
+// model is the one this module promises: "the handler returned false, so the key
+// is left unprevented for the page". A decision module that cannot say "deferred"
+// would silently turn that into "consumed".
 interface LayerRecord {
   readonly id: number;
   readonly element: HTMLElement;
@@ -352,12 +381,20 @@ export const ENDING_STYLE_ATTRIBUTE = "data-ending-style";
  */
 export const PRESENCE_TIMEOUT = 200;
 
-/** The reduced-motion answer, tolerating an environment without `matchMedia`.
- * jsdom has none: without a media query there is no preference to honour. */
+/**
+ * The reduced-motion answer for a document.
+ *
+ * The answer is the platform foundation's media snapshot, read through its own
+ * adapter: this module does not open a media query itself, because a component
+ * that asks `matchMedia` is a component that can disagree with the one next to
+ * it about the same frame. A document with no window, or a window that cannot be
+ * asked, is not a document that says "no motion" — it is a document that cannot
+ * answer, and the snapshot's fallback (no preference expressed) is what it
+ * reports.
+ */
 export function prefersReducedMotion(doc: Document = document): boolean {
   const view = doc.defaultView;
-  const query = view?.matchMedia;
-  return typeof query === "function" && query("(prefers-reduced-motion: reduce)").matches;
+  return view === null ? false : readMediaSnapshot(view).reducedMotion;
 }
 
 /** Runs `run` one frame later. A missing `requestAnimationFrame` (jsdom
@@ -1029,19 +1066,24 @@ export function trapFocus(root: HTMLElement): () => void {
   };
 
   const onFocusIn = (event: FocusEvent): void => {
-    if (movingFocus || !record || !root.isConnected) {
+    if (!record) {
       return;
     }
     const target = event.target;
-    if (target instanceof Node && root.contains(target)) {
-      return;
+    // Which of the four reasons applies is the platform foundation's decision:
+    // a move already in flight holds, a detached or hidden document declines, a
+    // trap that is not the innermost one declines, and focus inside the root is
+    // not a pull. This module supplies the facts and performs the pull.
+    const verdict = focusPull({
+      moving: movingFocus,
+      connected: root.isConnected,
+      visible: doc.visibilityState !== "hidden",
+      innermost: innermostTrap(doc) === record,
+      focusInside: target instanceof Node && root.contains(target),
+    });
+    if (verdict === "pull") {
+      moveFocusInto(root);
     }
-    // Focus left this root, but a more innermost trap owns the move: it either
-    // already holds focus or is pulling it back on this same turn.
-    if (innermostTrap(doc) !== record) {
-      return;
-    }
-    moveFocusInto(root);
   };
 
   record = { root, doc, onKeyDown, onFocusIn };
@@ -1071,25 +1113,113 @@ function restoreElement(element: HTMLElement | undefined): void {
 }
 
 /**
- * Remembers the element that had focus and returns a release that gives it back.
+ * What a popup tells its release about the focus it is handing back.
  *
- * The restore is a no-op when the remembered element left the document: focus
- * must not be forced onto a detached node (browsers silently ignore it, which
- * would make the failure invisible). This is also what `restoreFocus` uses, so a
- * dialog can remember in its setup and restore from a menu command.
+ * Deliberately not exported: the only caller is the release `rememberFocus`
+ * returns, and a type a caller cannot name is a type nobody can grow a second,
+ * slightly different copy of.
  */
-export function rememberFocus(): () => void {
+interface FocusHandBack {
+  /** The popup that is closing. Focus inside it is the fact that matters. */
+  readonly panel: Element;
+  /** Whether the popup ever moved focus into itself. */
+  readonly tookFocus: boolean;
+  /**
+   * Whether focus is inside the popup as it closes. Omitted, it is measured from
+   * the document — right for a panel that keeps its content while it closes. A
+   * panel that empties itself first has already lost the fact by then and passes
+   * what it observed, because the browser losing focus on removal is not the
+   * user moving focus.
+   */
+  readonly focusInside?: boolean;
+}
+
+/**
+ * Whether an element can take focus right now.
+ *
+ * The two facts `decideFocusRestore` asks about an opener are "is it still in
+ * the document" and "can it take focus", and the second is a DOM read: a
+ * disabled trigger, or one a modal above it has made inert, is visible and
+ * unable to hold focus. Calling `focus()` there fails silently, which is the
+ * failure a reader notices as the keyboard having stopped working.
+ */
+function canHoldFocus(element: Element): boolean {
+  if (!(element instanceof HTMLElement) || !element.isConnected) {
+    return false;
+  }
+  if (isDisabledForFocus(element)) {
+    return false;
+  }
+  return isRendered(element);
+}
+
+/**
+ * Gives focus back after a popup closes.
+ *
+ * The decision is the popups foundation's `decideFocusRestore`, over the facts
+ * this module is the one place able to read: whether the popup ever held focus,
+ * whether focus is still inside it, and whether the remembered opener still
+ * exists and can take focus. Two of its rules replace the blind restore: a popup
+ * that never took focus gives nothing back, and focus the user has already moved
+ * is not taken back — restoring unconditionally could undo a deliberate move to
+ * another field in the same click.
+ *
+ * `"opener"` focuses the trigger, `"body"` blurs what is left so focus falls to
+ * the document (the page's own fallback when the opener is gone or unfocusable),
+ * and `"none"` leaves focus exactly where it is.
+ */
+function handBackFocus(opener: Element | undefined, handBack: FocusHandBack): void {
+  const doc = handBack.panel.ownerDocument;
+  const active = doc.activeElement;
+  const focusInside =
+    handBack.focusInside ?? (active instanceof Node && handBack.panel.contains(active));
+  const decision = decideFocusRestore({
+    opener:
+      opener === undefined
+        ? undefined
+        : { exists: opener.isConnected, focusable: canHoldFocus(opener) },
+    // Focus inside the popup at close time is the same fact as "the popup took
+    // it": a host that asked for no initial focus can still have it, because the
+    // user tabbed in.
+    tookFocus: handBack.tookFocus || focusInside,
+    focusInside,
+  });
+  if (decision.to === "opener" && opener instanceof HTMLElement) {
+    opener.focus();
+  } else if (decision.to === "body" && active instanceof HTMLElement) {
+    active.blur();
+  }
+}
+
+/**
+ * Remembers the element that had focus and returns the release that gives it back.
+ *
+ * Two shapes of release, because there are two kinds of caller. Called with no
+ * argument it is the blind restore it has always been: focus the remembered
+ * element if it is still in the document, which is what `restoreFocus` and a
+ * menu command want. Called with the closing popup it is the hand-back, and the
+ * destination becomes `decideFocusRestore`'s decision — see `handBackFocus`.
+ *
+ * The blind restore is a no-op when the remembered element left the document:
+ * focus must not be forced onto a detached node (browsers silently ignore it,
+ * which would make the failure invisible).
+ */
+export function rememberFocus(): (handBack?: FocusHandBack) => void {
   const active = document.activeElement;
   lastRemembered =
     active instanceof HTMLElement && active !== document.body ? active : undefined;
   const target = lastRemembered;
   let released = false;
-  return () => {
+  return (handBack?: FocusHandBack) => {
     if (released) {
       return;
     }
     released = true;
-    restoreElement(target);
+    if (handBack === undefined) {
+      restoreElement(target);
+      return;
+    }
+    handBackFocus(target, handBack);
   };
 }
 
@@ -1103,39 +1233,12 @@ export function restoreFocus(): void {
 // ---------------------------------------------------------------------------
 
 let inertDepth = 0;
-const inerted: HTMLElement[] = [];
-
-function applyInert(except: readonly HTMLElement[]): void {
-  const doc = document;
-  const root = layerRoot(doc);
-  for (const child of [...doc.body.children]) {
-    if (!(child instanceof HTMLElement)) {
-      continue;
-    }
-    if (child === root || child.hasAttribute(ANNOUNCER_ATTRIBUTE)) {
-      // The layer root holds the overlays themselves, and a live region silenced
-      // by inert would make every announcement meaningless.
-      continue;
-    }
-    if (except.some((element) => element === child || child.contains(element))) {
-      // A container holding an exception cannot be inert without inerting the
-      // exception too; portalled overlays avoid the tradeoff entirely.
-      continue;
-    }
-    if (child.hasAttribute("inert")) {
-      // Someone else owns it; restoring must not remove their attribute.
-      continue;
-    }
-    child.setAttribute("inert", "");
-    inerted.push(child);
-  }
-}
+/** The release of the one inert pass this module currently has applied. */
+let releaseInert: (() => void) | undefined;
 
 function restoreInert(): void {
-  for (const element of inerted) {
-    element.removeAttribute("inert");
-  }
-  inerted.length = 0;
+  releaseInert?.();
+  releaseInert = undefined;
   inertDepth = 0;
 }
 
@@ -1146,8 +1249,11 @@ function restoreInert(): void {
  * interactive again when the last one releases. `false` forces the page back,
  * which is what a host does when it tears everything down at once.
  *
- * Only what this call actually changed is restored. An element that already had
- * `inert` is left alone, because a second inert is not ours to remove.
+ * Only what this call actually changed is restored. Which regions are the
+ * background is `inertKeys`'s decision (the layer root and the live regions stay
+ * reachable, an exception and its container are skipped, a region that already
+ * carries `inert` belongs to whoever set it), and `applyInertRegions` is the
+ * adapter that reads them off the document and writes the attribute back.
  */
 export function setInertOuter(inert: boolean, except: HTMLElement[] = []): () => void {
   if (!inert) {
@@ -1156,7 +1262,7 @@ export function setInertOuter(inert: boolean, except: HTMLElement[] = []): () =>
   }
   inertDepth += 1;
   if (inertDepth === 1) {
-    applyInert(except);
+    releaseInert = applyInertRegions(document, { except });
   }
   let released = false;
   return () => {
@@ -1171,63 +1277,22 @@ export function setInertOuter(inert: boolean, except: HTMLElement[] = []): () =>
   };
 }
 
-interface ScrollState {
-  count: number;
-  htmlOverflow: string;
-  bodyPadding: string;
-  padded: boolean;
-}
-
-const scrollLocks = new WeakMap<Document, ScrollState>();
-
 /**
  * Locks page scroll while preserving the scrollbar's width.
  *
- * `overflow: hidden` removes the scrollbar and the page jumps sideways; the
- * gap is added back as padding on body. Counted per document, so nested overlays
- * share one lock and only the last release restores the styles.
+ * The arithmetic is the platform foundation's `scrollLockEdits`, applied by its
+ * adapter: the scrollbar's width is compensated on the side the scrollbar is
+ * actually on (left in a right-to-left page), added to whatever padding body
+ * already had, and never invented when the document cannot report a client width.
+ * The old copy here always padded the right edge and rounded the gutter, which
+ * moved a right-to-left page the wrong way and made a fractional scrollbar leave a
+ * sub-pixel gap.
+ *
+ * Counted per document, so nested overlays share one lock and only the last
+ * release restores the styles.
  */
 export function lockScroll(doc: Document = document): () => void {
-  const view = doc.defaultView;
-  const html = doc.documentElement;
-  const body = doc.body;
-  let state = scrollLocks.get(doc);
-  if (!state) {
-    const current: ScrollState = {
-      count: 0,
-      htmlOverflow: html.style.overflow,
-      bodyPadding: body?.style.paddingRight ?? "",
-      padded: false,
-    };
-    const gap = view ? Math.max(0, Math.round(view.innerWidth - html.clientWidth)) : 0;
-    if (gap > 0 && body) {
-      const computed = view ? Number.parseFloat(view.getComputedStyle(body).paddingRight) : 0;
-      const base = Number.isFinite(computed) ? computed : 0;
-      body.style.paddingRight = String(base + gap) + "px";
-      current.padded = true;
-    }
-    html.style.overflow = "hidden";
-    state = current;
-    scrollLocks.set(doc, current);
-  }
-  state.count += 1;
-  const record = state;
-  let released = false;
-  return () => {
-    if (released) {
-      return;
-    }
-    released = true;
-    record.count -= 1;
-    if (record.count > 0) {
-      return;
-    }
-    html.style.overflow = record.htmlOverflow;
-    if (body && record.padded) {
-      body.style.paddingRight = record.bodyPadding;
-    }
-    scrollLocks.delete(doc);
-  };
+  return lockPageScroll(doc);
 }
 
 // ---------------------------------------------------------------------------

@@ -263,7 +263,10 @@ describe("solvePosition", () => {
     }
   });
 
-  it("supersedes the engine's perpendicular fallback: a box with no room stays on its side", () => {
+  it("has replaced the engine's perpendicular fallback: a box with no room stays on its side", () => {
+    // The engine used to answer "right-start" here, beside its trigger. It now
+    // takes solvePosition's answer, so the two agree — the cross-check is that
+    // the wrapper has not re-derived anything.
     const noRoom: Rect = { x: 100, y: 0, width: 120, height: 600 };
     const engine = computePosition({
       anchor: noRoom,
@@ -271,10 +274,10 @@ describe("solvePosition", () => {
       viewport: { width: viewport.width, height: viewport.height },
       placement: "bottom-start",
     });
-    expect(engine.placement).toBe("right-start");
     const solution = solvePosition({ ...input, anchor: noRoom });
     expect(solution.placement).toBe("bottom-start");
     expect(solution.resolution).toBe("overflowing");
+    expect(engine.placement).toBe(solution.placement);
   });
 
   it("keeps a boundary's origin, so a scrolled root is the same call as the viewport", () => {

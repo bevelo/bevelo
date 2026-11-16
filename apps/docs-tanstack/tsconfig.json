@@ -1,38 +1,30 @@
 {
+  // What tsconfig.json says, with the reason for the one setting that is not
+  // inherited: nothing. skipLibCheck stays at tsconfig.base.json's value (true),
+  // as it is for every app and package in this repo, because fumadocs' own
+  // declarations import its optional peers (algoliasearch, @orama/core,
+  // meilisearch, @mixedbread/sdk, @fumadocs/satteri, unplugin's webpack/rsbuild/
+  // rspack adapters). None of those are installed here - this app uses
+  // fumadocs-core's own search index - so checking node_modules reports missing
+  // modules that this app never imports. Turning it off reports 18 such errors
+  // and none in this app's source: strict, noUncheckedIndexedAccess,
+  // exactOptionalPropertyTypes and verbatimModuleSyntax all still apply to
+  // everything under src.
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "skipLibCheck": false,
     "allowJs": true,
     "jsx": "react-jsx",
-    "moduleResolution": "bundler",
     "module": "esnext",
+    "moduleResolution": "bundler",
     "target": "ES2022",
-    "lib": [
-      "dom",
-      "dom.iterable",
-      "esnext"
-    ],
+    "lib": ["dom", "dom.iterable", "esnext"],
     "resolveJsonModule": true,
-    "types": [
-      "node",
-      "vite/client"
-    ],
-    "paths": {
-      "@/*": [
-        "./src/*"
-      ]
-    },
+    // node types for the content pipeline's config and the server-only modules;
+    // vite/client for the asset and env typing Vite's own modules use.
+    "types": ["node", "vite/client"],
+    "paths": { "@/*": ["./src/*"] },
     "incremental": false
   },
-  "include": [
-    "src/**/*.ts",
-    "src/**/*.tsx",
-    "vite.config.ts",
-    "src/routeTree.gen.ts"
-  ],
-  "exclude": [
-    "node_modules",
-    "src/generated/framework-examples",
-    ".output"
-  ]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.d.ts", "vite.config.ts"],
+  "exclude": ["node_modules", "src/generated/framework-examples", "dist"]
 }

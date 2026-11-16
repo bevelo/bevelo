@@ -1,18 +1,26 @@
-import { ImageResponse } from "next/og";
+import { ogImageSize } from "@/lib/og-image";
+import { ImageResponse } from "takumi-js/response";
 
 // The Open Graph card: the wordmark, the section, the page's title and the
-// sentence under it. No font is passed, so next/og draws with the Geist it
-// embeds; the family names below are the fallback a browser-like stack would
-// use, and Satori resolves them to the embedded face. Nothing here fetches, so
-// the same URL always renders the same image.
-
-export const ogImageSize = { width: 1200, height: 630 };
+// sentence under it.
+//
+// This is the one file that could not simply move. next/og's ImageResponse is a
+// Next entry point; its engine is satori rendering JSX to SVG and then to PNG.
+// takumi-js/response is the same contract - new ImageResponse(jsx, { width,
+// height, headers }) returning a Response with an image/png body - and it embeds
+// the same Geist face next/og did, so nothing here passes a font and the same URL
+// still renders the same image. The markup below is unchanged from the Next
+// version, which is what keeps the two cards identical.
+//
+// The ".server" suffix is TanStack Start's import protection: this module is
+// mocked in the client build, so the native renderer can never be pulled into a
+// browser bundle.
 
 export interface OgImageOptions {
   title: string;
   description?: string | undefined;
   section?: string | undefined;
-  /** How long a crawler may keep the image; absent keeps next/og's revalidate default. */
+  /** How long a crawler may keep the image; absent keeps the engine's default. */
   cacheControl?: string | undefined;
 }
 
