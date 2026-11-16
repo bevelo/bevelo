@@ -1,16 +1,208 @@
-// The registry: which elements exist, and what their rects are right now.
+// The registry: which elements exist, what roles they play, and what their rects are.
 //
 // A registry rather than an array the host rebuilds every render, because "this element
-// is draggable" is a DOM fact that outlives any one render, while a rect is a
-// measurement that expires on scroll. Splitting the two is what lets a drag re-measure
-// fifty nodes without anything re-rendering.
+// is draggable" is a DOM fact that outlives any one render, while a rect is a measurement
+// that expires on scroll. Splitting the two is what lets a drag re-measure fifty nodes
+// without anything re-rendering.
+//
+// This module never touches getBoundingClientRect. Every rect comes from one runtime
+// RectCache per space, created on the first read: the cache owns the stale-measurement
+// policy (it listens for scroll and resize), and a second measurement path here would be
+// the duplicated invalidation policy the runtime package exists to delete.
 
-import type { DragSpace, DragControllerOptions } from "./types";
+import { createRectCache } from "@ui-kit/runtime";
+import type { Rect, RectCache } from "@ui-kit/runtime";
+import type { DragSpace, DraggableNode, DroppableNode } from "./types";
+
+/**
+ * One id and the roles it plays.
+ *
+ * A sortable row is both a draggable and a droppable, and the id is the element's
+ * identity — so the two roles share one entry instead of competing for the key. Rejected
+ * alternative: two registries keyed by id, which forces a host to invent a second id for
+ * the same element and leaves `rectOf` choosing between two answers for one box.
+ */
+interface Slot {
+  /** The element the id names. Two *different* elements cannot claim one id. */
+  readonly element: Element;
+  draggable?: DraggableNode;
+  droppable?: DroppableNode;
+}
 
 /** Creates a registry over one document. */
 export function createDragSpace(document?: Document): DragSpace {
-  void document;
-  throw new Error("createDragSpace is not implemented yet");
+  const documentRef = document;
+  /** Insertion order is registration order, for both lists at once. */
+  const slots = new Map<string, Slot>();
+  // The id-keyed answer, filled from the cache. It exists so a collision pass and the plan
+  // that follows it answer from one snapshot: a scroll between the two reads would
+  // otherwise move every row while the drag was still deciding which row it is over.
+  const rects = new Map<string, Rect>();
+  let draggableList: readonly DraggableNode[] = [];
+  let droppableList: readonly DroppableNode[] = [];
+  let cache: RectCache | null = null;
+  let unsubscribeCache: (() => void) | null = null;
+  let disposed = false;
+
+  const assertLive = (operation: string): void => {
+    if (disposed) throw new Error("drag space: cannot " + operation + " after dispose");
+  };
+
+  const rebuild = (): void => {
+    const draggables: DraggableNode[] = [];
+    const droppables: DroppableNode[] = [];
+    for (const slot of slots.values()) {
+      if (slot.draggable !== undefined) draggables.push(slot.draggable);
+      if (slot.droppable !== undefined) droppables.push(slot.droppable);
+    }
+    draggableList = draggables;
+    droppableList = droppables;
+  };
+
+  /**
+   * The cache and its one subscription, both created on first use: a space can be built
+   * for a list that never renders, and installing scroll listeners for it would outlive
+   * the reason they exist. Rejected alternative: one listener per read, which multiplies
+   * with the number of nodes.
+   */
+  const ensureCache = (): RectCache => {
+    if (cache !== null) return cache;
+    const created = createRectCache(documentRef);
+    cache = created;
+    // The cache clears itself; the table above does not, so this is what keeps a drag from
+    // planning against rects measured before a scroll.
+    unsubscribeCache = created.onChange(() => {
+      rects.clear();
+    });
+    return created;
+  };
+
+  /** The slot for an id, created on first claim; a second element under one id is a bug. */
+  const slotFor = (id: string, element: Element): Slot => {
+    const existing = slots.get(id);
+    if (existing === undefined) {
+      const created: Slot = { element };
+      slots.set(id, created);
+      return created;
+    }
+    if (existing.element !== element) {
+      throw new Error(
+        'drag space: id "' +
+          id +
+          '" is already claimed by another element; two elements cannot share an id, ' +
+          "because rectOf(id) would have to choose one and the drag would collide against " +
+          "the element the pointer did not see",
+      );
+    }
+    return existing;
+  };
+
+  return {
+    registerDraggable(node: DraggableNode): () => void {
+      assertLive("register a draggable");
+      slotFor(node.id, node.element).draggable = node;
+      rebuild();
+      return () => unregister(node.id, node, "draggable");
+    },
+
+    registerDroppable(node: DroppableNode): () => void {
+      assertLive("register a droppable");
+      slotFor(node.id, node.element).droppable = node;
+      rebuild();
+      return () => unregister(node.id, node, "droppable");
+    },
+
+    draggables(): readonly DraggableNode[] {
+      return draggableList;
+    },
+
+    droppables(): readonly DroppableNode[] {
+      return droppableList;
+    },
+
+    cache(): RectCache {
+      // The same lazily created cache the reads go through, exposed so a controller shares
+      // it instead of creating a second one over the same elements. Two caches would measure
+      // twice and invalidate on two policies — the stale-rect bug wearing a new hat.
+      return ensureCache();
+    },
+
+    rectOf(id: string): Rect | undefined {
+      const slot = slots.get(id);
+      if (slot === undefined) return undefined;
+      const measured = rects.get(id);
+      if (measured !== undefined) return measured;
+      // Disabled nodes are measured like any other: their slot is still reserved, and the
+      // controller — not the registry — is what ignores them.
+      //
+      // Transform-agnostic: a list collects rects from its layout slots, not from the
+      // transforms it is still writing. The option is passed where the choice is made
+      // rather than left to the cache's default.
+      const rect = ensureCache().read(slot.element, { ignoreTransform: true });
+      rects.set(id, rect);
+      return rect;
+    },
+
+    invalidate(id?: string): void {
+      if (id === undefined) {
+        rects.clear();
+        cache?.invalidate();
+        return;
+      }
+      const slot = slots.get(id);
+      // An unknown id cannot address a cache entry (the cache keys by element), and
+      // clearing everything instead would be the opposite of what the caller asked for.
+      if (slot === undefined) return;
+      rects.delete(id);
+      cache?.invalidate(slot.element);
+    },
+
+    dispose(): void {
+      if (disposed) return;
+      disposed = true;
+      slots.clear();
+      rects.clear();
+      draggableList = [];
+      droppableList = [];
+      const stop = unsubscribeCache;
+      unsubscribeCache = null;
+      // Unsubscribe before disposing the cache. The cache drops its listeners too, but
+      // relying on that would make this module depend on the cache's teardown order.
+      if (stop !== null) stop();
+      const owner = cache;
+      cache = null;
+      if (owner !== null) owner.dispose();
+    },
+  };
+
+  /**
+   * Removes one role of one id.
+   *
+   * Identity, not the id alone: a second call after the id was re-registered by a
+   * remounted item must not remove the newcomer, and the idempotence the contract asks for
+   * falls out of the same check. The slot itself goes only when both roles are gone, so
+   * unregistering the draggable half of a sortable row does not also unregister its
+   * droppable half.
+   */
+  function unregister(id: string, node: DraggableNode | DroppableNode, role: "draggable" | "droppable"): void {
+    const slot = slots.get(id);
+    if (slot === undefined) return;
+    if (role === "draggable") {
+      if (slot.draggable !== node) return;
+      delete slot.draggable;
+    } else {
+      if (slot.droppable !== node) return;
+      delete slot.droppable;
+    }
+    if (slot.draggable === undefined && slot.droppable === undefined) {
+      slots.delete(id);
+      rects.delete(id);
+      // The cache keys by element: dropping the measurement here is what keeps an
+      // unregistered element from staying measured (and retained) until the next scroll.
+      cache?.invalidate(slot.element);
+    }
+    rebuild();
+  }
 }
 
 /** The space a controller created for itself, when the host passed none. */

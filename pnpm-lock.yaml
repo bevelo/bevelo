@@ -425,6 +425,9 @@ importers:
       '@ui-kit/motion':
         specifier: workspace:*
         version: link:../motion
+      '@ui-kit/runtime':
+        specifier: workspace:*
+        version: link:../runtime
       '@ui-kit/virtual':
         specifier: workspace:*
         version: link:../virtual
@@ -440,7 +443,11 @@ importers:
         specifier: '>=4'
         version: 4.4.0
 
-  packages/dnd: {}
+  packages/dnd:
+    dependencies:
+      '@ui-kit/runtime':
+        specifier: workspace:*
+        version: link:../runtime
 
   packages/icons: {}
 
@@ -464,6 +471,12 @@ importers:
       '@ui-kit/icons':
         specifier: workspace:*
         version: link:../icons
+      '@ui-kit/motion':
+        specifier: workspace:*
+        version: link:../motion
+      '@ui-kit/runtime':
+        specifier: workspace:*
+        version: link:../runtime
       '@ui-kit/shortcuts':
         specifier: workspace:*
         version: link:../shortcuts

@@ -374,3 +374,54 @@ and the plan, the React surface, the dnd engine. Next slice is phase 2: `<Stage>
 
 Both libraries were read as **behaviour references**; §13 maps each behaviour to a mechanism of our own.
 
+
+## 19. Phase 2, delivered
+
+| what | where | tests |
+|---|---|---|
+| the live drag layer | `dnd/src/live/{types,space,controller,plan}.ts` | 284 in the package (21 space, 12 plan, 13 controller new) |
+| the React surface | `react/src/stage.tsx`, `stage-hooks.ts` | 16 jsdom tests in `react/test/stage.test.tsx` |
+| the seam between them | `core/test/engine-integration.test.ts` | 2 |
+
+**The registry** (`createDragSpace`) is one id → one element → the roles it plays. A sortable row is
+both a draggable and a droppable, so the two roles share the entry instead of competing for the key —
+the first version threw on the second registration, which is exactly what a sortable list does. The
+unregister removes one role and keeps the other, so a row that stops being draggable (a locked item)
+still receives its neighbours' drags. Rects come from **one** cache per space, and the controller
+shares it rather than creating a second: two caches would measure one element twice and invalidate on
+two policies, which is the stale-rect bug wearing a new hat.
+
+**The controller** is the object the old component wrote by hand. Its pipeline is the design's §9, in
+order and once per move: tracker → sensor reducer → modifiers (once, with a measured frame) → session
+→ collision from measured rects → order → one lifecycle event. On a scroll it invalidates the space,
+re-resolves `over`, and republishes — the regression the old `sortable.ts` shipped with (measure once
+at activation, then never again) now has a test that fails if the subscription is removed.
+
+**The plan** is the spatial contract as data: `Map<id, {x, y}>` for every item that changes slot, using
+the **measured slot pitch** (girth + gap from the neighbouring rects) so a CSS gap is honoured rather
+than the row height. The active item is absent on purpose — it follows the pointer, and a plan entry
+for it would make two subsystems write one transform.
+
+**The React surface** is one component, not sixty: `<Stage as="div" intent={{ y, opacity }} policy={…}>`
+creates a stage against the real node in a layout effect, feeds it tracks from the intent, and renders
+`present()` as an inline style on the server (a server has no frame, so it renders the intent).
+`useStage` is for hosts that own their markup; `useTrack` is the documented per-frame escape hatch.
+
+**The integration test** is the one the design was missing: three real DOM rows, a real controller, a
+real stage per row, and the manual frame loop. It drags row A onto row B, asserts the order and the
+plan (`b ` at `-100 px`), applies the plan through a tween track, advances two frames, and asserts the
+displaced row is *mid-tween* and then landed while the active row never left its neutral transform.
+Nothing in that sequence is a fake: the only stubs are jsdom's two missing features, layout and
+`PointerEvent`.
+
+### What the phase proved about the design
+
+1. **The plan is the right abstraction.** The controller produces it, the stage consumes it, and
+   neither knows about the other — the integration test is the whole wiring, in ~40 lines.
+2. **One cache is not a detail.** The first wiring had the controller create its own; sharing the
+   space's was a two-line change that removes a class of disagreement, which is why it is a contract
+   method rather than a convention.
+3. **The React adapter needs the engine's pure helpers as public exports.** `composeOrigin` had to
+   leave the private half of the writer, because `present()` composes two strings and the adapter
+   renders them. That is the shape of every future adapter.
+

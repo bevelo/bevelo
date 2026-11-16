@@ -126,5 +126,5 @@ export type {
   SpringPolicy,
   TweenPolicy,
 } from "./pure/types";
-export { composeTransform, createStage, createStyleWriter, createTrack } from "./live";
+export { composeOrigin, composeTransform, createStage, createStyleWriter, createTrack } from "./live";
 export type { DerivedTrack, Stage, StageOptions, StyleWriter, Track, TrackSpec } from "./live/types";

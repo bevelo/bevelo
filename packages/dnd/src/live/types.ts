@@ -73,6 +73,14 @@ export interface DragSpace {
   rectOf(id: string): Rect | undefined;
   /** Drops cached rects, so the next read measures again. */
   invalidate(id?: string): void;
+  /**
+   * The rect cache the space measures through.
+   *
+   * Exposed because a controller needs the same rects and must not create a second cache:
+   * two caches mean two measurements of one element and two invalidation policies, which
+   * is how a drag ends up colliding with a rect the other half already knows is stale.
+   */
+  cache(): RectCache;
   /** Stops observing. */
   dispose(): void;
 }
@@ -92,7 +100,7 @@ export interface DragControllerOptions {
   /** When a press becomes a drag. Passed to the pointer tracker. */
   readonly activation?: { readonly distance?: number; readonly delayMs?: number; readonly tolerance?: number };
   /** Called for every event, in order. */
-  readonly onEvent?: (event: DragEvent) => void;
+  readonly onEvent?: (event: DragLifecycleEvent) => void;
   /** The order the items would take, when the host wants sortable behaviour. */
   readonly ordering?: (input: { activeId: string; overId: string | undefined; order: readonly string[] }) => readonly string[];
   /** The document the pointer events come from. */
@@ -113,7 +121,7 @@ export interface DragController {
   /** The current snapshot; stable between events. */
   readonly snapshot: DragSnapshot;
   /** Notified on every event. Returns the unsubscribe. */
-  subscribe(listener: (event: DragEvent) => void): () => void;
+  subscribe(listener: (event: DragLifecycleEvent) => void): () => void;
   /** Abandons the drag (Escape, a route change, an unmount). */
   cancel(reason?: string): void;
   /** Ends a drag that is settling, once the host's animation has finished. */

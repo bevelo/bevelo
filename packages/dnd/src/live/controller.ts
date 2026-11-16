@@ -5,16 +5,568 @@
 // resolves what the active node is over, and reports the order the list would take.
 // Everything it decides is a pure function from the modules next door; what it owns is
 // the lifecycle.
+//
+// The pipeline is fixed, and having exactly one is the point of the file:
+//
+//   tracker signal -> sensor event -> sensor -> modifiers (once) -> session
+//                  -> snapshot -> one DragLifecycleEvent
+//
+// Rejected alternative: reading the tracker's dx/dy here and calling the collision
+// strategy directly. That is the per-component code this layer deletes, and a second
+// "translate the active rect, collide, sort" is one that can disagree with the session
+// about what `over` means.
 
-import type { DragController, DragControllerOptions, DragSpace } from "./types";
+import type {
+  PointerSignal,
+  PointerTracker,
+  PointerTrackerOptions,
+  RectCache,
+  Size,
+} from "@ui-kit/runtime";
+import { createPointerTracker, createRectCache } from "@ui-kit/runtime";
+import { systemClock } from "../clock";
+import type { Point, Rect } from "../geometry";
+import type { ModifierFrame } from "../modifiers";
+import { withModifiers } from "../modifiers";
+import type { DragSession, DragState } from "../session";
+import { createDragSession } from "../session";
+import type { PointerSensorEvent, PointerSensorState } from "../sensors";
+import { createPointerSensor } from "../sensors";
+import type { DragItem } from "../sortable";
+import { applySort, sortableStrategy } from "../sortable";
+import { sortablePlan } from "./plan";
+import { createDragSpace } from "./space";
+import type {
+  DragController,
+  DragControllerOptions,
+  DragLifecycleEvent,
+  DragSnapshot,
+  DragSpace,
+  DraggableNode,
+  PlanEntry,
+} from "./types";
+
+/** The delta and the rect an idle controller reports. Shared because nothing writes them. */
+const ORIGIN: Point = { x: 0, y: 0 };
+const ZERO_RECT: Rect = { x: 0, y: 0, width: 0, height: 0 };
+
+/** No plan: the answer while no drag is in flight, given out as one value. */
+const NO_PLAN: ReadonlyMap<string, PlanEntry> = new Map();
+
+const NOOP = (): void => {};
+
+/**
+ * types.ts types the host callback and `subscribe`'s listener as the DOM's `DragEvent`
+ * — the global drag-and-drop event, not this engine's `DragLifecycleEvent`. That file
+ * imports neither name, so the DOM one wins, and the two casts below are the place the
+ * names meet. The fix belongs in the interface; nothing else here depends on it.
+ */
+type LifecycleListener = (event: DragLifecycleEvent) => void;
+
+/** What an ordering decides from: the shape DragControllerOptions declares. */
+interface OrderingInput {
+  readonly activeId: string;
+  readonly overId: string | undefined;
+  readonly order: readonly string[];
+}
+
+/**
+ * One attached node. A fresh object per attach, not the node itself: attaching the same
+ * element twice must produce two independent presses, and "the press this controller is
+ * following" has to name exactly one of them.
+ */
+interface Attachment {
+  readonly node: DraggableNode;
+}
+
+/** What one attach installed, so detaching can undo exactly that and nothing else. */
+interface AttachmentTeardown {
+  readonly tracker: PointerTracker;
+  /** The tracker's pointerdown listener. */
+  readonly stop: () => void;
+  /** The owned space's registration, when this controller created that space. */
+  readonly unregister: (() => void) | undefined;
+}
 
 /**
  * Creates a controller. It owns nothing until `attach` is called for a node, so a
  * context can create one while no items exist yet.
  */
 export function createDragController(options: DragControllerOptions): DragController {
-  void options;
-  throw new Error("createDragController is not implemented yet");
+  const doc = options.document ?? rootDocument();
+  const ownsSpace = options.space === undefined;
+  const space: DragSpace = options.space ?? createDragSpace(doc);
+  const ownsCache = options.cache === undefined;
+  const cache: RectCache = options.cache ?? createRectCache(doc);
+  const frame = options.frame;
+  // The vertical sortable strategy, because a list is the common drag; a horizontal list or
+  // a board passes its own. Rejected alternative: closestCenter, which lets a row's target
+  // wander off the list's axis and makes the order jitter sideways.
+  const collision = options.collision ?? sortableStrategy("vertical");
+  const modifiers = options.modifiers ?? [];
+  const activation = options.activation;
+  const hostListener = options.onEvent;
+  const ordering = options.ordering ?? defaultOrdering;
+
+  /** One tracker per attach; disposing the controller ends every press it owns. */
+  const attachments = new Map<Attachment, AttachmentTeardown>();
+  const listeners = new Set<LifecycleListener>();
+
+  /** The measured list, in draggable registration order: the order and the plan are about these. */
+  let list: readonly DragItem[] = [];
+  /** What the session collides against: the list, plus the droppable-only targets. */
+  let candidates: readonly DragItem[] = [];
+  /** The active node's id and rect as measured when the drag began. */
+  let activeId: string | undefined;
+  let activeRect: Rect | undefined;
+  /** The attachment whose press is in flight; every other tracker's signals are noise. */
+  let owner: Attachment | undefined;
+  /** Where and by which pointer the press landed, held until the drag begins. */
+  let pending: { readonly at: Point; readonly pointerId: number } | undefined;
+  /** A measurement change arrived and the frame has not re-resolved `over` yet. */
+  let stale = false;
+  let disposed = false;
+  let snapshot: DragSnapshot = idleSnapshot([]);
+
+  /**
+   * The frame a modifier chain is given: the active rect as it was measured when the drag
+   * began, and the viewport as it is now. Reading the viewport per move is deliberate — a
+   * window resize is exactly the change a modifier like restrictToWindow has to see — and
+   * it is a window metric, not a layout measurement, so it cannot force a reflow inside a
+   * pointer handler.
+   */
+  function modifierFrame(): ModifierFrame {
+    return { rect: activeRect ?? ZERO_RECT, viewport: viewportOf(doc) };
+  }
+
+  const session: DragSession<PointerSensorEvent> = createDragSession<
+    PointerSensorState,
+    PointerSensorEvent
+  >({
+    // The sensor's own threshold is off: activation belongs to the runtime's pointer tracker,
+    // which is the one activation guard per document (the dedup ledger of phase 0). Two
+    // thresholds disagree, and the loser is the first pixels of every gesture.
+    sensor: withModifiers(
+      { sensor: createPointerSensor({ clock: systemClock, activationDistance: 0 }), measure: modifierFrame },
+      modifiers,
+    ),
+    collision,
+    items: [],
+    // The session's own order is applySort over the candidate ids; the controller replaces it
+    // with `ordering` (whose default is applySort) on every snapshot. Sorting here too would
+    // compute the same answer twice and hide which one the host configured.
+    sortable: false,
+  });
+
+  /**
+   * Measures every candidate through the space, in registration order.
+   *
+   * The active item's rect is the one measured when the drag began, never a fresh one: the
+   * item is following the pointer, so its collision rect is origin plus delta, and a scroll
+   * that moves the list under the pointer must move the candidates past the item instead of
+   * dragging the item along with them. Re-measuring the active rect too would make the
+   * collision immune to a scroll — the old component's bug, one layer lower.
+   */
+  function measureAll(): void {
+    const measured: DragItem[] = [];
+    for (const node of space.draggables()) {
+      const rect = pinnedRect(node.id) ?? space.rectOf(node.id);
+      if (rect === undefined) continue;
+      measured.push({ id: node.id, rect });
+    }
+    list = measured;
+    // A droppable that is not draggable has no place in the list's order, but it is still
+    // something the drag can be over (a bin, a board column): it joins the collision
+    // candidates and nothing else. Rejected alternative: skipping it, which silently makes
+    // every target the host registered on its own undroppable.
+    const extra: DragItem[] = [];
+    for (const node of space.droppables()) {
+      if (measured.some((item) => item.id === node.id)) continue;
+      const rect = space.rectOf(node.id);
+      if (rect === undefined) continue;
+      extra.push({ id: node.id, rect });
+    }
+    candidates = extra.length === 0 ? measured : [...measured, ...extra];
+  }
+
+  /** The rect a drag pinned for one id, or undefined when that id is not the active one. */
+  function pinnedRect(id: string): Rect | undefined {
+    return id === activeId ? activeRect : undefined;
+  }
+
+  /** Measures and hands the session the new rects without publishing anything. */
+  function refresh(): void {
+    measureAll();
+    session.setItems(candidates);
+  }
+
+  /**
+   * Re-resolves `over` and the order from fresh rects.
+   *
+   * The space's cached rects are dropped first: the notification that brought us here is the
+   * news that they are stale, and a space that caches without listening to scroll would
+   * otherwise hand back exactly the values the regression was made of.
+   */
+  function remeasure(): void {
+    space.invalidate();
+    refresh();
+    publishResolved();
+  }
+
+  /**
+   * One re-resolve per frame, not one per scroll notification: a wheel or a trackpad sends
+   * dozens of them per frame, and each one would otherwise measure every item.
+   */
+  const stopWaitingForStaleRects = cache.onChange(() => {
+    if (disposed || session.state.phase !== "dragging") return;
+    stale = true;
+    frame.request();
+  });
+
+  const stopRemeasuring = frame.job({
+    kind: "read",
+    beat: "measure",
+    name: "drag:remeasure",
+    run: () => {
+      if (!stale) return;
+      stale = false;
+      remeasure();
+    },
+  });
+
+  /** The order the list would take if the drag ended now: the host's ordering decides. */
+  function orderOf(currentId: string | undefined, overId: string | undefined): readonly string[] {
+    const base = list.map((item) => item.id);
+    // Without a drag there is no prospective order to report, so the answer is the measured
+    // list itself rather than a stale commitment.
+    if (currentId === undefined) return base;
+    return ordering({ activeId: currentId, overId, order: base });
+  }
+
+  /** The container the over node belongs to, as the droppables declare it. */
+  function containerOf(overId: string | undefined): string | undefined {
+    if (overId === undefined) return undefined;
+    for (const node of space.droppables()) {
+      if (node.id === overId) return node.containerId;
+    }
+    return undefined;
+  }
+
+  function snapshotOf(state: DragState): DragSnapshot {
+    const currentId = state.context.activeId;
+    const overId = state.context.overId;
+    return {
+      phase: state.phase === "dragging" ? "dragging" : state.phase === "settling" ? "settling" : "idle",
+      activeId: currentId,
+      delta: state.context.delta,
+      overId,
+      overContainerId: containerOf(overId),
+      order: orderOf(currentId, overId),
+    };
+  }
+
+  function idleSnapshot(order: readonly string[]): DragSnapshot {
+    return {
+      phase: "idle",
+      activeId: undefined,
+      delta: ORIGIN,
+      overId: undefined,
+      overContainerId: undefined,
+      order,
+    };
+  }
+
+  /** Publishes one event: the snapshot is replaced as a whole, then the two channels hear it. */
+  function publish(event: DragLifecycleEvent): void {
+    if (disposed) return;
+    snapshot = event.snapshot;
+    hostListener?.(event);
+    // A listener may subscribe or unsubscribe while being notified; iterate a copy so that
+    // cannot skip the next one.
+    for (const listener of [...listeners]) listener(event);
+  }
+
+  /** The resolved state changed under a measurement rather than under a pointer. */
+  function publishResolved(): void {
+    const previous = snapshot;
+    const next = snapshotOf(session.state);
+    if (next.overId !== previous.overId) {
+      publish({ type: "over", snapshot: next });
+      return;
+    }
+    if (!sameOrder(next.order, previous.order)) publish({ type: "move", snapshot: next });
+  }
+
+  function endPress(): void {
+    owner = undefined;
+    pending = undefined;
+  }
+
+  /** Activation: measure once, start the session, and publish the one start event. */
+  function beginDrag(attachment: Attachment, signal: PointerSignal): void {
+    if (owner !== attachment) return;
+    const press = pending;
+    // An activation the tracker never preceded with a press names nothing to drag.
+    if (press === undefined) return;
+
+    // Measured ONCE, here. Every move until a change re-measures collides against this frame;
+    // measuring per move is the layout read per pointer sample that the frame loop and the
+    // rect cache exist to make unnecessary.
+    const rect = space.rectOf(attachment.node.id);
+    if (rect === undefined) {
+      // Not registered, or no rect: there is nothing to move and nothing to collide. The press
+      // is dropped rather than started with a zero rect, which would teleport the item to 0,0.
+      endPress();
+      return;
+    }
+    activeId = attachment.node.id;
+    activeRect = rect;
+    measureAll();
+    session.setItems(candidates);
+    // The press is replayed now rather than when it landed: the session's start needs measured
+    // items, and a press that never activates — a click — must measure nothing and touch no
+    // machine. Rejected alternative: starting the session on the press and discarding it, which
+    // measured on every click and left a pending phase to map to a snapshot the contract has no
+    // name for.
+    session.dispatch({
+      type: "pointerdown",
+      id: activeId,
+      pointerId: press.pointerId,
+      at: press.at,
+    });
+    // The tracker owns activation, so the sensor's own threshold is 0 and this first move is
+    // what makes it active. It carries the point the drag began at, so the item starts at delta
+    // 0 instead of jumping by the activation distance.
+    session.dispatch({
+      type: "pointermove",
+      pointerId: press.pointerId,
+      at: { x: signal.x, y: signal.y },
+    });
+    if (session.state.phase !== "dragging") {
+      // The machine refused the activation; nothing was published, so nothing has to be undone.
+      activeId = undefined;
+      activeRect = undefined;
+      endPress();
+      return;
+    }
+    publish({ type: "start", snapshot: snapshotOf(session.state) });
+  }
+
+  function receive(attachment: Attachment, signal: PointerSignal): void {
+    if (disposed || !attachments.has(attachment)) return;
+
+    switch (signal.phase) {
+      case "press": {
+        // Nothing visible: a press is a click until it travels. A second press never steals the
+        // drag either — one controller owns one drag.
+        if (owner !== undefined || attachment.node.disabled === true) return;
+        owner = attachment;
+        pending = { at: { x: signal.x, y: signal.y }, pointerId: signal.id };
+        return;
+      }
+
+      case "activate": {
+        beginDrag(attachment, signal);
+        return;
+      }
+
+      case "move": {
+        if (owner !== attachment || session.state.phase !== "dragging") return;
+        // A move is a stronger commitment than a frame: if the rects changed since the last
+        // frame, the collision for this move has to see the fresh ones.
+        if (stale) {
+          stale = false;
+          refresh();
+        }
+        session.dispatch({ type: "pointermove", pointerId: signal.id, at: { x: signal.x, y: signal.y } });
+        const previousOver = snapshot.overId;
+        const next = snapshotOf(session.state);
+        publish({ type: "move", snapshot: next });
+        if (next.overId !== previousOver) publish({ type: "over", snapshot: next });
+        return;
+      }
+
+      case "release": {
+        if (owner !== attachment) return;
+        const dragging = session.state.phase === "dragging";
+        endPress();
+        // A press that never travelled is a click: the machine was never started, so there is
+        // nothing to end and nothing to report.
+        if (!dragging) return;
+        if (stale) {
+          stale = false;
+          refresh();
+        }
+        session.dispatch({ type: "pointerup", pointerId: signal.id, at: { x: signal.x, y: signal.y } });
+        activeId = undefined;
+        activeRect = undefined;
+        publish({ type: "end", snapshot: snapshotOf(session.state) });
+        return;
+      }
+
+      case "cancel": {
+        if (owner !== attachment) return;
+        endPress();
+        if (session.state.phase === "idle") return;
+        // Through the sensor, not only through the session: a cancel the sensor never hears
+        // leaves it in `active`, and the next press would be read as a continuation of a dead
+        // drag. The reason is the tracker's, so Escape arrives here as "escape".
+        session.dispatch({ type: "pointercancel", pointerId: signal.id, at: { x: signal.x, y: signal.y } });
+        activeId = undefined;
+        activeRect = undefined;
+        stale = false;
+        publish({ type: "cancel", snapshot: snapshotOf(session.state), reason: signal.reason });
+        return;
+      }
+    }
+  }
+
+  function defaultOrdering(input: OrderingInput): readonly string[] {
+    // applySort is a function of the measured items, not of their ids, so the default reads the
+    // list it was measured from. A host ordering gets the ids in `order`, which is all an
+    // ordering written against ids needs.
+    if (input.overId === undefined) return input.order;
+    return applySort(list, input.activeId, input.overId);
+  }
+
+  function cancel(reason: string = "external"): void {
+    if (disposed) return;
+    endPress();
+    // A press in progress is not a drag: dropping it is silent, and the host's reason describes
+    // a drag that never began.
+    if (session.state.phase === "idle") return;
+    // The session drops its sensor with the drag, so the next press starts from a clean machine
+    // instead of looking like the middle of the cancelled one. The tracker's own press stays
+    // bound until the pointer lifts — the runtime tracker exposes no cancel — but with no owner
+    // every signal it still sends is ignored.
+    session.cancel();
+    activeId = undefined;
+    activeRect = undefined;
+    stale = false;
+    publish({ type: "cancel", snapshot: snapshotOf(session.state), reason });
+  }
+
+  function settle(): void {
+    if (disposed) return;
+    if (session.state.phase !== "settling") return;
+    session.settle();
+    activeId = undefined;
+    activeRect = undefined;
+    // No event: the drag was already reported as ended, and the host called this because its
+    // own animation finished. The snapshot moves to idle silently.
+    snapshot = snapshotOf(session.state);
+  }
+
+  function plan(): ReadonlyMap<string, PlanEntry> {
+    const state = session.state;
+    const currentId = state.context.activeId;
+    // Empty while idle, and while settling: the settle is the host's animation, and a plan
+    // recomputed during it would fight the values that animation is writing.
+    if (disposed || state.phase !== "dragging" || currentId === undefined) return NO_PLAN;
+    return sortablePlan({
+      items: list,
+      activeId: currentId,
+      overId: state.context.overId,
+      activeDelta: state.context.delta,
+    });
+  }
+
+  function trackerOptionsFor(attachment: Attachment): PointerTrackerOptions {
+    const base: PointerTrackerOptions = {
+      onSignal: (signal: PointerSignal): void => {
+        receive(attachment, signal);
+      },
+    };
+    const withDocument: PointerTrackerOptions = doc === undefined ? base : { ...base, document: doc };
+    return activation === undefined ? withDocument : { ...withDocument, activation };
+  }
+
+  function attach(node: DraggableNode): () => void {
+    // A disposed controller is inert; installing a listener nothing removes is worse than
+    // returning a no-op.
+    if (disposed) return NOOP;
+    const attachment: Attachment = { node };
+    const tracker = createPointerTracker(trackerOptionsFor(attachment));
+    const stop = tracker.attach(node.element, node.handle);
+    // A controller that created its own space is the only thing that can register the node in
+    // it: the host has no handle on that space. A host's space is the host's to fill, and
+    // registering anyway would put one element in it twice.
+    const unregister = ownsSpace ? space.registerDraggable(node) : undefined;
+    attachments.set(attachment, { tracker, stop, unregister });
+    return () => {
+      detach(attachment);
+    };
+  }
+
+  function detach(attachment: Attachment): void {
+    const teardown = attachments.get(attachment);
+    // Detaching twice is a no-op by construction rather than by a guard at every call site.
+    if (teardown === undefined) return;
+    attachments.delete(attachment);
+    teardown.stop();
+    teardown.tracker.dispose();
+    teardown.unregister?.();
+    // An element that goes away mid-drag abandons the drag: there is nothing left to move.
+    if (owner === attachment) cancel("detached");
+  }
+
+  function dispose(): void {
+    if (disposed) return;
+    // Flips before the teardown below: a listener must not be told about the drag that its own
+    // controller is ending.
+    disposed = true;
+    for (const attachment of [...attachments.keys()]) detach(attachment);
+    stopRemeasuring();
+    stopWaitingForStaleRects();
+    session.cancel();
+    listeners.clear();
+    endPress();
+    if (ownsCache) cache.dispose();
+    if (ownsSpace) space.dispose();
+  }
+
+  return {
+    attach,
+    get snapshot(): DragSnapshot {
+      return snapshot;
+    },
+    subscribe(listener): () => void {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    cancel,
+    settle,
+    plan,
+    dispose,
+  };
+}
+
+/** Whether two orders name the same ids in the same places. */
+function sameOrder(first: readonly string[], second: readonly string[]): boolean {
+  if (first.length !== second.length) return false;
+  for (let index = 0; index < first.length; index += 1) {
+    if (first[index] !== second[index]) return false;
+  }
+  return true;
+}
+
+/**
+ * The document a drag runs in. `options.document` is the explicit form; the global is the
+ * fallback the optional field implies, resolved once at creation so one controller cannot
+ * observe two documents inside one drag.
+ */
+function rootDocument(): Document | undefined {
+  return typeof document === "undefined" ? undefined : document;
+}
+
+/** The viewport a modifier chain is allowed to reason about, in CSS pixels. */
+function viewportOf(doc: Document | undefined): Size {
+  const view = doc === undefined ? null : doc.defaultView;
+  if (view !== null) return { width: view.innerWidth, height: view.innerHeight };
+  const root = doc?.documentElement;
+  return { width: root?.clientWidth ?? 0, height: root?.clientHeight ?? 0 };
 }
 
 export type { DragController, DragControllerOptions, DragSpace };

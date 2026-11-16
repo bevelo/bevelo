@@ -56,6 +56,8 @@ export type {
 // so the subpath module is reachable from the barrel (the package's rule); it is
 // an implementation detail of the adapter, not a host-facing hook.
 export { usePrimitivePart } from "./primitive";
+export { Stage, presentStyle, useReducedMotion, useStage, useTrack } from "./stage";
+export type { StageEngineOptions, StageHandle, StageIntent, StageProps, StageTag } from "./stage";
 
 export { Accordion } from "./accordion";
 export type { AccordionProps } from "./accordion";

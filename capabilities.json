@@ -140,6 +140,18 @@
           "createStyleWriter",
           "composeTransform"
         ]
+      },
+      {
+        "id": "motion.react-stage",
+        "status": "owned",
+        "package": "@ui-kit/react",
+        "summary": "The engine as React: one <Stage as> component for every tag, useStage for hosts that render their own markup, useTrack as the explicit per-frame escape hatch, and useReducedMotion from the one environment listener. The server renders the intent as an inline style, because a server has no frame.",
+        "exports": [
+          "Stage",
+          "useStage",
+          "useTrack",
+          "useReducedMotion"
+        ]
       }
     ],
     "dnd": [
@@ -264,6 +276,31 @@
           "sortable"
         ],
         "package": "@ui-kit/core"
+      },
+      {
+        "id": "dnd.registry",
+        "status": "owned",
+        "summary": "Which elements exist and what roles they play: one id, one element, and the draggable and droppable halves that may share it (a sortable row is both). One rect cache per space, so a scroll invalidates one policy rather than one per module.",
+        "exports": [
+          "createDragSpace"
+        ]
+      },
+      {
+        "id": "dnd.controller",
+        "status": "owned",
+        "summary": "One drag at a time: pointer in, activation, modifiers once, collision from measured rects, the prospective order out, and one lifecycle event per change. Re-measures on scroll instead of colliding against the rects the drag started with.",
+        "exports": [
+          "createDragController"
+        ]
+      },
+      {
+        "id": "dnd.sortable-plan",
+        "status": "owned",
+        "summary": "An order expressed as movement: id to offset for every item that changes slot, using the measured slot pitch so a CSS gap is honoured, with the active item deliberately absent because the pointer owns its transform.",
+        "exports": [
+          "sortablePlan",
+          "singlePlan"
+        ]
       }
     ],
     "virtual": [

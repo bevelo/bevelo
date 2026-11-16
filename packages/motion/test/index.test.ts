@@ -52,6 +52,7 @@ const functions = [
   "createTrack",
   "createStyleWriter",
   "composeTransform",
+  "composeOrigin",
 ] as const;
 
 /** Exports that are data, not functions, and still part of the pinned surface. */
