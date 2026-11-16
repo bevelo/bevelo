@@ -52,7 +52,7 @@ export function DataAttributesTable() {
     return (
       <p className="docs-muted" role="note">
         The generator could not read the attribute contract, so this page has nothing to show. Run
-        <code>pnpm --filter @ui-kit/docs-next generate</code>.
+        <code>pnpm --filter @ui-kit/docs-tanstack generate</code>.
       </p>
     );
   }

@@ -11,9 +11,9 @@ import type { MDXComponents } from "mdx/types";
 import { notFound } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 
-// Ported from apps/docs-next/src/app/docs/[[...slug]]/page.tsx. One page serves
-// every docs page: the slug is the file path under src/content/docs, so the
-// sidebar, the page tree and this page cannot disagree about what exists.
+// What the Next app's app/docs/[[...slug]]/page.tsx did, as one component. One
+// page serves every docs page: the slug is the file path under src/content/docs,
+// so the sidebar, the page tree and this page cannot disagree about what exists.
 //
 // The route files next to it (routes/docs/index.tsx and routes/docs/$.tsx) only
 // say which slug they are; the rendering lives here so the two cannot drift.

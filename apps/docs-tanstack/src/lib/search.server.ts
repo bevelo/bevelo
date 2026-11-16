@@ -5,9 +5,9 @@ import { source } from "@/lib/source";
 import type { StructuredData, StructuredDataContent } from "fumadocs-core/mdx-plugins/remark-structure";
 import { createFromSource } from "fumadocs-core/search/server";
 
-// Ported from apps/docs-next/src/app/api/search/route.ts, which was itself ported
-// from the Vite app. The index is built from the same source the pages render, so
-// a page is searchable as soon as it exists.
+// The Next app's api/search/route.ts, which was itself ported from the Vite app.
+// The index is built from the same source the pages render, so a page is
+// searchable as soon as it exists.
 //
 // A component page's Markdown is mostly component invocations
 // (<Example ... />, <PropsTable ... />), which the default indexer reads as

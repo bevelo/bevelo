@@ -17,7 +17,7 @@ packages/styles   @ui-kit/styles   design tokens and the base layer, light and d
 packages/icons    @ui-kit/icons    54 icons as plain description data, no dependency
 examples          @ui-kit/examples runnable examples, one file per component
 apps/playground   the examples, with a nav — the place to poke at behaviour
-apps/docs-next    the docs site: Next.js + fumadocs — component pages, guides, reference
+apps/docs-tanstack the docs site: TanStack Start + fumadocs — component pages, guides, reference
 apps/docs         the older Vite docs app, kept as a preview and Fast Refresh surface
 ```
 
@@ -40,7 +40,7 @@ pnpm test          # core + react
 pnpm build         # every app
 
 pnpm playground    # http://localhost:5320, the examples with a nav
-pnpm run docs      # http://localhost:5321, the docs site (apps/docs-next)
+pnpm run docs      # http://localhost:5322, the docs site (apps/docs-tanstack)
 pnpm docs:vite     # http://localhost:5323, the old Vite docs app
 ```
 
@@ -48,11 +48,11 @@ pnpm docs:vite     # http://localhost:5323, the old Vite docs app
 (`pnpm docs <package>` opens a package's page), so a script of that name is only
 reachable through `run`.
 
-[apps/docs-next](./apps/docs-next) is the docs site. Its component pages are generated
-from the registry and its tokens, data-attribute, web-element and changelog pages are
-generated from their sources, so a docs page cannot disagree with the code it
-documents. [docs/README.md](./docs/README.md) explains that layout, why the two docs
-apps exist, and the one surface only the Vite app still owns.
+[apps/docs-tanstack](./apps/docs-tanstack) is the docs site. Its component pages are
+generated from the registry and its tokens, data-attribute, web-element and changelog
+pages are generated from their sources, so a docs page cannot disagree with the code it
+documents. [docs/README.md](./docs/README.md) explains that layout, why the older Vite
+app is still in the tree, and the one surface only it still owns.
 
 ## Using it
 

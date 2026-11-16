@@ -1,8 +1,11 @@
+import { NavLink } from "@/components/site/nav-link";
 import type { SidebarPageTreeComponents } from "fumadocs-ui/components/sidebar/page-tree";
 import type * as PageTree from "fumadocs-core/page-tree";
-// The framework adapter's Link and usePathname: next/link and next/navigation's
-// hooks, answered by TanStack Router through fumadocs-core/framework/tanstack.
-import { Link, usePathname } from "fumadocs-core/framework";
+// The framework adapter's usePathname: next/navigation's hook, answered by
+// TanStack Router through fumadocs-core/framework/tanstack. Links go through
+// NavLink so the router cannot mark an ancestor of the current page active as
+// well; this sidebar's own isActive is the only answer to "where is the reader".
+import { usePathname } from "fumadocs-core/framework";
 
 // The reference's sidebar is words on a page: a group label, then plain links,
 // with no cards, no chevrons and no room for a second row. These renderers keep
@@ -34,13 +37,14 @@ function Item({ item }: { item: PageTree.Item }) {
     );
   }
   return (
-    <Link
+    <NavLink
       className="site-sidebar-link"
       href={item.url}
       aria-current={active ? "page" : undefined}
+      activeOptions={{ exact: true }}
     >
       {item.name}
-    </Link>
+    </NavLink>
   );
 }
 
@@ -57,13 +61,14 @@ function Folder({
       {item.index === undefined ? (
         <div className="site-sidebar-label">{item.name}</div>
       ) : (
-        <Link
+        <NavLink
           className="site-sidebar-label site-sidebar-label-link"
           href={item.index.url}
           aria-current={isActive(item.index.url, pathname) ? "page" : undefined}
+          activeOptions={{ exact: true }}
         >
           {item.name}
-        </Link>
+        </NavLink>
       )}
       {children}
     </div>

@@ -1,6 +1,9 @@
 # @ui-kit/docs-tanstack
 
-The docs site on TanStack Start: the same pages as `@ui-kit/docs-next`, without Next.
+The docs site: TanStack Start, Vite and fumadocs' TanStack adapter. This is what
+`pnpm run docs` starts and what the `docs` and `docs-tanstack` e2e projects run;
+the Next app it replaced (apps/docs-next) is gone. `apps/docs` stays only as a
+preview and Fast Refresh surface.
 
 ```sh
 pnpm --filter @ui-kit/docs-tanstack dev        # http://localhost:5322, regenerates content first
@@ -9,7 +12,7 @@ pnpm --filter @ui-kit/docs-tanstack start      # the built server on 5322 (PORT 
 pnpm --filter @ui-kit/docs-tanstack typecheck  # tsc --noEmit
 ```
 
-5320 is the playground, 5321 docs-next, 5322 this app.
+5320 is the playground, 5322 this app.
 
 ## What moved, and to what
 
@@ -19,7 +22,7 @@ pnpm --filter @ui-kit/docs-tanstack typecheck  # tsc --noEmit
 | `app/layout.tsx`, `export const metadata` | `routes/__root.tsx` + each route's `head()` |
 | `app/docs/layout.tsx` | `routes/docs.tsx` (a route with an `<Outlet />`) |
 | `app/docs/[[...slug]]/page.tsx` | `routes/docs/index.tsx` + `routes/docs/$.tsx`, rendering `components/docs-page.tsx` |
-| `generateStaticParams` | each route's `loader` (the 404 for a slug the content does not have) + `prerender` in vite.config.ts |
+| `generateStaticParams` | each route's `loader` (the 404 for a slug the content does not have) |
 | `app/md/[[...slug]]/route.ts` | `routes/md.tsx` + `routes/md/$.tsx` (server handlers) |
 | `next.config.mjs` rewrites (`/docs/<slug>.md` -> `/md/<slug>`) | `src/server.ts`, which rewrites the URL before the router sees it |
 | `app/llms.txt/route.ts` | `routes/llms[.]txt.tsx` (the bracket escape is how a filename keeps a dot) |
@@ -33,7 +36,7 @@ pnpm --filter @ui-kit/docs-tanstack typecheck  # tsc --noEmit
 
 ## Content
 
-The pipeline is docs-next's, unchanged: `scripts/generate-*.mjs` write
+The pipeline is the one the Next app used, unchanged: `scripts/generate-*.mjs` write
 `src/content/docs`, `src/generated/registry.json`, `src/generated/framework-examples/**`
 and `src/generated/reference/*.json` from `@ui-kit/examples`, `@ui-kit/core`, the token
 file, the attribute contract and `CHANGELOG.md`. `dev` and `build` run all three first,
@@ -47,19 +50,23 @@ replaced with a stub in the client build. `lib/page-markdown.server.ts`,
 for what a browser must never bundle - `node:fs`, the search indexer, and the native
 image renderer.
 
-## What differs from docs-next
+## What the Next build did, and what this one does instead
 
-- **Prerendering.** See `prerender` in vite.config.ts: the pages are crawled and written
-  as static HTML at build time. Anything the crawler does not reach is rendered on
-  demand, as it was under Next's dynamic routes.
+- **Prerendering is off, deliberately.** See `prerender` in vite.config.ts: Next wrote
+  every route to static HTML at build time, and the equivalent here is the plugin's
+  crawler, which starts its own server on an ephemeral port - a server that never
+  accepted a connection in this environment, failing the build rather than writing a
+  half-finished dist. The routes render on demand instead: the same HTML, per request.
+  Turning the crawl back on is a one-line change once that server starts reliably.
 - **Fonts.** Geist is self-hosted through Fontsource instead of `next/font`, which only
   exists inside Next. Same faces, same CSS variables.
 - **The Open Graph card** is rendered by `takumi-js` instead of `next/og`. Same JSX, same
   1200x630 PNG, same cache headers, and takumi embeds the same Geist face.
 - **Open Graph image URLs** are relative (`/og/docs/components/button`). Next resolved them
-  against `metadataBase`; a crawler resolves them against the page it fetched.
+  against `metadataBase` (its `NEXT_PUBLIC_SITE_URL` env var); a crawler resolves them
+  against the page it fetched.
 - **Compiled example bundles** under `src/generated/framework-examples/` are produced by the
-  same script with Vite 8's bundler (Vite 7 in docs-next), so the chunk names inside them
+  same script with Vite 8's bundler (Vite 7 in the Next app), so the chunk names inside them
   differ. They are gitignored build artifacts; every committed generated file is
   byte-identical.
 - **React** is 19.3.1 here and 19.1.1 in the rest of the workspace: fumadocs 16.19 imports

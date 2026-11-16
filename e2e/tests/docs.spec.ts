@@ -3,15 +3,16 @@ import { expect, test } from "playwright/test";
 /**
  * The docs site, read the way a reader meets it.
  *
- * apps/docs-next is the docs site (docs/README.md): Next.js + fumadocs, one
- * prerendered page per route. The sibling docs-next.spec.ts covers the same app's
- * framework tabs, route handlers and theme; this file covers what makes it a
- * documentation site rather than a component gallery - the prerendered document a
- * reader gets before any JavaScript, the four reference pages that are generated
- * from source (tokens, the data-attribute contract, the web-elements adapter,
- * and the changelog), the sidebar that points at them, and the search index.
+ * apps/docs-tanstack is the docs site (docs/README.md): TanStack Start + fumadocs,
+ * one server-rendered page per route. The sibling docs-tanstack.spec.ts covers the
+ * same app's framework tabs, route handlers and theme; this file covers what makes
+ * it a documentation site rather than a component gallery - the server-rendered
+ * document a reader gets before any JavaScript, the four reference pages that are
+ * generated from source (tokens, the data-attribute contract, the web-elements
+ * adapter, and the changelog), the sidebar that points at them, and the search
+ * index.
  *
- * Everything asserted here exists only in a browser: the prerendered HTML, layout,
+ * Everything asserted here exists only in a browser: the rendered HTML, layout,
  * and a real search request. The unit suites render in jsdom, which has neither.
  */
 
@@ -28,13 +29,12 @@ function sidebar(page: import("playwright/test").Page) {
 test.describe("docs: without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
-  test("a component page is a readable prerendered document", async ({ page }) => {
+  test("a component page is a readable server-rendered document", async ({ page }) => {
     const response = await page.goto("/docs/components/button");
     expect(response?.status()).toBe(200);
 
-    // The Next page's own metadata and heading come from the build, not from a
-    // client render: the document is what a crawler or a reader without
-    // JavaScript gets.
+    // The route's own head() and heading come from the server, not from a client
+    // render: the document is what a crawler or a reader without JavaScript gets.
     await expect(page).toHaveTitle("Button · ui-kit");
     await expect(pageHeading(page)).toContainText("Button");
 
@@ -51,7 +51,7 @@ test.describe("docs: without JavaScript", () => {
     );
     await expect(figures.first().locator("p[data-log]").first()).toHaveText("nothing pressed yet");
 
-    // The site chrome is prerendered too: the sidebar with its links, and the
+    // The site chrome is server-rendered too: the sidebar with its links, and the
     // theme button a reader can use as soon as hydration runs.
     await expect(sidebar(page)).toBeVisible();
     await expect(sidebar(page).getByRole("link", { name: "Button", exact: true })).toBeVisible();

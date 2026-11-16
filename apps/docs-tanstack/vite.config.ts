@@ -31,7 +31,8 @@ import { defineConfig } from "vite";
  * pipeline is a plugin instead.
  */
 export default defineConfig({
-  // 5320 is the playground, 5321 docs-next; this is the third surface.
+  // 5320 is the playground; the docs site has 5322, and 5321 was the Next app
+  // this one replaced.
   server: { port: 5322, strictPort: true },
   plugins: [
     // Before anything that reads .mdx: the macro transform has to see the

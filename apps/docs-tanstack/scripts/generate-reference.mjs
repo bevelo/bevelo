@@ -17,8 +17,8 @@
 // moves to a package and this import becomes a package import; until then the
 // generator is the one place that knows the two apps share it.
 //
-// Run by the build and dev scripts before Next starts; also runnable alone with
-// "pnpm --filter @ui-kit/docs-next generate".
+// Run by the build and dev scripts before Vite starts; also runnable alone with
+// "pnpm --filter @ui-kit/docs-tanstack generate".
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -422,8 +422,8 @@ const PACKAGE_GROUPS = [
   {
     id: "apps",
     title: "Apps and fixtures",
-    text: "The surfaces in this repository that consume the packages: two docs apps, the playground and the example registry.",
-    packages: ["@ui-kit/examples", "@ui-kit/playground", "@ui-kit/docs", "@ui-kit/docs-next"],
+    text: "The surfaces in this repository that consume the packages: the docs site, the older Vite docs app, the playground and the example registry.",
+    packages: ["@ui-kit/examples", "@ui-kit/playground", "@ui-kit/docs", "@ui-kit/docs-tanstack"],
   },
 ];
 
@@ -447,7 +447,7 @@ const PACKAGE_ROLES = {
   "@ui-kit/examples": "The runnable registry both docs apps and the playground render.",
   "@ui-kit/playground": "The fixture harness: one tile per component and variant.",
   "@ui-kit/docs": "The first docs surface (Vite).",
-  "@ui-kit/docs-next": "This site: Next and fumadocs, generated from the registry and the schemas.",
+  "@ui-kit/docs-tanstack": "This site: TanStack Start and fumadocs, generated from the registry and the schemas.",
 };
 
 const GROUPS_OF = Object.fromEntries(

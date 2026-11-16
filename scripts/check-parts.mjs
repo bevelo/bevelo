@@ -72,11 +72,14 @@ const report = {
 // loaded once and every [data-slot] it paints is recorded.
 if (process.argv.includes("--dom")) {
   const { chromium } = await import("playwright");
-  const base = process.env.AUDIT_BASE_URL ?? "http://localhost:5321";
+  // The docs site's own port. 5321 was the Next app, which no longer exists.
+  const base = process.env.AUDIT_BASE_URL ?? "http://localhost:5322";
   const browser = await chromium.launch({ channel: "chrome" });
   const page = await browser.newPage();
   const seen = new Set();
-  const components = readdirSync(join(root, "apps/docs-next/src/content/docs/components"))
+  // The content files are the routes: scripts/generate-content.mjs writes them
+  // before every build, so this list cannot disagree with the site.
+  const components = readdirSync(join(root, "apps/docs-tanstack/src/content/docs/components"))
     .filter((file) => file.endsWith(".mdx"))
     .map((file) => file.replace(/\.mdx$/, ""));
   for (const component of components) {

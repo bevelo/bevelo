@@ -12,12 +12,11 @@
 #
 # One job, timed phase by phase. The phases are sequential so the summary can
 # spend their durations: verify and e2e are one `pnpm run ci` (the same command a
-# developer runs), then the Next.js docs build, which `pnpm run ci` already builds
-# once but whose own app script is the deployable output.
+# developer runs), then the docs build, which `pnpm run ci` already builds once but
+# whose own app script is the deployable output.
 #
-# Caching is exactly ci.yml's: the pnpm store through setup-node, and the Next
-# build cache keyed on the lockfile plus the docs app's own sources. Nothing
-# else is cached, including the Playwright browser, so the nightly pays the same
+# Caching is exactly ci.yml's: the pnpm store through setup-node. Nothing else is
+# cached, including the Playwright browser, so the nightly pays the same
 # cold-start price the CI workflow documents.
 #
 # The Playwright report is uploaded on every run, not only on failure: a
@@ -48,9 +47,6 @@ env:
   # e2e/playwright.config.ts disables server reuse, forbidOnly and retries when
   # this is set, which is what a CI run wants.
   CI: "true"
-  # The Next build writes a telemetry ping otherwise; it has nowhere useful to
-  # go on a runner.
-  NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
   nightly:
@@ -80,16 +76,6 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-
-      # The same Next cache key as every job in ci.yml, so a nightly warms the
-      # cache a daytime push run will reuse.
-      - name: Restore the Next build cache
-        uses: actions/cache@v6
-        with:
-          path: apps/docs-next/.next/cache
-          key: ${{ runner.os }}-next-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/docs-next/**.[jt]s', 'apps/docs-next/**/*.mdx') }}
-          restore-keys: |
-            ${{ runner.os }}-next-${{ hashFiles('pnpm-lock.yaml') }}-
 
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -123,23 +109,24 @@ jobs:
           echo "seconds=$((end - start))" >> "$GITHUB_OUTPUT"
           exit "$status"
 
-      # apps/docs-next's own build script: it regenerates src/generated from the
-      # examples and the framework metadata, then runs next build. Its output is
-      # the deployable app, which is why it is timed separately from the copy of
-      # it inside `pnpm run ci`.
-      - name: Build the Next.js docs app
+      # apps/docs-tanstack's own build script: it regenerates src/generated from
+      # the examples and the framework metadata, then runs vite build. Its output
+      # (dist/server and dist/client, which server.mjs serves) is the deployable
+      # app, which is why it is timed separately from the copy of it inside
+      # `pnpm run ci`.
+      - name: Build the docs app
         id: docs
         timeout-minutes: 25
         run: |
           start=$(date +%s)
           status=0
-          pnpm --filter @ui-kit/docs-next build || status=$?
+          pnpm --filter @ui-kit/docs-tanstack build || status=$?
           end=$(date +%s)
           echo "seconds=$((end - start))" >> "$GITHUB_OUTPUT"
-          if [ -f apps/docs-next/.next/BUILD_ID ]; then
-            echo "BUILD_ID: $(cat apps/docs-next/.next/BUILD_ID)"
+          if [ -f apps/docs-tanstack/dist/server/server.js ] && [ -f apps/docs-tanstack/dist/client/icon.svg ]; then
+            du -sh apps/docs-tanstack/dist/client apps/docs-tanstack/dist/server
           else
-            echo "the docs build wrote no .next/BUILD_ID" >&2
+            echo "the docs build wrote no dist/server/server.js or dist/client/icon.svg" >&2
             status=1
           fi
           exit "$status"
@@ -187,7 +174,7 @@ jobs:
             echo "| phase | duration | outcome |"
             echo "| --- | --- | --- |"
             echo "| pnpm run ci (verify + e2e) | $(duration "$GATES_SECONDS" "$GATES_OUTCOME") | $GATES_OUTCOME |"
-            echo "| @ui-kit/docs-next build | $(duration "$DOCS_SECONDS" "$DOCS_OUTCOME") | $DOCS_OUTCOME |"
+            echo "| @ui-kit/docs-tanstack build | $(duration "$DOCS_SECONDS" "$DOCS_OUTCOME") | $DOCS_OUTCOME |"
             echo "| whole job | $(( total / 60 ))m$(printf '%02d' $(( total % 60 )))s | done |"
             echo
             echo "Playwright report: the playwright-nightly-... artefact of this run."

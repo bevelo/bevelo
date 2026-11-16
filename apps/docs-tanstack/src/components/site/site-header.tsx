@@ -1,5 +1,6 @@
 import { GitHubLink } from "@/components/site/github-link";
 import { Logo } from "@/components/site/logo";
+import { NavLink } from "@/components/site/nav-link";
 import { SiteSearch } from "@/components/site/site-search";
 import { ThemeToggle } from "@/components/site/theme-toggle";
 import { frameworks } from "@/lib/framework-meta";
@@ -85,13 +86,14 @@ function FrameworkMenu() {
         <ul id={id} className="site-menu-list">
           {frameworks.map((framework) => (
             <li key={framework.id}>
-              <Link
+              <NavLink
                 className="site-menu-item"
                 href={"/for/" + framework.id}
+                activeOptions={{ exact: true }}
                 onClick={() => setOpen(false)}
               >
                 {framework.label}
-              </Link>
+              </NavLink>
             </li>
           ))}
         </ul>
@@ -120,15 +122,16 @@ export function SiteHeader() {
             section.title === "Frameworks" ? (
               <FrameworkMenu key={section.title} />
             ) : (
-              <Link
+              <NavLink
                 key={section.title}
                 href={section.href}
                 className="site-nav-link"
                 aria-current={isCurrent(section.href, pathname) ? "page" : undefined}
                 data-current={isCurrent(section.href, pathname) ? "" : undefined}
+                activeOptions={{ exact: true }}
               >
                 {section.title}
-              </Link>
+              </NavLink>
             ),
           )}
         </nav>

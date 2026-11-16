@@ -47,12 +47,12 @@
     {
       "id": "apps",
       "title": "Apps and fixtures",
-      "text": "The surfaces in this repository that consume the packages: two docs apps, the playground and the example registry.",
+      "text": "The surfaces in this repository that consume the packages: the docs site, the older Vite docs app, the playground and the example registry.",
       "packages": [
         "@ui-kit/examples",
         "@ui-kit/playground",
         "@ui-kit/docs",
-        "@ui-kit/docs-next"
+        "@ui-kit/docs-tanstack"
       ]
     }
   ],
@@ -63,9 +63,9 @@
       "role": "Signals, machines, the description renderer, the platform layer, the engines and every component.",
       "path": "packages/core",
       "description": null,
-      "entryPoints": 92,
+      "entryPoints": 94,
       "modules": 183,
-      "lines": 57212,
+      "lines": 57353,
       "dependsOn": [
         "@ui-kit/date",
         "@ui-kit/dnd",
@@ -204,7 +204,7 @@
       "description": null,
       "entryPoints": 1,
       "modules": 3,
-      "lines": 455,
+      "lines": 456,
       "dependsOn": [
         "@ui-kit/core"
       ]
@@ -274,14 +274,14 @@
       ]
     },
     {
-      "name": "@ui-kit/docs-next",
+      "name": "@ui-kit/docs-tanstack",
       "group": "apps",
-      "role": "This site: Next and fumadocs, generated from the registry and the schemas.",
-      "path": "apps/docs-next",
+      "role": "This site: TanStack Start and fumadocs, generated from the registry and the schemas.",
+      "path": "apps/docs-tanstack",
       "description": null,
       "entryPoints": 0,
-      "modules": 43,
-      "lines": 5647,
+      "modules": 55,
+      "lines": 6287,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/examples",

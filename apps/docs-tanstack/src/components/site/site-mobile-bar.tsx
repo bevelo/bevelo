@@ -1,7 +1,10 @@
 import { Logo } from "@/components/site/logo";
+import { NavLink } from "@/components/site/nav-link";
 import { frameworks } from "@/lib/framework-meta";
 import { ChevronDown } from "lucide-react";
-// The framework adapter's Link and usePathname, over TanStack Router.
+// The framework adapter's Link and usePathname, over TanStack Router. The nav
+// links' own current state is what marks them, so they go through NavLink: the
+// router's prefix matching would mark /docs and /docs/components current at once.
 import { Link, usePathname } from "fumadocs-core/framework";
 import { useState } from "react";
 
@@ -32,19 +35,20 @@ export function SiteMobileBar() {
       </div>
       {open && (
         <nav aria-label="Sections" className="site-container site-mobile-menu">
-          <Link href="/docs" className="site-nav-link">Docs</Link>
-          <Link href="/docs/components" className="site-nav-link">Components</Link>
-          <Link href="/docs/getting-started" className="site-nav-link">Guides</Link>
+          <NavLink href="/docs" className="site-nav-link" activeOptions={{ exact: true }}>Docs</NavLink>
+          <NavLink href="/docs/components" className="site-nav-link" activeOptions={{ exact: true }}>Components</NavLink>
+          <NavLink href="/docs/getting-started" className="site-nav-link" activeOptions={{ exact: true }}>Guides</NavLink>
           <span className="site-mobile-frameworks">
             {frameworks.map((framework) => (
-              <Link
+              <NavLink
                 key={framework.id}
                 href={"/for/" + framework.id}
                 className="site-nav-link"
                 aria-current={pathname.startsWith("/for/" + framework.id) ? "page" : undefined}
+                activeOptions={{ exact: true }}
               >
                 {framework.label}
-              </Link>
+              </NavLink>
             ))}
           </span>
         </nav>

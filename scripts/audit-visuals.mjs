@@ -10,10 +10,12 @@
 // forgot to colour, and a [data-slot] part still carrying the browser default
 // styling (the markup is there, the CSS-layer rule is not).
 //
-// It runs against the built Next app (apps/docs-next/.next), which is the only
+// It runs against the built docs app (apps/docs-tanstack/dist), which is the only
 // artifact where the CSS layers, the MDX-generated pages and the example mounts
-// are all present at once; set AUDIT_BASE_URL to point it at a server instead
-// (e.g. the dev server on 5321) when iterating on a fix.
+// are all present at once: the script starts the app's own server on a free port
+// and crawls it, because the audit needs rendered pages, not HTML files on disk.
+// Set AUDIT_BASE_URL to point it at a server instead (e.g. the dev server on
+// 5322) when iterating on a fix.
 //
 // One page load is measured at four combinations - 1440x900 and 390x844, light
 // and dark - by resizing the viewport and swapping the theme class in place
@@ -27,14 +29,15 @@
 // Usage:
 //   node scripts/audit-visuals.mjs                    # audit, write report, gate
 //   node scripts/audit-visuals.mjs --update-baseline  # accept today count
-//   AUDIT_BASE_URL=http://127.0.0.1:5321 node scripts/audit-visuals.mjs
+//   AUDIT_BASE_URL=http://127.0.0.1:5322 node scripts/audit-visuals.mjs
 //   AUDIT_ONLY=button,carousel node scripts/audit-visuals.mjs   # a quick subset
 //   node scripts/audit-visuals.mjs --self-test   # prove each check can fire
 //
 // Needs Chrome (the channel the e2e suite uses) and a build: pnpm build.
 
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -42,7 +45,7 @@ import { chromium } from "playwright";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const root = resolve(here, "..");
-const docsApp = join(root, "apps", "docs-next");
+const docsApp = join(root, "apps", "docs-tanstack");
 const reportPath = join(root, "docs", "VISUAL-AUDIT.md");
 const shotDir = join(root, "docs", "visual-audit");
 
@@ -79,11 +82,13 @@ async function freePort() {
 
 /** Serves the built app on the port and resolves once it answers. */
 async function startDocs(port) {
-  // The workspace .bin/next is a pnpm shell shim; the package's own bin is the
-  // script node can run directly, so no package manager has to be on PATH.
-  const nextBin = join(docsApp, "node_modules", "next", "dist", "bin", "next");
-  const child = spawn(process.execPath, [realpathSync(nextBin), "start", "-p", String(port), "--hostname", "127.0.0.1"], {
+  // The app's own start script: dist/server/server.js's fetch handler behind
+  // srvx, with dist/client served as static assets. It is a plain node script, so
+  // no package manager has to be on PATH, and it reads PORT and HOST from the
+  // environment rather than a CLI flag.
+  const child = spawn(process.execPath, [join(docsApp, "server.mjs")], {
     cwd: docsApp,
+    env: { ...process.env, PORT: String(port), HOST: "127.0.0.1" },
     stdio: ["ignore", "ignore", "pipe"],
   });
   let log = "";
@@ -610,10 +615,10 @@ function writeReport({ route, viewports, themes, figures, failures, baseline, sh
   }
   lines.push("## Reproducing");
   lines.push("");
-  lines.push("- `node scripts/audit-visuals.mjs` after `pnpm build`: spawns Next on the built app, rewrites this report, and exits non-zero when the count is above the baseline in the frontmatter.");
+  lines.push("- `node scripts/audit-visuals.mjs` after `pnpm build`: spawns the built docs server (apps/docs-tanstack/dist) on a free port, rewrites this report, and exits non-zero when the count is above the baseline in the frontmatter.");
   lines.push("- `node scripts/audit-visuals.mjs --update-baseline` accepts today count (the only way the baseline moves up).");
   lines.push("- `node scripts/audit-visuals.mjs --self-test` plants one defect per check and fails if a check stopped firing, so a clean run cannot be a dead gate.");
-  lines.push("- `AUDIT_ONLY=button,carousel` audits a subset; `AUDIT_BASE_URL=http://127.0.0.1:5321` uses a running server instead of starting one.");
+  lines.push("- `AUDIT_ONLY=button,carousel` audits a subset; `AUDIT_BASE_URL=http://127.0.0.1:5322` uses a running server instead of starting one.");
   lines.push("");
   lines.push("## Not covered");
   lines.push("");
@@ -626,22 +631,23 @@ function writeReport({ route, viewports, themes, figures, failures, baseline, sh
 
 const args = process.argv.slice(2);
 const updateBaseline = args.includes("--update-baseline");
-// The build this script serves. A second copy (e.g. .next-audit, built with
-// next.config's distDir override) lets a production audit run beside a dev
-// server that owns .next; without it, the ordinary build directory is used.
-const distDir = join(docsApp, process.env.AUDIT_DIST_DIR ?? ".next");
-const builtApp = existsSync(join(distDir, "BUILD_ID"));
+// The build this script serves. There is no distDir override to offer: Vite
+// writes dist/ and a dev server does not touch it, so unlike Next's .next there is
+// no competing owner of the directory to work around.
+const serverEntry = join(docsApp, "dist", "server", "server.js");
+const builtApp = existsSync(serverEntry);
 
 if (!builtApp && process.env.AUDIT_BASE_URL === undefined) {
-  console.error("visual audit: apps/docs-next/.next is missing - run pnpm build first.");
-  console.error("visual audit: or point it at a server that serves the build: AUDIT_BASE_URL=http://127.0.0.1:5321 node scripts/audit-visuals.mjs");
+  console.error("visual audit: apps/docs-tanstack/dist is missing - run pnpm build first.");
+  console.error("visual audit: or point it at a server that serves the build: AUDIT_BASE_URL=http://127.0.0.1:5322 node scripts/audit-visuals.mjs");
   process.exit(1);
 }
 
 const routeList = routes();
 // The build identity goes into the report: a failure list is only meaningful
-// against the build it measured.
-const buildId = builtApp ? readFileSync(join(distDir, "BUILD_ID"), "utf8").trim() : process.env.AUDIT_BASE_URL === undefined ? "dev-server" : "external server";
+// against the build it measured. Next stamped .next/BUILD_ID; the Vite build
+// stamps nothing, so the server bundle's own hash is the identity.
+const buildId = builtApp ? createHash("sha256").update(readFileSync(serverEntry)).digest("hex").slice(0, 16) : "external server";
 
 let server;
 const baseUrl = process.env.AUDIT_BASE_URL ?? (await (async () => {

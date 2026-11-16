@@ -12,8 +12,8 @@
 // page has no JavaScript at all: it renders as HTML and never hydrates. That was
 // a real failure here before this line existed.
 //
-// The port is 5322 because 5320 is the playground and 5321 is docs-next; PORT and
-// HOST override both for a deployment.
+// The port is 5322 because 5320 is the playground; PORT and HOST override both
+// for a deployment.
 import { staticMiddleware } from "srvx/static";
 import handler from "./dist/server/server.js";
 import { serve } from "srvx";

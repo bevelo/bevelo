@@ -2,15 +2,15 @@ import { expect, test } from "playwright/test";
 import type { Page } from "playwright/test";
 
 /**
- * What only a browser can answer about the Next.js docs app (apps/docs-next).
+ * What only a browser can answer about the docs app (apps/docs-tanstack).
  *
- * The app is a different stack from the Vite docs the sibling tests cover: Next
- * prerenders each route, a route handler serves llms.txt and the "*.md" pages,
- * fumadocs' sidebar is a client tree, and a component page's framework tabs mount
- * a real Vue, Solid or Svelte component next to the React one. Unit tests cannot
- * see any of it - the generated modules, the route handlers and the mounted
- * framework runtimes are all build or browser concerns - so the suite runs the
- * prebuilt app through "next start" (see playwright.config.ts).
+ * The app is a different stack from the Vite docs the sibling tests cover: TanStack
+ * Start renders each route on the server, a route handler serves llms.txt and the
+ * "*.md" pages, fumadocs' sidebar is a client tree, and a component page's
+ * framework tabs mount a real Vue, Solid or Svelte component next to the React one.
+ * Unit tests cannot see any of it - the generated modules, the route handlers and
+ * the mounted framework runtimes are all build or browser concerns - so the suite
+ * runs the built app through its own server (see playwright.config.ts).
  */
 
 const COMPONENT_PAGE = "/docs/components/button";
@@ -40,11 +40,11 @@ function sidebar(page: Page) {
   return page.locator("#nd-sidebar");
 }
 
-test.describe("docs-next: a component page", () => {
+test.describe("docs-tanstack: a component page", () => {
   test("loads with its title, its live React example and a tab per framework", async ({ page }) => {
     await page.goto(COMPONENT_PAGE);
 
-    // The Next page's own metadata and heading, served from the build.
+    // The route's own head() and heading, rendered by the server.
     await expect(page).toHaveTitle("Button · ui-kit");
     await expect(page.locator("#nd-page h1").first()).toContainText("Button");
 
@@ -192,12 +192,12 @@ test.describe("docs-next: a component page", () => {
   });
 });
 
-test.describe("docs-next: a framework page", () => {
+test.describe("docs-tanstack: a framework page", () => {
   test("/for/vue/components/select opens on the Vue tab, mounted", async ({ page }) => {
     await page.goto("/for/vue/components/select");
-    // The framework page is its own full-width page (apps/docs-next/src/app/for/
-    // [framework]/components/[name]/page.tsx), not a docs entry inside the
-    // fumadocs shell, so its heading is the main one rather than #nd-page's.
+    // The framework page is its own full-width page (routes/for/$framework/
+    // components/$name.tsx), not a docs entry inside the fumadocs shell, so its
+    // heading is the main one rather than #nd-page's.
     await expect(page.locator("main h1").first()).toContainText("Select for Vue");
 
     await expect(frameworkTab(page, "vue")).toHaveAttribute("aria-selected", "true");
@@ -247,7 +247,7 @@ test.describe("docs-next: a framework page", () => {
   });
 });
 
-test.describe("docs-next: the agent-facing files", () => {
+test.describe("docs-tanstack: the agent-facing files", () => {
   test("/llms.txt is Markdown and lists the components", async ({ request }) => {
     const response = await request.get("/llms.txt");
     expect(response.status()).toBe(200);
@@ -269,15 +269,16 @@ test.describe("docs-next: the agent-facing files", () => {
     expect(response.status()).toBe(200);
     expect(response.headers()["content-type"]).toContain("text/markdown");
     const body = await response.text();
-    // The rewrite in next.config.mjs serves the route handler at the page's own
-    // URL plus ".md"; the file starts with the title the page shows.
+    // src/server.ts rewrites the URL to the /md handler before the router sees it
+    // (next.config.mjs's rewrites() did the same); the file starts with the title
+    // the page shows.
     expect(body.startsWith("# Button\n")).toBe(true);
     expect(body).toContain("A button with one activation path");
     expect(body).toContain("```tsx");
   });
 });
 
-test.describe("docs-next: a guide page and its sidebar", () => {
+test.describe("docs-tanstack: a guide page and its sidebar", () => {
   test("/docs/styling renders its prose and marks its sidebar entry active", async ({ page }) => {
     await page.goto("/docs/styling");
     await expect(page).toHaveTitle("Styling · ui-kit");
@@ -310,7 +311,7 @@ test.describe("docs-next: a guide page and its sidebar", () => {
   });
 });
 
-test.describe("docs-next: theme", () => {
+test.describe("docs-tanstack: theme", () => {
   // The default follows the OS; pin it so "starts light" is a fact about the app
   // rather than about the machine running the suite.
   test.use({ colorScheme: "light" });

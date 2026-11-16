@@ -14,12 +14,13 @@ typecheck error.
 | job | command | what it proves |
 | --- | --- | --- |
 | `verify` | `pnpm verify` | The repo's own chain: typecheck every project, run all 2,775 unit tests, validate the capability registry (including that every export a capability names exists), check public exports, size budgets, the stylesheet, the generated `llms.txt`, server-render every example with no DOM, run the a11y invariants over every example, build every package and app, drive the built docs in real Chrome, and enforce the per-package coverage thresholds. |
-| `e2e` | `pnpm test:e2e` | Builds `apps/docs`, `apps/playground` and `apps/docs-next` (`build:apps`), then runs the Playwright suite against the built output: prerendered pages readable with JavaScript disabled, live framework tabs mounting real Vue/Solid/Svelte components, theme persistence, search, the sink's filters, and true Fast Refresh on a Vite dev server. Traces and failure screenshots are uploaded as an artefact when it fails. |
-| `docs` | `pnpm --filter @ui-kit/docs-next build` | The Next.js + fumadocs docs app builds and writes deployable output (`.next/BUILD_ID`, checked by the last step). Its own job so a docs-only break is one named red job instead of the tail of `verify`. |
+| `e2e` | `pnpm test:e2e` | Builds `apps/docs`, `apps/playground` and `apps/docs-tanstack` (`build:apps`), then runs the Playwright suite against the built output: server-rendered pages readable with JavaScript disabled, live framework tabs mounting real Vue/Solid/Svelte components, theme persistence, search, the sink's filters, and true Fast Refresh on a Vite dev server. Traces and failure screenshots are uploaded as an artefact when it fails. |
+| `docs` | `pnpm --filter @ui-kit/docs-tanstack build` | The TanStack Start + fumadocs docs app builds and writes deployable output (`dist/server/server.js` and `dist/client`, checked by the last step). Its own job so a docs-only break is one named red job instead of the tail of `verify`. |
 
-The Next app is built up to three times per workflow: once inside `verify`'s `pnpm build`, once in
+The docs app is built up to three times per workflow: once inside `verify`'s `pnpm build`, once in
 `e2e`'s `build:apps`, and once in `docs`. That duplication buys three independent, fast-failing
-signals, and the shared Next cache below makes the repeats cheap.
+signals, and the build is seconds rather than a cached minute - so there is no build cache to share
+between them any more.
 
 No secrets, no services, no deployments: `permissions` is `contents: read`, and no step writes
 outside the checkout.
@@ -33,7 +34,7 @@ developer-facing script, and then the docs app's own build:
 
 ```sh
 pnpm run ci                                # verify, then e2e - the same chain as the two CI jobs
-pnpm --filter @ui-kit/docs-next build      # the deployable Next output, timed on its own
+pnpm --filter @ui-kit/docs-tanstack build  # the deployable docs output, timed on its own
 ```
 
 It triggers on a schedule and by hand:
@@ -63,13 +64,12 @@ scheduled run late under load, so 03:00 UTC is when it is due, not when it is gu
 | step | what it runs | timeout |
 | --- | --- | --- |
 | Gates | `pnpm run ci` (verify + e2e) | 65 min |
-| Docs build | `pnpm --filter @ui-kit/docs-next build`, then `.next/BUILD_ID` must exist | 25 min |
+| Docs build | `pnpm --filter @ui-kit/docs-tanstack build`, then `dist/server/server.js` and `dist/client` must exist | 25 min |
 | Upload the Playwright report | `e2e/playwright-report` and `e2e/test-results`, on every run | — |
 | Summary of durations | a table of each phase's wall clock and outcome in the run's step summary | — |
 
-Caching is identical to `ci.yml` - the pnpm store through `actions/setup-node`'s `cache: pnpm`, and
-`apps/docs-next/.next/cache` through `actions/cache` with the same key - so a nightly warms the cache a
-daytime push run reuses. The Playwright browser is not cached, exactly as in `ci.yml`; the nightly pays
+Caching is identical to `ci.yml`: the pnpm store through `actions/setup-node`'s `cache: pnpm`, and
+nothing else. The Playwright browser is not cached either, exactly as in `ci.yml`; the nightly pays
 that minute like every other run.
 
 The report is uploaded **always**, not only on failure: a green night still leaves the HTML report of
@@ -80,7 +80,7 @@ Locally, the nightly is those two commands back to back:
 
 ```sh
 pnpm run ci
-pnpm --filter @ui-kit/docs-next build
+pnpm --filter @ui-kit/docs-tanstack build
 ```
 
 ## Durations
@@ -91,19 +91,18 @@ Measured on the development machine (M1 Pro, 8 cores, 16 GB, warm pnpm store) on
 | --- | --- | --- | --- |
 | `verify` | `pnpm verify` | 2m25s | 40 min job, 35 min step |
 | `e2e` | `pnpm test:e2e` | 1m08s | 40 min job, 30 min step |
-| `docs` | `pnpm --filter @ui-kit/docs-next build` | 1m33s | 30 min job, 25 min step |
+| `docs` | `pnpm --filter @ui-kit/docs-tanstack build` | 10s (8.8s cold) | 30 min job, 25 min step |
 | all of it | `pnpm run ci` | 3m33s (2m25s + 1m08s) | — |
 
 These are observations, not estimates for the runner: the workflow has never executed on GitHub from
 this machine. A GitHub-hosted `ubuntu-latest` runner has 4 vCPUs and no warm caches, so expect the
-same jobs to take longer there — the cost is the cold pnpm install, the Playwright browser plus its
-apt dependencies, and the Next build, which a first run pays in full. The timeouts are budgets, not
-expectations; read the first real run and tighten them.
+same jobs to take longer there — the cost is the cold pnpm install and the Playwright browser plus its
+apt dependencies. The timeouts are budgets, not expectations; read the first real run and tighten
+them.
 
 The numbers are upper bounds in one more way: they were taken while other builds and test runs were
-also using this machine. The `docs` row is the standalone build; inside `verify` and `e2e` the same
-build reuses the cache those jobs wrote earlier in the run. `pnpm run ci` is the two green halves run
-back to back, so it is their sum plus the gap between them.
+also using this machine. `pnpm run ci` is the two green halves run back to back, so it is their sum
+plus the gap between them.
 
 The nightly has no row of its own because it is those commands twice over: its Gates step is
 `pnpm run ci` and its Docs build step is the `docs` row. Its budgets are the sum plus the install and
@@ -118,7 +117,7 @@ The same three commands, in the order a single developer would run them:
 ```sh
 pnpm verify                                   # the verify job
 pnpm test:e2e                                 # the e2e job (builds the three apps first)
-pnpm --filter @ui-kit/docs-next build         # the docs job
+pnpm --filter @ui-kit/docs-tanstack build     # the docs job
 pnpm run ci                                   # verify, then e2e - the whole thing
 ```
 
@@ -133,19 +132,20 @@ machine: `e2e/playwright.config.ts` pins `channel: "chrome"`, the same engine `s
 drives. On a Linux runner that is the image's Google Chrome; see the Chrome step in `ci.yml`.
 
 The Fast Refresh test edits `apps/docs/src/pages/Sink.tsx` and restores it in a `finally` block, so
-running the suite leaves your working tree as it found it, but do not run it while another docs-next
-build is in flight: Next refuses two concurrent builds in one directory (the e2e README covers this).
+running the suite leaves your working tree as it found it, but do not run it while another docs build
+is in flight: the docs generators rewrite the same `src/generated` tree the suite's server is serving
+(the e2e README covers this).
 
 ## Caching
 
-Two caches. Both are keyed on `pnpm-lock.yaml`, so only a dependency change invalidates the store,
-and only a dependency or docs-app source change invalidates the Next cache:
+One cache, keyed on `pnpm-lock.yaml`, so only a dependency change invalidates it:
 
 - **pnpm store** — `actions/setup-node`'s `cache: pnpm`. It saves the download, not the install; the
   install still links the workspace on every run.
-- **`apps/docs-next/.next/cache`** — `actions/cache`, keyed on the lockfile plus the docs app's
-  sources (`apps/docs-next/**.[jt]s` and its `*.mdx`). Editing `packages/*` therefore keeps the Next
-  cache warm, which is where most of the Next build time goes. All three jobs use the same key.
+
+The docs build used to have a second cache (`.next/cache`, a cached Next compile). The TanStack build
+is under ten seconds from cold, so a cache would add a key to maintain and save nothing worth the
+complexity.
 
 The Playwright browser download is not cached: it is a fixed minute, and `--with-deps` also installs
 the system libraries Chrome needs on Linux, so it is not wasted even though the suite launches the
@@ -182,8 +182,8 @@ Honest limits of this workflow, in the order they are likely to bite:
   target it names was checked against `package.json`, and each action's major tag was checked against
   the GitHub API; see the validation note below.
 - **Actions are pinned to major tags, not commit SHAs.** `actions/checkout@v7`,
-  `pnpm/action-setup@v6`, `actions/setup-node@v7`, `actions/cache@v6` and
-  `actions/upload-artifact@v7` are the current majors, but a major tag is mutable. If supply-chain
+  `pnpm/action-setup@v6`, `actions/setup-node@v7` and `actions/upload-artifact@v7` are the current
+  majors, but a major tag is mutable. If supply-chain
   pinning is a requirement, replace them with full SHAs; there is no Dependabot or Renovate config to
   keep either form fresh.
 
@@ -204,9 +204,9 @@ for (const s of ['verify','test:e2e']) if(!r[s]) { console.error('missing script
 console.log('scripts ok')"
 ```
 
-Result: `jobs: verify, e2e, docs`; `verify` and `test:e2e` exist; `@ui-kit/docs-next` has a `build`
+Result: `jobs: verify, e2e, docs`; `verify` and `test:e2e` exist; `@ui-kit/docs-tanstack` has a `build`
 script. The action tags were resolved through the GitHub API (`actions/checkout` v7, `actions/setup-node`
-v7, `actions/cache` v6, `actions/upload-artifact` v7, `pnpm/action-setup` v6 all exist).
+v7, `actions/upload-artifact` v7, `pnpm/action-setup` v6 all exist).
 
 ### nightly.yml
 
@@ -235,8 +235,8 @@ START_EPOCH=$(( $(date +%s) - 245 )) GATES_SECONDS=145 GATES_OUTCOME=success \
 Result: `jobs: nightly`; triggers `schedule, workflow_dispatch` with cron `0 3 * * *`; all seven
 run blocks pass `bash -n`; the summary rendered `2m25s | success`, `1m33s | success` and
 `4m05s` for the whole job, and `not run | failure` for a phase that failed before writing an
-output. Every script it names exists: the root `ci` script, and `build` on `@ui-kit/docs-next`.
-Its actions are the same five majors `ci.yml` uses (`actions/checkout@v7`,
-`pnpm/action-setup@v6`, `actions/setup-node@v7`, `actions/cache@v6`,
+output. Every script it names exists: the root `ci` script, and `build` on
+`@ui-kit/docs-tanstack`. Its actions are the same four majors `ci.yml` uses
+(`actions/checkout@v7`, `pnpm/action-setup@v6`, `actions/setup-node@v7`,
 `actions/upload-artifact@v7`).
 
