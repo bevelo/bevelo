@@ -2958,17 +2958,16 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
    the status is the only part in row 1, so the marker's dot reads beside it, and
    the title, the time and the description follow in their own rows. */
 [data-part="timeline"][data-orientation="horizontal"] > [data-part="item"] {
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  column-gap: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  align-items: flex-start;
 }
 
-[data-part="timeline"][data-orientation="horizontal"] > [data-part="item"] > * {
-  grid-column: 1;
-}
-
-[data-part="timeline"][data-orientation="horizontal"] > [data-part="item"] > [data-part="title"] {
-  grid-row: 2;
+[data-part="timeline"][data-orientation="horizontal"] > [data-part="item"] > [data-part="icon"] {
+  grid-row: auto;
+  block-size: calc(var(--ui-space-1) * 4);
+  inline-size: calc(var(--ui-space-1) * 4);
 }
 
 [data-part="timeline"] [data-part="item"] {
@@ -2991,16 +2990,6 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   block-size: calc(var(--ui-space-1) * 2);
   border-radius: var(--ui-radius-full);
   background: var(--ui-color-border-strong);
-}
-
-[data-part="timeline"] [data-part="item"]:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  inset-block-start: calc(var(--ui-space-1) * 5);
-  inset-block-end: calc(var(--ui-space-4) * -1);
-  inset-inline-start: calc(var(--ui-space-1) * 3 - var(--ui-border-width) / 2);
-  inline-size: var(--ui-border-width);
-  background: var(--ui-color-border);
 }
 
 [data-part="timeline"] [data-part="item"][data-status="complete"]:not(:has(> [data-part="icon"]))::before {
@@ -3456,14 +3445,16 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   background: color-mix(in oklab, var(--ui-color-accent) 16%, transparent);
 }
 
-[role="tree"] [role="treeitem"][aria-expanded]::before {
-  content: "\25B8";
+/* The twisty is the row's own indicator element (data-part=indicator), not a
+   pseudo-element: a host can take that element over, and the tree-grid's twisty
+   button already works the same way. */
+[role="tree"] [data-part="indicator"] {
   color: var(--ui-color-text-muted);
   font-size: var(--ui-text-xs);
   transition: transform var(--ui-duration) var(--ui-ease-standard);
 }
 
-[role="tree"] [role="treeitem"][aria-expanded="true"]::before {
+[role="tree"] [role="treeitem"][aria-expanded="true"] [data-part="indicator"] {
   transform: rotate(90deg);
 }
 

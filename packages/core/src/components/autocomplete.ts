@@ -446,7 +446,16 @@ export const autocomplete = defineComponent({
               on: {
                 click: () => selectOption(option),
               },
-              children: [option],
+              children: [
+                {
+                  tag: "span",
+                  attrs: { "data-part": "label", "data-slot": "autocomplete-item-text" },
+                  // A plain string suggestion is the text of the item; the
+                  // wrapper is the reference's item-text part, and a matched
+                  // fragment can be marked inside it by a stylesheet.
+                  children: [option],
+                },
+              ],
             });
           }
           popupChildren.push({

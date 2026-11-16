@@ -60,7 +60,14 @@ import { PLACEMENTS, positionElement } from "../engines/positioning";
 import type { Placement, PositionBinding } from "../engines/positioning";
 import { createRovingFocus } from "../engines/roving";
 import type { RovingFocus } from "../engines/roving";
-import { activeElement, bindDismissals } from "../platform";
+import {
+  activeElement,
+  bindDismissals,
+  bindLayerPresence,
+  ENDING_STYLE_ATTRIBUTE,
+  STARTING_STYLE_ATTRIBUTE,
+} from "../platform";
+import type { LayerPhase, LayerPresence } from "../platform";
 import type { Child, Description } from "../render";
 import { scheduleWithTimeout } from "./tooltip";
 import type { Schedule, ScheduleHandle } from "./tooltip";
@@ -193,6 +200,9 @@ export const menu = defineComponent({
   },
   setup({ props, scope, signal, machine }) {
     const slots: Slots = {};
+    // The root panel's entry/exit phase, rendered by the view so a patch during
+    // the exit cannot drop data-ending-style or restore `hidden` early.
+    const phase = signal<LayerPhase>("idle");
     const m = machine<MenuStates, NoContext, MenuEvents>({
       initial: props.peek().defaultOpen ? "open" : "closed",
       create: () => ({}),
@@ -358,6 +368,26 @@ export const menu = defineComponent({
     // The DOM side.
     // ---------------------------------------------------------------------
     let rootPanel: HTMLElement | undefined;
+
+    /**
+     * The root panel's listeners, created once.
+     *
+     * render.ts rebinds a listener only when the function identity changes, and a
+     * keydown listener that is removed and re-added after every patch lands
+     * *after* the roving engine's own keydown listener on the same element. That
+     * engine calls preventDefault for an arrow, and this handler skips a defaulted
+     * event — so a rebind per render would silently stop arrow keys from clearing
+     * the typeahead prefix. Stable identities keep the original order.
+     */
+    const panelHandlers = {
+      keydown: (event: Event): void => {
+        if (rootPanel) {
+          onPanelKeyDown(event, rootPanel, ROOT_KEY, true);
+        }
+      },
+      focusin: onPanelFocusIn,
+      focusout: onPanelFocusOut,
+    };
     const itemRefs = new Map<string, HTMLElement>();
     const panelRefs = new Map<string, HTMLElement>();
     const runtimes = new Map<string, PanelRuntime>();
@@ -783,6 +813,8 @@ export const menu = defineComponent({
     };
 
     let wasOpen = false;
+    let mounted = false;
+    let presence: LayerPresence | undefined;
 
     const reconcile = (): void => {
       if (!rootPanel) {
@@ -942,7 +974,14 @@ export const menu = defineComponent({
       };
       const children: Child[] = [];
       if (item.icon) {
-        children.push(...item.icon);
+        // The host's icon is one part, not a run of loose siblings: the
+        // reference marks the icon slot so a stylesheet can colour it, and a
+        // wrapper keeps several icon children together on the row's flex axis.
+        children.push({
+          tag: "span",
+          attrs: { "data-part": "icon", "data-slot": "menu-item-icon" },
+          children: item.icon,
+        });
       }
       children.push({ tag: "span", attrs: { "data-menu-label": "" }, children: [item.label] });
       if (item.shortcut !== undefined && item.shortcut !== "") {
@@ -1023,11 +1062,29 @@ export const menu = defineComponent({
             key: "group:" + key,
             attrs: {
               role: "group",
+              // The group is named by the label the host supplied; the visible
+              // label element repeats it for the eye, so it is hidden from the
+              // accessibility tree to avoid announcing the name twice.
               "aria-label": item.label,
               "data-slot": "menu-group",
               "data-menu-group": "",
             },
-            children: renderItems(item.children ?? [], path),
+            children: [
+              ...(item.label === ""
+                ? []
+                : [
+                    {
+                      tag: "span",
+                      attrs: {
+                        "data-part": "label",
+                        "data-slot": "menu-group-label",
+                        "aria-hidden": "true",
+                      },
+                      children: [item.label],
+                    },
+                  ]),
+              ...renderItems(item.children ?? [], path),
+            ],
           });
           continue;
         }
@@ -1078,13 +1135,21 @@ export const menu = defineComponent({
         openPath();
         const p = props();
         const open = isOpen();
+        const current = phase();
+        // The closing panel keeps its rows while it fades; the exit attributes
+        // are what the ported stylesheets animate it with, and `inert` keeps the
+        // dismissed panel out of the keyboard order.
+        const showing = open || current === "exiting";
         const attrs: Record<string, string | number | boolean | undefined> = {
           role: "menu",
           "data-slot": "menu-content",
           "aria-label": p.label === "" ? undefined : p.label,
           "data-state": open ? "open" : "closed",
+          [STARTING_STYLE_ATTRIBUTE]: current === "entering" ? "" : undefined,
+          [ENDING_STYLE_ATTRIBUTE]: current === "exiting" ? "" : undefined,
+          inert: current === "exiting" ? "" : undefined,
           tabindex: -1,
-          hidden: open ? undefined : true,
+          hidden: showing ? undefined : true,
         };
         // Slots: the panel is the menu's own root, and its body is the item
         // list, so the host's parts are extra rows appended after the items. The
@@ -1092,36 +1157,50 @@ export const menu = defineComponent({
         // changes length on open/close and only a key keeps the host's nodes
         // attached through that. Submenu panels get no slot: a host composes one
         // menu, and a submenu's body is the component's own.
-        const children: Child[] = open ? renderItems(p.items, []) : [];
+        const children: Child[] = showing ? renderItems(p.items, []) : [];
         children.push(panelSlot(slots, "div", PANEL_SLOT));
         const description: Description = {
           tag: "div",
           portal: true,
+          // The post-patch hook. Reconcile is called from here rather than from an
+          // effect on purpose: an effect and the render effect are ordered by when
+          // they last subscribed (which changes on every rerun), and the panels,
+          // engines and focus pass reconcile owns must follow this patch, not
+          // race it.
+          ref: (element) => {
+            if (element instanceof HTMLElement) {
+              rootPanel = element;
+              if (mounted) {
+                reconcile();
+                presence?.update();
+              }
+            } else {
+              rootPanel = undefined;
+            }
+          },
           attrs,
           children,
         };
-        if (open) {
-          description.on = {
-            keydown: (event) => {
-              if (rootPanel) {
-                onPanelKeyDown(event, rootPanel, ROOT_KEY, true);
-              }
-            },
-            focusin: onPanelFocusIn,
-            focusout: onPanelFocusOut,
-          };
+        if (showing) {
+          description.on = panelHandlers;
         }
         return description;
       },
       mount(element) {
         rootPanel = element;
         prepareFloating(element);
-        // Created in mount so it runs after the render effect and therefore
-        // sees the patched panel, exactly like popover's activation effect.
-        scope.effect(() => {
-          reconcile();
+        mounted = true;
+        presence = bindLayerPresence(element, {
+          isOpen,
+          phase: (next) => phase.set(next),
         });
+        // The initial patch is already applied; reconcile sees the first state.
+        reconcile();
+        presence.update();
         return () => {
+          mounted = false;
+          presence?.stop();
+          presence = undefined;
           cancelPendingOpen();
           clearTypeahead();
           for (const runtimeKey of [...runtimes.keys()]) {

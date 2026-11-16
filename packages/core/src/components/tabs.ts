@@ -27,6 +27,8 @@ export interface TabItem {
   readonly label: string;
   /** A disabled tab cannot be selected or reached with the arrows. */
   readonly disabled?: boolean;
+  /** Decorative content before the label, in the reference's tab-icon slot. */
+  readonly icon?: readonly Child[];
   /** The panel's content. */
   readonly content?: readonly Child[];
 }
@@ -69,6 +71,16 @@ const tabsProps = {
   id: prop.text(""),
   /** Accessible name of the tablist. */
   label: prop.text(""),
+  /**
+   * Renders the sliding indicator: one absolutely positioned element under the
+   * selected tab, measured from the tabs themselves.
+   *
+   * Off by default because it is a piece of the reference's markup a host opts
+   * into: the demos that show it add the element and the stylesheet then makes
+   * the selected tab transparent so the indicator can be the selection. Turning
+   * it on without that stylesheet leaves a painted box behind the tab.
+   */
+  indicator: prop.boolean(false),
 };
 
 type TabsProps = ResolvedProps<typeof tabsProps>;
@@ -135,7 +147,7 @@ function tabStopOf(
 export const tabs = defineComponent({
   name: "tabs",
   props: tabsProps,
-  setup({ props, signal }) {
+  setup({ props, scope, signal }) {
     // Allocated on first use, so a host-supplied id consumes no counter value.
     const autoId = lazyInstanceId("tabs");
     const idPrefix = (): string => instanceIdFor(props.peek().id, autoId);
@@ -146,6 +158,36 @@ export const tabs = defineComponent({
     // DOM focus before the flush that rewrites tabindex.
     const focus = signal<string | undefined>(undefined);
     const tabElements = new Map<string, HTMLElement>();
+    let listElement: HTMLElement | undefined;
+    let indicatorElement: HTMLElement | undefined;
+    let indicatorObserver: ResizeObserver | undefined;
+
+    /**
+     * Places the indicator over the selected tab.
+     *
+     * A measurement, not a render: the boxes only exist after the patch, so the
+     * view writes attributes and this runs from an effect. Reading the tab and
+     * the list at the same moment keeps the two boxes in one coordinate space;
+     * a ResizeObserver re-measures when a label or a font changes.
+     */
+    const syncIndicator = (): void => {
+      if (indicatorElement === undefined || listElement === undefined) {
+        return;
+      }
+      const active = activeValue();
+      const tab = active === undefined ? undefined : tabElements.get(active);
+      if (tab === undefined) {
+        indicatorElement.style.width = "0px";
+        indicatorElement.style.height = "0px";
+        return;
+      }
+      const list = listElement.getBoundingClientRect();
+      const box = tab.getBoundingClientRect();
+      indicatorElement.style.left = box.left - list.left + listElement.scrollLeft + "px";
+      indicatorElement.style.top = box.top - list.top + listElement.scrollTop + "px";
+      indicatorElement.style.width = box.width + "px";
+      indicatorElement.style.height = box.height + "px";
+    };
     // The reference's data-activation-direction: which way the newly selected
     // tab lies from the one it replaced, in the tablist's reading direction.
     // "none" before anything has been replaced and when the selection did not
@@ -261,6 +303,38 @@ export const tabs = defineComponent({
         /** Selects a tab, exactly as a click on it would. */
         select,
       },
+      mount() {
+        scope.effect(() => {
+          // Read the selected value so the effect reruns on a selection change,
+          // and re-measure after the patch that moved the tab attributes.
+          const current = props();
+          const active = activeOf(current, uncontrolled());
+          void active;
+          void focus();
+          if (current.indicator && listElement !== undefined) {
+            // The indicator is absolutely positioned against the list, so the
+            // list has to be its containing block. Layout the component owns,
+            // not host state, so it is written here and not in the view.
+            listElement.style.position = "relative";
+          }
+          syncIndicator();
+        });
+        if (listElement !== undefined && typeof ResizeObserver !== "undefined") {
+          indicatorObserver = new ResizeObserver(() => {
+            syncIndicator();
+          });
+          indicatorObserver.observe(listElement);
+          for (const tab of tabElements.values()) {
+            indicatorObserver.observe(tab);
+          }
+        }
+        return () => {
+          indicatorObserver?.disconnect();
+          indicatorObserver = undefined;
+          listElement = undefined;
+          indicatorElement = undefined;
+        };
+      },
       view() {
         const current = props();
         const active = activeOf(current, uncontrolled());
@@ -327,7 +401,22 @@ export const tabs = defineComponent({
                 tabElements.delete(item.value);
               }
             },
-            children: [item.label],
+            children: [
+              ...(item.icon === undefined || item.icon.length === 0
+                ? []
+                : [
+                    {
+                      tag: "span",
+                      attrs: {
+                        "data-part": "icon",
+                        "data-slot": "tabs-tab-icon",
+                        "aria-hidden": "true",
+                      },
+                      children: item.icon,
+                    },
+                  ]),
+              item.label,
+            ],
           };
         };
 
@@ -374,7 +463,32 @@ export const tabs = defineComponent({
                 "data-orientation": current.orientation,
                 "data-activation-direction": direction,
               },
-              children: current.items.map(tabView),
+              ref: (element) => {
+                listElement = element instanceof HTMLElement ? element : undefined;
+              },
+              children: [
+                ...current.items.map(tabView),
+                ...(current.indicator
+                  ? [
+                      {
+                        tag: "span",
+                        attrs: {
+                          "data-part": "indicator",
+                          "data-slot": "tabs-indicator",
+                          // Decoration for the eye: the selected tab already
+                          // carries aria-selected, so the box must not be read.
+                          "aria-hidden": "true",
+                          "data-activation-direction": direction,
+                        },
+                        ref: (element: Element | null) => {
+                          indicatorElement =
+                            element instanceof HTMLElement ? element : undefined;
+                          syncIndicator();
+                        },
+                      },
+                    ]
+                  : []),
+              ],
             },
             ...current.items
               .filter(

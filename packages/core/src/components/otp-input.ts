@@ -20,7 +20,7 @@
 // document.
 
 import { defineComponent, prop } from "../component";
-import type { Description } from "../render";
+import type { Child, Description } from "../render";
 
 export const OTP_TYPES = ["numeric", "alphanumeric"] as const;
 
@@ -82,6 +82,15 @@ export const otpInput = defineComponent({
      * two instances with the same id is a host error — ids must be unique in a
      * document. */
     id: prop.text(""),
+    /**
+     * Cells per visual group; 0 renders one unbroken row.
+     *
+     * A code written as 3 + 3 is read in two bursts, and the separator between
+     * the groups is what makes the grouping visible. The separator is
+     * decoration: the cells stay one control and one tab stop, and a screen
+     * reader hears the digit labels, not a dash.
+     */
+    groupSize: prop.number(0),
   },
   setup({ props, scope, signal }) {
     const internal = signal<string[]>(toCells(undefined, cellCount(props.peek().length)));
@@ -242,6 +251,38 @@ export const otpInput = defineComponent({
         const stop = Math.min(focusIndex(), Math.max(0, length - 1));
         const tabIndex = (index: number): number => (p.disabled || index !== stop ? -1 : 0);
 
+        // Grouping is a presentation choice over the same cells: each run is
+        // wrapped so the reference's group frame and separator can be styled,
+        // and the separator between runs is hidden from assistive technology.
+        const groupedCells = (cells: readonly Description[]): Child[] => {
+          const groupSize = Math.max(0, Math.trunc(p.groupSize));
+          if (groupSize === 0 || cells.length <= groupSize) {
+            return [...cells];
+          }
+          const out: Child[] = [];
+          for (let start = 0; start < cells.length; start += groupSize) {
+            if (start > 0) {
+              out.push({
+                tag: "span",
+                key: "separator:" + start,
+                attrs: {
+                  "data-part": "separator",
+                  "data-slot": "otp-input-separator",
+                  "aria-hidden": "true",
+                },
+                children: ["\u2013"],
+              });
+            }
+            out.push({
+              tag: "div",
+              key: "group:" + start,
+              attrs: { "data-part": "group", "data-slot": "otp-input-group" },
+              children: cells.slice(start, start + groupSize),
+            });
+          }
+          return out;
+        };
+
         const cell = (index: number): Description => ({
           tag: "input",
           key: "cell:" + index,
@@ -339,7 +380,7 @@ export const otpInput = defineComponent({
             "data-length": length,
             "data-filled-count": cells.filter((value) => value !== "").length,
           },
-          children: Array.from({ length }, (_, index) => cell(index)),
+          children: groupedCells(Array.from({ length }, (_, index) => cell(index))),
         };
       },
     };

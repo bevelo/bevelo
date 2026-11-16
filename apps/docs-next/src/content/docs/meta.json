@@ -9,6 +9,7 @@
     "keyboard-and-focus",
     "server-rendering",
     "accessibility",
+    "core",
     "---Reference---",
     "tokens",
     "data-attributes",

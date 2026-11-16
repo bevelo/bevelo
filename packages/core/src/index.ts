@@ -93,7 +93,10 @@ export type { IdOptions, IdSequence } from "./id";
 export {
   activeElement,
   announce,
+  beginEnter,
   bindDismissals,
+  bindLayerPresence,
+  ENDING_STYLE_ATTRIBUTE,
   focusables,
   focusFirst,
   isFocused,
@@ -107,8 +110,12 @@ export {
   restoreFocus,
   setAnnouncer,
   setInertOuter,
+  PRESENCE_TIMEOUT,
+  prefersReducedMotion,
   setLayerRoot,
+  STARTING_STYLE_ATTRIBUTE,
   trapFocus,
+  whenSettled,
 } from "./platform";
 export type {
   AnnouncePriority,
@@ -118,6 +125,10 @@ export type {
   FocusFirstOptions,
   Layer,
   LayerOptions,
+  LayerPhase,
+  LayerPresence,
+  LayerPresenceOptions,
+  SettleOptions,
 } from "./platform";
 
 export { createRovingFocus } from "./engines/roving";

@@ -505,7 +505,13 @@ export const combobox = defineComponent({
               "data-slot": "combobox-item",
             },
             ...(Object.keys(click).length === 0 ? {} : { on: click }),
-            children: [option.label],
+            children: [
+              {
+                tag: "span",
+                attrs: { "data-part": "label", "data-slot": "combobox-item-text" },
+                children: [option.label],
+              },
+            ],
           };
         };
 
@@ -521,7 +527,18 @@ export const combobox = defineComponent({
             tag: "div",
             key: `section:${sectionIndex}`,
             attrs: { role: "group", "data-slot": "combobox-group", "aria-label": section.group },
-            children: section.options.map(optionDescription),
+            children: [
+              {
+                tag: "span",
+                attrs: {
+                  "data-part": "label",
+                  "data-slot": "combobox-group-label",
+                  "aria-hidden": "true",
+                },
+                children: [section.group],
+              },
+              ...section.options.map(optionDescription),
+            ],
           });
         });
 

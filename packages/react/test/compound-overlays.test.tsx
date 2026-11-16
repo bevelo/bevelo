@@ -10,6 +10,7 @@ import { act } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { PRESENCE_TIMEOUT } from "@ui-kit/core";
 import type { Schedule } from "@ui-kit/core";
 import * as barrel from "../src/index";
 import { Button } from "../src/button";
@@ -34,6 +35,22 @@ async function settle(): Promise<void> {
     await Promise.resolve();
     await Promise.resolve();
   });
+}
+
+/**
+ * Waits for a closing layer's deferred removal.
+ *
+ * A closing overlay stays in the document for the length of its exit so its
+ * stylesheet can animate `[data-ending-style]`; jsdom has no `getAnimations`, so
+ * the documented fallback is a timer and the closed representation arrives one
+ * task after the close's flush. This is the timing-sensitive half of the
+ * contract — the dismissal itself (focus, inertness, aria state) is immediate.
+ */
+async function settleExit(): Promise<void> {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, PRESENCE_TIMEOUT + 20));
+  });
+  await settle();
 }
 
 function render(node: ReactNode) {
@@ -252,6 +269,7 @@ describe("Popover", () => {
     const view = render(<Sample defaultOpen onOpenChange={onOpenChange} />);
     await settle();
     await escape();
+    await settleExit();
     expect(popoverPanel().hasAttribute("hidden")).toBe(true);
     expect(trigger().getAttribute("aria-expanded")).toBe("false");
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
@@ -262,6 +280,7 @@ describe("Popover", () => {
     const view = render(<Sample defaultOpen />);
     await settle();
     await pressOutside();
+    await settleExit();
     expect(popoverPanel().hasAttribute("hidden")).toBe(true);
     view.unmount();
   });
@@ -303,6 +322,7 @@ describe("Popover", () => {
     expect(trigger().getAttribute("aria-expanded")).toBe("true");
 
     await view.rerender(<Sample open={false} onOpenChange={onOpenChange} />);
+    await settleExit();
     expect(popoverPanel().hasAttribute("hidden")).toBe(true);
     view.unmount();
   });
@@ -419,6 +439,7 @@ describe("Dialog", () => {
       throw new Error("no close button in the panel");
     }
     await click(close);
+    await settleExit();
     expect(dialogPanel().hasAttribute("hidden")).toBe(true);
     expect(onOpenChange).toHaveBeenLastCalledWith(false, "close-press");
     view.unmount();
@@ -440,6 +461,7 @@ describe("Dialog", () => {
     const hostClose = container?.querySelector<HTMLElement>('button[data-part="close"]');
     expect(hostClose?.textContent).toBe("Dismiss");
     await click(hostClose as HTMLElement);
+    await settleExit();
     expect(dialogPanel().hasAttribute("hidden")).toBe(true);
     view.unmount();
   });
@@ -449,6 +471,7 @@ describe("Dialog", () => {
     const view = render(<Sample defaultOpen onOpenChange={onOpenChange} />);
     await settle();
     await escape();
+    await settleExit();
     expect(dialogPanel().hasAttribute("hidden")).toBe(true);
     expect(onOpenChange).toHaveBeenLastCalledWith(false, "escape-key");
     view.unmount();
@@ -585,6 +608,7 @@ describe("Dialog", () => {
     const close = dialogPanel().querySelector<HTMLElement>('button[data-part="close"]');
     expect(close?.textContent).toBe("Dismiss");
     await click(close as HTMLElement);
+    await settleExit();
     expect(dialogPanel().hasAttribute("hidden")).toBe(true);
     expect(onOpenChange).toHaveBeenLastCalledWith(false, "close-press");
     view.unmount();
@@ -625,6 +649,7 @@ describe("Dialog", () => {
     expect(hostTrigger.getAttribute("aria-expanded")).toBe("true");
 
     await click(hostTrigger);
+    await settleExit();
     expect(dialogPanel().hasAttribute("hidden")).toBe(true);
     expect(document.contains(hostTrigger)).toBe(true);
     expect(hostTrigger.isConnected).toBe(true);
@@ -641,6 +666,7 @@ describe("Dialog", () => {
     expect(trigger()).toBe(hostTrigger);
 
     await escape();
+    await settleExit();
     expect(dialogPanel().hasAttribute("hidden")).toBe(true);
     expect(document.contains(hostTrigger)).toBe(true);
     expect(hostTrigger.isConnected).toBe(true);
@@ -667,6 +693,7 @@ describe("Dialog", () => {
     expect(hostTrigger.getAttribute("aria-expanded")).toBe("true");
 
     await view.rerender(<Sample open={false} onOpenChange={onOpenChange} />);
+    await settleExit();
     expect(dialogPanel().hasAttribute("hidden")).toBe(true);
     expect(document.contains(hostTrigger)).toBe(true);
     expect(hostTrigger.isConnected).toBe(true);
@@ -762,6 +789,7 @@ describe("Tooltip", () => {
     await settle();
     expect(scheduler.jobs[0]?.delay).toBe(100);
     await elapse(scheduler.jobs[0] as { run: () => void });
+    await settleExit();
     expect(tooltipBubble().hasAttribute("hidden")).toBe(true);
     expect(trigger().getAttribute("aria-describedby")).toBeNull();
     view.unmount();
@@ -779,6 +807,7 @@ describe("Tooltip", () => {
     expect(tooltipBubble().hasAttribute("hidden")).toBe(false);
     const event = await escape();
     expect(event.defaultPrevented).toBe(true);
+    await settleExit();
     expect(tooltipBubble().hasAttribute("hidden")).toBe(true);
     expect(trigger().getAttribute("aria-describedby")).toBeNull();
     view.unmount();

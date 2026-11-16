@@ -1,0 +1,68 @@
+---
+title: Numbers
+description: Rounding, stepping, parsing and formatting as pure functions — decimal-safe, total on bad input, and shared by the numeric widgets.
+---
+
+Numbers are a foundation module because every numeric widget asks the same questions: how many decimals does this value need, what does one step of this size land on, what did the user type, and what does the label say. `@ui-kit/core/foundation/number` answers them as pure functions.
+
+```ts
+import {
+  clampNumber,
+  decimalsOf,
+  formatNumber,
+  parseNumber,
+  percentOf,
+  roundNumber,
+  stepNumber,
+} from "@ui-kit/core";
+```
+
+## Stepping without floating point noise
+
+```ts
+stepNumber(0.1, 0.1, 2); // 0.3, not 0.30000000000000004
+```
+
+`stepNumber(value, step, direction = 1, min?, max?)` moves by a **count** of steps, not a signed delta: PageUp is ten steps and ArrowUp is one, so a caller never multiplies before asking. The step's own decimal places decide the rounding (`decimalsOf`), and the result is clamped to whichever bounds exist. A missing, zero or negative step moves nowhere — a spinbutton with a zero step is a text field, not a division by zero.
+
+`decimalsOf(value)` returns the places a number needs to be written exactly (up to 20), and `roundNumber(value, places)` rounds to a fixed count with the places clamped to 0–20, because a larger count asks the power of ten for precision it cannot hold.
+
+## Parsing is total
+
+`parseNumber(text, { min?, max?, fallback? })` returns `number | undefined`: empty or unreadable text is `undefined` (or the fallback), never `NaN` leaking into a component's state. `Number` is tried first, so exponent forms keep the runtime's grammar; a localised pass then handles text `Number` rejects, such as `"1 234,5"`.
+
+The localisation rule is positional, not locale-table driven:
+
+- with both `,` and `.`, the **later** separator is the decimal point;
+- a single comma with one or two digits after it is a decimal point; otherwise it is grouping.
+
+No rule distinguishes every locale, and the source says so. The point is that a grouping comma is never silently turned into a fraction.
+
+## Formatting and share
+
+`formatNumber(value, options)` goes through `Intl.NumberFormat`, so separators, currency and compact notation are the platform's. A non-finite value — or an invalid locale/option — takes the `fallback` instead of throwing inside a render.
+
+`percentOf(value, min, max)` is the share of a range, 0–100 rounded to two decimals so it can be written into an attribute and compared in a test. A collapsed or inverted range is 0, never negative or `NaN`. That is deliberately the same number the progress and meter paint (both build on `foundation/gauge`, which uses `percentOf`).
+
+`clampNumber` clamps to whichever bounds exist; an absent bound does not clamp.
+
+## Who uses it
+
+| Consumer | Functions |
+| --- | --- |
+| number-input | `decimalsOf`, `roundNumber`, `stepNumber`, `parseNumber`, `formatNumber` |
+| rating | `clampNumber` |
+| color-picker, progress, meter | the same clamping and share maths via `percentOf`/`foundation/gauge` |
+
+<Example component="number-input" id="number-input-decimal" />
+
+<Example component="number-input" id="number-input-formatted" />
+
+## Where this differs from the reference
+
+The reference keeps numeric parsing and formatting next to a numeric *primitive*; here the maths is independent of any input component, so a host can format a price or parse a pasted value without mounting a number input. The localisation rule above is also more explicit than "use the locale": it is written down because the ambiguity has no perfect answer.
+
+## Read next
+
+- [Dates](/docs/core/date) — the other numeric-ish foundation.
+- [Text](/docs/core/text) — locale-aware strings.

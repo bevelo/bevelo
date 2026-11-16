@@ -27,7 +27,13 @@
 import { defineComponent, prop } from "../component";
 import { PLACEMENTS, positionElement } from "../engines/positioning";
 import type { Placement, PositionBinding } from "../engines/positioning";
-import { bindDismissals } from "../platform";
+import {
+  bindDismissals,
+  bindLayerPresence,
+  ENDING_STYLE_ATTRIBUTE,
+  STARTING_STYLE_ATTRIBUTE,
+} from "../platform";
+import type { LayerPhase, LayerPresence } from "../platform";
 import type { Child } from "../render";
 import { scheduleWithTimeout } from "./tooltip";
 import type { Schedule, ScheduleHandle } from "./tooltip";
@@ -66,7 +72,10 @@ export const hoverCard = defineComponent({
     /** The clock the delays run on. Defaults to setTimeout. */
     schedule: prop.fn<Schedule>(),
   },
-  setup({ props, scope, machine }) {
+  setup({ props, scope, machine, signal }) {
+    // The card's entry/exit phase, rendered by the view so a patch during the
+    // exit keeps the attributes the stylesheet animates with.
+    const phase = signal<LayerPhase>("idle");
     const m = machine<HoverCardStates, NoContext, HoverCardEvents>({
       initial: props.peek().defaultOpen ? "open" : "closed",
       create: () => ({}),
@@ -134,6 +143,28 @@ export const hoverCard = defineComponent({
     let bindingAnchor: Element | undefined;
     let bindingPlacement: Placement | undefined;
     let releaseDismissals: (() => void) | undefined;
+    let mounted = false;
+    let presence: LayerPresence | undefined;
+
+    /**
+     * Brings the document in line with the rendered card: runs from the panel's
+     * ref after every patch, so it follows the render rather than another effect.
+     */
+    const sync = (): void => {
+      if (!mounted || !panel) {
+        return;
+      }
+      const open = isOpen();
+      if (open && !active) {
+        activate();
+      } else if (!open && active) {
+        deactivate();
+      }
+      if (active) {
+        syncPosition();
+      }
+      presence?.update();
+    };
 
     const syncPosition = (): void => {
       if (!panel) {
@@ -222,6 +253,10 @@ export const hoverCard = defineComponent({
       view() {
         const p = props();
         const open = isOpen();
+        const current = phase();
+        // The card keeps its content while it fades: an exiting layer that
+        // emptied itself would animate an empty box.
+        const showing = open || current === "exiting";
         // Parts: none. The card is the panel and the panel is the root, so it
         // keeps no marker - "panel" would also hand it the command palette's
         // [role="dialog"][data-part="panel"] layout rules - and its content is
@@ -229,14 +264,26 @@ export const hoverCard = defineComponent({
         return {
           tag: "div",
           portal: true,
+          // The post-patch hook: layer, position and presence follow the patch.
+          ref: (element) => {
+            if (element instanceof HTMLElement) {
+              panel = element;
+              sync();
+            } else {
+              panel = undefined;
+            }
+          },
           attrs: {
             role: "dialog",
             "data-slot": "hover-card-content",
             "aria-label": p.label === "" ? undefined : p.label,
             "data-state": open ? "open" : "closed",
-            hidden: open ? undefined : true,
+            [STARTING_STYLE_ATTRIBUTE]: current === "entering" ? "" : undefined,
+            [ENDING_STYLE_ATTRIBUTE]: current === "exiting" ? "" : undefined,
+            inert: current === "exiting" ? "" : undefined,
+            hidden: showing ? undefined : true,
           },
-          children: open ? [...p.children] : [],
+          children: showing ? [...p.children] : [],
         };
       },
       mount(element) {
@@ -244,24 +291,17 @@ export const hoverCard = defineComponent({
         element.style.position = "fixed";
         element.style.left = "0";
         element.style.top = "0";
-
-        scope.effect(() => {
-          const open = isOpen();
-          if (open && !active) {
-            activate();
-          } else if (!open && active) {
-            deactivate();
-          }
+        mounted = true;
+        presence = bindLayerPresence(element, {
+          isOpen,
+          phase: (next) => phase.set(next),
         });
-
-        scope.effect(() => {
-          props();
-          if (active) {
-            syncPosition();
-          }
-        });
+        sync();
 
         return () => {
+          mounted = false;
+          presence?.stop();
+          presence = undefined;
           cancel();
           deactivate();
           panel = undefined;

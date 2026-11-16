@@ -386,7 +386,41 @@ export const tree = defineComponent({
               onRowClick(row);
             },
           },
-          children: [row.item.label],
+          children: [
+            // A branch shows a twisty; a leaf gets none, because a control that
+            // cannot expand would be a lie. The indicator is decoration: the row
+            // is the press target, so a screen reader hears the treeitem and its
+            // expanded state, not a second control.
+            ...(row.hasChildren
+              ? [
+                  {
+                    tag: "span",
+                    attrs: {
+                      "data-part": "indicator",
+                      "data-slot": "tree-indicator",
+                      "aria-hidden": "true",
+                      "data-expanded": row.expanded ? "" : undefined,
+                      "data-disabled": row.disabled ? "" : undefined,
+                    },
+                    children: ["\u25B8"],
+                  },
+                ]
+              : []),
+            // The label is the row's text, wrapped so a stylesheet (and a host
+            // part) can reach it: it is the element the reference paints, the
+            // row itself only carries the treeitem role.
+            {
+              tag: "span",
+              attrs: {
+                "data-part": "label",
+                "data-slot": "tree-label",
+                "data-selected": selectedId === row.item.id ? "" : undefined,
+                "data-current": currentId === row.item.id ? "" : undefined,
+                "data-disabled": row.disabled ? "" : undefined,
+              },
+              children: [row.item.label],
+            },
+          ],
         }));
 
         return {

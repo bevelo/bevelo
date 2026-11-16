@@ -8,11 +8,15 @@
 //    role=status/alert node is itself a polite/assertive live region, and
 //    platform's separate region writes the same text a task later. Errors use
 //    role=alert (assertive), everything else role=status (polite).
-// 2. Dismissal is local knowledge, then reported. The host owns the `messages`
-//    list, so the component cannot delete from it; it records the id in a
-//    dismissed set (so the message leaves the DOM immediately) and calls
-//    onDismiss(id) so the host can remove it from its own list. When the id
-//    disappears from props the record is pruned, so a re-used id renders again.
+// 2. Dismissal is local knowledge, then reported, and its removal is deferred.
+//    The host owns the `messages` list, so the component cannot delete from it;
+//    it records the id in a dismissed set and calls onDismiss(id) so the host can
+//    remove it from its own list. The toast leaves the list at once, but stays in
+//    the document as an `[data-ending-style]` node while its exit animation runs
+//    (a snapshot of the message, so the host's removal cannot pull the node out
+//    from under the animation), and the view drops it when the animation settles.
+//    When the id disappears from props the record is pruned, so a re-used id
+//    renders again.
 // 3. Time is an input. Each message's `duration` is read as data and the timer
 //    is handed to the injected `schedule` prop; the component never touches a
 //    clock, and a test can fire the timer without waiting. The default schedule
@@ -27,6 +31,8 @@
 
 import { defineComponent, prop } from "../component";
 import { atom } from "../signal";
+import type { Cleanup } from "../signal";
+import { beginEnter, ENDING_STYLE_ATTRIBUTE, whenSettled } from "../platform";
 import type { Child, Description } from "../render";
 
 /** How a message is announced and styled. */
@@ -104,6 +110,72 @@ export const toast = defineComponent({
     // reads the same fact through data-expanded on the region and on each toast.
     const expanded = atom(false);
     const timers = new Map<string, ToastScheduleHandle>();
+    // Messages whose exit is still playing, snapshotted so the node survives the
+    // host removing the message from `messages` the moment onDismiss returns.
+    const exiting = atom<ReadonlyMap<string, ToastMessage>>(new Map());
+    // DOM-side handles, keyed by message id. Not signals: they schedule work and
+    // the view never reads them.
+    const exitWatchers = new Map<string, Cleanup>();
+    const enterWatchers = new Map<string, Cleanup>();
+    const entered = new Set<string>();
+    // A ref per item and phase, cached so the renderer's "the ref changed"
+    // comparison does not re-run the entry on every patch of the region.
+    const itemRefs = new Map<string, (element: Element | null) => void>();
+
+    const stopExit = (id: string): void => {
+      exitWatchers.get(id)?.();
+      exitWatchers.delete(id);
+    };
+
+    /** The exit finished: the view drops the node, which is the only removal
+     * path, so a patch never has to explain a node that disappeared. */
+    const settle = (id: string): void => {
+      stopExit(id);
+      // The node is leaving: its cached refs would only be stale if the same id
+      // were shown again, and then a fresh ref is what should run the entry.
+      itemRefs.delete(`exit:${id}`);
+      const current = exiting.peek();
+      if (!current.has(id)) {
+        return;
+      }
+      const next = new Map(current);
+      next.delete(id);
+      exiting.set(next);
+    };
+
+    /**
+     * The ref a message's element gets.
+     *
+     * The renderer calls a ref after the patch applied the element's attributes,
+     * which is the first moment the ending style (or the starting one) is on the
+     * node. That is why the settle watch lives here rather than in `dismiss`:
+     * `whenSettled` has to see the attributes it is waiting on.
+     */
+    const refFor = (id: string, closing: boolean): ((element: Element | null) => void) => {
+      const key = `${closing ? "exit" : "enter"}:${id}`;
+      const cached = itemRefs.get(key);
+      if (cached) {
+        return cached;
+      }
+      const ref = (element: Element | null): void => {
+        if (!(element instanceof HTMLElement)) {
+          return;
+        }
+        if (closing) {
+          if (!exitWatchers.has(id)) {
+            exitWatchers.set(id, whenSettled(element, () => settle(id)));
+          }
+          return;
+        }
+        if (entered.has(id)) {
+          return;
+        }
+        entered.add(id);
+        enterWatchers.set(id, beginEnter(element));
+      };
+      itemRefs.set(key, ref);
+      return ref;
+    };
 
     const schedule: ToastSchedule = (run, delayMs) => {
       const provided = props.peek().schedule;
@@ -122,6 +194,19 @@ export const toast = defineComponent({
       const next = new Set(current);
       next.add(id);
       dismissed.set(next);
+      // The closing node keeps a snapshot of the message, because the host is
+      // expected to drop it from its own list in onDismiss.
+      const message = props.peek().messages.find((entry) => entry.id === id);
+      if (message) {
+        const snapshot = new Map(exiting.peek());
+        snapshot.set(id, message);
+        exiting.set(snapshot);
+      }
+      // Its entry is over; the element (if it already exists) is now the exit's.
+      enterWatchers.get(id)?.();
+      enterWatchers.delete(id);
+      entered.delete(id);
+      itemRefs.delete(`enter:${id}`);
       props.peek().onDismiss?.(id);
     };
 
@@ -177,6 +262,17 @@ export const toast = defineComponent({
       if (obsolete) {
         dismissed.set(new Set([...current].filter((id) => ids.has(id))));
       }
+      // A message the host removed without dismissing never played an exit, so
+      // its entry state and ref are all that is left to forget.
+      for (const id of [...entered]) {
+        if (ids.has(id)) {
+          continue;
+        }
+        entered.delete(id);
+        enterWatchers.get(id)?.();
+        enterWatchers.delete(id);
+        itemRefs.delete(`enter:${id}`);
+      }
     });
 
     scope.add(() => {
@@ -184,6 +280,16 @@ export const toast = defineComponent({
         cancelHandle(handle);
       }
       timers.clear();
+      // A pending exit must not call `settle` on a disposed instance.
+      for (const stop of [...exitWatchers.values()]) {
+        stop();
+      }
+      exitWatchers.clear();
+      for (const stop of [...enterWatchers.values()]) {
+        stop();
+      }
+      enterWatchers.clear();
+      entered.clear();
     });
 
     return {
@@ -201,20 +307,12 @@ export const toast = defineComponent({
       view() {
         const current = props();
         const gone = dismissed();
+        const closing = exiting();
         const isExpanded = expanded();
         // Parts: title, description and close, one set per message, because the
         // messages are the repeated unit - two messages mean two titles and two
         // close buttons. The live region is the root and keeps no marker.
-        const children: Child[] = [];
-        let live = 0;
-        for (const message of current.messages) {
-          if (gone.has(message.id)) {
-            continue;
-          }
-          // The first message still on screen is the front of the stack: the
-          // one the stylesheet paints in full, with the ones behind it collapsed.
-          const front = live === 0;
-          live += 1;
+        const renderMessage = (message: ToastMessage, phase: "open" | "closed", front: boolean): Description => {
           const status: ToastStatus = message.status ?? "info";
           const content: Child[] = [
             {
@@ -243,21 +341,51 @@ export const toast = defineComponent({
             on: { click: () => dismiss(message.id) },
             children: ["×"],
           });
-          const item: Description = {
+          const closingNow = phase === "closed";
+          return {
             tag: "div",
             key: message.id,
+            ref: refFor(message.id, closingNow),
             attrs: {
+              // An exiting toast is out of the a11y tree even while it fades:
+              // role stays for the stylesheet, `inert` is what silences it.
               role: status === "error" ? "alert" : "status",
               "data-slot": "toast",
               "data-status": status,
               "data-id": message.id,
+              // The contract's two hooks: the state, and the attribute the
+              // ported stylesheet animates the exit with.
+              "data-state": phase,
+              [ENDING_STYLE_ATTRIBUTE]: closingNow ? "" : undefined,
+              inert: closingNow ? "" : undefined,
               "data-front": front ? "" : undefined,
               "data-expanded": isExpanded ? "" : undefined,
               "aria-atomic": "true",
             },
             children: content,
           };
-          children.push(item);
+        };
+        const children: Child[] = [];
+        let live = 0;
+        const shown = new Set<string>();
+        for (const message of current.messages) {
+          if (gone.has(message.id)) {
+            continue;
+          }
+          shown.add(message.id);
+          // The first message still on screen is the front of the stack: the
+          // one the stylesheet paints in full, with the ones behind it collapsed.
+          const front = live === 0;
+          live += 1;
+          children.push(renderMessage(message, "open", front));
+        }
+        // The closing messages follow the live ones: they are leaving, so they
+        // are never the front, and they stay until their exit settles.
+        for (const message of closing.values()) {
+          if (shown.has(message.id)) {
+            continue;
+          }
+          children.push(renderMessage(message, "closed", false));
         }
         return {
           tag: "div",

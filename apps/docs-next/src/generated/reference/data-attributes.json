@@ -1876,6 +1876,7 @@
       "parts": [
         "empty",
         "input",
+        "label",
         "loading",
         "option",
         "popup",
@@ -1926,6 +1927,12 @@
       ]
     },
     {
+      "component": "combobox",
+      "parts": [
+        "label"
+      ]
+    },
+    {
       "component": "command",
       "parts": [
         "empty",
@@ -1952,6 +1959,12 @@
       ]
     },
     {
+      "component": "image-cropper",
+      "parts": [
+        "grid"
+      ]
+    },
+    {
       "component": "input",
       "parts": [
         "input-wrapper"
@@ -1960,20 +1973,38 @@
     {
       "component": "menu",
       "parts": [
-        "item"
+        "icon",
+        "item",
+        "label"
       ]
     },
     {
       "component": "meter",
       "parts": [
         "bar",
+        "label",
         "track"
+      ]
+    },
+    {
+      "component": "number-input",
+      "parts": [
+        "group",
+        "input"
+      ]
+    },
+    {
+      "component": "otp-input",
+      "parts": [
+        "group",
+        "separator"
       ]
     },
     {
       "component": "progress",
       "parts": [
         "bar",
+        "label",
         "track",
         "value"
       ]
@@ -1986,9 +2017,17 @@
       ]
     },
     {
+      "component": "scroll-area",
+      "parts": [
+        "content",
+        "corner"
+      ]
+    },
+    {
       "component": "select",
       "parts": [
         "button",
+        "label",
         "listbox",
         "option"
       ]
@@ -2016,6 +2055,8 @@
     {
       "component": "tabs",
       "parts": [
+        "icon",
+        "indicator",
         "list",
         "panel",
         "tab"
@@ -2030,6 +2071,7 @@
     {
       "component": "timeline",
       "parts": [
+        "connector",
         "description",
         "icon",
         "item",
@@ -2045,6 +2087,13 @@
         "close",
         "description",
         "title"
+      ]
+    },
+    {
+      "component": "tree",
+      "parts": [
+        "indicator",
+        "label"
       ]
     },
     {

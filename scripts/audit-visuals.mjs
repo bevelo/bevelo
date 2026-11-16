@@ -316,6 +316,23 @@ function runChecks({ theme }) {
           };
         }
       }
+      // A scroll container is designed clipping: its whole job is to hide what
+      // is outside the viewport and move it into view on scroll. That covers
+      // the scroll-area's root/viewport (which clip with overflow: hidden) and
+      // any host element that reports a scrollable overflow.
+      if (!designed && hit !== null) {
+        let node2 = element;
+        while (node2 !== null) {
+          const slot = node2.getAttribute?.('data-slot') ?? '';
+          const scrolls = node2.scrollWidth > node2.clientWidth + 1 || node2.scrollHeight > node2.clientHeight + 1;
+          if (slot.includes('scroll-area') || (scrolls && (node2.scrollWidth > 0 || node2.scrollHeight > 0))) {
+            designed = true;
+            break;
+          }
+          if (node2 === figure) break;
+          node2 = node2.parentElement;
+        }
+      }
       if (hit === null || designed) {
         continue;
       }

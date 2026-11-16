@@ -1,0 +1,327 @@
+{
+  "source": "pnpm-workspace.yaml, every workspace package.json and its src",
+  "groups": [
+    {
+      "id": "kernel",
+      "title": "Kernel",
+      "text": "The definition, rendering and platform runtime every other package builds on.",
+      "packages": [
+        "@ui-kit/core"
+      ]
+    },
+    {
+      "id": "domains",
+      "title": "Domains",
+      "text": "The behaviour domains the kernel imports for geometry and time: motion, drag and drop, virtualisation, dates.",
+      "packages": [
+        "@ui-kit/motion",
+        "@ui-kit/dnd",
+        "@ui-kit/virtual",
+        "@ui-kit/date",
+        "@ui-kit/date-fns"
+      ]
+    },
+    {
+      "id": "adapters",
+      "title": "Adapters",
+      "text": "The host layers: a component definition becomes a React, Vue, Solid or Svelte component, or a custom element.",
+      "packages": [
+        "@ui-kit/react",
+        "@ui-kit/web",
+        "@ui-kit/vue",
+        "@ui-kit/solid",
+        "@ui-kit/svelte"
+      ]
+    },
+    {
+      "id": "tooling",
+      "title": "Tooling",
+      "text": "The packages a host, the styles or the tests use, none of which the kernel imports.",
+      "packages": [
+        "@ui-kit/testing",
+        "@ui-kit/shortcuts",
+        "@ui-kit/icons",
+        "@ui-kit/styles"
+      ]
+    },
+    {
+      "id": "apps",
+      "title": "Apps and fixtures",
+      "text": "The surfaces in this repository that consume the packages: two docs apps, the playground and the example registry.",
+      "packages": [
+        "@ui-kit/examples",
+        "@ui-kit/playground",
+        "@ui-kit/docs",
+        "@ui-kit/docs-next"
+      ]
+    }
+  ],
+  "packages": [
+    {
+      "name": "@ui-kit/core",
+      "group": "kernel",
+      "role": "Signals, machines, the description renderer, the platform layer, the engines and every component.",
+      "path": "packages/core",
+      "description": null,
+      "entryPoints": 81,
+      "modules": 83,
+      "lines": 33393,
+      "dependsOn": [
+        "@ui-kit/dnd",
+        "@ui-kit/date",
+        "@ui-kit/motion",
+        "@ui-kit/virtual"
+      ]
+    },
+    {
+      "name": "@ui-kit/date",
+      "group": "domains",
+      "role": "Integer civil dates, arithmetic, month grids, inclusive ranges, Intl formatting, locale field order and time zones.",
+      "path": "packages/date",
+      "description": "Dates: civil date arithmetic, calendars, ranges, formatting.",
+      "entryPoints": 2,
+      "modules": 9,
+      "lines": 1972,
+      "dependsOn": []
+    },
+    {
+      "name": "@ui-kit/date-fns",
+      "group": "domains",
+      "role": "The date-fns adapter for the same civil-date contract.",
+      "path": "packages/date-fns",
+      "description": "date-fns adapter: the token format/parse engine behind the @ui-kit/date contract.",
+      "entryPoints": 0,
+      "modules": 1,
+      "lines": 372,
+      "dependsOn": [
+        "@ui-kit/date"
+      ]
+    },
+    {
+      "name": "@ui-kit/dnd",
+      "group": "domains",
+      "role": "Pure geometry, collision and sort maths, pointer and keyboard sensors, the drag session, gestures, modifiers and multi-container moves.",
+      "path": "packages/dnd",
+      "description": "Drag and drop: pure drag session machine, sensors, collision, sorting.",
+      "entryPoints": 2,
+      "modules": 14,
+      "lines": 2744,
+      "dependsOn": []
+    },
+    {
+      "name": "@ui-kit/motion",
+      "group": "domains",
+      "role": "Time as an input: schedulers, easings, closed-form springs, presence, orchestration and FLIP layout.",
+      "path": "packages/motion",
+      "description": "Animation: springs, easings, keyframes, presence — with a deterministic clock.",
+      "entryPoints": 2,
+      "modules": 10,
+      "lines": 1893,
+      "dependsOn": []
+    },
+    {
+      "name": "@ui-kit/virtual",
+      "group": "domains",
+      "role": "Range math, a prefix-sum size index, anchoring, bidirectional windows, column windowing and a DOM binding.",
+      "path": "packages/virtual",
+      "description": "Virtualisation: range math with variable sizes, measurement, anchoring.",
+      "entryPoints": 1,
+      "modules": 8,
+      "lines": 1135,
+      "dependsOn": []
+    },
+    {
+      "name": "@ui-kit/react",
+      "group": "adapters",
+      "role": "The React adapter: one wrapper per component, the server pass, children conversion and the primitive (part takeover) layer.",
+      "path": "packages/react",
+      "description": null,
+      "entryPoints": 75,
+      "modules": 84,
+      "lines": 7775,
+      "dependsOn": [
+        "@ui-kit/core",
+        "@ui-kit/date",
+        "@ui-kit/dnd",
+        "@ui-kit/icons",
+        "@ui-kit/shortcuts"
+      ]
+    },
+    {
+      "name": "@ui-kit/solid",
+      "group": "adapters",
+      "role": "The Solid adapter, generated from the same definitions.",
+      "path": "packages/solid",
+      "description": null,
+      "entryPoints": 60,
+      "modules": 63,
+      "lines": 1268,
+      "dependsOn": [
+        "@ui-kit/core",
+        "@ui-kit/icons"
+      ]
+    },
+    {
+      "name": "@ui-kit/svelte",
+      "group": "adapters",
+      "role": "The Svelte adapter, generated from the same definitions.",
+      "path": "packages/svelte",
+      "description": null,
+      "entryPoints": 62,
+      "modules": 66,
+      "lines": 1085,
+      "dependsOn": [
+        "@ui-kit/core",
+        "@ui-kit/icons"
+      ]
+    },
+    {
+      "name": "@ui-kit/vue",
+      "group": "adapters",
+      "role": "The Vue adapter, generated from the same definitions.",
+      "path": "packages/vue",
+      "description": null,
+      "entryPoints": 60,
+      "modules": 64,
+      "lines": 1320,
+      "dependsOn": [
+        "@ui-kit/core",
+        "@ui-kit/icons"
+      ]
+    },
+    {
+      "name": "@ui-kit/web",
+      "group": "adapters",
+      "role": "The custom-element adapter: attributes and properties in, a component instance out.",
+      "path": "packages/web",
+      "description": null,
+      "entryPoints": 1,
+      "modules": 3,
+      "lines": 451,
+      "dependsOn": [
+        "@ui-kit/core"
+      ]
+    },
+    {
+      "name": "@ui-kit/icons",
+      "group": "tooling",
+      "role": "Iconography as render descriptions, with no framework and no dependency.",
+      "path": "packages/icons",
+      "description": "Iconography as data: named 24x24 path descriptions an adapter turns into an svg.",
+      "entryPoints": 0,
+      "modules": 2,
+      "lines": 281,
+      "dependsOn": []
+    },
+    {
+      "name": "@ui-kit/shortcuts",
+      "group": "tooling",
+      "role": "One key listener with named scopes, layer awareness, platform chords and aria-keyshortcuts.",
+      "path": "packages/shortcuts",
+      "description": "Keyboard shortcuts: one listener, named scopes, layer awareness, aria-keyshortcuts.",
+      "entryPoints": 0,
+      "modules": 3,
+      "lines": 743,
+      "dependsOn": [
+        "@ui-kit/core"
+      ]
+    },
+    {
+      "name": "@ui-kit/styles",
+      "group": "tooling",
+      "role": "Design tokens and the attribute-keyed base layer for every component.",
+      "path": "packages/styles",
+      "description": "Design tokens, a base layer for every component's attributes, and the theme entry point.",
+      "entryPoints": 3,
+      "modules": 3,
+      "lines": 3888,
+      "dependsOn": []
+    },
+    {
+      "name": "@ui-kit/testing",
+      "group": "tooling",
+      "role": "The test toolkit: mount, ARIA checks, APG pattern runs, server and direction checks, markup parsing.",
+      "path": "packages/testing",
+      "description": "Test toolkit: mount a component, check ARIA and APG keyboard patterns, render markup.",
+      "entryPoints": 0,
+      "modules": 7,
+      "lines": 1684,
+      "dependsOn": [
+        "@ui-kit/core"
+      ]
+    },
+    {
+      "name": "@ui-kit/docs",
+      "group": "apps",
+      "role": "The first docs surface (Vite).",
+      "path": "apps/docs",
+      "description": null,
+      "entryPoints": 0,
+      "modules": 22,
+      "lines": 11591,
+      "dependsOn": [
+        "@ui-kit/core",
+        "@ui-kit/examples",
+        "@ui-kit/react",
+        "@ui-kit/styles"
+      ]
+    },
+    {
+      "name": "@ui-kit/docs-next",
+      "group": "apps",
+      "role": "This site: Next and fumadocs, generated from the registry and the schemas.",
+      "path": "apps/docs-next",
+      "description": null,
+      "entryPoints": 0,
+      "modules": 43,
+      "lines": 5647,
+      "dependsOn": [
+        "@ui-kit/core",
+        "@ui-kit/examples",
+        "@ui-kit/icons",
+        "@ui-kit/react",
+        "@ui-kit/styles"
+      ]
+    },
+    {
+      "name": "@ui-kit/examples",
+      "group": "apps",
+      "role": "The runnable registry both docs apps and the playground render.",
+      "path": "examples",
+      "description": null,
+      "entryPoints": 2,
+      "modules": 76,
+      "lines": 10733,
+      "dependsOn": [
+        "@ui-kit/core",
+        "@ui-kit/icons",
+        "@ui-kit/react",
+        "@ui-kit/shortcuts",
+        "@ui-kit/solid",
+        "@ui-kit/styles",
+        "@ui-kit/svelte",
+        "@ui-kit/vue"
+      ]
+    },
+    {
+      "name": "@ui-kit/playground",
+      "group": "apps",
+      "role": "The fixture harness: one tile per component and variant.",
+      "path": "apps/playground",
+      "description": null,
+      "entryPoints": 0,
+      "modules": 327,
+      "lines": 28174,
+      "dependsOn": [
+        "@ui-kit/core",
+        "@ui-kit/date",
+        "@ui-kit/dnd",
+        "@ui-kit/examples",
+        "@ui-kit/motion",
+        "@ui-kit/react",
+        "@ui-kit/shortcuts",
+        "@ui-kit/styles"
+      ]
+    }
+  ]
+}

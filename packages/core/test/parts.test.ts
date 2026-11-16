@@ -46,9 +46,17 @@ import { toast } from "../src/components/toast";
 import type { ToastMessage } from "../src/components/toast";
 import { tooltip } from "../src/components/tooltip";
 import { flush } from "../src/signal";
-import { layerRoot, layers } from "../src/platform";
+import { layerRoot, layers, PRESENCE_TIMEOUT } from "../src/platform";
 
 const settle = (): void => flush();
+
+/** Waits for a dismissed toast's deferred removal: the node stays in the
+ * document while its exit runs, and jsdom's documented fallback for "is it
+ * done" is a timer rather than `getAnimations`. */
+async function settleExit(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, PRESENCE_TIMEOUT + 20));
+  flush();
+}
 
 interface Mounted {
   readonly element: HTMLElement;
@@ -385,10 +393,12 @@ describe("menu parts", () => {
     const instance = track(menu({ label: "Edit", defaultOpen: true, items: menuItems }));
     settle();
 
-    expect(partSet(instance.element)).toEqual(["item"]);
+    expect(partSet(instance.element)).toEqual(["item", "label"]);
     const items = [...instance.element.querySelectorAll<HTMLElement>('[role^="menuitem"]')];
     expect(items.length).toBeGreaterThan(0);
-    const marks = marked(instance.element);
+    const marks = marked(instance.element).filter(
+      (element) => element.getAttribute("data-part") === "item",
+    );
     expect(marks).toHaveLength(items.length);
     for (const element of marks) {
       // The marked element is the row itself: the node with a menuitem role.
@@ -670,7 +680,7 @@ describe("toast parts", () => {
     expect(instance.element.getAttribute("aria-label")).toBe("Notifications");
   });
 
-  it("dismisses through the marked close button, taking that message's parts with it", () => {
+  it("dismisses through the marked close button, taking that message's parts with it", async () => {
     const instance = track(toast({ messages }));
     settle();
     const firstClose = marked(instance.element).find(
@@ -680,7 +690,13 @@ describe("toast parts", () => {
     firstClose?.click();
     settle();
 
-    // The marked button is the real control, so the parts it owned leave with it.
+    // Dismissed, not gone: the node keeps its parts while its exit plays.
+    expect(instance.element.querySelector('[data-id="saved"]')?.hasAttribute("data-ending-style")).toBe(
+      true,
+    );
+
+    await settleExit();
+    // The marked button was the real control, so the parts it owned leave with it.
     const titles = marked(instance.element)
       .filter((element) => element.getAttribute("data-part") === "title")
       .map((element) => element.textContent);
@@ -702,7 +718,7 @@ describe("select parts", () => {
 
     // The trigger lives on the component's element; the panel and its listbox are
     // portalled, so the whole part set is read from the document.
-    expect(partSet(document)).toEqual(["button", "listbox", "option"]);
+    expect(partSet(document)).toEqual(["button", "label", "listbox", "option"]);
     const trigger = part(document, "button");
     expect(trigger).toBe(instance.element.querySelector('button[role="combobox"]'));
     expect(trigger.getAttribute("aria-haspopup")).toBe("listbox");

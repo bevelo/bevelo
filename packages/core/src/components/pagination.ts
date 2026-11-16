@@ -272,6 +272,34 @@ export const pagination = defineComponent({
           };
         };
 
+        // First and last are their own controls, not a long range: the reference
+        // draws them at either end of the list, and a reader who knows the page
+        // they want should not have to press Next ten times.
+        const edgeButton = (edge: "first" | "last", disabled: boolean): Description => {
+          const label = edge === "first" ? "First page" : "Last page";
+          return {
+            tag: "button",
+            key: edge,
+            attrs: {
+              type: "button",
+              "aria-label": label,
+              "data-direction": edge,
+              // The edge controls are the same kind of part as the step
+              // buttons, so they get a name of their own rather than borrowing
+              // "previous"/"next" (which mean one page, not the end).
+              "data-part": edge,
+              "data-slot": edge === "first" ? "pagination-first" : "pagination-last",
+              "data-state": disabled ? "disabled" : "idle",
+              "aria-disabled": disabled ? "true" : undefined,
+              disabled: disabled ? true : undefined,
+            },
+            on: {
+              click: () => report(edge === "first" ? 1 : count),
+            },
+            children: [edge === "first" ? "First" : "Last"],
+          };
+        };
+
         const listItem = (key: string, children: readonly Description[]): Description => ({
           tag: "li",
           key,
@@ -333,6 +361,10 @@ export const pagination = defineComponent({
                 report(page - 1);
               } else if (direction === "next") {
                 report(page + 1);
+              } else if (direction === "first") {
+                report(1);
+              } else if (direction === "last") {
+                report(count);
               }
             },
           },
@@ -347,9 +379,11 @@ export const pagination = defineComponent({
                 }
               },
               children: [
+                listItem("first", [edgeButton("first", previousDisabled)]),
                 listItem("previous", [stepButton("previous", previousDisabled)]),
                 ...rangeItems,
                 listItem("next", [stepButton("next", nextDisabled)]),
+                listItem("last", [edgeButton("last", nextDisabled)]),
               ],
             },
           ],

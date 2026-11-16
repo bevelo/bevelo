@@ -1,0 +1,87 @@
+---
+title: Focus
+description: One tab stop per group, arrows that follow the layout, and a document-level trap — owned by two engines and the platform, not by each component.
+---
+
+Focus is the behaviour most components would copy. The kit keeps it in three places:
+
+- `@ui-kit/core/engines/roving` — one tab stop per group, arrows move it (`createRovingFocus`);
+- `@ui-kit/core/engines/grid` — two axes, pure geometry, no DOM (`createGridFocus`);
+- `@ui-kit/core/platform` — trap, remember/restore, tabbable set, inertness.
+
+`@ui-kit/dnd/spatial` adds the board/map case: "the candidate in that direction", where document order is not visual order.
+
+## Roving focus
+
+```ts
+import { createRovingFocus } from "@ui-kit/core";
+
+const roving = createRovingFocus(toolbar, {
+  itemSelector: "button, [role=button]",
+  orientation: "horizontal",
+  loop: false,
+  onFocus: (item, event) => {},
+});
+
+roving.refresh(); // re-read items after the host changed the DOM
+roving.stop(); // remove listeners, leave tabindex alone
+roving.destroy(); // stop and remove what it wrote
+```
+
+Rules the engine owns, once:
+
+- exactly one item carries `tabindex="0"`: the item that had focus last, else the chosen one (`aria-checked/pressed/selected/current`), else the first enabled one;
+- disabled items (`disabled` or `aria-disabled="true"`) are skipped by every movement, and an all-disabled group has **no** tab stop rather than one that goes nowhere;
+- the reading direction is read **at event time**, so a group that moves between LTR and RTL subtrees points its arrows the right way immediately;
+- the tab stop is the container's property. A component never renders `tabindex` on a roving item, because the next patch would fight the engine.
+
+Eight components run on it: toolbar, menubar, menu, navigation-menu, pagination, segmented-control, checkbox-group and token-input.
+
+<Example component="toolbar" id="toolbar-basic" />
+
+<Example component="menubar" id="menubar-basic" />
+
+## Grid focus
+
+A grid adds a second axis, and the two jobs are different: the host knows the shape (columns, rows, which cells are disabled), so the engine can be pure geometry. It answers "where does this key go", and the host maps that index onto an element.
+
+```ts
+import { createGridFocus } from "@ui-kit/core";
+
+const grid = createGridFocus({
+  columns: () => 7,
+  rows: () => 6,
+  wrap: false,
+  rtl: false,
+  isDisabled: (row, column) => false,
+  pageRows: () => 10,
+});
+
+if (grid.move(event.key, { ctrl: event.ctrlKey, meta: event.metaKey })) {
+  event.preventDefault();
+  cells[grid.index()]?.focus();
+}
+```
+
+The APG grid policy is pinned there: Left/Right stay in the row, Up/Down in the column, Home/End at the row's ends (with Ctrl/Cmd at the grid's), PageUp/PageDown by ten rows, RTL swaps Left/Right, a disabled cell is passed over in the direction of travel, and an empty or fully-disabled grid has `index() === -1` — no tab stop that lies. Calendar, table and tree-grid use it.
+
+<Example component="calendar" id="calendar-basic" />
+
+## The document's part
+
+`trapFocus(root)` keeps Tab and focus inside a modal; only the innermost trap per document may move focus, so nested modals cannot take turns pulling focus. `rememberFocus()` returns a release that gives focus back to whatever had it — and does nothing when that element left the document, because forcing focus onto a detached node fails silently. `focusFirst(root, { fallback })` is what an overlay uses to put focus inside on open.
+
+See [Platform](/docs/core/platform) for the full contract.
+
+## Spatial focus, for boards
+
+`nearestInDirection`/`spatialMove` choose the candidate in a physical direction from a set of rects, with a reading-direction swap as an explicit option (direction policy is the caller's). No shipping component uses them yet; they exist for a canvas or board a host builds on this kernel.
+
+## Where this differs from the reference
+
+The reference's focus behaviour is created inside each primitive and stores the focused slot in the primitive's state. Here the engines are DOM utilities with no state and no component: a component calls `refresh()` after a patch, and the grid engine is pure enough to test a whole keyboard contract without mounting anything. The known gap is the reverse of that: several components still keep their own element map for focus instead of one of these engines (the migration and its acceptance criteria are in `docs/specs/roving-consolidation.md`).
+
+## Read next
+
+- [Popups](/docs/core/behaviors/popups) — dismissal and focus trapping together.
+- [Selection](/docs/core/behaviors/selection) — the state a roving group moves over.

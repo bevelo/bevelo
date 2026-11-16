@@ -1,0 +1,65 @@
+---
+title: Colour
+description: Every format, conversion and WCAG contrast rule in @ui-kit/core/foundation/color — pure, total, and shared by the picker and any host that needs it.
+---
+
+Colour is a foundation module. Formats, conversions and contrast are the same questions a picker, a token editor and a contrast checker ask, so they live in `@ui-kit/core/foundation/color` as pure functions over plain values. Nothing there touches the DOM, so the whole surface is testable with strings and numbers.
+
+```ts
+import {
+  COLOR_FORMATS,
+  contrastRatio,
+  formatColor,
+  hexToHsv,
+  hexToRgb,
+  hsvToHex,
+  mix,
+  parseColor,
+  relativeLuminance,
+  rgbToHex,
+} from "@ui-kit/core";
+```
+
+## Acceptance is total
+
+```ts
+parseColor("#F80"); // "#ff8800"
+parseColor("rgb(255 136 0 / 50%)"); // normalised hex
+parseColor("hsl(32, 100%, 50%)"); // normalised hex
+parseColor("half-typed"); // undefined — no throw
+formatColor("nonsense", "hsl"); // "hsl(0, 0%, 0%)" — unusable reads as black
+```
+
+A half-typed string is not an error, it is `undefined`, and an unusable colour reads as black. That is what lets a text field reject a value without a throw and lets a stylesheet fall back to something visible instead of `none`. Accepted input: hex at 3, 4, 6 or 8 digits, `rgb()`/`rgba()` and `hsl()`/`hsla()`, with percentages where CSS allows them.
+
+## Contrast, not just conversion
+
+`relativeLuminance` implements WCAG's sRGB gamma expansion (alpha ignored — contrast is measured on the colour a person sees, composited by the caller). `contrastRatio` returns 1–21 unrounded, so a caller decides the threshold; the two WCAG thresholds are 4.5 for body text and 3 for large text or non-text UI.
+
+```ts
+contrastRatio("#000", "#fff"); // 21
+contrastRatio("#777", "#fff") >= 4.5; // whether this pair is body-text safe
+```
+
+`mix(from, to, amount)` interpolates in sRGB — what a designer means by "halfway between these swatches" — and interpolates alpha too, so mixing into a transparent colour can produce a translucent one.
+
+## Formats
+
+`COLOR_FORMATS` is `["hex", "rgb", "hsl"]`. `formatColor(hex, format)` normalises through `parseColor` first, rounds channels to whole numbers and alpha to two decimals, and uses the `rgba()`/`hsla()` form only when the colour is translucent.
+
+## A live consumer
+
+The color picker is the component that owns the interactive half: `hueFromPoint` and `saturationValueFromPoint` turn pointer positions into HSV, and every conversion behind the fields comes from this module.
+
+<Example component="color-picker" id="color-picker-basic" />
+
+<Example component="color-picker" id="color-picker-formats" />
+
+## Where this differs from the reference
+
+The reference folds colour into its primitive's picker anatomy; here the maths is independent of the picker so a host can check contrast in a settings form or format a token without mounting anything. The picker is the only component that imports the module today.
+
+## Read next
+
+- [Style a component](/docs/core/kernel/style-a-component) — how colour reaches CSS through tokens, not component values.
+- [Image](/docs/core/image) — the other geometry foundation.

@@ -1,11 +1,23 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { popover } from "../src/components/popover";
 import { flush } from "../src/signal";
+import { PRESENCE_TIMEOUT } from "../src/platform";
 
 type Options = Parameters<typeof popover>[0];
 type Instance = ReturnType<typeof popover>;
 
 const settle = () => flush();
+
+/**
+ * Waits for a closing panel's deferred removal. The panel stays in the document
+ * for the length of its exit; jsdom has no `getAnimations`, so the documented
+ * fallback is a timer and the closed representation arrives one task after the
+ * close's flush. Dismissal itself (role, focus, inertness) is still synchronous.
+ */
+async function settleExit(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, PRESENCE_TIMEOUT + 20));
+  flush();
+}
 
 let instances: Instance[] = [];
 
@@ -99,7 +111,7 @@ describe("popover rendering", () => {
     expect(panel.style.position).toBe("fixed");
   });
 
-  it("adds the dialog role and its name only while open", () => {
+  it("adds the dialog role and its name only while open", async () => {
     const instance = mount({ label: "Filters" });
     const panel = instance.element;
 
@@ -111,12 +123,18 @@ describe("popover rendering", () => {
 
     instance.api.close();
     settle();
+    // The dialog semantics are gone at once; the node stays for its exit.
     expect(panel.hasAttribute("role")).toBe(false);
     expect(panel.hasAttribute("aria-label")).toBe(false);
+    expect(panel.hasAttribute("data-ending-style")).toBe(true);
+    expect(panel.hasAttribute("hidden")).toBe(false);
+
+    await settleExit();
     expect(panel.hasAttribute("hidden")).toBe(true);
+    expect(panel.hasAttribute("data-ending-style")).toBe(false);
   });
 
-  it("loses the role, name and aria-modal again when a modal panel closes", () => {
+  it("loses the role, name and aria-modal again when a modal panel closes", async () => {
     const instance = mount({ open: false, modal: true, label: "Filters" });
     const panel = instance.element;
     // Even a modal popover claims nothing while it is closed: the label is the
@@ -134,6 +152,7 @@ describe("popover rendering", () => {
 
     instance.update({ open: false, modal: true, label: "Filters" });
     settle();
+    await settleExit();
     expect(panel.hasAttribute("role")).toBe(false);
     expect(panel.hasAttribute("aria-label")).toBe(false);
     expect(panel.hasAttribute("aria-modal")).toBe(false);

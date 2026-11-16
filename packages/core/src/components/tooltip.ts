@@ -31,7 +31,13 @@ import type { Slots } from "../component";
 import { PLACEMENTS, positionElement } from "../engines/positioning";
 import type { Placement, PositionBinding } from "../engines/positioning";
 import { instanceIdFor, lazyInstanceId } from "../id";
-import { bindDismissals } from "../platform";
+import {
+  bindDismissals,
+  bindLayerPresence,
+  ENDING_STYLE_ATTRIBUTE,
+  STARTING_STYLE_ATTRIBUTE,
+} from "../platform";
+import type { LayerPhase, LayerPresence } from "../platform";
 import type { Child } from "../render";
 
 /** A scheduled callback that can still be called off. */
@@ -96,8 +102,11 @@ export const tooltip = defineComponent({
     /** The clock the delays run on. Defaults to setTimeout. */
     schedule: prop.fn<Schedule>(),
   },
-  setup({ props, scope, machine }) {
+  setup({ props, scope, machine, signal }) {
     const autoId = lazyInstanceId("tooltip");
+    // The bubble's entry/exit phase, rendered by the view so a patch during the
+    // exit keeps the attribute the stylesheet animates with.
+    const phase = signal<LayerPhase>("idle");
     // The host's content slot: always rendered, even while the bubble is hidden,
     // so a portal target exists before the tooltip ever opens and the host's
     // nodes survive the open/close cycle.
@@ -173,6 +182,28 @@ export const tooltip = defineComponent({
     let bindingAnchor: Element | undefined;
     let bindingPlacement: Placement | undefined;
     let releaseDismissals: (() => void) | undefined;
+    let mounted = false;
+    let presence: LayerPresence | undefined;
+
+    /**
+     * Brings the document in line with the rendered bubble: runs from the panel's
+     * ref after every patch, so it follows the render rather than another effect.
+     */
+    const sync = (): void => {
+      if (!mounted || !panel) {
+        return;
+      }
+      const open = isOpen();
+      if (open && !active) {
+        activate();
+      } else if (!open && active) {
+        deactivate();
+      }
+      if (active) {
+        syncPosition();
+      }
+      presence?.update();
+    };
 
     const syncPosition = (): void => {
       if (!panel) {
@@ -268,20 +299,36 @@ export const tooltip = defineComponent({
       view() {
         const p = props();
         const open = isOpen();
+        const current = phase();
         // Parts: none. The bubble is the panel and the panel is the root, so it
         // keeps no marker; the text inside is the panel's own content, not a
         // title part, and a tooltip has no close control to name.
         return {
           tag: "div",
           portal: true,
+          // The post-patch hook: layer, position and presence follow the patch.
+          ref: (element) => {
+            if (element instanceof HTMLElement) {
+              panel = element;
+              sync();
+            } else {
+              panel = undefined;
+            }
+          },
           attrs: {
             role: "tooltip",
             "data-slot": "tooltip-content",
             id: instanceIdFor(p.id, autoId),
             "data-state": open ? "open" : "closed",
+            [STARTING_STYLE_ATTRIBUTE]: current === "entering" ? "" : undefined,
+            [ENDING_STYLE_ATTRIBUTE]: current === "exiting" ? "" : undefined,
+            // A closing bubble is out of the a11y tree even while it fades; the
+            // id stays, so aria-describedby keeps resolving.
+            inert: current === "exiting" ? "" : undefined,
             // Referenced by aria-describedby: hidden while closed, still part
-            // of the description the anchor computes.
-            hidden: open ? undefined : true,
+            // of the description the anchor computes. The exit keeps it visible
+            // to CSS for the length of its animation.
+            hidden: open || current === "exiting" ? undefined : true,
           },
           // Slot first, then the description channel (children, else the label).
           children: [
@@ -295,24 +342,17 @@ export const tooltip = defineComponent({
         element.style.position = "fixed";
         element.style.left = "0";
         element.style.top = "0";
-
-        scope.effect(() => {
-          const open = isOpen();
-          if (open && !active) {
-            activate();
-          } else if (!open && active) {
-            deactivate();
-          }
+        mounted = true;
+        presence = bindLayerPresence(element, {
+          isOpen,
+          phase: (next) => phase.set(next),
         });
-
-        scope.effect(() => {
-          props();
-          if (active) {
-            syncPosition();
-          }
-        });
+        sync();
 
         return () => {
+          mounted = false;
+          presence?.stop();
+          presence = undefined;
           cancel();
           deactivate();
           panel = undefined;

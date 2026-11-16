@@ -234,27 +234,33 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 | Component | Parts |
 | --- | --- |
 | `alert-dialog` | `actions`, `cancel`, `confirm` |
-| `autocomplete` | `empty`, `input`, `loading`, `option`, `popup`, `root` |
+| `autocomplete` | `empty`, `input`, `label`, `loading`, `option`, `popup`, `root` |
 | `avatar` | `avatar`, `image`, `initials` |
 | `carousel` | `autoplay`, `dot`, `dots`, `next`, `previous`, `region`, `slide`, `track`, `viewport` |
 | `checkbox` | `indicator` |
 | `color-picker` | `area`, `area-canvas`, `area-thumb`, `channel-input`, `input`, `slider`, `slider-thumb`, `swatch`, `swatch-item`, `swatches` |
+| `combobox` | `label` |
 | `command` | `empty`, `group-label`, `input`, `list`, `option`, `option-label`, `option-shortcut`, `panel` |
 | `dialog` | `description` |
 | `field` | `description`, `error` |
+| `image-cropper` | `grid` |
 | `input` | `input-wrapper` |
-| `menu` | `item` |
-| `meter` | `bar`, `track` |
-| `progress` | `bar`, `track`, `value` |
+| `menu` | `icon`, `item`, `label` |
+| `meter` | `bar`, `label`, `track` |
+| `number-input` | `group`, `input` |
+| `otp-input` | `group`, `separator` |
+| `progress` | `bar`, `label`, `track`, `value` |
 | `rating` | `rating`, `star` |
-| `select` | `button`, `listbox`, `option` |
+| `scroll-area` | `content`, `corner` |
+| `select` | `button`, `label`, `listbox`, `option` |
 | `slider` | `fill`, `thumb`, `track` |
 | `sortable` | `instructions` |
 | `switch` | `thumb` |
-| `tabs` | `list`, `panel`, `tab` |
+| `tabs` | `icon`, `indicator`, `list`, `panel`, `tab` |
 | `textarea` | `textarea-wrapper` |
-| `timeline` | `description`, `icon`, `item`, `status`, `time`, `timeline`, `title` |
+| `timeline` | `connector`, `description`, `icon`, `item`, `status`, `time`, `timeline`, `title` |
 | `toast` | `close`, `description`, `title` |
+| `tree` | `indicator`, `label` |
 | `virtual-list` | `spacer` |
 | `waterfall` | `container`, `item`, `spacer` |
 <!-- parts:end -->

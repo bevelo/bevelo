@@ -446,6 +446,16 @@ export const scrollArea = defineComponent({
           if (position.x !== undefined) applyScroll("x", position.x);
           if (position.y !== undefined) applyScroll("y", position.y);
         },
+        /**
+         * Scrolls to the end of the content, on the axes this orientation
+         * enables. "End" means the maximum offset on both axes, which is the
+         * bottom-right corner in a two-axis area.
+         */
+        scrollToEnd(): void {
+          for (const axis of axesFor(props.peek().orientation)) {
+            applyScroll(axis, maxScroll(axis));
+          }
+        },
         /** The position the element has right now, read from the DOM. */
         position(): ScrollPosition {
           const live = coordinates();
@@ -522,7 +532,22 @@ export const scrollArea = defineComponent({
               ...padding,
             ].join("; "),
           },
-          children: [...p.children],
+          children: [
+            {
+              tag: "div",
+              // The wrapper the reference styles: it grows to the content's
+              // width on a horizontal axis and carries the content's padding,
+              // which a viewport that is also the scroll box cannot do without
+              // the padding becoming scroll distance.
+              attrs: {
+                "data-content": "",
+                "data-part": "content",
+                "data-slot": "scroll-area-content",
+                style: "min-width: " + (axes.includes("x") ? "100%" : "0") + ";",
+              },
+              children: [...p.children],
+            },
+          ],
         };
 
         const bar = (axis: Axis): Child => {
@@ -595,6 +620,26 @@ export const scrollArea = defineComponent({
         // Two bars, in a fixed order, so the markup does not depend on the
         // orientation and a stylesheet can address either axis.
         const children: Child[] = [viewportDescription, bar("x"), bar("y")];
+        if (p.orientation === "both") {
+          // The square where the two bars meet. A real element, not a gap: the
+          // bars stop short of it, and a stylesheet paints it as part of the
+          // frame. Purely decorative, so it is hidden from assistive tech.
+          children.push({
+            tag: "div",
+            key: "corner",
+            attrs: {
+              "data-part": "corner",
+              "data-slot": "scroll-area-corner",
+              "aria-hidden": "true",
+              style:
+                "position: absolute; right: 0; bottom: 0; width: " +
+                size +
+                "px; height: " +
+                size +
+                "px;",
+            },
+          });
+        }
 
         // The region takes the tab stop only when there is something to scroll
         // on an axis this orientation enables; otherwise its scroll keys are

@@ -126,9 +126,15 @@ describe("timeline", () => {
     expect(icon?.querySelector("[data-icon='box']")).not.toBeNull();
   });
 
-  it("omits the icon slot without an icon", () => {
+  it("always renders the marker, with the host icon inside it when there is one", () => {
     const instance = mount({ items: shipped });
-    expect(part(instance.element, 0, "icon")).toBeNull();
+    // The marker is the timeline's dot/rail structure, not the host's icon: it
+    // exists on every item, and the icon slot is the content it holds.
+    const marker = part(instance.element, 0, "icon");
+    expect(marker).not.toBeNull();
+    expect(marker?.getAttribute("data-slot")).toBe("timeline-marker");
+    expect(marker?.getAttribute("aria-hidden")).toBe("true");
+    expect(marker?.childElementCount).toBe(0);
   });
 
   it("defaults the status to pending and reports each status", () => {

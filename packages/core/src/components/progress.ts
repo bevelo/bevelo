@@ -39,6 +39,8 @@ export const progress = defineComponent({
     valueText: prop.text(""),
     /** Whether the value is shown as text next to the bar. */
     showValue: prop.boolean(false),
+    /** Whether the accessible name is also rendered as visible text. */
+    showLabel: prop.boolean(false),
   },
   setup({ props }) {
     const read = () => {
@@ -71,7 +73,22 @@ export const progress = defineComponent({
         const { p, min, max, clamped, percent } = read();
         const indeterminate = clamped === undefined;
         const shown = p.valueText !== "" ? p.valueText : `${Math.round(percent ?? 0)}%`;
-        const children: Child[] = [
+        const children: Child[] = [];
+        if (p.showLabel && p.label !== "") {
+          // The name is already on the root as aria-label; painting it again is
+          // for the eye only, so the visible copy is kept out of the
+          // accessibility tree instead of being announced twice.
+          children.push({
+            tag: "span",
+            attrs: {
+              "data-part": "label",
+              "data-slot": "progress-label",
+              "aria-hidden": "true",
+            },
+            children: [p.label],
+          });
+        }
+        children.push(
           {
             tag: "span",
             attrs: { "data-part": "track", "data-slot": "progress-track", "aria-hidden": "true" },
@@ -87,7 +104,7 @@ export const progress = defineComponent({
               },
             ],
           },
-        ];
+        );
         if (p.showValue && !indeterminate) {
           children.push({
             tag: "span",

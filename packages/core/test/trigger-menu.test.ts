@@ -2,11 +2,20 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { triggerMenu } from "../src/components/trigger-menu";
 import type { MenuItem } from "../src/components/menu";
 import { flush } from "../src/signal";
+import { PRESENCE_TIMEOUT } from "../src/platform";
 
 type Options = Parameters<typeof triggerMenu>[0];
 type Instance = ReturnType<typeof triggerMenu>;
 
 const settle = (): void => flush();
+
+/** Waits for the hosted menu's deferred removal: the panel stays in the
+ * document while its exit runs, and jsdom's fallback for "when is it done" is
+ * the documented timer. */
+async function settleExit(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, PRESENCE_TIMEOUT + 20));
+  flush();
+}
 
 let instances: Instance[] = [];
 
@@ -195,7 +204,7 @@ describe("trigger-menu toggling", () => {
     expect(instance.api.isOpen()).toBe(true);
   });
 
-  it("closes on a second click", () => {
+  it("closes on a second click", async () => {
     const onOpenChange = vi.fn();
     const instance = mount({ triggerLabel: "Actions", items, onOpenChange });
     click(buttonOf(instance));
@@ -204,6 +213,8 @@ describe("trigger-menu toggling", () => {
     settle();
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
     expect(buttonOf(instance).getAttribute("aria-expanded")).toBe("false");
+    expect(panelOf(instance)?.hasAttribute("data-ending-style")).toBe(true);
+    await settleExit();
     expect(panelOf(instance)?.hasAttribute("hidden")).toBe(true);
   });
 

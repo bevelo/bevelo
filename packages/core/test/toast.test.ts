@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { toast } from "../src/components/toast";
 import type { ToastMessage, ToastSchedule } from "../src/components/toast";
 import { flush } from "../src/signal";
-import { layerRoot, setAnnouncer, setInertOuter, setLayerRoot } from "../src/platform";
+import { layerRoot, PRESENCE_TIMEOUT, setAnnouncer, setInertOuter, setLayerRoot } from "../src/platform";
 
 type Instance = ReturnType<typeof toast>;
 
@@ -46,6 +46,19 @@ function mount(options: Parameters<typeof toast>[0] = {}): Instance {
   const instance = toast(options);
   instances.push(instance);
   return instance;
+}
+
+/**
+ * Waits for a dismissed message's deferred removal.
+ *
+ * A closing toast stays in the document while its exit runs ("The closing toast
+ * slides back out the way it came"); jsdom has no `getAnimations`, so the
+ * documented fallback is a timer and the node leaves one task after the
+ * dismissal's flush. The dismissal itself (onDismiss, the live set) is immediate.
+ */
+async function settleExit(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, PRESENCE_TIMEOUT + 20));
+  flush();
 }
 
 function region(): HTMLElement | null {
@@ -127,25 +140,36 @@ describe("toast region", () => {
 });
 
 describe("toast dismissal", () => {
-  it("removes a message and reports it when its close button is pressed", () => {
+  it("removes a message and reports it when its close button is pressed", async () => {
     const onDismiss = vi.fn();
     mount({ messages: [message()], onDismiss });
     flush();
     items()[0]?.querySelector("button")?.click();
     flush();
-    expect(items()).toHaveLength(0);
+    // The message is dismissed at once, but its node stays for the exit so the
+    // stylesheet has something to animate `[data-ending-style]` on.
+    expect(items()).toHaveLength(1);
+    expect(items()[0]?.getAttribute("data-state")).toBe("closed");
+    expect(items()[0]?.hasAttribute("data-ending-style")).toBe(true);
     expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(onDismiss).toHaveBeenCalledWith("one");
+
+    await settleExit();
+    expect(items()).toHaveLength(0);
   });
 
-  it("dismisses a message through the api", () => {
+  it("dismisses a message through the api", async () => {
     const onDismiss = vi.fn();
     const instance = mount({ messages: [message()], onDismiss });
     flush();
     instance.api.dismiss("one");
     flush();
-    expect(items()).toHaveLength(0);
+    expect(items()).toHaveLength(1);
+    expect(items()[0]?.getAttribute("data-state")).toBe("closed");
     expect(onDismiss).toHaveBeenCalledWith("one");
+
+    await settleExit();
+    expect(items()).toHaveLength(0);
   });
 
   it("ignores a second dismissal of the same id", () => {
@@ -158,20 +182,27 @@ describe("toast dismissal", () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
-  it("leaves a message the host keeps sending hidden until it is re-added", () => {
+  it("leaves a message the host keeps sending hidden until it is re-added", async () => {
     const onDismiss = vi.fn();
     const instance = mount({ messages: [message()], onDismiss });
     flush();
     instance.api.dismiss("one");
     flush();
+    // The host sending the same list back does not resurrect the message: the
+    // snapshot in the document is the old one, and it is leaving.
     instance.update({ messages: [message()], onDismiss });
     flush();
+    expect(items()).toHaveLength(1);
+    expect(items()[0]?.getAttribute("data-state")).toBe("closed");
+
+    await settleExit();
     expect(items()).toHaveLength(0);
     instance.update({ messages: [], onDismiss });
     flush();
     instance.update({ messages: [message()], onDismiss });
     flush();
     expect(items()).toHaveLength(1);
+    expect(items()[0]?.getAttribute("data-state")).toBe("open");
   });
 });
 
@@ -191,16 +222,20 @@ describe("toast timers", () => {
     expect(scheduled).toHaveLength(0);
   });
 
-  it("auto-dismisses when the scheduled callback runs", () => {
+  it("auto-dismisses when the scheduled callback runs", async () => {
     const { schedule, scheduled } = scheduler();
     const onDismiss = vi.fn();
     mount({ messages: [message({ duration: 1000 })], schedule, onDismiss });
     flush();
     scheduled[0]?.run();
     flush();
-    expect(items()).toHaveLength(0);
+    expect(items()).toHaveLength(1);
+    expect(items()[0]?.getAttribute("data-state")).toBe("closed");
     expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(onDismiss).toHaveBeenCalledWith("one");
+
+    await settleExit();
+    expect(items()).toHaveLength(0);
   });
 
   it("cancels the outstanding timer when the message is dismissed early", () => {

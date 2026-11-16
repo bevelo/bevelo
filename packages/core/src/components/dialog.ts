@@ -48,8 +48,17 @@ import { contentSlot, defineComponent, panelSlot, prop } from "../component";
 import type { ResolvedProps, SetupContext, SetupResult, Slots } from "../component";
 import type { AttrValue, Child } from "../render";
 import { instanceIdFor, lazyInstanceId } from "../id";
-import { bindDismissals, focusFirst, pushLayer, rememberFocus, trapFocus } from "../platform";
-import type { DismissReason, Layer } from "../platform";
+import {
+  bindDismissals,
+  bindLayerPresence,
+  ENDING_STYLE_ATTRIBUTE,
+  focusFirst,
+  pushLayer,
+  rememberFocus,
+  STARTING_STYLE_ATTRIBUTE,
+  trapFocus,
+} from "../platform";
+import type { DismissReason, Layer, LayerPhase, LayerPresence } from "../platform";
 
 /** The two states every dialog-family overlay shares. */
 export type DialogStates = "closed" | "open";
@@ -150,6 +159,12 @@ export interface DialogSetupOptions<S extends DialogSchema> {
   /** Called when a dismissal (Escape, outside press, close-press) proceeded,
    * not when a configuration's own button called `controls.close`. */
   onDismissReason?(reason: DialogDismissReason, props: ResolvedProps<S>): void;
+  /**
+   * The reduced-motion answer for the layer's own entry and exit. Omitted, the
+   * document's media query decides; a configuration with its own prop (drawer)
+   * passes it so one reduced-motion source drives the whole component.
+   */
+  reducedMotion?(props: ResolvedProps<S>): boolean;
 }
 
 /**
@@ -178,6 +193,20 @@ export function setupDialog<S extends DialogSchema>(
   // and the action row all come and go after it, which is what keeps a portal
   // target valid across patches.
   const slots: Slots = {};
+  // The layer's entry/exit phase, rendered into the panel and the backdrop
+  // rather than written to them: `bindLayerPresence` only decides when it
+  // changes, so a patch during the exit keeps `data-ending-style` and the
+  // missing `hidden` instead of restoring the closed look halfway through the
+  // animation. Two signals because the panel and the backdrop are two elements
+  // that can settle at different times.
+  const panelPhase = context.signal<LayerPhase>("idle");
+  const backdropPhase = context.signal<LayerPhase>("idle");
+  // One reduced-motion answer for both elements, read when a phase starts rather
+  // than subscribed to: a preference change mid-exit has already been honoured by
+  // the exit that is playing.
+  const reducedMotion = options.reducedMotion
+    ? (): boolean => options.reducedMotion?.(props.peek()) === true
+    : undefined;
 
   const m = machine<DialogStates, NoContext, DialogEvents>({
     initial: props.peek().defaultOpen ? "open" : "closed",
@@ -283,6 +312,8 @@ export function setupDialog<S extends DialogSchema>(
   let unbindDismissals: (() => void) | undefined;
   let untrap: (() => void) | undefined;
   let releaseFocusMemory: (() => void) | undefined;
+  let panelPresence: LayerPresence | undefined;
+  let backdropPresence: LayerPresence | undefined;
 
   const mountLayer = (current: ResolvedProps<S>): void => {
     if (!panel) {
@@ -324,6 +355,10 @@ export function setupDialog<S extends DialogSchema>(
     if (!mounted || !panel) {
       return;
     }
+    // The presence helpers are ref-driven: this runs after every patch, which is
+    // the only moment the renderer's attributes and children are all in place.
+    panelPresence?.update();
+    syncBackdropPresence();
     const current = props.peek();
     const open = current.open ?? m.state.peek() === "open";
     if (open) {
@@ -357,6 +392,30 @@ export function setupDialog<S extends DialogSchema>(
   };
 
   /**
+   * Binds the backdrop's presence when it exists and releases it when the panel
+   * stops being modal. The backdrop is a second element with the same entry and
+   * exit (base.css fades it alongside the panel), so it gets its own phase.
+   */
+  const syncBackdropPresence = (): void => {
+    if (backdropElement) {
+      if (!backdropPresence) {
+        backdropPresence = bindLayerPresence(backdropElement, {
+          isOpen,
+          phase: (next) => backdropPhase.set(next),
+          ...(reducedMotion ? { reducedMotion } : {}),
+        });
+      }
+      backdropPresence.update();
+      return;
+    }
+    if (backdropPresence) {
+      backdropPresence.stop();
+      backdropPresence = undefined;
+      backdropPhase.set("idle");
+    }
+  };
+
+  /**
    * Puts the portalled backdrop before the portalled panel in the layer root.
    * Description order cannot do it (the backdrop is appended after its parent),
    * and the renderer tracks each portal by identity, not by sibling position,
@@ -383,7 +442,19 @@ export function setupDialog<S extends DialogSchema>(
     mount() {
       mounted = true;
       sync();
+      if (panel) {
+        panelPresence = bindLayerPresence(panel, {
+          isOpen,
+          phase: (next) => panelPhase.set(next),
+          ...(reducedMotion ? { reducedMotion } : {}),
+        });
+        panelPresence.update();
+      }
       return () => {
+        panelPresence?.stop();
+        panelPresence = undefined;
+        backdropPresence?.stop();
+        backdropPresence = undefined;
         mounted = false;
         unmountLayer(true);
         // The panel and the backdrop are portalled into the shared layer root.
@@ -400,6 +471,8 @@ export function setupDialog<S extends DialogSchema>(
       const current = props();
       const open = current.open ?? m.state() === "open";
       const state = open ? "open" : "closed";
+      const panelPhaseNow = panelPhase();
+      const backdropPhaseNow = backdropPhase();
       const described = current.description !== "";
       const panelAttrs: Record<string, AttrValue> = {
         role,
@@ -415,7 +488,14 @@ export function setupDialog<S extends DialogSchema>(
         "data-role": role,
         "data-modal": current.modal ? "" : undefined,
         "data-dismissible": current.dismissible ? "" : undefined,
-        hidden: open ? undefined : true,
+        // While the exit plays, the closed panel is still in the document: the
+        // stylesheet's [data-ending-style] rule is what it fades with, and
+        // `inert` keeps a screen reader on the page rather than in a layer that
+        // is already dismissed (focus has left and the background inert is gone).
+        [STARTING_STYLE_ATTRIBUTE]: panelPhaseNow === "entering" ? "" : undefined,
+        [ENDING_STYLE_ATTRIBUTE]: panelPhaseNow === "exiting" ? "" : undefined,
+        inert: panelPhaseNow === "exiting" ? "" : undefined,
+        hidden: open || panelPhaseNow === "exiting" ? undefined : true,
         ...options.panelAttrs?.(current),
       };
       // Parts: the description paragraph is the only one this component can
@@ -463,7 +543,9 @@ export function setupDialog<S extends DialogSchema>(
               "data-slot": `${family}-backdrop`,
               "data-state": state,
               "aria-hidden": "true",
-              hidden: open ? undefined : true,
+              [STARTING_STYLE_ATTRIBUTE]: backdropPhaseNow === "entering" ? "" : undefined,
+              [ENDING_STYLE_ATTRIBUTE]: backdropPhaseNow === "exiting" ? "" : undefined,
+              hidden: open || backdropPhaseNow === "exiting" ? undefined : true,
             },
             on: {
               // platform counts a press on a portalled child as inside the

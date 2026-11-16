@@ -23,6 +23,8 @@
 // Only one document is supported. An iframe host would need a document
 // parameter on the layer and inert helpers; overlays do not run there today.
 
+import type { Cleanup } from "./signal";
+
 const ESCAPE_KEYS = new Set(["Escape", "Esc"]);
 const PORTAL_ROOT_ATTRIBUTE = "data-ui-kit-layer-root";
 const ANNOUNCER_ATTRIBUTE = "data-ui-kit-announcer";
@@ -302,6 +304,367 @@ export function layers(): readonly HTMLElement[] {
 /** Whether this element is the top layer of its document. */
 export function isTopLayer(element: HTMLElement): boolean {
   return topRecord(element.ownerDocument)?.element === element;
+}
+
+// ---------------------------------------------------------------------------
+// Layer presence: entering and exiting
+// ---------------------------------------------------------------------------
+//
+// The reference's stylesheets select `[data-starting-style]` and
+// `[data-ending-style]` to mean "this layer is on its way in or out". That is
+// only observable if a closing layer is still in the document for a moment, which
+// a synchronous mount/unmount never gives it.
+//
+// Three decisions hold the contract together:
+//
+// 1. The attributes are part of the description, not a DOM write. A component
+//    keeps a `LayerPhase` signal and renders the attributes from it, so a patch
+//    during the exit cannot wipe them and an adapter sees them in the markup.
+//    This module only decides *when* the phase changes. The one exception is a
+//    list item's entry (a toast that has just appeared): there is no state the
+//    view could have rendered the "new" from, so `beginEnter` writes that one
+//    attribute directly.
+// 2. The phase ends when the layer's own animations finish, measured through the
+//    Web Animations API, or after a timeout when the environment cannot report
+//    them (jsdom, an older engine) or they never finish. Nothing here reads a
+//    clock: a test advances the timeout it controls.
+// 3. Reduced motion collapses both paths to one frame. The user asked for no
+//    movement; the attributes still appear and clear, so a stylesheet keyed on
+//    them cannot leave a layer in its "ending" look.
+
+/** Where a layer is in its show/hide cycle. `idle` is the settled state of both
+ * ends: an open layer and a closed one are idle, and which it is the component's
+ * own `data-state` says. */
+export type LayerPhase = "idle" | "entering" | "exiting";
+
+/** The attribute a layer carries while it plays its entry. */
+export const STARTING_STYLE_ATTRIBUTE = "data-starting-style";
+/** The attribute a layer carries while it plays its exit. */
+export const ENDING_STYLE_ATTRIBUTE = "data-ending-style";
+
+/**
+ * How long a close may be deferred when the environment cannot report its
+ * animations (jsdom) or an animation never finishes. 200 ms is the reference's
+ * fallback and the duration its toast sheet declares, so a leaking attribute
+ * cannot outlive a frame the user can see by more than a rounded-off close.
+ */
+export const PRESENCE_TIMEOUT = 200;
+
+/** The reduced-motion answer, tolerating an environment without `matchMedia`.
+ * jsdom has none: without a media query there is no preference to honour. */
+export function prefersReducedMotion(doc: Document = document): boolean {
+  const view = doc.defaultView;
+  const query = view?.matchMedia;
+  return typeof query === "function" && query("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** Runs `run` one frame later. A missing `requestAnimationFrame` (jsdom
+ * without `pretendToBeVisual`, a worker) falls back to a task. */
+function nextFrame(doc: Document, run: () => void): Cleanup {
+  const view = doc.defaultView;
+  if (view && typeof view.requestAnimationFrame === "function") {
+    const frame = view.requestAnimationFrame(() => run());
+    return () => view.cancelAnimationFrame(frame);
+  }
+  const timer = setTimeout(run, 0);
+  return () => clearTimeout(timer);
+}
+
+/**
+ * Runs `run` after the next painted frame.
+ *
+ * A `requestAnimationFrame` callback still runs before paint, so a style change
+ * cleared there is never seen — and a transition whose start style was never
+ * painted does not run. The task after the frame is what guarantees one paint:
+ * the same frame-then-task pair the reference's presence module uses.
+ */
+function afterPaint(doc: Document, run: () => void): Cleanup {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const cancelFrame = nextFrame(doc, () => {
+    timer = setTimeout(run, 0);
+  });
+  return () => {
+    cancelFrame();
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
+  };
+}
+
+/** Parses a comma-separated time list ("0s, 150ms") into seconds; NaN when the
+ * environment reports no computed style (jsdom). */
+function times(value: string): number[] {
+  return value.split(",").map((part) => {
+    const text = part.trim();
+    const number = Number.parseFloat(text);
+    if (!Number.isFinite(number)) {
+      return Number.NaN;
+    }
+    return text.endsWith("ms") ? number / 1000 : number;
+  });
+}
+
+/** The longest duration+delay pair in a CSS time list, in milliseconds. */
+function longestOf(durations: string, delays: string): number {
+  const values = times(durations);
+  const waits = times(delays);
+  let longest = 0;
+  for (let index = 0; index < values.length; index += 1) {
+    const duration = values[index];
+    const delay = waits[index % Math.max(1, waits.length)];
+    if (duration === undefined || !Number.isFinite(duration)) {
+      continue;
+    }
+    const wait = delay === undefined || !Number.isFinite(delay) ? 0 : delay;
+    longest = Math.max(longest, duration + wait);
+  }
+  return Math.round(longest * 1000);
+}
+
+/**
+ * The motion the element's computed style declares, in milliseconds, or
+ * `undefined` when the environment cannot say.
+ *
+ * `undefined` is not zero: jsdom reports empty computed styles, and an unknown
+ * duration must still be given a chance to animate, which is why a close there
+ * waits out {@link PRESENCE_TIMEOUT}. A browser always resolves the properties,
+ * so "0" genuinely means "no stylesheet animates this element".
+ */
+function declaredMotion(element: HTMLElement): number | undefined {
+  const view = element.ownerDocument.defaultView;
+  const style = view?.getComputedStyle(element);
+  if (!style || (style.transitionDuration === "" && style.animationDuration === "")) {
+    return undefined;
+  }
+  return Math.max(
+    longestOf(style.transitionDuration, style.transitionDelay),
+    longestOf(style.animationDuration, style.animationDelay),
+  );
+}
+
+/** How long the timeouts may last: a declared motion raises the floor, never
+ * lowers it, so a 400 ms transition gets 400 ms and a leaked 5 ms one still
+ * cannot hide a layer before it finished. */
+function waitFor(element: HTMLElement, timeout: number): number {
+  const motion = declaredMotion(element);
+  return motion === undefined ? timeout : Math.max(timeout, motion + 50);
+}
+
+export interface SettleOptions {
+  /** Longest the wait may last, in ms. Defaults to {@link PRESENCE_TIMEOUT}. */
+  timeout?: number;
+  /** The host's reduced-motion answer; omitted, the document's media query decides. */
+  reducedMotion?: boolean;
+}
+
+/**
+ * Runs `done` once the element's running animations have finished, after the
+ * exit has been painted.
+ *
+ * The wait is armed after a paint on purpose: read inside the same task as the
+ * attribute change, `getAnimations()` does not see the transition that change
+ * started, and a settle scheduled from it would cut the animation short.
+ *
+ * The fallbacks, in order: reduced motion settles on the next frame; an
+ * environment without `getAnimations` (jsdom) settles on the timeout, so a test
+ * can advance it rather than hang; an element with no animations at all settles
+ * on the next frame rather than waiting out a timer nobody needs. The returned
+ * cleanup cancels all of them, which is what an interrupted exit calls.
+ */
+export function whenSettled(
+  element: HTMLElement,
+  done: () => void,
+  options: SettleOptions = {},
+): Cleanup {
+  const doc = element.ownerDocument;
+  const timeout =
+    Number.isFinite(options.timeout) && (options.timeout ?? -1) >= 0
+      ? (options.timeout as number)
+      : PRESENCE_TIMEOUT;
+  let finished = false;
+  let cancelWait: Cleanup | undefined;
+
+  const finish = (): void => {
+    if (finished) {
+      return;
+    }
+    finished = true;
+    cancelWait?.();
+    cancelWait = undefined;
+    done();
+  };
+
+  const cleanup = (): void => {
+    finished = true;
+    cancelWait?.();
+    cancelWait = undefined;
+  };
+
+  if (options.reducedMotion ?? prefersReducedMotion(doc)) {
+    // The preference was answered without reading the animation: one frame is
+    // the whole exit.
+    cancelWait = nextFrame(doc, finish);
+    return cleanup;
+  }
+
+  if (typeof element.getAnimations !== "function") {
+    // The environment cannot report animations, so the documented fallback is
+    // the timer; a test advances it, and it can never hang.
+    const timer = setTimeout(finish, timeout);
+    cancelWait = () => clearTimeout(timer);
+    return cleanup;
+  }
+
+  cancelWait = afterPaint(doc, () => {
+    cancelWait = undefined;
+    if (finished) {
+      return;
+    }
+    const animations = element.getAnimations({ subtree: true });
+    if (animations.length === 0) {
+      // Nothing is animating, so there is nothing to watch; hide on the frame
+      // after the ending style was painted rather than wait out the timeout.
+      cancelWait = nextFrame(doc, finish);
+      return;
+    }
+    // The timeout is the safety net: a paused, stuck or infinitely looping
+    // animation reports finished never, and a layer must not stay up forever.
+    const timer = setTimeout(finish, waitFor(element, timeout));
+    cancelWait = () => clearTimeout(timer);
+    void Promise.allSettled(animations.map((animation) => animation.finished)).then(
+      finish,
+      finish,
+    );
+  });
+  return cleanup;
+}
+
+/**
+ * Starts an element's entry: `data-starting-style` for one painted frame.
+ *
+ * The attribute has to be *seen* once — it is the style a transition starts
+ * from — so it is cleared after the frame that painted it. Returns a cleanup
+ * that clears it early, for an element removed mid-entry.
+ */
+export function beginEnter(element: HTMLElement): Cleanup {
+  element.removeAttribute(ENDING_STYLE_ATTRIBUTE);
+  element.removeAttribute("inert");
+  element.setAttribute(STARTING_STYLE_ATTRIBUTE, "");
+  return afterPaint(element.ownerDocument, () => {
+    element.removeAttribute(STARTING_STYLE_ATTRIBUTE);
+  });
+}
+
+/** What a layer's presence helper exposes. */
+export interface LayerPresence {
+  /**
+   * Reconciles the phase with the layer's current open state. Call it after
+   * every patch, from the layer element's `ref`: a ref runs after the renderer
+   * applied attributes and children, which is exactly when an open/close (and
+   * the content it rendered) is visible in the DOM.
+   *
+   * It reads rather than subscribes on purpose. An effect that watched the same
+   * state would be ordered against the render effect by subscription time, which
+   * changes every time an effect reruns; a ref has no such problem, and the
+   * phase it writes reaches the view through the component's own signal.
+   */
+  update(): void;
+  /** Stops pending timers and clears the attributes this helper set. */
+  stop(): void;
+}
+
+export interface LayerPresenceOptions {
+  /** Reads whether the layer should be showing; called from {@link LayerPresence.update}. */
+  isOpen(): boolean;
+  /** Receives every phase change; the component stores it in a signal its view
+   * renders the attributes and `hidden` from. */
+  phase(next: LayerPhase): void;
+  /** Longest a close may wait, in ms. Defaults to {@link PRESENCE_TIMEOUT}. */
+  timeout?: number;
+  /** The host's reduced-motion answer; omitted, the document's media query decides. */
+  reducedMotion?: () => boolean;
+}
+
+/**
+ * Binds a layer element's open/closed state to its entry and exit phases.
+ *
+ * The element is not written to here: the phase the component stores is what its
+ * view renders, so `data-starting-style`, `data-ending-style`, `inert` and the
+ * deferred `hidden` all survive a patch during the exit (a host re-render would
+ * otherwise hide the layer halfway through its own animation).
+ *
+ * A stylesheet that declares no motion gets no exit window at all: hiding
+ * immediately is what the user sees, and a window there would only flash the
+ * closed layer for a frame. An environment that cannot say what its stylesheets
+ * declare (jsdom) gets the timeout, so the lifecycle stays testable.
+ */
+export function bindLayerPresence(
+  element: HTMLElement,
+  options: LayerPresenceOptions,
+): LayerPresence {
+  const doc = element.ownerDocument;
+  const timeout = options.timeout;
+  // The state the helper last acted on. Seeded from the layer's first render, so
+  // a layer mounted open (a `defaultOpen`, a server-rendered panel) does not play
+  // an entry: it was there with the page, and an animation from nothing would be
+  // a fabricated one.
+  let open = options.isOpen();
+  let cancel: Cleanup | undefined;
+
+  const clear = (): void => {
+    cancel?.();
+    cancel = undefined;
+  };
+
+  const enter = (): void => {
+    clear();
+    options.phase("entering");
+    cancel = afterPaint(doc, () => {
+      cancel = undefined;
+      options.phase("idle");
+    });
+  };
+
+  const exit = (): void => {
+    clear();
+    const reduced = options.reducedMotion?.() ?? prefersReducedMotion(doc);
+    if (!reduced && declaredMotion(element) === 0) {
+      // Nothing animates this element: there is no exit to show, and a window
+      // would leave the closed layer painted for a frame.
+      options.phase("idle");
+      return;
+    }
+    options.phase("exiting");
+    cancel = whenSettled(
+      element,
+      () => {
+        cancel = undefined;
+        options.phase("idle");
+      },
+      { ...(timeout === undefined ? {} : { timeout }), reducedMotion: reduced },
+    );
+  };
+
+  return {
+    update(): void {
+      const next = options.isOpen();
+      if (next === open) {
+        return;
+      }
+      open = next;
+      if (next) {
+        enter();
+      } else {
+        exit();
+      }
+    },
+    stop(): void {
+      clear();
+      element.removeAttribute(STARTING_STYLE_ATTRIBUTE);
+      element.removeAttribute(ENDING_STYLE_ATTRIBUTE);
+      element.removeAttribute("inert");
+    },
+  };
 }
 
 // ---------------------------------------------------------------------------

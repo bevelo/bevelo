@@ -446,6 +446,22 @@ export const imageCropper = defineComponent({
                     "data-crop": "",
                     "data-slot": "image-cropper-selection",
                   },
+                  children: [
+                    {
+                      // The rule-of-thirds overlay. It is painted only while a
+                      // drag is in progress (the stylesheet reads data-dragging),
+                      // so it never fights the photograph when the user is just
+                      // looking at the crop.
+                      tag: "span",
+                      attrs: {
+                        "data-part": "grid",
+                        "data-slot": "image-cropper-grid",
+                        "aria-hidden": "true",
+                        "data-dragging": m.state() === "dragging" ? "" : undefined,
+                        style: "position: absolute; inset: 0; pointer-events: none;",
+                      },
+                    },
+                  ],
                   on: {
                     keydown: (event) => {
                       if (!(event instanceof KeyboardEvent) || props.peek().disabled) {

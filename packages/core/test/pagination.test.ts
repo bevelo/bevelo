@@ -122,7 +122,7 @@ describe("pagination rendering", () => {
     expect(stepButton(root, "previous")?.getAttribute("aria-label")).toBe("Previous page");
     expect(stepButton(root, "next")?.getAttribute("aria-label")).toBe("Next page");
     expect(root.querySelectorAll("ul > li").length).toBe(
-      pageNumbers(root).length + ellipses(root).length + 2,
+      pageNumbers(root).length + ellipses(root).length + 4,
     );
   });
 
@@ -136,7 +136,7 @@ describe("pagination rendering", () => {
   it("renders the truncated range with ellipses in the right places", () => {
     const start = mount({ page: 1, pageCount: 10 });
     expect(itemOrder(start.element)).toEqual([
-      "previous", "1", "2", "3", "4", "5", "…", "10", "next",
+      "first", "previous", "1", "2", "3", "4", "5", "…", "10", "next", "last",
     ]);
     expect(ellipses(start.element)).toHaveLength(1);
     expect(ellipses(start.element)[0]?.getAttribute("aria-hidden")).toBe("true");
@@ -144,13 +144,13 @@ describe("pagination rendering", () => {
 
     const middle = mount({ page: 5, pageCount: 10 });
     expect(itemOrder(middle.element)).toEqual([
-      "previous", "1", "…", "4", "5", "6", "…", "10", "next",
+      "first", "previous", "1", "…", "4", "5", "6", "…", "10", "next", "last",
     ]);
     expect(ellipses(middle.element)).toHaveLength(2);
 
     const end = mount({ page: 10, pageCount: 10 });
     expect(itemOrder(end.element)).toEqual([
-      "previous", "1", "…", "6", "7", "8", "9", "10", "next",
+      "first", "previous", "1", "…", "6", "7", "8", "9", "10", "next", "last",
     ]);
   });
 

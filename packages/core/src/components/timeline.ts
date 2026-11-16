@@ -71,17 +71,37 @@ export const timeline = defineComponent({
             "data-part": "timeline",
             "data-slot": "timeline",
           },
-          children: p.items.map((item) => {
+          children: p.items.map((item, index) => {
             const status = item.status ?? "pending";
+            const last = index === p.items.length - 1;
             const children: Child[] = [];
 
-            if (item.icon !== undefined && item.icon.length > 0) {
-              children.push({
-                tag: "span",
-                attrs: { "data-part": "icon", "aria-hidden": "true" },
-                children: item.icon,
-              });
-            }
+            // The marker is the item's icon position. It is always there as a
+            // real element now, even without a host icon: the dot is part of the
+            // timeline's structure, and the reference paints both the ring and a
+            // supplied icon through this part.
+            children.push({
+              tag: "span",
+              attrs: {
+                "data-part": "icon",
+                "data-slot": "timeline-marker",
+                "aria-hidden": "true",
+                "data-status": status,
+              },
+              children: item.icon === undefined ? [] : [...item.icon],
+            });
+
+            // The rail between this marker and the next. Decoration, hidden from
+            // assistive technology; the list's order is the content.
+            children.push({
+              tag: "span",
+              attrs: {
+                "data-part": "connector",
+                "data-slot": "timeline-connector",
+                "aria-hidden": "true",
+                "data-status": status,
+              },
+            });
 
             children.push({
               tag: "span",
@@ -125,6 +145,9 @@ export const timeline = defineComponent({
                 "data-slot": "timeline-item",
                 "data-id": item.id,
                 "data-status": status,
+                // A stylesheet hides the last item's connector; the attribute
+                // saves it from having to assume the connector is a child.
+                "data-last": last ? "" : undefined,
               },
               children,
             };

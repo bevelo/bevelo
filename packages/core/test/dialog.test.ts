@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { dialog } from "../src/components/dialog";
 import type { Child } from "../src/render";
 import { flush } from "../src/signal";
-import { layerRoot, layers, setInertOuter, setLayerRoot } from "../src/platform";
+import { layerRoot, layers, PRESENCE_TIMEOUT, setInertOuter, setLayerRoot } from "../src/platform";
 
 type Instance = ReturnType<typeof dialog>;
 
@@ -26,6 +26,20 @@ function mount(options: Parameters<typeof dialog>[0] = {}): Instance {
   const instance = dialog(options);
   instances.push(instance);
   return instance;
+}
+
+/**
+ * Waits for a closing layer's deferred removal.
+ *
+ * A closing dialog stays in the document for the length of its exit; jsdom has
+ * no `getAnimations`, so the documented fallback is a timer and the closed
+ * representation arrives one task after the close's flush rather than in it.
+ * This is the timing-sensitive half of the exit contract — dismissal itself
+ * (focus, inertness, scroll lock, `data-state`) is still synchronous.
+ */
+async function settleExit(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, PRESENCE_TIMEOUT + 20));
+  flush();
 }
 
 function panel(): HTMLElement | null {
@@ -84,14 +98,24 @@ describe("dialog rendering", () => {
     expect(element?.hasAttribute("hidden")).toBe(true);
   });
 
-  it("keeps the panel mounted after it closes", () => {
+  it("keeps the panel mounted while it closes, then hides it when the exit settles", async () => {
     const instance = mount({ defaultOpen: true });
     flush();
     instance.api.close();
     flush();
+    // The closing panel is still painted: the stylesheet needs a node to animate
+    // `[data-ending-style]` on, and the layer is already dismissed around it.
+    expect(panel()).not.toBeNull();
+    expect(panel()?.getAttribute("data-state")).toBe("closed");
+    expect(panel()?.hasAttribute("data-ending-style")).toBe(true);
+    expect(panel()?.hasAttribute("inert")).toBe(true);
+    expect(panel()?.hasAttribute("hidden")).toBe(false);
+
+    await settleExit();
     expect(panel()).not.toBeNull();
     expect(panel()?.hasAttribute("hidden")).toBe(true);
-    expect(panel()?.getAttribute("data-state")).toBe("closed");
+    expect(panel()?.hasAttribute("data-ending-style")).toBe(false);
+    expect(panel()?.hasAttribute("inert")).toBe(false);
   });
 
   it("honours defaultOpen on mount", () => {
@@ -173,17 +197,24 @@ describe("dialog layer", () => {
     expect(backdrop()?.hasAttribute("hidden")).toBe(false);
   });
 
-  it("releases the layer, the page and the scroll lock on close", () => {
+  it("releases the layer, the page and the scroll lock on close", async () => {
     const app = document.createElement("div");
     document.body.append(app);
     const instance = mount({ defaultOpen: true });
     flush();
     instance.api.close();
     flush();
+    // The reader's side of the close is immediate; only the nodes' removal waits
+    // for the exit, so the layer, inertness and scroll lock are already gone.
     expect(layers()).toHaveLength(0);
     expect(app.hasAttribute("inert")).toBe(false);
     expect(document.documentElement.style.overflow).toBe("");
+    expect(backdrop()?.hasAttribute("data-ending-style")).toBe(true);
+    expect(backdrop()?.hasAttribute("hidden")).toBe(false);
+
+    await settleExit();
     expect(backdrop()?.hasAttribute("hidden")).toBe(true);
+    expect(backdrop()?.hasAttribute("data-ending-style")).toBe(false);
   });
 
   it("does not lock the page or render a backdrop when not modal", () => {
@@ -380,7 +411,8 @@ describe("dialog nesting", () => {
     const escape = key(document, "Escape");
     flush();
     expect(escape.defaultPrevented).toBe(true);
-    expect(secondPanel?.hasAttribute("hidden")).toBe(true);
+    expect(secondPanel?.getAttribute("data-state")).toBe("closed");
+    expect(secondPanel?.hasAttribute("data-ending-style")).toBe(true);
     expect(firstPanel?.hasAttribute("hidden")).toBe(false);
     expect(document.activeElement).toBe(firstAction);
     expect(app.hasAttribute("inert")).toBe(true);

@@ -38,14 +38,17 @@ import { PLACEMENTS, positionElement } from "../engines/positioning";
 import type { Placement, PositionBinding } from "../engines/positioning";
 import {
   bindDismissals,
+  bindLayerPresence,
+  ENDING_STYLE_ATTRIBUTE,
   focusFirst,
   lockScroll,
   rememberFocus,
   restoreFocus,
   setInertOuter,
+  STARTING_STYLE_ATTRIBUTE,
   trapFocus,
 } from "../platform";
-import type { DismissReason } from "../platform";
+import type { DismissReason, LayerPhase, LayerPresence } from "../platform";
 import type { Child } from "../render";
 
 /** The two states of the panel. */
@@ -89,11 +92,14 @@ export const popover = defineComponent({
     /** Panel content. */
     children: prop.list<Child>([]),
   },
-  setup({ props, scope, machine }) {
+  setup({ props, scope, machine, signal }) {
     // The host's content slot. It exists whether the panel is open or closed and
     // is always the panel's first child, so a React portal's target never changes
     // when the panel opens (and its state survives the close/open round trip).
     const slots: Slots = {};
+    // The panel's entry/exit phase: the view renders it, so a patch during the
+    // exit cannot drop data-ending-style or restore `hidden` early.
+    const phase = signal<LayerPhase>("idle");
     const m = machine<PopoverStates, NoContext, PopoverEvents>({
       // A disabled panel starts closed and does not reopen by itself when the
       // veto lifts: `defaultOpen` is the initial state, not an intention the
@@ -188,6 +194,31 @@ export const popover = defineComponent({
     let releaseInert: (() => void) | undefined;
     let releaseScroll: (() => void) | undefined;
     let focused = false;
+    let mounted = false;
+    let presence: LayerPresence | undefined;
+
+    /**
+     * Brings the document in line with the rendered panel. Runs from the panel's
+     * ref after every patch — the renderer applies attributes and children before
+     * calling it, so this is the first moment the new state (and the content it
+     * rendered) is readable. A `scope.effect` would also work, but effects are
+     * ordered by when they last subscribed, and this has to follow the render.
+     */
+    const sync = (): void => {
+      if (!mounted || !panel) {
+        return;
+      }
+      const open = isOpen();
+      if (open && !active) {
+        activate();
+      } else if (!open && active) {
+        deactivate();
+      }
+      if (active) {
+        syncPosition();
+      }
+      presence?.update();
+    };
 
     const resolveAnchor = (): Element | undefined => props.peek().anchor?.();
 
@@ -296,6 +327,12 @@ export const popover = defineComponent({
       view() {
         const p = props();
         const open = isOpen();
+        const current = phase();
+        // The closing panel still shows its content: a layer that emptied itself
+        // as it started fading would animate an empty box. Everything that
+        // describes a dialog (role, name, aria-modal) is still tied to `open`, so
+        // the accessible tree drops it the moment it is dismissed.
+        const showing = open || current === "exiting";
         // Parts: none. The panel is the root - the element the host already
         // holds - so a marker on it would be a root marker, and "panel" is
         // base.css's name for the command palette's own dialog root
@@ -305,6 +342,16 @@ export const popover = defineComponent({
         return {
           tag: "div",
           portal: true,
+          // A fresh ref per render: the post-patch hook that keeps the layer,
+          // the position and the presence phase in line with the patch.
+          ref: (element) => {
+            if (element instanceof HTMLElement) {
+              panel = element;
+              sync();
+            } else {
+              panel = undefined;
+            }
+          },
           attrs: {
             // Everything that describes a dialog exists only while it is open:
             // a closed panel keeps its hidden element but exposes no role and
@@ -315,17 +362,22 @@ export const popover = defineComponent({
             "data-slot": "popover-content",
             "data-state": open ? "open" : "closed",
             "data-disabled": p.disabled ? "" : undefined,
+            // The exit attributes the ported stylesheets select; `inert` keeps
+            // the fading panel out of the keyboard order and the a11y tree.
+            [STARTING_STYLE_ATTRIBUTE]: current === "entering" ? "" : undefined,
+            [ENDING_STYLE_ATTRIBUTE]: current === "exiting" ? "" : undefined,
+            inert: current === "exiting" ? "" : undefined,
             // Focus may enter the panel when it holds nothing tabbable: the
             // dialog itself is then the only thing that can receive focus.
             tabindex: -1,
-            hidden: open ? undefined : true,
+            hidden: showing ? undefined : true,
           },
           // Slots first, then the description children the schema still accepts.
           // The panel slot is last and keyed: it renders in both states, so an
           // open/close cycle changes the children's length around it, and only a
           // key lets the patch keep the host's part nodes instead of reusing the
           // slot's element for the first content child.
-          children: open
+          children: showing
             ? [
                 contentSlot(slots, "content", "div"),
                 ...p.children,
@@ -343,28 +395,18 @@ export const popover = defineComponent({
         element.style.position = "fixed";
         element.style.left = "0";
         element.style.top = "0";
-
-        // Runs after the render effect on every flush, so activation sees the
-        // panel already patched with its children.
-        scope.effect(() => {
-          const open = isOpen();
-          if (open && !active) {
-            activate();
-          } else if (!open && active) {
-            deactivate();
-          }
+        mounted = true;
+        presence = bindLayerPresence(element, {
+          isOpen,
+          phase: (next) => phase.set(next),
         });
-
-        // Placement, offset and anchor can change while the panel is open; the
-        // ResizeObserver covers content changes, this covers props.
-        scope.effect(() => {
-          props();
-          if (active) {
-            syncPosition();
-          }
-        });
+        // The initial patch is already applied; sync sees the first state.
+        sync();
 
         return () => {
+          mounted = false;
+          presence?.stop();
+          presence = undefined;
           deactivate();
           panel = undefined;
         };

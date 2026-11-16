@@ -62,6 +62,8 @@ export const meter = defineComponent({
     label: prop.text("Meter"),
     /** Human-readable value; ARIA gives it precedence over the number. */
     valueText: prop.text(""),
+    /** Whether the accessible name is also rendered as visible text. */
+    showLabel: prop.boolean(false),
   },
   setup({ props }) {
     const read = () => {
@@ -115,6 +117,19 @@ export const meter = defineComponent({
             "data-max": regions.max,
           },
           children: [
+            ...(p.showLabel && p.label !== ""
+              ? [
+                  {
+                    tag: "span",
+                    attrs: {
+                      "data-part": "label",
+                      "data-slot": "meter-label",
+                      "aria-hidden": "true",
+                    },
+                    children: [p.label],
+                  },
+                ]
+              : []),
             {
               tag: "span",
               attrs: { "data-part": "track", "data-slot": "meter-track", "aria-hidden": "true" },

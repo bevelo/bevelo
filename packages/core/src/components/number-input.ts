@@ -49,6 +49,8 @@ export const numberInput = defineComponent({
     format: prop.fn<(value: number) => string>(),
     /** Parses typed text; returning undefined reports "no value". */
     parse: prop.fn<(text: string) => number | undefined>(),
+    /** Form field name; when present a hidden input submits the value. */
+    name: prop.text(""),
   },
   setup({ props, scope, signal }) {
     let control: HTMLInputElement | undefined;
@@ -253,10 +255,17 @@ export const numberInput = defineComponent({
           },
           children: [
             {
-              tag: "input",
-              attrs: {
-                type: "text",
-                inputmode: "decimal",
+              tag: "div",
+              // The visual control grouping: the field and its two step buttons
+              // are one bordered control, and the reference names it separately
+              // from the root so a host can style the frame without the label.
+              attrs: { "data-part": "group", "data-slot": "number-input-group" },
+              children: [
+                {
+                  tag: "input",
+                  attrs: {
+                    type: "text",
+                    inputmode: "decimal",
                 role: "spinbutton",
                 value: text,
                 "aria-valuemin": p.min,
@@ -365,8 +374,30 @@ export const numberInput = defineComponent({
                   stepBy(1);
                 },
               },
-              children: ["+"],
+                  children: ["+"],
+                },
+              ],
             },
+            ...(p.name === ""
+              ? []
+              : [
+                  {
+                    // A hidden input is what makes the control submit with a
+                    // form: the visible field is a text input holding formatted
+                    // text, and a form has to receive the number the component
+                    // reports, not the text on screen.
+                    tag: "input",
+                    attrs: {
+                      type: "hidden",
+                      name: p.name,
+                      value: value === undefined ? "" : formatValue(value),
+                      "aria-hidden": "true",
+                      tabindex: "-1",
+                      "data-part": "input",
+                      "data-slot": "number-input-hidden-input",
+                    },
+                  },
+                ]),
           ],
         };
       },

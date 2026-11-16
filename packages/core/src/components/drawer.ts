@@ -318,6 +318,10 @@ export const drawer = defineComponent({
     // element for a marker to sit on.
     const inner = setupDialog(context, {
       family: "drawer",
+      // One reduced-motion source for the whole drawer: the prop the host can pin,
+      // else the platform's media query. It shortens the panel's and the
+      // backdrop's exits to a frame, the same way it stops the swipe follow.
+      reducedMotion: () => isReduced(),
       panelAttrs(current: ResolvedProps<typeof drawerProps>): Record<string, AttrValue> {
         const size = Number.isFinite(current.size) ? Math.max(0, current.size) : 0;
         const horizontal = current.side === "left" || current.side === "right";

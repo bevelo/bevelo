@@ -516,7 +516,13 @@ export const select = defineComponent({
               "data-slot": "select-item",
             },
             ...(Object.keys(click).length === 0 ? {} : { on: click }),
-            children: [option.label],
+            children: [
+              {
+                tag: "span",
+                attrs: { "data-part": "label", "data-slot": "select-item-text" },
+                children: [option.label],
+              },
+            ],
           };
         };
 
@@ -533,7 +539,21 @@ export const select = defineComponent({
             tag: "div",
             key: `section:${sectionIndex}`,
             attrs: { role: "group", "data-slot": "select-group", "aria-label": section.group },
-            children: section.options.map(optionDescription),
+            children: [
+              // The group's name is the aria-label above; the visible label is
+              // the reference's group-label part, hidden so it is not announced
+              // a second time.
+              {
+                tag: "span",
+                attrs: {
+                  "data-part": "label",
+                  "data-slot": "select-group-label",
+                  "aria-hidden": "true",
+                },
+                children: [section.group],
+              },
+              ...section.options.map(optionDescription),
+            ],
           });
         });
 

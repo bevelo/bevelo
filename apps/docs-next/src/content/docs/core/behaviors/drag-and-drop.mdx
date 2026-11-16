@@ -1,0 +1,64 @@
+---
+title: Drag and drop
+description: "@ui-kit/dnd is pure geometry and a state machine; the sortable component is the DOM binding. Sensors, collision, sorting and auto-scroll are decisions you can test without a browser."
+---
+
+Drag and drop is a package: `@ui-kit/dnd`. Its split is deliberate and it is the reason a keyboard drag is not a second implementation.
+
+| Layer | Module | What it decides |
+| --- | --- | --- |
+| Geometry | `geometry.ts` | Points, rects, intersection, containment, distance. |
+| Collision | `collision.ts` | `closestCenter`, `closestCorners`, `rectIntersection`, `pointerWithin`, `closestEdge`, composed strategies. |
+| Sensors | `sensors.ts` | Device events → one `DragEvent` union. Pure reducers: no listeners, no timers, no clock reads. |
+| Session | `session.ts` | `idle → pending → dragging → settling`, the delta, the over id, the prospective order. |
+| Sorting | `sortable.ts` | `applySort`, `sortableStrategy` — pure permutation maths. |
+| Auto-scroll | `autoscroll.ts` | Scroll delta as a pure function of pointer, viewport and elapsed time. |
+| Modifiers | `modifiers.ts` | `axisLock`, `restrictTo`, `restrictToWindow`, `snapToGrid` — a rect transform applied before collision. |
+| Multi-container | `multi-container.ts` | `containerAt`, `insertionFor`, `moveAcrossContainers`, `applyBoardMove`. |
+| Gestures | `gestures.ts` | tap, long-press, swipe, drag, pinch from timestamped samples. |
+| DOM | `dom.ts` | `measureRects`, `observeRects`, `draggedPreview`, `announceDrag` — the only file that touches the document. |
+
+## One machine, two devices
+
+```ts
+const session = createDragSession({
+  sensor: createPointerSensor({ clock, activationDistance: 4, delayMs: 0 }),
+  collision: closestCenter,
+  items: measureRects(sources),
+  sortable: true,
+});
+
+session.subscribe((state) => {
+  // state.phase: idle | pending | dragging | settling
+  // state.context: { activeId, delta, overId, order }
+});
+```
+
+The **keyboard sensor** produces the same events, so a complete keyboard drag runs the same machine: activation policy is injectable, and `activationDistance`/`delayMs` are measured on the injected clock rather than on wall time. A press emits `start` before the threshold is crossed — that is the `pending` phase — and a cancel before `activate` is indistinguishable from a click, which is what makes "press then let go" not a drag.
+
+<Example component="sortable" id="sortable-vertical" />
+
+## The DOM binding is one component
+
+`sortable` is the shipping binding: it measures its items, feeds the pointer sensor, uses the motion package for the translate that moves an item to its slot, and reports the new order through `onSortChange`. Nothing in `@ui-kit/dnd` imports the component or core.
+
+```ts
+import { animate, createScheduler, easeOut } from "@ui-kit/motion";
+import { closestCenter, createDragSession, createPointerSensor, systemClock } from "@ui-kit/dnd";
+```
+
+## Honest limits
+
+- **No HTML5 drag-and-drop.** Sensors are pointer and keyboard only; dragging between browser windows is not supported.
+- **Modifiers and multi-container are exported, not used by a component.** `sortable` is single-container and has no modifier chain; a board a host builds composes those itself.
+- **Auto-scroll is a function, not a policy component.** `computeAutoscroll` returns a delta; wiring it to a scroller is the binding's job, and `sortable` is the only shipping binding that does.
+- **Data transfer is the host's.** No `DataTransfer`, no file drop, no drag image beyond `draggedPreview`.
+
+## Where this differs from the reference
+
+The reference's dragging is closer to dnd-kit: sensors installed by a provider, decisions made through React context. Here every decision is a plain function over rects and every device is a reducer, so the same drag can be replayed in a test with fixed timestamps and the keyboard path is not a parallel implementation.
+
+## Read next
+
+- [Direct manipulation](/docs/core/behaviors/direct-manipulation) — the same sensors for sliders and crops.
+- [Motion](/docs/core/behaviors/motion) — the clock the settle animation runs on.
