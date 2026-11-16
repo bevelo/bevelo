@@ -669,7 +669,9 @@ div[role="grid"] [role="gridcell"][data-disabled] {
   gap: var(--ui-space-2);
 }
 
-[data-part="viewport"] {
+/* Scoped to the carousel: the navigation menu has a viewport part too, and its
+   box is sized by the component, not by this frame. */
+[data-part="region"] > [data-part="viewport"] {
   position: relative;
   overflow: hidden;
   border-radius: var(--ui-radius-control);

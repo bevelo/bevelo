@@ -29,6 +29,7 @@
     "input",
     "label",
     "listbox",
+    "mention-menu",
     "menu",
     "menubar",
     "meter",
@@ -66,6 +67,7 @@
     "tree-grid",
     "trigger-menu",
     "virtual-list",
-    "waterfall"
+    "waterfall",
+    "waterfall-chart"
   ]
 }

@@ -1,7 +1,7 @@
 {
   "expected": 433,
-  "emitted": 264,
-  "missing": 156,
+  "emitted": 289,
+  "missing": 134,
   "byComponent": {
     "base": [
       "alert-dialog-backdrop",
@@ -110,34 +110,8 @@
       "tooltip-arrow",
       "tooltip-shortcut",
       "tooltip-trigger",
-      "trigger-menu-content",
-      "trigger-menu-empty",
-      "trigger-menu-group-label",
-      "trigger-menu-item",
-      "trigger-menu-list",
-      "trigger-menu-separator",
       "week-calendar-redo",
       "week-calendar-undo"
-    ],
-    "waterfall": [
-      "waterfall-axis",
-      "waterfall-bar",
-      "waterfall-cell",
-      "waterfall-column-header",
-      "waterfall-header-row",
-      "waterfall-indicator",
-      "waterfall-mark",
-      "waterfall-row",
-      "waterfall-row-header",
-      "waterfall-tick"
-    ],
-    "trigger-menu": [
-      "trigger-menu-content",
-      "trigger-menu-hint",
-      "trigger-menu-input",
-      "trigger-menu-item",
-      "trigger-menu-item-icon",
-      "trigger-menu-status"
     ],
     "combobox": [
       "combobox-chip",
@@ -153,21 +127,19 @@
       "drawer-outlet",
       "drawer-title"
     ],
-    "menu": [
-      "menu-checkbox-item",
-      "menu-context-trigger",
-      "menu-item",
-      "menu-radio-item"
-    ],
     "alert-dialog": [
       "alert-dialog-content",
       "alert-dialog-description",
       "alert-dialog-title"
     ],
+    "menu": [
+      "menu-checkbox-item",
+      "menu-item",
+      "menu-radio-item"
+    ],
     "navigation-menu": [
       "navigation-menu-link",
-      "navigation-menu-link-icon",
-      "navigation-menu-viewport"
+      "navigation-menu-link-icon"
     ],
     "number-input": [
       "number-input-scrub-area",
@@ -210,5 +182,5 @@
       "segmented-control-indicator"
     ]
   },
-  "extra": 14
+  "extra": 17
 }

@@ -153,6 +153,8 @@ export type { ListboxProps } from "./listbox";
 // exported under names that cannot collide.
 export { Menu as MenuData } from "./menu";
 export type { MenuProps as MenuDataProps } from "./menu";
+export { MentionMenu } from "./mention-menu";
+export type { MentionMenuProps } from "./mention-menu";
 export {
   Menu,
   MenuContent,
@@ -273,6 +275,8 @@ export { VirtualList } from "./virtual-list";
 export type { VirtualListProps } from "./virtual-list";
 export { Waterfall } from "./waterfall";
 export type { WaterfallProps } from "./waterfall";
+export { WaterfallChart } from "./waterfall-chart";
+export type { WaterfallChartProps } from "./waterfall-chart";
 
 // React parity subpaths: the reference kit's helper modules, re-exported from the
 // root. scripts/check-public-exports.mjs requires every name a subpath exports to

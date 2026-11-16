@@ -48,6 +48,7 @@
     "./machine": "./src/machine.ts",
     "./markup": "./src/markup.ts",
     "./menu": "./src/components/menu.ts",
+    "./mention-menu": "./src/components/mention-menu.ts",
     "./menubar": "./src/components/menubar.ts",
     "./meter": "./src/components/meter.ts",
     "./navigation-menu": "./src/components/navigation-menu.ts",
@@ -85,7 +86,8 @@
     "./tree-grid": "./src/components/tree-grid.ts",
     "./trigger-menu": "./src/components/trigger-menu.ts",
     "./virtual-list": "./src/components/virtual-list.ts",
-    "./waterfall": "./src/components/waterfall.ts"
+    "./waterfall": "./src/components/waterfall.ts",
+    "./waterfall-chart": "./src/components/waterfall-chart.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

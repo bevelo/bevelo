@@ -29,6 +29,7 @@
     "./input": "./src/input.tsx",
     "./label": "./src/label.tsx",
     "./listbox": "./src/listbox.tsx",
+    "./mention-menu": "./src/mention-menu.tsx",
     "./menu": "./src/menu.tsx",
     "./menubar": "./src/menubar.tsx",
     "./meter": "./src/meter.tsx",
@@ -64,6 +65,7 @@
     "./tree": "./src/tree.tsx",
     "./trigger-menu": "./src/trigger-menu.tsx",
     "./virtual-list": "./src/virtual-list.tsx",
+    "./waterfall-chart": "./src/waterfall-chart.tsx",
     "./waterfall": "./src/waterfall.tsx"
   },
   "scripts": {

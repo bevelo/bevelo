@@ -8,6 +8,12 @@ instead of a rewrite.
 
 ## 1. Where each one stands
 
+> **Superseded for motion and dnd.** The two tables in this section predate `layout`, `orchestration`,
+> `modifiers`, `multi-container` and `spatial` landing, and they judge the packages as libraries
+> rather than as decision cores. The current position — measured gap, the missing live layer, the
+> architecture and the phases that close it — is
+> [MOTION-DND-ARCHITECTURE.md](./MOTION-DND-ARCHITECTURE.md).
+
 ### `@ui-kit/date` vs date-fns
 
 | covered | missing |

@@ -1454,6 +1454,73 @@
       ]
     },
     {
+      "name": "mention-menu",
+      "title": "Mention menu",
+      "description": "A suggestion menu inside a text field: typing a trigger such as @ or / at a word boundary opens a list anchored to the caret, filtering as the user types and inserting the chosen item's text. The field keeps focus while the list is open, and onSelect reports the text after the insertion and the range it replaced.",
+      "spec": "APG: Combobox (list autocomplete) over a text field",
+      "keyboard": [
+        {
+          "keys": "@ /",
+          "does": "Typing the trigger at the start of a word opens the list under the caret; the query runs from the trigger to the caret and never crosses a space."
+        },
+        {
+          "keys": "ArrowDown ArrowUp",
+          "does": "Move the highlighted row by one enabled row. The move stops at the ends instead of wrapping."
+        },
+        {
+          "keys": "Home End",
+          "does": "While the list is open: the first or last enabled row. While it is closed they belong to the caret."
+        },
+        {
+          "keys": "Enter",
+          "does": "Inserts the highlighted row, closes the list and keeps focus in the field."
+        },
+        {
+          "keys": "Tab",
+          "does": "Inserts the highlighted row without leaving the field. With nothing highlighted, Tab leaves the field and closes the list."
+        },
+        {
+          "keys": "Escape",
+          "does": "Closes the list without inserting anything, and keeps it closed while the user types on inside the same word."
+        },
+        {
+          "keys": "Space",
+          "does": "Ends the word, so the list closes; a trigger typed after the space starts a new one."
+        }
+      ],
+      "notes": [
+        "The field is a combobox over the listbox the panel renders: aria-expanded, aria-controls and aria-activedescendant are on the field, focus never moves into the list, and a press on a suggestion is prevented from taking focus so the click that follows cannot be preceded by a blur that closes the panel.",
+        "The panel is portalled to the layer root and positioned below the caret. A caret has no element, so the component keeps a zero-size marker at the caret's viewport position and lets the positioning engine place the panel against it; the caret's box itself comes from a mirror of the field's text.",
+        "onSelect reports the chosen item, the text after the insertion, the range of the text before it that was replaced, and where the caret belongs after it. insert replaces the default insertion (the trigger, the label and a space), which is what a host that mentions ids instead of names uses.",
+        "A controlled text is applied when the prop changes rather than after every keystroke: rewriting the field from a stale prop would move the caret to the end, which re-anchors the menu and loses the user's place. A host that rejects a change sets the prop back and the field follows on that commit.",
+        "Group headings and the rule between two groups are parts of this component, painted under the reference's data-slot names. The reference's separator is host markup (a part a host writes between items), so the rule here marks the boundary between two groups. An item's description is rendered in the reference's hint slot.",
+        "The empty state is a role=status line reading \"No matches\" and is not configurable; the status region next to it is host text for a loading state or a count, and is hidden by the stylesheet while it is empty.",
+        "No enter or exit animation is rendered: the panel is absent while closed, so data-starting-style and data-ending-style have nothing to describe. The Vue, Solid and Svelte ports of these variants are not written yet, so those tabs say so."
+      ],
+      "examples": [
+        {
+          "id": "mention-menu-basic",
+          "title": "Mentions",
+          "description": "Type @ and a name. The list opens under the caret and filters as the query grows; Enter or a press inserts the name, and the log shows the text after the insertion and the range that was replaced."
+        },
+        {
+          "id": "mention-menu-commands",
+          "title": "Slash commands",
+          "description": "The same component with trigger set to /. The content element carries the trigger it matched, which is what the stylesheet sets the monospace row for, and keywords let a command answer to a word that is not in its label."
+        },
+        {
+          "id": "mention-menu-groups",
+          "title": "Groups, icons and ids",
+          "description": "Rows are grouped into announced groups with a heading and a rule between them, each row carries an icon and a hint, and insert writes the id instead of the label. The disabled row is visible and skipped by the keyboard."
+        },
+        {
+          "id": "mention-menu-controlled",
+          "title": "Controlled, and disabled",
+          "description": "text puts the host in charge of the field, which reports every change through onTextChange, insertion included. The second field is disabled: it shows the text, announces the state and never opens the list."
+        }
+      ]
+    },
+    {
       "name": "menu",
       "title": "Menu",
       "description": "A panel of commands anchored to a trigger the host owns. In React the host writes the menu as JSX — MenuTrigger, MenuContent, MenuItem and their siblings — and the root reads those parts once into the core menu's item model; the panel is portalled and positioned, so a trigger inside a clipping ancestor still gets a menu on screen.",
@@ -3688,6 +3755,60 @@
           "id": "waterfall-gap",
           "title": "Gap",
           "description": "gap is vertical only: it is the space between two cards stacked in the same column, while the horizontal gutter stays the card's own padding."
+        }
+      ]
+    },
+    {
+      "name": "waterfall-chart",
+      "title": "Waterfall chart",
+      "description": "The spans of one distributed trace on a shared time axis: a row per span, a bar from its start to its end, indented by depth and openable like a tree. Use it to answer where the time went in one request, not to compare unrelated series — the bars are one trace, so the axis is a property of the data.",
+      "spec": "APG: Listbox selection and Tree keyboard, as a list of rows",
+      "keyboard": [
+        {
+          "keys": "ArrowDown ArrowUp",
+          "does": "Moves the tab stop to the next or previous row."
+        },
+        {
+          "keys": "Home End",
+          "does": "Moves the tab stop to the first or the last row."
+        },
+        {
+          "keys": "ArrowRight",
+          "does": "Expands a collapsed branch, showing the spans it started."
+        },
+        {
+          "keys": "ArrowLeft",
+          "does": "Collapses an expanded branch, hiding the spans it started."
+        },
+        {
+          "keys": "Enter",
+          "does": "Selects the row's span, exactly as a press on the row does."
+        }
+      ],
+      "notes": [
+        "The axis is computed from every span, including the ones a collapsed branch hides, so opening and closing a row never rescales the bars that stay on screen.",
+        "A collapsed branch's rows are not in the DOM at all; only the parent row and its toggle remain. The toggle is a button with tabindex=-1, because the row is the tab stop.",
+        "The axis and the bars are aria-hidden. Each row is a listitem whose accessible name spells out the start and the duration, with the span's status as a word when it is not ok.",
+        "The bar's geometry is two custom properties, --waterfall-start and --waterfall-size, read as percentages of the bar column; indentation is --waterfall-level. The component computes no pixels.",
+        "selectedId and expanded are controlled when the host passes them; onSelect and onExpandedChange fire on both paths, and the component keeps its own state only while the prop is absent.",
+        "children is what hides: a span is hidden when a branch that names it is collapsed. depth only indents, so a span whose children ids are not in the data shows no toggle.",
+        "There is no clock and no animation: the data, the selection and the open rows are the whole input, which is what makes a trace render the same twice."
+      ],
+      "examples": [
+        {
+          "id": "waterfall-chart-trace",
+          "title": "A trace",
+          "description": "A checkout request with two open branches. Press a row to select it: the dashed mark follows the selected span's start, and the line under the chart says what the host was told."
+        },
+        {
+          "id": "waterfall-chart-collapsed",
+          "title": "Collapsed rows",
+          "description": "Every branch starts shut, so one row is all the chart renders and each toggle stays where it was. The two buttons are the host driving the same expansion state the toggles and the arrow keys drive."
+        },
+        {
+          "id": "waterfall-chart-empty",
+          "title": "Empty",
+          "description": "No spans renders one listitem with the empty label and an axis with a single tick, so the chart keeps its shape instead of collapsing to nothing. The host decides whether an empty trace is worth showing."
         }
       ]
     }

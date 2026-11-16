@@ -75,6 +75,7 @@ import { toolbar } from "../src/components/toolbar";
 import { tooltip } from "../src/components/tooltip";
 import { tree } from "../src/components/tree";
 import { waterfall } from "../src/components/waterfall";
+import { waterfallChart } from "../src/components/waterfall-chart";
 
 /** What every component instance offers, whatever its api says. */
 interface Instance {
@@ -700,8 +701,14 @@ const cases: readonly RunnableCase[] = [
         slots: [
           { slot: "navigation-menu", tag: "nav" },
           { slot: "navigation-menu-list", tag: "ul", hook: ["role", "menubar"] },
+          { slot: "navigation-menu-item", tag: "li", part: "item", hook: ["role", "none"] },
           { slot: "navigation-menu-trigger", tag: "button", hook: ["role", "menuitem"] },
           { slot: "navigation-menu-content", tag: "div", hook: ["role", "region"] },
+          // The bar's own chrome: the arrow under the open trigger and the box
+          // the open panel renders inside. Both exist while closed, so the map
+          // sees them without opening a panel.
+          { slot: "navigation-menu-indicator", tag: "div", part: "indicator", hook: ["aria-hidden", "true"] },
+          { slot: "navigation-menu-viewport", tag: "div", part: "viewport" },
         ],
       },
     ],
@@ -1129,6 +1136,33 @@ const cases: readonly RunnableCase[] = [
           { slot: "tree", tag: "ul", hook: ["role", "tree"] },
           { slot: "tree-item", tag: "li", hook: ["role", "treeitem"] },
           { slot: "tree-label", tag: "span" },
+        ],
+      },
+    ],
+  }),
+  define({
+    component: "waterfall-chart",
+    mount: waterfallChart,
+    variants: [
+      {
+        options: {
+          label: "Trace",
+          spans: [
+            { id: "root", label: "GET /checkout", startMs: 0, durationMs: 120, depth: 0, children: ["db"] },
+            { id: "db", label: "SELECT", startMs: 10, durationMs: 40, depth: 1, status: "ok" },
+          ],
+        },
+        slots: [
+          { slot: "waterfall", tag: "div" },
+          { slot: "waterfall-header-row", tag: "div" },
+          { slot: "waterfall-column-header", tag: "div", count: 2 },
+          { slot: "waterfall-axis", tag: "div" },
+          { slot: "waterfall-tick", tag: "span", count: 5 },
+          { slot: "waterfall-row", tag: "div" },
+          { slot: "waterfall-row-header", tag: "div" },
+          { slot: "waterfall-indicator", tag: "button" },
+          { slot: "waterfall-cell", tag: "span" },
+          { slot: "waterfall-bar", tag: "span" },
         ],
       },
     ],

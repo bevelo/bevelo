@@ -33,8 +33,10 @@ export const COMPONENT_PARTS: readonly PartRow[] = [
   { component: "image-cropper", parts: ["grid", "handle", "preview"] },
   { component: "input", parts: ["input-wrapper"] },
   { component: "listbox", parts: ["icon", "indicator"] },
+  { component: "mention-menu", parts: ["empty", "group", "group-label", "hint", "icon", "input", "item", "label", "list", "panel", "root", "separator", "status"] },
   { component: "menu", parts: ["arrow", "icon", "indicator", "item", "label"] },
   { component: "meter", parts: ["bar", "label", "track"] },
+  { component: "navigation-menu", parts: ["indicator", "item", "viewport"] },
   { component: "number-input", parts: ["group", "input"] },
   { component: "otp-input", parts: ["group", "separator"] },
   { component: "pagination", parts: ["first", "last", "next", "previous"] },
@@ -54,4 +56,5 @@ export const COMPONENT_PARTS: readonly PartRow[] = [
   { component: "tree", parts: ["indicator", "label"] },
   { component: "virtual-list", parts: ["spacer"] },
   { component: "waterfall", parts: ["container", "item", "spacer"] },
+  { component: "waterfall-chart", parts: ["axis", "bar", "cell", "column-header", "empty", "header-row", "indicator", "label", "mark", "row", "row-header", "tick", "waterfall-chart"] },
 ];

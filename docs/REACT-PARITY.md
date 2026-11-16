@@ -249,8 +249,10 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 | `image-cropper` | `grid`, `handle`, `preview` |
 | `input` | `input-wrapper` |
 | `listbox` | `icon`, `indicator` |
+| `mention-menu` | `empty`, `group`, `group-label`, `hint`, `icon`, `input`, `item`, `label`, `list`, `panel`, `root`, `separator`, `status` |
 | `menu` | `arrow`, `icon`, `indicator`, `item`, `label` |
 | `meter` | `bar`, `label`, `track` |
+| `navigation-menu` | `indicator`, `item`, `viewport` |
 | `number-input` | `group`, `input` |
 | `otp-input` | `group`, `separator` |
 | `pagination` | `first`, `last`, `next`, `previous` |
@@ -270,6 +272,7 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 | `tree` | `indicator`, `label` |
 | `virtual-list` | `spacer` |
 | `waterfall` | `container`, `item`, `spacer` |
+| `waterfall-chart` | `axis`, `bar`, `cell`, `column-header`, `empty`, `header-row`, `indicator`, `label`, `mark`, `row`, `row-header`, `tick`, `waterfall-chart` |
 <!-- parts:end -->
 
 Overlay panels are the deliberate gap in that table. Where the panel is the component's own root -

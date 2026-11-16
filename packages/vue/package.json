@@ -29,6 +29,7 @@
     "./input": "./src/input.ts",
     "./label": "./src/label.ts",
     "./listbox": "./src/listbox.ts",
+    "./mention-menu": "./src/mention-menu.ts",
     "./menu": "./src/menu.ts",
     "./menubar": "./src/menubar.ts",
     "./meter": "./src/meter.ts",
@@ -64,6 +65,7 @@
     "./tree": "./src/tree.ts",
     "./trigger-menu": "./src/trigger-menu.ts",
     "./virtual-list": "./src/virtual-list.ts",
+    "./waterfall-chart": "./src/waterfall-chart.ts",
     "./waterfall": "./src/waterfall.ts"
   },
   "scripts": {

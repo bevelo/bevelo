@@ -29,6 +29,7 @@
     "./input": "./src/input.svelte",
     "./label": "./src/label.svelte",
     "./listbox": "./src/listbox.svelte",
+    "./mention-menu": "./src/mention-menu.svelte",
     "./menu": "./src/menu.svelte",
     "./menubar": "./src/menubar.svelte",
     "./meter": "./src/meter.svelte",
@@ -64,6 +65,7 @@
     "./tree": "./src/tree.svelte",
     "./trigger-menu": "./src/trigger-menu.svelte",
     "./virtual-list": "./src/virtual-list.svelte",
+    "./waterfall-chart": "./src/waterfall-chart.svelte",
     "./waterfall": "./src/waterfall.svelte",
     "./props": "./src/props.ts",
     "./adapter": "./src/adapter.svelte"

@@ -34,18 +34,58 @@ function pascal(kebab) {
     .join("");
 }
 
+/** The file extension each adapter package uses for one component. */
+const ADAPTER_EXTENSION = { vue: ".ts", solid: ".tsx", svelte: ".svelte" };
+
+/** The core factory a component's file name names: kebab-case to the camelCase
+ * `@ui-kit/core` exports (`color-picker` -> `colorPicker`). */
+function factoryName(file) {
+  const named = pascal(file);
+  return named.charAt(0).toLowerCase() + named.slice(1);
+}
+
+/**
+ * One entry per React wrapper, in file order.
+ *
+ * A wrapper that delegates to one core factory is generated for the three
+ * adapters. Five components are not that shape - avatar, color-picker, field,
+ * slider and tabs compose their parts by hand - so their Vue, Solid and Svelte
+ * counterparts are hand-written and this script only lists them. Writing a
+ * generated delegation over one would replace a compound component with a single
+ * factory, and dropping it from the barrels is how five components disappeared
+ * from every adapter when this list was regenerated.
+ */
 function readWrappers() {
   const wrappers = [];
   for (const file of fs.readdirSync(reactDir).sort()) {
     if (!file.endsWith(".tsx") || SKIP.has(file)) continue;
+    const name = file.slice(0, -".tsx".length);
     const source = fs.readFileSync(path.join(reactDir, file), "utf8");
     const factory = source.match(/import \{ (\w+) \} from "@ui-kit\/core"/);
     const named = source.match(/export const (\w+) = createReactComponent\(/);
-    if (!factory || !named) continue;
+    if (!factory || !named) {
+      // Listed only when every adapter already has the file, so a wrong name here
+      // cannot add an export that nothing implements.
+      const present = Object.keys(ADAPTER_EXTENSION).every((framework) =>
+        fs.existsSync(
+          path.join(root, "packages", framework, "src", name + ADAPTER_EXTENSION[framework]),
+        ),
+      );
+      if (present) {
+        wrappers.push({
+          file: name,
+          factory: factoryName(name),
+          name: pascal(name),
+          handWritten: true,
+        });
+      }
+      continue;
+    }
     wrappers.push({
-      file: file.slice(0, -".tsx".length),
+      file: name,
       factory: factory[1],
       name: named[1],
+      handWritten: false,
     });
   }
   return wrappers;
@@ -261,6 +301,9 @@ for (const packageName of ["vue", "solid", "svelte"]) {
 }
 
 for (const wrapper of wrappers) {
+  // A hand-written wrapper is already in each adapter: a generated delegation over it
+  // would replace a compound component with a single factory.
+  if (wrapper.handWritten) continue;
   fs.writeFileSync(path.join(root, "packages/vue/src", `${wrapper.file}.ts`), vueFile(wrapper));
   fs.writeFileSync(path.join(root, "packages/solid/src", `${wrapper.file}.tsx`), solidFile(wrapper));
   fs.writeFileSync(
@@ -278,4 +321,7 @@ writeExports(path.join(root, "packages/vue"), wrappers, ".ts");
 writeExports(path.join(root, "packages/solid"), wrappers, ".tsx");
 writeExports(path.join(root, "packages/svelte"), wrappers, ".svelte");
 
-console.log(`generated ${wrappers.length} wrappers for vue, solid and svelte`);
+const generated = wrappers.filter((wrapper) => !wrapper.handWritten).length;
+console.log(
+  `generated ${generated} wrappers for vue, solid and svelte, listed ${wrappers.length - generated} hand-written ones`,
+);

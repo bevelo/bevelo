@@ -1,11 +1,11 @@
 ---
 title: Visual audit
-generated: 2026-11-16T05:27:53.821Z
-build: UNdlZv_6_DFqC973GDgxC
-source: http://127.0.0.1:64804
-routes: 65
-figures: 287
-combinations: 260
+generated: 2026-11-16T10:31:04.619Z
+build: UnUrNmR-o4EXesZA4GCZ1
+source: http://127.0.0.1:50441
+routes: 67
+figures: 294
+combinations: 268
 viewports: 1440x900, 390x844
 themes: light, dark
 failures: 0
@@ -31,9 +31,9 @@ Each failing figure is screenshotted into `docs/visual-audit/`. One row is one e
 
 | | |
 | --- | --- |
-| pages | 65 |
-| combinations | 260 |
-| example figures | 287 |
+| pages | 67 |
+| combinations | 268 |
+| example figures | 294 |
 | failures | 0 |
 | baseline | 0 |
 | components with failures | 0 |

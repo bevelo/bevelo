@@ -47,6 +47,20 @@
 // - Tab closes the panel and is not claimed: leaving a menu with Tab is the APG
 //   behaviour, and an overlay that prevented it would trap focus. Shift+Tab takes
 //   the same path.
+// - A submenu panel leaves the open chain the moment it closes, but not the
+//   document: it keeps its node, marked closed and ending, until its own
+//   animations settle. That is the deferred-removal contract the root panel gets
+//   from the platform's presence helper, done per panel because a submenu panel
+//   is only mounted while it is open and so has no element to bind one to. The
+//   wait is cancelled by a re-open, and closing an ancestor takes every panel
+//   under it: a chain that leaves never leaves one panel fading on its own, and
+//   the chain the view opens from is always the whole truth.
+// - A context menu's trigger is an area, not a button, so the host has to compose
+//   it: it passes the element as `contextTrigger` and this component writes the
+//   reference's `menu-context-trigger` part hook and the open state onto it,
+//   binds the three gestures (right-click, long press, Shift+F10) and anchors the
+//   panel at the pointer. The element is the host's, so every attribute written to
+//   it is remembered and restored.
 // - Ids are joined with "/" to name panels and items, so an id must not contain
 //   a slash. A pathological id would only make two paths collide in the key
 //   map; it would not corrupt the tree.
@@ -65,10 +79,13 @@ import {
   bindDismissals,
   bindLayerPresence,
   ENDING_STYLE_ATTRIBUTE,
+  layerRoot,
   STARTING_STYLE_ATTRIBUTE,
+  whenSettled,
 } from "../platform";
 import type { LayerPhase, LayerPresence } from "../platform";
 import type { Child, Description } from "../render";
+import type { Cleanup } from "../signal";
 import { scheduleWithTimeout } from "./tooltip";
 import type { Schedule, ScheduleHandle } from "./tooltip";
 
@@ -97,6 +114,11 @@ export interface MenuItem {
 
 export type MenuStates = "closed" | "open";
 
+/** The one surface besides the host's own call that can ask for an open. Kept
+ * unexported because it is a literal the prop signature spells out: adapters
+ * widen the second argument only when they report one. */
+type MenuOpenReason = "context-menu";
+
 /** Why the panel closed; the machine does not act on it, the host can. */
 export type MenuCloseReason =
   | "select"
@@ -107,7 +129,8 @@ export type MenuCloseReason =
   | "tab";
 
 export interface MenuEvents {
-  open: undefined;
+  /** `reason` names the surface that asked, when it was not the host. */
+  open: { reason?: MenuOpenReason } | undefined;
   close: { reason: MenuCloseReason };
   toggle: undefined;
   /** The host's controlled value arriving as a prop. */
@@ -129,6 +152,18 @@ const TYPEAHEAD_RESET_MS = 500;
  * called "root" cannot collide with it. */
 const ROOT_KEY = "root:";
 const SUB_PREFIX = "sub:";
+
+/** How long a finger must rest on a context area before that counts as asking
+ * for the menu, in milliseconds. The reference's hold, so the same press feels
+ * the same. */
+const LONG_PRESS_DELAY = 500;
+
+/** How far a finger may drift during that rest, in pixels. Past this the gesture
+ * is a scroll, not a long press. */
+const LONG_PRESS_SLOP = 8;
+
+/** The attribute that marks the anchor element a pointer open synthesizes. */
+const POINT_ANCHOR_ATTRIBUTE = "data-menu-point-anchor";
 
 function kindOf(item: MenuItem): MenuItemKind {
   return item.kind ?? "item";
@@ -189,13 +224,37 @@ export const menu = defineComponent({
     label: prop.text(""),
     /** Reports an activated item by id, before the panel closes. */
     onSelect: prop.fn<(id: string) => void>(),
-    /** Reported whenever the open value changes. */
-    onOpenChange: prop.fn<(open: boolean) => void>(),
+    /** Reported whenever the open value changes.
+     *
+     * A second argument names the surface that asked, and is present only when
+     * there is one to name: a context area reports `"context-menu"` for the open
+     * it caused. Every other report keeps the one-argument form adapters already
+     * handle, because every other open has exactly one cause (the host called the
+     * api) and the closes are already classified by `onSelect` and the close
+     * reasons. */
+    onOpenChange: prop.fn<(open: boolean, reason?: MenuOpenReason) => void>(),
+    /**
+     * A host-composed area that opens the menu at the pointer.
+     *
+     * The element is the host's (a list, a canvas, a document body); this
+     * component writes the reference's `menu-context-trigger` part hook and its
+     * `data-state` onto it, and binds what a context menu must answer: a
+     * right-click, a long press on touch, and Shift+F10 or the context-menu key.
+     * A second right-click in the area moves the open panel there instead of
+     * closing it.
+     *
+     * Give the area a tab stop. Shift+F10 and the context-menu key are delivered
+     * to whatever has focus, so an area no keyboard user can reach cannot open
+     * the menu from the keyboard. An omitted getter means the host opens the menu
+     * itself, as before.
+     */
+    contextTrigger: prop.fn<() => HTMLElement | undefined>(),
     /** Whether activating an item closes the panel. */
     closeOnSelect: prop.boolean(true),
     /** How long a hover waits before a submenu opens, in milliseconds. */
     hoverDelay: prop.number(120),
-    /** The clock hover intent and typeahead expiry run on. Defaults to setTimeout. */
+    /** The clock hover intent, the typeahead expiry and the context area's long
+     * press run on. Defaults to setTimeout. */
     schedule: prop.fn<Schedule>(),
   },
   setup({ props, scope, signal, machine }) {
@@ -203,6 +262,20 @@ export const menu = defineComponent({
     // The root panel's entry/exit phase, rendered by the view so a patch during
     // the exit cannot drop data-ending-style or restore `hidden` early.
     const phase = signal<LayerPhase>("idle");
+    /** Reports an open change. The reason rides along only when there is one, so
+     * every report an adapter already listens to keeps its one-argument shape. */
+    const report = (open: boolean, reason?: MenuOpenReason): void => {
+      const callback = props.peek().onOpenChange;
+      if (!callback) {
+        return;
+      }
+      if (reason === undefined) {
+        callback(open);
+      } else {
+        callback(open, reason);
+      }
+    };
+
     const m = machine<MenuStates, NoContext, MenuEvents>({
       initial: props.peek().defaultOpen ? "open" : "closed",
       create: () => ({}),
@@ -211,11 +284,11 @@ export const menu = defineComponent({
           on: {
             open: {
               to: "open",
-              effect: () => props.peek().onOpenChange?.(true),
+              effect: (_context, event) => report(true, event?.reason),
             },
             toggle: {
               to: "open",
-              effect: () => props.peek().onOpenChange?.(true),
+              effect: () => report(true),
             },
             set: {
               guard: (_context, event) => event.open,
@@ -225,17 +298,27 @@ export const menu = defineComponent({
         },
         open: {
           on: {
+            // Closing by any route empties the chain: the submenus belong to the
+            // panel, and a host that closes the menu through `open` or `toggle`
+            // must not find one of them still marked open when it reopens.
             close: {
               to: "closed",
-              effect: () => props.peek().onOpenChange?.(false),
+              effect: () => {
+                setOpenPath([]);
+                report(false);
+              },
             },
             toggle: {
               to: "closed",
-              effect: () => props.peek().onOpenChange?.(false),
+              effect: () => {
+                setOpenPath([]);
+                report(false);
+              },
             },
             set: {
               guard: (_context, event) => !event.open,
               to: "closed",
+              effect: () => setOpenPath([]),
             },
           },
         },
@@ -245,6 +328,13 @@ export const menu = defineComponent({
     // The open chain of submenus, shallowest first. Its length is the depth of
     // the open panel and every prefix names a panel that must be open too.
     const openPath = signal<readonly string[]>([]);
+    // The submenu panels on their way out, by panel key. A panel leaves the chain
+    // when it closes, but its node stays in the tree for the exit the stylesheet
+    // animates, and this set is what the view reads to keep rendering it. The
+    // waits live beside it because they are resources, not state: a re-open
+    // cancels one rather than rendering anything from it.
+    const closing = signal<ReadonlySet<string>>(new Set<string>());
+    const closingWaits = new Map<string, Cleanup>();
     // Checked state this component owns. Keyed by item path, so two menus with
     // an item called "bold" do not share one checkbox.
     const checks = signal<Record<string, boolean>>({});
@@ -369,6 +459,19 @@ export const menu = defineComponent({
     // ---------------------------------------------------------------------
     let rootPanel: HTMLElement | undefined;
 
+    // The host's context area, when it named one: the element, the attributes
+    // this component wrote onto it (with the values it found), and the release
+    // that removes the listeners and restores them.
+    let surface: HTMLElement | undefined;
+    let surfaceWritten: Map<string, string | null> | undefined;
+    let surfaceRelease: Cleanup | undefined;
+    // What an open panel is anchored to while the context area opened it: the
+    // focused node for a keyboard request, a synthesized point marker otherwise.
+    let contextAnchor: Element | undefined;
+    // The long press in progress: where the finger landed and its pending clock.
+    let pressTimer: ScheduleHandle | undefined;
+    let pressOrigin: { x: number; y: number } | undefined;
+
     /**
      * The root panel's listeners, created once.
      *
@@ -450,6 +553,92 @@ export const menu = defineComponent({
     };
 
     // ---------------------------------------------------------------------
+    // Submenu exits: a panel that leaves the chain keeps its node until its own
+    // animations settle, the same deferred removal the root panel's presence
+    // helper gives it.
+    // ---------------------------------------------------------------------
+    /** Every prefix of a chain, shallowest first: one per panel it describes. */
+    const chainPaths = (chain: readonly string[]): string[][] =>
+      chain.map((_id, index) => chain.slice(0, index + 1));
+
+    /** Whether a path is still one of the chain's prefixes, i.e. still open. */
+    const belongsToChain = (path: readonly string[], chain: readonly string[]): boolean =>
+      path.length <= chain.length && path.every((id, index) => chain[index] === id);
+
+    const dropClosing = (key: string): void => {
+      const current = closing.peek();
+      if (!current.has(key)) {
+        return;
+      }
+      const next = new Set(current);
+      next.delete(key);
+      closing.set(next);
+    };
+
+    /** Ends one panel's exit: the view stops rendering it, so the next patch
+     * removes its node. */
+    const endSubmenuExit = (key: string): void => {
+      closingWaits.delete(key);
+      dropClosing(key);
+    };
+
+    /** Starts one panel's exit. The element is read here, before the patch that
+     * drops the panel from the chain would delete it in the same flush. */
+    const beginSubmenuExit = (key: string, element: HTMLElement): void => {
+      if (closingWaits.has(key)) {
+        return;
+      }
+      closing.update((current) => new Set(current).add(key));
+      closingWaits.set(
+        key,
+        whenSettled(element, () => {
+          endSubmenuExit(key);
+        }),
+      );
+    };
+
+    const cancelSubmenuExit = (key: string): void => {
+      const wait = closingWaits.get(key);
+      if (wait === undefined) {
+        return;
+      }
+      // Forget the wait before running it: a cancelled exit settles nothing.
+      closingWaits.delete(key);
+      wait();
+      dropClosing(key);
+    };
+
+    /**
+     * Replaces the open chain.
+     *
+     * Every panel that leaves the chain gets an exit, and every panel that
+     * rejoins it loses one — which is why a re-open during an exit cancels it
+     * instead of competing with it: the view renders whatever the chain says is
+     * open as open, whatever wait was still pending for that panel.
+     *
+     * The previous chain is read before the set because an outer panel's exit is
+     * only correct if the panels under it leave too: closing an ancestor closes
+     * the descendant in the same call, so no panel is left fading on its own.
+     */
+    const setOpenPath = (next: readonly string[]): void => {
+      const previous = openPath.peek();
+      for (const path of chainPaths(next)) {
+        cancelSubmenuExit(pathKey(path));
+      }
+      for (const path of chainPaths(previous)) {
+        if (belongsToChain(path, next)) {
+          continue;
+        }
+        const key = pathKey(path);
+        const element = panelRefs.get(key);
+        if (element) {
+          beginSubmenuExit(key, element);
+        }
+      }
+      openPath.set([...next]);
+    };
+
+    // ---------------------------------------------------------------------
     // State changes.
     // ---------------------------------------------------------------------
     const focusTrigger = (path: readonly string[]): void => {
@@ -464,7 +653,7 @@ export const menu = defineComponent({
       }
       cancelPendingOpen();
       clearTypeahead();
-      openPath.set(current.slice(0, -1));
+      setOpenPath(current.slice(0, -1));
       focusTrigger(current);
     };
 
@@ -473,7 +662,7 @@ export const menu = defineComponent({
       clearTypeahead();
       highlightItem(undefined);
       pendingFocus = undefined;
-      openPath.set([]);
+      setOpenPath([]);
       m.send("close", { reason });
     };
 
@@ -486,7 +675,7 @@ export const menu = defineComponent({
       const same =
         current.length === path.length && path.every((id, index) => current[index] === id);
       if (!same) {
-        openPath.set([...path]);
+        setOpenPath([...path]);
       }
       if (focus) {
         pendingFocus = runtimeKeyFor(path);
@@ -529,7 +718,7 @@ export const menu = defineComponent({
         keep += 1;
       }
       if (keep < current.length) {
-        openPath.set(current.slice(0, keep));
+        setOpenPath(current.slice(0, keep));
       }
       if (kind === "submenu") {
         if (!isSubmenuOpen(path) || openPath.peek().length !== path.length) {
@@ -708,15 +897,33 @@ export const menu = defineComponent({
       return false;
     };
 
+    /** Whether a press landed on something the menu answers for: its panels, the
+     * host's trigger, or the context area (which is the trigger of a context
+     * open). A press there is the host's to act on, not a dismissal. */
+    const isInsideMenu = (target: EventTarget | null): boolean => {
+      if (isInsidePanel(target)) {
+        return true;
+      }
+      if (!(target instanceof Node)) {
+        return false;
+      }
+      const anchor = resolveAnchor();
+      if (anchor && anchor.contains(target)) {
+        return true;
+      }
+      return surface !== undefined && surface.contains(target);
+    };
+
     const rootDismiss = (reason: "escape-key" | "outside-press", event: Event): boolean => {
       if (reason === "escape-key") {
         closeMenu("escape-key");
         return true;
       }
-      const anchor = resolveAnchor();
-      if (anchor && event.target instanceof Node && anchor.contains(event.target)) {
+      if (isInsideMenu(event.target)) {
         // The trigger's press is the host's; closing here would make the same
-        // click toggle the panel back open.
+        // click toggle the panel back open. The context area is the same deal for
+        // a context open: a right-click there moves the panel, and the surface's
+        // own handler decides what the press means.
         return false;
       }
       closeMenu("outside-press");
@@ -734,7 +941,7 @@ export const menu = defineComponent({
           closeSubmenu();
           return true;
         }
-        if (isInsidePanel(event.target)) {
+        if (isInsideMenu(event.target)) {
           closeSubmenu();
           return false;
         }
@@ -766,7 +973,9 @@ export const menu = defineComponent({
       const p = props.peek();
       desired.set(ROOT_KEY, {
         element: rootPanel,
-        anchor: resolveAnchor(),
+        // A context open anchors at the pointer (or at what the keyboard focused),
+        // not at the host's anchor: that is where the user asked the panel to be.
+        anchor: contextAnchor ?? resolveAnchor(),
         placement: p.placement,
         root: true,
       });
@@ -829,10 +1038,17 @@ export const menu = defineComponent({
         // to be used, and a screen reader has just been told it exists.
         pendingFocus = ROOT_KEY;
       }
+      if (wasOpen && !open) {
+        // The point a context open was anchored to belongs to that open: the
+        // closing panel keeps its last transform, because a closed menu has
+        // nothing left to position.
+        releaseContextAnchor();
+      }
       wasOpen = open;
       if (!open) {
         pendingFocus = undefined;
       }
+      syncContextSurface();
 
       const desired = desiredPanels();
       for (const runtimeKey of [...runtimes.keys()]) {
@@ -882,12 +1098,264 @@ export const menu = defineComponent({
     };
 
     // ---------------------------------------------------------------------
+    // The context surface.
+    // ---------------------------------------------------------------------
+    //
+    // The reference's context menu is an area the host writes and the kit
+    // animates: it has no element of its own to render. So this is the one place
+    // where a part is *written* rather than described - the host's area gets the
+    // reference's part hook and the open state, every write remembers what was
+    // there, and the whole thing is reversible when the host points the prop
+    // elsewhere or the menu is disposed.
+
+    /** Writes attributes on the surface, remembering the host's value once per
+     * name so the release restores exactly what it found. */
+    const writeSurface = (attrs: Record<string, string | undefined>): void => {
+      const element = surface;
+      const written = surfaceWritten;
+      if (!element || !written) {
+        return;
+      }
+      for (const [name, value] of Object.entries(attrs)) {
+        if (!written.has(name)) {
+          written.set(name, element.getAttribute(name));
+        }
+        if (value === undefined) {
+          element.removeAttribute(name);
+        } else if (element.getAttribute(name) !== value) {
+          element.setAttribute(name, value);
+        }
+      }
+    };
+
+    const cancelPress = (): void => {
+      pressTimer?.cancel();
+      pressTimer = undefined;
+      pressOrigin = undefined;
+    };
+
+    /** Removes the synthesized point marker, when one is in the document. The
+     * host element a keyboard open anchors to belongs to the host and is only
+     * forgotten. */
+    const releaseContextAnchor = (): void => {
+      const anchor = contextAnchor;
+      if (anchor?.hasAttribute(POINT_ANCHOR_ATTRIBUTE)) {
+        anchor.remove();
+      }
+      contextAnchor = undefined;
+    };
+
+    /**
+     * A zero-sized, fixed marker at a viewport point.
+     *
+     * The positioner reads an element's rect, and a right-click has no element to
+     * read, so the point is given one: a hidden node in the layer root beside the
+     * panel. Being fixed, it stays at the viewport point the user aimed at when
+     * the page scrolls, and the panel keeps following it through the positioner's
+     * own scroll listener. A second right-click moves this marker rather than
+     * making another.
+     */
+    const pointAnchor = (point: { x: number; y: number }): HTMLElement => {
+      const doc = surface?.ownerDocument ?? rootPanel?.ownerDocument ?? document;
+      const existing = contextAnchor;
+      const marker =
+        existing instanceof HTMLElement && existing.hasAttribute(POINT_ANCHOR_ATTRIBUTE)
+          ? existing
+          : doc.createElement("div");
+      if (!marker.isConnected) {
+        marker.setAttribute(POINT_ANCHOR_ATTRIBUTE, "");
+        marker.style.position = "fixed";
+        marker.style.width = "0";
+        marker.style.height = "0";
+        marker.style.pointerEvents = "none";
+        marker.style.visibility = "hidden";
+        layerRoot(doc).append(marker);
+      }
+      marker.style.left = String(point.x) + "px";
+      marker.style.top = String(point.y) + "px";
+      return marker;
+    };
+
+    /** Moves an already open panel to a new anchor, without reopening it. */
+    const moveRootTo = (anchor: Element): void => {
+      const runtime = runtimes.get(ROOT_KEY);
+      if (!runtime || !rootPanel) {
+        return;
+      }
+      syncPosition(
+        { element: rootPanel, anchor, placement: props.peek().placement, root: true },
+        runtime,
+      );
+    };
+
+    /** Opens the panel from the context area, or moves the open one there: a
+     * second right-click repositions rather than closes, which is what a context
+     * menu is for and what the reference does. */
+    const openFromContext = (anchor: Element): void => {
+      cancelPress();
+      cancelPendingOpen();
+      clearTypeahead();
+      const previous = contextAnchor;
+      if (previous !== anchor && previous?.hasAttribute(POINT_ANCHOR_ATTRIBUTE)) {
+        previous.remove();
+      }
+      contextAnchor = anchor;
+      if (isOpen()) {
+        moveRootTo(anchor);
+        return;
+      }
+      m.send("open", { reason: "context-menu" });
+    };
+
+    /**
+     * Binds the area's gestures: a right-click, a long press for a finger, and
+     * the contextmenu event that Shift+F10 and the context-menu key fire at
+     * whatever has focus.
+     *
+     * Nothing else about the area is the component's: the host keeps its markup,
+     * its tab stop and its own handlers, and a host handler that prevents the
+     * contextmenu event keeps the browser's own menu, because this one declines
+     * an event that was already answered.
+     */
+    const bindSurface = (element: HTMLElement): void => {
+      surface = element;
+      surfaceWritten = new Map<string, string | null>();
+
+      const onContextMenu = (event: Event): void => {
+        if (event.defaultPrevented) {
+          return;
+        }
+        event.preventDefault();
+        const pointer = (event as PointerEvent).pointerType;
+        // A right-click names its button. Shift+F10 and the context-menu key fire
+        // this event with no pointer behind it, and open at what has focus.
+        const keyboard =
+          (event as MouseEvent).button !== 2 &&
+          pointer !== "touch" &&
+          pointer !== "pen";
+        const target = event.target;
+        if (keyboard) {
+          openFromContext(target instanceof Element ? target : element);
+          return;
+        }
+        const point = event as MouseEvent;
+        openFromContext(pointAnchor({ x: point.clientX, y: point.clientY }));
+      };
+
+      const onPressStart = (event: Event): void => {
+        const pointer = event as PointerEvent;
+        // A finger has no right button to ask with, so holding is how a touch
+        // user asks; a mouse or a pen is answered by the contextmenu event, and a
+        // second finger is a pinch, not a request.
+        if (
+          pointer.pointerType !== "touch" ||
+          pointer.button > 0 ||
+          pointer.isPrimary === false
+        ) {
+          return;
+        }
+        cancelPress();
+        pressOrigin = { x: pointer.clientX, y: pointer.clientY };
+        const schedule = props.peek().schedule ?? scheduleWithTimeout;
+        pressTimer = schedule(() => {
+          pressTimer = undefined;
+          const origin = pressOrigin;
+          pressOrigin = undefined;
+          if (!origin) {
+            return;
+          }
+          openFromContext(pointAnchor(origin));
+        }, LONG_PRESS_DELAY);
+      };
+
+      const onPressMove = (event: Event): void => {
+        const origin = pressOrigin;
+        if (!origin) {
+          return;
+        }
+        const pointer = event as PointerEvent;
+        if (
+          Math.abs(pointer.clientX - origin.x) > LONG_PRESS_SLOP ||
+          Math.abs(pointer.clientY - origin.y) > LONG_PRESS_SLOP
+        ) {
+          // A finger that moves is scrolling the page, not asking for this menu.
+          cancelPress();
+        }
+      };
+
+      const onPressEnd = (): void => {
+        cancelPress();
+      };
+
+      element.addEventListener("contextmenu", onContextMenu);
+      element.addEventListener("pointerdown", onPressStart);
+      element.addEventListener("pointermove", onPressMove);
+      element.addEventListener("pointerup", onPressEnd);
+      element.addEventListener("pointercancel", onPressEnd);
+      element.addEventListener("pointerleave", onPressEnd);
+
+      const written = surfaceWritten;
+      surfaceRelease = () => {
+        cancelPress();
+        element.removeEventListener("contextmenu", onContextMenu);
+        element.removeEventListener("pointerdown", onPressStart);
+        element.removeEventListener("pointermove", onPressMove);
+        element.removeEventListener("pointerup", onPressEnd);
+        element.removeEventListener("pointercancel", onPressEnd);
+        element.removeEventListener("pointerleave", onPressEnd);
+        for (const [name, value] of written) {
+          if (value === null) {
+            element.removeAttribute(name);
+          } else {
+            element.setAttribute(name, value);
+          }
+        }
+      };
+    };
+
+    const unbindSurface = (): void => {
+      surfaceRelease?.();
+      surfaceRelease = undefined;
+      surface = undefined;
+      surfaceWritten = undefined;
+    };
+
+    /**
+     * Brings the surface in line with the props and the open state this flush
+     * rendered.
+     *
+     * Called from `reconcile` rather than an effect for the same reason the
+     * panels are: the getter is the host's and may name a different element after
+     * any patch, and the state written onto it is a function of the open value
+     * that patch just painted.
+     */
+    const syncContextSurface = (): void => {
+      const next = props.peek().contextTrigger?.() ?? undefined;
+      if (next !== surface) {
+        unbindSurface();
+        if (next) {
+          bindSurface(next);
+        }
+      }
+      if (!next) {
+        return;
+      }
+      writeSurface({
+        // The reference's part hook, which is what its stylesheet's
+        // menu-context-trigger rule selects, and the state that rule paints.
+        "data-slot": "menu-context-trigger",
+        "data-state": isOpen() && contextAnchor !== undefined ? "open" : "closed",
+      });
+    };
+
+    // ---------------------------------------------------------------------
     // The view.
     // ---------------------------------------------------------------------
     const renderSubmenuPanel = (
       item: MenuItem,
       path: readonly string[],
       key: string,
+      exiting: boolean,
     ): Description => {
       const runtimeKey = runtimeKeyFor(path);
       return {
@@ -897,7 +1365,13 @@ export const menu = defineComponent({
         attrs: {
           role: "menu",
           "aria-label": item.label,
-          "data-state": "open",
+          // A closing panel keeps its node for the exit the stylesheet animates,
+          // marked exactly like the root panel's: closed, ending, and out of the
+          // keyboard order and the accessibility tree. The key is what makes the
+          // patch reuse the node instead of replacing it mid-animation.
+          "data-state": exiting ? "closed" : "open",
+          [ENDING_STYLE_ATTRIBUTE]: exiting ? "" : undefined,
+          inert: exiting ? "" : undefined,
           "data-slot": "menu-content",
           "data-menu-panel": key,
           "data-depth": String(path.length),
@@ -1020,8 +1494,12 @@ export const menu = defineComponent({
           },
           children: ["\u203a"],
         });
-        if (expanded) {
-          children.push(renderSubmenuPanel(item, path, key));
+        // A panel the chain no longer names but whose exit is still playing stays
+        // rendered, closed: the row it hangs from reports the truth (not
+        // expanded) while the panel behind it fades.
+        const exiting = !expanded && closing().has(key);
+        if (expanded || exiting) {
+          children.push(renderSubmenuPanel(item, path, key, exiting));
         }
       }
       return {
@@ -1121,6 +1599,11 @@ export const menu = defineComponent({
       api: {
         /** Opens the panel and moves focus to its first enabled item. */
         open(): void {
+          // The host asking from its own code replaces whatever surface asked
+          // before: the panel belongs to the host's anchor again.
+          if (!isOpen()) {
+            releaseContextAnchor();
+          }
           m.send("open", undefined);
         },
         /** Closes the panel and every open submenu. */
@@ -1128,6 +1611,9 @@ export const menu = defineComponent({
           closeMenu("programmatic");
         },
         toggle(): void {
+          if (!isOpen()) {
+            releaseContextAnchor();
+          }
           m.send("toggle", undefined);
         },
         /** What is on screen right now, controlled prop included. */
@@ -1147,7 +1633,7 @@ export const menu = defineComponent({
         },
         /** Closes every open submenu, leaving the root panel open. */
         closeSubmenus(): void {
-          openPath.set([]);
+          setOpenPath([]);
         },
       },
       view() {
@@ -1156,13 +1642,22 @@ export const menu = defineComponent({
         // order they subscribed — the view has to be queued before
         // reconcile's focus pass, which needs this flush's items in the DOM.
         openPath();
+        // The same reason, for the panels that are leaving: their settle is what
+        // finally drops their node, and it happens with no other state changing.
+        closing();
         const p = props();
         const open = isOpen();
         const current = phase();
         // The closing panel keeps its rows while it fades; the exit attributes
         // are what the ported stylesheets animate it with, and `inert` keeps the
         // dismissed panel out of the keyboard order.
-        const showing = open || current === "exiting";
+        //
+        // The rows also stay while a submenu inside them is still leaving: those
+        // panels are the rows' descendants in the description (they are portalled
+        // in the DOM), so dropping them here would take a fading submenu down with
+        // the panel on the same frame it started closing.
+        const painted = open || current === "exiting";
+        const showing = painted || closing().size > 0;
         const attrs: Record<string, string | number | boolean | undefined> = {
           role: "menu",
           "data-slot": "menu-content",
@@ -1172,7 +1667,7 @@ export const menu = defineComponent({
           [ENDING_STYLE_ATTRIBUTE]: current === "exiting" ? "" : undefined,
           inert: current === "exiting" ? "" : undefined,
           tabindex: -1,
-          hidden: showing ? undefined : true,
+          hidden: painted ? undefined : true,
         };
         // Slots: the panel is the menu's own root, and its body is the item
         // list, so the host's parts are extra rows appended after the items. The
@@ -1226,6 +1721,16 @@ export const menu = defineComponent({
           presence = undefined;
           cancelPendingOpen();
           clearTypeahead();
+          // The surface is the host's: give it back untouched, and drop the clock
+          // a finger may have started.
+          unbindSurface();
+          releaseContextAnchor();
+          // Exits in flight are this instance's timers; nothing will render again
+          // to take the nodes away, so the waits are cancelled rather than left.
+          for (const wait of closingWaits.values()) {
+            wait();
+          }
+          closingWaits.clear();
           for (const runtimeKey of [...runtimes.keys()]) {
             teardown(runtimeKey);
           }

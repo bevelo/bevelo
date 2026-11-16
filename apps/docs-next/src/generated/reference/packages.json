@@ -63,9 +63,9 @@
       "role": "Signals, machines, the description renderer, the platform layer, the engines and every component.",
       "path": "packages/core",
       "description": null,
-      "entryPoints": 81,
-      "modules": 83,
-      "lines": 35110,
+      "entryPoints": 83,
+      "modules": 85,
+      "lines": 37808,
       "dependsOn": [
         "@ui-kit/dnd",
         "@ui-kit/date",
@@ -136,9 +136,9 @@
       "role": "The React adapter: one wrapper per component, the server pass, children conversion and the primitive (part takeover) layer.",
       "path": "packages/react",
       "description": null,
-      "entryPoints": 75,
-      "modules": 84,
-      "lines": 7775,
+      "entryPoints": 77,
+      "modules": 86,
+      "lines": 7795,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/date",
@@ -153,9 +153,9 @@
       "role": "The Solid adapter, generated from the same definitions.",
       "path": "packages/solid",
       "description": null,
-      "entryPoints": 60,
-      "modules": 63,
-      "lines": 1268,
+      "entryPoints": 62,
+      "modules": 65,
+      "lines": 1300,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/icons"
@@ -167,9 +167,9 @@
       "role": "The Svelte adapter, generated from the same definitions.",
       "path": "packages/svelte",
       "description": null,
-      "entryPoints": 62,
-      "modules": 66,
-      "lines": 1085,
+      "entryPoints": 64,
+      "modules": 68,
+      "lines": 1113,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/icons"
@@ -181,9 +181,9 @@
       "role": "The Vue adapter, generated from the same definitions.",
       "path": "packages/vue",
       "description": null,
-      "entryPoints": 60,
-      "modules": 64,
-      "lines": 1320,
+      "entryPoints": 62,
+      "modules": 66,
+      "lines": 1352,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/icons"
@@ -234,7 +234,7 @@
       "description": "Design tokens, a base layer for every component's attributes, and the theme entry point.",
       "entryPoints": 3,
       "modules": 3,
-      "lines": 3888,
+      "lines": 3890,
       "dependsOn": []
     },
     {
@@ -258,7 +258,7 @@
       "description": null,
       "entryPoints": 0,
       "modules": 22,
-      "lines": 11598,
+      "lines": 11601,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/examples",
@@ -290,8 +290,8 @@
       "path": "examples",
       "description": null,
       "entryPoints": 2,
-      "modules": 76,
-      "lines": 10733,
+      "modules": 78,
+      "lines": 11099,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/icons",
@@ -310,8 +310,8 @@
       "path": "apps/playground",
       "description": null,
       "entryPoints": 0,
-      "modules": 327,
-      "lines": 28174,
+      "modules": 331,
+      "lines": 28276,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/date",

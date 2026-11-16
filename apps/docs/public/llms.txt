@@ -2,7 +2,7 @@
 
 > A TypeScript component kit with its own kernel: a signal graph, a state machine runtime, a description renderer, and a platform layer that owns layers, dismissal, focus and inertness. Components own their DOM and put their state in ARIA and data attributes; the attaching layer supplies the same behaviour to markup a host already wrote. Packages: motion, drag and drop, virtualisation, dates, keyboard shortcuts, testing and styles.
 
-65 components, 287 examples, 12 workspace packages. This file is generated from the examples registry; do not edit it by hand.
+67 components, 294 examples, 12 workspace packages. This file is generated from the examples registry; do not edit it by hand.
 
 ## Packages
 
@@ -50,6 +50,7 @@ Each component is a subpath of @ui-kit/core, and a page at #<name> in the docs s
 - `@ui-kit/core/input` — Input: A single-line text input.
 - `@ui-kit/core/label` — Label: The words beside a control, plus the required marker and the one behaviour a label needs beyond what the browser gives: a click must not reach a disabled control. Pattern: HTML: <label>.
 - `@ui-kit/core/listbox` — Listbox: A list of options with one tab stop and one active row. Pattern: APG: Listbox.
+- `@ui-kit/core/mention-menu` — Mention menu: A suggestion menu inside a text field: typing a trigger such as @ or / at a word boundary opens a list anchored to the caret, filtering as the user types and inserting the chosen item's text. Pattern: APG: Combobox (list autocomplete) over a text field.
 - `@ui-kit/core/menu` — Menu: A panel of commands anchored to a trigger the host owns. Pattern: APG: Menu and Menubar.
 - `@ui-kit/core/menubar` — Menubar: A horizontal row of menu buttons with one tab stop. Pattern: APG: Menu and Menubar.
 - `@ui-kit/core/meter` — Meter: A value over a range, measured against low, high and optimum thresholds. Pattern: HTML: <meter>, ARIA: meter.
@@ -88,6 +89,7 @@ Each component is a subpath of @ui-kit/core, and a page at #<name> in the docs s
 - `@ui-kit/core/trigger-menu` — Trigger menu: A button that opens a menu: the three lines most hosts were writing around Menu, packaged as one component. Pattern: APG: Menu button.
 - `@ui-kit/core/virtual-list` — Virtual list: A windowed list: the element is the scroller and only the rows in view exist in the DOM. Pattern: APG: List (windowed).
 - `@ui-kit/core/waterfall` — Waterfall: A masonry grid: each item drops into whichever column is currently shortest, so a tall card does not leave a hole under a short one.
+- `@ui-kit/core/waterfall-chart` — Waterfall chart: The spans of one distributed trace on a shared time axis: a row per span, a bar from its start to its end, indented by depth and openable like a tree. Pattern: APG: Listbox selection and Tree keyboard, as a list of rows.
 
 ## Operating it from a model
 

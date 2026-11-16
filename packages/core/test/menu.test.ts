@@ -1,12 +1,24 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { menu } from "../src/components/menu";
 import type { MenuItem } from "../src/components/menu";
+import { PRESENCE_TIMEOUT } from "../src/platform";
 import { flush } from "../src/signal";
 
 type Options = Parameters<typeof menu>[0];
 type Instance = ReturnType<typeof menu>;
 
 const settle = (): void => flush();
+
+/** Waits out a closing submenu's exit.
+ *
+ * A submenu now leaves the way the panel does: dismissed immediately, node
+ * removed when its animations settle. jsdom has no getAnimations, so the
+ * contract's fallback is the timer a test advances - here the real one, because
+ * these cases are not about the clock. */
+async function exhaustExit(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, PRESENCE_TIMEOUT + 20));
+  settle();
+}
 
 let instances: Instance[] = [];
 
@@ -297,7 +309,7 @@ describe("menu keyboard", () => {
     expect(document.activeElement?.getAttribute("data-value")).toBe("zoom-in");
   });
 
-  it("closes the submenu with Left and returns focus to its trigger", () => {
+  it("closes the submenu with Left and returns focus to its trigger", async () => {
     const instance = mount({ defaultOpen: true, items });
     settle();
     key(itemByValue(instance.element, "view"), "ArrowRight");
@@ -306,10 +318,13 @@ describe("menu keyboard", () => {
 
     key(document.activeElement as Element, "ArrowLeft");
     settle();
-    expect(submenuPanel("view")).toBeNull();
+    // Focus, aria and the chain are the dismissal's, and they happen now; only
+    // the node stays behind, fading, until its exit settles.
     expect(itemByValue(instance.element, "view").getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement?.getAttribute("data-value")).toBe("view");
     expect(instance.element.getAttribute("data-state")).toBe("open");
+    await exhaustExit();
+    expect(submenuPanel("view")).toBeNull();
   });
 
   it("activates the focused item with Enter and closes the menu", () => {
@@ -354,7 +369,7 @@ describe("menu keyboard", () => {
     expect(instance.element.getAttribute("data-state")).toBe("closed");
   });
 
-  it("closes the whole menu from a submenu item's Tab", () => {
+  it("closes the whole menu from a submenu item's Tab", async () => {
     const instance = mount({ defaultOpen: true, items });
     settle();
     key(itemByValue(instance.element, "view"), "ArrowRight");
@@ -363,8 +378,9 @@ describe("menu keyboard", () => {
     const event = key(document.activeElement as Element, "Tab");
     settle();
     expect(event.defaultPrevented).toBe(false);
-    expect(submenuPanel("view")).toBeNull();
     expect(instance.element.getAttribute("data-state")).toBe("closed");
+    await exhaustExit();
+    expect(submenuPanel("view")).toBeNull();
   });
 
   it("focuses the first item again after a close and reopen", () => {
@@ -515,7 +531,7 @@ describe("menu dismissal", () => {
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
   });
 
-  it("closes one level per Escape press", () => {
+  it("closes one level per Escape press", async () => {
     const instance = mount({ defaultOpen: true, items });
     settle();
     key(itemByValue(instance.element, "view"), "ArrowRight");
@@ -524,15 +540,16 @@ describe("menu dismissal", () => {
 
     key(document.body, "Escape");
     settle();
-    expect(submenuPanel("view")).toBeNull();
     expect(instance.element.getAttribute("data-state")).toBe("open");
+    await exhaustExit();
+    expect(submenuPanel("view")).toBeNull();
 
     key(document.body, "Escape");
     settle();
     expect(instance.element.getAttribute("data-state")).toBe("closed");
   });
 
-  it("closes the whole menu when a press lands outside every panel", () => {
+  it("closes the whole menu when a press lands outside every panel", async () => {
     const instance = mount({ defaultOpen: true, items });
     settle();
     key(itemByValue(instance.element, "view"), "ArrowRight");
@@ -541,11 +558,12 @@ describe("menu dismissal", () => {
 
     press(document.body);
     settle();
-    expect(submenuPanel("view")).toBeNull();
     expect(instance.element.getAttribute("data-state")).toBe("closed");
+    await exhaustExit();
+    expect(submenuPanel("view")).toBeNull();
   });
 
-  it("closes only the submenu when a press lands on another command", () => {
+  it("closes only the submenu when a press lands on another command", async () => {
     const instance = mount({ defaultOpen: true, items });
     settle();
     key(itemByValue(instance.element, "view"), "ArrowRight");
@@ -555,8 +573,9 @@ describe("menu dismissal", () => {
     settle();
     // Declined, so the press still reaches the command under the pointer.
     expect(event.defaultPrevented).toBe(false);
-    expect(submenuPanel("view")).toBeNull();
     expect(instance.element.getAttribute("data-state")).toBe("open");
+    await exhaustExit();
+    expect(submenuPanel("view")).toBeNull();
   });
 
   it("closes on a press outside the panel", () => {
@@ -726,7 +745,7 @@ describe("menu hover intent", () => {
     expect(submenuPanel("view")).toBeNull();
   });
 
-  it("closes an open submenu when another command is hovered", () => {
+  it("closes an open submenu when another command is hovered", async () => {
     const fake = clock();
     const instance = mount({ defaultOpen: true, items, schedule: fake.schedule });
     settle();
@@ -737,6 +756,7 @@ describe("menu hover intent", () => {
 
     hover(itemByValue(instance.element, "undo"));
     settle();
+    await exhaustExit();
     expect(submenuPanel("view")).toBeNull();
   });
 });
@@ -807,5 +827,247 @@ describe("menu controlled value and api", () => {
     expect(menuitemsOf(instance.element)).toHaveLength(1);
     expect(itemByValue(instance.element, "paste").textContent).toContain("Paste");
     expect(instance.element.querySelector('[role="group"]')).toBeNull();
+  });
+});
+
+describe("menu context trigger", () => {
+  /** A host-composed area. The component never renders it - that is the point of
+   * the part - so the test writes the markup a host would. */
+  function area(): HTMLElement {
+    const element = document.createElement("div");
+    element.textContent = "Right-click here";
+    // A context area is a tab stop: Shift+F10 reaches whatever has focus.
+    element.tabIndex = 0;
+    document.body.append(element);
+    return element;
+  }
+
+  function contextMenu(target: EventTarget, init: MouseEventInit = {}): MouseEvent {
+    const event = new MouseEvent("contextmenu", {
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    });
+    target.dispatchEvent(event);
+    return event;
+  }
+
+  function touch(target: EventTarget, init: PointerEventInit = {}): PointerEvent {
+    const event = new PointerEvent("pointerdown", {
+      bubbles: true,
+      cancelable: true,
+      pointerId: 1,
+      pointerType: "touch",
+      isPrimary: true,
+      button: 0,
+      clientX: 40,
+      clientY: 20,
+      ...init,
+    });
+    target.dispatchEvent(event);
+    return event;
+  }
+
+  /** jsdom has no layout. The point anchor is positioned with left and top, so
+   * the test answers the question the positioner asks by reading them back. */
+  function followStyle(marker: HTMLElement): void {
+    marker.getBoundingClientRect = () => {
+      const x = Number.parseFloat(marker.style.left) || 0;
+      const y = Number.parseFloat(marker.style.top) || 0;
+      return rect(x, y, 0, 0);
+    };
+  }
+
+  function marker(): HTMLElement | null {
+    return document.querySelector<HTMLElement>("[data-menu-point-anchor]");
+  }
+
+  it("marks the host's area with the part and opens the menu at the pointer", () => {
+    const onOpenChange = vi.fn();
+    const surface = area();
+    const instance = mount({ items, contextTrigger: () => surface, onOpenChange });
+    settle();
+    // The ported stylesheet's rule selects this part, so the host's element has
+    // to carry it.
+    expect(surface.getAttribute("data-slot")).toBe("menu-context-trigger");
+    expect(surface.getAttribute("data-state")).toBe("closed");
+
+    const event = contextMenu(surface, { button: 2, clientX: 40, clientY: 20 });
+    // The browser's own menu must not appear over ours.
+    expect(event.defaultPrevented).toBe(true);
+    const point = marker();
+    expect(point?.style.left).toBe("40px");
+    expect(point?.style.top).toBe("20px");
+    settle();
+
+    expect(instance.api.isOpen()).toBe(true);
+    expect(onOpenChange).toHaveBeenCalledWith(true, "context-menu");
+    expect(surface.getAttribute("data-state")).toBe("open");
+    // Anchored at the point and positioned by the engine like any other panel.
+    // jsdom has no layout, so the engine's first read of the marker is a zero
+    // rect; the test says where the marker is and asks it to read again, which is
+    // what a scroll or a resize does in a browser.
+    expect(instance.element.getAttribute("data-placement")).toBe("bottom-start");
+    followStyle(point as HTMLElement);
+    window.dispatchEvent(new Event("resize"));
+    expect(instance.element.style.transform).toBe("translate(40px, 28px)");
+  });
+
+  it("moves an open menu to a second right-click instead of closing it", () => {
+    const surface = area();
+    const instance = mount({ items, contextTrigger: () => surface });
+    settle();
+    contextMenu(surface, { button: 2, clientX: 40, clientY: 20 });
+    followStyle(marker() as HTMLElement);
+    settle();
+
+    const event = contextMenu(surface, { button: 2, clientX: 200, clientY: 150 });
+    expect(event.defaultPrevented).toBe(true);
+    settle();
+    expect(instance.api.isOpen()).toBe(true);
+    expect(instance.element.style.transform).toBe("translate(200px, 158px)");
+    // One point, moved: a second right-click does not stack menus or anchors.
+    expect(document.querySelectorAll("[data-menu-point-anchor]")).toHaveLength(1);
+  });
+
+  it("opens from the keyboard at the element the event names", () => {
+    const onOpenChange = vi.fn();
+    const surface = area();
+    surface.getBoundingClientRect = () => rect(100, 50, 80, 20);
+    const instance = mount({ items, contextTrigger: () => surface, onOpenChange });
+    settle();
+    // Shift+F10 and the context-menu key fire a contextmenu event with no
+    // pointer behind it: the panel opens beside what has focus.
+    contextMenu(surface);
+    settle();
+    expect(instance.api.isOpen()).toBe(true);
+    expect(onOpenChange).toHaveBeenCalledWith(true, "context-menu");
+    // Anchored at the host's element, so the engine positions against its rect
+    // and no point was synthesized.
+    expect(marker()).toBeNull();
+    expect(instance.element.getAttribute("data-placement")).toBe("bottom-start");
+    expect(instance.element.style.transform).toBe("translate(100px, 78px)");
+  });
+
+  it("opens from a long press on a touch screen, at the finger", () => {
+    const fake = clock();
+    const onOpenChange = vi.fn();
+    const surface = area();
+    const instance = mount({
+      items,
+      contextTrigger: () => surface,
+      schedule: fake.schedule,
+      onOpenChange,
+    });
+    settle();
+    touch(surface);
+    settle();
+    expect(instance.api.isOpen()).toBe(false);
+    expect(fake.delay()).toBe(500);
+
+    fake.run();
+    const point = marker();
+    expect(point?.style.top).toBe("20px");
+    followStyle(point as HTMLElement);
+    settle();
+    expect(instance.api.isOpen()).toBe(true);
+    expect(onOpenChange).toHaveBeenCalledWith(true, "context-menu");
+  });
+
+  it("treats a finger that moves as a scroll, not a long press", () => {
+    const fake = clock();
+    const surface = area();
+    const instance = mount({ items, contextTrigger: () => surface, schedule: fake.schedule });
+    settle();
+    touch(surface);
+    surface.dispatchEvent(
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        pointerType: "touch",
+        clientX: 40,
+        clientY: 120,
+      }),
+    );
+    fake.run();
+    settle();
+    expect(instance.api.isOpen()).toBe(false);
+  });
+
+  it("leaves a mouse press on the area to the right-click", () => {
+    const fake = clock();
+    const surface = area();
+    const instance = mount({ items, contextTrigger: () => surface, schedule: fake.schedule });
+    settle();
+    touch(surface, { pointerType: "mouse" });
+    settle();
+    // A mouse has a right button to ask with; holding it is a selection drag.
+    expect(fake.delay()).toBeUndefined();
+    expect(instance.api.isOpen()).toBe(false);
+  });
+
+  it("leaves a press inside the area to the host while the menu is open", () => {
+    const surface = area();
+    const instance = mount({ items, contextTrigger: () => surface });
+    settle();
+    contextMenu(surface, { button: 2, clientX: 40, clientY: 20 });
+    followStyle(marker() as HTMLElement);
+    settle();
+    const event = press(surface);
+    settle();
+    // Declined: the press belongs to the area, which is the trigger of this
+    // open, and a right-click there moves the panel rather than dismissing it.
+    expect(event.defaultPrevented).toBe(false);
+    expect(instance.api.isOpen()).toBe(true);
+  });
+
+  it("reports a plain open with one argument", () => {
+    const onOpenChange = vi.fn();
+    const surface = area();
+    const instance = mount({ items, contextTrigger: () => surface, onOpenChange });
+    settle();
+    instance.api.open();
+    settle();
+    // Adapters written against the one-argument form keep working: the reason is
+    // added only when there is one to report.
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+  });
+
+  it("marks the area closed and drops the point when the menu closes", () => {
+    const surface = area();
+    const instance = mount({ items, contextTrigger: () => surface });
+    settle();
+    contextMenu(surface, { button: 2, clientX: 40, clientY: 20 });
+    followStyle(marker() as HTMLElement);
+    settle();
+    expect(surface.getAttribute("data-state")).toBe("open");
+
+    key(document.body, "Escape");
+    settle();
+    expect(surface.getAttribute("data-state")).toBe("closed");
+    // The point belonged to that open; the exiting panel keeps its transform.
+    expect(marker()).toBeNull();
+  });
+
+  it("gives the host's markup back when the menu is disposed", () => {
+    const surface = area();
+    surface.setAttribute("data-state", "host");
+    const instance = mount({ items, contextTrigger: () => surface });
+    settle();
+    expect(surface.getAttribute("data-state")).toBe("closed");
+    instance.dispose();
+    expect(surface.getAttribute("data-state")).toBe("host");
+    expect(surface.hasAttribute("data-slot")).toBe(false);
+  });
+
+  it("leaves the browser's own menu to a host that claims the event first", () => {
+    const surface = area();
+    // A listener added first runs first, and this component declines an event
+    // that was already answered.
+    surface.addEventListener("contextmenu", (event) => event.preventDefault());
+    const instance = mount({ items, contextTrigger: () => surface });
+    settle();
+    contextMenu(surface, { button: 2, clientX: 40, clientY: 20 });
+    settle();
+    expect(instance.api.isOpen()).toBe(false);
   });
 });

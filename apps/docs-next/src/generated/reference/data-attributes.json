@@ -2020,6 +2020,24 @@
       ]
     },
     {
+      "component": "mention-menu",
+      "parts": [
+        "empty",
+        "group",
+        "group-label",
+        "hint",
+        "icon",
+        "input",
+        "item",
+        "label",
+        "list",
+        "panel",
+        "root",
+        "separator",
+        "status"
+      ]
+    },
+    {
       "component": "menu",
       "parts": [
         "arrow",
@@ -2035,6 +2053,14 @@
         "bar",
         "label",
         "track"
+      ]
+    },
+    {
+      "component": "navigation-menu",
+      "parts": [
+        "indicator",
+        "item",
+        "viewport"
       ]
     },
     {
@@ -2190,6 +2216,24 @@
         "container",
         "item",
         "spacer"
+      ]
+    },
+    {
+      "component": "waterfall-chart",
+      "parts": [
+        "axis",
+        "bar",
+        "cell",
+        "column-header",
+        "empty",
+        "header-row",
+        "indicator",
+        "label",
+        "mark",
+        "row",
+        "row-header",
+        "tick",
+        "waterfall-chart"
       ]
     }
   ]

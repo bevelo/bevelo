@@ -525,6 +525,18 @@
           "unregisterAgentComponent"
         ],
         "package": "@ui-kit/core"
+      },
+      {
+        "id": "core.mention-trigger",
+        "status": "owned",
+        "summary": "Where a trigger like @ or / sits relative to a caret in a text field, and what replacing its match produces: pure matching, insertion and the range and caret a host writes back, so a suggestion menu and its host cannot disagree about the text they agreed to replace.",
+        "exports": [
+          "findMentionMatch",
+          "replaceMention",
+          "defaultMentionInsert",
+          "defaultMentionFilter"
+        ],
+        "package": "@ui-kit/core"
       }
     ],
     "testing": [

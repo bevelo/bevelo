@@ -408,6 +408,26 @@ export type { TreeItem, TreeRow } from "./components/tree";
 // Menus and navigation surfaces.
 export { menu } from "./components/menu";
 
+// A suggestion menu anchored in someone else's text: the matching and the
+// insertion are pure functions so a host can reason about the same range.
+export {
+  defaultMentionFilter,
+  defaultMentionInsert,
+  findMentionMatch,
+  mentionMenu,
+  MENTION_FIELDS,
+  replaceMention,
+} from "./components/mention-menu";
+export type {
+  MentionEdit,
+  MentionField,
+  MentionFilter,
+  MentionItem,
+  MentionMatch,
+  MentionRange,
+  MentionSelection,
+} from "./components/mention-menu";
+
 export { triggerMenu } from "./components/trigger-menu";
 export { navigationMenu } from "./components/navigation-menu";
 
@@ -454,6 +474,26 @@ export {
   waterfallColumns,
   waterfallContentHeight,
 } from "./components/waterfall";
+
+// A waterfall chart: the spans of one distributed trace on a shared time axis.
+// It is not the masonry `waterfall` above — same reference name, different chart.
+export {
+  visibleWaterfallRows,
+  waterfallChart,
+  waterfallFormat,
+  waterfallPercentAt,
+  waterfallPlacement,
+  waterfallRange,
+  waterfallTickTimes,
+  waterfallTicks,
+} from "./components/waterfall-chart";
+export type {
+  WaterfallRange,
+  WaterfallRow,
+  WaterfallSpan,
+  WaterfallSpanStatus,
+  WaterfallTick,
+} from "./components/waterfall-chart";
 
 export {
   COLOR_FORMATS,

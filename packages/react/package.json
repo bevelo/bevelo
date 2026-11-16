@@ -37,6 +37,7 @@
     "./label": "./src/label.tsx",
     "./listbox": "./src/listbox.tsx",
     "./menu": "./src/menu.tsx",
+    "./mention-menu": "./src/mention-menu.tsx",
     "./menubar": "./src/menubar.tsx",
     "./meter": "./src/meter.tsx",
     "./navigation-menu": "./src/navigation-menu.tsx",
@@ -79,6 +80,7 @@
     "./trigger-menu": "./src/trigger-menu.tsx",
     "./virtual-list": "./src/virtual-list.tsx",
     "./waterfall": "./src/waterfall.tsx",
+    "./waterfall-chart": "./src/waterfall-chart.tsx",
     "./checkbox-group": "./src/checkbox-group.tsx"
   },
   "scripts": {
