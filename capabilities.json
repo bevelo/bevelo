@@ -168,6 +168,14 @@
         "exports": [
           "createPresenceList"
         ]
+      },
+      {
+        "id": "motion.gesture-state",
+        "status": "owned",
+        "summary": "Hover, press and focus as state rather than as a prop family: a touch pointer never hovers, a press that started inside keeps the element hovered while the pointer drifts out, focus means :focus-visible, and onChange fires once per real change with one object identity per change so it doubles as a useSyncExternalStore snapshot.",
+        "exports": [
+          "createGestureState"
+        ]
       }
     ],
     "dnd": [
@@ -621,6 +629,14 @@
           "unregisterAgentComponent"
         ],
         "package": "@ui-kit/core"
+      },
+      {
+        "id": "core.sortable-engine",
+        "status": "owned",
+        "summary": "The sortable list rebuilt on the engine: one drag space, one controller and one stage per row, with the plan applied as stage targets instead of the hand-written session, measure-once policy and per-item motion records the old component carried.",
+        "exports": [
+          "sortableEngine"
+        ]
       }
     ],
     "testing": [

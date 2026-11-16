@@ -55,6 +55,7 @@ const functions = [
   "composeOrigin",
   "createPresenceList",
   "createGroup",
+  "createGestureState",
 ] as const;
 
 /** Exports that are data, not functions, and still part of the pinned surface. */

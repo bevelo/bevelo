@@ -153,4 +153,11 @@ export type {
   PresenceListOptions,
   PresenceMode,
 } from "./live/presence";
+// Gesture state: hover, press and focus as *state*, not as values. A host's intent function
+// reads `gestures.hovered ? raised : rest`, so the upstream `whileHover`/`whileTap` prop family
+// has nothing left to say here — it would be a second way to describe an intent that already
+// exists. Event -> state only: no frame, no clock, because a gesture that needed a frame to
+// notice the pointer moved would report the hover after the frame that reacted to it.
+export { createGestureState } from "./live/gesture";
+export type { GestureSnapshot, GestureState, GestureStateOptions } from "./live/gesture";
 

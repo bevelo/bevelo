@@ -461,3 +461,57 @@ pretending one replaces the other.
 all): the exit intent has to be current in the same render as `sync`, and `onSettled` has to be treated
 as a state change, because in `wait` mode the held keys start in that callback.
 
+
+## 21. Phase 4: gestures, and the sortable list rebuilt on the engine
+
+**Gestures as state** (`motion/src/live/gesture.ts`, 471 lines). Hover, press and focus are reported as
+a triple the host's intent function reads — not as a prop family. Three rules are written once instead
+of once per component: a touch pointer never hovers (a finger that is down is not a mouse that is
+over); a press that started inside keeps the element hovered while the pointer drifts out (otherwise
+every button flickers the moment you move a pixel); and focus means `:focus-visible`, decided by
+"the last input was a key" *and* the platform, because jsdom answers `matches(":focus-visible")` for any
+focused element and a UA cannot be trusted to be honest about modality. `onChange` fires once per real
+change with one object identity per change, so the same object is a `useSyncExternalStore` snapshot.
+
+**The sortable list, rebuilt** (`core/src/components/sortable-engine.ts`). 941 → 811 lines (765 → 670
+excluding comments), and the reduction is not the point: what moved out is the *runtime*. The drag
+session machine, activation and pointer capture, the measure-once-at-activation policy, collision and
+the prospective order, the per-item motion record with its supersede token, the transform string
+writer and the frame scheduling are all engine calls now. The 670 code lines that remain are the prop
+schema, the ARIA view, the keyboard path and the ref→stage reconcile seam — the parts that genuinely
+belong to a component.
+
+Kept deliberately: the old component still ships. It is deleted when every host has moved, not before —
+the plan's own rule from §5, applied to itself.
+
+Two contract gaps the rebuild exposed, both of which the next slice should close:
+
+| gap | consequence | fix |
+|---|---|---|
+| `DragController.plan()` has no orientation and always answers vertically | a horizontal list calls `sortablePlan({ orientation: "horizontal" })` itself | add `orientation` to `DragControllerOptions` |
+| `DragSnapshot.phase` is `idle \| dragging \| settling` — no `pending` | a press under the activation distance is invisible, where the old component exposed it | add the phase, and let the controller report the press that has not travelled yet |
+
+Both are additive, and both were found by building a real consumer on the engine rather than by
+reading the contract — which is the argument for having built the consumer this early.
+
+## Where the project stands
+
+| phase | state |
+|---|---|
+| 0 frame, cache, environment, pointer | **done** (79 tests) |
+| 1 segments, policies, value types, writer, track, stage | **done** (398 tests in the package) |
+| 2 drag registry, controller, plan; React `<Stage>`/`useStage`/`useTrack`/`useReducedMotion`; the end-to-end integration test | **done** (284 dnd, 280 react) |
+| 3 groups (stagger/delay/direction/when, retargeting) and the keyed presence list | **done** (in the 398) |
+| 4 gestures, and the sortable list rebuilt on the engine | **done** (14 tests in core) |
+| 5 layout: scene, `layout`/`layoutId`, scale correction, crossfade | **not started** — the design is §7 |
+| 5 acceleration: segments handed to WAAPI, with demotion | **not started** — the design is §6 |
+| 6 scroll-linked values and in-view | **not started** |
+| 6 SVG stage, feature bundles (LazyMotion equivalent), multi-select drag, `Reorder`, Motion/dnd-kit compat sugar | **not started** |
+
+Totals: **3,890 tests** across 15 projects, all green; 62 owned capabilities, 0 absent; every gate in
+`pnpm verify` that does not depend on the pre-broken docs generator passes. The engine is
+**delivered for everything a component kit needs today** (entrances, exits, groups, staggers,
+interruption, drag and drop, sortable), and **still missing the scene** — layout animation and
+scroll-linked motion — which is the largest single remaining item and the one the next phase should
+open with.
+
