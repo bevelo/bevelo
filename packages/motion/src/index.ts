@@ -127,7 +127,7 @@ export type {
   TweenPolicy,
 } from "./pure/types";
 export { composeOrigin, composeTransform, createStage, createStyleWriter, createTrack, processFrameLoop } from "./live";
-export type { DerivedTrack, Stage, StageIntent, StageOptions, StyleWriter, Track, TrackSpec } from "./live/types";
+export type { DerivedTrack, LaunchInput, Stage, StageIntent, StageOptions, StyleWriter, Track, TrackSpec } from "./live/types";
 
 // A group is the schedule over child stages: one play, ordered releases, and time as
 // frames rather than timers. It is not a second animation system — every child keeps its
@@ -164,7 +164,7 @@ export type { GestureSnapshot, GestureState, GestureStateOptions } from "./live/
 
 // Layout, acceleration, scroll and SVG.
 export { createScene } from "./live/scene";
-export type { Scene, SceneMode, SceneOptions, SceneRegisterOptions } from "./live/scene";
+export type { Scene, SceneCancelOptions, SceneMode, SceneOptions, SceneRegisterOptions } from "./live/scene";
 export { DEFAULT_STOPS, createWaapiDriver } from "./live/waapi";
 export type { WaapiAnimation, WaapiAnimate, WaapiDriver, WaapiDriverOptions, WaapiRun, WaapiRunOptions } from "./live/waapi";
 export { createInView, createScrollSource } from "./live/scroll";

@@ -677,3 +677,257 @@ describe("the cache", () => {
     named.dispose();
   });
 });
+
+describe("cancel", () => {
+  it("lands every element at its identity transform by default", async () => {
+    const { loop, scene } = createRig();
+    const card = createElement();
+    const panel = createElement();
+    place(card, CARD);
+    place(panel, { x: 0, y: 0, width: 100, height: 100 });
+    scene.register("card", card, { mode: "position" });
+    scene.register("panel", panel, { mode: "size" });
+
+    const done = scene.commit(() => {
+      place(card, { ...CARD, y: 100 });
+      place(panel, { x: 0, y: 0, width: 200, height: 200 });
+    });
+    loop.advance(50);
+    expect(translateOf(card).y).toBeCloseTo(-50, 6);
+    expect(scaleOf(panel).x).toBeCloseTo(0.75, 6);
+
+    scene.cancel();
+
+    // Written synchronously, and identity — not the value the cancel frame had reached.
+    // The host's next statement already sees both elements on their layout boxes.
+    expect(card.style.transform).toBe("translate3d(0px, 0px, 0px)");
+    expect(panel.style.transform).toBe("scale(1, 1)");
+    expect(scene.projecting).toBe(false);
+    await expect(done).resolves.toBeUndefined();
+  });
+
+  it("freezes the offset when land is false, and writes nothing afterwards", async () => {
+    const { loop, scene } = createRig();
+    const card = createElement();
+    place(card, CARD);
+    scene.register("card", card, { mode: "position" });
+
+    const done = scene.commit(() => {
+      place(card, { ...CARD, y: 100 });
+    });
+    loop.advance(50);
+    const offset = translateOf(card).y;
+    expect(offset).toBeCloseTo(-50, 6);
+
+    scene.cancel({ land: false });
+
+    // The picture is held: the offset the last frame wrote is still there, no write came
+    // from the cancel, and the scene is idle while the element is not on its layout box.
+    const held = card.style.transform;
+    expect(translateOf(card).y).toBe(offset);
+    expect(scene.projecting).toBe(false);
+    // The compositor hint is part of the picture too: a freeze does not retire it, because
+    // the transform it describes is still being held. Rejected alternative: the quiet flush
+    // a landing uses, which unpromotes the layer the host asked to keep.
+    expect(card.style.willChange).toBe("transform");
+    await expect(done).resolves.toBeUndefined();
+
+    // Pay the frame the flight owed, then prove the loop is quiet and nothing is rewritten.
+    loop.advance(16);
+    const frames = loop.stats.frames;
+    loop.advance(320);
+    expect(loop.stats.frames).toBe(frames);
+    expect(card.style.transform).toBe(held);
+
+    // A second cancel has nothing projecting to stop, so it cannot undo the freeze: the
+    // hold ends at the next commit, at unregister(), or at dispose().
+    scene.cancel();
+    expect(card.style.transform).toBe(held);
+  });
+
+  it("resolves a commit whose flight it stopped", async () => {
+    const { loop, scene } = createRig();
+    const card = createElement();
+    place(card, CARD);
+    scene.register("card", card, { mode: "position" });
+
+    const done = scene.commit(() => {
+      place(card, { ...CARD, y: 100 });
+    });
+    loop.advance(50);
+
+    scene.cancel();
+    // No rejection and no further frame: an awaiting host is released by the cancel itself.
+    await expect(done).resolves.toBeUndefined();
+  });
+
+  it("answers settled() when it cancels", async () => {
+    const { loop, scene } = createRig();
+    const card = createElement();
+    place(card, CARD);
+    scene.register("card", card, { mode: "position" });
+    scene.commit(() => {
+      place(card, { ...CARD, y: 100 });
+    });
+
+    const settled = scene.settled();
+    let answered = false;
+    void settled.then(() => {
+      answered = true;
+    });
+    loop.advance(50);
+    await Promise.resolve();
+    expect(answered).toBe(false);
+
+    scene.cancel();
+    await expect(settled).resolves.toBeUndefined();
+    await Promise.resolve();
+    expect(answered).toBe(true);
+  });
+
+  it("does nothing when nothing is projecting, however often it is called", async () => {
+    const { loop, scene } = createRig();
+    const card = createElement();
+    place(card, CARD);
+    scene.register("card", card);
+
+    // A scene that never moved: there is no projection to stop and no style to touch.
+    scene.cancel();
+    scene.cancel({ land: false });
+    expect(card.getAttribute("style")).toBeNull();
+
+    // A scene that has landed: the same no-op, on a scene that is already idle.
+    const done = scene.commit(() => {
+      place(card, { ...CARD, y: 60 });
+    });
+    loop.advance(200);
+    await done;
+    const landed = card.style.transform;
+    expect(landed).toBe("translate3d(0px, 0px, 0px)");
+
+    scene.cancel();
+    scene.cancel();
+    expect(card.style.transform).toBe(landed);
+    expect(scene.projecting).toBe(false);
+  });
+
+  it("starts the next commit from the clean layout box after a landing cancel", async () => {
+    const { loop, scene } = createRig();
+    const card = createElement();
+    place(card, CARD);
+    scene.register("card", card, { mode: "position" });
+
+    scene.commit(() => {
+      place(card, { ...CARD, y: 100 });
+    });
+    loop.advance(50);
+    expect(translateOf(card).y).toBeCloseTo(-50, 6);
+
+    scene.cancel();
+    const done = scene.commit(() => {
+      place(card, { ...CARD, y: 200 });
+    });
+
+    // The offset is gone, so this pass measures the layout box: the row was laid out at
+    // y=100 by the first commit, so the move to y=200 is -100. A flight left frozen would
+    // start from the painted y=50 and write -150 instead.
+    expect(translateOf(card).y).toBeCloseTo(-100, 6);
+    expect(translateOf(card).y).not.toBeCloseTo(-150, 6);
+    loop.advance(300);
+    await done;
+    expect(card.style.transform).toBe("translate3d(0px, 0px, 0px)");
+  });
+
+  it("starts the next commit from the frozen offset after a freeze", async () => {
+    const { loop, scene } = createRig();
+    const card = createElement();
+    place(card, CARD);
+    scene.register("card", card, { mode: "position" });
+
+    scene.commit(() => {
+      place(card, { ...CARD, y: 100 });
+    });
+    loop.advance(50);
+    scene.cancel({ land: false });
+
+    // What a browser reports once the offset is held: laid out at y=100, painted at y=50,
+    // and a computed transform of the frozen translate. The stub has to tell both stories,
+    // or the measurement under test would be the one that cannot tell them apart.
+    stubComputedStyle("matrix(1, 0, 0, 1, 0, -50)");
+    place(card, { ...CARD, y: 50 });
+
+    const done = scene.commit(() => {
+      // The row is laid out at y=200, and the held offset still paints it at y=150.
+      place(card, { x: 0, y: 150, width: 100, height: 50 });
+    });
+
+    // From the painted box to the real one: -150. Reading the layout box instead — what a
+    // scene that had forgotten the freeze would do — gives -100, a 50px jump on frame one.
+    expect(translateOf(card).y).toBeCloseTo(-150, 6);
+    expect(translateOf(card).y).not.toBeCloseTo(-100, 6);
+    loop.advance(300);
+    await done;
+    expect(card.style.transform).toBe("translate3d(0px, 0px, 0px)");
+  });
+
+  it("stops both elements of a shared pair with nothing left at an offset", async () => {
+    const { loop, scene } = createRig();
+    const leaving = createElement();
+    const arriving = createElement();
+    place(leaving, { x: 0, y: 100, width: 100, height: 100 });
+    place(arriving, { x: 300, y: 0, width: 200, height: 200 });
+    scene.register("old", leaving, { mode: "shared", sharedId: "card" });
+    scene.register("new", arriving, { mode: "shared", sharedId: "card" });
+
+    const done = scene.commit(() => {
+      leaving.remove();
+    });
+    loop.advance(50);
+    expect(Number.parseFloat(arriving.style.opacity)).toBeGreaterThan(0);
+    expect(arriving.style.transform).not.toBe("translate3d(0px, 0px, 0px) scale(1, 1)");
+
+    scene.cancel();
+
+    // The arrival is the half that travels; the departure was never written to. Both end at
+    // identity, so neither is left carrying an offset for the next pass to inherit.
+    expect(arriving.style.transform).toBe("translate3d(0px, 0px, 0px) scale(1, 1)");
+    expect(arriving.style.opacity).toBe("1");
+    expect(leaving.getAttribute("style")).toBeNull();
+    expect(scene.projecting).toBe(false);
+    await expect(done).resolves.toBeUndefined();
+  });
+
+  it("lands a counter-scaling child with its ancestor instead of orphaning it", () => {
+    const { loop, scene } = createRig();
+    const panel = createElement();
+    const icon = createElement(panel);
+    place(panel, { x: 0, y: 0, width: 100, height: 100 });
+    place(icon, { x: 10, y: 10, width: 20, height: 20 });
+    scene.register("panel", panel, { mode: "size" });
+    scene.register("icon", icon, { mode: "position" });
+
+    scene.commit(() => {
+      place(panel, { x: 0, y: 0, width: 200, height: 200 });
+      place(icon, { x: 20, y: 20, width: 20, height: 20 });
+    });
+    loop.advance(50);
+    expect(scaleOf(icon).x).toBeCloseTo(1 / scaleOf(panel).x, 6);
+
+    scene.cancel();
+
+    // Both halves of the correction land at once: an ancestor at scale 1 with a child still
+    // counter-scaling 1/0.75 would shrink the icon against a panel that is no longer scaled.
+    expect(panel.style.transform).toBe("scale(1, 1)");
+    expect(icon.style.transform).toBe("translate3d(0px, 0px, 0px) scale(1, 1)");
+    expect(scene.projecting).toBe(false);
+  });
+
+  it("throws after dispose, the way commit does", () => {
+    const { scene } = createRig();
+    scene.dispose();
+    // Inert would hide a use-after-free: the host believes it stopped a motion that had
+    // already been torn down. dispose() is the method that leaves elements alone on purpose.
+    expect(() => scene.cancel()).toThrow(/after dispose/);
+    expect(() => scene.cancel({ land: false })).toThrow(/after dispose/);
+  });
+});

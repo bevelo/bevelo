@@ -178,6 +178,11 @@ export function createStage(element: Element, options: StageOptions = {}): Stage
       // inherit.
       const deps: TrackDeps = {
         reducedMotion,
+        // Handed to every track so a launch can ask for its own frame: a release is standing
+        // demand, and the compute pass never runs to notice one.
+        request: () => {
+          if (!disposed) frame.request();
+        },
         ...(options.policy === undefined ? {} : { policy: options.policy }),
       };
       const track = createTrack(spec, deps);

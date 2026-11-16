@@ -17,13 +17,13 @@ function Row({ id, label }: { id: string; label: string }): JSX.Element {
   return (
     <li
       ref={setNodeRef}
-      data-slot="row"
+      data-slot="c-row"
       data-dragging={isDragging ? "" : undefined}
       style={{ transform: offset, transition }}
       {...attributes}
       {...listeners}
     >
-      <span data-slot="grip" aria-hidden="true">
+      <span data-slot="c-grip" aria-hidden="true">
         ⠿
       </span>
       {label}
@@ -52,14 +52,14 @@ function Demo(): JSX.Element {
         onDragEnd={onDragEnd}
       >
         <SortableContext items={items}>
-          <ul data-slot="list">
+          <ul data-slot="c-list">
             {items.map((id) => (
               <Row key={id} id={id} label={id} />
             ))}
           </ul>
         </SortableContext>
       </DndContext>
-      <p className="muted" data-slot="readout">
+      <p className="muted" data-slot="c-readout">
         order: {items.join(" · ")} {over === undefined ? "" : `— over ${over}`}
       </p>
     </div>

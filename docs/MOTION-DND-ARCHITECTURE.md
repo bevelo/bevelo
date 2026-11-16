@@ -645,3 +645,68 @@ wiring is live, which is what rots first in a file nothing imports.
 
 That last row is the pattern worth keeping: the examples were not documentation written after the fact,
 they were the first real consumers, and six of them hit the same missing seam within an hour.
+
+## 25. The two seams the examples asked for: launch, and a scene that can be cancelled
+
+Both were found by writing the examples, and both were implemented as engine code rather than
+worked around in the example that hit them.
+
+### `track.launch({ value?, velocity?, to?, policy? })`
+
+A drag writes its track with `jump()`: the pointer owns the value, there is nothing to interpolate,
+and no velocity a next segment should inherit. On release the host knows the two things the track
+does not — where the element was let go and how fast — and the travel has to continue from there.
+Before this, the only routes were re-targeting through `jump()` (velocity zeroed, so the throw is
+gone) or sampling an inertia segment by hand inside a frame job. The `motion-drag-bounds` example
+was doing the second, and the code was engine work sitting in a component file.
+
+Three decisions inside it are worth naming:
+
+- **Armed, not started.** A segment needs a start time, and the only clock a track trusts is the one
+  the frame hands it. So `launch()` records the intent to travel and the next sample starts it at
+  elapsed 0 — which is why the frame after a release reports the *release* value, not a value already
+  advanced by however long the handler took.
+- **The target can be locked against the intent.** A throw usually ends somewhere the host's state
+  does not yet know about, so the intent still reads the release point. Without a lock the very next
+  frame re-targets back and the throw is cancelled by the state that started it. The lock is the
+  intent's value *at launch*: a host that really re-targets changes it, and the ordinary interruption
+  rule takes over.
+- **The curve can be the gesture's.** A lane's policy is resolved at registration, which is right for
+  state-driven travel and wrong for a throw: the release wants inertia while the snap back on the
+  same lane wants a spring. `policy` is resolved at launch, for that travel only — which closes the
+  "policy fixed at registration" gap for the case that actually needed it.
+
+### `scene.cancel({ land? })`
+
+A layout projection in flight had no way to be stopped: unchecking a "animate the move" toggle let
+the current pass finish, so the toggle did not mean what it said. `cancel()` stops every projection
+now and settles the promises that were waiting. Its one real choice is what the elements are left
+held by, and it is not obvious which should be the default:
+
+- `land: true` (the default) puts every channel on its identity value, so the element sits at its real
+  layout position and the next commit measures a clean box.
+- `land: false` freezes the offset where it was — "hold this picture" — and the scene remembers the
+  element is frozen so the next commit measures the painted box, since painted no longer equals layout.
+
+Landing is the default because the alternative leaves an element permanently offset from its layout,
+which is the limitation the scene already documents; a caller that wants the picture held can say so.
+
+### Two defects the browser gate found while proving the above
+
+Both were invisible to jsdom and to every unit test, and both would have been blamed on the engine:
+
+1. **A flick was never a flick.** `pointerup` is a sample that does not move, so the velocity computed
+   from the last two samples is exactly 0 — the release velocity was zero for every momentum consumer,
+   in the most ordinary gesture there is. The tracker now keeps the last *movement's* velocity and
+   decays it over a 60ms stillness window: a pointer that stops and then lifts reports a stop, and a
+   pointer that lifts while moving reports the movement.
+2. **The experiments' slot names collided with the kit's examples.** `examples/styles/base.css` styles
+   generic names (`card`, `row`, `panel`, `thumb`) inside every `[data-example]` scope, because the
+   component examples are composed against that vocabulary. The experiments live in the same scope, so
+   the throw card came out styled as a kit card. Every experiment slot is now prefixed (`m-`, `dnd-`,
+   `c-`), which is what the reference kit does for its own experiments, and the gate asserts the card's
+   measured width so this cannot come back quietly.
+
+The screenshots in `test-results/engine-examples/` are the gate's own output: `throw-release.png`,
+`throw-momentum.png` and `throw-landed.png` are one throw, and `reorder-cancelled.png` is a layout pass
+cancelled mid-flight with the rows landed.

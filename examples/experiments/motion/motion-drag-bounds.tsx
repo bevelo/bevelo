@@ -9,13 +9,15 @@ import type { Experiment } from "../types";
 // plan here — that is @ui-kit/dnd — only the part every drag starts with: a value that
 // follows a pointer under constraints, and a release that keeps its momentum.
 //
-// Two honest notes, because they are the awkward part:
-// 1. A track cannot be launched with a velocity: jump() is a gesture write and it zeroes
-//    the velocity, and a track's velocity is its own continuity. So the throw is sampled
-//    from an inertiaSegment in a frame job and jumped in, while the snap back is a plain
-//    spring on the same track.
-// 2. The walls are elastic, not hard: tanh makes the overshoot asymptotic, so pulling past
-//    the edge still moves the card, just less and less.
+// The interesting part is the hand-off. A drag writes the tracks with jump() — the pointer
+// owns the value, so there is nothing to interpolate — and the release hands them the two
+// things only the gesture knows: where the card was let go, and how fast. That is
+// `track.launch()`, and it is why this file has no frame job in it: the travel is the
+// track's own segment, the curve is passed as the launch's policy (a throw wants inertia,
+// the snap back wants a spring), and the card lands on a target the launch was given.
+//
+// The walls are elastic, not hard: tanh makes the overshoot asymptotic, so pulling past the
+// edge still moves the card, just less and less.
 
 type Phase = "rest" | "drag" | "momentum" | "snap" | "edge";
 
@@ -100,37 +102,55 @@ function Demo(): JSX.Element {
       stopMomentum = null;
     };
 
+    /**
+     * The throw: hand the release velocity to the tracks and let them travel.
+     *
+     * This used to be a frame job sampling two inertia segments and jumping the tracks every
+     * frame, because a track could not be started from a velocity — jump() is a gesture write
+     * and it zeroes the velocity a throw needs. `launch()` is that seam: the value stays where
+     * the finger let go, the velocity becomes continuity, and the inertia curve is passed as
+     * the launch's policy, because a throw's curve belongs to the gesture while the snap
+     * back's belongs to the element.
+     *
+     * The projection is one engine call to find where inertia comes to rest: the target has to
+     * be known when the launch starts, since the track lands exactly on its target.
+     */
     const startMomentum = (vx: number, vy: number): void => {
       endMomentum();
       stopWatch?.();
       stopWatch = null;
-      const fromX = live.x;
-      const fromY = live.y;
-      // The segment is the engine's: an exponential decay with a bounce at each wall. The
-      // job exists only because a track cannot be started from a velocity (note 1 above).
-      const across = inertiaSegment(momentum(-limits.x, limits.x), { from: fromX, to: fromX, velocity: vx });
-      const down = inertiaSegment(momentum(-limits.y, limits.y), { from: fromY, to: fromY, velocity: vy });
-      const startedAt = loop.scheduler.now();
       live.mode = "momentum";
       setPhase("momentum");
       setRelease("released at " + String(Math.round(Math.hypot(vx, vy))) + " px/s");
-      const durationMs = Math.max(across.durationMs, down.durationMs);
+
+      const across = inertiaSegment(momentum(-limits.x, limits.x), {
+        from: live.x,
+        to: live.x,
+        velocity: vx,
+      });
+      const down = inertiaSegment(momentum(-limits.y, limits.y), {
+        from: live.y,
+        to: live.y,
+        velocity: vy,
+      });
+      const restX = across.at(across.durationMs).value;
+      const restY = down.at(down.durationMs).value;
+
+      xTrack.launch({ velocity: vx, policy: momentum(-limits.x, limits.x), to: restX });
+      yTrack.launch({ velocity: vy, policy: momentum(-limits.y, limits.y), to: restY });
+
+      // The tracks land on their targets, so the host adopts them once: "has it settled?" is a
+      // track's own answer, and guessing a duration is how a readout ends up lying for a frame.
       const stop = loop.job({
         kind: "compute",
-        beat: "sample",
-        name: "card:momentum",
-        run: (now: number): void => {
-          const elapsed = now - startedAt;
-          const nextX = across.at(elapsed).value;
-          const nextY = down.at(elapsed).value;
-          live.x = nextX;
-          live.y = nextY;
-          xTrack.jump(nextX);
-          yTrack.jump(nextY);
-          stage.request();
-          if (elapsed < durationMs) return;
+        beat: "commit",
+        name: "card:landed",
+        run: (): void => {
+          if (!xTrack.settled || !yTrack.settled) return;
           stop();
           stopMomentum = null;
+          live.x = xTrack.value();
+          live.y = yTrack.value();
           live.mode = "rest";
           setPhase("rest");
         },
@@ -255,25 +275,25 @@ function Demo(): JSX.Element {
 
   return (
     <div data-example="motion-drag-bounds">
-      <div data-slot="controls">
-        <button type="button" data-slot="action" onClick={() => controllerRef.current?.snap()}>
+      <div data-slot="m-controls">
+        <button type="button" data-slot="m-action" onClick={() => controllerRef.current?.snap()}>
           Snap back
         </button>
-        <output data-slot="phase" aria-live="polite">
+        <output data-slot="m-phase" aria-live="polite">
           {phase}
         </output>
-        <output ref={readoutRef} data-slot="readout">
+        <output ref={readoutRef} data-slot="m-readout">
           x 0 · y 0
         </output>
       </div>
-      <div ref={boxRef} data-slot="box">
-        <div ref={cardRef} data-slot="card">
-          <span data-slot="card-kicker">pointer</span>
-          <strong data-slot="card-title">Throw me</strong>
-          <span data-slot="card-note">the edges resist, the release keeps its speed</span>
+      <div ref={boxRef} data-slot="m-box">
+        <div ref={cardRef} data-slot="m-card">
+          <span data-slot="m-card-kicker">pointer</span>
+          <strong data-slot="m-card-title">Throw me</strong>
+          <span data-slot="m-card-note">the edges resist, the release keeps its speed</span>
         </div>
       </div>
-      <p data-slot="note" aria-live="polite">
+      <p data-slot="m-note" aria-live="polite">
         {release}
       </p>
     </div>
@@ -284,12 +304,12 @@ export const experiment: Experiment = {
   id: "motion-drag-bounds",
   group: "motion",
   title: "A card you can throw, inside a box",
-  blurb: "Pointer tracking feeds tracks inside elastic walls; letting go hands the flick's velocity to an inertia segment.",
+  blurb: "Pointer tracking feeds tracks inside elastic walls; letting go hands the flick's velocity to track.launch, which travels on the inertia curve and lands where it projects to rest.",
   tryThis: [
     "Drag the card past an edge and feel the resistance",
     "Fling it and let go: it decays and bounces off the walls",
     "Press Snap back mid-throw",
   ],
-  uses: ["createPointerTracker", "createStage", "inertiaSegment", "stage.derived"],
+  uses: ["createPointerTracker", "createStage", "track.launch", "inertiaSegment", "stage.derived"],
   Component: Demo,
 };

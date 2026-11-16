@@ -22,7 +22,7 @@ function Demo(): JSX.Element {
 
   return (
     <div data-example="compat-framer-shape">
-      <div className="row" data-slot="controls">
+      <div className="row" data-slot="c-controls">
         <button type="button" onClick={() => setShown((value) => !value)}>
           {shown ? "Hide the cards" : "Show the cards"}
         </button>
@@ -35,7 +35,7 @@ function Demo(): JSX.Element {
       </div>
 
       <motion.ul
-        data-slot="cards"
+        data-slot="c-cards"
         variants={list}
         initial="hidden"
         animate={shown ? "shown" : "hidden"}
@@ -44,7 +44,7 @@ function Demo(): JSX.Element {
         {["First", "Second", "Third"].map((label) => (
           <motion.li
             key={label}
-            data-slot="card"
+            data-slot="c-card"
             variants={list}
             whileHover={{ y: -4, scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
@@ -55,13 +55,13 @@ function Demo(): JSX.Element {
         ))}
       </motion.ul>
 
-      <div data-slot="chips">
+      <div data-slot="c-chips">
         <AnimatePresence mode="sync">
           {chips.map((chip) => (
             <motion.button
               key={chip}
               type="button"
-              data-slot="chip"
+              data-slot="c-chip"
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.8 }}
@@ -74,7 +74,7 @@ function Demo(): JSX.Element {
         </AnimatePresence>
       </div>
 
-      <p className="muted" data-slot="footnote">
+      <p className="muted" data-slot="c-footnote">
         The cards are one <code>motion.ul</code> with a variant; the chips are an{" "}
         <code>AnimatePresence</code>, so a removed chip stays mounted until its exit settles.
       </p>

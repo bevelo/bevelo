@@ -134,38 +134,38 @@ function Demo(): JSX.Element {
 
   return (
     <div data-example="motion-scroll">
-      <div data-slot="meter">
-        <div data-slot="meter-track">
-          <div ref={barRef} data-slot="meter-fill" />
+      <div data-slot="m-meter">
+        <div data-slot="m-meter-track">
+          <div ref={barRef} data-slot="m-meter-fill" />
         </div>
-        <output ref={readoutRef} data-slot="readout">
+        <output ref={readoutRef} data-slot="m-readout">
           0% · 0 / 0 px
         </output>
       </div>
-      <div ref={scrollerRef} data-slot="scroller" tabIndex={0} aria-label="Scrollable article">
-        <div ref={headerRef} data-slot="header">
-          <strong data-slot="header-title">Position, not a listener</strong>
-          <span data-slot="header-note">one sample per frame, read by three intents</span>
+      <div ref={scrollerRef} data-slot="m-scroller" tabIndex={0} aria-label="Scrollable article">
+        <div ref={headerRef} data-slot="m-header">
+          <strong data-slot="m-header-title">Position, not a listener</strong>
+          <span data-slot="m-header-note">one sample per frame, read by three intents</span>
         </div>
-        <div data-slot="copy">
+        <div data-slot="m-copy">
           {PARAGRAPHS.map((text) => (
-            <p key={text.slice(0, 24)} data-slot="paragraph">
+            <p key={text.slice(0, 24)} data-slot="m-paragraph">
               {text}
             </p>
           ))}
         </div>
-        <div ref={cardRef} data-slot="card">
-          <span data-slot="card-kicker">driven</span>
-          <strong data-slot="card-title">rotate = progress x 180</strong>
+        <div ref={cardRef} data-slot="m-card">
+          <span data-slot="m-card-kicker">driven</span>
+          <strong data-slot="m-card-title">rotate = progress x 180</strong>
         </div>
-        <div data-slot="tail" />
-        <div ref={revealRef} data-slot="reveal">
-          <span data-slot="reveal-kicker">in view</span>
-          <strong data-slot="reveal-title">Revealed once, then left alone</strong>
-          <span data-slot="reveal-note">createInView resolves this on the frame it becomes visible</span>
+        <div data-slot="m-tail" />
+        <div ref={revealRef} data-slot="m-reveal">
+          <span data-slot="m-reveal-kicker">in view</span>
+          <strong data-slot="m-reveal-title">Revealed once, then left alone</strong>
+          <span data-slot="m-reveal-note">createInView resolves this on the frame it becomes visible</span>
         </div>
       </div>
-      <p data-slot="note" aria-live="polite">
+      <p data-slot="m-note" aria-live="polite">
         The reveal has {revealed ? "fired" : "not fired"} · scroll the panel, then scroll back
       </p>
     </div>

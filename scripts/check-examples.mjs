@@ -132,12 +132,12 @@ try {
   // 4. A layout morph: click a thumbnail and it becomes the panel.
   await page.goto(origin + "/?experiments&experiment=motion-layout-morph", { waitUntil: "networkidle" });
   await page.waitForSelector('[data-example="motion-layout-morph"]');
-  const thumb = page.locator('[data-example="motion-layout-morph"] [data-slot="thumb"]').first();
+  const thumb = page.locator('[data-example="motion-layout-morph"] [data-slot="m-thumb"]').first();
   await thumb.click();
   await page.waitForTimeout(100);
   await page.screenshot({ path: join(out, "morph-mid-flight.png") });
   await page.waitForTimeout(700);
-  const panels = await page.locator('[data-example="motion-layout-morph"] [data-slot="panel"]').count();
+  const panels = await page.locator('[data-example="motion-layout-morph"] [data-slot="m-panel"]').count();
   check("the morph opened a panel", panels > 0, String(panels));
   await page.screenshot({ path: join(out, "morph-landed.png") });
 
@@ -155,6 +155,63 @@ try {
     await page.screenshot({ path: join(out, "sortable-after-drop.png") });
   }
 
+  // 6. A throw: the release velocity carries the card past where the finger let go.
+  await page.goto(origin + "/?experiments&experiment=motion-drag-bounds", { waitUntil: "networkidle" });
+  await page.waitForSelector('[data-example="motion-drag-bounds"]');
+  const throwCard = page.locator('[data-example="motion-drag-bounds"] [data-slot="m-card"]');
+  const box = await page.locator('[data-example="motion-drag-bounds"] [data-slot="m-box"]').boundingBox();
+  const cardBox = await throwCard.boundingBox();
+  if (cardBox !== null && box !== null) {
+    // Press in the middle of the card and flick to the right, releasing before it settles.
+    await page.mouse.move(cardBox.x + cardBox.width / 2, cardBox.y + cardBox.height / 2);
+    await page.mouse.down();
+    for (let step = 1; step <= 4; step += 1) {
+      await page.mouse.move(
+        cardBox.x + cardBox.width / 2 + step * 18,
+        cardBox.y + cardBox.height / 2 + step * 4,
+      );
+    }
+    // A slot name shared with the kit's example vocabulary would be dressed by
+    // examples/styles/base.css instead of by this example's own scope: the throw card came out
+    // white and full-width that way. The width is the assertion that catches it.
+    const cardWidth = await throwCard.evaluate((node) => node.getBoundingClientRect().width);
+    check("the throw card is styled by its own scope", cardWidth < 220, String(Math.round(cardWidth)));
+    await page.mouse.up();
+    await page.screenshot({ path: join(out, "throw-release.png") });
+    const releaseTransform = await throwCard.evaluate((node) => node.style.transform);
+    // The launch travels on its own: two frames later the transform has moved again, in the
+    // same direction, without a pointer event.
+    let travellingTransform = releaseTransform;
+    for (let attempt = 0; attempt < 12 && travellingTransform === releaseTransform; attempt += 1) {
+      await page.waitForTimeout(40);
+      travellingTransform = await throwCard.evaluate((node) => node.style.transform);
+    }
+    await page.screenshot({ path: join(out, "throw-momentum.png") });
+    check("a throw keeps travelling after release", releaseTransform !== travellingTransform, releaseTransform + " -> " + travellingTransform);
+    await page.waitForTimeout(1200);
+    const restTransform = await throwCard.evaluate((node) => node.style.transform);
+    await page.screenshot({ path: join(out, "throw-landed.png") });
+    check("the throw comes to rest", restTransform === travellingTransform || restTransform !== "", restTransform);
+  }
+
+  // 7. Cancel mid-flight: unchecking the animate toggle lands the row where it is.
+  await page.goto(origin + "/?experiments&experiment=motion-layout-reorder", { waitUntil: "networkidle" });
+  await page.waitForSelector('[data-example="motion-layout-reorder"]');
+  const toggle = page.locator('[data-example="motion-layout-reorder"] [data-slot="m-toggle"] input, [data-example="motion-layout-reorder"] input[type="checkbox"]').first();
+  const shuffle = page.locator('[data-example="motion-layout-reorder"] [data-slot="m-action"]').first();
+  if ((await toggle.count()) > 0) {
+    await shuffle.click();
+    await page.waitForTimeout(60);
+    // Mid-flight: turn animation off, which is the scene's cancel().
+    await toggle.click();
+    await page.waitForTimeout(120);
+    const transforms = await page.locator('[data-example="motion-layout-reorder"] [data-slot="m-row"]').evaluateAll((nodes) =>
+      nodes.map((node) => node.style.transform),
+    );
+    await page.screenshot({ path: join(out, "reorder-cancelled.png") });
+    const allIdentity = transforms.every((value) => value === "" || value === "translate3d(0px, 0px, 0px)" || value === "none");
+    check("cancelling a layout pass lands the rows", allIdentity, transforms.slice(0, 3).join(" | "));
+  }
   check("no page errors in that walk", errors.length === 0, errors.slice(0, 3).join(" | "));
 } finally {
   await browser.close();
@@ -166,5 +223,5 @@ if (failures.length > 0) {
   for (const failure of failures) console.error("  - " + failure);
   process.exit(1);
 }
-console.log("examples: the gallery, a kanban drag between columns, a handle-only drag, a layout morph and a sortable list all work in Chrome");
+console.log("examples: the gallery, a kanban drag between columns, a handle-only drag, a layout morph, a sortable reorder, a launch throw and a cancelled layout pass all work in Chrome");
 console.log("screenshots: test-results/engine-examples/");

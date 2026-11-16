@@ -89,11 +89,11 @@ function ActionButton(props: {
   }, [action.id, action.label, loop]);
 
   return (
-    <button ref={elementRef} type="button" data-slot="action" data-action={action.id}>
-      <span data-slot="glyph" aria-hidden="true">
+    <button ref={elementRef} type="button" data-slot="m-action" data-action={action.id}>
+      <span data-slot="m-glyph" aria-hidden="true">
         {action.glyph}
       </span>
-      <span data-slot="label">{action.label}</span>
+      <span data-slot="m-label">{action.label}</span>
     </button>
   );
 }
@@ -114,17 +114,17 @@ function Demo(): JSX.Element {
 
   return (
     <div data-example="motion-gesture">
-      <div data-slot="row">
+      <div data-slot="m-row">
         {loop === null
           ? null
           : ACTIONS.map((action) => (
               <ActionButton key={action.id} action={action} loop={loop} onReport={report} />
             ))}
       </div>
-      <p data-slot="log" aria-live="polite">
+      <p data-slot="m-log" aria-live="polite">
         {log}
       </p>
-      <p data-slot="hint">
+      <p data-slot="m-hint">
         Hover and press any button. Then press <kbd>Tab</kbd>: the same lift appears for keyboard focus only.
       </p>
     </div>

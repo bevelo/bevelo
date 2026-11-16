@@ -48,8 +48,14 @@ interface Press {
   /** Last emitted sample: the base for `dx`/`dy`, seeded at activation. */
   emitX: number;
   emitY: number;
+  /** Velocity of the most recent movement, in px/ms. */
   vx: number;
   vy: number;
+  /** The same, kept past the moves that stop moving: a flick ends with a still finger. */
+  movedVx: number;
+  movedVy: number;
+  /** When the last movement happened, for the stillness decay below. */
+  movedAt: number;
   /** True between activate and release/cancel. */
   active: boolean;
   timer: ReturnType<typeof setTimeout> | undefined;
@@ -79,14 +85,38 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
     options.onSignal(signal);
   };
 
-  const base = (current: Press): SignalBase => ({
-    id: current.pointerId,
-    x: current.lastX,
-    y: current.lastY,
-    t: current.lastT,
-    vx: current.vx,
-    vy: current.vy,
-  });
+  /**
+   * How still a pointer has to be before its velocity reads as zero, in ms.
+   *
+   * The bug this exists for: a flick is "move fast, then lift", and the lift is a sample with
+   * no movement, so the velocity computed from the last two samples is exactly 0 — the throw
+   * gets no momentum at all, in every host, from the most ordinary gesture there is. The fix
+   * keeps the last movement's velocity and decays it over this window, which is what a gesture
+   * library has to do; the number is the point where a held-still finger should read as a stop.
+   * Rejected alternative: report the raw last-sample velocity and let every host decay it,
+   * which is the same arithmetic written once per host and forgotten in most of them.
+   */
+  const STILLNESS_MS = 60;
+
+  /** The velocity a host should act on: the last movement, faded out while the pointer rests. */
+  const effectiveVelocity = (current: Press): { vx: number; vy: number } => {
+    const idle = current.lastT - current.movedAt;
+    if (current.movedAt === 0 || idle >= STILLNESS_MS) return { vx: 0, vy: 0 };
+    const factor = 1 - idle / STILLNESS_MS;
+    return { vx: current.movedVx * factor, vy: current.movedVy * factor };
+  };
+
+  const base = (current: Press): SignalBase => {
+    const velocity = effectiveVelocity(current);
+    return {
+      id: current.pointerId,
+      x: current.lastX,
+      y: current.lastY,
+      t: current.lastT,
+      vx: velocity.vx,
+      vy: velocity.vy,
+    };
+  };
 
   const endPress = (): void => {
     const current = press;
@@ -135,6 +165,13 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
     // samples in every engine.
     current.vx = dt > 0 ? (next.clientX - current.lastX) / dt : 0;
     current.vy = dt > 0 ? (next.clientY - current.lastY) / dt : 0;
+    // Remembered separately from `vx`/`vy`: the release sample has no movement of its own, so
+    // the value a throw needs is the last one that did move.
+    if (dt > 0 && (next.clientX !== current.lastX || next.clientY !== current.lastY)) {
+      current.movedVx = current.vx;
+      current.movedVy = current.vy;
+      current.movedAt = t;
+    }
     current.lastX = next.clientX;
     current.lastY = next.clientY;
     current.lastT = t;
@@ -258,6 +295,9 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
       emitY: event.clientY,
       vx: 0,
       vy: 0,
+      movedVx: 0,
+      movedVy: 0,
+      movedAt: 0,
       active: false,
       timer: undefined,
     };

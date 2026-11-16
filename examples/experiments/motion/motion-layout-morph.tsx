@@ -126,35 +126,35 @@ function Demo(): JSX.Element {
 
   return (
     <div data-example="motion-layout-morph">
-      <div data-slot="controls">
-        <button type="button" data-slot="action" onClick={() => morph(null)} disabled={open === null}>
+      <div data-slot="m-controls">
+        <button type="button" data-slot="m-action" onClick={() => morph(null)} disabled={open === null}>
           Close
         </button>
-        <output data-slot="status" aria-live="polite">
+        <output data-slot="m-status" aria-live="polite">
           {status}
         </output>
-        <output data-slot="counter">
+        <output data-slot="m-counter">
           morphs {morphs} · interrupted {interruptions}
         </output>
-        <kbd data-slot="hint">Esc</kbd>
+        <kbd data-slot="m-hint">Esc</kbd>
       </div>
-      <ul data-slot="grid">
+      <ul data-slot="m-grid">
         {CARDS.map((card) => {
           // The picked card leaves the document, because a "shared" partner is defined as
           // the element that actually left during the commit. Hiding it with CSS would
           // leave it connected and there would be nothing to morph from.
           if (open === card.id) return null;
           return (
-            <li key={card.id} data-slot="cell">
+            <li key={card.id} data-slot="m-cell">
               <button
                 ref={thumbRefFor(card.id)}
                 type="button"
-                data-slot="thumb"
+                data-slot="m-thumb"
                 onClick={() => morph(card.id)}
                 aria-label={"Open " + card.title}
               >
-                <span data-slot="thumb-title">{card.title}</span>
-                <span data-slot="thumb-glyph" aria-hidden="true">
+                <span data-slot="m-thumb-title">{card.title}</span>
+                <span data-slot="m-thumb-glyph" aria-hidden="true">
                   {card.title.slice(0, 1)}
                 </span>
               </button>
@@ -163,11 +163,11 @@ function Demo(): JSX.Element {
         })}
       </ul>
       {current === undefined ? (
-        <p data-slot="empty">Pick a box. It becomes the panel, and the panel becomes the box.</p>
+        <p data-slot="m-empty">Pick a box. It becomes the panel, and the panel becomes the box.</p>
       ) : (
-        <div ref={panelRef} data-slot="panel" role="region" aria-label={current.title}>
-          <h3 data-slot="panel-title">{current.title}</h3>
-          <p data-slot="panel-body">{current.body}</p>
+        <div ref={panelRef} data-slot="m-panel" role="region" aria-label={current.title}>
+          <h3 data-slot="m-panel-title">{current.title}</h3>
+          <p data-slot="m-panel-body">{current.body}</p>
         </div>
       )}
     </div>

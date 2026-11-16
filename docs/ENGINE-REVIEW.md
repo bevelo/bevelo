@@ -106,3 +106,34 @@ the list would have" is not stable across idle states. Fixing it means measuring
 construction, which turns a passive read into a layout read at a moment the host did not ask for (and
 outside a read pass). The current behaviour is pinned by a test with a comment, and the gap is written
 here: a host that needs the order before the first drag should ask its own data, not the snapshot.
+
+## Fifth pass: the two seams, and two defects the browser found
+
+### Fixed while closing the gaps
+
+**A flick was never a flick.** `pointerup` is a sample that does not move, so the velocity computed
+from the last two samples is exactly zero. Every momentum consumer in the tree — the throw example, the
+drag overlay's release, autoscroll — was receiving a release velocity of 0 from the most ordinary gesture
+there is, and the unit suite could not see it because jsdom drives the pointer with synthetic timestamps
+that a test author picks to be convenient. The tracker now keeps the last *movement's* velocity and decays
+it over a 60ms stillness window, so a pointer that stops and then lifts reports a stop. Found by the
+browser gate, not by reasoning.
+
+**The experiments' slot names collided with the kit's examples.** `examples/styles/base.css` styles
+generic slot names inside every `[data-example]` scope, and the experiments live in that scope, so a
+throw card became a kit card. The screenshots made it obvious; no assertion was watching for it. Every
+experiment slot is prefixed now (`m-`, `dnd-`, `c-`) and the gate asserts a measured width.
+
+### Deliberately not fixed
+
+**The scene's `land: false` freeze is a state a caller can forget.** After a freeze, `projecting` is
+false, `settled()` has resolved and the loop is idle *while a transform is still on the element*. Any new
+code path that reads "not projecting" as "at rest" loses the held offset silently. The honest options were
+a mode flag the caller must remember anyway, or making freeze impossible; the flag is documented in the
+module and here instead, because a paused picture is a real thing a host asks for during a transition that
+another element is driving.
+
+**A second `cancel()` cannot undo a freeze.** Nothing is projecting, so there is nothing to cancel; only a
+commit, an unregister or a dispose clears the held transform. Recorded because "cancel twice" is exactly
+what a host writes in a cleanup path.
+

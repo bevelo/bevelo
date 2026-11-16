@@ -165,8 +165,8 @@ function Demo(): JSX.Element {
 
   return (
     <div data-example="motion-svg-path">
-      <div data-slot="controls">
-        <label data-slot="slider-label">
+      <div data-slot="m-controls">
+        <label data-slot="m-slider-label">
           progress
           <input
             type="range"
@@ -178,28 +178,28 @@ function Demo(): JSX.Element {
             aria-label="Draw progress"
           />
         </label>
-        <button type="button" data-slot="action" onClick={drawAgain}>
+        <button type="button" data-slot="m-action" onClick={drawAgain}>
           Draw again
         </button>
-        <output data-slot="readout">{Math.round(progress * 100)}%</output>
+        <output data-slot="m-readout">{Math.round(progress * 100)}%</output>
       </div>
-      <div data-slot="drawings">
+      <div data-slot="m-drawings">
         {DRAWINGS.map((drawing) => (
-          <figure key={drawing.id} data-slot="drawing" data-drawing={drawing.id}>
-            <svg data-slot="canvas" viewBox={drawing.viewBox} role="img" aria-label={drawing.title}>
-              <line data-slot="baseline" x1="16" y1="134" x2="304" y2="134" />
-              <path ref={pathRefFor(drawing.id)} data-slot="path" d={drawing.path} />
+          <figure key={drawing.id} data-slot="m-drawing" data-drawing={drawing.id}>
+            <svg data-slot="m-canvas" viewBox={drawing.viewBox} role="img" aria-label={drawing.title}>
+              <line data-slot="m-baseline" x1="16" y1="134" x2="304" y2="134" />
+              <path ref={pathRefFor(drawing.id)} data-slot="m-path" d={drawing.path} />
             </svg>
-            <figcaption data-slot="caption">
-              <strong data-slot="drawing-title">{drawing.title}</strong>
-              <span data-slot="drawing-hint">
+            <figcaption data-slot="m-caption">
+              <strong data-slot="m-drawing-title">{drawing.title}</strong>
+              <span data-slot="m-drawing-hint">
                 {drawing.hint} · {percentOf(drawing)}% drawn
               </span>
             </figcaption>
           </figure>
         ))}
       </div>
-      <p data-slot="note">
+      <p data-slot="m-note">
         The slider jumps each path straight to its value; Draw again changes the intent and lets the 700 ms tween travel.
       </p>
     </div>

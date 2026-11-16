@@ -21,6 +21,38 @@ export interface TrackSpec {
   readonly role?: PropertyRole;
 }
 
+/**
+ * What a host hands a track when it wants to start travel itself.
+ *
+ * The case this exists for: a gesture has been moving the element with `jump()`, which is
+ * the right tool while the pointer owns the value (no travel to interpolate, no velocity to
+ * inherit). On release the host knows two things the track does not — where the element was
+ * let go and how fast — and wants the travel to continue from there. Without this the only
+ * way was to re-target with `jump()` (velocity zeroed, so the throw is gone) or to sample an
+ * inertia segment by hand in a frame job, which is engine work leaking into a component.
+ *
+ * Rejected alternative: a `velocity` field on the spec, read once at registration. A release
+ * velocity is known at release, not at registration.
+ */
+export interface LaunchInput {
+  /** Where the element is now. Defaults to the value on screen. */
+  readonly value?: number;
+  /** Units per second it is moving. Defaults to 0 — a launch from rest. */
+  readonly velocity?: number;
+  /** Where to travel. Defaults to the intent, which is the usual case: the resting slot. */
+  readonly to?: number;
+  /**
+   * How to travel, for this launch only.
+   *
+   * A track's policy is resolved when it registers, which is right for state-driven travel:
+   * the same element interrupts the same way all session. A throw is not that — the release
+   * velocity wants an inertia policy while the snap back on the same lane wants a spring —
+   * and re-registering a track to change its curve would lose the continuity that made
+   * launching worth it. Omitted means the track's own policy.
+   */
+  readonly policy?: Policy;
+}
+
 /** One animatable lane with continuity. */
 export interface Track {
   readonly name: string;
@@ -37,6 +69,16 @@ export interface Track {
   sample(now: number): boolean;
   /** Jump to a value without animating: a gesture moving the target, or reduced motion. */
   jump(to: number): void;
+  /**
+   * Start travel from a value and a velocity the host measured — the release of a drag.
+   *
+   * The segment begins on the next frame (so the launch value is what that frame reports) and
+   * travels to the intent's target unless `to` names another. It requests a frame by itself:
+   * a launch is standing demand, unlike registering a track. Non-finite fields are ignored
+   * rather than thrown on, because a pointer stream that produced NaN must not crash the
+   * handler that ends a gesture.
+   */
+  launch(input?: LaunchInput): void;
   /** Notified once per frame with the sampled value. Returns the unsubscribe. */
   subscribe(listener: (value: number) => void): () => void;
 }

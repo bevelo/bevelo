@@ -60,7 +60,7 @@
       {
         "id": "motion.layout",
         "status": "owned",
-        "summary": "Layout animation: the FLIP primitives (measure, flipTransform, applyTransform, layoutAnimation) plus the scene that makes them a system — commit(run) measures, runs the host DOM change, measures again, inverts through the style writer and animates every channel to identity, with position/size/shared modes, counter-scaled children, and an interrupted projection starting from the displayed box.",
+        "summary": "Layout animation: the FLIP primitives (measure, flipTransform, applyTransform, layoutAnimation) plus the scene that makes them a system — commit(run) measures, runs the host DOM change, measures again, inverts through the style writer and animates every channel to identity, with position/size/shared modes, counter-scaled children, and an interrupted projection starting from the displayed box. A scene can also be cancelled: cancel() stops every projection now and either lands the elements at their real layout position (the default) or freezes them with the offset in place.",
         "exports": [
           "measure",
           "flipTransform",
@@ -134,7 +134,7 @@
       {
         "id": "motion.stage",
         "status": "owned",
-        "summary": "The live half: a track remembers the value on screen and the velocity behind it and re-segments from that pair when the intent changes; the writer composes every transform channel into one string; the stage owns one element, its tracks and its single flush.",
+        "summary": "A stage is one element's visual state: tracks evaluate in the compute pass and write in the write pass, with present() for the no-animation path a server render and reduced motion need. A track carries continuity — value, velocity, and the segment in flight — so an interruption continues instead of restarting, and launch() lets a host start travel from a velocity it measured (the release of a drag), optionally on a policy of its own.",
         "exports": [
           "createStage",
           "createTrack",

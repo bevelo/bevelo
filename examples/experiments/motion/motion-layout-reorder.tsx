@@ -10,6 +10,12 @@ import type { Experiment } from "../types";
 // and inverted in one pass. The checkbox is the point of the example — with it off the DOM
 // change is the *same* change, but the scene is never told, and the rows jump. Nothing
 // about the motion is CSS; it is the presence or absence of the FLIP pass.
+//
+// The checkbox also has to mean "off now", not "off from the next move", which is what the
+// scene's cancel() is for: unchecking mid-flight lands the pass that is running instead of
+// letting it finish. The rejected alternative is the one this example shipped with first —
+// leave the flight alone — and it reads as the toggle describing the *next* reorder while
+// the current one keeps gliding.
 
 interface RowDefinition {
   readonly id: string;
@@ -41,10 +47,14 @@ function Demo(): JSX.Element {
   const animateRef = useRef(animate);
 
   useEffect(() => {
-    // The checkbox decides whether a *new* pass is measured. A pass already in flight keeps
-    // running: cancelling it mid-row would be a second, invisible rule ("off means off even
-    // for the motion you already saw"), and the scene has no "stop, land here" call.
+    // The checkbox decides both halves, together: whether the *next* DOM change gets a
+    // measuring pass, and whether the pass already in flight survives the toggle. Off means
+    // off now — cancel() lands every row at its real position, so the rows do not glide to
+    // the end of a motion the host has just declared it does not want. It lives in the
+    // effect rather than in the change handler because the checkbox's state is the decision:
+    // anything that sets animate false gets the same rule, including the gallery.
     animateRef.current = animate;
+    if (!animate) sceneRef.current?.cancel();
   }, [animate]);
 
   useEffect(() => {
@@ -135,33 +145,33 @@ function Demo(): JSX.Element {
 
   return (
     <div data-example="motion-layout-reorder">
-      <div data-slot="controls">
-        <button type="button" data-slot="action" onClick={shuffle}>
+      <div data-slot="m-controls">
+        <button type="button" data-slot="m-action" onClick={shuffle}>
           Shuffle
         </button>
-        <button type="button" data-slot="action" onClick={reset}>
+        <button type="button" data-slot="m-action" onClick={reset}>
           Reset order
         </button>
-        <label data-slot="toggle">
+        <label data-slot="m-toggle">
           <input type="checkbox" checked={animate} onChange={(event) => setAnimate(event.target.checked)} />
           animate the move (otherwise: snap)
         </label>
       </div>
-      <ol data-slot="list">
+      <ol data-slot="m-list">
         {order.map((id, index) => {
           const row = ROWS.find((candidate) => candidate.id === id);
           if (row === undefined) return null;
           return (
-            <li key={id} ref={rowRefFor(id)} data-slot="row">
-              <span data-slot="ordinal">{String(index + 1).padStart(2, "0")}</span>
-              <span data-slot="row-copy">
-                <strong data-slot="row-title">{row.title}</strong>
-                <span data-slot="row-note">{row.note}</span>
+            <li key={id} ref={rowRefFor(id)} data-slot="m-row">
+              <span data-slot="m-ordinal">{String(index + 1).padStart(2, "0")}</span>
+              <span data-slot="m-row-copy">
+                <strong data-slot="m-row-title">{row.title}</strong>
+                <span data-slot="m-row-note">{row.note}</span>
               </span>
-              <span data-slot="row-actions">
+              <span data-slot="m-row-actions">
                 <button
                   type="button"
-                  data-slot="icon-action"
+                  data-slot="m-icon-action"
                   onClick={() => move(id, -1)}
                   disabled={index === 0}
                   aria-label={"Move " + row.title + " up"}
@@ -170,7 +180,7 @@ function Demo(): JSX.Element {
                 </button>
                 <button
                   type="button"
-                  data-slot="icon-action"
+                  data-slot="m-icon-action"
                   onClick={() => move(id, 1)}
                   disabled={index === order.length - 1}
                   aria-label={"Move " + row.title + " down"}
@@ -182,9 +192,9 @@ function Demo(): JSX.Element {
           );
         })}
       </ol>
-      <div data-slot="readout">
-        <output data-slot="order">{orderText}</output>
-        <output data-slot="counter">
+      <div data-slot="m-readout">
+        <output data-slot="m-order">{orderText}</output>
+        <output data-slot="m-counter">
           moves {moves} · snapped {snapped}
         </output>
       </div>
@@ -200,8 +210,8 @@ export const experiment: Experiment = {
   tryThis: [
     "Move a row up and down",
     "Shuffle with the checkbox on",
-    "Uncheck it mid-flight, then shuffle again",
+    "Uncheck it mid-flight: the rows land where they are",
   ],
-  uses: ["createScene", "scene.commit", "scene.register", "mode: position"],
+  uses: ["createScene", "scene.commit", "scene.cancel", "scene.register", "mode: position"],
   Component: Demo,
 };

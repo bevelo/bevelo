@@ -224,18 +224,18 @@ function Demo(): JSX.Element {
 
   return (
     <div data-example="motion-spring-lab">
-      <div data-slot="lab">
-        <div data-slot="track">
-          <div ref={cardRef} data-slot="card">
-            <span data-slot="card-title">spring</span>
-            <output ref={positionOutRef} data-slot="position">
+      <div data-slot="m-lab">
+        <div data-slot="m-track">
+          <div ref={cardRef} data-slot="m-card">
+            <span data-slot="m-card-title">spring</span>
+            <output ref={positionOutRef} data-slot="m-position">
               0 px
             </output>
           </div>
         </div>
-        <div data-slot="panel">
-          <label data-slot="control">
-            <span data-slot="control-label">
+        <div data-slot="m-panel">
+          <label data-slot="m-control">
+            <span data-slot="m-control-label">
               stiffness <output>{stiffness}</output>
             </span>
             <input
@@ -247,8 +247,8 @@ function Demo(): JSX.Element {
               onChange={(event) => setStiffness(Number(event.currentTarget.value))}
             />
           </label>
-          <label data-slot="control">
-            <span data-slot="control-label">
+          <label data-slot="m-control">
+            <span data-slot="m-control-label">
               damping <output>{damping}</output>
             </span>
             <input
@@ -260,8 +260,8 @@ function Demo(): JSX.Element {
               onChange={(event) => setDamping(Number(event.currentTarget.value))}
             />
           </label>
-          <label data-slot="control">
-            <span data-slot="control-label">
+          <label data-slot="m-control">
+            <span data-slot="m-control-label">
               mass <output>{mass.toFixed(1)}</output>
             </span>
             <input
@@ -273,14 +273,14 @@ function Demo(): JSX.Element {
               onChange={(event) => setMass(Number(event.currentTarget.value))}
             />
           </label>
-          <div data-slot="actions">
-            <button type="button" data-slot="action" onClick={throwCard}>
+          <div data-slot="m-actions">
+            <button type="button" data-slot="m-action" onClick={throwCard}>
               Throw
             </button>
-            <div data-slot="segmented" role="group" aria-label="Sampler">
+            <div data-slot="m-segmented" role="group" aria-label="Sampler">
               <button
                 type="button"
-                data-slot="segment"
+                data-slot="m-segment"
                 aria-pressed={mode === "js"}
                 onClick={() => switchMode("js")}
                 disabled={phase === "travelling"}
@@ -289,7 +289,7 @@ function Demo(): JSX.Element {
               </button>
               <button
                 type="button"
-                data-slot="segment"
+                data-slot="m-segment"
                 aria-pressed={mode === "waapi"}
                 onClick={() => switchMode("waapi")}
                 disabled={phase === "travelling"}
@@ -300,25 +300,25 @@ function Demo(): JSX.Element {
           </div>
         </div>
       </div>
-      <dl data-slot="readout">
-        <div data-slot="stat">
+      <dl data-slot="m-readout">
+        <div data-slot="m-stat">
           <dt>settling time</dt>
           <dd>{preview.settleMs} ms</dd>
         </div>
-        <div data-slot="stat">
+        <div data-slot="m-stat">
           <dt>peak overshoot</dt>
           <dd>{preview.overshoot.toFixed(1)} px</dd>
         </div>
-        <div data-slot="stat">
+        <div data-slot="m-stat">
           <dt>last run</dt>
           <dd>{measured}</dd>
         </div>
-        <div data-slot="stat">
+        <div data-slot="m-stat">
           <dt>sampler</dt>
           <dd>{mode === "waapi" ? "WAAPI" : "JS"}</dd>
         </div>
       </dl>
-      <p data-slot="note">{driverNote}</p>
+      <p data-slot="m-note">{driverNote}</p>
     </div>
   );
 }

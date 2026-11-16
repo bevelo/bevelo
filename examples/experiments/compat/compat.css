@@ -1,12 +1,12 @@
 /* The compat experiments: the styles a framer-motion or dnd-kit host would have written
    itself, kept out of the component so the component reads like their docs do. */
 @scope ([data-example="compat-framer-shape"]) {
-  [data-slot="controls"] {
+  [data-slot="c-controls"] {
     gap: 8px;
     margin-bottom: 18px;
   }
 
-  [data-slot="controls"] button {
+  [data-slot="c-controls"] button {
     padding: 8px 12px;
     border-radius: 9px;
     border: 1px solid var(--line, #2a2a2f);
@@ -16,14 +16,14 @@
     cursor: pointer;
   }
 
-  [data-slot="cards"] {
+  [data-slot="c-cards"] {
     display: grid;
     gap: 10px;
     margin: 0 0 18px;
     padding: 0;
   }
 
-  [data-slot="card"] {
+  [data-slot="c-card"] {
     background: linear-gradient(135deg, #232330, #1b1b1e);
     border: 1px solid var(--line, #2a2a2f);
     border-radius: 10px;
@@ -31,13 +31,13 @@
     cursor: pointer;
   }
 
-  [data-slot="chips"] {
+  [data-slot="c-chips"] {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
   }
 
-  [data-slot="chip"] {
+  [data-slot="c-chip"] {
     padding: 7px 12px;
     border-radius: 999px;
     border: 1px solid var(--line, #2a2a2f);
@@ -49,7 +49,7 @@
 }
 
 @scope ([data-example="compat-dndkit-shape"]) {
-  [data-slot="list"] {
+  [data-slot="c-list"] {
     display: grid;
     gap: 8px;
     margin: 0;
@@ -58,7 +58,7 @@
     max-width: 340px;
   }
 
-  [data-slot="row"] {
+  [data-slot="c-row"] {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -71,16 +71,16 @@
     user-select: none;
   }
 
-  [data-slot="row"][data-dragging] {
+  [data-slot="c-row"][data-dragging] {
     cursor: grabbing;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   }
 
-  [data-slot="grip"] {
+  [data-slot="c-grip"] {
     color: var(--muted, #9a9aa3);
   }
 
-  [data-slot="readout"] {
+  [data-slot="c-readout"] {
     margin-top: 14px;
     font-variant-numeric: tabular-nums;
   }

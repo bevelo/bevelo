@@ -83,6 +83,24 @@ export interface SceneOptions {
 }
 
 /**
+ * What a public cancel does with the elements it stops.
+ *
+ * The default lands, because "stop animating this projection" almost always means "and let
+ * the element be where it really is". Holding the picture is the exception, so it is the
+ * opt-in: a host that pauses a transition needs the written offset to survive, and writing
+ * identity there would be the jump the pause existed to avoid.
+ */
+export interface SceneCancelOptions {
+  /**
+   * true (the default): every channel lands on its identity value, so the element sits at its real
+   * layout position and the next commit measures a clean box.
+   * false: the projection freezes where it is, leaving the written offset in place — the caller is
+   * saying "hold this picture", the way a paused transition should.
+   */
+  readonly land?: boolean;
+}
+
+/**
  * A layout space: the elements registered in it, and the one pass that animates a change.
  *
  * The scene owns every registered element's transform (and the transform-origin a scale
@@ -118,6 +136,19 @@ export interface Scene {
    * element's tracks.
    */
   settled(): Promise<void>;
+  /**
+   * Stops every projection now. Resolves the `settled()`/commit promises that were waiting,
+   * and leaves the scene idle. A cancel with nothing projecting does nothing.
+   *
+   * The next commit starts from the painted box either way: a landed element has no offset
+   * left to measure, a frozen one does — and the scene remembers it froze rather than
+   * assuming the element is at rest on its layout box.
+   *
+   * Rejected alternative: an `immediately` flag on commit(), which would thread "stop the
+   * last motion" through the call that starts the next one, for every host that never
+   * cancels anything.
+   */
+  cancel(options?: SceneCancelOptions): void;
   /** Stops writing and leaves the elements as they are. Nothing is cancelled into a jump. */
   dispose(): void;
 }
@@ -246,6 +277,13 @@ interface Registration {
   channels: readonly ChannelName[];
   /** The velocities a running projection had when it was interrupted, by channel. */
   velocities: ReadonlyMap<ChannelName, number>;
+  /**
+   * True when a projection was stopped by cancel({ land: false }) and its offset is still on
+   * the element. A frozen element is not projecting, but it is not at its layout position
+   * either, so the next commit has to measure its painted box: this flag is why that
+   * difference survives a frame in which nothing is animating.
+   */
+  frozen: boolean;
 }
 
 const NO_VELOCITIES: ReadonlyMap<ChannelName, number> = new Map();
@@ -343,6 +381,9 @@ export function createScene(options: SceneOptions): Scene {
    */
   function land(registration: Registration): void {
     const channels = registration.channels;
+    // Identity means the element is showing its layout box again, so a frozen offset, if
+    // there was one, is over.
+    registration.frozen = false;
     if (channels.length === 0) return;
     registration.channels = [];
     registration.velocities = NO_VELOCITIES;
@@ -559,6 +600,7 @@ export function createScene(options: SceneOptions): Scene {
         projection: null,
         channels: [],
         velocities: NO_VELOCITIES,
+        frozen: false,
       };
       registrations.set(id, registration);
       byElement.set(element, registration);
@@ -592,7 +634,10 @@ export function createScene(options: SceneOptions): Scene {
         //    projection still writing during the measurement would measure itself moving.
         const displayed = new Set<Registration>();
         for (const registration of registrations.values()) {
-          if (registration.projection !== null) displayed.add(registration);
+          // A frozen element is in the same position as one mid-flight: its painted box is
+          // the "before" box, and reading it as a layout box would start the new motion
+          // from where the element is not.
+          if (registration.projection !== null || registration.frozen) displayed.add(registration);
         }
         for (const registration of displayed) cancelProjection(registration);
         cache.invalidate();
@@ -604,6 +649,10 @@ export function createScene(options: SceneOptions): Scene {
           // zero box would put a shared arrival in the viewport's top-left corner.
           if (registration.element.isConnected) connectedBefore.add(registration);
           before.set(registration, measureDisplayed(registration, displayed.has(registration)));
+          // The painted box has been read, so the freeze has done its job: from here the
+          // element is projected from it or landed like any other. Keeping the flag would
+          // make a later pass measure a box the new transform no longer matches.
+          registration.frozen = false;
         }
 
         if (reducedMotion()) {
@@ -758,6 +807,36 @@ export function createScene(options: SceneOptions): Scene {
       return new Promise<void>((resolve) => {
         waiting.push(resolve);
       });
+    },
+
+    cancel(cancelOptions: SceneCancelOptions = {}): void {
+      // After dispose this is a lifecycle bug, not a teardown path: commit() and register()
+      // throw, and a cancel the host believes it made is exactly the silent nothing that
+      // hides a use-after-free. Rejected alternative: answering like unregister(), which is
+      // inert because teardown calls it twice on purpose.
+      assertLive("cancel");
+      // Nothing travelling means nothing to stop, and nothing waiting to be answered: a
+      // second cancel (or one on a scene that never moved) is a no-op by definition.
+      if (projections.size === 0) return;
+      const landing = cancelOptions.land ?? true;
+      const stopped = [...projections.keys()];
+      for (const registration of stopped) cancelProjection(registration);
+      for (const registration of stopped) {
+        if (landing) {
+          // Identity, in this synchronous call rather than on the next frame: the host's
+          // next statement already sees the element at its layout position.
+          land(registration);
+          continue;
+        }
+        // Freeze: the last write pass already put the sampled value on the element, so the
+        // hold costs no write and no frame — the scene goes quiet with the offset still
+        // there. The velocity cancelProjection recorded is kept too: this is the same
+        // interruption a commit makes, so the next projection resumes from it rather than
+        // braking at the seam. Rejected alternative: retiring will-change through a quiet
+        // flush, which unpromotes the layer the host is deliberately holding.
+        registration.frozen = true;
+      }
+      finish();
     },
 
     dispose(): void {

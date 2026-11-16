@@ -8,7 +8,7 @@
 import { resolvePolicy } from "../pure/policy";
 import { instantSegment } from "../pure/segment";
 import type { Policy, ResolvedPolicy, Segment, SegmentInput } from "../pure/types";
-import type { Track, TrackSpec } from "./types";
+import type { LaunchInput, Track, TrackSpec } from "./types";
 import { isTransformChannel } from "./writer";
 
 /** What a track needs from its stage. */
@@ -19,6 +19,11 @@ export interface TrackDeps {
   readonly reducedMotion?: () => boolean;
   /** Called after each sample, with the track, so the stage can write and schedule. */
   readonly onChange?: (track: Track) => void;
+  /**
+   * Asks the stage for a frame. `launch()` needs it: a release that starts travel is standing
+   * demand, and unlike a sample there is no compute pass to notice it.
+   */
+  readonly request?: () => void;
 }
 
 /** Creates a track from a spec. The stage registers it and samples it once per frame. */
@@ -29,6 +34,7 @@ export function createTrack(spec: TrackSpec, deps?: TrackDeps): Track {
   const policy: ResolvedPolicy = resolvePolicy(spec.policy ?? deps?.policy, spec.role);
   const reducedMotion = deps?.reducedMotion;
   const onChange = deps?.onChange;
+  const request = deps?.request;
 
   // Positional travel is what reduced motion removes: a translate or a scale that
   // travels reads as motion, while an opacity or a colour curve does not. Rejected
@@ -39,8 +45,21 @@ export function createTrack(spec: TrackSpec, deps?: TrackDeps): Track {
     spec.role === "scale" ||
     (spec.role === undefined && isTransformChannel(spec.name));
 
-  const build = (input: SegmentInput): Segment =>
-    positional && reducedMotion?.() === true ? instantSegment(input) : policy.build(input);
+  const buildWith = (chosen: ResolvedPolicy, input: SegmentInput): Segment =>
+    positional && reducedMotion?.() === true ? instantSegment(input) : chosen.build(input);
+
+  const build = (input: SegmentInput): Segment => buildWith(policy, input);
+
+  /**
+   * A number from the host, or the fallback.
+   *
+   * A pointer stream can hand a handler a NaN velocity — a coalesced event whose previous
+   * sample was dropped, a zero-length interval — and a NaN velocity poisons every later
+   * sample of the segment, so the element simply disappears. Ignoring the field is the
+   * choice that keeps the gesture's end from being a crash or a vanishing element.
+   */
+  const finiteOr = (candidate: number | undefined, fallback: number): number =>
+    candidate !== undefined && Number.isFinite(candidate) ? candidate : fallback;
 
   // Start where the intent is: mounting is not an animation. Rejected alternative:
   // start at 0 and segment to the intent, which is Motion's "initial" special case and
@@ -50,6 +69,22 @@ export function createTrack(spec: TrackSpec, deps?: TrackDeps): Track {
   let velocity = 0;
   let segment: Segment | undefined;
   let startedAt = 0;
+  // A launch is armed now and started on the next frame, so the frame that starts it reports
+  // the launch value rather than a value already advanced by however long the handler took.
+  let armed:
+    | {
+        readonly from: number;
+        readonly to: number;
+        readonly velocity: number;
+        readonly policy: ResolvedPolicy;
+      }
+    | undefined;
+  // The intent value at the moment of a launch whose `to` differs from it. While the host's
+  // intent still reads that value, the launch's target holds: otherwise the very next frame
+  // would re-target to the intent and the throw would be cancelled by the state that started it.
+  // A host that really re-targets changes the intent, which releases the lock through the
+  // ordinary interruption path.
+  let launchLock: number | undefined;
   const listeners = new Set<(value: number) => void>();
 
   const track: Track = {
@@ -64,13 +99,31 @@ export function createTrack(spec: TrackSpec, deps?: TrackDeps): Track {
     },
 
     get settled(): boolean {
-      return segment === undefined;
+      // An armed launch is travel that has not started yet, so it is not settled: presence and
+      // the stage's hint both read this, and calling a released throw "at rest" for one frame
+      // is how a will-change hint gets retired mid-flight.
+      return segment === undefined && armed === undefined;
     },
 
     sample(now: number): boolean {
+      if (armed !== undefined) {
+        // The launch's own segment, started at elapsed 0 on this frame. It is built here rather
+        // than in launch() because a segment needs a start time, and the only clock this track
+        // trusts is the one the frame hands it.
+        segment = buildWith(armed.policy, {
+          from: armed.from,
+          to: armed.to,
+          velocity: armed.velocity,
+        });
+        startedAt = now;
+        armed = undefined;
+      }
+
       const intent = spec.intent();
-      if (intent !== target) {
+      const heldByLaunch = launchLock !== undefined && intent === launchLock;
+      if (intent !== target && !heldByLaunch) {
         target = intent;
+        launchLock = undefined;
         // The whole interruption story: a new segment starts from where the element is
         // and how fast it is already moving. Rejected alternative: restart from the
         // last landed value, which is what re-targeting without reading the velocity
@@ -90,6 +143,7 @@ export function createTrack(spec: TrackSpec, deps?: TrackDeps): Track {
           value = target;
           velocity = 0;
           segment = undefined;
+          launchLock = undefined;
         } else {
           const evaluated = segment.at(elapsed);
           value = evaluated.value;
@@ -111,6 +165,52 @@ export function createTrack(spec: TrackSpec, deps?: TrackDeps): Track {
       target = to;
       velocity = 0;
       segment = undefined;
+      // A gesture taking the value back disarms a launch it never let happen: left armed, the
+      // next frame would start travel from a value the pointer has already moved past.
+      armed = undefined;
+      launchLock = undefined;
+    },
+
+    launch(input?: LaunchInput): void {
+      const requested = input ?? {};
+      const nextValue = finiteOr(requested.value, value);
+      const nextVelocity = finiteOr(requested.velocity, 0);
+      const nextTarget = finiteOr(requested.to, spec.intent());
+
+      value = nextValue;
+      velocity = nextVelocity;
+      target = nextTarget;
+
+      if (positional && reducedMotion?.() === true) {
+        // Reduced motion lands the travel the same way the sample pass does when an intent
+        // changes: the element appears at its destination with no travel, so the value becomes
+        // the target rather than staying where the gesture released it. The velocity is
+        // dropped with it, because a landed value has none and reporting one would make the
+        // next launch inherit a motion that never happened.
+        value = nextTarget;
+        velocity = 0;
+        armed = undefined;
+        segment = undefined;
+        onChange?.(track);
+        request?.();
+        return;
+      }
+
+      // Armed, not started: the segment needs the frame's clock, and starting it here would
+      // measure elapsed time from however long the release handler took.
+      armed = {
+        from: nextValue,
+        to: nextTarget,
+        velocity: nextVelocity,
+        // Resolved at launch, not at registration: this is the one place a track's curve is a
+        // property of the gesture rather than of the element.
+        policy:
+          requested.policy === undefined ? policy : resolvePolicy(requested.policy, spec.role),
+      };
+      // Only a launch that names its own destination needs the lock: when `to` is the intent
+      // they already agree, and holding a lock on an agreed value would hide a real re-target.
+      launchLock = nextTarget === spec.intent() ? undefined : spec.intent();
+      request?.();
     },
 
     subscribe(listener: (value: number) => void): () => void {

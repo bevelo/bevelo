@@ -107,11 +107,11 @@ function Chip(props: {
     <button
       ref={elementRef}
       type="button"
-      data-slot="chip"
+      data-slot="m-chip"
       data-phase={phase}
       onClick={() => (phase === "exiting" ? onRevive(id) : onRemove(id))}
     >
-      <span data-slot="chip-dot" aria-hidden="true" />
+      <span data-slot="m-chip-dot" aria-hidden="true" />
       {label}
     </button>
   );
@@ -180,21 +180,21 @@ function Demo(): JSX.Element {
 
   return (
     <div data-example="motion-presence">
-      <div data-slot="toolbar">
-        <button type="button" data-slot="action" onClick={add} disabled={missing.length === 0}>
+      <div data-slot="m-toolbar">
+        <button type="button" data-slot="m-action" onClick={add} disabled={missing.length === 0}>
           Add chip
         </button>
-        <button type="button" data-slot="action" onClick={reset}>
+        <button type="button" data-slot="m-action" onClick={reset}>
           Reset
         </button>
-        <output data-slot="counter">
+        <output data-slot="m-counter">
           {shown} present · {leaving} leaving
         </output>
       </div>
       {engine === null ? null : (
-        <ul data-slot="chips">
+        <ul data-slot="m-chips">
           {entries.map((entry) => (
-            <li key={entry.key} data-slot="cell">
+            <li key={entry.key} data-slot="m-cell">
               <Chip
                 id={entry.key}
                 label={labelOf(entry.key)}
@@ -208,7 +208,7 @@ function Demo(): JSX.Element {
           ))}
         </ul>
       )}
-      <p data-slot="note" aria-live="polite">
+      <p data-slot="m-note" aria-live="polite">
         {note}
       </p>
     </div>

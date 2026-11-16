@@ -144,13 +144,13 @@ function Demo(): JSX.Element {
 
   return (
     <div data-example="motion-stagger">
-      <div data-slot="controls">
-        <div data-slot="segmented" role="group" aria-label="Stagger direction">
+      <div data-slot="m-controls">
+        <div data-slot="m-segmented" role="group" aria-label="Stagger direction">
           {DIRECTIONS.map((option) => (
             <button
               key={option.value}
               type="button"
-              data-slot="segment"
+              data-slot="m-segment"
               aria-pressed={direction === option.value}
               onClick={() => setDirection(option.value)}
             >
@@ -158,22 +158,22 @@ function Demo(): JSX.Element {
             </button>
           ))}
         </div>
-        <button type="button" data-slot="action" onClick={replay}>
+        <button type="button" data-slot="m-action" onClick={replay}>
           Replay
         </button>
       </div>
-      <ul data-slot="grid">
+      <ul data-slot="m-grid">
         {CARDS.map((card) => (
-          <li key={card.id} data-slot="cell">
-            <article ref={elementRefFor(card.id)} data-slot="card">
-              <span data-slot="index">{card.index}</span>
-              <h3 data-slot="title">{card.title}</h3>
-              <p data-slot="note">{card.note}</p>
+          <li key={card.id} data-slot="m-cell">
+            <article ref={elementRefFor(card.id)} data-slot="m-card">
+              <span data-slot="m-index">{card.index}</span>
+              <h3 data-slot="m-title">{card.title}</h3>
+              <p data-slot="m-note">{card.note}</p>
             </article>
           </li>
         ))}
       </ul>
-      <p data-slot="status" aria-live="polite">
+      <p data-slot="m-status" aria-live="polite">
         {status} · replays {replays} · last replay {retargeted ? "replaced the play in flight" : "ran clean"}
       </p>
     </div>
