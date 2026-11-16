@@ -2,7 +2,7 @@
 
 > A TypeScript component kit with its own kernel: a signal graph, a state machine runtime, a description renderer, and a platform layer that owns layers, dismissal, focus and inertness. Components own their DOM and put their state in ARIA and data attributes; the attaching layer supplies the same behaviour to markup a host already wrote. Packages: motion, drag and drop, virtualisation, dates, keyboard shortcuts, testing and styles.
 
-63 components, 282 examples, 12 workspace packages. This file is generated from the examples registry; do not edit it by hand.
+65 components, 287 examples, 12 workspace packages. This file is generated from the examples registry; do not edit it by hand.
 
 ## Packages
 
@@ -27,6 +27,7 @@ Each component is a subpath of @ui-kit/core, and a page at #<name> in the docs s
 - `@ui-kit/core/alert-dialog` — Alert Dialog: A modal panel that asks for a decision and cannot be waved away by accident. Pattern: APG: Alert Dialog.
 - `@ui-kit/core/autocomplete` — Autocomplete: A text field with a suggestion list, for a value the host already holds as plain strings. Pattern: APG: Combobox (list autocomplete).
 - `@ui-kit/core/avatar` — Avatar: A person's picture with an initials fallback, driven by the image's own load and error events.
+- `@ui-kit/core/avatar-ported` — Avatar (reference port): The reference kit's avatar examples, composed out of a root, an image and a fallback.
 - `@ui-kit/core/button` — Button: A button with one activation path, whether it was clicked, pressed from the keyboard or called through the instance api. Pattern: APG: Button.
 - `@ui-kit/core/button-group` — Button group: Several buttons as one labelled unit.
 - `@ui-kit/core/calendar` — Calendar: A month grid with one roving tab stop. Pattern: APG: Grid pattern (calendar).
@@ -35,6 +36,7 @@ Each component is a subpath of @ui-kit/core, and a page at #<name> in the docs s
 - `@ui-kit/core/checkbox-group` — Checkbox group: A set of checkboxes with one accessible name, one tab stop and one reported value. Pattern: APG: Checkbox (group).
 - `@ui-kit/core/collapsible` — Collapsible: One trigger and one panel: the smallest correct disclosure. Pattern: APG: Disclosure.
 - `@ui-kit/core/color-picker` — Color picker: A trigger showing the current colour and a panel with a saturation/brightness square, a hue strip, a hex field and optional presets. Pattern: APG: Dialog (non-modal) containing two Slider patterns.
+- `@ui-kit/core/color-picker-ported` — Colour picker (reference port): The reference kit's colour-picker examples, composed out of parts: a saturation/brightness area with its thumb, a hue track, a hex field, the colour swatch and a list of presets. Pattern: APG: Slider.
 - `@ui-kit/core/combobox` — Combobox: A text input that filters a listbox in a positioned, portalled panel. Pattern: APG: Combobox with list autocomplete.
 - `@ui-kit/core/command` — Command palette: A search field over a host-owned, grouped command list, shown as a non-modal dialog centred in the viewport. Pattern: APG: Combobox (list autocomplete) inside a dialog.
 - `@ui-kit/core/date-input` — Date input: A text field that speaks ISO dates, with arrows to step a day or a week and an optional button that asks the host to open a picker.

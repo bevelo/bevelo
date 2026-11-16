@@ -196,18 +196,26 @@ export function FrameworkTabs({
           id={base + "-" + current.id + "-panel"}
           aria-labelledby={base + "-" + current.id + "-tab"}
           tabIndex={0}
-          className="flex min-h-56 flex-wrap items-center justify-center gap-3 px-6 py-12 text-fd-foreground outline-none focus-visible:ring-2 focus-visible:ring-fd-ring/30 sm:px-10"
+          className="flex min-h-56 flex-wrap items-center justify-center gap-3 overflow-x-auto px-6 py-12 text-fd-foreground outline-none focus-visible:ring-2 focus-visible:ring-fd-ring/30 sm:px-10"
           data-framework-panel={current.id}
         >
-          {current.id === "react" ? (
-            react
-          ) : current.available ? (
-            <FrameworkExample component={component} framework={current.id} variant={variant} />
-          ) : (
-            <p className="docs-example-error m-0 text-sm text-fd-muted-foreground" role="note">
-              There is no {current.label} example for this variant yet, so this tab only has the note.
-            </p>
-          )}
+          {/* The reference's example shape: the preview holds one content column,
+              and the example is mounted inside it. The examples' own layer is
+              written against [data-example-content] (it is the column the
+              reference's frame gets from its layout classes), so an example is
+              given the same box here; the stage scrolls sideways when it is
+              wider than the frame rather than the frame clipping it. */}
+          <div className="docs-example-content" data-example-content>
+            {current.id === "react" ? (
+              react
+            ) : current.available ? (
+              <FrameworkExample component={component} framework={current.id} variant={variant} />
+            ) : (
+              <p className="docs-example-error m-0 text-sm text-fd-muted-foreground" role="note">
+                There is no {current.label} example for this variant yet, so this tab only has the note.
+              </p>
+            )}
+          </div>
         </div>
         {sourceOpen && current.code !== "" ? (
           <pre

@@ -238,8 +238,10 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 | `avatar` | `avatar`, `image`, `initials` |
 | `carousel` | `autoplay`, `dot`, `dots`, `next`, `previous`, `region`, `slide`, `track`, `viewport` |
 | `checkbox` | `indicator` |
+| `color-picker` | `area`, `area-canvas`, `area-thumb`, `channel-input`, `input`, `slider`, `slider-thumb`, `swatch`, `swatch-item`, `swatches` |
 | `command` | `empty`, `group-label`, `input`, `list`, `option`, `option-label`, `option-shortcut`, `panel` |
 | `dialog` | `description` |
+| `field` | `description`, `error` |
 | `input` | `input-wrapper` |
 | `menu` | `item` |
 | `meter` | `bar`, `track` |

@@ -74,6 +74,10 @@ export const radio = defineComponent({
     value: prop.data<string>(),
     defaultValue: prop.text(""),
     disabled: prop.boolean(false),
+    /** Refuses every selection change while leaving focus movement intact. */
+    readOnly: prop.boolean(false),
+    /** Marks the group invalid for stylesheets and assistive technology. */
+    invalid: prop.boolean(false),
     orientation: prop.choice(["horizontal", "vertical"], "vertical"),
     /** Whether the arrows wrap at the ends or stop there. */
     loop: prop.boolean(true),
@@ -118,6 +122,13 @@ export const radio = defineComponent({
       }
       const item = p.items.find((entry) => entry.value === value);
       if (!item || item.disabled === true) {
+        return;
+      }
+      if (p.readOnly) {
+        // Readonly refuses the value but not the roving tab stop: arrows still
+        // move focus (and the announcement), they just change nothing.
+        focusValue.set(value);
+        focusElement(value);
         return;
       }
       if (readSelected() !== value) {
@@ -257,6 +268,12 @@ export const radio = defineComponent({
               // Disabled by the item or by the group: the stylesheet only needs
               // to know that this radio cannot be chosen.
               "data-disabled": disabled ? "" : undefined,
+              "data-readonly": p.readOnly ? "" : undefined,
+              "data-invalid": p.invalid ? "" : undefined,
+              "data-checked": checked ? "" : undefined,
+              "data-unchecked": checked ? undefined : "",
+              "aria-readonly": p.readOnly ? "true" : undefined,
+              "aria-invalid": p.invalid ? "true" : undefined,
               tabindex: disabled ? -1 : item.value === roving ? 0 : -1,
             },
             ref: (element) => {
@@ -302,6 +319,10 @@ export const radio = defineComponent({
             "aria-disabled": groupDisabled ? "true" : undefined,
             "data-orientation": p.orientation,
             "data-disabled": groupDisabled ? "" : undefined,
+            "data-readonly": p.readOnly ? "" : undefined,
+            "data-invalid": p.invalid ? "" : undefined,
+            "aria-readonly": p.readOnly ? "true" : undefined,
+            "aria-invalid": p.invalid ? "true" : undefined,
           },
           on: {
             keydown: (event) => {

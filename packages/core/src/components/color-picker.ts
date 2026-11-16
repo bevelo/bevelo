@@ -101,6 +101,14 @@ const SQUARE_STEP = 0.01;
 const HUE_STEP = 1;
 const LARGE_MULTIPLIER = 10;
 
+/** The rgb channels a composed picker offers as number inputs, in the order the
+ * reference lists them, with the reader for each one's current value. */
+const CHANNEL_INPUTS = [
+  ["red", "Red", (rgba: Rgba): number => rgba.r],
+  ["green", "Green", (rgba: Rgba): number => rgba.g],
+  ["blue", "Blue", (rgba: Rgba): number => rgba.b],
+] as const;
+
 export const colorPicker = defineComponent({
   name: "color-picker",
   props: {
@@ -115,6 +123,14 @@ export const colorPicker = defineComponent({
     label: prop.text(""),
     /** Swatches offered at the bottom of the panel. */
     presets: prop.list<string>([]),
+    /** Composed mode: the host places the part components, so the component
+     * renders the reference's inline structure - the area, the hue slider, the
+     * hex field, the swatch, the presets and the channel inputs - with no
+     * trigger and no panel, and each part takes one of those elements over. The
+     * React composition root sets it; a host writing its own adapter sets it
+     * too. Left false, the component renders its trigger and its panel exactly
+     * as before. */
+    parts: prop.boolean(false),
     onChange: prop.fn<(value: string) => void>().aliasedAs("onValueChange"),
   },
   setup({ props, scope, machine, signal }) {
@@ -188,6 +204,46 @@ export const colorPicker = defineComponent({
       }
       color.set(hex);
       p.onChange?.(hex);
+    };
+
+    /** Writes one rgb channel of the current colour, keeping the others whole.
+     * The composed picker's channel inputs are the only caller: the whole
+     * component has one hex field and no per-channel surface. */
+    const setChannel = (channel: "red" | "green" | "blue", value: number): void => {
+      if (!Number.isFinite(value)) {
+        return;
+      }
+      const rgb = hexToRgba(color.peek());
+      const byte = Math.round(clampNumber(value, 0, 255));
+      commit(
+        hexToHsv(
+          rgbToHex({
+            r: channel === "red" ? byte : rgb.r,
+            g: channel === "green" ? byte : rgb.g,
+            b: channel === "blue" ? byte : rgb.b,
+            a: rgb.a,
+          }),
+        ),
+      );
+    };
+
+    /** The element a pointer event is about, found from its target.
+     *
+     * The kit's own listeners are native, so currentTarget is the element they
+     * are attached to. A composed part's listeners are React's, and React
+     * delivers through one root listener: by the time the handler runs,
+     * currentTarget is the adapter's container, not the host's area. The target
+     * is the same node either way, so the element is looked up from it. */
+    const pointerTarget = <Element_ extends Element>(
+      event: Event,
+      selector: string,
+    ): Element_ | undefined => {
+      const target = event.target;
+      if (!(target instanceof Element)) {
+        return undefined;
+      }
+      const found = target.closest(selector);
+      return found === null ? undefined : (found as Element_);
     };
 
     const accessibleName = (): string => {
@@ -293,7 +349,21 @@ export const colorPicker = defineComponent({
         const open = isOpen();
         const name = accessibleName();
         const disabled = p.disabled;
+        // Composed mode: the host owns the elements through the part
+        // components, so the instance renders the reference's inline structure -
+        // the area, the hue slider, the hex field, the swatch, the presets and
+        // the channel inputs - and no trigger and no panel. The parts take these
+        // elements over one by one; none of them is ever inserted, because a
+        // composed instance's element is not in the document (the composition
+        // root renders the host's elements instead). Keeping the reference's
+        // chrome in the description is what gives every part something to read:
+        // its ARIA, its state and its listeners.
+        const composed = p.parts;
         const percentage = (value: number): number => Math.round(value * 100);
+        const share = (value: number, max: number): number =>
+          max === 0 ? 0 : Math.round((value / max) * 10000) / 100;
+        const inline = (declarations: string): string | undefined =>
+          composed ? declarations : undefined;
 
         const presetButtons: Child[] = p.presets.map((preset, index) => ({
           tag: "button",
@@ -302,6 +372,11 @@ export const colorPicker = defineComponent({
             type: "button",
             "data-preset": preset,
             "data-slot": "color-picker-swatch-item",
+            "data-part": "swatch-item",
+            // A composed part is painted from its description (the instance
+            // never writes to the host's node), so the colour travels as an
+            // inline style there; the whole component paints the node itself.
+            style: inline(`background-color: ${preset}`),
             "aria-label": `Use ${preset}`,
             disabled: disabled ? true : undefined,
           },
@@ -314,6 +389,327 @@ export const colorPicker = defineComponent({
             },
           },
         }));
+
+        // The presets sit in one listbox, the reference's ColorPickerSwatches:
+        // it is the part that owns the roving focus and the name, while each
+        // button is a swatch item.
+        const swatchesElement: Child | null =
+          presetButtons.length === 0
+            ? null
+            : {
+                tag: "div",
+                key: "swatches",
+                attrs: {
+                  // A group, not a listbox: the items are buttons, and a
+                  // listbox whose children are not options is the wrong role.
+                  role: "group",
+                  "aria-label": "Presets",
+                  "data-part": "swatches",
+                  "data-slot": "color-picker-swatches",
+                  "data-disabled": disabled ? "" : undefined,
+                  // The list owns no box: the presets lay out where they would
+                  // without it - the panel's grid cells, or the host's own row -
+                  // and a host that wants a grid styles the part it was given.
+                  // (The same reason a panel slot is display: contents.)
+                  style: "display: contents",
+                },
+                children: presetButtons,
+              };
+
+        // The two-channel surface. Its thumb is a real element now, so a host
+        // can place it (the reference's ColorPickerAreaThumb); in the whole
+        // component the paint is the stylesheet's job and the thumb stays a part
+        // the panel does not render.
+        const areaThumb: Child = {
+          tag: "span",
+          key: "area-thumb",
+          attrs: {
+            "aria-hidden": "true",
+            "data-part": "area-thumb",
+            "data-slot": "color-picker-area-thumb",
+            "data-saturation": percentage(current.s),
+            "data-brightness": percentage(current.v),
+            style: inline(
+              `position: absolute; left: ${percentage(current.s)}%; top: ${percentage(1 - current.v)}%;`,
+            ),
+          },
+        };
+        // A canvas for the channels no gradient can draw. The kit's own area is
+        // painted by CSS, so the canvas stays transparent here; it exists so a
+        // host that layers the reference's own painter has the element, and it
+        // never takes the pointer.
+        const areaCanvas: Child = {
+          tag: "canvas",
+          key: "area-canvas",
+          attrs: {
+            "aria-hidden": "true",
+            "data-part": "area-canvas",
+            "data-slot": "color-picker-area-canvas",
+            style: inline("position: absolute; inset: 0; pointer-events: none;"),
+          },
+        };
+        const areaElement: Child = {
+          tag: "div",
+          key: "area",
+          attrs: {
+            role: "slider",
+            tabindex: disabled ? undefined : 0,
+            "aria-label": "Saturation and brightness",
+            "aria-valuemin": 0,
+            "aria-valuemax": 100,
+            "aria-valuenow": percentage(current.s),
+            "aria-valuetext": `Saturation ${percentage(current.s)}%, brightness ${percentage(current.v)}%`,
+            "aria-disabled": disabled ? "true" : undefined,
+            "data-square": "",
+            "data-part": "area",
+            "data-slot": "color-picker-area",
+            "data-saturation": percentage(current.s),
+            "data-brightness": percentage(current.v),
+            style: inline("position: relative;"),
+          },
+          ...(composed ? { children: [areaCanvas, areaThumb] } : {}),
+          on: {
+            keydown: (event) => {
+              if (!(event instanceof KeyboardEvent) || props.peek().disabled) {
+                return;
+              }
+              const step = event.shiftKey ? SQUARE_STEP * LARGE_MULTIPLIER : SQUARE_STEP;
+              let s = current.s;
+              let v = current.v;
+              let handled = true;
+              if (event.key === "ArrowLeft") {
+                s -= step;
+              } else if (event.key === "ArrowRight") {
+                s += step;
+              } else if (event.key === "ArrowUp") {
+                v += step;
+              } else if (event.key === "ArrowDown") {
+                v -= step;
+              } else {
+                handled = false;
+              }
+              if (!handled) {
+                return;
+              }
+              event.preventDefault();
+              commit({
+                h: current.h,
+                s: roundNumber(clampNumber(s, 0, 1), 2),
+                v: roundNumber(clampNumber(v, 0, 1), 2),
+                a: current.a,
+              });
+            },
+            pointerdown: (event) => {
+              if (!(event instanceof PointerEvent) || props.peek().disabled) {
+                return;
+              }
+              const square = pointerTarget<HTMLElement>(event, "[data-square]");
+              if (square === undefined) {
+                return;
+              }
+              event.preventDefault();
+              square.focus();
+              const point = saturationValueFromPoint(event, square.getBoundingClientRect());
+              commit({ h: current.h, s: point.s, v: point.v, a: current.a });
+            },
+          },
+        };
+
+        // The hue track and its thumb, the reference's ColorPickerSlider and
+        // ColorPickerSliderThumb. The reference names the channel on the
+        // element, so a host reading either side of the port keeps its import.
+        const sliderThumb: Child = {
+          tag: "span",
+          key: "slider-thumb",
+          attrs: {
+            "aria-hidden": "true",
+            "data-part": "slider-thumb",
+            "data-slot": "color-picker-slider-thumb",
+            "data-channel": "hue",
+            "data-percent": share(current.h, 360),
+            style: inline(
+              `position: absolute; left: ${share(current.h, 360)}%; top: 50%;`,
+            ),
+          },
+        };
+        const hueElement: Child = {
+          tag: "div",
+          key: "hue",
+          attrs: {
+            role: "slider",
+            tabindex: disabled ? undefined : 0,
+            "aria-label": "Hue",
+            "aria-orientation": "horizontal",
+            "aria-valuemin": 0,
+            "aria-valuemax": 360,
+            "aria-valuenow": Math.round(current.h),
+            "aria-valuetext": `Hue ${Math.round(current.h)} degrees`,
+            "aria-disabled": disabled ? "true" : undefined,
+            "data-hue": "",
+            "data-part": "slider",
+            "data-slot": "color-picker-slider",
+            "data-channel": "hue",
+            "data-percent": share(current.h, 360),
+            style: inline("position: relative;"),
+          },
+          ...(composed ? { children: [sliderThumb] } : {}),
+          on: {
+            keydown: (event) => {
+              if (!(event instanceof KeyboardEvent) || props.peek().disabled) {
+                return;
+              }
+              const step = event.shiftKey ? HUE_STEP * LARGE_MULTIPLIER : HUE_STEP;
+              let hue = current.h;
+              let handled = true;
+              if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
+                hue -= step;
+              } else if (event.key === "ArrowRight" || event.key === "ArrowUp") {
+                hue += step;
+              } else if (event.key === "Home") {
+                hue = 0;
+              } else if (event.key === "End") {
+                // 360 is the far end of the slider and the same colour as
+                // 0; keeping the number the user asked for is what the
+                // thumb should show.
+                hue = 360;
+              } else {
+                handled = false;
+              }
+              if (!handled) {
+                return;
+              }
+              event.preventDefault();
+              commit({
+                h: event.key === "End" ? 360 : ((hue % 360) + 360) % 360,
+                s: current.s,
+                v: current.v,
+                a: current.a,
+              });
+            },
+            pointerdown: (event) => {
+              if (!(event instanceof PointerEvent) || props.peek().disabled) {
+                return;
+              }
+              const strip = pointerTarget<HTMLElement>(event, "[data-hue]");
+              if (strip === undefined) {
+                return;
+              }
+              event.preventDefault();
+              strip.focus();
+              const hue = hueFromPoint(event, strip.getBoundingClientRect());
+              commit({ h: hue === 360 ? 0 : hue, s: current.s, v: current.v, a: current.a });
+            },
+          },
+        };
+
+        const inputElement: Child = {
+          tag: "input",
+          key: "input",
+          attrs: {
+            type: "text",
+            "aria-label": "Hex color value",
+            "data-hex": "",
+            "data-part": "input",
+            "data-slot": "color-picker-input",
+            value: hsvToHex(current),
+            disabled: disabled ? true : undefined,
+            spellcheck: "false",
+            autocomplete: "off",
+          },
+          on: {
+            input: (event) => {
+              const target = event.target;
+              if (!(target instanceof HTMLInputElement) || props.peek().disabled) {
+                return;
+              }
+              const parsed = parseColor(target.value);
+              if (parsed !== undefined) {
+                commit(hexToHsv(parsed));
+              }
+            },
+          },
+        };
+
+        // The colour itself, as an element a host can place. The whole component
+        // keeps it inside the trigger (the reference clamps the trigger to the
+        // swatch), so the standalone one belongs to the composed form.
+        const swatchElement: Child | null = composed
+          ? {
+              tag: "span",
+              key: "swatch",
+              attrs: {
+                role: "img",
+                "aria-label": `Color ${hex}`,
+                "data-swatch": "",
+                "data-part": "swatch",
+                "data-slot": "color-picker-swatch",
+                style: inline(`background-color: ${hex}`),
+              },
+            }
+          : null;
+
+        // The per-channel inputs, the reference's ColorPickerChannelInput: one
+        // number input per rgb channel, in the units people read them in. They
+        // belong to the composed form, where the host decides which channels it
+        // shows; the convenience panel keeps its single hex field.
+        const channelInputs: Child[] = composed
+          ? CHANNEL_INPUTS.map(([channel, label, read]) => {
+              const rgba = hexToRgba(hex);
+              return {
+              tag: "input",
+              key: `channel-${channel}`,
+              attrs: {
+                type: "number",
+                inputmode: "decimal",
+                min: 0,
+                max: 255,
+                step: 1,
+                value: Math.round(read(rgba)),
+                "aria-label": label,
+                "data-channel": channel,
+                "data-part": "channel-input",
+                "data-slot": "color-picker-channel-input",
+                disabled: disabled ? true : undefined,
+              },
+              on: {
+                input: (event) => {
+                  const target = event.target;
+                  if (!(target instanceof HTMLInputElement)) {
+                    return;
+                  }
+                  setChannel(channel, target.valueAsNumber);
+                },
+              },
+              };
+            })
+          : [];
+
+        // A composed picker is a group, not a popover: its parts *are* its body,
+        // so there is nothing to trigger and nothing to open. The convenience
+        // form keeps the trigger and its portalled panel below.
+        if (composed) {
+          return {
+            tag: "div",
+            attrs: {
+              role: "group",
+              // The group is named when the host named the picker: a composed
+              // picker has no trigger to carry the label, so it lands here.
+              "aria-label": p.label === "" ? undefined : p.label,
+              "data-slot": "color-picker",
+              "data-disabled": disabled ? "" : undefined,
+              "data-format": p.format,
+              "data-color": hex,
+            },
+            children: [
+              areaElement,
+              hueElement,
+              inputElement,
+              ...(swatchElement === null ? [] : [swatchElement]),
+              ...(swatchesElement === null ? [] : [swatchesElement]),
+              ...channelInputs,
+            ],
+          };
+        }
 
         const panelDescription: Child = {
           tag: "div",
@@ -329,159 +725,13 @@ export const colorPicker = defineComponent({
           },
           children: open
             ? [
-                {
-                  tag: "div",
-                  attrs: {
-                    role: "slider",
-                    tabindex: disabled ? undefined : 0,
-                    "aria-label": "Saturation and brightness",
-                    "aria-valuemin": 0,
-                    "aria-valuemax": 100,
-                    "aria-valuenow": percentage(current.s),
-                    "aria-valuetext": `Saturation ${percentage(current.s)}%, brightness ${percentage(current.v)}%`,
-                    "aria-disabled": disabled ? "true" : undefined,
-                    "data-square": "",
-                    "data-slot": "color-picker-area",
-                    "data-saturation": percentage(current.s),
-                    "data-brightness": percentage(current.v),
-                  },
-                  on: {
-                    keydown: (event) => {
-                      if (!(event instanceof KeyboardEvent) || props.peek().disabled) {
-                        return;
-                      }
-                      const step = event.shiftKey ? SQUARE_STEP * LARGE_MULTIPLIER : SQUARE_STEP;
-                      let s = current.s;
-                      let v = current.v;
-                      let handled = true;
-                      if (event.key === "ArrowLeft") {
-                        s -= step;
-                      } else if (event.key === "ArrowRight") {
-                        s += step;
-                      } else if (event.key === "ArrowUp") {
-                        v += step;
-                      } else if (event.key === "ArrowDown") {
-                        v -= step;
-                      } else {
-                        handled = false;
-                      }
-                      if (!handled) {
-                        return;
-                      }
-                      event.preventDefault();
-                      commit({
-                        h: current.h,
-                        s: roundNumber(clampNumber(s, 0, 1), 2),
-                        v: roundNumber(clampNumber(v, 0, 1), 2),
-                        a: current.a,
-                      });
-                    },
-                    pointerdown: (event) => {
-                      if (!(event instanceof PointerEvent) || props.peek().disabled) {
-                        return;
-                      }
-                      const square = event.currentTarget;
-                      if (!(square instanceof HTMLElement)) {
-                        return;
-                      }
-                      event.preventDefault();
-                      square.focus();
-                      const point = saturationValueFromPoint(event, square.getBoundingClientRect());
-                      commit({ h: current.h, s: point.s, v: point.v, a: current.a });
-                    },
-                  },
-                },
-                {
-                  tag: "div",
-                  attrs: {
-                    role: "slider",
-                    tabindex: disabled ? undefined : 0,
-                    "aria-label": "Hue",
-                    "aria-orientation": "horizontal",
-                    "aria-valuemin": 0,
-                    "aria-valuemax": 360,
-                    "aria-valuenow": Math.round(current.h),
-                    "aria-valuetext": `Hue ${Math.round(current.h)} degrees`,
-                    "aria-disabled": disabled ? "true" : undefined,
-                    "data-hue": "",
-                    "data-slot": "color-picker-slider",
-                  },
-                  on: {
-                    keydown: (event) => {
-                      if (!(event instanceof KeyboardEvent) || props.peek().disabled) {
-                        return;
-                      }
-                      const step = event.shiftKey ? HUE_STEP * LARGE_MULTIPLIER : HUE_STEP;
-                      let hue = current.h;
-                      let handled = true;
-                      if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
-                        hue -= step;
-                      } else if (event.key === "ArrowRight" || event.key === "ArrowUp") {
-                        hue += step;
-                      } else if (event.key === "Home") {
-                        hue = 0;
-                      } else if (event.key === "End") {
-                        // 360 is the far end of the slider and the same colour as
-                        // 0; keeping the number the user asked for is what the
-                        // thumb should show.
-                        hue = 360;
-                      } else {
-                        handled = false;
-                      }
-                      if (!handled) {
-                        return;
-                      }
-                      event.preventDefault();
-                      commit({
-                        h: event.key === "End" ? 360 : ((hue % 360) + 360) % 360,
-                        s: current.s,
-                        v: current.v,
-                        a: current.a,
-                      });
-                    },
-                    pointerdown: (event) => {
-                      if (!(event instanceof PointerEvent) || props.peek().disabled) {
-                        return;
-                      }
-                      const strip = event.currentTarget;
-                      if (!(strip instanceof HTMLElement)) {
-                        return;
-                      }
-                      event.preventDefault();
-                      strip.focus();
-                      const hue = hueFromPoint(event, strip.getBoundingClientRect());
-                      commit({ h: hue === 360 ? 0 : hue, s: current.s, v: current.v, a: current.a });
-                    },
-                  },
-                },
-                {
-                  tag: "input",
-                  attrs: {
-                    type: "text",
-                    "aria-label": "Hex color value",
-                    "data-hex": "",
-                    "data-slot": "color-picker-input",
-                    value: hsvToHex(current),
-                    disabled: disabled ? true : undefined,
-                    spellcheck: "false",
-                    autocomplete: "off",
-                  },
-                  on: {
-                    input: (event) => {
-                      const target = event.target;
-                      if (!(target instanceof HTMLInputElement) || props.peek().disabled) {
-                        return;
-                      }
-                      const parsed = parseColor(target.value);
-                      if (parsed !== undefined) {
-                        commit(hexToHsv(parsed));
-                      }
-                    },
-                  },
-                },
-                ...presetButtons,
+                areaElement,
+                hueElement,
+                inputElement,
+                ...(swatchesElement === null ? [] : [swatchesElement]),
                 {
                   tag: "span",
+                  key: "preview",
                   attrs: { "data-preview": "", "aria-hidden": "true" },
                 },
                 // The panel slot closes the body: the host's parts (a swatches
@@ -533,6 +783,7 @@ export const colorPicker = defineComponent({
               tag: "span",
               attrs: {
                 "data-swatch": "",
+                "data-part": "swatch",
                 "data-slot": "color-picker-swatch",
                 "aria-hidden": "true",
               },

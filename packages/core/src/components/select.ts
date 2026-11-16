@@ -81,6 +81,11 @@ const selectProps = {
   multiple: prop.boolean(false),
   /** Disables the trigger and the whole list. */
   disabled: prop.boolean(false),
+  /** Keeps the trigger focusable but refuses every selection change. */
+  readOnly: prop.boolean(false),
+  /** Marks the trigger (and the root) invalid for stylesheets and assistive
+   * technology. */
+  invalid: prop.boolean(false),
   /** Accessible name of the trigger and the listbox. */
   label: prop.text(""),
   /** The rows offered by the panel. */
@@ -238,7 +243,7 @@ export const select = defineComponent({
 
     const writeSelection = (next: readonly string[], reported: string | string[]): void => {
       const p = props.peek();
-      if (disposed) {
+      if (disposed || p.readOnly) {
         return;
       }
       if (p.value === undefined) {
@@ -294,7 +299,7 @@ export const select = defineComponent({
 
     const clear = (): void => {
       const p = props.peek();
-      if (disposed || p.disabled || selectedValues().length === 0) {
+      if (disposed || p.disabled || p.readOnly || selectedValues().length === 0) {
         return;
       }
       // A controlled select reports the empty choice and keeps rendering the
@@ -507,6 +512,7 @@ export const select = defineComponent({
               "data-selected": optionSelected ? "" : undefined,
               "data-disabled": optionDisabled ? "" : undefined,
               "data-active": isActive ? "" : undefined,
+              "data-highlighted": isActive ? "" : undefined,
               "data-slot": "select-item",
             },
             ...(Object.keys(click).length === 0 ? {} : { on: click }),
@@ -596,6 +602,8 @@ export const select = defineComponent({
             "data-slot": "select",
             "data-state": open ? "open" : "closed",
             "data-disabled": p.disabled ? "" : undefined,
+            "data-readonly": p.readOnly ? "" : undefined,
+            "data-invalid": p.invalid ? "" : undefined,
             "data-multiple": p.multiple ? "" : undefined,
             "data-value": selected.length === 0 ? undefined : selected.join(" "),
           },
@@ -625,6 +633,10 @@ export const select = defineComponent({
                 "data-value": selected.length === 0 ? undefined : selected.join(" "),
                 "data-state": open ? "open" : "closed",
                 "data-disabled": p.disabled ? "" : undefined,
+                "data-readonly": p.readOnly ? "" : undefined,
+                "data-invalid": p.invalid ? "" : undefined,
+                "aria-readonly": p.readOnly ? "true" : undefined,
+                "aria-invalid": p.invalid ? "true" : undefined,
                 "data-placeholder": selected.length === 0 ? "" : undefined,
               },
               on: {

@@ -34,6 +34,8 @@
 
 import type { CanonicalEventName } from "./event-names";
 import { canonicalEventName } from "./event-names";
+import { createIdSequence, withIdSequence } from "./id";
+import type { IdOptions, IdSequence } from "./id";
 import type { Cleanup } from "./signal";
 import { atom, batch, createScope, untrack } from "./signal";
 import type { Atom, ReadonlySignal, Scope } from "./signal";
@@ -474,9 +476,13 @@ export interface ComponentDefinition<
  * The state is the initial state: a machine is in its `initial`, the signals hold
  * their seeds, and an effect that would have moved them has not run. That is the
  * same first paint a browser gets, so a server render and a hydrate agree on the
- * markup — provided the props agree and every id that a component generates is
- * passed in (ids come from a counter, and a server and a client allocate
- * different numbers).
+ * markup — props and `idSeed` being equal.
+ *
+ * The description is also a **pure function of those inputs**: the pass opens its
+ * own id sequence (see ./id), so an id it generates is the same whatever else
+ * was described before it. Two descriptions in one document stay distinct when
+ * the adapter seeds the pass, which is what an adapter that knows an instance's
+ * place in the tree (React's `useId`) passes.
  */
 export interface Described<Api> {
   readonly description: Description;
@@ -488,6 +494,12 @@ export interface Described<Api> {
 }
 
 type ApiOf<Result> = Result extends SetupResult<infer Api> ? Api : never;
+
+/** Runs `run` inside `sequence`, or outside any sequence when there is none (an
+ * instance keeping its ids in the document's own counter). */
+function inIdSequence<Value>(sequence: IdSequence | undefined, run: () => Value): Value {
+  return sequence === undefined ? run() : withIdSequence(sequence, run);
+}
 
 /**
  * Defines a component. The result is a factory: each call makes an independent
@@ -503,7 +515,20 @@ export function defineComponent<
   // props a factory publishes, the types a host sees — reads this schema.
   const schema = withEventAliases(definition.props, definition.name);
 
-  function describeWith(given: PropsOf<Schema_> = {}): Described<Api> {
+  /**
+   * One description, without a document.
+   *
+   * `options.idSeed` is the adapter's answer to "which instance is this, and
+   * where does it sit in the document": every id this pass generates is built
+   * from it. Without one the pass still gets its own counter, so the ids it
+   * generates depend on the props alone — two descriptions of the same tree give
+   * the same ids in whatever order they are made, which is what a server render
+   * and the hydration pass that follows it need.
+   */
+  function describeWith(
+    given: PropsOf<Schema_> = {},
+    options: IdOptions = {},
+  ): Described<Api> {
     const scope = createScope();
     const propsAtom = atom(resolveProps(schema, given));
 
@@ -518,8 +543,11 @@ export function defineComponent<
       },
     };
 
-    const result = definition.setup(context);
-    const description = untrack(() => result.view());
+    const ids = createIdSequence(options.idSeed);
+    const { result, description } = inIdSequence(ids, () => {
+      const result = definition.setup(context);
+      return { result, description: untrack(() => result.view()) };
+    });
     let disposed = false;
     return {
       description,
@@ -535,7 +563,20 @@ export function defineComponent<
     };
   }
 
-  function create(given: PropsOf<Schema_> = {}): ComponentInstance<Schema_, Api> {
+  /**
+   * One live instance, in a document.
+   *
+   * `options.idSeed` works as it does for `describe`: with a seed the instance
+   * generates exactly the ids the description made from the same seed did, which
+   * is what lets a server's markup survive hydration unchanged. Without one the
+   * instance keeps its ids in the document's own sequence, so two components
+   * mounted by hand still get distinct ids; such a host has no server render to
+   * agree with, and passes `id` for the ids it pins.
+   */
+  function create(
+    given: PropsOf<Schema_> = {},
+    options: IdOptions = {},
+  ): ComponentInstance<Schema_, Api> {
     const scope = createScope();
     const propsAtom = atom(resolveProps(schema, given));
 
@@ -550,13 +591,22 @@ export function defineComponent<
       },
     };
 
-    const result = definition.setup(context);
-    let description = untrack(() => result.view());
+    const ids = options.idSeed === undefined ? undefined : createIdSequence(options.idSeed);
+    const pass = <Value>(run: () => Value): Value => inIdSequence(ids, run);
+    const first = pass(() => {
+      const result = definition.setup(context);
+      return { result, description: untrack(() => result.view()) };
+    });
+    const result = first.result;
+    let description = first.description;
     const element = createDom(description);
     let disposed = false;
 
     scope.effect(() => {
-      const next = result.view();
+      // A view run after the first one (a panel that opens later) allocates from
+      // the same sequence, so an id it needs is the instance's, not the
+      // document's.
+      const next = pass(() => result.view());
       if (next === description) {
         return;
       }

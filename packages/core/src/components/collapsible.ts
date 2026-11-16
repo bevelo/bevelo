@@ -42,6 +42,11 @@ const collapsibleProps = {
   defaultOpen: prop.boolean(false),
   /** Refuses every press. */
   disabled: prop.boolean(false),
+  /** Presentation variant. The reference authors `data-variant` on the element:
+   * "card" frames the whole disclosure and is written on the root, "ghost" is a
+   * bare trigger style and is written on the trigger as well. "default" writes
+   * nothing. */
+  variant: prop.choice(["default", "card", "ghost"], "default"),
   /** Reports the next value; the host owns what follows. */
   onOpenChange: prop.fn<(open: boolean) => void>(),
   /** The trigger's text. */
@@ -158,6 +163,7 @@ export const collapsible = defineComponent({
           attrs: {
             "data-slot": "collapsible",
             "data-state": state,
+            "data-variant": current.variant === "default" ? undefined : current.variant,
             "data-disabled": current.disabled ? "" : undefined,
           },
           children: [
@@ -174,6 +180,7 @@ export const collapsible = defineComponent({
                 disabled: current.disabled ? true : undefined,
                 "aria-disabled": current.disabled ? "true" : undefined,
                 "data-state": state,
+                "data-variant": current.variant === "ghost" ? "ghost" : undefined,
                 "data-disabled": current.disabled ? "" : undefined,
               },
               on: {

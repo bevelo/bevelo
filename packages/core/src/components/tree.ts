@@ -374,6 +374,9 @@ export const tree = defineComponent({
             // Both states are written: a stylesheet has to be able to tell a
             // collapsed parent from an expanded one, unlike a plain boolean.
             "data-expanded": row.hasChildren ? (row.expanded ? "true" : "false") : undefined,
+            // The row the roving tab stop is on: the reference's "current",
+            // which its stylesheet uses for the focused row.
+            "data-current": currentId === row.item.id ? "" : undefined,
             "data-selected": selectedId === row.item.id ? "" : undefined,
             "data-disabled": row.disabled ? "" : undefined,
             style: "padding-left: " + (row.level - 1) * indent + "px",

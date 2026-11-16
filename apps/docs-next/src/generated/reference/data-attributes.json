@@ -1911,6 +1911,21 @@
       ]
     },
     {
+      "component": "color-picker",
+      "parts": [
+        "area",
+        "area-canvas",
+        "area-thumb",
+        "channel-input",
+        "input",
+        "slider",
+        "slider-thumb",
+        "swatch",
+        "swatch-item",
+        "swatches"
+      ]
+    },
+    {
       "component": "command",
       "parts": [
         "empty",
@@ -1927,6 +1942,13 @@
       "component": "dialog",
       "parts": [
         "description"
+      ]
+    },
+    {
+      "component": "field",
+      "parts": [
+        "description",
+        "error"
       ]
     },
     {

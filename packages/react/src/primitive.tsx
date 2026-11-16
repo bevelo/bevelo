@@ -317,6 +317,10 @@ const REACT_EVENTS: Readonly<Record<string, string>> = {
   dragover: "onDragOver",
   dragstart: "onDragStart",
   drop: "onDrop",
+  // error is a media event, not a bubbling DOM one: React still exposes it as
+  // onError (an avatar's image and a broken src), and without the mapping a
+  // part that does not own the root would lose the listener.
+  error: "onError",
   focus: "onFocus",
   focusin: "onFocus",
   focusout: "onBlur",

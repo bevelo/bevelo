@@ -42,6 +42,10 @@ export const checkbox = defineComponent({
     /** The mixed state; a property on the native input, never an attribute. */
     indeterminate: prop.boolean(false),
     disabled: prop.boolean(false),
+    /** Refuses every toggle while staying focusable and announcing the value. */
+    readOnly: prop.boolean(false),
+    /** Marks the control invalid for stylesheets and assistive technology. */
+    invalid: prop.boolean(false),
     required: prop.boolean(false),
     name: prop.text(""),
     value: prop.text(""),
@@ -106,7 +110,7 @@ export const checkbox = defineComponent({
 
     const toggle = (): void => {
       const p = props.peek();
-      if (p.disabled) {
+      if (p.disabled || p.readOnly) {
         return;
       }
       // A mixed checkbox becomes checked; it never becomes unchecked.
@@ -219,7 +223,16 @@ export const checkbox = defineComponent({
               tabindex: p.disabled ? -1 : 0,
               "data-state": state,
               "data-disabled": p.disabled ? "" : undefined,
+              "data-readonly": p.readOnly ? "" : undefined,
+              "data-invalid": p.invalid ? "" : undefined,
               "data-required": p.required ? "" : undefined,
+              // The reference's checked vocabulary: presence is the state, so a
+              // stylesheet can read a checkbox without knowing data-state.
+              "data-checked": checked ? "" : undefined,
+              "data-unchecked": checked ? undefined : "",
+              "data-indeterminate": indeterminate ? "" : undefined,
+              "aria-readonly": p.readOnly ? "true" : undefined,
+              "aria-invalid": p.invalid ? "true" : undefined,
             },
             on: {
               click: () => toggle(),
@@ -263,6 +276,8 @@ export const checkbox = defineComponent({
             "data-slot": "checkbox",
             "data-state": state,
             "data-disabled": p.disabled ? "" : undefined,
+            "data-readonly": p.readOnly ? "" : undefined,
+            "data-invalid": p.invalid ? "" : undefined,
             "data-required": p.required ? "" : undefined,
             "data-checked": checked && !indeterminate ? "" : undefined,
             "data-indeterminate": indeterminate ? "" : undefined,
@@ -276,6 +291,10 @@ export const checkbox = defineComponent({
                 checked: checked ? true : undefined,
                 disabled: p.disabled ? true : undefined,
                 required: p.required ? true : undefined,
+                // A native checkbox has no readonly attribute; the ARIA state is
+                // the only way to say it, and the change handler enforces it.
+                "aria-readonly": p.readOnly ? "true" : undefined,
+                "aria-invalid": p.invalid ? "true" : undefined,
                 name: p.name || undefined,
                 value: p.value || undefined,
                 "data-state": state,
@@ -285,6 +304,12 @@ export const checkbox = defineComponent({
                 // `change` is what keeps this from handling them twice.
                 change: (event) => {
                   if (!(event.target instanceof HTMLInputElement)) {
+                    return;
+                  }
+                  // A readonly checkbox refuses the edit: the browser already
+                  // flipped the property, so put the computed value back.
+                  if (props.peek().readOnly) {
+                    syncDom();
                     return;
                   }
                   const next = event.target.checked;

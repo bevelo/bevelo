@@ -51,11 +51,19 @@
 //             instance: it exists to be translated, and a component that saw it
 //             would be reading a prop its schema declared only as a convenience.
 
-import { createElement as reactCreateElement, useRef } from "react";
+import { createElement as reactCreateElement, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { ReactElement, ReactNode } from "react";
 import { eventMapFor, flush } from "@ui-kit/core";
-import type { Child, ComponentInstance, Description, PropsOf, PropSpec } from "@ui-kit/core";
+import type {
+  Child,
+  ComponentInstance,
+  Described,
+  Description,
+  IdOptions,
+  PropsOf,
+  PropSpec,
+} from "@ui-kit/core";
 import type { ComponentFactory } from "./use-component";
 import { useComponent, useIsClient, useIsomorphicLayoutEffect } from "./use-component";
 import { toChildren } from "./children";
@@ -218,6 +226,63 @@ export type PropsOfComponent<Component> = Component extends ReactComponent<infer
 
 function isFunction(value: unknown): value is (...args: unknown[]) => unknown {
   return typeof value === "function";
+}
+
+/**
+ * The id seed for one instance: React's own `useId()`, cut down to the
+ * characters an HTML id may carry.
+ *
+ * Why the adapter seeds at all. Core builds a component's generated ids from a
+ * counter that starts fresh per pass (see @ui-kit/core's `describe`), so the
+ * server render and the hydration pass after it agree on every id — but two
+ * instances of the same component in one document would both be
+ * `ui-kit-dialog-1`. `useId()` is the one value that is both stable across those
+ * two renders and different for every instance in the document, so it is handed
+ * to core as the seed every generated id is built from. A host's own `id` still
+ * wins wherever the component takes one.
+ *
+ * React 19 returns `«R1»`. The guillemets are not valid in an id and the rest is
+ * alphanumeric, so dropping them keeps the value unique and leaves a readable
+ * `ui-kit-dialog-R1`.
+ */
+function useIdSeed(): string {
+  return useId().replace(/[^a-zA-Z0-9_-]/gu, "");
+}
+
+/** A factory that also takes the id seed its pass should use. */
+type SeededFactory<Schema_ extends Schema, Api> = ComponentFactory<Schema_, Api> & {
+  (props?: PropsOf<Schema_>, options?: IdOptions): ComponentInstance<Schema_, Api>;
+  describe(props?: PropsOf<Schema_>, options?: IdOptions): Described<Api>;
+};
+
+/**
+ * The factory bound to one instance's id seed.
+ *
+ * The seed cannot ride in on a prop: it is not something the host passes, and
+ * inventing an `id` for a component the host left unnamed would put an id
+ * attribute in the markup that the component never asked for. So it travels
+ * through the one call that creates ids — `create` and `describe` take it as an
+ * option — and the two hooks that can make those calls (`useComponent`, and
+ * `usePrimitivePart` for a render-prop wrapper's described pass) get this bound
+ * factory instead of the definition.
+ *
+ * A fresh function per render is deliberate: the seed belongs to the render, and
+ * those hooks only call the factory when they create or describe an instance, so
+ * nothing compares its identity.
+ */
+function factoryWithIdSeed<Schema_ extends Schema, Api>(
+  factory: SeededFactory<Schema_, Api>,
+  idSeed: string,
+): ComponentFactory<Schema_, Api> {
+  const options: IdOptions = { idSeed };
+  const bound = (props: PropsOf<Schema_> = {}): ComponentInstance<Schema_, Api> =>
+    factory(props, options);
+  // `name` is read-only on a function, and diagnostics read it from the factory.
+  Object.defineProperty(bound, "name", { value: factory.name });
+  return Object.assign(bound, {
+    props: factory.props,
+    describe: (props: PropsOf<Schema_> = {}): Described<Api> => factory.describe(props, options),
+  });
 }
 
 function isDescription(value: unknown): value is Description {
@@ -399,8 +464,13 @@ export function createReactComponent<
    * extra subscription hook, and a hook cannot be conditional.
    */
   function DefaultComponent(props: PublicProps) {
+    // Read first, so the hook order never depends on the props. The seed is what
+    // makes this instance's generated ids unique in the document and identical in
+    // the server render and the hydration pass.
+    const idSeed = useIdSeed();
     const { ref, content, descriptionChannel, instanceProps } = translate(props);
-    const instance = useComponent(factory, instanceProps);
+    const seeded = factoryWithIdSeed(factory as SeededFactory<Schema_, Api>, idSeed);
+    const instance = useComponent(seeded, instanceProps);
     // False during a server render and during hydration's first pass. Nothing of
     // the host's content is built there: the server has no component to put it in,
     // and React's server renderer cannot render a portal at all.
@@ -419,7 +489,13 @@ export function createReactComponent<
     // markup in the response, and the same markup React hydrates against. It is a
     // one-commit stand-in — the layout effect below replaces it with the live
     // element as soon as the component exists.
-    const slot = instance?.slots?.content;
+    // Two slot kinds, one portal target: a component that offers a content slot
+    // fills it, and one that only offers a panel body - an overlay whose panel is
+    // the composition seam - fills that instead, so parts written inside a panel
+    // land in the panel rather than nowhere. A component with both (a dialog, a
+    // popover) keeps the content slot: the panel slot sits inside it, and moving
+    // the host's nodes past it would take them out of the content region.
+    const slot = instance?.slots?.content ?? instance?.slots?.panel;
     const portalled =
       isClient && convertsChildren && !descriptionChannel && content !== undefined && slot !== undefined
         ? createPortal(content as ReactNode, slot)
@@ -465,7 +541,7 @@ export function createReactComponent<
     // released immediately so nothing it created outlives this render.
     let described: ReactNode | undefined;
     if (!isClient) {
-      const pass = factory.describe(instanceProps);
+      const pass = seeded.describe(instanceProps);
       try {
         described = descriptionNode(pass.description);
       } finally {
@@ -492,8 +568,13 @@ export function createReactComponent<
    * the instance as they always did.
    */
   function RenderComponent(props: PublicProps) {
+    // Same seed, same reason: this path produces the component's root attributes
+    // from the described pass on a server and from the live instance afterwards,
+    // and both have to name the same ids.
+    const idSeed = useIdSeed();
     const { ref, content, descriptionChannel, instanceProps } = translate(props);
-    const instance = useComponent(factory, instanceProps);
+    const seeded = factoryWithIdSeed(factory as SeededFactory<Schema_, Api>, idSeed);
+    const instance = useComponent(seeded, instanceProps);
     const hostChildren =
       content !== undefined && !(convertsChildren && descriptionChannel)
         ? (content as ReactNode)
@@ -504,7 +585,7 @@ export function createReactComponent<
     // MutationObserver re-renders before paint. That is the same "instance owns
     // its DOM" contract the default path has; it is just visible here because the
     // host's element is built from that DOM.
-    const part = usePrimitivePart(factory, instance, instanceProps, hostChildren);
+    const part = usePrimitivePart(seeded, instance, instanceProps, hostChildren);
     useInstanceRef(ref, instance);
     const render = props.render;
     if (render === undefined) {

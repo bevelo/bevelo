@@ -25,6 +25,10 @@ export interface LabelPartsOptions {
    * ported stylesheets select as `field-label`.
    */
   readonly slot?: string;
+  /** The part name the label carries, when its owner publishes one (a field's
+   * caption is the `label` part). A standalone label is its own root and marks
+   * nothing. */
+  readonly part?: string;
 }
 
 /** Builds a `<label>` description. Exported so `field` renders the same label
@@ -34,6 +38,7 @@ export function labelParts(options: LabelPartsOptions): Description {
     tag: "label",
     attrs: {
       "data-slot": options.slot ?? "label",
+      "data-part": options.part,
       for: options.controlId || undefined,
       id: options.labelId || undefined,
       "data-disabled": options.disabled ? "" : undefined,

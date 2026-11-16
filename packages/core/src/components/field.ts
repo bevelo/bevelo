@@ -43,12 +43,22 @@ export const field = defineComponent({
     required: prop.boolean(false),
     disabled: prop.boolean(false),
     invalid: prop.boolean(false),
+    /** The field is known-good: the reference's data-valid state, for a
+     * stylesheet that shows a success indicator. Invalid wins if both are set,
+     * because a message is the stronger claim. */
+    valid: prop.boolean(false),
     /** The control's id prefix. Pass `id` for a stable id in server-rendered
      * output; it is generated from a counter when absent. Rendering two fields
      * with the same id is a host error — ids must be unique in a document. */
     id: prop.text(""),
     /** The host's control (usually one of this kit's form components). */
     children: prop.list<Child>([]),
+    /** Composed mode: the host places FieldLabel, FieldDescription and
+     * FieldError, so the caption, the hint and the error message are rendered
+     * even while their text props are empty - a part can only be taken over
+     * when the element exists. The React composition root sets it; a host
+     * writing its own adapter sets it too. */
+    parts: prop.boolean(false),
   },
   setup({ props }) {
     // Allocated on first use, so a field that was given an id consumes no
@@ -84,43 +94,58 @@ export const field = defineComponent({
       view() {
         const p = props();
         const id = p.id || generatedId();
-        const hintElement: Description | null = p.hint
-          ? {
-              tag: "div",
-              attrs: { id: `${id}-hint`, "data-hint": "", "data-slot": "field-description" },
-              children: [p.hint],
-            }
-          : null;
-        const errorElement: Description | null = p.error
-          ? {
-              tag: "div",
-              attrs: { id: `${id}-error`, "data-error": "", "data-slot": "field-error" },
-              children: [p.error],
-            }
-          : null;
+        // Composed mode renders the caption and the two messages whether or not
+        // their text props are set: the host's parts take these elements over,
+        // and the words they show are the parts' children.
+        const composed = p.parts;
+        const labelElement: Description | null =
+          p.label !== "" || composed
+            ? labelParts({
+                text: p.label,
+                controlId: id,
+                labelId: `${id}-label`,
+                required: p.required,
+                disabled: p.disabled,
+                slot: "field-label",
+                part: "label",
+              })
+            : null;
+        const hintElement: Description | null =
+          p.hint !== "" || composed
+            ? {
+                tag: "div",
+                attrs: {
+                  id: `${id}-hint`,
+                  "data-hint": "",
+                  "data-part": "description",
+                  "data-slot": "field-description",
+                },
+                ...(p.hint === "" ? {} : { children: [p.hint] }),
+              }
+            : null;
+        const errorElement: Description | null =
+          p.error !== "" || composed
+            ? {
+                tag: "div",
+                attrs: {
+                  id: `${id}-error`,
+                  "data-error": "",
+                  "data-part": "error",
+                  "data-slot": "field-error",
+                },
+                ...(p.error === "" ? {} : { children: [p.error] }),
+              }
+            : null;
         return {
           tag: "div",
           attrs: {
             "data-slot": "field",
             "data-disabled": p.disabled ? "" : undefined,
             "data-invalid": p.invalid ? "" : undefined,
+            "data-valid": p.valid && !p.invalid ? "" : undefined,
             "data-required": p.required ? "" : undefined,
           },
-          children: [
-            p.label
-              ? labelParts({
-                  text: p.label,
-                  controlId: id,
-                  labelId: `${id}-label`,
-                  required: p.required,
-                  disabled: p.disabled,
-                  slot: "field-label",
-                })
-              : null,
-            ...p.children,
-            hintElement,
-            errorElement,
-          ],
+          children: [labelElement, ...p.children, hintElement, errorElement],
         };
       },
     };

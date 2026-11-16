@@ -100,6 +100,9 @@ export const toast = defineComponent({
     // Ids that left early. A set signal, so the view re-renders on dismissal and
     // the timer effect can cancel whatever was still scheduled.
     const dismissed = atom<ReadonlySet<string>>(new Set<string>());
+    // The stack expands while the pointer or focus is inside it: the reference
+    // reads the same fact through data-expanded on the region and on each toast.
+    const expanded = atom(false);
     const timers = new Map<string, ToastScheduleHandle>();
 
     const schedule: ToastSchedule = (run, delayMs) => {
@@ -198,14 +201,20 @@ export const toast = defineComponent({
       view() {
         const current = props();
         const gone = dismissed();
+        const isExpanded = expanded();
         // Parts: title, description and close, one set per message, because the
         // messages are the repeated unit - two messages mean two titles and two
         // close buttons. The live region is the root and keeps no marker.
         const children: Child[] = [];
+        let live = 0;
         for (const message of current.messages) {
           if (gone.has(message.id)) {
             continue;
           }
+          // The first message still on screen is the front of the stack: the
+          // one the stylesheet paints in full, with the ones behind it collapsed.
+          const front = live === 0;
+          live += 1;
           const status: ToastStatus = message.status ?? "info";
           const content: Child[] = [
             {
@@ -242,6 +251,8 @@ export const toast = defineComponent({
               "data-slot": "toast",
               "data-status": status,
               "data-id": message.id,
+              "data-front": front ? "" : undefined,
+              "data-expanded": isExpanded ? "" : undefined,
               "aria-atomic": "true",
             },
             children: content,
@@ -256,6 +267,22 @@ export const toast = defineComponent({
             "data-slot": "toast-region",
             "aria-label": current.label,
             "data-position": current.position,
+            "data-expanded": isExpanded ? "" : undefined,
+          },
+          on: {
+            pointerenter: () => expanded.set(true),
+            pointerleave: () => expanded.set(false),
+            focusin: () => expanded.set(true),
+            focusout: (event) => {
+              const region = event.currentTarget;
+              const next = (event as FocusEvent).relatedTarget;
+              // Focus moving between two toasts stays inside; leaving the
+              // region collapses the stack again.
+              if (region instanceof Node && next instanceof Node && region.contains(next)) {
+                return;
+              }
+              expanded.set(false);
+            },
           },
           children,
         };

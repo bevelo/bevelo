@@ -38,6 +38,14 @@
       padding: 0;
     }
 
+    /* adapted: a panel's content is host content, and a host may pass plain text
+       where the reference's demos pass an h3 and a list. A word inside an
+       anonymous flex item does not shrink below its own width, so on a narrow
+       viewport it ran past the panel and the panel's overflow:hidden cut it.
+       Wrapping anywhere keeps the word inside its panel; a real h3, below, still
+       ellipsises instead. */
+    overflow-wrap: anywhere;
+
     & > :is(h3, :is([data-slot="hint"], .muted)),
     & li {
       overflow: hidden;

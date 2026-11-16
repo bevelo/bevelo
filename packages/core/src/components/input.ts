@@ -37,6 +37,9 @@ export const input = defineComponent({
     readOnly: prop.boolean(false),
     required: prop.boolean(false),
     invalid: prop.boolean(false),
+    /** The value is known-good: the reference's data-valid state. Invalid wins
+     * if both are set. */
+    valid: prop.boolean(false),
     name: prop.text(""),
     /** Accessible name when the host has no separate label element. */
     label: prop.text(""),
@@ -141,6 +144,7 @@ export const input = defineComponent({
             "data-state": empty ? "empty" : "filled",
             "data-disabled": p.disabled ? "" : undefined,
             "data-invalid": p.invalid ? "" : undefined,
+            "data-valid": p.valid && !p.invalid ? "" : undefined,
             "data-readonly": p.readOnly ? "" : undefined,
             "data-required": p.required ? "" : undefined,
             "data-clearable": p.clearable ? "" : undefined,
@@ -212,6 +216,7 @@ export const input = defineComponent({
             "data-state": empty ? "empty" : "filled",
             "data-disabled": p.disabled ? "" : undefined,
             "data-invalid": p.invalid ? "" : undefined,
+            "data-valid": p.valid && !p.invalid ? "" : undefined,
             "data-clearable": p.clearable ? "" : undefined,
           },
           children: [controlDescription, clearButton],

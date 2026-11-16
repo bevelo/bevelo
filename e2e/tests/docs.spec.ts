@@ -97,7 +97,10 @@ test.describe("docs: the reference pages", () => {
     // sources: a component that names parts appears, one that names none does not.
     const parts = page.locator("#part-names");
     await expect(parts).toBeVisible();
-    const slider = parts.locator("tr", { hasText: "slider" }).first();
+    // Match the component cell, not any cell: "slider" is also a colour-picker part.
+    const slider = parts
+      .locator("tbody tr")
+      .filter({ has: page.locator("td:first-child code", { hasText: /^slider$/ }) });
     for (const part of ["track", "fill", "thumb"]) {
       await expect(slider.locator("code", { hasText: part }).first()).toBeVisible();
     }

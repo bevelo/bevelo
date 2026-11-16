@@ -178,4 +178,16 @@
       }
     }
   }
+
+  /* adapted: the reference fits a full range on one line at a phone width because
+     its previous/next buttons are icon-only, so the word is not part of the row's
+     width. Ours print the word, and the same row is then wider than the stage: it
+     is drawn from the frame's edge outwards, with the first button's label beyond
+     it. Wrapping keeps every button inside the preview at the width we render. */
+  @media (width < 40rem) {
+    [data-slot="pagination-list"] {
+      flex-wrap: wrap;
+      row-gap: var(--space-1);
+    }
+  }
 }

@@ -194,3 +194,36 @@ describe("avatar", () => {
     expect(instance.api.status).toBe("loading");
   });
 });
+
+// The composed form renders both parts at once, with hidden on whichever the
+// state is not showing: the host placed both, so neither may vanish from the
+// tree. The image's own events still own the lifecycle.
+describe("avatar composed parts", () => {
+  it("renders the image and the fallback, hiding the one that is not shown", () => {
+    const instance = mount({ parts: true, src: "/ada.png", alt: "Ada", name: "Ada Lovelace" });
+    const root = instance.element;
+    const img = image(root);
+    expect(img).not.toBeNull();
+    expect(img?.hasAttribute("hidden")).toBe(false);
+    const fallback = initialsNode(root);
+    expect(fallback).not.toBeNull();
+    expect(fallback?.hasAttribute("hidden")).toBe(true);
+    expect(fallback?.textContent).toBe("AL");
+  });
+
+  it("swaps to the fallback when the image errors", () => {
+    const instance = mount({ parts: true, src: "/ada.png", name: "Ada Lovelace" });
+    const root = instance.element;
+    fire(image(root)!, "error");
+    settle();
+    expect(image(root)?.hasAttribute("hidden")).toBe(true);
+    expect(initialsNode(root)?.hasAttribute("hidden")).toBe(false);
+    expect(root.getAttribute("data-state")).toBe("error");
+  });
+
+  it("keeps the whole component's single part when not composed", () => {
+    const instance = mount({ src: "/ada.png", name: "Ada Lovelace" });
+    expect(image(instance.element)).not.toBeNull();
+    expect(initialsNode(instance.element)).toBeNull();
+  });
+});

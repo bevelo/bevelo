@@ -628,6 +628,7 @@ export const command = defineComponent({
               "data-part": "option",
               "data-slot": "command-item",
               "data-active": isActive ? "" : undefined,
+              "data-highlighted": isActive ? "" : undefined,
               "data-disabled": item.disabled ? "" : undefined,
             };
             const rowChildren: Child[] = [

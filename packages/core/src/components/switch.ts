@@ -53,6 +53,10 @@ const switchControl = defineComponent({
     checked: prop.data<boolean>(),
     defaultChecked: prop.boolean(false),
     disabled: prop.boolean(false),
+    /** Refuses every toggle while staying focusable and announcing the value. */
+    readOnly: prop.boolean(false),
+    /** Marks the control invalid for stylesheets and assistive technology. */
+    invalid: prop.boolean(false),
     label: prop.text(""),
     /** An accessible name for an icon-only switch. */
     ariaLabel: prop.text(""),
@@ -83,7 +87,7 @@ const switchControl = defineComponent({
 
     const toggle = (): void => {
       const p = props.peek();
-      if (p.disabled) {
+      if (p.disabled || p.readOnly) {
         return;
       }
       const next = !readChecked();
@@ -190,6 +194,10 @@ const switchControl = defineComponent({
             tabindex: p.disabled ? -1 : 0,
             "data-state": state,
             "data-disabled": p.disabled ? "" : undefined,
+            "data-readonly": p.readOnly ? "" : undefined,
+            "data-invalid": p.invalid ? "" : undefined,
+            "aria-readonly": p.readOnly ? "true" : undefined,
+            "aria-invalid": p.invalid ? "true" : undefined,
           },
           on: {
             click: () => toggle(),
@@ -226,6 +234,8 @@ const switchControl = defineComponent({
             "data-slot": "label",
             "data-state": state,
             "data-disabled": p.disabled ? "" : undefined,
+            "data-readonly": p.readOnly ? "" : undefined,
+            "data-invalid": p.invalid ? "" : undefined,
           },
           children: [
             { tag: "span", attrs: { "data-label": "" }, children: [p.label] },

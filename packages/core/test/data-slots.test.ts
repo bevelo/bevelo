@@ -393,6 +393,7 @@ const cases: readonly RunnableCase[] = [
           { slot: "color-picker-slider", tag: "div" },
           { slot: "color-picker-input", tag: "input" },
           { slot: "color-picker-swatch", tag: "span" },
+          { slot: "color-picker-swatches", tag: "div" },
           { slot: "color-picker-swatch-item", tag: "button" },
         ],
       },

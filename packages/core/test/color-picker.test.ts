@@ -439,3 +439,80 @@ describe("color-picker trigger shape", () => {
     expect(valueOf(instance).getAttribute("data-value")).toBe("#0000ff");
   });
 });
+
+// The composed form: the parts are the interface, so the instance renders the
+// reference's inline chrome - with no trigger and no panel - and each part takes
+// one of those elements over. The markers and the behaviour are what the React
+// part components read, so they are asserted here rather than only through them.
+describe("color-picker composed parts", () => {
+  const composed = (options: Options = {}) => mount({ parts: true, ...options });
+
+  it("renders the inline parts with no trigger and no panel", () => {
+    const instance = composed({ defaultValue: "#ff0000", presets: ["#0000ff"] });
+    const root = instance.element;
+    expect(root.getAttribute("role")).toBe("group");
+    expect(root.querySelector("[data-trigger]")).toBeNull();
+    expect(panel()).toBeNull();
+    for (const name of [
+      "area",
+      "area-thumb",
+      "area-canvas",
+      "slider",
+      "slider-thumb",
+      "input",
+      "swatch",
+      "swatches",
+      "swatch-item",
+      "channel-input",
+    ]) {
+      expect(root.querySelector('[data-part="' + name + '"]'), name).not.toBeNull();
+    }
+    expect(root.querySelectorAll('[data-part="channel-input"]')).toHaveLength(3);
+  });
+
+  it("commits a press on the area and keeps the geometry on the element", () => {
+    const onValueChange = vi.fn();
+    const instance = composed({ defaultValue: "#ff0000", onValueChange });
+    const area = part('[data-part="area"]');
+    area.getBoundingClientRect = () => rect(0, 0, 100, 100);
+    pointer(area, "pointerdown", { clientX: 50, clientY: 25 });
+    settle();
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(part('[data-part="area"]').getAttribute("aria-valuetext")).toBe(
+      "Saturation 50%, brightness 75%",
+    );
+    expect(part('[data-part="area-thumb"]').getAttribute("data-saturation")).toBe("50");
+  });
+
+  it("writes a channel input into the colour", () => {
+    const onValueChange = vi.fn();
+    const instance = composed({ defaultValue: "#000000", onValueChange });
+    const red = part('[data-channel="red"]') as HTMLInputElement;
+    expect(red.value).toBe("0");
+    red.value = "255";
+    red.dispatchEvent(new Event("input", { bubbles: true }));
+    settle();
+    expect(onValueChange).toHaveBeenLastCalledWith("#ff0000");
+  });
+
+  it("keeps the whole component's trigger and panel when not composed", () => {
+    const instance = mount({ label: "Accent" });
+    expect(instance.element.querySelector("[data-trigger]")).not.toBeNull();
+    expect(instance.element.querySelector('[data-part="area"]')).toBeNull();
+    expect(panel()).not.toBeNull();
+  });
+});
+
+describe("color-picker presets list", () => {
+  it("lays the presets out where they were, with the list box-less", () => {
+    const instance = mount({ defaultValue: "#ff0000", presets: ["#0000ff", "#00ff00"] });
+    open(instance);
+    const list = part('[data-part="swatches"]');
+    // The part is a real element (a host can place it) that owns no box, so the
+    // panel's grid still lays the buttons out as its own children.
+    expect(list.getAttribute("style")).toBe("display: contents");
+    expect(list.getAttribute("role")).toBe("group");
+    expect(list.children).toHaveLength(2);
+    expect((list.children[0] as HTMLElement).hasAttribute("data-preset")).toBe(true);
+  });
+});

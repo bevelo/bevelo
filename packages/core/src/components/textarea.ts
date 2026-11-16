@@ -35,6 +35,9 @@ export const textarea = defineComponent({
     readOnly: prop.boolean(false),
     required: prop.boolean(false),
     invalid: prop.boolean(false),
+    /** The value is known-good: the reference's data-valid state. Invalid wins
+     * if both are set. */
+    valid: prop.boolean(false),
     name: prop.text(""),
     label: prop.text(""),
     autocomplete: prop.text(""),
@@ -170,6 +173,7 @@ export const textarea = defineComponent({
             "data-state": empty ? "empty" : "filled",
             "data-disabled": p.disabled ? "" : undefined,
             "data-invalid": p.invalid ? "" : undefined,
+            "data-valid": p.valid && !p.invalid ? "" : undefined,
             "data-readonly": p.readOnly ? "" : undefined,
             "data-required": p.required ? "" : undefined,
             "data-resize": p.resize,
@@ -260,6 +264,7 @@ export const textarea = defineComponent({
             "data-state": empty ? "empty" : "filled",
             "data-disabled": p.disabled ? "" : undefined,
             "data-invalid": p.invalid ? "" : undefined,
+            "data-valid": p.valid && !p.invalid ? "" : undefined,
             "data-count": p.showCount ? "" : undefined,
             "data-clearable": p.clearable ? "" : undefined,
           },

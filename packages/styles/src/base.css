@@ -2951,6 +2951,26 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   grid-auto-columns: 1fr;
 }
 
+/* Horizontal items are one column of parts under their marker, not the vertical
+   list's rail-and-text grid. Without these three rules the parts keep the vertical
+   placement — the title and the status both in column 2, row 1 — and in a
+   horizontal item's narrower column they are painted over each other. With them
+   the status is the only part in row 1, so the marker's dot reads beside it, and
+   the title, the time and the description follow in their own rows. */
+[data-part="timeline"][data-orientation="horizontal"] > [data-part="item"] {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  column-gap: 0;
+}
+
+[data-part="timeline"][data-orientation="horizontal"] > [data-part="item"] > * {
+  grid-column: 1;
+}
+
+[data-part="timeline"][data-orientation="horizontal"] > [data-part="item"] > [data-part="title"] {
+  grid-row: 2;
+}
+
 [data-part="timeline"] [data-part="item"] {
   position: relative;
   display: grid;

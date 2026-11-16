@@ -189,3 +189,37 @@ describe("field ids", () => {
     }
   });
 });
+
+// The composed form renders the caption and both messages whether or not their
+// text props are set: the host's parts take those elements over, and a part can
+// only be taken over if the element exists.
+describe("field composed parts", () => {
+  it("marks the caption and both messages while their text is empty", () => {
+    const instance = mount({ parts: true, id: "brand" });
+    const root = instance.element;
+    const caption = root.querySelector('[data-part="label"]');
+    expect(caption?.tagName).toBe("LABEL");
+    expect(caption?.getAttribute("for")).toBe("brand");
+    expect(caption?.getAttribute("id")).toBe("brand-label");
+    expect(caption?.textContent).toBe("");
+    expect(root.querySelector('[data-part="description"]')?.getAttribute("id")).toBe(
+      "brand-hint",
+    );
+    expect(root.querySelector('[data-part="error"]')?.getAttribute("id")).toBe("brand-error");
+  });
+
+  it("keeps the props' words when they are set", () => {
+    const instance = mount({ parts: true, id: "brand", label: "Brand", hint: "Hint", error: "Bad" });
+    const root = instance.element;
+    expect(root.querySelector('[data-part="label"]')?.textContent).toBe("Brand");
+    expect(root.querySelector('[data-part="description"]')?.textContent).toBe("Hint");
+    expect(root.querySelector('[data-part="error"]')?.textContent).toBe("Bad");
+  });
+
+  it("keeps the whole component's markers when not composed", () => {
+    const instance = mount({ label: "Email", hint: "Hint", error: "Bad" });
+    expect(instance.element.querySelector('[data-part="label"]')).not.toBeNull();
+    expect(instance.element.querySelector('[data-part="description"]')).not.toBeNull();
+    expect(instance.element.querySelector('[data-part="error"]')).not.toBeNull();
+  });
+});

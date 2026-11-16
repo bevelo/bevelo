@@ -238,6 +238,20 @@ export const menu = defineComponent({
     // Checked state this component owns. Keyed by item path, so two menus with
     // an item called "bold" do not share one checkbox.
     const checks = signal<Record<string, boolean>>({});
+    // The item the keyboard is on, by path key. Focus is the truth here: the
+    // roving engine moves DOM focus to items and nothing else does, so a
+    // focusin on an item is exactly "this row is highlighted". It is the
+    // reference's data-highlighted, written beside the roving tab stop the
+    // engine already owns.
+    //
+    // The attribute is owned by the focus handlers rather than by a signal:
+    // writing a signal from a focus event during the open flush would schedule
+    // a second render in the middle of the reconcile pass that is moving focus,
+    // and the patch would then replace the panel the pass had just positioned.
+    // Plain variables keep the render free of that subscription; the view only
+    // uses them to restore the attribute when a panel is rebuilt.
+    let highlightedKey: string | undefined;
+    let highlightedNode: HTMLElement | undefined;
 
     let pendingTimer: ScheduleHandle | undefined;
     let pendingPath: string | undefined;
@@ -284,6 +298,45 @@ export const menu = defineComponent({
         typeaheadTimer = undefined;
         typeaheadPrefix = "";
       }, TYPEAHEAD_RESET_MS);
+    };
+
+    /** Writes the highlight onto the DOM, the way the roving engine writes
+     * tabindex: the attribute is state the engine owns, not the view. */
+    const highlightItem = (item: HTMLElement | undefined): void => {
+      if (highlightedNode === item) {
+        return;
+      }
+      highlightedNode?.removeAttribute("data-highlighted");
+      highlightedNode = item;
+      highlightedKey = item?.getAttribute("data-menu-key") ?? undefined;
+      item?.setAttribute("data-highlighted", "");
+    };
+
+    /** The item a focus event landed on, if it is a real (enabled) menu item. */
+    const onPanelFocusIn = (event: Event): void => {
+      const target = event.target;
+      if (!(target instanceof Element)) {
+        return;
+      }
+      const item = target.closest<HTMLElement>("[data-menu-key]");
+      if (item === null || isItemDisabled(item)) {
+        return;
+      }
+      highlightItem(item);
+    };
+
+    /** Focus leaving the panel it started in clears the row: nothing is
+     * highlighted while the keyboard is elsewhere. */
+    const onPanelFocusOut = (event: Event): void => {
+      const panel = event.currentTarget;
+      const next = (event as FocusEvent).relatedTarget;
+      if (!(panel instanceof Element)) {
+        return;
+      }
+      if (next instanceof Node && panel.contains(next)) {
+        return;
+      }
+      highlightItem(undefined);
     };
 
     const isSubmenuOpen = (path: readonly string[]): boolean => {
@@ -388,6 +441,7 @@ export const menu = defineComponent({
     const closeMenu = (reason: MenuCloseReason): void => {
       cancelPendingOpen();
       clearTypeahead();
+      highlightItem(undefined);
       pendingFocus = undefined;
       openPath.set([]);
       m.send("close", { reason });
@@ -824,6 +878,8 @@ export const menu = defineComponent({
               onPanelKeyDown(event, panel, runtimeKey, false);
             }
           },
+          focusin: onPanelFocusIn,
+          focusout: onPanelFocusOut,
         },
         ref: (element) => {
           if (element instanceof HTMLElement) {
@@ -871,8 +927,16 @@ export const menu = defineComponent({
         "data-value": item.id,
         "aria-disabled": disabled ? "true" : undefined,
         "aria-checked": checked === undefined ? undefined : checked ? "true" : "false",
+        // The reference's presence form of the same checked state: menu
+        // stylesheets key the check glyph and its slot on [data-checked].
+        "data-checked": checked === true ? "" : undefined,
         "data-state": disabled ? "disabled" : submenu && expanded ? "open" : "closed",
         "data-disabled": disabled ? "" : undefined,
+        // The reference's name for "the keyboard is on this row". A disabled
+        // item can never be highlighted, because the roving engine never
+        // focuses one. The focus handlers own the live attribute; this is only
+        // what a rebuilt panel starts with.
+        "data-highlighted": !disabled && highlightedKey === key ? "" : undefined,
         "aria-haspopup": submenu ? "menu" : undefined,
         "aria-expanded": submenu ? (expanded ? "true" : "false") : undefined,
       };
@@ -1043,6 +1107,8 @@ export const menu = defineComponent({
                 onPanelKeyDown(event, rootPanel, ROOT_KEY, true);
               }
             },
+            focusin: onPanelFocusIn,
+            focusout: onPanelFocusOut,
           };
         }
         return description;

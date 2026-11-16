@@ -501,6 +501,7 @@ export const combobox = defineComponent({
               "data-selected": optionSelected ? "" : undefined,
               "data-disabled": optionDisabled ? "" : undefined,
               "data-active": isActive ? "" : undefined,
+              "data-highlighted": isActive ? "" : undefined,
               "data-slot": "combobox-item",
             },
             ...(Object.keys(click).length === 0 ? {} : { on: click }),

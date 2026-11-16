@@ -441,6 +441,7 @@ export const autocomplete = defineComponent({
                 "data-part": "option",
                 "data-slot": "autocomplete-item",
                 "data-active": index === activeIndex ? "" : undefined,
+                "data-highlighted": index === activeIndex ? "" : undefined,
               },
               on: {
                 click: () => selectOption(option),

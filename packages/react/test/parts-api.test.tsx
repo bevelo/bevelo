@@ -20,6 +20,19 @@ import {
   SliderValue,
 } from "../src/slider";
 import { Tabs, TabsList, TabsPanel, TabsTab, TabsTrigger } from "../src/tabs";
+import { Avatar, AvatarFallback, AvatarImage } from "../src/avatar";
+import {
+  ColorPicker,
+  ColorPickerArea,
+  ColorPickerAreaThumb,
+  ColorPickerInput,
+  ColorPickerSlider,
+  ColorPickerSliderThumb,
+  ColorPickerSwatch,
+  ColorPickerSwatches,
+  ColorPickerSwatchItem,
+} from "../src/color-picker";
+import { Field, FieldDescription, FieldError, FieldLabel } from "../src/field";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -374,6 +387,262 @@ describe("composing tabs out of parts", () => {
     );
     expect(bySelector(view, "[role=tablist]")).toBeDefined();
     expect(bySelector(view, "[role=tab]").textContent).toBe("Profile");
+    view.unmount();
+  });
+});
+describe("composing a colour picker out of parts", () => {
+  const presets = ["#0000ff", "#00ff00"];
+
+  function Composed(props: { onValueChange?: (value: string) => void }) {
+    return (
+      <ColorPicker label="Accent" defaultValue="#ff0000" onChange={props.onValueChange}>
+        <ColorPickerArea>
+          <ColorPickerAreaThumb />
+        </ColorPickerArea>
+        <ColorPickerSlider channel="hue">
+          <ColorPickerSliderThumb />
+        </ColorPickerSlider>
+        <ColorPickerInput aria-label="Hex" />
+        <ColorPickerSwatch />
+        <ColorPickerSwatches aria-label="Presets">
+          {presets.map((preset) => (
+            <ColorPickerSwatchItem key={preset} value={preset} />
+          ))}
+        </ColorPickerSwatches>
+      </ColorPicker>
+    );
+  }
+
+  it("renders the reference's inline tree with the kit's roles and ARIA", () => {
+    const view = render(<Composed />);
+    // A composed picker is a group, not a popover: no trigger, no panel.
+    const root = bySelector<HTMLElement>(view, '[data-slot="color-picker"]');
+    expect(root.getAttribute("role")).toBe("group");
+    // A composed picker has no trigger to carry the label, so the group is named.
+    expect(root.getAttribute("aria-label")).toBe("Accent");
+    expect(root.getAttribute("data-color")).toBe("#ff0000");
+    expect(view.container.querySelector("[data-trigger]")).toBeNull();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    const area = bySelector<HTMLElement>(view, "[data-part=area]");
+    expect(area.getAttribute("role")).toBe("slider");
+    expect(area.getAttribute("aria-valuetext")).toBe("Saturation 100%, brightness 100%");
+    expect(bySelector(view, "[data-part=area-thumb]")).toBeDefined();
+    const slider = bySelector<HTMLElement>(view, "[data-part=slider]");
+    expect(slider.getAttribute("role")).toBe("slider");
+    expect(slider.getAttribute("aria-valuenow")).toBe("0");
+    expect(bySelector(view, "[data-part=slider-thumb]")).toBeDefined();
+    expect(bySelector(view, "[data-part=input]")).toBeInstanceOf(HTMLInputElement);
+    expect(bySelector(view, "[data-part=swatch]").getAttribute("aria-label")).toBe("Color #ff0000");
+    expect(bySelector(view, "[data-part=swatches]").getAttribute("aria-label")).toBe("Presets");
+    expect(view.container.querySelectorAll("[data-part=swatch-item]")).toHaveLength(2);
+    view.unmount();
+  });
+
+  it("drags on the area and reports the colour under the pointer", async () => {
+    const seen: string[] = [];
+    const view = render(<Composed onValueChange={(value) => seen.push(value)} />);
+    const area = bySelector<HTMLElement>(view, "[data-part=area]");
+    area.getBoundingClientRect = box(100, 100);
+    await act(async () => {
+      area.dispatchEvent(pointer("pointerdown", 50, 25));
+    });
+    // Half way across is saturation 50%, a quarter down is brightness 75%.
+    expect(area.getAttribute("aria-valuetext")).toBe("Saturation 50%, brightness 75%");
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatch(/^#[0-9a-f]{6}$/u);
+    view.unmount();
+  });
+
+  it("changes hue with a press on the slider and with the keyboard", async () => {
+    const seen: string[] = [];
+    const view = render(<Composed onValueChange={(value) => seen.push(value)} />);
+    const slider = bySelector<HTMLElement>(view, "[data-part=slider]");
+    slider.getBoundingClientRect = box(100, 10);
+    await act(async () => {
+      slider.dispatchEvent(pointer("pointerdown", 25, 5));
+    });
+    expect(slider.getAttribute("aria-valuenow")).toBe("90");
+    await act(async () => {
+      slider.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }),
+      );
+    });
+    expect(slider.getAttribute("aria-valuenow")).toBe("91");
+    expect(seen).toHaveLength(2);
+    view.unmount();
+  });
+
+  it("selects a preset from the swatch list", async () => {
+    const seen: string[] = [];
+    const view = render(<Composed onValueChange={(value) => seen.push(value)} />);
+    const items = [...view.container.querySelectorAll<HTMLElement>("[data-part=swatch-item]")];
+    expect(items[0]?.getAttribute("data-slot")).toBe("color-picker-swatch-item");
+    await act(async () => {
+      items[0]?.click();
+    });
+    expect(seen).toEqual(["#0000ff"]);
+    expect(bySelector(view, "[data-part=swatch]").getAttribute("aria-label")).toBe("Color #0000ff");
+    view.unmount();
+  });
+
+  it("accepts a hex typed into the field", async () => {
+    const seen: string[] = [];
+    const view = render(<Composed onValueChange={(value) => seen.push(value)} />);
+    const input = bySelector<HTMLInputElement>(view, "[data-part=input]");
+    await act(async () => {
+      input.value = "#00ff00";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(seen).toEqual(["#00ff00"]);
+    expect(bySelector(view, "[data-part=area]").getAttribute("aria-valuetext")).toBe(
+      "Saturation 100%, brightness 100%",
+    );
+    view.unmount();
+  });
+
+  it("keeps the whole component working when no parts are passed", () => {
+    const view = render(<ColorPicker label="Accent" defaultValue="#ff0000" />);
+    const trigger = bySelector<HTMLElement>(view, "[data-trigger]");
+    expect(trigger.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(bySelector(view, "[data-slot=color-picker-value]").textContent).toBe("#ff0000");
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    view.unmount();
+  });
+
+  it("says how to wire a part used outside its picker", () => {
+    expect(() => render(<ColorPickerArea />)).toThrow(/must be rendered inside <ColorPicker>/u);
+  });
+});
+
+describe("composing an avatar out of parts", () => {
+  it("renders the image and the fallback with the kit's state", () => {
+    const view = render(
+      <Avatar>
+        <AvatarImage src="https://example.test/ada.png" alt="Ada Lovelace" />
+        <AvatarFallback>AL</AvatarFallback>
+      </Avatar>,
+    );
+    const root = bySelector<HTMLElement>(view, '[data-slot="avatar"]');
+    // The image's alt is the name, so the root stays silent: the kit announces
+    // a person once, on whichever element carries the words.
+    expect(root.getAttribute("role")).toBeNull();
+    expect(root.getAttribute("data-state")).toBe("loading");
+    const image = bySelector<HTMLImageElement>(view, "[data-part=image]");
+    expect(image.getAttribute("alt")).toBe("Ada Lovelace");
+    expect(image.src).toBe("https://example.test/ada.png");
+    expect(image.hasAttribute("hidden")).toBe(false);
+    const fallback = bySelector<HTMLElement>(view, "[data-part=initials]");
+    // The host's children are the fallback's content.
+    expect(fallback.textContent).toBe("AL");
+    expect(fallback.hasAttribute("hidden")).toBe(true);
+    view.unmount();
+  });
+
+  it("shows the fallback when the image fails and reports the state", async () => {
+    const statuses: string[] = [];
+    const view = render(
+      <Avatar onStatusChange={(status) => statuses.push(status)}>
+        <AvatarImage src="https://example.test/missing.png" alt="Ada Lovelace" />
+        <AvatarFallback>AL</AvatarFallback>
+      </Avatar>,
+    );
+    const image = bySelector<HTMLImageElement>(view, "[data-part=image]");
+    await act(async () => {
+      image.dispatchEvent(new Event("error"));
+    });
+    expect(statuses).toEqual(["error"]);
+    expect(bySelector<HTMLElement>(view, "[data-part=image]").hasAttribute("hidden")).toBe(true);
+    expect(bySelector<HTMLElement>(view, "[data-part=initials]").hasAttribute("hidden")).toBe(false);
+    expect(bySelector<HTMLElement>(view, '[data-slot="avatar"]').getAttribute("data-state")).toBe(
+      "error",
+    );
+    view.unmount();
+  });
+
+  it("keeps the whole component working when no parts are passed", () => {
+    const view = render(<Avatar name="Ada Lovelace" />);
+    expect(bySelector(view, "[data-part=initials]").textContent).toBe("AL");
+    view.unmount();
+  });
+});
+
+describe("composing a field out of parts", () => {
+  it("wires the caption and the two messages to the control's ids", () => {
+    const view = render(
+      <Field id="brand" required>
+        <FieldLabel>Brand color</FieldLabel>
+        <input aria-label="Brand" />
+        <FieldDescription>Used on the invoice.</FieldDescription>
+        <FieldError>Pick a brand colour.</FieldError>
+      </Field>,
+    );
+    const root = bySelector<HTMLElement>(view, '[data-slot="field"]');
+    expect(root.getAttribute("data-required")).toBe("");
+    const label = bySelector<HTMLElement>(view, "[data-part=label]");
+    expect(label.tagName).toBe("LABEL");
+    expect(label.getAttribute("for")).toBe("brand");
+    expect(label.getAttribute("id")).toBe("brand-label");
+    // The host's children are the caption, in full: the composed caption is the
+    // host's content, so the kit's required marker is not added to it.
+    expect(label.textContent).toBe("Brand color");
+    const description = bySelector<HTMLElement>(view, "[data-part=description]");
+    expect(description.getAttribute("id")).toBe("brand-hint");
+    expect(description.textContent).toBe("Used on the invoice.");
+    const error = bySelector<HTMLElement>(view, "[data-part=error]");
+    expect(error.getAttribute("id")).toBe("brand-error");
+    expect(error.textContent).toBe("Pick a brand colour.");
+    view.unmount();
+  });
+
+  it("keeps the whole component working when no parts are passed", () => {
+    const view = render(
+      <Field label="Email" hint="We never share it." error="Required." invalid />,
+    );
+    expect(bySelector(view, '[data-slot="field-label"]').textContent).toBe("Email");
+    expect(bySelector(view, "[data-hint]").textContent).toBe("We never share it.");
+    expect(bySelector(view, "[data-error]").textContent).toBe("Required.");
+    expect(bySelector(view, '[data-slot="field"]').getAttribute("data-invalid")).toBe("");
+    view.unmount();
+  });
+
+  it("says how to wire a part used outside its field", () => {
+    expect(() => render(<FieldLabel>Label</FieldLabel>)).toThrow(/must be rendered inside <Field>/u);
+  });
+});
+
+describe("composition through a host's own wrappers", () => {
+  it("finds the parts and the presets inside a row the host wrote", () => {
+    const view = render(
+      <ColorPicker label="Accent" defaultValue="#ff0000">
+        <div data-slot="row">
+          <ColorPickerSwatches aria-label="Presets">
+            <ColorPickerSwatchItem value="#0000ff" />
+            <ColorPickerSwatchItem value="#00ff00" />
+          </ColorPickerSwatches>
+        </div>
+        <div data-slot="row">
+          <ColorPickerInput aria-label="Hex" />
+        </div>
+      </ColorPicker>,
+    );
+    expect(view.container.querySelectorAll("[data-part=swatch-item]")).toHaveLength(2);
+    expect(bySelector(view, "[data-part=swatches]").getAttribute("aria-label")).toBe("Presets");
+    expect(view.container.querySelector("[data-trigger]")).toBeNull();
+    view.unmount();
+  });
+
+  it("finds an avatar's image inside a wrapper", () => {
+    const view = render(
+      <Avatar>
+        <div data-slot="row">
+          <AvatarImage src="https://example.test/ada.png" alt="Ada Lovelace" />
+          <AvatarFallback>AL</AvatarFallback>
+        </div>
+      </Avatar>,
+    );
+    expect(bySelector<HTMLImageElement>(view, "[data-part=image]").src).toBe(
+      "https://example.test/ada.png",
+    );
     view.unmount();
   });
 });

@@ -227,6 +227,29 @@
       ]
     },
     {
+      "name": "avatar-ported",
+      "title": "Avatar (reference port)",
+      "description": "The reference kit's avatar examples, composed out of a root, an image and a fallback. This page exists to prove the part API against the reference: the examples are the reference's markup, not a second tutorial.",
+      "notes": [
+        "Ported from the reference's examples/components/avatar/react: the markup, the part names and the copy are the reference's; only the import path changed.",
+        "The parts are the model: a composed avatar reads its src and alt off <AvatarImage>, so the host writes the person once instead of repeating them as props.",
+        "Both parts are always rendered on a composed avatar, with hidden on whichever the state is not showing: the host placed both, so neither may vanish from the tree.",
+        "The image's own load and error events move the state, exactly as in the whole component: a failed picture is what shows the fallback."
+      ],
+      "examples": [
+        {
+          "id": "avatar-ported-basic",
+          "title": "Basic",
+          "description": "The reference's basic example: a root with the image and a two-line fallback, the visible initials and a visually hidden name."
+        },
+        {
+          "id": "avatar-ported-rtl",
+          "title": "Right to left",
+          "description": "The reference's rtl example: three people, each with a picture and initials, in a right-to-left row with a count beside them."
+        }
+      ]
+    },
+    {
       "name": "button",
       "title": "Button",
       "description": "A button with one activation path, whether it was clicked, pressed from the keyboard or called through the instance api. A promise returned from onPress turns the button pending and refuses further presses until it settles.",
@@ -688,6 +711,52 @@
           "id": "color-picker-disabled",
           "title": "Disabled",
           "description": "A disabled picker cannot open from the trigger or from the api, and the trigger is a disabled button with aria-disabled. The colour is still shown."
+        }
+      ]
+    },
+    {
+      "name": "color-picker-ported",
+      "title": "Colour picker (reference port)",
+      "description": "The reference kit's colour-picker examples, composed out of parts: a saturation/brightness area with its thumb, a hue track, a hex field, the colour swatch and a list of presets. This page exists to prove the part API against the reference, so it is the reference's markup rather than a second tutorial.",
+      "spec": "APG: Slider",
+      "keyboard": [
+        {
+          "keys": "Arrow keys on the area",
+          "does": "Left/Right changes saturation, Up/Down brightness; Shift makes the step ten times larger."
+        },
+        {
+          "keys": "Arrow keys on the hue track",
+          "does": "Moves the hue one degree, ten with Shift, and Home/End jump to the ends."
+        },
+        {
+          "keys": "Typing in the hex field",
+          "does": "Accepts any colour the kit parses - #rgb, #rrggbb, rgb() and hsl(); text that is not a colour is ignored."
+        }
+      ],
+      "notes": [
+        "Ported from the reference's examples/components/color-picker/react: the markup, the part names, the values and the copy are the reference's; only the import path changed in the parts.",
+        "Deviation: the reference's basic example places <ColorPickerEyeDropper>. The kit has no eye-dropper part, so the port leaves it out; the row keeps the swatch and the tracks it can render.",
+        "Deviation: the reference's basic example composes a hue track and an alpha track. The kit's colour model carries an alpha it never edits and has no alpha surface, so <ColorPickerSlider channel=\"alpha\"> is refused at the call site and the port writes the hue track only.",
+        "Deviation: the reference's format select switches hex / srgb / hsl / oklch and the input follows it. The kit's input is a hex field and its format prop writes the formatted value out (hex, rgb or hsl), so the port keeps the picker in hex and leaves the select out.",
+        "Deviation: a composed picker is a group of parts; the trigger and the portalled panel are the whole component's convenience form. The two forms never mix in one tree, which is why the port has no trigger to click.",
+        "The parts are the model: the colours the ColorPickerSwatchItem parts name are the picker's presets, so the composed form needs no presets prop.",
+        "Deviation: the reference's stylesheet grids the swatches list itself. The kit leaves the list box-less (display: contents) and lets the host lay it out, so the port wraps each list in the reference's own row slot; the parts inside it are unchanged."
+      ],
+      "examples": [
+        {
+          "id": "color-picker-ported-basic",
+          "title": "Basic",
+          "description": "The reference's basic example: the area with its thumb, a row with the hue track and the swatch, a row with the hex field, and the preset swatches."
+        },
+        {
+          "id": "color-picker-ported-swatches",
+          "title": "Swatches and channel inputs",
+          "description": "The reference's swatches example: the preset list, then one number input per rgb channel, each editing one channel of the current colour."
+        },
+        {
+          "id": "color-picker-ported-disabled",
+          "title": "Disabled",
+          "description": "The reference's disabled example: the parts keep their values and lose their tab stops, and neither a press nor a key changes the colour."
         }
       ]
     },

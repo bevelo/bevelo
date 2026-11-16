@@ -42,6 +42,21 @@
     gap: var(--space-4);
   }
 
+  /* adapted: that row stays on one line in the reference, whose demo is three
+     short controls. Our demo's five buttons are wider than a phone-width stage,
+     and a nowrap row that is capped at the stage's width paints its last button
+     past the frame's edge (the frame then cuts the label). At a narrow width the
+     row wraps instead, which keeps every button and every separator in the
+     preview. */
+  @media (width < 40rem) {
+    :is([data-slot="row"], .row):has(
+      > [data-slot="separator"][data-orientation="vertical"],
+      > :not([data-slot]) > [data-slot="separator"][data-orientation="vertical"]
+    ) {
+      flex-wrap: wrap;
+    }
+  }
+
   /* adapted: the React adapter wraps Separator in a plain div, so the reference's
      direct-child checks also look through that wrapper. */
   :is([data-slot="stack"], .stack):has(

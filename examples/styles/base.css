@@ -244,6 +244,15 @@
     gap: var(--space-3);
   }
 
+  /* adapted: a stack sizes its children to their content (align-items:
+     flex-start), which is right for a column of controls and wrong for a row with
+     more controls than the stage is wide: the row is laid out at its full width,
+     wraps nothing, and paints past the frame. Capping a child at the stack's own
+     width keeps the row inside the preview, where its own flex-wrap can work. */
+  :is([data-slot="stack"], .stack) > * {
+    max-width: 100%;
+  }
+
   :is([data-slot="card"], [data-slot="field"], button, label)
     :is([data-slot="stack"], .stack) {
     align-items: flex-start;
@@ -307,6 +316,17 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
+  }
+
+  /* adapted: an attached button group is one nowrap row of labelled controls, so
+     at a phone width a group of three is wider than the stage and its last label is
+     drawn past the frame's edge, where the frame cuts it. Below 40rem the group
+     wraps: the shared edges are split over two lines, but every control stays
+     inside the preview. */
+  @media (width < 40rem) {
+    [role="group"][data-attached] {
+      flex-wrap: wrap;
+    }
   }
 
   :is([data-slot="row"], .row):has(> :is([data-slot="stack"], .stack)) {

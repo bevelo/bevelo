@@ -132,9 +132,17 @@
     gap: var(--space-2);
   }
 
+  /* adapted: the kit's swatch list is box-less on purpose (its part element
+     carries display: contents), so the items are laid out by whichever box the
+     host puts the list in. An aspect-ratio needs a width to resolve against, and
+     a flex row gives none, so an item in a row collapsed to 0x0; the minimums are
+     the reference swatch's own size, which is the width a row cannot supply. */
   [data-slot="color-picker-swatch-item"] {
+    flex: none;
     width: auto;
     height: auto;
+    min-width: var(--size-sm);
+    min-height: var(--size-sm);
     aspect-ratio: 1;
 
     &[data-selected] {

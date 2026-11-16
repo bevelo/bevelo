@@ -34,6 +34,9 @@ export interface TabItem {
 /** How a focused tab becomes the selected one. */
 export type TabsActivationMode = "automatic" | "manual";
 
+/** Which way the selected tab moved, the reference's activation direction. */
+export type TabsDirection = "none" | "left" | "right" | "up" | "down";
+
 const tabsProps = {
   /** The host's selected value. A present value makes the tabs controlled. */
   value: prop.data<string>(),
@@ -143,6 +146,12 @@ export const tabs = defineComponent({
     // DOM focus before the flush that rewrites tabindex.
     const focus = signal<string | undefined>(undefined);
     const tabElements = new Map<string, HTMLElement>();
+    // The reference's data-activation-direction: which way the newly selected
+    // tab lies from the one it replaced, in the tablist's reading direction.
+    // "none" before anything has been replaced and when the selection did not
+    // move (a re-render, a controlled value the host restored).
+    let previousActive: string | undefined;
+    let direction: TabsDirection = "none";
 
     const activeValue = (): string | undefined => {
       const current = props.peek();
@@ -169,6 +178,28 @@ export const tabs = defineComponent({
         uncontrolled.set(value);
       }
       current.onChange?.(value);
+    };
+
+    /** The way `to` lies from `from`, in the axis the tablist uses. */
+    const activationDirection = (
+      current: ResolvedProps<typeof tabsProps>,
+      from: string,
+      to: string,
+    ): TabsDirection => {
+      const fromIndex = current.items.findIndex((entry) => entry.value === from);
+      const toIndex = current.items.findIndex((entry) => entry.value === to);
+      if (fromIndex === -1 || toIndex === -1 || fromIndex === toIndex) {
+        return "none";
+      }
+      const forward = toIndex > fromIndex;
+      if (current.orientation === "vertical") {
+        return forward ? "down" : "up";
+      }
+      // The tabs render in order; in RTL the same order runs the other way on
+      // screen, so "right" is the direction the reading order grows in.
+      const anchor = tabElements.get(from);
+      const rtl = anchor !== undefined && isRtl(anchor);
+      return (rtl ? !forward : forward) ? "right" : "left";
     };
 
     const moveTo = (value: string): void => {
@@ -235,6 +266,15 @@ export const tabs = defineComponent({
         const active = activeOf(current, uncontrolled());
         const stop = tabStopOf(current, active, focus());
         const prefix = idPrefix();
+        // The direction belongs to the change, not to a render: recompute only
+        // when the selected value actually moved.
+        if (active !== previousActive) {
+          direction =
+            previousActive === undefined || active === undefined
+              ? "none"
+              : activationDirection(current, previousActive, active);
+          previousActive = active;
+        }
 
         // The tab is the part a host may want to own: one element per tab, the
         // one carrying role=tab, marked without touching the tag or the role.
@@ -266,6 +306,7 @@ export const tabs = defineComponent({
               "aria-disabled": disabled ? "true" : undefined,
               "data-state": selected ? "active" : "inactive",
               "data-disabled": disabled ? "" : undefined,
+              "data-activation-direction": direction,
               "data-value": item.value,
               "data-part": "tab",
               "data-slot": "tabs-tab",
@@ -305,6 +346,7 @@ export const tabs = defineComponent({
               // content without a focusable child would otherwise be unreachable.
               tabindex: 0,
               "data-state": selected ? "active" : "inactive",
+              "data-activation-direction": direction,
               "data-value": item.value,
               hidden: selected ? undefined : true,
             },
@@ -317,6 +359,7 @@ export const tabs = defineComponent({
           attrs: {
             "data-slot": "tabs",
             "data-orientation": current.orientation,
+            "data-activation-direction": direction,
             "data-disabled": current.disabled ? "" : undefined,
           },
           children: [
@@ -329,6 +372,7 @@ export const tabs = defineComponent({
                 "aria-orientation": current.orientation,
                 "aria-label": current.label || undefined,
                 "data-orientation": current.orientation,
+                "data-activation-direction": direction,
               },
               children: current.items.map(tabView),
             },

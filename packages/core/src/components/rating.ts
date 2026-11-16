@@ -101,6 +101,9 @@ export const rating = defineComponent({
   setup({ props, scope, signal }) {
     const start = props.peek();
     const value = signal(ratingValue(start.value, start.max, start.allowHalf));
+    // The star a pointer is previewing, or null when none is: the reference's
+    // data-highlighted is the previewed prefix of stars, not the chosen value.
+    const preview = signal<number | null>(null);
     let lastPropValue = start.value;
 
     // A host that writes a new value takes control of the next render; every
@@ -207,6 +210,7 @@ export const rating = defineComponent({
         const p = props();
         const count = ratingStarCount(p.max);
         const current = ratingValue(value(), p.max, p.allowHalf);
+        const previewIndex = preview();
         const stars: Child[] = [];
 
         for (let index = 0; index < count; index += 1) {
@@ -223,6 +227,7 @@ export const rating = defineComponent({
                 "data-slot": "rating-item",
                 "data-index": index,
                 "data-state": state,
+                "data-highlighted": previewIndex !== null && index <= previewIndex ? "" : undefined,
                 "aria-hidden": "true",
               },
               children: [STAR],
@@ -238,6 +243,7 @@ export const rating = defineComponent({
               "data-slot": "rating-item",
               "data-index": index,
               "data-state": state,
+              "data-highlighted": previewIndex !== null && index <= previewIndex ? "" : undefined,
               // Not a tab stop of its own: the slider is the tab stop, and the
               // stars are reached with the arrows or the pointer.
               tabindex: -1,
@@ -271,7 +277,31 @@ export const rating = defineComponent({
             "data-readonly": p.readOnly ? "" : undefined,
             "data-allow-half": p.allowHalf ? "" : undefined,
           },
-          on: { keydown: onKeyDown },
+          on: {
+            keydown: onKeyDown,
+            // A pointer previews the score it would set; the highlight is every
+            // star up to the one under it, cleared when the pointer leaves.
+            pointermove: (event) => {
+              if (!(event instanceof PointerEvent) || event.pointerType === "touch") {
+                return;
+              }
+              const p = props.peek();
+              if (p.disabled || p.readOnly) {
+                return;
+              }
+              const target = event.target;
+              if (!(target instanceof Element)) {
+                return;
+              }
+              const star = target.closest("[data-index]");
+              const index = star?.getAttribute("data-index");
+              if (index === null || index === undefined) {
+                return;
+              }
+              preview.set(Number(index));
+            },
+            pointerleave: () => preview.set(null),
+          },
           children: stars,
         };
       },

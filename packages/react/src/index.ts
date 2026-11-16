@@ -63,8 +63,8 @@ export { AlertDialog } from "./alert-dialog";
 export type { AlertDialogProps } from "./alert-dialog";
 export { Autocomplete } from "./autocomplete";
 export type { AutocompleteProps } from "./autocomplete";
-export { Avatar } from "./avatar";
-export type { AvatarProps } from "./avatar";
+export { Avatar, AvatarFallback, AvatarImage } from "./avatar";
+export type { AvatarPartProps, AvatarProps, ComposedAvatarProps } from "./avatar";
 export { Button } from "./button";
 export type { ButtonProps } from "./button";
 export { ButtonGroup } from "./button-group";
@@ -80,8 +80,27 @@ export { CheckboxGroup } from "./checkbox-group";
 export type { CheckboxGroupProps } from "./checkbox-group";
 export { Collapsible } from "./collapsible";
 export type { CollapsibleProps } from "./collapsible";
-export { ColorPicker } from "./color-picker";
-export type { ColorPickerProps } from "./color-picker";
+export {
+  ColorPicker,
+  ColorPickerArea,
+  ColorPickerAreaCanvas,
+  ColorPickerAreaThumb,
+  ColorPickerChannelInput,
+  ColorPickerInput,
+  ColorPickerSlider,
+  ColorPickerSliderThumb,
+  ColorPickerSwatch,
+  ColorPickerSwatches,
+  ColorPickerSwatchItem,
+} from "./color-picker";
+export type {
+  ColorPickerChannelInputProps,
+  ColorPickerPartProps,
+  ColorPickerProps,
+  ColorPickerSliderProps,
+  ColorPickerSwatchItemProps,
+  ComposedColorPickerProps,
+} from "./color-picker";
 export { Combobox } from "./combobox";
 export type { ComboboxProps } from "./combobox";
 export { Command } from "./command";
@@ -115,8 +134,8 @@ export type {
 } from "./compound/dialog";
 export { Drawer } from "./drawer";
 export type { DrawerProps } from "./drawer";
-export { Field } from "./field";
-export type { FieldProps } from "./field";
+export { Field, FieldDescription, FieldError, FieldLabel } from "./field";
+export type { ComposedFieldProps, FieldPartProps, FieldProps } from "./field";
 export { FileInput } from "./file-input";
 export type { FileInputProps } from "./file-input";
 export { HoverCard } from "./hover-card";

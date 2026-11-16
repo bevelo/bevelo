@@ -12,7 +12,7 @@
 
 import { defineComponent, prop } from "../component";
 import { initials } from "../foundation/text";
-import type { Child } from "../render";
+import type { Child, Description } from "../render";
 
 // The initials rule lives in the foundation (../foundation/text), where a host
 // can use it without an avatar; the name this component already published stays
@@ -41,6 +41,11 @@ export const avatar = defineComponent({
     loading: prop.boolean(true),
     /** Called when the image lifecycle changes, never for the initial state. */
     onStatusChange: prop.fn<(status: AvatarStatus) => void>(),
+    /** Composed mode: the host places the part components, so the component
+     * renders its image and its fallback as two parts at once - each carries
+     * its own hidden flag - instead of choosing one of them. The React
+     * composition root sets it; a host writing its own adapter sets it too. */
+    parts: prop.boolean(false),
   },
   setup({ props, scope, signal }) {
     const start = props.peek();
@@ -148,10 +153,17 @@ export const avatar = defineComponent({
         // The name labels the root only when no image alt already does: one
         // label, announced once, is what makes "AL" mean "Ada Lovelace".
         const labelledRoot = label !== "" && (!showImage || namedLabel);
+        // Composed mode renders both parts at once and says which one is on
+        // screen with hidden: the host commissioned both, so neither may
+        // vanish from the tree - a part that disappeared would be a part the
+        // host cannot place. The image's own load and error events carry the
+        // lifecycle in that mode, because the <img> on screen is the host's
+        // node, not this instance's.
+        const composed = p.parts;
         const children: Child[] = [];
 
-        if (showImage) {
-          children.push({
+        if (showImage || (composed && p.src !== "")) {
+          const image: Description = {
             tag: "img",
             attrs: {
               src: p.src,
@@ -163,19 +175,26 @@ export const avatar = defineComponent({
               loading: p.loading ? "lazy" : "eager",
               decoding: "async",
               draggable: "false",
+              hidden: composed && !showImage ? true : undefined,
               "data-part": "image",
               "data-slot": "avatar-image",
             },
-            ref: imageRef,
-          });
+          };
+          if (composed) {
+            image.on = { load: onLoad, error: onError };
+          } else {
+            image.ref = imageRef;
+          }
+          children.push(image);
         }
 
-        if (showInitials) {
+        if (showInitials || composed) {
           children.push({
             tag: "span",
             attrs: {
               "data-part": "initials",
               "data-slot": "avatar-fallback",
+              hidden: composed && showImage ? true : undefined,
               // The initials repeat the label the root (or the image) already
               // carries, so they are never announced twice.
               "aria-hidden": "true",

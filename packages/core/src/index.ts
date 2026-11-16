@@ -76,7 +76,17 @@ export { accessibleName, accessibleRole } from "./a11y";
 export { childrenToMarkup, toMarkup } from "./markup";
 
 // Instance ids: one counter and one format for every component that owns ids.
-export { createInstanceId, instanceIdFor, lazyInstanceId } from "./id";
+// A pass opens its own counter (see ./component), and a seed is how an adapter
+// keeps the ids unique across the document while the two sides of a server
+// render still agree.
+export {
+  createIdSequence,
+  createInstanceId,
+  instanceIdFor,
+  lazyInstanceId,
+  withIdSequence,
+} from "./id";
+export type { IdOptions, IdSequence } from "./id";
 
 // The platform layer: the only module that owns document-level policy (layers,
 // dismissal, focus, inertness, scroll lock, announcements, portal target).
@@ -221,7 +231,7 @@ export { switch as switchControl } from "./components/switch";
 export type { SwitchState } from "./components/switch";
 
 export { tabs } from "./components/tabs";
-export type { TabItem, TabsActivationMode } from "./components/tabs";
+export type { TabsDirection, TabItem, TabsActivationMode } from "./components/tabs";
 
 export { textarea, TEXTAREA_RESIZE } from "./components/textarea";
 export type { TextareaResize } from "./components/textarea";

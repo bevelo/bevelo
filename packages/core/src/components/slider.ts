@@ -94,6 +94,10 @@ export const slider = defineComponent({
     /** Starting value when the host does not control it. */
     defaultValue: prop.number(0),
     disabled: prop.boolean(false),
+    /** Keeps the thumb focusable and announced but refuses every value change. */
+    readOnly: prop.boolean(false),
+    /** Marks the slider invalid for stylesheets and assistive technology. */
+    invalid: prop.boolean(false),
     orientation: prop.choice(["horizontal", "vertical"], "horizontal"),
     /** Accessible name for the thumb; becomes aria-label. */
     label: prop.text(""),
@@ -156,7 +160,7 @@ export const slider = defineComponent({
      * host decides whether the thumb moves at all. */
     const settleTo = (next: number): void => {
       const p = props.peek();
-      if (p.disabled) {
+      if (p.disabled || p.readOnly) {
         return;
       }
       if (p.value === undefined) {
@@ -238,10 +242,14 @@ export const slider = defineComponent({
             "aria-label": p.label === "" ? undefined : p.label,
             "aria-labelledby": p.labelledBy === "" ? undefined : p.labelledBy,
             "aria-disabled": p.disabled ? "true" : undefined,
+            "aria-readonly": p.readOnly ? "true" : undefined,
+            "aria-invalid": p.invalid ? "true" : undefined,
             tabindex: p.disabled ? undefined : 0,
             "data-state": dragging ? "dragging" : "idle",
             "data-orientation": p.orientation,
             "data-disabled": p.disabled ? "" : undefined,
+            "data-readonly": p.readOnly ? "" : undefined,
+            "data-invalid": p.invalid ? "" : undefined,
             "data-value": value,
             "data-percent": share,
           },

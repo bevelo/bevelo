@@ -495,6 +495,10 @@ export const listbox = defineComponent({
               "data-selected": optionSelected ? "" : undefined,
               "data-disabled": optionDisabled ? "" : undefined,
               "data-active": isActive ? "" : undefined,
+              // The reference vocabulary for the same fact: the row the
+              // keyboard is on. Both names stay because the ported stylesheet
+              // and the kit's own rules each read one of them.
+              "data-highlighted": isActive ? "" : undefined,
               "data-slot": "listbox-item",
             },
             ...(Object.keys(click).length === 0 ? {} : { on: click }),
