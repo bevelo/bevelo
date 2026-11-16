@@ -71,7 +71,10 @@ describe("color", () => {
     expect(color.rgbToHex(color.hexToRgb("#0af"))).toBe("#00aaff");
     expect(color.contrastRatio("#000", "#fff")).toBeCloseTo(21, 1);
     expect(color.parseColor("#0af")).toBe("#00aaff");
-    expect(color.parseColor("rebeccapurple")).toBeUndefined();
+    // Named colours and oklch() are part of the foundation pass: a colour component that only
+    // understood hex could not round-trip what CSS accepted in the first place.
+    expect(color.parseColor("rebeccapurple")).toBe("#663399");
+    expect(color.parseColor("nonsense")).toBeUndefined();
     expect(color.formatColor("#0af", "rgb")).toContain("0, 170, 255");
     expectTypeOf(color.hexToRgb).returns.toEqualTypeOf<color.Rgba>();
     expectTypeOf(color.COLOR_FORMATS).toEqualTypeOf<readonly ["hex", "rgb", "hsl"]>();

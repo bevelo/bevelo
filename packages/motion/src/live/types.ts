@@ -112,6 +112,11 @@ export interface StageOptions {
  * property once per frame. It owns the tracks for the element, evaluates them in the
  * compute pass, and flushes them in the write pass — which is what makes "two
  * subsystems fight over one transform" impossible rather than unlikely.
+ *
+ * One property can be handed to someone else: `claim()` takes a lane away from the
+ * stage's own passes, and `adopt()` is how the value the screen reached comes back. The
+ * pair exists for acceleration, where the browser owns a composited transform channel
+ * for the length of one segment.
  */
 export interface Stage {
   readonly element: Element;
@@ -126,6 +131,55 @@ export interface Stage {
   request(): void;
   /** Registers a track. Names are unique per stage; a duplicate throws. */
   track(spec: TrackSpec): Track;
+  /**
+   * Takes a lane away from the stage: while the claim is outstanding, the write pass does
+   * not write this channel or property and the track for it does not sample.
+   *
+   * This is the missing half of "one writer per property". A driver that hands a whole
+   * segment to the browser (`createWaapiDriver`) owns that property for the length of the
+   * run, so the stage must stop writing it — otherwise the inline style and the animation
+   * disagree about who is right, and a later plain write silently loses to the browser's
+   * fill. Claiming is by name, so a name with no track is a valid claim: a host may claim a
+   * lane before it registers the track, and the claim then applies when the track arrives.
+   * The name is the track's name, not the CSS spelling: the writer treats `x` and
+   * `translateX` as one lane, but a claim matches one string, so a driver must be handed the
+   * name the stage's track has.
+   *
+   * The claim is counted, not a boolean: twice-claimed returns a second release, and the
+   * lane is the stage's again only when the last one runs. Returns the release, which is
+   * idempotent — a teardown path that runs twice must not release a claim it no longer
+   * holds. Rejected alternative: a non-counted `claim()/release()` pair, which cannot tell
+   * "the second animation on this lane finished" apart from the claim "the first one did".
+   *
+   * Two consequences the host inherits. `settled` still reports the claimed track's own
+   * state, so a lane claimed mid-segment reads as unsettled until the run releases and
+   * adopts — presence waits for the handover, which is the run's completion, not a lie about
+   * the value. And a lane a derived value reads must not be claimed: the derived pass reads
+   * the track's last value, which is exactly the disagreement `WaapiRunOptions.pure` refuses
+   * to accelerate.
+   */
+  claim(name: string): () => void;
+  /**
+   * Takes a value the screen already shows as the track's own, without animating to it.
+   *
+   * The seam `claim()` needs on the way out: when the browser finishes (or is demoted, or
+   * cancelled), the element is on the run's last value while the track still remembers the
+   * one before it. Releasing without adopting makes the next state-driven change travel
+   * from where the track was — a visible jump at exactly the handover this pair exists to
+   * hide. Adoption jumps the track: value and target become `value`, velocity zero, and a
+   * segment in flight is dropped, because the motion that was in flight belonged to the
+   * browser and is over.
+   *
+   * It is a separate call rather than a parameter on the release because the release does
+   * not know the value: only the owner of the run does, and a claim can also be released
+   * with nothing to adopt. Rejected alternative: a `launch()`-shaped adopt with a
+   * velocity, which would restart travel in the same call — the handover is "this is where
+   * we are", and the host's next state change is what starts the next travel.
+   *
+   * A name with no track, or a non-finite value from a pointer stream, is ignored: this is
+   * called from teardown and demotion paths that must not throw.
+   */
+  adopt(name: string, value: number): void;
   /** Registers a derived value. Inputs must already exist; a cycle throws. */
   derived(name: string, inputs: readonly string[], compute: (values: Readonly<Record<string, number>>) => number | string): DerivedTrack;
   /** Writes the current values to the DOM. Runs in the write beat. */

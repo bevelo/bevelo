@@ -39,6 +39,14 @@
 //    segment.at, which is what the track already samples, so the value at the demotion
 //    frame is continuous by construction. Rejected alternative: keeping a velocity
 //    estimate to restart from, which is the thing a closed form makes unnecessary.
+// 6. The lane is claimed, not merely animated. Handing a segment to the browser makes the
+//    browser the writer of that property, so a run given a `stage` claims the property for
+//    as long as it owns it, and on every way out — completion, cancel, an abort outside the
+//    driver — adopts the value the screen reached and releases the claim. Without that the
+//    stage's write pass and the animation's forwards fill both claim the lane, and the
+//    later plain write silently loses. Rejected alternative: having the caller coordinate
+//    the two, which is the bug report this seam closes — every caller gets it wrong in the
+//    same way, on the frames where the animation ends.
 //
 // Nothing here calls requestAnimationFrame: the wall clock is frame.scheduler.now(), and the
 // browser's own currentTime owns the animation once it starts.
@@ -47,6 +55,7 @@
 
 import type { FrameLoop } from "@ui-kit/runtime";
 import type { Segment } from "../pure/types";
+import type { Stage } from "./types";
 import { composeTransform, formatCssValue, isTransformChannel } from "./writer";
 
 /**
@@ -109,6 +118,21 @@ export interface WaapiRunOptions {
    * CSS property.
    */
   readonly rest?: Readonly<Record<string, number | string>>;
+  /**
+   * The stage the element's visual state belongs to, when the host has one. Passing it makes
+   * the driver take the lane properly: an accelerated run claims `property` while it is in
+   * flight, and completion, cancellation or demotion adopt the value the screen reached and
+   * release the claim, so the stage's next state-driven change travels from where the element
+   * is rather than from where the track was.
+   *
+   * Per run, not per driver. A driver is reusable across elements and documents (that is why
+   * `animate` is read off the element), while a stage belongs to exactly one element — a
+   * driver-level stage would silently claim the wrong element's lane the second time it was
+   * used. Only an accelerated run claims: a refused or demoted run is on the JS path, where
+   * the caller's own track was the writer all along. Omitted means the old contract,
+   * unchanged: the caller owns the lane and writes the value back itself.
+   */
+  readonly stage?: Stage;
   /**
    * Stops in the generated easing. Defaults to DEFAULT_STOPS; at least 2. More stops buy a
    * tighter copy of a hard curve: a spring that overshoots a quarter of its travel is 0.3% of
@@ -319,7 +343,7 @@ function describe(error: unknown): string {
 export function createWaapiDriver(options: WaapiDriverOptions = {}): WaapiDriver {
   return {
     play(element: Element, request: WaapiRunOptions): WaapiRun {
-      const { property, from, to, segment, frame } = request;
+      const { property, from, to, segment, frame, stage } = request;
       const stops = request.stops ?? DEFAULT_STOPS;
       if (!Number.isInteger(stops) || stops < 2) {
         throw new RangeError("stops must be an integer of at least 2, received " + String(stops));
@@ -337,6 +361,12 @@ export function createWaapiDriver(options: WaapiDriverOptions = {}): WaapiDriver
       let sampled: number | undefined;
       /** The value the run ended on: once set, value() never moves again. */
       let frozen: number | undefined;
+      /**
+       * The lane this run took from the stage, while it holds it. Undefined on the JS path:
+       * a refused run never claimed anything, so it has nothing to hand back, and a demoted
+       * run hands back at the moment it demotes.
+       */
+      let claimRelease: (() => void) | undefined;
       let settled = false;
       const finish: { resolve: () => void } = { resolve: () => {} };
       const finished = new Promise<void>((resolve) => {
@@ -353,6 +383,23 @@ export function createWaapiDriver(options: WaapiDriverOptions = {}): WaapiDriver
 
       const freeze = (elapsedMs: number): void => {
         frozen = segment.at(elapsedMs).value;
+      };
+
+      /**
+       * Gives the lane back: the value the screen reached becomes the track's own, then the
+       * claim lifts. Adoption before release, in that order, because the release is what lets
+       * the stage's write pass touch the property again — a frame that ran between the two
+       * would write the track's stale value over the animation's last one.
+       *
+       * Only a run that claimed has anything to hand back: a refused or demoted run is on the
+       * JS path, where the caller's own track was the writer all along.
+       */
+      const handBack = (value: number): void => {
+        const release = claimRelease;
+        if (stage === undefined || release === undefined) return;
+        claimRelease = undefined;
+        stage.adopt(property, value);
+        release();
       };
 
       const run: WaapiRun = {
@@ -379,6 +426,10 @@ export function createWaapiDriver(options: WaapiDriverOptions = {}): WaapiDriver
           animation?.cancel();
           animation = undefined;
           if (frozen === undefined) freeze(cancelAt - startedAt);
+          // The value at the cancel frame is what the screen shows, so it is what the stage
+          // adopts: the caller re-segments from here, not from the value the track remembered
+          // before the run. No-op for a run that never claimed.
+          handBack(segment.at(cancelAt - startedAt).value);
           if (!settled) {
             kind = "js";
             reason = "cancelled: the engine continues from the segment's own value";
@@ -458,6 +509,10 @@ export function createWaapiDriver(options: WaapiDriverOptions = {}): WaapiDriver
       const easing = travelsLinearly(segment, from, to)
         ? "linear"
         : linearEasing(segment, from, to, stops);
+      // Claimed before the call, not after it: `animate()` starts the animation with its
+      // backwards fill already applied, and a stage write between the two would be a write to
+      // a property the browser has just taken. A throw releases it in the catch below.
+      if (stage !== undefined) claimRelease = stage.claim(property);
       try {
         animation = animate(element, keyframes, {
           duration: segment.durationMs,
@@ -469,6 +524,10 @@ export function createWaapiDriver(options: WaapiDriverOptions = {}): WaapiDriver
           fill: "both",
         });
       } catch (error) {
+        // Nothing was handed over, so the lane was never taken: release the claim the same
+        // way the refusal paths never made one.
+        claimRelease?.();
+        claimRelease = undefined;
         startJsPath("element.animate threw (" + describe(error) + "); the engine keeps the JS path");
         return run;
       }
@@ -479,12 +538,36 @@ export function createWaapiDriver(options: WaapiDriverOptions = {}): WaapiDriver
         () => {
           if (settled) return;
           frozen = to;
+          // The handover is only complete when the browser stops applying the end value: with
+          // fill "both" a finished animation still outranks the inline transform, so a stage
+          // that resumed writing would write underneath a value it cannot beat. Cancelling
+          // the animation is what hands the property back; only a run that claimed does it.
+          if (claimRelease !== undefined) {
+            animation?.cancel();
+            animation = undefined;
+          }
+          handBack(to);
           settle();
         },
         () => {
           if (settled) return;
-          // Aborted by someone else (a teardown, a fill reset): demote for the rest of the
-          // segment rather than leaving the element where the browser stopped.
+          if (claimRelease !== undefined) {
+            // Aborted by someone else while the browser owned the lane: the stage is the only
+            // writer again, so hand it back at the value the screen shows and end the run.
+            // The track's intent has not moved, so its next sample continues from here —
+            // which is what "the engine keeps the JS path" means once a stage owns the lane.
+            // Demoting to the driver's own sampler as well would be a second writer.
+            const showed = segment.at(frame.scheduler.now() - startedAt).value;
+            frozen = showed;
+            handBack(showed);
+            kind = "js";
+            reason =
+              "the animation was cancelled outside the driver; the stage resumes from the value on screen";
+            settle();
+            return;
+          }
+          // Demote for the rest of the segment rather than leaving the element where the
+          // browser stopped.
           startJsPath(
             "the animation was cancelled outside the driver; the engine keeps the JS path",
           );

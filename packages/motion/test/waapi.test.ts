@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createManualFrameLoop } from "@ui-kit/runtime";
 import { inertiaSegment, keyframesSegment, springSegment, tweenSegment } from "../src/pure/segment";
 import type { Segment } from "../src/pure/types";
+import { createStage } from "../src/live/stage";
+import type { Stage, Track } from "../src/live/types";
 import { createWaapiDriver, DEFAULT_STOPS } from "../src/live/waapi";
 import type { WaapiAnimate, WaapiAnimation } from "../src/live/waapi";
 
@@ -81,6 +83,31 @@ function createFakeAnimations(): { animate: WaapiAnimate; created: Recorded[] } 
     return record.animation;
   };
   return { animate, created };
+}
+
+/**
+ * A stage on the same loop and element, with one track whose intent the test moves: the
+ * ownership side of a handover. A linear tween, so a mid-frame value is arithmetic.
+ */
+function createLane(
+  element: HTMLElement,
+  loop: ReturnType<typeof createManualFrameLoop>,
+): { readonly stage: Stage; readonly track: Track; to(target: number): void } {
+  const stage = createStage(element, {
+    frame: loop,
+    reducedMotion: () => false,
+    policy: { type: "tween", durationMs: 100, ease: "linear" },
+  });
+  let value = 0;
+  const track = stage.track({ name: "x", intent: () => value, role: "transform" });
+  return {
+    stage,
+    track,
+    to(target: number): void {
+      value = target;
+      stage.request();
+    },
+  };
 }
 
 /** One stop of a generated linear(): its value, and its own position in the span. */
@@ -666,5 +693,226 @@ describe("the reasons and readings a run reports", () => {
     expect(run.kind).toBe("waapi");
     expect(fake.created).toHaveLength(1);
     run.cancel();
+  });
+});
+
+describe("lane ownership", () => {
+  it("claims the lane while the browser owns it, and adopts the run's value when it completes", async () => {
+    const loop = createManualFrameLoop();
+    const element = createElement();
+    const lane = createLane(element, loop);
+    loop.advance(16);
+    expect(element.style.transform).toBe("translate3d(0px, 0px, 0px)");
+
+    // The host moves its state and hands the travel to the browser in the same turn: the claim
+    // is taken before the track gets a frame to start its own segment to 100.
+    lane.to(100);
+    const fake = createFakeAnimations();
+    const run = createWaapiDriver({ animate: fake.animate }).play(element, {
+      property: "x",
+      from: 0,
+      to: 100,
+      segment: linearSegment(320, 100),
+      frame: loop,
+      stage: lane.stage,
+    });
+    expect(run.kind).toBe("waapi");
+    const call = fake.created[0];
+    if (call === undefined) throw new Error("the driver never called animate");
+
+    // The stage's own tween would have written by now; the claim is what keeps it out.
+    loop.advance(64);
+    expect(lane.track.value()).toBe(0);
+    expect(element.style.transform).toBe("translate3d(0px, 0px, 0px)");
+
+    call.finish();
+    await run.finished;
+    // Completing releases the forwards fill — otherwise the browser keeps outranking the inline
+    // transform the stage is about to write — and the value the screen reached becomes the
+    // track's history.
+    expect(call.cancels).toBe(1);
+    loop.advance(16);
+    expect(lane.track.value()).toBe(100);
+    expect(element.style.transform).toBe("translate3d(100px, 0px, 0px)");
+  });
+
+  it("sends the next state change from the adopted value, seen mid-frame rather than only at the end", async () => {
+    const loop = createManualFrameLoop();
+    const element = createElement();
+    const lane = createLane(element, loop);
+    loop.advance(16);
+
+    lane.to(100);
+    const fake = createFakeAnimations();
+    const run = createWaapiDriver({ animate: fake.animate }).play(element, {
+      property: "x",
+      from: 0,
+      to: 100,
+      segment: linearSegment(320, 100),
+      frame: loop,
+      stage: lane.stage,
+    });
+    const call = fake.created[0];
+    if (call === undefined) throw new Error("the driver never called animate");
+    call.finish();
+    await run.finished;
+    loop.advance(16);
+    expect(lane.track.value()).toBe(100);
+
+    // 16 ms into a 100 ms linear tween from 100 to 200 is 116. A stage that had not adopted
+    // would be travelling from 0 and would write 16 here.
+    lane.to(200);
+    loop.advance(16);
+    expect(lane.track.value()).toBe(100);
+    loop.advance(16);
+    expect(lane.track.value()).toBeCloseTo(116, 6);
+    expect(element.style.transform).toBe("translate3d(116px, 0px, 0px)");
+  });
+
+  it("hands the lane back at the cancel frame, so the caller re-segments from the screen", () => {
+    const loop = createManualFrameLoop();
+    const element = createElement();
+    const lane = createLane(element, loop);
+    loop.advance(16);
+    lane.to(100);
+    const segment = linearSegment(320, 100);
+    const fake = createFakeAnimations();
+    const run = createWaapiDriver({ animate: fake.animate }).play(element, {
+      property: "x",
+      from: 0,
+      to: 100,
+      segment,
+      frame: loop,
+      stage: lane.stage,
+    });
+
+    // Time moves and the loop delivers nothing: the acceleration working. The cancel frame is
+    // the value on screen, and the stage must continue from it rather than from 0.
+    loop.advance(96);
+    const atCancel = segment.at(96).value;
+    expect(atCancel).toBeCloseTo(30, 6);
+    run.cancel();
+    expect(run.value()).toBe(atCancel);
+    expect(lane.track.value()).toBeCloseTo(atCancel, 6);
+
+    loop.advance(16);
+    expect(lane.track.value()).toBeCloseTo(atCancel, 6);
+    expect(element.style.transform).toBe("translate3d(30px, 0px, 0px)");
+    run.cancel();
+    expect(lane.track.value()).toBeCloseTo(atCancel, 6);
+  });
+
+  it("hands the lane back when the animation is aborted outside the driver, instead of demoting to a second writer", async () => {
+    const loop = createManualFrameLoop();
+    const element = createElement();
+    const lane = createLane(element, loop);
+    loop.advance(16);
+    lane.to(100);
+    const segment = linearSegment(320, 100);
+    const fake = createFakeAnimations();
+    const run = createWaapiDriver({ animate: fake.animate }).play(element, {
+      property: "x",
+      from: 0,
+      to: 100,
+      segment,
+      frame: loop,
+      stage: lane.stage,
+    });
+    const call = fake.created[0];
+    if (call === undefined) throw new Error("the driver never called animate");
+
+    loop.advance(96);
+    call.abort();
+    await Promise.resolve();
+    expect(run.kind).toBe("js");
+    expect(run.reason).toContain("outside the driver");
+    expect(run.reason).toContain("stage");
+    // The stage is the only writer now: it resumes from the value the screen shows, which is
+    // where a demoted sampler would have been the second writer this seam exists to delete.
+    expect(run.value()).toBeCloseTo(segment.at(96).value, 6);
+    expect(lane.track.value()).toBeCloseTo(segment.at(96).value, 6);
+    loop.advance(16);
+    expect(element.style.transform).toBe("translate3d(30px, 0px, 0px)");
+  });
+
+  it("without a stage is exactly what it was: no claim, no fill release, no adoption", async () => {
+    const loop = createManualFrameLoop();
+    const element = createElement();
+    const lane = createLane(element, loop);
+    loop.advance(16);
+
+    // The stage's own tween keeps running while a run without a stage is in flight: the driver
+    // cannot claim a lane it was never told about.
+    lane.to(100);
+    const fake = createFakeAnimations();
+    const run = createWaapiDriver({ animate: fake.animate }).play(element, {
+      property: "x",
+      from: 0,
+      to: 100,
+      segment: linearSegment(320, 100),
+      frame: loop,
+    });
+    const call = fake.created[0];
+    if (call === undefined) throw new Error("the driver never called animate");
+    loop.advance(32);
+    expect(lane.track.value()).toBeCloseTo(16, 6);
+
+    call.finish();
+    await run.finished;
+    // Completion does not cancel the animation's fill when nobody owns the lane: releasing it is
+    // the caller's job, exactly as before this seam existed.
+    expect(call.cancels).toBe(0);
+    expect(lane.track.value()).toBeCloseTo(16, 6);
+    run.cancel();
+    expect(call.cancels).toBe(1);
+  });
+
+  it("releases a lane claimed for an animation the platform then refuses to start", () => {
+    const loop = createManualFrameLoop();
+    const element = createElement();
+    const lane = createLane(element, loop);
+    loop.advance(16);
+
+    // The claim is taken before element.animate() is called (there must be no window in which
+    // both are writers), so a throw has to put it back — otherwise the stage would be locked
+    // out of a lane nothing owns and a host's next state change would go nowhere.
+    lane.to(100);
+    const animate: WaapiAnimate = () => {
+      throw new TypeError("animate is not a function");
+    };
+    const run = createWaapiDriver({ animate }).play(element, {
+      property: "x",
+      from: 0,
+      to: 100,
+      segment: linearSegment(320, 100),
+      frame: loop,
+      stage: lane.stage,
+    });
+    expect(run.kind).toBe("js");
+    expect(run.reason).toContain("threw");
+
+    loop.advance(32);
+    expect(lane.track.value()).toBeCloseTo(16, 6);
+  });
+
+  it("a refused run given a stage neither claims the lane nor adopts a value", () => {
+    const loop = createManualFrameLoop();
+    const element = createElement();
+    const lane = createLane(element, loop);
+    loop.advance(16);
+    lane.to(100);
+
+    const run = createWaapiDriver({ animate: createFakeAnimations().animate }).play(element, {
+      property: "background-color",
+      from: 0,
+      to: 1,
+      segment: linearSegment(320, 1),
+      frame: loop,
+      stage: lane.stage,
+    });
+    expect(run.kind).toBe("js");
+    // The caller's own track was the writer all along, so the refusal path is untouched.
+    loop.advance(32);
+    expect(lane.track.value()).toBeCloseTo(16, 6);
   });
 });

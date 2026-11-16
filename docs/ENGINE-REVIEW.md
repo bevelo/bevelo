@@ -148,3 +148,25 @@ registration order until the next measurement places it. The fix also removed a 
 controller now answers from its own resolved order instead of the session's `context.order`, which
 `setItems` resets on every measurement and which had been making the idle snapshot disagree with the
 `end` event that preceded it.
+
+## Sixth pass: the three recorded gaps, closed
+
+**WAAPI lane ownership.** A stage can now be told that something else owns a lane: `stage.claim(name)`
+returns a release, the lane is skipped by both the compute and the write pass while claimed, and
+`stage.adopt(name, value)` is the separate verb that puts the value the browser reached back into the
+track, so the next state change travels from where the screen is. `createWaapiDriver` takes the stage
+per *run* (one driver serves many elements), claims on acceleration, and adopts-then-releases on
+completion, cancel and outside abort — including cancelling the forwards `fill`, which is the concrete
+form of the "a later plain write silently loses" limitation. `createSvgStage` shares the same bookkeeping
+through a new internal `live/lane.ts`, because two hand-written copies of the rule is exactly the
+`measure.ts` failure mode this review exists to catch.
+
+**Presence `detach` and notification.** `PresenceList.subscribe` hands out the entries array (same
+identity `entries` returns) on membership, phase and order changes, so the React adapter can be
+`useSyncExternalStore` instead of mirroring phases by hand; `detach(key)` removes an entry with no exit
+animation, releases wait-mode holds, and disposes a stage the list owns (declared at attach, borrowed by
+default because the React adapter builds its own).
+
+**Scene freeze is visible.** `Scene.frozen` makes "a picture is held" a queryable state, and the header
+now states the rule: at rest means `!projecting && !frozen`. `settled()` deliberately resolves anyway,
+because presence must not wait forever on a held picture.

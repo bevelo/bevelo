@@ -73,3 +73,32 @@ Copied from the reference's contract, because it is the right one:
   (stability may not leak upward silently).
 - The docs surface it: the API table renders a marker next to the name, and `/experimental` lists the
   experimental surface with its reason.
+
+## Wave 1 delivered
+
+Five domains, 6,070 lines of foundation (from 1,298 to 7,368), 400 new tests:
+
+| domain | lines | what it answers |
+|---|---|---|
+| lists | 1,627 | keyboard model (arrows, PageUp/Down, Home/End, wrap, disabled skipping, Meta-jump), type-ahead buffer, folded filter with rank bands, grouping, single/multi selection with ranges and filtered select-all, pure windowing, stick-to-bottom, inline-edit reducer, find-in-page |
+| popups | 1,123 | side chosen by room with flip and shift, arrow placement, per-axis size caps, layer stack with Escape ownership and inert markers, dismissal decision, focus restoration |
+| forms | 1,174 | form state machine, fields as data with rules and stable reason codes, input hints per field kind, control state (native properties vs ARIA attributes), file acceptance |
+| focus + selection | 1,741 | tab order from candidate attributes, trap decisions, roving maths, focus-visible policy, restoration to the nearest survivor, ranges that extend and shrink, marquee, text ranges over tokens, reconciliation after the list changes |
+| text, number, colour | 1,970 | segmentation, title case, truncation and line breaking by measured width; significant digits, locale parsing and formatting, snapping; names/oklch/convert/gamut/distance/perceptual mix/foreground picking |
+
+The extensions to the three existing modules are the "crippled version" answer in numbers: colour
+351 → 984, number 193 → 453, text 127 → 533.
+
+### What the wave taught
+
+- **Each domain had a private copy to replace, and the API had to fit it.** The lists agent's report names
+  the exact port: `select`/`combobox`/`listbox` keep a highlighted *index* and their own type-ahead
+  string; the foundation keeps the highlighted *value* and returns `{ buffer, target, claimed }`. That is
+  wave 4's first job, and it is why the foundation API was written against the components rather than
+  against the reference.
+- **The popups solver supersedes the positioning engine in three places** the engine had been getting
+  wrong (a box with no room below or above stayed beside its trigger instead of on its side; the cross-axis
+  clamp dropped the anchor-follow; the main-axis clamp could lift a menu over its trigger).
+- **Two of the four domains are pure by construction** — no clock, no element, no globals — because the
+  DOM half already exists in `platform.ts`. The agents that took the pure half left the DOM half
+  explicitly undone, with the reason, rather than writing a second DOM layer.

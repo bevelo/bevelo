@@ -535,6 +535,204 @@ describe("createStage", () => {
   });
 });
 
+describe("a claimed lane", () => {
+  it("is neither sampled nor written while the claim is held, and is written again on release", () => {
+    const element = createElement();
+    const loop = createManualFrameLoop();
+    let x = 0;
+    const stage = createStage(element, {
+      frame: loop,
+      reducedMotion: () => false,
+      policy: { type: "tween", durationMs: 100, ease: "linear" },
+    });
+    const track = stage.track({ name: "x", intent: () => x, role: "transform" });
+    loop.advance(16);
+    expect(element.style.transform).toBe("translate3d(0px, 0px, 0px)");
+
+    const release = stage.claim("x");
+    x = 100;
+    // Frames run — the host asked for one after its state change — and the stage leaves the
+    // channel alone: the value the screen shows is the browser's, not this track's.
+    stage.request();
+    loop.advance(64);
+    expect(track.value()).toBe(0);
+    expect(track.settled).toBe(true);
+    expect(element.style.transform).toBe("translate3d(0px, 0px, 0px)");
+
+    release();
+    // The lane is the stage's again, so the pending intent becomes its own state change: a
+    // frame to start the segment, then a frame that moves.
+    loop.advance(16);
+    expect(track.value()).toBe(0);
+    loop.advance(16);
+    expect(track.value()).toBeCloseTo(16, 6);
+    expect(element.style.transform).toBe("translate3d(16px, 0px, 0px)");
+  });
+
+  it("can be claimed before the track it names exists, and applies when the track arrives", () => {
+    const element = createElement();
+    const loop = createManualFrameLoop();
+    let x = 0;
+    const stage = createStage(element, {
+      frame: loop,
+      reducedMotion: () => false,
+      policy: { type: "tween", durationMs: 100, ease: "linear" },
+    });
+    const release = stage.claim("x");
+    const track = stage.track({ name: "x", intent: () => x, role: "transform" });
+    x = 100;
+    stage.request();
+    loop.advance(64);
+    expect(track.value()).toBe(0);
+    expect(element.style.transform).toBe("");
+
+    release();
+    loop.advance(32);
+    expect(track.value()).toBeCloseTo(16, 6);
+  });
+
+  it("adopts the value the run reached, so the next state change travels from there", () => {
+    const element = createElement();
+    const loop = createManualFrameLoop();
+    let x = 0;
+    const stage = createStage(element, {
+      frame: loop,
+      reducedMotion: () => false,
+      policy: { type: "tween", durationMs: 100, ease: "linear" },
+    });
+    const track = stage.track({ name: "x", intent: () => x, role: "transform" });
+    loop.advance(16);
+
+    // The host's state moves to 100 and the browser is given the travel in the same turn: the
+    // claim is taken before the track gets a frame to start its own segment, and adoption is
+    // how the value the run reached becomes the track's own.
+    const release = stage.claim("x");
+    x = 100;
+    stage.adopt("x", 100);
+    release();
+    loop.advance(32);
+    expect(track.value()).toBe(100);
+    expect(element.style.transform).toBe("translate3d(100px, 0px, 0px)");
+
+    // 16 ms into a 100 ms linear tween from 100 to 200 is 116, not 16: the travel starts where
+    // the screen is rather than where the track was before the run.
+    x = 200;
+    stage.request();
+    loop.advance(16);
+    expect(track.value()).toBe(100);
+    loop.advance(16);
+    expect(track.value()).toBeCloseTo(116, 6);
+    expect(element.style.transform).toBe("translate3d(116px, 0px, 0px)");
+  });
+
+  it("stays claimed until the last of two claims is released", () => {
+    const element = createElement();
+    const loop = createManualFrameLoop();
+    let x = 0;
+    const stage = createStage(element, {
+      frame: loop,
+      reducedMotion: () => false,
+      policy: { type: "tween", durationMs: 100, ease: "linear" },
+    });
+    const track = stage.track({ name: "x", intent: () => x, role: "transform" });
+    loop.advance(16);
+
+    const first = stage.claim("x");
+    const second = stage.claim("x");
+    x = 50;
+    stage.request();
+    loop.advance(64);
+    expect(track.value()).toBe(0);
+
+    // A release that runs twice must not hand the lane back twice: the first animation ending
+    // is not the second one ending.
+    first();
+    first();
+    stage.request();
+    loop.advance(64);
+    expect(track.value()).toBe(0);
+    expect(element.style.transform).toBe("translate3d(0px, 0px, 0px)");
+
+    second();
+    loop.advance(32);
+    expect(track.value()).toBeCloseTo(8, 6);
+  });
+
+  it("still animates the stage's other channels while one lane is claimed", () => {
+    const element = createElement();
+    const loop = createManualFrameLoop();
+    let x = 0;
+    let y = 0;
+    const stage = createStage(element, {
+      frame: loop,
+      reducedMotion: () => false,
+      policy: { type: "tween", durationMs: 100, ease: "linear" },
+    });
+    const xTrack = stage.track({ name: "x", intent: () => x, role: "transform" });
+    const yTrack = stage.track({ name: "y", intent: () => y, role: "transform" });
+    loop.advance(16);
+
+    stage.claim("x");
+    x = 100;
+    y = 100;
+    stage.request();
+    loop.advance(32);
+
+    expect(xTrack.value()).toBe(0);
+    expect(yTrack.value()).toBeCloseTo(16, 6);
+    // One transform string, composed from both lanes: the claimed channel still contributes
+    // its last written value, which is what keeps the other lane's motion a whole transform.
+    expect(element.style.transform).toBe("translate3d(0px, 16px, 0px)");
+
+    loop.advance(300);
+    expect(yTrack.value()).toBe(100);
+    expect(xTrack.value()).toBe(0);
+  });
+
+  it("does not throw when the stage is disposed with a lane still claimed", () => {
+    const element = createElement();
+    const loop = createManualFrameLoop();
+    let x = 0;
+    const stage = createStage(element, { frame: loop, reducedMotion: () => false });
+    stage.track({ name: "x", intent: () => x, role: "transform" });
+
+    const release = stage.claim("x");
+    x = 100;
+    expect(() => stage.dispose()).not.toThrow();
+    // A driver that finishes after the stage was torn down is the ordinary unmount, not a bug:
+    // the release and the adoption are inert rather than a crash in a pointer handler.
+    expect(() => release()).not.toThrow();
+    expect(() => stage.adopt("x", 100)).not.toThrow();
+    const late = stage.claim("x");
+    expect(() => late()).not.toThrow();
+  });
+
+  it("ignores an adoption for a name that has no track, and a non-finite value", () => {
+    const element = createElement();
+    const loop = createManualFrameLoop();
+    let x = 0;
+    const stage = createStage(element, {
+      frame: loop,
+      reducedMotion: () => false,
+      policy: { type: "tween", durationMs: 100, ease: "linear" },
+    });
+    const track = stage.track({ name: "x", intent: () => x, role: "transform" });
+    loop.advance(16);
+    x = 100;
+    loop.advance(32);
+    const travelled = track.value();
+    expect(travelled).toBeGreaterThan(0);
+
+    // A claim may exist for a name with no track (a host claiming before registering), so an
+    // adoption for one is silent: there is no history to correct. A NaN from a pointer stream
+    // must not become the track's history, or every later sample is NaN and the element
+    // disappears — the same rule launch() follows.
+    expect(() => stage.adopt("ghost", 5)).not.toThrow();
+    expect(() => stage.adopt("x", Number.NaN)).not.toThrow();
+    expect(track.value()).toBeCloseTo(travelled, 6);
+  });
+});
+
 describe("stage request()", () => {
   it("does not sample until the host asks for a frame", () => {
     const element = createElement();

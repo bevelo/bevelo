@@ -931,3 +931,92 @@ describe("cancel", () => {
     expect(() => scene.cancel({ land: false })).toThrow(/after dispose/);
   });
 });
+
+describe("frozen", () => {
+  it("is false while a projection travels, and true after a freeze", () => {
+    const { loop, scene } = createRig();
+    const card = createElement();
+    place(card, CARD);
+    scene.register("card", card, { mode: "position" });
+    expect(scene.frozen).toBe(false);
+
+    scene.commit(() => {
+      place(card, { ...CARD, y: 100 });
+    });
+    loop.advance(50);
+    expect(scene.projecting).toBe(true);
+    expect(scene.frozen).toBe(false);
+
+    scene.cancel({ land: false });
+    // The state the review recorded: nothing is projecting, settled() has answered, and the
+    // offset is still on the element. "At rest" is !projecting && !frozen; this is the flag
+    // that makes the second half queryable instead of a rule every caller has to remember.
+    expect(scene.projecting).toBe(false);
+    expect(scene.frozen).toBe(true);
+  });
+
+  it("clears on the next commit, because the painted box is measured before the flag is dropped", async () => {
+    const { loop, scene } = createRig();
+    const card = createElement();
+    place(card, CARD);
+    scene.register("card", card, { mode: "position" });
+
+    scene.commit(() => {
+      place(card, { ...CARD, y: 100 });
+    });
+    loop.advance(50);
+    scene.cancel({ land: false });
+    expect(scene.frozen).toBe(true);
+
+    // The commit reads the painted box (the scene's freeze measurement) and only then treats
+    // the element as landable: the flag is cleared inside the pass, before the new offset is
+    // written, so a caller that reads it after commit() sees an element with no held picture.
+    const done = scene.commit(() => {
+      place(card, { ...CARD, y: 200 });
+    });
+    expect(scene.frozen).toBe(false);
+    loop.advance(300);
+    await done;
+    expect(card.style.transform).toBe("translate3d(0px, 0px, 0px)");
+    expect(scene.frozen).toBe(false);
+  });
+
+  it("clears when the frozen element is unregistered", () => {
+    const { loop, scene } = createRig();
+    const card = createElement();
+    place(card, CARD);
+    scene.register("card", card, { mode: "position" });
+
+    scene.commit(() => {
+      place(card, { ...CARD, y: 100 });
+    });
+    loop.advance(50);
+    scene.cancel({ land: false });
+    expect(scene.frozen).toBe(true);
+
+    // unregister() lands the element on its layout box, so the picture is no longer held.
+    scene.unregister("card");
+    expect(scene.frozen).toBe(false);
+    expect(card.style.transform).toBe("translate3d(0px, 0px, 0px)");
+  });
+
+  it("does not make settled() wait: a held picture is not a flight", async () => {
+    const { loop, scene } = createRig();
+    const card = createElement();
+    place(card, CARD);
+    scene.register("card", card, { mode: "position" });
+
+    const done = scene.commit(() => {
+      place(card, { ...CARD, y: 100 });
+    });
+    loop.advance(50);
+    scene.cancel({ land: false });
+
+    // Presence asks this question ("may I unmount yet?"), and a scene cancelled on purpose must
+    // not leave it waiting forever for a motion that no longer exists — even though frozen is
+    // true and the offset is still on screen.
+    expect(scene.frozen).toBe(true);
+    await expect(scene.settled()).resolves.toBeUndefined();
+    await expect(done).resolves.toBeUndefined();
+  });
+});

@@ -14,6 +14,13 @@
 // 200 ms delay. A timeout is also a second source of truth next to the segment that
 // already knows how long it runs.
 //
+// Two things are reported rather than polled. `subscribe` is told about every change the
+// machine makes to `entries`, with the new array; `detach` is the verb a host with no exit
+// to play (a route change, a parent unmounting its subtree) uses to drop a key now. Both
+// exist because a host otherwise mirrors the phases after every `sync`, which is the same
+// information computed twice — and because a phase that changes on a *frame* (entering to
+// present, exiting to gone) is not a moment the host can see at all.
+//
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type { FrameLoop } from "@ui-kit/runtime";
@@ -29,6 +36,23 @@ export type PresenceMode = "sync" | "wait" | "keep";
 export interface PresenceEntry<K> {
   readonly key: K;
   readonly phase: PresenceEntryPhase;
+}
+
+/**
+ * How `attach` hands a stage over.
+ *
+ * A presence list never creates a stage: the host owns the element and the engine's stage is
+ * built with it (a React adapter's layout effect, a component's mount). So by default the
+ * list only *borrows* the stage to ask whether an exit is over, and the host disposes it —
+ * disposing a stage the host is still using is the double-teardown that makes the next
+ * write inert. A host that does build a stage per key for the list itself says so here, and
+ * then the list disposes it wherever the entry goes: `detach`, a settled exit, or
+ * `dispose`. Rejected alternative: inferring ownership from who created it, which the list
+ * cannot see.
+ */
+export interface PresenceAttachOptions {
+  /** True when the stage was created for this entry and the list should dispose it. Defaults to false. */
+  readonly owned?: boolean;
 }
 
 /** What the machine needs to run. */
@@ -67,8 +91,43 @@ export interface PresenceList<K> {
    * element exists. A key with no stage counts as settled, because there is nothing
    * animating, and waiting for a stage that may never be attached is the ghost a
    * timeout was trying to avoid.
+   *
+   * Re-attaching is how a child whose element changed (a tag swap) keeps the machine
+   * pointed at the new stage; it replaces the old one and keeps the ownership flag.
    */
-  attach(key: K, stage: Stage): void;
+  attach(key: K, stage: Stage, options?: PresenceAttachOptions): void;
+  /**
+   * Fires with the new `entries` array whenever the machine changes it: membership, a
+   * phase, or the render order. The argument is the same array the getter hands out, so a
+   * host can store it and compare by identity — which is what makes the pair
+   * `useSyncExternalStore(list.subscribe, () => list.entries)` work with no adapter state.
+   *
+   * Why the whole array rather than the one entry that changed: a removal has no entry to
+   * hand over, and a reorder has no per-entry answer at all, so a per-entry callback could
+   * not describe two of the three changes without inventing an entry or dropping the change.
+   * Rejected alternative: a `revision` counter the host compares and pulls from, which
+   * makes every consumer write the same "did it change?" check and turns a missed read into
+   * a silently stale list.
+   *
+   * Called synchronously, including from `sync()` — the machine's contract is that `sync`
+   * is called during render, so a listener must treat a notification as a store change
+   * (schedule a render, do not mutate the list from it). A listener that changes the list
+   * is not re-entered: it hears the next snapshot in a follow-up dispatch once the current
+   * one has finished. Not called by `dispose()`, which is teardown, not a change.
+   */
+  subscribe(listener: (entries: readonly PresenceEntry<K>[]) => void): () => void;
+  /**
+   * Removes a key now, with no exit animation: the "the host already unmounted it" case — a
+   * route change, a parent dropping a subtree, an element moved to another list. The entry
+   * is gone before this call returns and the key is never reported through `onSettled`,
+   * because there is no settle: the host is not waiting to unmount anything.
+   *
+   * A stage attached with `owned: true` is disposed here, since the entry it belonged to no
+   * longer exists. In `wait` mode, dropping the last leaving key releases the held ones in
+   * the same call. An unknown key, or a key whose stage was never attached, is a no-op:
+   * teardown paths call this twice, and a throw there is a crash during unmount.
+   */
+  detach(key: K): void;
   /**
    * Called once per leaving key, in the frame after which its stage settled: the host
    * unmounts that key here. Returns the unsubscribe.
@@ -82,6 +141,8 @@ export interface PresenceList<K> {
 interface EntryRecord {
   phase: PresenceEntryPhase;
   stage: Stage | undefined;
+  /** True when the stage belongs to this entry, so every way out of the entry disposes it. */
+  owned: boolean;
 }
 
 /** The two switches a mode sets. */
@@ -138,6 +199,12 @@ export function createPresenceList<K>(options: PresenceListOptions): PresenceLis
   /** Keys whose stage settled this frame, before their listeners hear about it. */
   const settledNow: K[] = [];
   const listeners = new Set<(key: K) => void>();
+  /** Listeners of `subscribe`: told about the entry set, not about a settle. */
+  const subscribers = new Set<(entries: readonly PresenceEntry<K>[]) => void>();
+  /** True while a dispatch is running, so a listener that changes the list is not re-entered. */
+  let notifying = false;
+  /** Set when a change lands during a dispatch: the listeners hear it after this one. */
+  let notifyAgain = false;
   let snapshot: readonly PresenceEntry<K>[] = [];
   let disposed = false;
 
@@ -201,6 +268,46 @@ export function createPresenceList<K>(options: PresenceListOptions): PresenceLis
   }
 
   /**
+   * Forgets an entry's record, and with it the stage the list may own.
+   *
+   * The one place an entry's stage is disposed, whichever way the entry goes: `detach`,
+   * a settled exit, or the list's own teardown. A stage attached without ownership is left
+   * alone — the host built it and the host tears it down, and a list that disposed a stage
+   * a component is still writing to would turn the host's next frame into a no-op.
+   */
+  function releaseRecord(record: EntryRecord): void {
+    const stage = record.stage;
+    record.stage = undefined;
+    if (record.owned) stage?.dispose();
+  }
+
+  /**
+   * Tells `subscribe` listeners that `entries` changed.
+   *
+   * A copy is iterated, for the rule the settle dispatch follows: a listener that
+   * unsubscribes during the dispatch must not make the next listener skip the change it was
+   * told about. A listener that changes the list (a re-render calling `sync`) is not
+   * re-entered mid-call: the change is folded into one follow-up dispatch after the current
+   * one, so no listener sees a half-applied list.
+   */
+  function notify(): void {
+    if (subscribers.size === 0) return;
+    if (notifying) {
+      notifyAgain = true;
+      return;
+    }
+    notifying = true;
+    try {
+      do {
+        notifyAgain = false;
+        for (const listener of [...subscribers]) listener(snapshot);
+      } while (notifyAgain);
+    } finally {
+      notifying = false;
+    }
+  }
+
+  /**
    * Rebuilds the snapshot the host reads, keeping its identity when nothing changed.
    *
    * The comparison walks keys and phases instead of building a candidate array first:
@@ -227,6 +334,9 @@ export function createPresenceList<K>(options: PresenceListOptions): PresenceLis
     order = nextOrder;
     if (same) return false;
     snapshot = nextOrder.map((key) => ({ key, phase: phaseOf(key) }));
+    // Inside render, so every caller gets the notification exactly when the snapshot is
+    // replaced: a sync, a frame that promoted a key, a frame that retired one, a detach.
+    notify();
     return true;
   }
 
@@ -245,7 +355,7 @@ export function createPresenceList<K>(options: PresenceListOptions): PresenceLis
     // so two syncs during one exit cannot reorder the list.
     for (const key of desired) {
       if (records.has(key)) continue;
-      records.set(key, { phase: "entering", stage: undefined });
+      records.set(key, { phase: "entering", stage: undefined, owned: false });
       started = true;
     }
     return started;
@@ -278,7 +388,9 @@ export function createPresenceList<K>(options: PresenceListOptions): PresenceLis
           continue;
         }
         records.delete(key);
-        record.stage = undefined;
+        // The exit is over, so an owned stage has done its job: dispose it here rather than
+        // leaving the host to remember, which is what "the list owns it" has to mean.
+        releaseRecord(record);
         settledNow.push(key);
         changed = true;
       }
@@ -336,7 +448,7 @@ export function createPresenceList<K>(options: PresenceListOptions): PresenceLis
         const record = records.get(key);
         if (record === undefined) {
           if (!mode.overlap && leaving) continue; // wait mode: held, not listed
-          records.set(key, { phase: "entering", stage: undefined });
+          records.set(key, { phase: "entering", stage: undefined, owned: false });
           continue;
         }
         // A key that comes back while leaving is revived, not re-created: same entry,
@@ -362,7 +474,7 @@ export function createPresenceList<K>(options: PresenceListOptions): PresenceLis
       if (render()) frame.request();
     },
 
-    attach(key: K, stage: Stage): void {
+    attach(key: K, stage: Stage, attachOptions: PresenceAttachOptions = {}): void {
       if (disposed) return;
       const record = records.get(key);
       // Ignored rather than thrown: a child's cleanup can run after its entry was
@@ -370,7 +482,38 @@ export function createPresenceList<K>(options: PresenceListOptions): PresenceLis
       // not throw inside a renderer's commit. Rejected alternative: throwing, which
       // turns "the exit finished first" into a crash.
       if (record === undefined) return;
+      const previous = record.stage;
+      // A re-attach with a different stage is an element swap. If the old stage was ours it
+      // is now unreachable, so it goes with the same rule every other way out follows.
+      if (record.owned && previous !== undefined && previous !== stage) previous.dispose();
       record.stage = stage;
+      // Omitted keeps the flag a previous attach set: a React child re-attaches on every
+      // commit without options, and resetting ownership there would leak the stage it owns.
+      record.owned = attachOptions.owned ?? record.owned;
+    },
+
+    subscribe(listener: (entries: readonly PresenceEntry<K>[]) => void): () => void {
+      if (disposed) return NOOP;
+      subscribers.add(listener);
+      return () => {
+        subscribers.delete(listener);
+      };
+    },
+
+    detach(key: K): void {
+      // Inert after dispose, like attach: a route cleanup can run after the tree is gone.
+      if (disposed) return;
+      const record = records.get(key);
+      // Unknown key, already-removed key, or a key wait mode is still holding (it has no
+      // record): nothing to detach, and teardown paths call this twice.
+      if (record === undefined) return;
+      records.delete(key);
+      releaseRecord(record);
+      // The key stays in `desired`: that is the host's last list, and a later sync that names
+      // the key again is the child coming back (a route change and back), which starts a
+      // fresh entering entry rather than reviving a detach.
+      const started = startHeld();
+      if (render() || started) frame.request();
     },
 
     onSettled(listener: (key: K) => void): () => void {
@@ -388,8 +531,10 @@ export function createPresenceList<K>(options: PresenceListOptions): PresenceLis
       // No callback is fired for a key that was still leaving: the machine is gone, so
       // the host is unmounting everything anyway, and a settle after teardown would be a
       // frame job calling into a torn-down tree.
+      for (const record of records.values()) releaseRecord(record);
       records.clear();
       listeners.clear();
+      subscribers.clear();
       desired = [];
       order = [];
       settledNow.length = 0;

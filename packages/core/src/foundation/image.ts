@@ -6,6 +6,8 @@
 // (a stylesheet does that with object-fit: cover), so the overflow at zoom Z is
 // viewport * (Z - 1) and the image can move by at most half of it. That is what
 // keeps a pan from revealing the empty page behind the photograph.
+//
+// @stable — shipped: a component relies on this module, so its names follow semver.
 
 /** A width and a height in pixels. */
 export interface Size {

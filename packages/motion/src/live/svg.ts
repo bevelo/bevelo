@@ -43,10 +43,16 @@
 // the CSS half, and the transform order. Rejected alternative: a standalone animation that reads
 // attributes directly, which would be a second interruption model.
 //
+// Lane ownership is the same rule here as on the HTML stage, through the same internal registry
+// (./lane): a claimed channel is skipped by both passes, and adopt() takes the value the screen
+// shows. It is shared rather than re-implemented because the passes below are a copy of stage.ts's
+// and two copies of "is this lane ours" is how the engine review's measure.ts bug happened.
+//
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type { Environment, FrameLoop, Rect } from "@ui-kit/runtime";
 import { createEnvironment, getClientRect } from "@ui-kit/runtime";
+import { createLanes } from "./lane";
 import { createTrack, type TrackDeps } from "./track";
 import type { DerivedTrack, Stage, StageOptions, StyleWriter, Track, TrackSpec } from "./types";
 import { createStyleWriter, formatCssValue, isOriginChannel, isTransformChannel } from "./writer";
@@ -615,6 +621,16 @@ export function createSvgStage(element: Element, options: SvgStageOptions): SvgS
     if (disposed) throw new Error(label + ": cannot " + operation + " after dispose");
   };
 
+  // The same claim bookkeeping the HTML stage uses (./lane): one answer to "is this lane ours
+  // to write" for both sinks, because the passes below are stage.ts's repeated and a second
+  // implementation of the rule is exactly the drift the engine review kept finding.
+  const lanes = createLanes({
+    request: () => {
+      if (!disposed) frame.request();
+    },
+    trackOf: (name) => trackByName.get(name)?.track,
+  });
+
   /** The values its inputs have right now; the compute pass reads these. */
   const trackValues = (names: readonly string[]): Record<string, number> => {
     const values: Record<string, number> = {};
@@ -678,8 +694,17 @@ export function createSvgStage(element: Element, options: SvgStageOptions): SvgS
    */
   const flushNow = (): boolean => {
     if (disposed) return false;
-    for (const entry of tracks) writer.set(entry.spec.name, entry.track.value());
-    for (const entry of derived) writer.set(entry.name, entry.value);
+    // A claimed lane is skipped for the reason stage.ts gives: the browser owns that property
+    // until the driver hands it back, and the writer keeps its last value for it so a composed
+    // transform is not rewritten without a channel the compositor is still animating.
+    for (const entry of tracks) {
+      if (lanes.claimed(entry.spec.name)) continue;
+      writer.set(entry.spec.name, entry.track.value());
+    }
+    for (const entry of derived) {
+      if (lanes.claimed(entry.name)) continue;
+      writer.set(entry.name, entry.value);
+    }
     const wrote = writer.dirty;
     writer.flush();
     return wrote;
@@ -694,6 +719,9 @@ export function createSvgStage(element: Element, options: SvgStageOptions): SvgS
       // Registration order, not dependency order: a track is independent by construction and a
       // derived value may only name tracks, so registration order is a valid evaluation order.
       for (const entry of tracks) {
+        // A claimed track does not sample: its value is not the truth while the browser owns
+        // the lane, and sampling it would build segments nobody writes.
+        if (lanes.claimed(entry.spec.name)) continue;
         if (entry.track.sample(now)) running = true;
       }
       for (const entry of derived) entry.value = entry.compute(trackValues(entry.inputs));
@@ -827,6 +855,16 @@ export function createSvgStage(element: Element, options: SvgStageOptions): SvgS
       };
     },
 
+    claim(name: string): () => void {
+      // Inert after dispose (./lane's rule): a driver releasing during teardown is the ordinary
+      // unmount, not a use-after-free the host should handle.
+      return lanes.claim(name);
+    },
+
+    adopt(name: string, value: number): void {
+      lanes.adopt(name, value);
+    },
+
     flush(): void {
       flushNow();
     },
@@ -870,6 +908,7 @@ export function createSvgStage(element: Element, options: SvgStageOptions): SvgS
       derived.length = 0;
       trackByName.clear();
       derivedByName.clear();
+      lanes.dispose();
     },
 
     // Only when the element can report a length: an optional property, never a present key holding

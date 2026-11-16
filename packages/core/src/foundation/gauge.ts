@@ -11,6 +11,8 @@
 //
 // Time is an input, never read: an indeterminate bar's phase is a function of
 // the clock the caller passes, so its motion is testable frame by frame.
+//
+// @stable — shipped: a component relies on this module, so its names follow semver.
 
 import { percentOf } from "./number";
 

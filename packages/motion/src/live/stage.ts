@@ -4,11 +4,19 @@
 // pass, and can present the current intent with no animation at all — which is what a
 // server render, reduced motion and a test all need.
 //
+// A property can be claimed, which takes it out of both passes for as long as the claim
+// lasts. That is the one case where the stage is deliberately not the writer: an
+// accelerated segment belongs to the browser, and a stage that kept writing the same
+// transform would be the fight the writer exists to prevent. The claim is released with
+// an adoption, so the value on screen — not the value the track last sampled — is what
+// the next state change travels from.
+//
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import { createEnvironment, getClientRect } from "@ui-kit/runtime";
 import type { Environment, FrameLoop, Rect } from "@ui-kit/runtime";
 import { processFrameLoop } from "./frame";
+import { createLanes } from "./lane";
 import { createTrack, type TrackDeps } from "./track";
 import type { DerivedTrack, Stage, StageOptions, Track, TrackSpec } from "./types";
 import {
@@ -73,6 +81,15 @@ export function createStage(element: Element, options: StageOptions = {}): Stage
     if (disposed) throw new Error(label + ": cannot " + operation + " after dispose");
   };
 
+  // The claim bookkeeping shared with the SVG stage, so "is this lane ours to write" has one
+  // answer in both sinks. Its own request goes through the same live check as everything else.
+  const lanes = createLanes({
+    request: () => {
+      if (!disposed) frame.request();
+    },
+    trackOf: (name) => trackByName.get(name)?.track,
+  });
+
   /** The values its inputs have right now; the compute pass reads these. */
   const trackValues = (names: readonly string[]): Record<string, number> => {
     const values: Record<string, number> = {};
@@ -106,9 +123,20 @@ export function createStage(element: Element, options: StageOptions = {}): Stage
   const flushNow = (): boolean => {
     if (disposed) return false;
     // Values first, one flush after them: that is what makes "one write per property per
-    // frame" a property of the stage rather than a hope about its callers.
-    for (const entry of tracks) writer.set(entry.spec.name, entry.track.value());
-    for (const entry of derived) writer.set(entry.name, entry.value);
+    // frame" a property of the stage rather than a hope about its callers. A claimed lane is
+    // skipped rather than written and re-written: the browser is the writer of that property
+    // until the claim is released, and the writer keeps its last value for the channel so the
+    // composed transform is not rewritten without it on the demotion frame. Rejected
+    // alternative: clearing the channel on claim, which composes a transform that drops the
+    // claimed translate — a visible jump on an element the compositor is not painting yet.
+    for (const entry of tracks) {
+      if (lanes.claimed(entry.spec.name)) continue;
+      writer.set(entry.spec.name, entry.track.value());
+    }
+    for (const entry of derived) {
+      if (lanes.claimed(entry.name)) continue;
+      writer.set(entry.name, entry.value);
+    }
     const wrote = writer.dirty;
     writer.flush();
     return wrote;
@@ -122,8 +150,11 @@ export function createStage(element: Element, options: StageOptions = {}): Stage
       let running = false;
       // Registration order, not dependency order: a track is independent by
       // construction, and a derived value can only name tracks, so registration order is
-      // already a valid evaluation order.
+      // already a valid evaluation order. A claimed track does not sample at all: its value
+      // is not the truth while the browser owns the lane, and sampling it would build
+      // segments nobody writes and keep the loop awake for a motion that is not on screen.
       for (const entry of tracks) {
+        if (lanes.claimed(entry.spec.name)) continue;
         if (entry.track.sample(now)) running = true;
       }
       for (const entry of derived) entry.value = entry.compute(trackValues(entry.inputs));
@@ -244,6 +275,18 @@ export function createStage(element: Element, options: StageOptions = {}): Stage
       };
     },
 
+    claim(name: string): () => void {
+      // Inert after dispose, never a throw: a claim is an attachment (a driver taking the
+      // lane during teardown), and a teardown race must not turn into an exception in a
+      // pointer handler. The stage's registration calls throw after dispose because those
+      // are the host's own declarations and a use-after-free there is a real bug.
+      return lanes.claim(name);
+    },
+
+    adopt(name: string, value: number): void {
+      lanes.adopt(name, value);
+    },
+
     flush(): void {
       // The caller does not need to know whether this frame actually changed anything;
       // the write job reads the same helper for that.
@@ -300,6 +343,10 @@ export function createStage(element: Element, options: StageOptions = {}): Stage
       derived.length = 0;
       trackByName.clear();
       derivedByName.clear();
+      // Every outstanding claim is written off, not left dangling: the release closures a
+      // driver still holds become no-ops (handing a disposed stage a lane back is not an
+      // error, it is a teardown order), and a later re-claim of the same name starts fresh.
+      lanes.dispose();
     },
   };
 

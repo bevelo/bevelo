@@ -336,6 +336,38 @@ describe("the SVG stage", () => {
     expect(stage.attributes()).toEqual({ r: "12" });
   });
 
+  it("keeps a claimed lane out of both passes, and adopts the run's value on the way back", () => {
+    const circle = shape("circle");
+    const loop = createManualFrameLoop();
+    let radius = 0;
+    const stage = createSvgStage(circle, {
+      frame: loop,
+      reducedMotion: () => false,
+      policy: { type: "tween", durationMs: 100, ease: "linear" },
+    });
+    const track = stage.track({ name: "r", intent: () => radius });
+    loop.advance(64);
+    expect(circle.getAttribute("r")).toBe("0");
+
+    // The SVG sink honours the same contract as the HTML one (./lane): the browser owns r, so
+    // neither the compute pass nor the writer touches it.
+    const release = stage.claim("r");
+    radius = 12;
+    stage.request();
+    loop.advance(64);
+    expect(track.value()).toBe(0);
+    expect(circle.getAttribute("r")).toBe("0");
+
+    // 16 ms into a 100 ms travel from 5 to 12 is 6.12, which only holds if the track adopted 5
+    // rather than starting its own tween from 0.
+    stage.adopt("r", 5);
+    release();
+    loop.advance(16);
+    expect(circle.getAttribute("r")).toBe("5");
+    loop.advance(16);
+    expect(circle.getAttribute("r")).toBe("6.12");
+  });
+
   it("splits the intent into the attribute half and the style half", () => {
     const circle = shape("circle");
     const { stage } = instantStage(circle, 100);

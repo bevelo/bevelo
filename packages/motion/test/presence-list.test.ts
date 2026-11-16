@@ -490,3 +490,252 @@ describe("createPresenceList teardown", () => {
     expect(listener).not.toHaveBeenCalled();
   });
 });
+
+describe("createPresenceList notifications", () => {
+  it("hands the new entries array to subscribers on membership, phase and order changes", () => {
+    const loop = createManualFrameLoop();
+    const presence = createPresenceList<string>({ frame: loop });
+    const seen: string[][] = [];
+    const arrays: (readonly { readonly key: string; readonly phase: string }[])[] = [];
+    presence.subscribe((entries) => {
+      arrays.push(entries);
+      seen.push(entries.map((entry) => entry.key + ":" + entry.phase));
+    });
+
+    presence.sync(["a"]);
+    expect(seen).toEqual([["a:entering"]]);
+    // The array a listener is handed is the array the getter hands out, so a host can store
+    // it and compare by identity — the useSyncExternalStore contract, with no adapter state.
+    expect(arrays[0]).toBe(presence.entries);
+
+    loop.advance(16);
+    expect(seen).toEqual([["a:entering"], ["a:present"]]);
+
+    presence.sync(["a", "b"]);
+    expect(seen[2]).toEqual(["a:present", "b:entering"]);
+
+    // A reorder is a change a host rendering entries in order has to hear.
+    presence.sync(["b", "a"]);
+    expect(seen[3]).toEqual(["b:entering", "a:present"]);
+
+    loop.advance(16);
+    expect(seen[4]).toEqual(["b:present", "a:present"]);
+
+    // An exit is reported as a phase, and the removal as the array without the key.
+    presence.sync(["b"]);
+    expect(seen[5]).toEqual(["b:present", "a:exiting"]);
+    loop.advance(16);
+    expect(seen[6]).toEqual(["b:present"]);
+    presence.dispose();
+  });
+
+  it("does not notify when a sync changes nothing", () => {
+    const loop = createManualFrameLoop();
+    const presence = createPresenceList<string>({ frame: loop });
+    presence.sync(["a"]);
+    const listener = vi.fn();
+    presence.subscribe(listener);
+
+    presence.sync(["a"]);
+    expect(listener).not.toHaveBeenCalled();
+    presence.dispose();
+  });
+
+  it("does not re-enter a listener that changes the list: it hears the follow-up snapshot after this dispatch", () => {
+    const loop = createManualFrameLoop();
+    const presence = createPresenceList<string>({ frame: loop });
+    const seen: string[][] = [];
+    let inside = false;
+    presence.subscribe((entries) => {
+      expect(inside).toBe(false);
+      inside = true;
+      seen.push(entries.map((entry) => entry.key));
+      // A listener that re-renders calls sync() — the machine's own instruction — so a dispatch
+      // that re-entered it would run against a list mid-rebuild.
+      if (seen.length === 1) presence.sync(["a", "b"]);
+      inside = false;
+    });
+
+    presence.sync(["a"]);
+    expect(seen).toEqual([["a"], ["a", "b"]]);
+    presence.dispose();
+  });
+
+  it("makes subscribe after dispose inert, so a teardown path cannot throw", () => {
+    const loop = createManualFrameLoop();
+    const presence = createPresenceList<string>({ frame: loop });
+    presence.dispose();
+    const listener = vi.fn();
+    const unsubscribe = presence.subscribe(listener);
+    expect(() => unsubscribe()).not.toThrow();
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it("stops notifying once a listener unsubscribes, without making the next listener skip the change", () => {
+    const loop = createManualFrameLoop();
+    const presence = createPresenceList<string>({ frame: loop });
+    const second = vi.fn();
+    const unsubscribe = presence.subscribe(() => {
+      unsubscribe();
+    });
+    presence.subscribe(second);
+
+    presence.sync(["a"]);
+    // The first listener removed itself during the dispatch; the one after it still heard the
+    // change (a Set iterated live would have skipped it).
+    expect(second).toHaveBeenCalledTimes(1);
+    presence.sync(["a", "b"]);
+    expect(second).toHaveBeenCalledTimes(2);
+    presence.dispose();
+  });
+});
+
+describe("createPresenceList detach", () => {
+  it("removes the key now, with no exit phase and no settle callback", () => {
+    const loop = createManualFrameLoop();
+    const { presence } = mounted(["a", "b"], loop);
+    const settled = vi.fn();
+    const notified = vi.fn();
+    presence.onSettled(settled);
+    presence.subscribe(notified);
+    notified.mockClear();
+
+    presence.detach("b");
+    expect(keysOf(presence)).toEqual(["a"]);
+    expect(phasesOf(presence)).toEqual(["present"]);
+    // One notification, with the array the host should render now: no "exiting" phase at all,
+    // because there is no exit to play.
+    expect(notified).toHaveBeenCalledTimes(1);
+    expect(notified.mock.calls[0]?.[0]).toBe(presence.entries);
+
+    loop.advance(200);
+    expect(settled).not.toHaveBeenCalled();
+    presence.dispose();
+  });
+
+  it("detaches during an exit rather than waiting for it", () => {
+    const loop = createManualFrameLoop();
+    const { presence, children } = mounted(["a", "b"], loop);
+    const settled = vi.fn();
+    presence.onSettled(settled);
+
+    childOf(children, "b").to(0);
+    presence.sync(["a"]);
+    loop.advance(16);
+    expect(phasesOf(presence)).toEqual(["present", "exiting"]);
+
+    presence.detach("b");
+    expect(keysOf(presence)).toEqual(["a"]);
+    loop.advance(500);
+    expect(settled).not.toHaveBeenCalled();
+    presence.dispose();
+  });
+
+  it("ignores an unknown key, because a teardown path calls it twice", () => {
+    const loop = createManualFrameLoop();
+    const { presence } = mounted(["a"], loop);
+    const notified = vi.fn();
+    presence.subscribe(notified);
+
+    expect(() => presence.detach("ghost")).not.toThrow();
+    expect(keysOf(presence)).toEqual(["a"]);
+    expect(notified).not.toHaveBeenCalled();
+    presence.dispose();
+    // Inert after dispose too, like attach().
+    expect(() => presence.detach("a")).not.toThrow();
+  });
+
+  it("disposes a stage it owns and leaves a borrowed one to the host", () => {
+    const loop = createManualFrameLoop();
+    const presence = createPresenceList<string>({ frame: loop });
+    const owned = createChild(loop);
+    const borrowed = createChild(loop);
+    presence.sync(["owned", "borrowed"]);
+    presence.attach("owned", owned.stage, { owned: true });
+    presence.attach("borrowed", borrowed.stage);
+    loop.advance(16);
+
+    const ownedDispose = vi.spyOn(owned.stage, "dispose");
+    const borrowedDispose = vi.spyOn(borrowed.stage, "dispose");
+
+    presence.detach("owned");
+    expect(ownedDispose).toHaveBeenCalledTimes(1);
+    presence.detach("borrowed");
+    // The host built it and the host tears it down: a list that disposed a stage a component is
+    // still writing to would make the host's next frame a no-op.
+    expect(borrowedDispose).not.toHaveBeenCalled();
+    presence.dispose();
+  });
+
+  it("keeps the ownership flag across a re-attach, and disposes the stage a swap replaced", () => {
+    const loop = createManualFrameLoop();
+    const presence = createPresenceList<string>({ frame: loop });
+    const first = createChild(loop);
+    const second = createChild(loop);
+    presence.sync(["a"]);
+    presence.attach("a", first.stage, { owned: true });
+    loop.advance(16);
+
+    const firstDispose = vi.spyOn(first.stage, "dispose");
+    const secondDispose = vi.spyOn(second.stage, "dispose");
+    // A tag swap: a different stage for the same key. The old one was ours, so it goes now
+    // rather than leaking the frames it still owns.
+    presence.attach("a", second.stage);
+    expect(firstDispose).toHaveBeenCalledTimes(1);
+
+    // The flag survives an attach that does not mention it: a React child re-attaches on every
+    // commit without options, and resetting ownership there would leave the stage to nobody.
+    presence.detach("a");
+    expect(secondDispose).toHaveBeenCalledTimes(1);
+    presence.dispose();
+  });
+
+  it("disposes an owned stage when an exit settles, and when the list itself is disposed", () => {
+    const loop = createManualFrameLoop();
+    const presence = createPresenceList<string>({ frame: loop });
+    const leaving = createChild(loop, 100);
+    const staying = createChild(loop);
+    presence.sync(["leaving", "staying"]);
+    presence.attach("leaving", leaving.stage, { owned: true });
+    presence.attach("staying", staying.stage, { owned: true });
+    loop.advance(16);
+
+    const leavingDispose = vi.spyOn(leaving.stage, "dispose");
+    const stayingDispose = vi.spyOn(staying.stage, "dispose");
+    leaving.to(0);
+    presence.sync(["staying"]);
+    loop.advance(16);
+    expect(phasesOf(presence)).toEqual(["present", "exiting"]);
+    expect(leavingDispose).not.toHaveBeenCalled();
+
+    loop.advance(600);
+    expect(keysOf(presence)).toEqual(["staying"]);
+    expect(leavingDispose).toHaveBeenCalledTimes(1);
+
+    presence.dispose();
+    expect(stayingDispose).toHaveBeenCalledTimes(1);
+  });
+
+  it("releases the keys wait mode was holding when the last leaver is detached", () => {
+    const loop = createManualFrameLoop();
+    const presence = createPresenceList<string>({ frame: loop, mode: "wait" });
+    const a = createChild(loop, 400);
+    const b = createChild(loop, 400);
+    presence.sync(["a", "b"]);
+    presence.attach("a", a.stage);
+    presence.attach("b", b.stage);
+    loop.advance(16);
+
+    b.to(0);
+    presence.sync(["a", "c"]);
+    // "c" arrived while "b" is leaving: wait mode holds it out of entries.
+    expect(keysOf(presence)).toEqual(["a", "b"]);
+    expect(phasesOf(presence)).toEqual(["present", "exiting"]);
+
+    presence.detach("b");
+    // The exit is gone without a settle, so the held key starts in the same call.
+    expect(keysOf(presence)).toEqual(["a", "c"]);
+    expect(presence.entries[1]?.phase).toBe("entering");
+    presence.dispose();
+  });
+});

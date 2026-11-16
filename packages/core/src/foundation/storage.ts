@@ -11,6 +11,8 @@
 //     moved does not jump back;
 //   - absent storage is not an error: the default still reads and writes still
 //     notify.
+//
+// @stable — shipped: a component relies on this module, so its names follow semver.
 
 /** What a preferences store is configured with. */
 export interface PreferencesOptions<T> {

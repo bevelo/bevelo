@@ -32,6 +32,16 @@
 //    counted as settled: the runtime says so through canMeasureLayout, and a documented
 //    limit beats a plausible wrong box.
 //
+// 5. "At rest" is `!projecting && !frozen`, not `!projecting`. A cancel({ land: false })
+//    stops the flight and deliberately leaves the offset on the element, so the scene is
+//    idle — no projection, settled() answered, the loop asleep — while a transform is
+//    still being held. `frozen` is that state made queryable: a caller that reads "not
+//    projecting" as "on its layout box" loses the held offset silently, and the flag is
+//    the one-word fix. The alternative was making a freeze impossible, which deletes a
+//    real thing a host asks for (hold the picture while something else drives the
+//    transition); the other alternative was a mode flag the caller must remember, which is
+//    the same flag with worse ergonomics.
+//
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import { canMeasureLayout, createEnvironment, createRectCache } from "@ui-kit/runtime";
@@ -133,9 +143,30 @@ export interface Scene {
   /** True while at least one projection is travelling. */
   readonly projecting: boolean;
   /**
+   * True while at least one element holds a frozen offset from `cancel({ land: false })`.
+   *
+   * The state this makes visible: after a freeze the scene is idle — `projecting` is false,
+   * `settled()` has answered, the loop is asleep — and a transform is still on an element.
+   * A host's "is anything moving?" guard must therefore read `!projecting && !frozen`;
+   * `!projecting` alone is "nothing is travelling", which is a weaker claim. It is a scene
+   * level answer rather than per-element because a freeze is always taken for a group of
+   * elements at once (the cancel), and a host asking "may I take this picture down?" asks
+   * about the picture.
+   *
+   * Derived from the registration flags rather than a counter beside them: a second copy of
+   * "how many are frozen" is state that can drift, and this is one scan of a small map.
+   * Rejected alternative: `frozenIds` — an array that would be allocated per read, for a
+   * question no current host asks; the ids are the host's own, since it registered them.
+   */
+  readonly frozen: boolean;
+  /**
    * Resolves when nothing is projecting, immediately when nothing is. This is presence's
    * question ("may I unmount this yet?") asked of a whole layout space instead of one
    * element's tracks.
+   *
+   * A frozen scene resolves at once: a held picture is not travelling, and a presence
+   * machine waiting on this must not wait forever for a flight that was cancelled on
+   * purpose. "At rest" is `!projecting && !frozen` — see `frozen`.
    */
   settled(): Promise<void>;
   /**
@@ -802,6 +833,16 @@ export function createScene(options: SceneOptions): Scene {
 
     get projecting(): boolean {
       return projections.size > 0;
+    },
+
+    get frozen(): boolean {
+      // Read off the one flag that already drives the next measurement. A separate counter
+      // would be a second source of truth for "is this element offset from its layout box",
+      // and the two would eventually disagree on the frame a commit clears it.
+      for (const registration of registrations.values()) {
+        if (registration.frozen) return true;
+      }
+      return false;
     },
 
     settled(): Promise<void> {

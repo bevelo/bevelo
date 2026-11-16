@@ -648,3 +648,355 @@ export type {
   ToolbarLinkItem,
   ToolbarSeparatorItem,
 } from "./components/toolbar";
+
+
+// Foundation: lists — the decisions behind listbox, select, combobox,
+// autocomplete, tree and command menus: where the highlight goes, what is chosen,
+// which rows a query leaves, how a long list is windowed, whether a log follows its
+// end, what an in-place edit is doing and which rows find-in-page can reach. Every
+// export is @experimental until a component ships on it (docs/FOUNDATION-PLAN.md).
+// Names a component already exports at the root (the option-model helpers on
+// ./components/listbox) are not repeated here; the domain's shape is the id-based
+// one in ./foundation/lists.
+export {
+  DEFAULT_OVERSCAN,
+  DEFAULT_PAGE_SIZE,
+  IDLE_INLINE_EDIT,
+  STICKING,
+  STICK_THRESHOLD,
+  atEnd,
+  editingId,
+  emptySelection,
+  enabledIds,
+  extendSelection,
+  filterItems,
+  findRows,
+  firstEnabledId,
+  foldSearchText,
+  groupItems,
+  indexAtOffset,
+  inlineEditInputKeydown,
+  inlineEditKeydown,
+  inlineEditStep,
+  isTypeaheadKey,
+  lastEnabledId,
+  listIntent,
+  listWindow,
+  matchesQuery,
+  matchScore,
+  moveTarget,
+  nextMatch,
+  offsetOfIndex,
+  rankItems,
+  rowIndex,
+  rowText,
+  scrollToIndex,
+  sectionItems,
+  selectAllIn,
+  selectRow,
+  selectionHas,
+  selectionOf,
+  stickToBottom,
+  toggleRow,
+  typeaheadStep,
+  withoutRow,
+} from "./foundation/lists";
+export type {
+  FindableRow,
+  InlineEditAction,
+  InlineEditEndReason,
+  InlineEditIntent,
+  InlineEditPhase,
+  InlineEditStartReason,
+  InlineEditStep,
+  ItemGroup,
+  ItemSection,
+  KeyStroke,
+  ListAlign,
+  ListIntent,
+  ListIntentOptions,
+  ListStep,
+  ListWindow,
+  ListWindowInput,
+  NavigableRow,
+  Selection,
+  SelectionMode,
+  StickInput,
+  StickState,
+  TextOf,
+  TypeaheadRow,
+  TypeaheadStep,
+} from "./foundation/lists";
+
+
+// Foundation: focus and selection — the decisions behind every collection, dialog,
+// toolbar and marquee: which part a Tab press reaches and in what order, where a
+// trap wraps, which part holds a roving stop, whether a focus ring is drawn, where
+// focus goes when its part is gone, what a region announces on entry; and then what
+// a Shift range selects, what a marquee touches, which word or line the caret is
+// on, and which ids survive a list change. Pure, except the two DOM edges in
+// ./foundation/focus/dom, which take the element they read. Every export is
+// @experimental until a component ships on it (docs/FOUNDATION-PLAN.md).
+export {
+  FOCUS_OUTSIDE,
+  bindFocusWithin,
+  fieldKeepsKey,
+  focusMemory,
+  focusWithinMessage,
+  focusableKeys,
+  isFocusable,
+  isTabbable,
+  modalityAfter,
+  moveIndex,
+  nextFocusWithin,
+  nextTabbable,
+  readFocusCandidates,
+  restoreTarget,
+  rovingStop,
+  rovingTabIndex,
+  rovingTarget,
+  showsFocusRing,
+  stepForKey,
+  tabbableKeys,
+  trapTab,
+} from "./foundation/focus";
+export type {
+  CaretField,
+  FocusCandidate,
+  FocusMemory,
+  FocusOrientation,
+  FocusRingPolicy,
+  FocusRingTarget,
+  FocusStep,
+  FocusWithinEvent,
+  FocusWithinOptions,
+  FocusWithinState,
+  InputModality,
+  ModalityEvent,
+  NextTabbableOptions,
+  ReadFocusOptions,
+  RestoreDecision,
+  RestoreInputs,
+  RovingItem,
+  RovingTargetOptions,
+  TrapDecision,
+  TrapTab,
+} from "./foundation/focus";
+export {
+  idsInMarquee,
+  invertSelection,
+  lineRangeAt,
+  rangeSelection,
+  reconcileSelection,
+  rectContains,
+  rectsTouch,
+  sameKeys,
+  selectionDiff,
+  selectionRect,
+  tokenAt,
+  tokenSpans,
+  tokensInSpan,
+  toggleAll,
+  toggledSelection,
+  wordRangeAt,
+} from "./foundation/selection";
+export type {
+  MarqueeItem,
+  MarqueeMode,
+  MarqueeOptions,
+  MarqueePoint,
+  OutsideSelection,
+  RangeAnchor,
+  RangeOptions,
+  ReconcileOptions,
+  ReconciledSelection,
+  SelectionRect,
+  TextSpan,
+  TextToken,
+  TextTokenKind,
+  TokenSpan,
+} from "./foundation/selection";
+
+// Foundation: popups — the arithmetic under an anchored overlay (placement,
+// collision, the cap a too-tall popup gets), the order of what is open, what a
+// gesture does to that order and where focus goes when a popup closes. Pure
+// value-in/value-out: the DOM half stays in ./platform. Every export is
+// @experimental until a component ships on it (docs/FOUNDATION-PLAN.md).
+export {
+  acceptsDismissal,
+  alignmentOffset,
+  availableSpace,
+  axisOf,
+  clampAlong,
+  createLayerStack,
+  crossAxisOf,
+  decideDismissal,
+  decideFocusRestore,
+  escapeOwner,
+  extentOf,
+  inertMarkers,
+  isVerticalSide,
+  joinPlacement,
+  oppositeSide,
+  roomOn,
+  sidePoint,
+  solvePosition,
+  solveSize,
+  splitPlacement,
+  startOf,
+  topLayer,
+} from "./foundation/popups";
+export type {
+  ArrowOffset,
+  Axis,
+  DismissalRequest,
+  DismissalVerdict,
+  DismissKind,
+  FocusDestination,
+  FocusRestore,
+  FocusRestoreInput,
+  FocusRestoreReason,
+  IgnoreReason,
+  LayerEntry,
+  LayerHandle,
+  LayerMarker,
+  LayerPolicy,
+  LayerStack,
+  OpenerState,
+  Point,
+  PositionResolution,
+  PositionSolution,
+  RoomInput,
+  SidePointInput,
+  SizeSolution,
+  SizeStrategy,
+  SolvePositionInput,
+  SolveSizeInput,
+} from "./foundation/popups";
+
+
+// Foundation completion (wave 1): the parts of forms, text, number and colour a
+// component was still carrying privately. New blocks are @experimental until a
+// component ships on them (see docs/FOUNDATION-PLAN.md).
+//
+// Forms: the bookkeeping, rules and attribute maths every field shares.
+export {
+  canSubmit,
+  controlState,
+  createFormState,
+  errorMessage,
+  errorMessages,
+  fieldError,
+  fieldStateOf,
+  firstError,
+  inputHints,
+  INPUT_KINDS,
+  invalidFields,
+  isDirty,
+  isEditable,
+  isEmptyValue,
+  isListValue,
+  isTouched,
+  isValid,
+  matchesAccept,
+  parseAccept,
+  pendingFields,
+  readFiles,
+  reduceForm,
+  resetForm,
+  showsErrors,
+  untouchedField,
+  validateList,
+  validateText,
+  valuesMatch,
+} from "./foundation/forms";
+export type {
+  AcceptPattern,
+  CheckState,
+  ControlFlags,
+  ControlRole,
+  ControlState,
+  EnterKeyHint,
+  FieldError,
+  FieldReason,
+  FieldState,
+  FieldValidity,
+  FieldValue,
+  FileLike,
+  FileRejectCode,
+  FileRejection,
+  FileRules,
+  FormEvent,
+  FormState,
+  InputHintOptions,
+  InputHints,
+  InputKind,
+  InputMode,
+  ListRule,
+  MessageOverrides,
+  TextRule,
+  ValidationResult,
+} from "./foundation/forms";
+
+// Text: tokenising, casing, and the width-aware truncation and wrapping that
+// every label does by hand.
+export {
+  breakLines,
+  createTextMeasure,
+  graphemes,
+  paragraphs,
+  titleCase,
+  truncateToWidth,
+  words,
+} from "./foundation/text";
+export type {
+  FittedText,
+  MeasureText,
+  TextMeasure,
+  TextMeasureOptions,
+  TitleCaseOptions,
+  TruncateToWidthOptions,
+} from "./foundation/text";
+
+// Number: significant digits, ranges, percentages, step grids and a locale's own
+// decimal separator.
+export {
+  formatNumberRange,
+  formatPercent,
+  formatRatio,
+  formatSignificant,
+  normalizeNumber,
+  snapNumber,
+} from "./foundation/number";
+export type { NumberSettlement } from "./foundation/number";
+
+// Colour: named colours, Oklch, conversion between spaces, a gamut map, a
+// perceptual mix, a distance and a readable foreground.
+export {
+  colorDistance,
+  colorToRgba,
+  convertColor,
+  formatColorValue,
+  isInGamut,
+  mixPerceptual,
+  namedColor,
+  pickForeground,
+  readColor,
+  rgbaToColor,
+  toGamut,
+} from "./foundation/color";
+export type {
+  Color,
+  ColorSpace,
+  ForegroundChoice,
+  ForegroundOptions,
+} from "./foundation/color";
+
+export * from "./foundation/focus";
+export * from "./foundation/forms";
+export * from "./foundation/lists";
+export * from "./foundation/popups";
+export * from "./foundation/selection";
+// The foundation domains above are one export block per domain: a host that wants only
+// the maths imports the subpath, and the barrel reaches it because check-public-exports
+// requires every subpath module to be reachable from its package root.

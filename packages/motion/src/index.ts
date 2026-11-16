@@ -147,6 +147,7 @@ export type {
 // unmount this yet" is a track's settle, and only a stage knows one.
 export { createPresenceList } from "./live/presence";
 export type {
+  PresenceAttachOptions,
   PresenceEntry,
   PresenceEntryPhase,
   PresenceList,
