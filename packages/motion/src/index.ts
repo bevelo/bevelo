@@ -127,7 +127,7 @@ export type {
   TweenPolicy,
 } from "./pure/types";
 export { composeOrigin, composeTransform, createStage, createStyleWriter, createTrack } from "./live";
-export type { DerivedTrack, Stage, StageOptions, StyleWriter, Track, TrackSpec } from "./live/types";
+export type { DerivedTrack, Stage, StageIntent, StageOptions, StyleWriter, Track, TrackSpec } from "./live/types";
 
 // A group is the schedule over child stages: one play, ordered releases, and time as
 // frames rather than timers. It is not a second animation system — every child keeps its

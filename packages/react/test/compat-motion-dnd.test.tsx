@@ -1,0 +1,696 @@
+/** @vitest-environment jsdom */
+//
+// The compatibility sugar, proven where a host would notice it: a jsdom element, a
+// manual frame loop, and the reference-shaped calls the two libraries taught hosts to
+// write. Every assertion is about behaviour (where the element is on a frame, what the
+// hook reports after a drag) and never about the engine's internals.
+//
+// The refusals are tested too. A bridge that silently ignores a prop is the failure this
+// suite exists to catch, so one describe block asserts that each documented gap is loud.
+
+import { act } from "react";
+import type { ReactElement } from "react";
+import { createRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
+import type { Root } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { createManualFrameLoop } from "@ui-kit/runtime";
+import type { ManualFrameLoop } from "@ui-kit/runtime";
+import type {
+  MotionProps,
+  MotionTransition,
+  MotionValueFacade,
+  MotionVariants,
+} from "../src/compat";
+import {
+  AnimatePresence,
+  DndContext,
+  DragOverlay,
+  SortableContext,
+  motion,
+  useDraggable,
+  useDroppable,
+  useMotionTemplate,
+  useMotionValue,
+  useSortable,
+  useTransform,
+} from "../src/compat";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.body.innerHTML = "";
+  for (const loop of loops.splice(0)) loop.dispose();
+});
+
+const loops: ManualFrameLoop[] = [];
+
+function loop(): ManualFrameLoop {
+  const created = createManualFrameLoop();
+  loops.push(created);
+  return created;
+}
+
+// ---------------------------------------------------------------------------
+// Rendering helpers, the shape stage.test.tsx uses.
+// ---------------------------------------------------------------------------
+
+interface Mounted {
+  readonly container: HTMLElement;
+  readonly root: Root;
+  rerender(element: ReactElement): void;
+  unmount(): void;
+}
+
+function mount(element: ReactElement): Mounted {
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  act(() => root.render(element));
+  return {
+    container,
+    root,
+    rerender(next: ReactElement): void {
+      act(() => root.render(next));
+    },
+    unmount(): void {
+      act(() => root.unmount());
+      container.remove();
+    },
+  };
+}
+
+/** The first element of a container, with the throw that makes a missing node a real failure. */
+function mustElement(container: ParentNode, selector = "*"): HTMLElement {
+  const element = container.querySelector(selector);
+  if (!(element instanceof HTMLElement)) throw new Error("expected an element matching " + selector);
+  return element;
+}
+
+/** The y translate an element's transform applies, in px. */
+function translateY(element: HTMLElement): number {
+  const match = /translate3d\(([-\d.]+)px, ([-\d.]+)px,/u.exec(element.style.transform);
+  const value = match?.[2];
+  if (value === undefined) throw new Error("no y translate in " + JSON.stringify(element.style.transform));
+  return Number(value);
+}
+
+// jsdom 26 has no PointerEvent, so the pointer-only fields are defined on a MouseEvent,
+// the way runtime/test/pointer.test.ts and dnd/test/live-controller.test.ts do it.
+function define(event: Event, property: string, value: unknown): void {
+  Object.defineProperty(event, property, { configurable: true, value });
+}
+
+function pointerEvent(
+  type: string,
+  init: { readonly clientX?: number; readonly clientY?: number; readonly timeStamp?: number } = {},
+): PointerEvent {
+  const event = new MouseEvent(type, {
+    bubbles: type !== "pointerenter" && type !== "pointerleave",
+    cancelable: true,
+    button: 0,
+    clientX: init.clientX ?? 0,
+    clientY: init.clientY ?? 0,
+  });
+  define(event, "pointerId", 1);
+  define(event, "isPrimary", true);
+  define(event, "pointerType", "mouse");
+  define(event, "timeStamp", init.timeStamp ?? 1000);
+  return event as unknown as PointerEvent;
+}
+
+/** jsdom has no layout, so each element a drag measures gets the box the test wants it to have. */
+function stubRect(
+  element: Element,
+  rect: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
+): void {
+  const box = {
+    x: rect.x,
+    y: rect.y,
+    width: rect.width,
+    height: rect.height,
+    top: rect.y,
+    left: rect.x,
+    right: rect.x + rect.width,
+    bottom: rect.y + rect.height,
+    toJSON: (): unknown => box,
+  };
+  Object.defineProperty(element, "getBoundingClientRect", { configurable: true, value: () => box });
+}
+
+/** Runs a render that is supposed to be refused, with React's error log silenced. */
+function expectRefusal(element: ReactElement): void {
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    expect(() => act(() => root.render(element))).toThrow(TypeError);
+  } finally {
+    spy.mockRestore();
+    act(() => root.unmount());
+    container.remove();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// motion.*
+// ---------------------------------------------------------------------------
+
+describe("motion.*", () => {
+  it("starts at initial and travels to animate, with the callbacks firing on the right frames", () => {
+    const frames = loop();
+    const start = vi.fn();
+    const complete = vi.fn();
+    const mounted = mount(
+      <motion.div
+        frame={frames}
+        initial={{ y: 0, opacity: 0 }}
+        animate={{ y: 240, opacity: 1 }}
+        transition={{ type: "tween", duration: 0.2, ease: "linear" }}
+        onAnimationStart={start}
+        onAnimationComplete={complete}
+      />,
+    );
+    const element = mustElement(mounted.container);
+    // Mounting is not an animation: the element is painted where initial puts it.
+    expect(translateY(element)).toBe(0);
+    expect(element.style.opacity).toBe("0");
+
+    act(() => frames.advance(16)); // the segment starts on this frame
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(complete).not.toHaveBeenCalled();
+
+    act(() => frames.advance(100));
+    // 200 ms of travel on linear easing: 100 ms in is exactly half way.
+    expect(translateY(element)).toBeCloseTo(120, 0);
+    expect(Number(element.style.opacity)).toBeCloseTo(0.5, 2);
+
+    act(() => frames.advance(200));
+    expect(translateY(element)).toBe(240);
+    expect(element.style.opacity).toBe("1");
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(complete).toHaveBeenCalledWith({ y: 240, opacity: 1 });
+    mounted.unmount();
+  });
+
+  it("lands a spring that overshoots, so the transition reached the segment", () => {
+    const frames = loop();
+    const mounted = mount(
+      <motion.div
+        frame={frames}
+        initial={{ y: 0 }}
+        animate={{ y: 240 }}
+        transition={{ type: "spring", stiffness: 100, damping: 5 }}
+      />,
+    );
+    const element = mustElement(mounted.container);
+
+    let peak = 0;
+    for (let frame = 0; frame < 40; frame += 1) {
+      act(() => frames.advance(16));
+      peak = Math.max(peak, translateY(element));
+    }
+    // An underdamped spring passes the target; a tween cannot. The overshoot is the
+    // behaviour that proves the spring policy (and stiffness/damping) reached the track.
+    expect(peak).toBeGreaterThan(250);
+
+    // A loose spring takes seconds to reach its rest thresholds; give it as long as it needs.
+    act(() => frames.advance(20000));
+    expect(translateY(element)).toBe(240);
+    mounted.unmount();
+  });
+
+  it("selects an intent by variant name, and follows the name when it changes", () => {
+    const frames = loop();
+    const variants = {
+      hidden: { y: 0, opacity: 0 },
+      visible: { y: 100, opacity: 1 },
+    };
+    const tree = (name: "hidden" | "visible") => (
+      <motion.div
+        frame={frames}
+        variants={variants}
+        initial="hidden"
+        animate={name}
+        transition={{ type: "tween", duration: 0.2, ease: "linear" }}
+      />
+    );
+    const mounted = mount(tree("visible"));
+    const element = mustElement(mounted.container);
+    expect(translateY(element)).toBe(0);
+
+    act(() => frames.advance(16));
+    act(() => frames.advance(100));
+    // The values come from the named bag, not from a second prop.
+    expect(translateY(element)).toBeCloseTo(50, 0);
+    expect(Number(element.style.opacity)).toBeCloseTo(0.5, 2);
+
+    act(() => frames.advance(200));
+    expect(translateY(element)).toBe(100);
+    expect(element.style.opacity).toBe("1");
+
+    // The bag is data the intent reads: another name is another target.
+    mounted.rerender(tree("hidden"));
+    act(() => frames.advance(16));
+    act(() => frames.advance(100));
+    expect(translateY(element)).toBeCloseTo(50, 0);
+    act(() => frames.advance(200));
+    expect(translateY(element)).toBe(0);
+    mounted.unmount();
+  });
+
+  it("carries whileHover from the gesture state into the intent, with no React render", () => {
+    const frames = loop();
+    let renders = 0;
+    function Host(): ReactElement {
+      renders += 1;
+      return (
+        <motion.div
+          frame={frames}
+          animate={{ y: 0 }}
+          whileHover={{ y: 40 }}
+          transition={{ type: "tween", duration: 0.2, ease: "linear" }}
+        />
+      );
+    }
+    const mounted = mount(<Host />);
+    const element = mustElement(mounted.container);
+    expect(renders).toBe(1);
+
+    act(() => {
+      element.dispatchEvent(pointerEvent("pointerenter"));
+    });
+    act(() => frames.advance(16));
+    act(() => frames.advance(100));
+    expect(translateY(element)).toBeCloseTo(20, 0);
+    // The gesture is a state the intent reads; the host was never re-rendered for it.
+    expect(renders).toBe(1);
+    mounted.unmount();
+  });
+
+  it("server-renders the initial target as inline style, with no stage", () => {
+    // React asks the adapter whether this is a client render (useIsClient), so this takes
+    // the server path even though jsdom exists: no stage, the intent is the markup.
+    const markup = renderToString(
+      <motion.div initial={{ opacity: 0, y: 0 }} animate={{ opacity: 1, y: 240 }} />,
+    );
+    expect(markup).toContain("opacity:0");
+    expect(markup).toContain("translate3d(0px, 0px, 0px)");
+  });
+
+  it("renders the tag each namespace member names", () => {
+    const frames = loop();
+    const mounted = mount(
+      <>
+        <motion.span frame={frames} animate={{ opacity: 1 }} data-tag="span" />
+        <motion.ul frame={frames} animate={{ opacity: 1 }} data-tag="ul" />
+        <motion.li frame={frames} animate={{ opacity: 1 }} data-tag="li" />
+        <motion.button frame={frames} animate={{ opacity: 1 }} data-tag="button" />
+        <motion.section frame={frames} animate={{ opacity: 1 }} data-tag="section" />
+      </>,
+    );
+    expect(mustElement(mounted.container, "[data-tag='span']").tagName).toBe("SPAN");
+    expect(mustElement(mounted.container, "[data-tag='ul']").tagName).toBe("UL");
+    expect(mustElement(mounted.container, "[data-tag='li']").tagName).toBe("LI");
+    expect(mustElement(mounted.container, "[data-tag='button']").tagName).toBe("BUTTON");
+    expect(mustElement(mounted.container, "[data-tag='section']").tagName).toBe("SECTION");
+    mounted.unmount();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// AnimatePresence
+// ---------------------------------------------------------------------------
+
+describe("AnimatePresence", () => {
+  it("keeps an exiting child mounted until its stage settles, then removes it", () => {
+    const frames = loop();
+    const onExitComplete = vi.fn();
+    function Host({ show }: { readonly show: boolean }): ReactElement {
+      return (
+        <AnimatePresence frame={frames} onExitComplete={onExitComplete}>
+          {show ? (
+            <motion.div
+              key="box"
+              data-box=""
+              frame={frames}
+              initial={{ opacity: 1 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ type: "tween", duration: 0.2, ease: "linear" }}
+            />
+          ) : null}
+        </AnimatePresence>
+      );
+    }
+    const mounted = mount(<Host show />);
+    act(() => frames.advance(16)); // entering -> present
+    expect(mustElement(mounted.container, "[data-box]").style.opacity).toBe("1");
+
+    mounted.rerender(<Host show={false} />);
+    // The child is gone from the host's children and still in the DOM: the presence
+    // machine holds it, not the render.
+    expect(mounted.container.querySelector("[data-box]")).not.toBeNull();
+
+    act(() => frames.advance(16)); // the exit segment starts
+    act(() => frames.advance(100));
+    const mid = Number(mustElement(mounted.container, "[data-box]").style.opacity);
+    expect(mid).toBeGreaterThan(0);
+    expect(mid).toBeLessThan(1);
+    expect(onExitComplete).not.toHaveBeenCalled();
+
+    act(() => frames.advance(400));
+    // The stage reported settled, so the machine dropped the key and the host re-rendered.
+    expect(mounted.container.querySelector("[data-box]")).toBeNull();
+    expect(onExitComplete).toHaveBeenCalledTimes(1);
+    mounted.unmount();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// facades
+// ---------------------------------------------------------------------------
+
+describe("useMotionValue / useTransform / useMotionTemplate", () => {
+  it("notifies listeners and derives a value and a template from a facade", () => {
+    // One holder for the three facades: assigning to a plain let inside the component
+    // would leave the compiler narrowing the outer variable to null.
+    const captured: {
+      value?: MotionValueFacade<number>;
+      doubled?: MotionValueFacade<number>;
+      template?: MotionValueFacade<string>;
+    } = {};
+    // The tagged-template call, spelled as its array form: the literal is translateX( then the value then px).
+    const strings = Object.assign(["translateX(", "px)"], {
+      raw: ["translateX(", "px)"],
+    }) as unknown as TemplateStringsArray;
+    function Host(): ReactElement {
+      const source = useMotionValue(2);
+      const derived = useTransform(source, (number) => number * 2);
+      const text = useMotionTemplate(strings, source);
+      captured.value = source;
+      captured.doubled = derived;
+      captured.template = text;
+      return <span data-facade="" />;
+    }
+    const mounted = mount(<Host />);
+    const source = captured.value;
+    const derived = captured.doubled;
+    const text = captured.template;
+    if (source === undefined || derived === undefined || text === undefined) {
+      throw new Error("the facades were not created");
+    }
+    expect(source.get()).toBe(2);
+    expect(derived.get()).toBe(4);
+    expect(text.get()).toBe("translateX(2px)");
+
+    const seen: number[] = [];
+    const stop = source.on((next) => seen.push(next));
+    source.set(5);
+    expect(seen).toEqual([5]);
+    expect(derived.get()).toBe(10);
+    expect(text.get()).toBe("translateX(5px)");
+    // jump is set for a facade: there is no continuity to preserve.
+    source.jump(6);
+    expect(source.get()).toBe(6);
+    expect(seen).toEqual([5, 6]);
+    stop();
+    source.set(7);
+    expect(seen).toEqual([5, 6]);
+    mounted.unmount();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// dnd-kit surface
+// ---------------------------------------------------------------------------
+
+/** What the draggable hook reported on the last render, for the assertions below. */
+interface DragProbe {
+  readonly transform: string;
+  readonly isDragging: boolean;
+  readonly over: string | null;
+  readonly listeners: number;
+  readonly attributes: number;
+}
+
+describe("useDraggable + DndContext", () => {
+  it("reports the drag lifecycle and a non-zero transform for the active item", () => {
+    const frames = loop();
+    const onStart = vi.fn();
+    const onEnd = vi.fn();
+    let probe: DragProbe = { transform: "none", isDragging: false, over: null, listeners: -1, attributes: -1 };
+    function Row(): ReactElement {
+      const state = useDraggable({ id: "a", data: { kind: "row" } });
+      probe = {
+        transform: state.transform === null ? "none" : state.transform.x + "," + state.transform.y,
+        isDragging: state.isDragging,
+        over: state.over === null ? null : state.over.id,
+        listeners: Object.keys(state.listeners).length,
+        attributes: Object.keys(state.attributes).length,
+      };
+      return <div ref={state.setNodeRef} data-row="a" />;
+    }
+    const mounted = mount(
+      <DndContext frame={frames} onDragStart={onStart} onDragEnd={onEnd}>
+        <Row />
+        <DragOverlay dropAnimation={null}>
+          <span data-ghost="" />
+        </DragOverlay>
+      </DndContext>,
+    );
+    const element = mustElement(mounted.container, "[data-row='a']");
+    stubRect(element, { x: 0, y: 0, width: 100, height: 100 });
+    // The two bags are empty by contract: the controller owns the pointer listener and
+    // has no keyboard path, so there is nothing to spread and nothing to announce.
+    expect(probe.listeners).toBe(0);
+    expect(probe.attributes).toBe(0);
+
+    act(() => {
+      element.dispatchEvent(pointerEvent("pointerdown", { clientX: 50, clientY: 50 }));
+    });
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: 50, clientY: 52, timeStamp: 1010 }));
+    });
+    expect(onStart).toHaveBeenCalledTimes(1);
+    expect(probe.isDragging).toBe(true);
+
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: 50, clientY: 72, timeStamp: 1020 }));
+    });
+    // 20 px from where the drag began, which is what a dnd-kit host reads as
+    // style.transform.
+    expect(probe.transform).toBe("0,20");
+
+    // The overlay follows the active item: its rect plus the drag delta, portalled.
+    const overlay = document.querySelector("[data-drag-overlay]");
+    expect(overlay).not.toBeNull();
+    expect((overlay as HTMLElement).style.top).toBe("20px");
+
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointerup", { clientX: 50, clientY: 72, timeStamp: 1030 }));
+    });
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    expect(probe.isDragging).toBe(false);
+    expect(probe.transform).toBe("none");
+    expect(document.querySelector("[data-drag-overlay]")).toBeNull();
+    mounted.unmount();
+  });
+});
+
+describe("useDroppable", () => {
+  it("reports the box a drag is over and the engine's measured rect", () => {
+    const frames = loop();
+    interface DropProbe {
+      readonly isOver: boolean;
+      readonly rect: string;
+      readonly over: string | null;
+    }
+    let drop: DropProbe = { isOver: false, rect: "none", over: null };
+    let over: string | null = null;
+    function Source(): ReactElement {
+      const state = useDraggable({ id: "item" });
+      over = state.over === null ? null : state.over.id;
+      return <div ref={state.setNodeRef} data-item="" />;
+    }
+    function Bin(): ReactElement {
+      const state = useDroppable({ id: "bin", data: { kind: "bin" } });
+      const rect = state.rect;
+      drop = {
+        isOver: state.isOver,
+        rect: rect === null ? "none" : rect.x + "," + rect.y + "," + rect.width + "," + rect.height,
+        over,
+      };
+      return <div ref={state.setNodeRef} data-bin="" />;
+    }
+    const mounted = mount(
+      <DndContext frame={frames} collisionDetection="closestCenter">
+        <Bin />
+        <Source />
+      </DndContext>,
+    );
+    const item = mustElement(mounted.container, "[data-item]");
+    const bin = mustElement(mounted.container, "[data-bin]");
+    stubRect(item, { x: 0, y: 100, width: 100, height: 100 });
+    stubRect(bin, { x: 0, y: 0, width: 100, height: 100 });
+
+    act(() => {
+      item.dispatchEvent(pointerEvent("pointerdown", { clientX: 50, clientY: 150 }));
+    });
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: 50, clientY: 148, timeStamp: 1010 }));
+    });
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: 50, clientY: 50, timeStamp: 1020 }));
+    });
+
+    // The item was lifted a row up, onto the bin: the collision answer, the drop flag and
+    // the engine's measured box, in the shapes a dnd-kit host reads.
+    expect(over).toBe("bin");
+    expect(drop.isOver).toBe(true);
+    expect(drop.rect).toBe("0,0,100,100");
+
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointerup", { clientX: 50, clientY: 50, timeStamp: 1030 }));
+    });
+    expect(drop.isOver).toBe(false);
+    mounted.unmount();
+  });
+});
+
+describe("useSortable + SortableContext", () => {
+  it("gives a displaced row the plan's offset", () => {
+    const frames = loop();
+    function SortableRow({ id }: { readonly id: string }): ReactElement {
+      const state = useSortable({ id });
+      return (
+        <div
+          ref={state.setNodeRef}
+          data-sort={id}
+          data-transform={state.transform === null ? "none" : state.transform.x + "," + state.transform.y}
+          data-transition={state.transition ?? "none"}
+          data-dragging={String(state.isDragging)}
+        />
+      );
+    }
+    const mounted = mount(
+      <DndContext frame={frames}>
+        <SortableContext items={["a", "b", "c"]}>
+          <SortableRow id="a" />
+          <SortableRow id="b" />
+          <SortableRow id="c" />
+        </SortableContext>
+      </DndContext>,
+    );
+    const rowA = mustElement(mounted.container, "[data-sort='a']");
+    const rowB = mustElement(mounted.container, "[data-sort='b']");
+    const rowC = mustElement(mounted.container, "[data-sort='c']");
+    stubRect(rowA, { x: 0, y: 0, width: 100, height: 100 });
+    stubRect(rowB, { x: 0, y: 100, width: 100, height: 100 });
+    stubRect(rowC, { x: 0, y: 200, width: 100, height: 100 });
+
+    act(() => {
+      rowB.dispatchEvent(pointerEvent("pointerdown", { clientX: 50, clientY: 150 }));
+    });
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: 50, clientY: 148, timeStamp: 1010 }));
+    });
+    // Lifted one slot: the drag is over a, so the plan moves a down onto b's old slot.
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: 50, clientY: 50, timeStamp: 1020 }));
+    });
+
+    // The plan's offset, in dnd-kit's transform shape: a is displaced by exactly one row.
+    expect(rowA.getAttribute("data-transform")).toBe("0,100");
+    expect(rowA.getAttribute("data-transition")).toContain("transform 300ms");
+    // c keeps its slot, so it is absent from the plan.
+    expect(rowC.getAttribute("data-transform")).toBe("none");
+    // The active row follows the pointer and the plan deliberately omits it.
+    expect(rowB.getAttribute("data-transform")).toBe("none");
+    expect(rowB.getAttribute("data-dragging")).toBe("true");
+
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointerup", { clientX: 50, clientY: 50, timeStamp: 1030 }));
+    });
+    mounted.unmount();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The gaps are loud
+// ---------------------------------------------------------------------------
+
+describe("the documented gaps are refused rather than approximated", () => {
+  it("refuses a target that is not a number", () => {
+    expectRefusal(<motion.div frame={loop()} animate={{ x: "50%" }} />);
+  });
+
+  it("refuses a transition field the engine policy cannot carry", () => {
+    const transition = { type: "tween", duration: 0.2, repeat: 2 } as unknown as MotionTransition;
+    expectRefusal(<motion.div frame={loop()} animate={{ x: 100 }} transition={transition} />);
+  });
+
+  it("refuses an ease this engine has no closed form for", () => {
+    const transition = { type: "tween", duration: 0.2, ease: "circOut" } as unknown as MotionTransition;
+    expectRefusal(<motion.div frame={loop()} animate={{ x: 100 }} transition={transition} />);
+  });
+
+  it("refuses a layout prop instead of passing it to the DOM", () => {
+    const extra = { layout: true } as unknown as MotionProps<"div">;
+    expectRefusal(<motion.div frame={loop()} animate={{ x: 0 }} {...extra} />);
+  });
+
+  it("refuses a per-variant transition", () => {
+    expectRefusal(
+      <motion.div
+        frame={loop()}
+        variants={
+          { visible: { opacity: 1, transition: { duration: 0.2 } } } as unknown as MotionVariants
+        }
+        animate="visible"
+      />,
+    );
+  });
+
+  it("refuses a variant name the bag does not define", () => {
+    expectRefusal(
+      <motion.div frame={loop()} variants={{ visible: { opacity: 1 } }} initial="hidden" animate="visible" />,
+    );
+  });
+
+  it("refuses dnd-kit sensor classes", () => {
+    expectRefusal(
+      <DndContext sensors={[{ sensor: "PointerSensor" }]}>
+        <span />
+      </DndContext>,
+    );
+  });
+
+  it("refuses popLayout, which the engine's keep mode replaces", () => {
+    expectRefusal(
+      <AnimatePresence mode="popLayout">
+        <motion.div key="a" frame={loop()} animate={{ opacity: 1 }} />
+      </AnimatePresence>,
+    );
+  });
+
+  it("refuses a dnd hook outside a DndContext", () => {
+    function Loose(): ReactElement {
+      useDraggable({ id: "x" });
+      return <span />;
+    }
+    expectRefusal(<Loose />);
+  });
+
+  it("refuses a DragOverlay drop animation", () => {
+    expectRefusal(
+      <DndContext>
+        <DragOverlay dropAnimation={{ duration: 0.2 }}>
+          <span />
+        </DragOverlay>
+      </DndContext>,
+    );
+  });
+});

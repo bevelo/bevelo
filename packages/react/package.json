@@ -79,7 +79,8 @@
     "./trigger-menu": "./src/trigger-menu.tsx",
     "./virtual-list": "./src/virtual-list.tsx",
     "./waterfall": "./src/waterfall.tsx",
-    "./checkbox-group": "./src/checkbox-group.tsx"
+    "./checkbox-group": "./src/checkbox-group.tsx",
+    "./compat": "./src/compat.tsx"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

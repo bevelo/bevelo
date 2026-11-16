@@ -109,3 +109,13 @@ export interface StyleWriter {
   /** Leaves the element as it is. Called on teardown. */
   destroy(): void;
 }
+
+/**
+ * A whole-element intent: property to value, the shape a host writes.
+ *
+ * The engine itself deals in one intent per track (a function), which is what keeps a track
+ * from re-segmenting when an unrelated property changes. This type is the convenience the
+ * adapters and the docs share: this element wants y 240 and opacity 1, and a stage turns it
+ * into one track per key.
+ */
+export type StageIntent = Readonly<Record<string, number>>;

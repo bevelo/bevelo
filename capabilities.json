@@ -208,6 +208,19 @@
           "isSvgAttribute",
           "SVG_ATTRIBUTE_NAMES"
         ]
+      },
+      {
+        "id": "motion.compat",
+        "status": "owned",
+        "package": "@ui-kit/react",
+        "summary": "The framer-motion-shaped surface over this engine: initial/animate/transition/variants props, whileHover/whileTap from the gesture state without a React render, AnimatePresence over the presence list, and facade hooks. A bridge with a documented gap list, never a second implementation.",
+        "exports": [
+          "motion",
+          "AnimatePresence",
+          "useMotionValue",
+          "useTransform",
+          "useMotionTemplate"
+        ]
       }
     ],
     "dnd": [
@@ -356,6 +369,14 @@
         "exports": [
           "sortablePlan",
           "singlePlan"
+        ]
+      },
+      {
+        "id": "dnd.multi-select",
+        "status": "owned",
+        "summary": "A selection carried by one drag: the travelling set is frozen at start (and collapses to the pressed item when the drag starts outside it), every travelling item takes the same delta through the plan, and one drop reports the target plus every id that moved.",
+        "exports": [
+          "createDragSelection"
         ]
       }
     ],

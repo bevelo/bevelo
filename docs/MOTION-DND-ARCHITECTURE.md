@@ -552,3 +552,58 @@ Three contract gaps the slices reported, and what was done:
    projection — which means a `position: fixed` descendant inside a projected card stops being
    viewport-fixed. That last one is the limitation a user would actually hit.
 
+
+## 23. The last two slices: multi-select drag, and the compatibility bridge
+
+**Multi-select drag** (`dnd/src/live/multi.ts`, 280 lines). One controller, one drag, many travellers.
+The travelling set is frozen at `start` — the whole selection when the press lands inside it, and *just
+the pressed item* when it lands outside (the standard behaviour, and the one every host forgets). Every
+travelling item takes the same delta through the plan, so the block keeps its relative layout, and one
+drop reports the primary target once plus every id that moved.
+
+The interesting part is what it did **not** need: the controller's contract was sufficient. Cargo is a
+plan question, not a drag question, so `createDragSelection` reads the same snapshot a host reads and
+writes plan entries a host would write. It adds no listeners and schedules nothing — the host pulls
+`plan()` in its own read pass. That is the clearest evidence yet that the split is in the right place.
+
+**The compatibility bridge** (`react/src/compat.tsx`, 1,861 lines). A host coming from framer-motion or
+dnd-kit can move without rewriting its components: `motion.div` with `initial`/`animate`/`transition`/
+`variants`, `whileHover`/`whileTap` (fed from the gesture state, so a hover does not re-render React),
+`AnimatePresence`, facade `useMotionValue`/`useTransform`/`useMotionTemplate`; and `DndContext`,
+`useDraggable`, `useDroppable`, `useSortable`, `SortableContext`, `DragOverlay` over one space and one
+controller.
+
+It is a bridge **with holes, and the holes are the deliverable**: 25 documented gaps in the module's
+header, each of which either throws a `TypeError` naming itself or is listed as refused
+(`repeat`/`delay`, `layout`/`drag`/`whileInView`, variant propagation, `popLayout`, sensor classes,
+foreign strategies, keyboard drag, announcements, autoscroll, drop animation). A bridge that maps an
+unsupported prop onto something that silently behaves differently is worse than no bridge — it moves the
+surprise into production.
+
+## The final state
+
+| | |
+|---|---|
+| **tests** | **4,014** across 15 projects, every suite green |
+| **capabilities** | 67 owned, 3 adapted, **0 absent** — every entry names the package and export that provides it, and `pnpm capabilities` imports the package to prove it |
+| **gates** | `check:deps` (layered dependency rule, cycle check), `check:purity` (pure code touches no DOM and no package), `check:exports`, `check:size`, `capabilities` — all green; `coverage` green on every package |
+| **engine size** | ~11,000 lines of source across `runtime`, `motion`, `dnd`, the React surface and the rebuilt sortable, against ~21,400 in the two upstream libraries |
+| **the one red project** | `apps/docs-next`'s generated `framework-examples.ts`, broken at the base commit before this work started |
+
+### What is covered, by the two libraries' own vocabulary
+
+- **Motion**: values and derivation (as facades), springs/tweens/keyframes/inertia, interruption with
+  velocity, keyframes with times and per-segment easing, `linear()` acceleration with demotion, variants
+  and group orchestration, presence with keyed exits, gestures (hover/press/focus), layout animation with
+  `position`/`size`/`shared`, scroll-linked values and in-view, SVG attributes and path drawing,
+  reduced motion, SSR first paint.
+- **dnd-kit**: registry, sensors-as-inputs (pointer + keyboard), activation constraints, collision,
+  modifiers, sortable order and per-item plan, boards/multi-container maths, overlay, auto-scroll policy,
+  announcements, and a sortable component rebuilt on it.
+
+### What is deliberately not there
+
+`LazyMotion`-style feature bundles (a bundler feature; the subpath split reaches the same place),
+View Transitions integration, WebGL renderers, `oklch` JS interpolation (upstream cannot do it either),
+and the 25 compat gaps above. Each is a written decision with its reason, not an omission.
+

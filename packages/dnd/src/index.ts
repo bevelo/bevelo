@@ -138,3 +138,7 @@ export { createDragSpace } from "./live/space";
 export { createDragController } from "./live/controller";
 export { sortablePlan, singlePlan } from "./live/plan";
 export type { SortablePlanInput } from "./live/plan";
+
+// Multi-select: one drag carrying a frozen selection, over the same controller.
+export { createDragSelection } from "./live/multi";
+export type { DragSelection, DragSelectionDrop, DragSelectionOptions } from "./live/multi";
