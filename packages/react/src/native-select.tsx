@@ -12,7 +12,7 @@ import { nativeSelect } from "@ui-kit/core";
 import { createReactComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const NativeSelect = createReactComponent(nativeSelect);
+export const NativeSelect = createReactComponent(nativeSelect, { channels: true });
 
 /** Props for `NativeSelect`. */
 export type NativeSelectProps = PropsOfComponent<typeof NativeSelect>;

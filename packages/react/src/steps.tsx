@@ -11,7 +11,7 @@ import { steps } from "@ui-kit/core";
 import { createReactComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Steps = createReactComponent(steps);
+export const Steps = createReactComponent(steps, { channels: true });
 
 /** Props for `Steps`. */
 export type StepsProps = PropsOfComponent<typeof Steps>;

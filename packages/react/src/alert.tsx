@@ -13,7 +13,7 @@ import { alert } from "@ui-kit/core";
 import { createReactComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Alert = createReactComponent(alert);
+export const Alert = createReactComponent(alert, { channels: true });
 
 /** Props for `Alert`. */
 export type AlertProps = PropsOfComponent<typeof Alert>;

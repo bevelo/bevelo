@@ -102,6 +102,18 @@ export interface ReactComponentOptions {
    * component expects (e.g. one whose result went through `toChildren`).
    */
   renderProps?: Record<string, (value: unknown) => unknown> | undefined;
+  /**
+   * Forward the host's own channels — `className`, `style` and `data-*` — onto
+   * the component's root element, and accept them in the wrapper's props type.
+   *
+   * Off by default. A generated wrapper places an element the component owns,
+   * and the kit styles it through attributes; a wrapper that opts in says the
+   * host may reach that same element with its own hook, which is what the
+   * structural primitives (and anything a host composes into a page) needs. A
+   * class joins rather than replaces, an attribute is written like any other,
+   * and a style property is set beside whatever the component writes inline.
+   */
+  channels?: boolean;
 }
 
 type RefProp<Ref> =
@@ -109,6 +121,115 @@ type RefProp<Ref> =
   | ((value: Ref | null) => void)
   | null
   | undefined;
+
+/**
+ * The host's own channels: the three hooks a host reaches for when the kit's
+ * attributes are not the whole story.
+ *
+ * They are a wrapper opt-in because forwarding them is a promise about the
+ * element: `className` joins the component's classes (the kit writes none, but
+ * a host may nest two of its own), `data-*` becomes an attribute a stylesheet
+ * can select exactly like the kit's own, and `style` is applied property by
+ * property so a component's inline extent (a sheet's height, a slider's
+ * position) survives the host's override instead of being erased.
+ */
+export interface HostChannels {
+  className?: string | undefined;
+  style?: Readonly<Record<string, string | number>> | undefined;
+  readonly [key: `data-${string}`]: string | number | boolean | undefined;
+}
+
+/** What a wrapper's props gain when it opts into the host's channels. */
+export type ChannelsOf<Channels extends boolean> = Channels extends true ? HostChannels : {};
+
+/** What one element already carries from its host, so a removed channel goes. */
+interface AppliedChannels {
+  attributes: Set<string>;
+  classes: Set<string>;
+  styles: Set<string>;
+}
+
+const appliedChannels = new WeakMap<HTMLElement, AppliedChannels>();
+
+function appliedOn(element: HTMLElement): AppliedChannels {
+  let state = appliedChannels.get(element);
+  if (state === undefined) {
+    state = { attributes: new Set(), classes: new Set(), styles: new Set() };
+    appliedChannels.set(element, state);
+  }
+  return state;
+}
+
+/** A React style key as the CSS property it names. */
+function cssName(property: string): string {
+  if (property.startsWith("--")) {
+    return property;
+  }
+  return property.replace(/[A-Z]/gu, (letter) => "-" + letter.toLowerCase());
+}
+
+/**
+ * Writes the host's channels onto the component's root element.
+ *
+ * Every channel is diffed against what the previous render wrote, so a value the
+ * host stopped passing is removed rather than left behind: a class that stays
+ * after its prop is gone is the "why is this still styled" bug.
+ */
+function applyChannels(element: HTMLElement, channels: Readonly<Record<string, unknown>>): void {
+  const state = appliedOn(element);
+
+  const attributes = new Set<string>();
+  for (const [name, value] of Object.entries(channels)) {
+    if (name === "className" || name === "style" || value === undefined || value === false) {
+      continue;
+    }
+    if (!name.startsWith("data-") && !name.startsWith("aria-")) {
+      continue;
+    }
+    attributes.add(name);
+    element.setAttribute(name, value === true ? "" : String(value));
+  }
+  for (const name of state.attributes) {
+    if (!attributes.has(name)) {
+      element.removeAttribute(name);
+    }
+  }
+  state.attributes = attributes;
+
+  const classes = new Set<string>();
+  const className = channels["className"];
+  if (typeof className === "string") {
+    for (const token of className.split(/\s+/u)) {
+      if (token !== "") {
+        classes.add(token);
+      }
+    }
+  }
+  for (const token of state.classes) {
+    if (!classes.has(token)) {
+      element.classList.remove(token);
+    }
+  }
+  for (const token of classes) {
+    element.classList.add(token);
+  }
+  state.classes = classes;
+
+  const styles = new Set<string>();
+  const style = channels["style"];
+  if (typeof style === "object" && style !== null) {
+    for (const [property, value] of Object.entries(style)) {
+      styles.add(property);
+      element.style.setProperty(cssName(property), String(value));
+    }
+  }
+  for (const property of state.styles) {
+    if (!styles.has(property)) {
+      element.style.removeProperty(cssName(property));
+    }
+  }
+  state.styles = styles;
+}
 
 /**
  * The props a React host passes.
@@ -332,6 +453,7 @@ export function createReactComponent<
   const Events extends EventMap = {},
   Ref = unknown,
   Widened extends string = never,
+  const Channels extends boolean = false,
 >(
   factory: ComponentFactory<Schema_, Api>,
   options: ReactComponentOptions & {
@@ -343,8 +465,9 @@ export function createReactComponent<
     events?: (Events & { [K in keyof Events]: keyof Schema_ & string }) | undefined;
     renderProps?: { [K in Widened]: (value: unknown) => unknown } | undefined;
     refValue?: ((instance: { api: Api; element: HTMLElement }) => Ref) | undefined;
+    channels?: Channels | undefined;
   } = {},
-): ReactComponent<ComponentPropsOf<Schema_, Events, Widened, Ref>> {
+): ReactComponent<ComponentPropsOf<Schema_, Events, Widened, Ref> & ChannelsOf<Channels>> {
   const container = options.container ?? "div";
   const refValue = options.refValue;
   const renderProps = (options.renderProps ?? {}) as Record<string, (value: unknown) => unknown>;
@@ -478,6 +601,16 @@ export function createReactComponent<
     // and React's server renderer cannot render a portal at all.
     const isClient = useIsClient();
     const host = useRef<HTMLDivElement | null>(null);
+
+    // The host's own channels (a wrapper opts in) are written onto the
+    // component's element after every commit: a class, a data attribute or a
+    // style property reaches the same element the stylesheet and the host see,
+    // and one the host stopped passing is removed rather than left behind.
+    useIsomorphicLayoutEffect(() => {
+      if (options.channels === true && instance !== undefined) {
+        applyChannels(instance.element, props as unknown as Record<string, unknown>);
+      }
+    });
 
     // A content slot is the component's own DOM, created by the first patch, so
     // it is already there on this render. React content goes into it as a portal,

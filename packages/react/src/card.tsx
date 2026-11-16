@@ -13,7 +13,7 @@ import { card } from "@ui-kit/core";
 import { createReactComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Card = createReactComponent(card);
+export const Card = createReactComponent(card, { channels: true });
 
 /** Props for `Card`. */
 export type CardProps = PropsOfComponent<typeof Card>;

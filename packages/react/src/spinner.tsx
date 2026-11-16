@@ -11,7 +11,7 @@ import { spinner } from "@ui-kit/core";
 import { createReactComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Spinner = createReactComponent(spinner);
+export const Spinner = createReactComponent(spinner, { channels: true });
 
 /** Props for `Spinner`. */
 export type SpinnerProps = PropsOfComponent<typeof Spinner>;

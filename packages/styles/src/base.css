@@ -52,6 +52,59 @@
   color: var(--ui-color-text);
 }
 
+/* Shared — custom elements.
+   A custom element is an unknown element until its class upgrades it, and an
+   unknown element is inline: an element around a block control would sit in
+   the text flow and shrink to its content. One rule gives every element the
+   distribution defines the block box its component expects, and it names the
+   structural primitives too, so the same rule is already right when they ship
+   as elements. */
+:where(
+  ui-accordion,
+  ui-alert,
+  ui-aspect-ratio,
+  ui-avatar,
+  ui-badge,
+  ui-breadcrumb,
+  ui-button,
+  ui-card,
+  ui-checkbox,
+  ui-context-menu,
+  ui-dialog,
+  ui-direction,
+  ui-drawer,
+  ui-empty-state,
+  ui-error-state,
+  ui-field,
+  ui-icon-button,
+  ui-image,
+  ui-input,
+  ui-input-group,
+  ui-item,
+  ui-kbd,
+  ui-loader,
+  ui-menu,
+  ui-meter,
+  ui-native-select,
+  ui-popover,
+  ui-progress,
+  ui-select,
+  ui-separator,
+  ui-sheet,
+  ui-sidebar,
+  ui-skeleton,
+  ui-slider,
+  ui-spinner,
+  ui-steps,
+  ui-switch,
+  ui-tabs,
+  ui-textarea,
+  ui-toast,
+  ui-toggle,
+  ui-tooltip,
+) {
+  display: block;
+}
 /* Shared — the focus ring.
    One ring for every focusable thing the kit renders. :focus-visible, not
    :focus, so a pointer press does not leave a ring behind. The ring is a 3px
@@ -331,6 +384,90 @@ div[data-orientation][data-type]:not([role]) [role="region"][data-value] {
 }
 
 /* ==========================================================================
+   alert — role=alert (destructive, warning) or role=status (info, success) on
+   the root, data-variant on the same element, data-state=dismissed once the
+   close button was pressed. The icon is decorative: the variant already says
+   the severity in words, so the colour repeats it rather than announcing it.
+   ========================================================================== */
+[data-slot="alert"] {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ui-space-3);
+  padding: var(--ui-space-3) var(--ui-space-4);
+  border: var(--ui-border-width) solid var(--ui-color-line-faint);
+  border-radius: var(--ui-radius-surface);
+  background: var(--ui-color-surface-1);
+  color: var(--ui-color-ink);
+  font-size: var(--ui-text-sm);
+  line-height: var(--ui-leading);
+}
+
+[data-slot="alert"] > [data-slot="alert-icon"] {
+  display: flex;
+  flex: none;
+  color: var(--ui-color-muted);
+}
+
+[data-slot="alert"] > :not([data-slot="alert-icon"], [data-slot="alert-close"]) {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+[data-slot="alert-title"] {
+  font-weight: var(--ui-weight-semibold);
+}
+
+[data-slot="alert-description"] {
+  margin: 0;
+  color: var(--ui-color-muted);
+}
+
+[data-slot="alert"][data-variant="destructive"] {
+  border-color: color-mix(in oklab, var(--ui-color-danger) 40%, var(--ui-color-line-faint));
+  background: color-mix(in oklab, var(--ui-color-danger) 6%, var(--ui-color-surface-1));
+}
+
+[data-slot="alert"][data-variant="destructive"] > [data-slot="alert-icon"] {
+  color: var(--ui-color-danger);
+}
+
+[data-slot="alert"][data-variant="success"] > [data-slot="alert-icon"] {
+  color: var(--ui-color-success);
+}
+
+[data-slot="alert"][data-variant="warning"] > [data-slot="alert-icon"] {
+  color: var(--ui-color-warning);
+}
+
+/* The close control is a glyph, not a control: it sits on the message's own
+   padding so the row keeps its height. */
+[data-slot="alert-close"] {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--ui-size-control-sm);
+  block-size: var(--ui-size-control-sm);
+  margin: calc(var(--ui-space-1) * -1) calc(var(--ui-space-2) * -1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-full);
+  background: transparent;
+  color: var(--ui-color-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+[data-slot="alert-close"]:hover {
+  background: var(--ui-color-tint);
+  color: var(--ui-color-ink);
+}
+
+[data-slot="alert"][data-state="dismissed"] {
+  display: none;
+}
+
+/* ==========================================================================
    alert-dialog — role=alertdialog; data-part=actions on the button row and
    data-part=cancel / data-part=confirm on the two buttons.
    ========================================================================== */
@@ -361,6 +498,34 @@ div[data-orientation][data-type]:not([role]) [role="region"][data-value] {
 [role="alertdialog"] [data-part="confirm"]:hover {
   background: color-mix(in oklab, var(--ui-color-text) 12%, var(--ui-color-accent));
   border-color: color-mix(in oklab, var(--ui-color-text) 12%, var(--ui-color-accent));
+}
+
+/* ==========================================================================
+   aspect-ratio — data-ratio (and the inline aspect-ratio it stands for),
+   data-unusable-ratio when the value could not make a box. The content sits in
+   the frame, which is its containing block, so a picture fills it.
+   ========================================================================== */
+[data-slot="aspect-ratio"] {
+  position: relative;
+  display: block;
+  overflow: hidden;
+}
+
+[data-slot="aspect-ratio"] > :where(div, img, video, canvas, iframe, svg) {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+[data-slot="aspect-ratio"][data-unusable-ratio] {
+  block-size: auto;
+}
+
+[data-slot="aspect-ratio"][data-unusable-ratio] > :where(div, img, video, canvas, iframe, svg) {
+  position: static;
+  inline-size: auto;
+  block-size: auto;
 }
 
 /* ==========================================================================
@@ -477,6 +642,138 @@ div[data-orientation][data-type]:not([role]) [role="region"][data-value] {
 }
 
 /* ==========================================================================
+   badge — data-variant and data-size on the span, data-slot=badge-dot for the
+   leading mark. It is read, not pressed, so there is no focus or press state.
+   ========================================================================== */
+[data-slot="badge"] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+  block-size: 20px;
+  padding-inline: var(--ui-space-2);
+  border: var(--ui-border-width) solid transparent;
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-color-tint);
+  color: var(--ui-color-ink);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+[data-slot="badge"][data-size="sm"] {
+  block-size: 18px;
+  padding-inline: var(--ui-space-1) var(--ui-space-2);
+}
+
+[data-slot="badge"][data-size="lg"] {
+  block-size: 24px;
+  padding-inline: var(--ui-space-3);
+  font-size: var(--ui-text-sm);
+}
+
+[data-slot="badge"][data-variant="secondary"] {
+  background: var(--ui-color-surface-2);
+  color: var(--ui-color-muted);
+}
+
+[data-slot="badge"][data-variant="destructive"] {
+  background: var(--ui-color-danger);
+  color: var(--ui-color-paper);
+}
+
+[data-slot="badge"][data-variant="outline"] {
+  border-color: var(--ui-color-line-faint);
+  background: transparent;
+  color: var(--ui-color-ink);
+}
+
+[data-slot="badge"][data-variant="ghost"] {
+  background: transparent;
+  color: var(--ui-color-muted);
+}
+
+[data-slot="badge"][data-variant="link"] {
+  padding-inline: 0;
+  background: transparent;
+  color: var(--ui-color-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+[data-slot="badge-dot"] {
+  flex: none;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: var(--ui-radius-full);
+  background: currentColor;
+}
+
+/* ==========================================================================
+   breadcrumb — a nav landmark with an ol inside it: links for the pages,
+   aria-current=page on where the user is (text, never a link to itself), a
+   decorative separator between entries and an ellipsis where it truncated.
+   ========================================================================== */
+[data-slot="breadcrumb"] {
+  display: block;
+  font-size: var(--ui-text-sm);
+}
+
+[data-slot="breadcrumb-list"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-slot="breadcrumb-item"] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  min-inline-size: 0;
+}
+
+[data-slot="breadcrumb-link"] {
+  overflow: hidden;
+  color: var(--ui-color-muted);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: var(--ui-radius-row);
+  outline: none;
+}
+
+[data-slot="breadcrumb-link"]:hover {
+  color: var(--ui-color-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+[data-slot="breadcrumb-link"]:focus-visible {
+  box-shadow: 0 0 0 2px var(--ui-color-halo);
+}
+
+[data-slot="breadcrumb-item"] > [aria-current="page"] {
+  overflow: hidden;
+  color: var(--ui-color-ink);
+  font-weight: var(--ui-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-slot="breadcrumb-separator"] {
+  color: var(--ui-color-line);
+}
+
+[data-slot="breadcrumb-ellipsis"] {
+  color: var(--ui-color-muted);
+}
+
+/* ==========================================================================
    button — aria-pressed / aria-checked / aria-disabled / aria-busy and
    data-state=pending|disabled. A button is the same control whether it is a
    <button> or role=button, so both are styled together.
@@ -589,6 +886,68 @@ button[aria-disabled="true"] {
 }
 
 /* ==========================================================================
+   button-group — role=group with aria-label, aria-orientation and data-attached
+   on the root. A layout primitive: the group names its buttons and, when
+   attached, makes their edges one unit. Nothing here moves focus or handles a
+   key — every button keeps its own tab stop, and the arrow keys stay the host's
+   business (a roving group is the toggle-group component, which has selection
+   state to carry with the focus). The visual language matches toggle-group on
+   purpose: same shared edges, different job.
+
+   A framework adapter mounts each component inside one container of its own (the
+   React adapter's component is a div that holds the component's element), so a
+   child is either the control or that container. display: contents demotes the
+   container to presentation, which is what lets one set of child rules attach a
+   group of plain <button>s and a group of kit <Button>s the same way.
+   ========================================================================== */
+[role="group"][data-attached] {
+  display: inline-flex;
+  align-items: stretch;
+}
+
+[role="group"][data-attached][aria-orientation="vertical"] {
+  flex-direction: column;
+}
+
+[role="group"][data-attached] > :has(> :is(button, [role="button"])) {
+  display: contents;
+}
+
+[role="group"][data-attached] > :is(button, [role="button"]) {
+  border-radius: 0;
+  border-inline-end-width: 0;
+}
+
+[role="group"][data-attached] > :is(button, [role="button"]):first-child {
+  border-start-start-radius: var(--ui-radius-control);
+  border-end-start-radius: var(--ui-radius-control);
+}
+
+[role="group"][data-attached] > :is(button, [role="button"]):last-child {
+  border-start-end-radius: var(--ui-radius-control);
+  border-end-end-radius: var(--ui-radius-control);
+  border-inline-end-width: var(--ui-border-width);
+}
+
+[role="group"][data-attached][aria-orientation="vertical"] > :is(button, [role="button"]) {
+  border-inline-end-width: var(--ui-border-width);
+  border-block-end-width: 0;
+}
+
+[role="group"][data-attached][aria-orientation="vertical"] > :is(button, [role="button"]):first-child {
+  border-start-start-radius: var(--ui-radius-control);
+  border-start-end-radius: var(--ui-radius-control);
+  border-end-start-radius: 0;
+}
+
+[role="group"][data-attached][aria-orientation="vertical"] > :is(button, [role="button"]):last-child {
+  border-start-end-radius: 0;
+  border-end-end-radius: var(--ui-radius-control);
+  border-end-start-radius: var(--ui-radius-control);
+  border-block-end-width: var(--ui-border-width);
+}
+
+/* ==========================================================================
    calendar — role=grid / row / columnheader / gridcell, data-date, data-outside,
    data-today, data-selected, data-disabled, aria-current=date. The cell is the
    button (there is no inner control), so the ring and the focus land on the cell.
@@ -655,6 +1014,76 @@ div[role="grid"] [role="gridcell"][aria-selected="true"] {
 div[role="grid"] [role="gridcell"][data-disabled] {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+/* ==========================================================================
+   card — data-size on the root, with a header (title, description and the
+   action row), a body and a footer that only exists when it has content.
+   ========================================================================== */
+[data-slot="card"] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: var(--ui-border-width) solid var(--ui-color-line-faint);
+  border-radius: var(--ui-radius-surface);
+  background: var(--ui-color-surface-1);
+  color: var(--ui-color-ink);
+}
+
+[data-slot="card-header"] {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ui-space-3);
+  padding: var(--ui-space-4) var(--ui-space-4) 0;
+}
+
+[data-slot="card-title"] {
+  font-size: var(--ui-text-lg);
+  font-weight: var(--ui-weight-semibold);
+  line-height: var(--ui-leading);
+}
+
+[data-slot="card-description"] {
+  margin-block-start: var(--ui-space-1);
+  color: var(--ui-color-muted);
+  font-size: var(--ui-text-sm);
+}
+
+[data-slot="card-action"] {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--ui-space-2);
+  margin-inline-start: auto;
+}
+
+[data-slot="card-content"] {
+  flex: 1 1 auto;
+  padding: var(--ui-space-4);
+  font-size: var(--ui-text-sm);
+}
+
+[data-slot="card-footer"] {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  padding: var(--ui-space-3) var(--ui-space-4);
+  border-block-start: var(--ui-border-width) solid var(--ui-color-line-faint);
+  background: var(--ui-color-surface-2);
+}
+
+[data-slot="card"][data-size="sm"] > [data-slot="card-header"],
+[data-slot="card"][data-size="sm"] > [data-slot="card-content"],
+[data-slot="card"][data-size="sm"] > [data-slot="card-footer"] {
+  padding-inline: var(--ui-space-3);
+}
+
+[data-slot="card"][data-size="sm"] > [data-slot="card-content"] {
+  padding-block: var(--ui-space-3);
+}
+
+[data-slot="card"][data-size="sm"] > [data-slot="card-title"] {
+  font-size: var(--ui-text-md);
 }
 
 /* ==========================================================================
@@ -1214,6 +1643,26 @@ div[data-state]:has(> input[role="combobox"]) {
 }
 
 /* ==========================================================================
+   context-menu — a zero-sized anchored point and the menu that opens at it. The
+   host and the anchor are layout holes, so the only box to describe here is the
+   point itself; the panel is the menu's.
+   ========================================================================== */
+[data-slot="context-menu"] {
+  display: contents;
+}
+
+[data-slot="context-menu-anchor"] {
+  position: fixed;
+  inline-size: 0;
+  block-size: 0;
+  pointer-events: none;
+}
+
+[data-slot="context-menu-host"] {
+  display: contents;
+}
+
+/* ==========================================================================
    date-input — data-picker-toggle and data-picker-icon on the button/icon,
    data-pickable, data-invalid, data-empty and data-state on the root. The root
    is the positioning context for the picker's popup.
@@ -1313,6 +1762,14 @@ div:has(> [data-picker-toggle]) > input {
 }
 
 /* ==========================================================================
+   direction — a writing-direction provider. It paints nothing: the dir
+   attribute is the whole component, and everything inside it inherits.
+   ========================================================================== */
+[data-slot="direction"] {
+  display: block;
+}
+
+/* ==========================================================================
    drawer — the dialog family plus data-side=top|right|bottom|left and the
    size (written inline as width or height). The centred dialog rule above is
    undone here; each side pins the panel to its edge.
@@ -1357,6 +1814,105 @@ div:has(> [data-picker-toggle]) > input {
   block-size: calc(var(--ui-space-1) * 60);
   max-block-size: calc(100vh - var(--ui-space-6));
 }
+/* ==========================================================================
+   empty-state — a centred column: a decorative icon, the title, the content
+   slot, a description and the action row. It is not a live region (an empty
+   state is usually there at load), so nothing here depends on state.
+   ========================================================================== */
+[data-slot="empty-state"] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-space-2);
+  padding: var(--ui-space-8) var(--ui-space-5);
+  color: var(--ui-color-ink);
+  text-align: center;
+}
+
+[data-slot="empty-state"] > [data-slot="empty-state-icon"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--ui-space-8);
+  block-size: var(--ui-space-8);
+  margin-block-end: var(--ui-space-1);
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-color-tint);
+  color: var(--ui-color-muted);
+}
+
+[data-slot="empty-state-title"] {
+  margin: 0;
+  font-size: var(--ui-text-lg);
+  font-weight: var(--ui-weight-semibold);
+}
+
+[data-slot="empty-state-description"] {
+  max-inline-size: calc(var(--ui-space-1) * 100);
+  margin: 0;
+  color: var(--ui-color-muted);
+  font-size: var(--ui-text-sm);
+}
+
+[data-slot="empty-state-action"] {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  margin-block-start: var(--ui-space-2);
+}
+
+/* ==========================================================================
+   error-state — the empty state's layout with an assertive role=alert and a
+   retry button the component renders itself (data-slot=error-state-retry).
+   ========================================================================== */
+[data-slot="error-state"] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-space-2);
+  padding: var(--ui-space-8) var(--ui-space-5);
+  color: var(--ui-color-ink);
+  text-align: center;
+}
+
+[data-slot="error-state"] > [data-slot="error-state-icon"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--ui-space-8);
+  block-size: var(--ui-space-8);
+  margin-block-end: var(--ui-space-1);
+  border-radius: var(--ui-radius-full);
+  background: color-mix(in oklab, var(--ui-color-danger) 10%, transparent);
+  color: var(--ui-color-danger);
+}
+
+[data-slot="error-state-title"] {
+  margin: 0;
+  font-size: var(--ui-text-lg);
+  font-weight: var(--ui-weight-semibold);
+}
+
+[data-slot="error-state-description"] {
+  max-inline-size: calc(var(--ui-space-1) * 100);
+  margin: 0;
+  color: var(--ui-color-muted);
+  font-size: var(--ui-text-sm);
+}
+
+[data-slot="error-state-action"] {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  margin-block-start: var(--ui-space-2);
+}
+
+[data-slot="error-state-retry"] {
+  margin-block-start: var(--ui-space-2);
+}
+
 /* ==========================================================================
    field — data-hint / data-error on the message elements, data-invalid,
    data-required and data-disabled on the root.
@@ -1461,6 +2017,86 @@ div:has(> [data-picker-toggle]) > input {
   max-inline-size: min(calc(100vw - var(--ui-space-8)), calc(var(--ui-space-1) * 90));
   padding: var(--ui-space-4);
   z-index: var(--ui-z-dropdown);
+}
+
+/* ==========================================================================
+   icon-button — the wrapper is a layout hole (display: contents) and the square
+   is the hosted button, found through the host span it is appended to. The
+   button carries data-variant, data-size and aria-pressed when it is a toggle.
+   ========================================================================== */
+[data-slot="icon-button-wrapper"] {
+  display: contents;
+}
+
+:is([data-icon-button-host] > button, button[data-slot="icon-button"]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--ui-size-control-md);
+  block-size: var(--ui-size-control-md);
+  padding: 0;
+  border-radius: var(--ui-radius-control);
+}
+
+:is([data-icon-button-host] > button, button[data-slot="icon-button"])[data-size="sm"] {
+  inline-size: var(--ui-size-control-sm);
+  block-size: var(--ui-size-control-sm);
+}
+
+:is([data-icon-button-host] > button, button[data-slot="icon-button"])[data-size="lg"] {
+  inline-size: var(--ui-size-control-lg);
+  block-size: var(--ui-size-control-lg);
+}
+
+:is([data-icon-button-host] > button, button[data-slot="icon-button"]) > :where(svg, img) {
+  inline-size: var(--ui-size-icon);
+  block-size: var(--ui-size-icon);
+  pointer-events: none;
+}
+
+:is([data-icon-button-host] > button, button[data-slot="icon-button"])[data-active] {
+  background: var(--ui-color-tint);
+  color: var(--ui-color-ink);
+}
+
+/* ==========================================================================
+   image — data-state=loading|loaded|error and data-fit on the frame, with the
+   picture or the fallback inside it. The frame's shape is written inline from
+   the width and height the host gave, so only the paint lives here.
+   ========================================================================== */
+[data-slot="image"] {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-color-tint);
+  color: var(--ui-color-muted);
+}
+
+[data-slot="image-content"] {
+  display: block;
+  max-inline-size: 100%;
+}
+
+[data-slot="image-fallback"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: calc(var(--ui-space-1) * 40);
+  padding: var(--ui-space-3);
+  font-size: var(--ui-text-sm);
+  text-align: center;
+}
+
+[data-slot="image"][data-state="loading"] {
+  background: linear-gradient(
+    90deg,
+    var(--ui-color-tint),
+    color-mix(in oklab, var(--ui-color-ink) 6%, var(--ui-color-tint)),
+    var(--ui-color-tint)
+  );
+  background-size: 200% 100%;
+  animation: ui-skeleton-sweep 1.4s var(--ui-ease-out) infinite;
 }
 
 /* ==========================================================================
@@ -1570,6 +2206,198 @@ input[type="range"] {
 }
 
 /* ==========================================================================
+   input-group — a row: the start addon, the control the host puts in the
+   content slot, the end addon and the group's own trailing button. The control
+   is the host's, so the group only lays it out and squares the inner corners.
+   ========================================================================== */
+[data-slot="input-group"] {
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  border: var(--ui-border-width) solid var(--ui-color-line);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-color-surface-1);
+  color: var(--ui-color-ink);
+  font-size: var(--ui-text-sm);
+}
+
+[data-slot="input-group"]:focus-within {
+  border-color: var(--ui-color-accent);
+  box-shadow: 0 0 0 3px var(--ui-color-halo);
+}
+
+[data-slot="input-group-control"] {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  padding-inline: var(--ui-space-3);
+}
+
+/* The control inside the group is a kit input, which draws its own box: the
+   group's border is the box, so the inner one is stripped. */
+[data-slot="input-group-control"] :where(input, select, textarea) {
+  inline-size: 100%;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+}
+
+[data-slot="input-group-addon"] {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--ui-space-1);
+  color: var(--ui-color-muted);
+}
+
+[data-slot="input-group-addon"][data-align="inline-start"] {
+  padding-inline: var(--ui-space-3) var(--ui-space-2);
+  border-inline-end: var(--ui-border-width) solid var(--ui-color-line-faint);
+}
+
+[data-slot="input-group-addon"][data-align="inline-end"] {
+  padding-inline: var(--ui-space-2) var(--ui-space-3);
+  border-inline-start: var(--ui-border-width) solid var(--ui-color-line-faint);
+}
+
+[data-slot="input-group-button"] {
+  flex: none;
+  margin: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+[data-slot="input-group"][data-invalid] {
+  border-color: var(--ui-color-danger);
+}
+
+[data-slot="input-group"][data-disabled] {
+  opacity: 0.6;
+}
+
+/* ==========================================================================
+   item — a presentational row: a leading region, a title, a description, the
+   content slot, a meta line and a trailing region. data-selected and
+   data-disabled are facts for the stylesheet; the role belongs to the list.
+   ========================================================================== */
+[data-slot="item"] {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border-radius: var(--ui-radius-row);
+  color: var(--ui-color-ink);
+  font-size: var(--ui-text-sm);
+  line-height: var(--ui-leading);
+}
+
+[data-slot="item"][data-variant="outline"] {
+  border: var(--ui-border-width) solid var(--ui-color-line-faint);
+}
+
+[data-slot="item"][data-variant="muted"] {
+  background: var(--ui-color-tint);
+}
+
+[data-slot="item"][data-selected] {
+  background: var(--ui-color-tint);
+}
+
+[data-slot="item"][data-disabled] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+[data-slot="item"][data-size="sm"] {
+  gap: var(--ui-space-2);
+  padding-block: var(--ui-space-1);
+  font-size: var(--ui-text-xs);
+}
+
+[data-slot="item-leading"],
+[data-slot="item-trailing"] {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+
+[data-slot="item-trailing"] {
+  margin-inline-start: auto;
+}
+
+[data-slot="item-content"] {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+[data-slot="item-title"] {
+  overflow: hidden;
+  font-weight: var(--ui-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-slot="item-description"] {
+  overflow: hidden;
+  color: var(--ui-color-muted);
+  font-size: var(--ui-text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-slot="item-meta"] {
+  flex: none;
+  color: var(--ui-color-muted);
+  font-size: var(--ui-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   kbd — a real kbd, one per key, with a decorative separator between the keys
+   of a chord. data-size on the root and data-keys when the chord form is used.
+   ========================================================================== */
+[data-slot="kbd"] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+  color: var(--ui-color-muted);
+  font-family: var(--ui-font-mono);
+  font-size: var(--ui-text-xs);
+  line-height: 1;
+}
+
+[data-slot="kbd-key"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding-inline: var(--ui-space-1);
+  border: var(--ui-border-width) solid var(--ui-color-line-faint);
+  border-radius: var(--ui-radius-row);
+  background: var(--ui-color-surface-2);
+  color: var(--ui-color-ink);
+  font: inherit;
+  box-shadow: 0 1px 0 var(--ui-color-line-faint);
+}
+
+[data-slot="kbd"][data-size="sm"] {
+  font-size: 11px;
+}
+
+[data-slot="kbd"][data-size="sm"] [data-slot="kbd-key"] {
+  min-inline-size: 18px;
+  block-size: 18px;
+}
+
+[data-slot="kbd-separator"] {
+  color: var(--ui-color-line);
+}
+
+/* ==========================================================================
    label — data-required / data-required-marker / data-disabled on the label.
    ========================================================================== */
 label {
@@ -1656,6 +2484,47 @@ label[data-disabled] {
 [role="option"][aria-disabled="true"] {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* ==========================================================================
+   loader — data-state=idle|waiting|shown and data-visible once the delay has
+   passed. The live region is mounted for the instance's life; only its contents
+   appear, so the region can be announced when it finally has something to say.
+   ========================================================================== */
+[data-slot="loader"] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  color: var(--ui-color-muted);
+  font-size: var(--ui-text-sm);
+}
+
+[data-slot="loader-status"] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+
+[data-slot="loader-status"]:empty {
+  display: none;
+}
+
+[data-slot="loader"] [data-slot="spinner"] {
+  inline-size: var(--ui-space-4);
+  block-size: var(--ui-space-4);
+}
+
+[data-slot="loader"][data-size="sm"] {
+  font-size: var(--ui-text-xs);
+}
+
+[data-slot="loader"][data-size="lg"] [data-slot="spinner"] {
+  inline-size: var(--ui-space-5);
+  block-size: var(--ui-space-5);
+}
+
+[data-slot="loader-label"] {
+  color: var(--ui-color-muted);
 }
 
 /* ==========================================================================
@@ -1883,6 +2752,75 @@ ul[role="menubar"] > li {
 
 [role="meter"][data-state="critical"] [data-part="bar"] {
   background: var(--ui-color-danger);
+}
+
+/* ==========================================================================
+   native-select — a real select inside a wrapper that draws the box, with the
+   component's own chevron beside it. data-size, data-invalid and data-disabled
+   are on both the wrapper and the select.
+   ========================================================================== */
+[data-slot="native-select-wrapper"] {
+  position: relative;
+  display: grid;
+  gap: var(--ui-space-1);
+  color: var(--ui-color-ink);
+  font-size: var(--ui-text-sm);
+}
+
+[data-slot="native-select"] {
+  grid-area: 1 / 1;
+  inline-size: 100%;
+  block-size: var(--ui-size-control-md);
+  padding-inline: var(--ui-space-3) var(--ui-space-7);
+  border: var(--ui-border-width) solid var(--ui-color-line);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-color-surface-1);
+  color: inherit;
+  font: inherit;
+  appearance: none;
+  cursor: pointer;
+}
+
+[data-slot="native-select"][data-size="sm"] {
+  block-size: var(--ui-size-control-sm);
+}
+
+[data-slot="native-select"]:hover {
+  background: var(--ui-color-surface-2);
+}
+
+[data-slot="native-select"]:focus-visible {
+  outline: none;
+  border-color: var(--ui-color-accent);
+  box-shadow: 0 0 0 3px var(--ui-color-halo);
+}
+
+[data-slot="native-select"][data-invalid] {
+  border-color: var(--ui-color-danger);
+}
+
+[data-slot="native-select"][data-disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* The chevron is paint, so it is a pseudo-element on the wrapper: the browser's
+   own arrow is hidden by appearance: none, and this one cannot be clicked. */
+[data-slot="native-select-wrapper"]::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: var(--ui-space-3);
+  inset-block-start: calc(var(--ui-space-5) / 2 + var(--ui-space-1));
+  inline-size: 7px;
+  block-size: 7px;
+  border-inline-end: calc(var(--ui-border-width) * 1.5) solid var(--ui-color-muted);
+  border-block-end: calc(var(--ui-border-width) * 1.5) solid var(--ui-color-muted);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+[data-slot="native-select-icon"] {
+  display: none;
 }
 
 /* ==========================================================================
@@ -2485,6 +3423,263 @@ button[role="combobox"]::after {
 }
 
 /* ==========================================================================
+   sheet — the dialog family's panel anchored to an edge. data-side on the
+   panel, data-detent (the place it rests on) at rest, data-dragging while a
+   finger owns it, data-part=body for the scroll region, and the grabber and the
+   close button as its own parts. The extent is the panel's size along its axis,
+   written inline, so the size transition is the only thing added here - and it
+   is off mid-gesture, where the sheet has to follow the finger.
+   ========================================================================== */
+[data-ui-kit-layer-root] > [role="dialog"][data-slot="sheet-content"] {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  border: var(--ui-border-width) solid var(--ui-color-line-faint);
+  border-radius: var(--ui-radius-popup);
+  background: var(--ui-color-surface-1);
+  box-shadow: var(--ui-shadow-3);
+  color: var(--ui-color-ink);
+  max-block-size: 100vh;
+  max-inline-size: 100vw;
+  transition:
+    block-size var(--ui-duration) var(--ui-ease-out),
+    inline-size var(--ui-duration) var(--ui-ease-out);
+}
+
+[data-ui-kit-layer-root] > [role="dialog"][data-slot="sheet-content"][data-dragging] {
+  transition: none;
+  user-select: none;
+}
+
+[data-slot="sheet-content"][data-side="bottom"] {
+  inset: auto 0 0;
+  inline-size: min(100vw, calc(var(--ui-space-1) * 150));
+  margin-inline: auto;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+[data-slot="sheet-content"][data-side="top"] {
+  inset: 0 0 auto;
+  inline-size: min(100vw, calc(var(--ui-space-1) * 150));
+  margin-inline: auto;
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+
+[data-slot="sheet-content"][data-side="left"] {
+  inset: 0 auto 0 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+[data-slot="sheet-content"][data-side="right"] {
+  inset: 0 0 0 auto;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+/* The grabber is the drag's affordance: a pill drawn by the button itself, so a
+   component that leaves it empty still has something to grab. */
+[data-slot="sheet-grabber"] {
+  display: block;
+  flex: none;
+  order: -3;
+  inline-size: 36px;
+  block-size: 4px;
+  margin: var(--ui-space-2) auto var(--ui-space-1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-color-line-faint);
+  cursor: grab;
+  touch-action: none;
+}
+
+[data-slot="sheet-grabber"]:hover {
+  background: var(--ui-color-line);
+}
+
+[data-slot="sheet-grabber"]:active {
+  cursor: grabbing;
+}
+
+/* The family renders the content slot before the title, so the header is put
+   back where a reader and a painter both expect it: above the body. */
+[data-slot="sheet-title"] {
+  order: -2;
+  margin: 0;
+  padding: var(--ui-space-2) var(--ui-space-5) 0;
+  font-size: var(--ui-text-lg);
+  font-weight: var(--ui-weight-semibold);
+  line-height: var(--ui-line-tight);
+}
+
+[data-slot="sheet-description"] {
+  order: -1;
+  margin: 0;
+  padding: var(--ui-space-1) var(--ui-space-5) 0;
+  color: var(--ui-color-muted);
+  font-size: var(--ui-text-sm);
+}
+
+/* The body is the family's content slot, marked by the component: the element
+   the hand-off reads and the one a pull over it scrolls before the sheet moves. */
+[data-slot="sheet-content"] > [data-part="body"] {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  padding: var(--ui-space-4) var(--ui-space-5) var(--ui-space-5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+[data-slot="sheet-close"] {
+  position: absolute;
+  inset-block-start: var(--ui-space-2);
+  inset-inline-end: var(--ui-space-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--ui-size-control-sm);
+  block-size: var(--ui-size-control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-full);
+  background: transparent;
+  color: var(--ui-color-muted);
+  font-size: var(--ui-text-lg);
+  line-height: 1;
+  cursor: pointer;
+}
+
+[data-slot="sheet-close"]:hover {
+  background: var(--ui-color-tint);
+  color: var(--ui-color-ink);
+}
+
+/* A side sheet is the drawer reading of the same panel: one place, the full
+   height of its edge, and the body inside it scrolls. */
+[data-slot="sheet-content"][data-side="left"],
+[data-slot="sheet-content"][data-side="right"] {
+  block-size: 100%;
+  max-block-size: 100%;
+  inline-size: min(calc(100vw - var(--ui-space-6)), calc(var(--ui-space-1) * 80));
+}
+
+/* ==========================================================================
+   sidebar — an aside landmark that owns the open state: data-state=expanded or
+   collapsed, data-side=left|right and data-collapsible=offcanvas|icon. A
+   collapsed offcanvas sidebar is hidden and inert rather than moved off screen;
+   collapsed-to-icons keeps the content and only hides the labels.
+   ========================================================================== */
+[data-slot="sidebar"] {
+  display: block;
+  flex: none;
+  color: var(--ui-color-ink);
+}
+
+[data-slot="sidebar-nav"] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  block-size: 100%;
+  padding: var(--ui-space-3);
+  overflow-y: auto;
+}
+
+[data-slot="sidebar"][data-collapsible="offcanvas"] [data-slot="sidebar-nav"][hidden] {
+  display: none;
+}
+
+[data-slot="sidebar"][data-collapsible="icon"] {
+  inline-size: var(--ui-size-control-lg);
+}
+
+[data-slot="sidebar"][data-collapsible="icon"] [data-slot="sidebar-nav"] {
+  align-items: center;
+  padding-inline: var(--ui-space-1);
+}
+
+/* The labels are the only thing icon mode hides: the icon and the link stay on
+   screen, which is what makes the links still reachable by keyboard. */
+[data-slot="sidebar"][data-collapsible="icon"][data-state="collapsed"]
+  :where([data-slot="sidebar-label"], [data-sidebar-label]) {
+  display: none;
+}
+
+[data-slot="sidebar"][data-side="right"] [data-slot="sidebar-nav"] {
+  align-items: flex-end;
+}
+
+/* ==========================================================================
+   skeleton — data-shape=text|rectangular|circular, data-animated while the
+   sweep runs, data-lines for a multi-line text placeholder. Every skeleton is
+   hidden from the accessibility tree: the one announcement worth making belongs
+   to the loader or the spinner.
+   ========================================================================== */
+[data-slot="skeleton"] {
+  display: block;
+  inline-size: 100%;
+  block-size: var(--ui-leading);
+  border-radius: var(--ui-radius-row);
+  background: var(--ui-color-tint);
+}
+
+[data-slot="skeleton"][data-shape="circular"] {
+  inline-size: var(--ui-size-control-md);
+  block-size: var(--ui-size-control-md);
+  border-radius: var(--ui-radius-full);
+}
+
+[data-slot="skeleton"][data-shape="rectangular"] {
+  block-size: calc(var(--ui-space-1) * 40);
+  border-radius: var(--ui-radius-control);
+}
+
+[data-slot="skeleton"][data-lines] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+  block-size: auto;
+  background: none;
+}
+
+[data-slot="skeleton-line"] {
+  display: block;
+  block-size: var(--ui-leading);
+  border-radius: var(--ui-radius-row);
+  background: var(--ui-color-tint);
+}
+
+[data-slot="skeleton-line"]:last-child {
+  inline-size: 60%;
+}
+
+[data-slot="skeleton"][data-animated],
+[data-slot="skeleton"][data-animated] > [data-slot="skeleton-line"] {
+  background: linear-gradient(
+    90deg,
+    var(--ui-color-tint),
+    color-mix(in oklab, var(--ui-color-ink) 6%, var(--ui-color-tint)),
+    var(--ui-color-tint)
+  );
+  background-size: 200% 100%;
+  animation: ui-skeleton-sweep 1.4s var(--ui-ease-out) infinite;
+}
+
+@keyframes ui-skeleton-sweep {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* ==========================================================================
    slider — role=slider with data-percent as the one number CSS reads,
    data-orientation, data-value and data-state=dragging. The track, its fill and
    the thumb are real children (data-part=track|fill|thumb), so a host can take
@@ -2615,6 +3810,155 @@ button[role="combobox"]::after {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* ==========================================================================
+   spinner — a ring drawn by the element itself, sized by data-size and hidden
+   from the tree (it is decorative unless the component made it a status, and
+   then the label is the announcement).
+   ========================================================================== */
+[data-slot="spinner"] {
+  display: inline-block;
+  flex: none;
+  inline-size: var(--ui-space-4);
+  block-size: var(--ui-space-4);
+  border: calc(var(--ui-border-width) * 2) solid var(--ui-color-line-faint);
+  border-block-start-color: var(--ui-color-accent);
+  border-radius: var(--ui-radius-full);
+  animation: ui-spin 0.7s linear infinite;
+}
+
+[data-slot="spinner"][data-size="sm"] {
+  inline-size: var(--ui-space-3);
+  block-size: var(--ui-space-3);
+}
+
+[data-slot="spinner"][data-size="lg"] {
+  inline-size: var(--ui-space-5);
+  block-size: var(--ui-space-5);
+}
+
+@keyframes ui-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ==========================================================================
+   steps — a nav landmark with an ol inside it: each step is a div, or a button
+   when the host made the sequence interactive. data-state=upcoming|current|
+   complete on the step and on its indicator, data-disabled on a step that
+   cannot be skipped to, data-orientation on the root.
+   ========================================================================== */
+[data-slot="steps"] {
+  display: block;
+  color: var(--ui-color-ink);
+  font-size: var(--ui-text-sm);
+}
+
+[data-slot="steps-list"] {
+  display: flex;
+  gap: var(--ui-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-slot="steps"][data-orientation="vertical"] > [data-slot="steps-list"] {
+  flex-direction: column;
+  gap: var(--ui-space-3);
+}
+
+[data-slot="steps-item"] {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+[data-slot="steps-step"] {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  inline-size: 100%;
+  padding: var(--ui-space-1) var(--ui-space-2);
+  border: 0;
+  border-radius: var(--ui-radius-row);
+  background: transparent;
+  color: var(--ui-color-muted);
+  font: inherit;
+  text-align: start;
+}
+
+button[data-slot="steps-step"] {
+  cursor: pointer;
+}
+
+button[data-slot="steps-step"]:hover {
+  background: var(--ui-color-tint);
+}
+
+[data-slot="steps-step"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ui-color-halo);
+}
+
+[data-slot="steps-step"][data-disabled] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+[data-slot="steps-indicator"] {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 22px;
+  block-size: 22px;
+  border: var(--ui-border-width) solid var(--ui-color-line);
+  border-radius: var(--ui-radius-full);
+  font-size: var(--ui-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-slot="steps-indicator"][data-state="current"] {
+  border-color: var(--ui-color-accent);
+  background: var(--ui-color-accent);
+  color: var(--ui-color-accent-text);
+}
+
+[data-slot="steps-indicator"][data-state="complete"] {
+  border-color: var(--ui-color-accent);
+  color: var(--ui-color-accent);
+}
+
+[data-slot="steps-step"][data-state="current"] {
+  color: var(--ui-color-ink);
+  font-weight: var(--ui-weight-medium);
+}
+
+[data-slot="steps-labels"] {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+[data-slot="steps-label"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-slot="steps-description"] {
+  overflow: hidden;
+  color: var(--ui-color-muted);
+  font-size: var(--ui-text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A vertical sequence connects its markers with a rail, which is the one thing
+   the orientation changes about the look. */
+[data-slot="steps"][data-orientation="vertical"] [data-slot="steps-item"] {
+  flex: none;
 }
 
 /* ==========================================================================
@@ -3220,68 +4564,6 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
 }
 
 [role="group"][data-type][data-orientation="vertical"] > button[aria-pressed]:last-child {
-  border-start-end-radius: 0;
-  border-end-end-radius: var(--ui-radius-control);
-  border-end-start-radius: var(--ui-radius-control);
-  border-block-end-width: var(--ui-border-width);
-}
-
-/* ==========================================================================
-   button-group — role=group with aria-label, aria-orientation and data-attached
-   on the root. A layout primitive: the group names its buttons and, when
-   attached, makes their edges one unit. Nothing here moves focus or handles a
-   key — every button keeps its own tab stop, and the arrow keys stay the host's
-   business (a roving group is the toggle-group component, which has selection
-   state to carry with the focus). The visual language matches toggle-group on
-   purpose: same shared edges, different job.
-
-   A framework adapter mounts each component inside one container of its own (the
-   React adapter's component is a div that holds the component's element), so a
-   child is either the control or that container. display: contents demotes the
-   container to presentation, which is what lets one set of child rules attach a
-   group of plain <button>s and a group of kit <Button>s the same way.
-   ========================================================================== */
-[role="group"][data-attached] {
-  display: inline-flex;
-  align-items: stretch;
-}
-
-[role="group"][data-attached][aria-orientation="vertical"] {
-  flex-direction: column;
-}
-
-[role="group"][data-attached] > :has(> :is(button, [role="button"])) {
-  display: contents;
-}
-
-[role="group"][data-attached] > :is(button, [role="button"]) {
-  border-radius: 0;
-  border-inline-end-width: 0;
-}
-
-[role="group"][data-attached] > :is(button, [role="button"]):first-child {
-  border-start-start-radius: var(--ui-radius-control);
-  border-end-start-radius: var(--ui-radius-control);
-}
-
-[role="group"][data-attached] > :is(button, [role="button"]):last-child {
-  border-start-end-radius: var(--ui-radius-control);
-  border-end-end-radius: var(--ui-radius-control);
-  border-inline-end-width: var(--ui-border-width);
-}
-
-[role="group"][data-attached][aria-orientation="vertical"] > :is(button, [role="button"]) {
-  border-inline-end-width: var(--ui-border-width);
-  border-block-end-width: 0;
-}
-
-[role="group"][data-attached][aria-orientation="vertical"] > :is(button, [role="button"]):first-child {
-  border-start-start-radius: var(--ui-radius-control);
-  border-start-end-radius: var(--ui-radius-control);
-  border-end-start-radius: 0;
-}
-
-[role="group"][data-attached][aria-orientation="vertical"] > :is(button, [role="button"]):last-child {
   border-start-end-radius: 0;
   border-end-end-radius: var(--ui-radius-control);
   border-end-start-radius: var(--ui-radius-control);

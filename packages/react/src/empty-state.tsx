@@ -13,7 +13,7 @@ import { emptyState } from "@ui-kit/core";
 import { createReactComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const EmptyState = createReactComponent(emptyState);
+export const EmptyState = createReactComponent(emptyState, { channels: true });
 
 /** Props for `EmptyState`. */
 export type EmptyStateProps = PropsOfComponent<typeof EmptyState>;

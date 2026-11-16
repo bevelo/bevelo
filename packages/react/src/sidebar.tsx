@@ -12,7 +12,7 @@ import { sidebar } from "@ui-kit/core";
 import { createReactComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Sidebar = createReactComponent(sidebar);
+export const Sidebar = createReactComponent(sidebar, { channels: true });
 
 /** Props for `Sidebar`. */
 export type SidebarProps = PropsOfComponent<typeof Sidebar>;

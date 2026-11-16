@@ -11,7 +11,7 @@ import { badge } from "@ui-kit/core";
 import { createReactComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Badge = createReactComponent(badge);
+export const Badge = createReactComponent(badge, { channels: true });
 
 /** Props for `Badge`. */
 export type BadgeProps = PropsOfComponent<typeof Badge>;

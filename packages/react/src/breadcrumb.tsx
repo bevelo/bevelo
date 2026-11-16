@@ -11,7 +11,7 @@ import { breadcrumb } from "@ui-kit/core";
 import { createReactComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Breadcrumb = createReactComponent(breadcrumb);
+export const Breadcrumb = createReactComponent(breadcrumb, { channels: true });
 
 /** Props for `Breadcrumb`. */
 export type BreadcrumbProps = PropsOfComponent<typeof Breadcrumb>;

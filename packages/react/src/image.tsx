@@ -18,7 +18,7 @@ import { image } from "@ui-kit/core";
 import { createReactComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Image = createReactComponent(image);
+export const Image = createReactComponent(image, { channels: true });
 
 /** Props for `Image`. */
 export type ImageProps = PropsOfComponent<typeof Image>;

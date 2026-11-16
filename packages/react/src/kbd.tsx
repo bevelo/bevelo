@@ -11,7 +11,7 @@ import { kbd } from "@ui-kit/core";
 import { createReactComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Kbd = createReactComponent(kbd);
+export const Kbd = createReactComponent(kbd, { channels: true });
 
 /** Props for `Kbd`. */
 export type KbdProps = PropsOfComponent<typeof Kbd>;

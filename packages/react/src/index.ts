@@ -134,8 +134,13 @@ export type {
   DialogTitleProps,
   DialogTriggerProps,
 } from "./compound/dialog";
-export { Drawer } from "./drawer";
-export type { DrawerProps } from "./drawer";
+export { Drawer, SheetDrawer } from "./drawer";
+export type { DrawerProps, SheetDrawerProps } from "./drawer";
+// The sheet family: a bottom/side sheet that rests on detents, rubber-bands past
+// them and hands a pull to its scroll body. `Sheet` is the general component and
+// `SheetDrawer` its one-side, one-place configuration (see ./drawer).
+export { Sheet } from "./sheet";
+export type { SheetDismissReason, SheetProps } from "./sheet";
 export { Field, FieldDescription, FieldError, FieldLabel } from "./field";
 export type { ComposedFieldProps, FieldPartProps, FieldProps } from "./field";
 export { FileInput } from "./file-input";
@@ -279,6 +284,51 @@ export { Waterfall } from "./waterfall";
 export type { WaterfallProps } from "./waterfall";
 export { WaterfallChart } from "./waterfall-chart";
 export type { WaterfallChartProps } from "./waterfall-chart";
+
+// The structural primitives: one wrapper each, in the shape every other wrapper
+// has. A component whose core description declares a content slot portals React
+// children into it; one whose content is a data prop keeps the data prop. The
+// core components are @experimental, so these wrappers are too.
+export { Alert } from "./alert";
+export { AspectRatio } from "./aspect-ratio";
+export { Badge } from "./badge";
+export { Breadcrumb } from "./breadcrumb";
+export { Card } from "./card";
+export { ContextMenu } from "./context-menu";
+export { Direction } from "./direction";
+export { EmptyState } from "./empty-state";
+export { ErrorState } from "./error-state";
+export { IconButton } from "./icon-button";
+export { Image } from "./image";
+export { InputGroup } from "./input-group";
+export { Item } from "./item";
+export { Kbd } from "./kbd";
+export { Loader } from "./loader";
+export { NativeSelect } from "./native-select";
+export { Sidebar } from "./sidebar";
+export { Skeleton } from "./skeleton";
+export { Spinner } from "./spinner";
+export { Steps } from "./steps";
+export type { AlertProps } from "./alert";
+export type { AspectRatioProps } from "./aspect-ratio";
+export type { BadgeProps } from "./badge";
+export type { BreadcrumbProps } from "./breadcrumb";
+export type { CardProps } from "./card";
+export type { ContextMenuProps } from "./context-menu";
+export type { DirectionProps } from "./direction";
+export type { EmptyStateProps } from "./empty-state";
+export type { ErrorStateProps } from "./error-state";
+export type { IconButtonProps } from "./icon-button";
+export type { ImageProps } from "./image";
+export type { InputGroupProps } from "./input-group";
+export type { ItemProps } from "./item";
+export type { KbdProps } from "./kbd";
+export type { LoaderProps } from "./loader";
+export type { NativeSelectProps } from "./native-select";
+export type { SidebarProps } from "./sidebar";
+export type { SkeletonProps } from "./skeleton";
+export type { SpinnerProps } from "./spinner";
+export type { StepsProps } from "./steps";
 
 // React parity subpaths: the reference kit's helper modules, re-exported from the
 // root. scripts/check-public-exports.mjs requires every name a subpath exports to

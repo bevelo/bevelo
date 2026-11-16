@@ -13,7 +13,7 @@ import { errorState } from "@ui-kit/core";
 import { createReactComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const ErrorState = createReactComponent(errorState);
+export const ErrorState = createReactComponent(errorState, { channels: true });
 
 /** Props for `ErrorState`. */
 export type ErrorStateProps = PropsOfComponent<typeof ErrorState>;

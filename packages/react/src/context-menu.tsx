@@ -13,7 +13,7 @@ import { contextMenu } from "@ui-kit/core";
 import { createReactComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const ContextMenu = createReactComponent(contextMenu);
+export const ContextMenu = createReactComponent(contextMenu, { channels: true });
 
 /** Props for `ContextMenu`. */
 export type ContextMenuProps = PropsOfComponent<typeof ContextMenu>;

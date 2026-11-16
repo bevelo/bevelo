@@ -10,7 +10,7 @@ import { skeleton } from "@ui-kit/core";
 import { createReactComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Skeleton = createReactComponent(skeleton);
+export const Skeleton = createReactComponent(skeleton, { channels: true });
 
 /** Props for `Skeleton`. */
 export type SkeletonProps = PropsOfComponent<typeof Skeleton>;

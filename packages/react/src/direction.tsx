@@ -12,7 +12,7 @@ import { direction } from "@ui-kit/core";
 import { createReactComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Direction = createReactComponent(direction);
+export const Direction = createReactComponent(direction, { channels: true });
 
 /** Props for `Direction`. */
 export type DirectionProps = PropsOfComponent<typeof Direction>;

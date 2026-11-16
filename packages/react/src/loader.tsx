@@ -12,7 +12,7 @@ import { loader } from "@ui-kit/core";
 import { createReactComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Loader = createReactComponent(loader);
+export const Loader = createReactComponent(loader, { channels: true });
 
 /** Props for `Loader`. */
 export type LoaderProps = PropsOfComponent<typeof Loader>;

@@ -12,7 +12,7 @@ import { inputGroup } from "@ui-kit/core";
 import { createReactComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const InputGroup = createReactComponent(inputGroup);
+export const InputGroup = createReactComponent(inputGroup, { channels: true });
 
 /** Props for `InputGroup`. */
 export type InputGroupProps = PropsOfComponent<typeof InputGroup>;
