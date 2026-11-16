@@ -67,3 +67,78 @@ export type {
   InlineEditStartReason,
   InlineEditStep,
 } from "./inline-edit";
+
+// async-options, scroll-picker and the two tree modules are part of this domain, so they are
+// re-exported here: a module that only a deep import can reach is a module the domain does not ship.
+export {
+  DEFAULT_DEBOUNCE,
+  initialAsyncOptions,
+  asyncOptionsStep,
+  canLoadMore,
+} from "./async-options";
+export type {
+  AsyncOptionsStatus,
+  AsyncOptionsPagination,
+  AsyncOptionsRequest,
+  AsyncOptionsPage,
+  AsyncOptionsState,
+  AsyncOptionsInit,
+  AsyncOptionsEvent,
+  AsyncOptionsStep,
+} from "./async-options";
+
+export {
+  DEFAULT_TICKS,
+  DEFAULT_SETTLE,
+  DEFAULT_DECELERATION,
+  DEFAULT_FLING_VELOCITY,
+  pickerOffsetOfIndex,
+  pickerIndexAtOffset,
+  pickerIndex,
+  pickerSettle,
+  pickerWheel,
+  pickerRest,
+  pickerTicks,
+} from "./scroll-picker";
+export type {
+  PickerGeometry,
+  PickerIndexInput,
+  PickerSettleInput,
+  PickerSettle,
+  PickerMotion,
+  PickerWheelInput,
+  PickerWheelOptions,
+  PickerRestOptions,
+  PickerTicksInput,
+  PickerTick,
+  PickerTicks,
+} from "./scroll-picker";
+
+export {
+  treeChecked,
+  treeToggleChecked,
+} from "./tree-checked";
+export type {
+  TreeCheck,
+  TreeCheckOptions,
+} from "./tree-checked";
+
+export {
+  treeCollection,
+  treeRows,
+  treeExpand,
+  treeCollapse,
+  treeToggle,
+  treeWindow,
+  treeMove,
+  treeIntent,
+} from "./tree-collection";
+export type {
+  TreeNode,
+  TreeData,
+  TreeCollection,
+  TreeCollectionRow,
+  TreeWindowInput,
+  TreeMove,
+  TreeIntent,
+} from "./tree-collection";

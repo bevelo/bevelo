@@ -67,3 +67,61 @@ export type {
   FocusRestoreReason,
   OpenerState,
 } from "./focus-restore";
+
+// sheet-detents, sheet-drag, sheet-dismiss and sheet-scroll are part of this domain, so they are
+// re-exported here: a module that only a deep import can reach is a module the domain does not ship.
+export {
+  DETENT_MERGE_DISTANCE,
+  resolveDetents,
+  detentIndexAt,
+  smallestDetent,
+  largestDetent,
+} from "./sheet-detents";
+export type {
+  SheetDetent,
+  DetentContext,
+  ResolvedDetent,
+} from "./sheet-detents";
+
+export {
+  DISMISS_DISTANCE,
+  FLICK_VELOCITY,
+  decideSheetDismiss,
+} from "./sheet-dismiss";
+export type {
+  SheetDismissTrigger,
+  SheetDismissCause,
+  SheetDismissPolicy,
+  SheetDismissDecision,
+} from "./sheet-dismiss";
+
+export {
+  sheetAxis,
+  dragTravel,
+  sheetTranslate,
+  SHEET_BAND,
+  SHEET_PROJECTION_RATE,
+  rubberBand,
+  sheetDraggable,
+  sheetExtent,
+  decideSheetRelease,
+} from "./sheet-drag";
+export type {
+  SheetDirection,
+  SheetBand,
+  SheetExtentInput,
+  SheetExtent,
+  SheetSnapBackReason,
+  SheetRelease,
+  SheetReleaseInput,
+} from "./sheet-drag";
+
+export {
+  handoffScroll,
+} from "./sheet-scroll";
+export type {
+  ScrollOwner,
+  ScrollHandoffReason,
+  SheetScrollInput,
+  SheetScrollHandoff,
+} from "./sheet-scroll";
