@@ -112,13 +112,15 @@ function readMatrix3d(values: readonly number[]): Matrix2d | null {
 
 /**
  * Drops the matrices whose box cannot be recovered from the painted one: a rotation or
- * a skew (the axes are mixed, so there is nothing exact to divide by) and a zero scale
- * (dividing by it would report an infinite box).
+ * a skew (the axes are mixed, so there is nothing exact to divide by), a zero scale
+ * (dividing by it reports an infinite box) and a negative one (a mirrored box maps its
+ * painted left edge to its layout right edge, so the origin-relative inversion would
+ * need the other corner — better to report unmeasurable than a plausible wrong box).
  */
 function invertible(matrix: Matrix2d | null): Matrix2d | null {
   if (matrix === null) return null;
   if (matrix.b !== 0 || matrix.c !== 0) return null;
-  if (matrix.a === 0 || matrix.d === 0) return null;
+  if (matrix.a <= 0 || matrix.d <= 0) return null;
   return matrix;
 }
 
@@ -132,6 +134,36 @@ function invertibleMatrix(transform: string): Matrix2d | null {
   return null;
 }
 
+/**
+ * The element's own transform-origin, as its two computed tokens.
+ *
+ * A percentage origin resolves against the element's *layout* size, which is the size
+ * being recovered — so the caller resolves it, after dividing the painted size by the
+ * scale. The default when the value is missing ("50% 50%", the CSS initial value) is
+ * returned rather than treated as top-left, because the top-left assumption is exactly
+ * the bug this function exists to avoid.
+ */
+function computedOrigin(element: Element): readonly [string, string] {
+  const view = element.ownerDocument.defaultView;
+  const style = view ? view.getComputedStyle(element) : null;
+  const value: unknown = style === null ? undefined : style.transformOrigin;
+  if (typeof value !== "string" || value.trim() === "") return ["50%", "50%"];
+  const parts = value.trim().split(/\s+/);
+  return [parts[0] ?? "50%", parts[1] ?? "50%"];
+}
+
+/** One keyword or length of a transform-origin, in pixels, against the layout size. */
+function originPixels(token: string, layoutSize: number): number {
+  const text = token.trim().toLowerCase();
+  if (text === "left" || text === "top") return 0;
+  if (text === "center") return layoutSize / 2;
+  if (text === "right" || text === "bottom") return layoutSize;
+  if (text.endsWith("%")) return (Number.parseFloat(text) / 100) * layoutSize;
+  // px, and any other absolute unit the browser resolved into px.
+  const numeric = Number.parseFloat(text);
+  return Number.isFinite(numeric) ? numeric : layoutSize / 2;
+}
+
 /** The element's layout box, or null when its own transform cannot be undone. */
 function layoutBoxOf(element: Element, rect: Rect): Rect | null {
   const transform = computedTransform(element).trim();
@@ -140,15 +172,26 @@ function layoutBoxOf(element: Element, rect: Rect): Rect | null {
   if (transform === "" || transform === "none") return rect;
   const matrix = invertibleMatrix(transform);
   if (matrix === null) return null;
+  const scaleX = matrix.a;
+  const scaleY = matrix.d;
+  // The scale is uniform along each axis, so the layout size is the painted size over it
+  // and the origin resolves against that size exactly.
+  const width = rect.width / scaleX;
+  const height = rect.height / scaleY;
+  const [originX, originY] = computedOrigin(element);
+  const offsetX = originPixels(originX, width);
+  const offsetY = originPixels(originY, height);
+
+  // A scale about origin o maps layout p to o + s * (p - o) + t, so the layout left edge
+  // is painted - o * (1 - s) - t. With a top-left origin this reduces to the obvious
+  // painted - t; with the CSS default (the centre) it does not, and using the top-left
+  // form there is off by half the travel — the "element jumps when a scaled layout
+  // animation starts" bug.
   return {
-    // Only translate and scale are undone. A transform with a transform-origin away from
-    // the top-left corner shifts the box by (1 - scale) * origin as well; that offset is a
-    // documented limit of this formula, and the reason the scene's default layout mode
-    // translates instead of scaling.
-    x: rect.x - matrix.e,
-    y: rect.y - matrix.f,
-    width: rect.width / Math.abs(matrix.a),
-    height: rect.height / Math.abs(matrix.d),
+    x: rect.x - offsetX * (1 - scaleX) - matrix.e,
+    y: rect.y - offsetY * (1 - scaleY) - matrix.f,
+    width,
+    height,
   };
 }
 

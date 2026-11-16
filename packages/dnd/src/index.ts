@@ -118,3 +118,23 @@ export type {
 } from "./spatial";
 export { nearestInDirection, spatialMove } from "./spatial";
 
+
+// dnd.live: the DOM half. A registry of the nodes that exist, one controller per drag
+// (pointer in, modifiers once, collision, order and plan out), and the plan that says how
+// every item moves. The decisions stay in the pure modules above; this is the lifecycle.
+export type {
+  DragController,
+  DragControllerOptions,
+  DragLifecycleEvent,
+  DragSnapshot,
+  DragSpace,
+  DraggableNode,
+  DroppableNode,
+  Plan,
+  PlanEntry,
+  SortableOrientation,
+} from "./live/types";
+export { createDragSpace } from "./live/space";
+export { createDragController } from "./live/controller";
+export { sortablePlan, singlePlan } from "./live/plan";
+export type { SortablePlanInput } from "./live/plan";

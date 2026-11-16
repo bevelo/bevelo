@@ -75,11 +75,14 @@ function stubRect(element: Element, box = BOX): () => number {
 }
 
 /** jsdom computes no transform, so the test supplies the only style property read. */
-function stubTransform(transform: string): void {
+function stubTransform(transform: string, origin = "0px 0px"): void {
   Object.defineProperty(windowOf(), "getComputedStyle", {
     configurable: true,
     writable: true,
-    value: () => ({ transform }) as unknown as CSSStyleDeclaration,
+    // The origin is part of the measurement, not a decoration: a scale about the centre
+    // moves the layout box by half the travel, and a stub that omitted it would test the
+    // top-left formula while claiming to test the browser's.
+    value: () => ({ transform, transformOrigin: origin }) as unknown as CSSStyleDeclaration,
   });
 }
 
@@ -369,5 +372,41 @@ describe("createRectCache", () => {
     cache.read(element);
     expect(reads()).toBe(3);
     expect(() => cache.dispose()).not.toThrow();
+  });
+});
+
+describe("the transform origin is part of the measurement", () => {
+  it("recovers the layout box of a scale about the centre, not the top-left", () => {
+    // jsdom computes no transform, so the painted box is the one a real 2x scale about
+    // the default 50% 50% origin would produce for a 100x100 element at (100, 100).
+    stubTransform("matrix(2, 0, 0, 2, 0, 0)", "50% 50%");
+    const element = createElement();
+    stubRect(element, { x: 50, y: 50, width: 200, height: 200 });
+    expect(getClientRect(element)).toEqual({ x: 100, y: 100, width: 100, height: 100 });
+  });
+
+  it("keeps the top-left form when the origin really is the top-left corner", () => {
+    stubTransform("matrix(2, 0, 0, 2, 10, 4)", "0px 0px");
+    const element = createElement();
+    stubRect(element, { x: 60, y: 24, width: 200, height: 100 });
+    expect(getClientRect(element)).toEqual({ x: 50, y: 20, width: 100, height: 50 });
+  });
+
+  it("treats a percentage origin as a share of the layout box, not of the painted one", () => {
+    // Painted width 200 at scale 2 means a layout width of 100, so 10% is 10px, not 20px.
+    stubTransform("matrix(2, 0, 0, 2, 0, 0)", "10% 0%");
+    const element = createElement();
+    stubRect(element, { x: 0, y: 0, width: 200, height: 100 });
+    // x = 0 - 10 * (1 - 2) = 10, y = 0 - 0 = 0.
+    expect(getClientRect(element).x).toBe(10);
+    expect(getClientRect(element).width).toBe(100);
+  });
+
+  it("reports a mirrored element as unmeasurable instead of guessing a corner", () => {
+    stubTransform("matrix(-1, 0, 0, 1, 0, 0)");
+    const element = createElement();
+    stubRect(element);
+    expect(getClientRect(element)).toEqual(BOX);
+    expect(canMeasureLayout(element)).toBe(false);
   });
 });
