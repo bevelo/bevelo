@@ -1,0 +1,438 @@
+// The generated distribution, end to end.
+//
+// Two kinds of test live here. The first is the table: all twenty tags register,
+// the observed attributes are the ones the schema declares, and the events are
+// the ones the callbacks report — the generated files are data, so that data is
+// what is asserted. The second is behaviour: six components are driven through
+// their element (button, switch, input, slider, checkbox, dialog, toggle), and
+// each one proves a different row of the mapping — a boolean by presence, a
+// `data<number>`, a `data<boolean>`, a number, a list, and a report with two
+// arguments.
+
+import { flush } from "@ui-kit/core";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  UiAccordionElement,
+  UiAvatarElement,
+  UiButtonElement,
+  UiCheckboxElement,
+  UiDialogElement,
+  UiFieldElement,
+  UiInputElement,
+  UiMenuElement,
+  UiMeterElement,
+  UiPopoverElement,
+  UiProgressElement,
+  UiSelectElement,
+  UiSeparatorElement,
+  UiSliderElement,
+  UiSwitchElement,
+  UiTabsElement,
+  UiTextareaElement,
+  UiToastElement,
+  UiToggleElement,
+  UiTooltipElement,
+} from "../src/elements";
+
+const ELEMENTS = [
+  UiAccordionElement,
+  UiAvatarElement,
+  UiButtonElement,
+  UiCheckboxElement,
+  UiDialogElement,
+  UiFieldElement,
+  UiInputElement,
+  UiMenuElement,
+  UiMeterElement,
+  UiPopoverElement,
+  UiProgressElement,
+  UiSelectElement,
+  UiSeparatorElement,
+  UiSliderElement,
+  UiSwitchElement,
+  UiTabsElement,
+  UiTextareaElement,
+  UiToastElement,
+  UiToggleElement,
+  UiTooltipElement,
+];
+
+function mount(tag: string, attributes: Record<string, string> = {}): HTMLElement {
+  const element = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    element.setAttribute(name, value);
+  }
+  document.body.append(element);
+  flush();
+  return element;
+}
+
+function query<Element_ extends Element>(
+  root: ParentNode,
+  selector: string,
+  expected: new (...args: never[]) => Element_,
+): Element_ {
+  const found = root.querySelector(selector);
+  if (!(found instanceof expected)) {
+    throw new Error("missing " + selector);
+  }
+  return found;
+}
+
+/** The detail a CustomEvent carried, typed for assertions. */
+function detailsOf(element: HTMLElement, name: string): unknown[] {
+  const seen: unknown[] = [];
+  element.addEventListener(name, (event) => {
+    seen.push((event as CustomEvent).detail);
+  });
+  return seen;
+}
+
+afterEach(() => {
+  document.body.innerHTML = "";
+  vi.restoreAllMocks();
+});
+
+describe("the generated table", () => {
+  it("registers twenty tags, one class each", () => {
+    expect(ELEMENTS).toHaveLength(20);
+    for (const definition of ELEMENTS) {
+      expect(definition.tag.startsWith("ui-")).toBe(true);
+      expect(customElements.get(definition.tag)).toBe(definition);
+    }
+  });
+
+  it("watches exactly the attributes the generated bindings list", () => {
+    expect([...UiButtonElement.observedAttributes]).toEqual([
+      "disabled",
+      "focusable-when-disabled",
+      "type",
+      "label",
+    ]);
+    expect([...UiMeterElement.observedAttributes]).toContain("optimum");
+    expect([...UiProgressElement.observedAttributes]).toContain("value");
+    expect([...UiSliderElement.observedAttributes]).toContain("step");
+  });
+
+  it("keeps a prop with no string form off the attribute channel", () => {
+    expect([...UiMenuElement.observedAttributes]).not.toContain("items");
+    expect([...UiMenuElement.observedAttributes]).not.toContain("anchor");
+    expect([...UiButtonElement.observedAttributes]).not.toContain("children");
+    expect([...UiSelectElement.observedAttributes]).not.toContain("options");
+  });
+
+  it("publishes the events its callbacks become", () => {
+    expect(UiButtonElement.events).toEqual({ onClick: "ui-click" });
+    expect(UiMenuElement.events).toEqual({ onSelect: "ui-select", onOpenChange: "ui-open-change" });
+    expect(UiInputElement.events).toEqual({
+      onChange: "ui-change",
+      onEnter: "ui-enter",
+      onClear: "ui-clear",
+    });
+    expect(UiProgressElement.events).toEqual({});
+    expect(UiMeterElement.events).toEqual({});
+  });
+
+  it("renders every element's server markup without a live component", () => {
+    for (const definition of ELEMENTS) {
+      const markup = definition.render({});
+      expect(markup.startsWith("<" + definition.tag)).toBe(true);
+      expect(markup.endsWith("</" + definition.tag + ">")).toBe(true);
+    }
+  });
+});
+
+describe("button: a boolean attribute and a report", () => {
+  it("maps presence to the prop and reflects a property back onto the attribute", () => {
+    const element = mount("ui-button", { label: "Save" }) as InstanceType<typeof UiButtonElement>;
+    const inner = query(element, "button", HTMLButtonElement);
+    expect(inner.textContent).toBe("Save");
+    expect(inner.getAttribute("data-state")).toBe("idle");
+
+    element.setAttribute("disabled", "");
+    flush();
+    expect(element.disabled).toBe(true);
+    expect(inner.getAttribute("data-state")).toBe("disabled");
+
+    element.disabled = false;
+    flush();
+    expect(element.hasAttribute("disabled")).toBe(false);
+    expect(inner.getAttribute("data-state")).toBe("idle");
+  });
+
+  it("reflects a camelCase prop under its kebab-case attribute", () => {
+    const element = mount("ui-button", { disabled: "" }) as InstanceType<typeof UiButtonElement>;
+    element.focusableWhenDisabled = true;
+    const inner = query(element, "button", HTMLButtonElement);
+    expect(element.getAttribute("focusable-when-disabled")).toBe("");
+    flush();
+    expect(inner.hasAttribute("disabled")).toBe(false);
+    expect(inner.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("reports a press as a ui-click whose detail is the call's arguments", () => {
+    const element = mount("ui-button") as InstanceType<typeof UiButtonElement>;
+    const details = detailsOf(element, "ui-click");
+    const onPress = vi.fn();
+    element.onClick = onPress;
+
+    query(element, "button", HTMLButtonElement).click();
+    flush();
+
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(details).toHaveLength(1);
+    const detail = details[0];
+    expect(Array.isArray(detail)).toBe(true);
+    const args = detail as [Event, { source: string }];
+    expect(args[0]).toBeInstanceOf(Event);
+    expect(args[1].source).toBe("mouse");
+  });
+
+  it("delivers one update per write: the reflected attribute does not re-enter", () => {
+    const element = mount("ui-button") as InstanceType<typeof UiButtonElement>;
+    const update = vi.spyOn(element.instance, "update");
+    element.disabled = true;
+    expect(update).toHaveBeenCalledTimes(1);
+    element.setAttribute("label", "Changed");
+    expect(update).toHaveBeenCalledTimes(2);
+    element.setAttribute("data-unknown", "ignored");
+    expect(update).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("switch: a data<boolean> prop", () => {
+  it("reads checked by presence and reports the toggle", () => {
+    const element = mount("ui-switch", { checked: "" }) as InstanceType<typeof UiSwitchElement>;
+    const control = element.instance.element;
+    expect(control.getAttribute("role")).toBe("switch");
+    expect(control.getAttribute("aria-checked")).toBe("true");
+    expect(element.checked).toBe(true);
+
+    const details = detailsOf(element, "ui-change");
+    control.click();
+    flush();
+
+    expect(details).toEqual([false]);
+    // The host owns the value: the component reports and does not flip alone.
+    expect(control.getAttribute("aria-checked")).toBe("true");
+
+    element.checked = false;
+    expect(element.hasAttribute("checked")).toBe(false);
+    element.remove();
+    flush();
+  });
+});
+
+describe("input: a text prop and the namespaced report", () => {
+  it("reads value and placeholder, reports typing, and cannot be confused with the native event", () => {
+    const element = mount("ui-input", { placeholder: "Type" }) as InstanceType<typeof UiInputElement>;
+    const input = query(element, "input", HTMLInputElement);
+    expect(input.getAttribute("placeholder")).toBe("Type");
+
+    const reports = detailsOf(element, "ui-change");
+    const natives = detailsOf(element, "input");
+
+    input.value = "typed";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    flush();
+
+    expect(reports).toEqual(["typed"]);
+    // The inner control's own `input` event reaches the host too, with no
+    // detail at all (it is the browser's event, not a report). An unnamespaced
+    // name would have made one host listener answer two different things;
+    // `ui-change` is only the kit's report.
+    expect(natives).toEqual([undefined]);
+    expect(element.instance.api.value()).toBe("typed");
+  });
+
+  it("reflects a property onto the attribute the markup channel reads", () => {
+    const element = mount("ui-input") as InstanceType<typeof UiInputElement>;
+    element.value = "set";
+    expect(element.getAttribute("value")).toBe("set");
+    flush();
+    expect(query(element, "input", HTMLInputElement).value).toBe("set");
+  });
+
+  it("snaps a controlled value back until the host accepts the report", () => {
+    const element = mount("ui-input", { value: "start" }) as InstanceType<typeof UiInputElement>;
+    const input = query(element, "input", HTMLInputElement);
+    const reports = detailsOf(element, "ui-change");
+    expect(input.value).toBe("start");
+
+    input.value = "typed";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    flush();
+
+    // Controlled: the host heard the report and did not take it, so the value
+    // the prop declares is put back, and the caret jumps no further than it must.
+    expect(reports).toEqual(["typed"]);
+    expect(input.value).toBe("start");
+
+    element.value = "typed";
+    flush();
+    expect(element.getAttribute("value")).toBe("typed");
+    expect(input.value).toBe("typed");
+  });
+});
+
+describe("slider: a number attribute and a number report", () => {
+  it("reads numbers, falls back to the default for junk, and reports a step", () => {
+    const element = mount("ui-slider", { min: "10", max: "90", step: "5" }) as InstanceType<
+      typeof UiSliderElement
+    >;
+    const root = query(element, '[role="slider"]', HTMLElement);
+    expect(element.max).toBe(90);
+    expect(root.getAttribute("aria-valuemax")).toBe("90");
+
+    element.setAttribute("max", "not a number");
+    flush();
+    expect(element.max).toBe(100);
+    expect(root.getAttribute("aria-valuemax")).toBe("100");
+
+    element.max = 50;
+    expect(element.getAttribute("max")).toBe("50");
+
+    const details = detailsOf(element, "ui-change");
+    root.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    flush();
+    expect(details).toHaveLength(1);
+    expect(typeof details[0]).toBe("number");
+  });
+});
+
+describe("checkbox: a boolean report from the native control", () => {
+  it("reports the new checked state when the input changes", () => {
+    const element = mount("ui-checkbox") as InstanceType<typeof UiCheckboxElement>;
+    const input = query(element, "input", HTMLInputElement);
+    const details = detailsOf(element, "ui-change");
+
+    input.click();
+    flush();
+
+    expect(details).toEqual([true]);
+    expect(element.instance.api.checked()).toBe(true);
+  });
+});
+
+describe("progress and meter: a value that is also a number", () => {
+  it("reads data<number> value, treats an unparseable one as absent, and keeps zero", () => {
+    const element = mount("ui-progress", { value: "40" }) as InstanceType<typeof UiProgressElement>;
+    const root = query(element, '[data-slot="progress"]', HTMLElement);
+    expect(root.getAttribute("aria-valuenow")).toBe("40");
+
+    element.setAttribute("value", "");
+    flush();
+    expect(element.value).toBeUndefined();
+    expect(root.hasAttribute("aria-valuenow")).toBe(false);
+    expect(root.hasAttribute("data-indeterminate")).toBe(true);
+
+    element.value = 0;
+    expect(element.getAttribute("value")).toBe("0");
+    flush();
+    expect(root.getAttribute("aria-valuenow")).toBe("0");
+  });
+
+  it("reads a meter's thresholds as numbers", () => {
+    const element = mount("ui-meter", { value: "30", low: "20", high: "80", optimum: "90" }) as InstanceType<
+      typeof UiMeterElement
+    >;
+    const root = query(element, '[role="meter"]', HTMLElement);
+    expect(element.low).toBe(20);
+    expect(root.getAttribute("data-low")).toBe("20");
+    expect(root.getAttribute("data-high")).toBe("80");
+    expect(root.getAttribute("data-optimum")).toBe("90");
+  });
+});
+
+describe("accordion: a data<readonly string[]> prop", () => {
+  it("reads a comma list and writes it back, and an empty list removes the attribute", () => {
+    const element = mount("ui-accordion", { value: "a,b" }) as InstanceType<typeof UiAccordionElement>;
+    expect(element.value).toEqual(["a", "b"]);
+    expect(element.instance.props().value).toEqual(["a", "b"]);
+
+    element.value = ["c"];
+    expect(element.getAttribute("value")).toBe("c");
+    element.value = [];
+    expect(element.hasAttribute("value")).toBe(false);
+    flush();
+  });
+});
+
+describe("toggle: a second on/off control", () => {
+  it("reports a press and reflects the controlled value", () => {
+    const element = mount("ui-toggle") as InstanceType<typeof UiToggleElement>;
+    const details = detailsOf(element, "ui-change");
+    query(element, "button", HTMLButtonElement).click();
+    flush();
+    expect(details).toEqual([true]);
+
+    element.pressed = true;
+    expect(element.getAttribute("pressed")).toBe("");
+    flush();
+    expect(query(element, "button", HTMLButtonElement).getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+describe("dialog: a report with two arguments", () => {
+  it("carries both the open value and the reason", () => {
+    const element = mount("ui-dialog", { label: "Hello" }) as InstanceType<typeof UiDialogElement>;
+    const details = detailsOf(element, "ui-open-change");
+    element.api.open();
+    flush();
+    expect(element.api.isOpen()).toBe(true);
+    expect(details).toHaveLength(1);
+    const args = details[0] as [boolean, string];
+    expect(args[0]).toBe(true);
+    expect(typeof args[1]).toBe("string");
+  });
+});
+
+describe("slots: light DOM in, the component's own element out", () => {
+  it("moves authored children into the content slot and back on disconnect", () => {
+    const element = document.createElement("ui-button");
+    element.append("Save");
+    document.body.append(element);
+    flush();
+
+    const slot = query(element, "[data-slot=content]", HTMLElement);
+    expect(slot.textContent).toBe("Save");
+    expect(element.childNodes).toHaveLength(1);
+    expect(element.querySelector("button")).not.toBeNull();
+
+    element.remove();
+    expect(element.textContent).toBe("Save");
+    expect(element.querySelector("button")).toBeNull();
+  });
+
+  it("adopts a property with no string form through the property channel only", () => {
+    const element = mount("ui-checkbox") as InstanceType<typeof UiCheckboxElement>;
+    element.indicator = [{ tag: "span", attrs: { "data-icon": "tick" }, children: [] }];
+    flush();
+    expect(element.hasAttribute("indicator")).toBe(false);
+    expect(element.querySelector("[data-icon=tick]")).not.toBeNull();
+  });
+});
+
+describe("hydration", () => {
+  it("adopts the server markup the same class rendered", () => {
+    const markup = UiButtonElement.render({ label: "Save" }, { hydrate: true });
+    expect(markup).toContain(" hydrate");
+    document.body.innerHTML = markup;
+    flush();
+
+    const element = document.body.querySelector("ui-button");
+    expect(element).toBeInstanceOf(UiButtonElement);
+    const typed = element as InstanceType<typeof UiButtonElement>;
+    expect(typed.hydrated).toBe(true);
+    expect(typed.instance.props().label).toBe("Save");
+    // One tree, not two: the server's markup was replaced where it stood.
+    expect(document.body.querySelectorAll("button")).toHaveLength(1);
+    expect(typed.textContent).toBe("Save");
+  });
+
+  it("mounts normally when the server rendered nothing", () => {
+    const element = mount("ui-button", { label: "Client" }) as InstanceType<typeof UiButtonElement>;
+    expect(element.hydrated).toBe(false);
+    expect(element.textContent).toBe("Client");
+  });
+});

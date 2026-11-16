@@ -64,8 +64,8 @@
       "path": "packages/core",
       "description": null,
       "entryPoints": 94,
-      "modules": 183,
-      "lines": 57353,
+      "modules": 184,
+      "lines": 57772,
       "dependsOn": [
         "@ui-kit/date",
         "@ui-kit/dnd",

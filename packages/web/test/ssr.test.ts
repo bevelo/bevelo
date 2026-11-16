@@ -1,0 +1,59 @@
+// The package on a host with no DOM.
+//
+// This file runs in the node environment (no jsdom), which is what makes it a
+// test rather than a claim: importing a generated element module calls
+// `defineElement` at module top level, so if registration or the adapter read
+// `document` or `customElements` unguarded, the static imports below would throw
+// while this file loads and no assertion would run. What is asserted after that
+// is that the server half still renders, because "SSR-safe" has to mean more
+// than "does not crash".
+
+// @vitest-environment node
+
+import { describe, expect, it } from "vite-plus/test";
+import * as elements from "../src/elements";
+import * as runtime from "../src/runtime";
+
+describe("server safety", () => {
+  it("runs with no DOM at all, so the loaded package above proves the guard", () => {
+    expect(typeof document).toBe("undefined");
+    expect(typeof customElements).toBe("undefined");
+    expect(typeof HTMLElement).toBe("undefined");
+  });
+
+  it("kept every element and the runtime importable anyway", () => {
+    expect(Object.keys(elements)).toHaveLength(20);
+    expect(runtime.hasElementRegistry()).toBe(false);
+    expect(typeof runtime.renderElementMarkup).toBe("function");
+  });
+
+  it("reads the generated tables without a registry", () => {
+    expect([...elements.UiButtonElement.observedAttributes]).toEqual([
+      "disabled",
+      "focusable-when-disabled",
+      "type",
+      "label",
+    ]);
+    expect(elements.UiButtonElement.events).toEqual({ onClick: "ui-click" });
+    expect(elements.UiDialogElement.tag).toBe("ui-dialog");
+  });
+
+  it("renders the host markup a client will hydrate, with no document involved", () => {
+    const markup = elements.UiButtonElement.render({ label: "Save", disabled: true });
+    expect(markup.startsWith('<ui-button disabled label="Save">')).toBe(true);
+    expect(markup).toContain("<button");
+    expect(markup).toContain("Save");
+    expect(markup).not.toContain("hydrate");
+
+    const hydrating = elements.UiButtonElement.render({ label: "Save" }, { hydrate: true });
+    expect(hydrating).toContain(" hydrate");
+  });
+
+  it("renders every element on the server, portalled panels included", () => {
+    for (const definition of Object.values(elements)) {
+      const markup = definition.render({});
+      expect(markup.startsWith("<" + definition.tag)).toBe(true);
+      expect(markup.endsWith("</" + definition.tag + ">")).toBe(true);
+    }
+  });
+});

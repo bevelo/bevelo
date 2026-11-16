@@ -142,3 +142,8 @@ export type { SortablePlanInput } from "./live/plan";
 // Multi-select: one drag carrying a frozen selection, over the same controller.
 export { createDragSelection } from "./live/multi";
 export type { DragSelection, DragSelectionDrop, DragSelectionOptions } from "./live/multi";
+
+// The dnd-kit migration surface: the two helpers every dnd-kit host imports by hand.
+export { arrayMove } from "./reorder";
+export { transformCss } from "./transform";
+export type { CssTransform } from "./transform";

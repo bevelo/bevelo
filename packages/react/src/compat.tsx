@@ -59,15 +59,22 @@
 //                             the dnd package exports (pointerWithin needs a point)
 //   modifiers                 the engine's Modifier chain, applied once per move
 //   activation (our addition) the pointer tracker's ActivationOptions
+//   sensors                   the keyboard one only: createKeyboardSensor over the
+//                             measured layout, announcements through announceDrag
+//                             (GAPS.14)
 //   onDragStart/Move/Over/End the controller's DragLifecycleEvent stream, mapped 1:1
+//   useDndMonitor             the same stream, as a hook that subscribes for its element's
+//                             lifetime instead of being a prop
 //   useDraggable              space.registerDraggable + controller.attach; transform
-//                             is the controller snapshot's delta for the active id
+//                             is the controller snapshot's delta for the active id; the
+//                             attributes bag is what the keyboard path needs (GAPS.16)
 //   useDroppable              space.registerDroppable; isOver is snapshot.overId
 //   useSortable               a row is both roles on one element; transform is the
 //                             controller plan() offset, transition is the house tween
 //                             as CSS because the host applies the transform itself
 //   SortableContext           a passthrough (GAPS.19): the plan already covers every
-//                             registered draggable
+//                             registered draggable, and a sorting strategy is not a
+//                             strategy here - the plan is measured slots
 //   DragOverlay               a portalled element at rect + delta (GAPS.20)
 //
 // ===========================================================================
@@ -146,26 +153,56 @@
 //     AnimatePresence and the motion components, which is where the engine's presence
 //     list attaches a key to a stage.
 //
-// 14. DND sensors THROWS when non-empty. The engine has exactly one input (one pointer
-//     pipeline per document); pass activation={distance, delayMs, tolerance} instead of
-//     a sensor class.
+// 14. SENSORS: THE KEYBOARD ONE IS SUPPORTED WITH THESE LIMITS, EVERY OTHER IS REFUSED.
+//     sensors accepts the KeyboardSensor this file exports, alone or inside a descriptor
+//     shaped {sensor, options}, and a descriptor's sortableKeyboardCoordinates is accepted
+//     and ignored: the insertion point is the plan's answer, not a coordinate getter's.
+//     The keyboard path is the engine's own - createKeyboardSensor, moveWithin, reorder
+//     and announceDrag - driven by the same controller lifecycle: Space or Enter on a
+//     focused draggable lifts it, the arrows move the insertion point, Space or Enter
+//     drops and Escape cancels, and every step writes its announcement into the live
+//     region this provider renders. The limits: the order a lift steps through is the
+//     measured layout read top-to-bottom then left-to-right (SortableContext items are
+//     not consulted, because a plan is measurement); one arrow is one slot in that reading
+//     order, and Shift is the sensor's large pixel step rather than a second slot, so a
+//     grid steps along its reading order instead of geometrically (dnd/spatial.ts is the
+//     engine's answer for a board whose arrows must follow direction, and it is not wired
+//     here); the drop is reported through onDragEnd/onDragCancel and the host commits its
+//     own arrayMove; a row that was never measured cannot be lifted; and a sensor that is
+//     not the keyboard one (a
+//     pointer sensor, a subclass of it, a custom sensor) throws the message that names
+//     activation={distance, delayMs, tolerance}, because the engine has one pointer
+//     pipeline and ActivationOptions is its one activation guard.
 //
 // 15. collisionDetection/modifiers MUST BE THE ENGINE'S OWN (@ui-kit/dnd), not
 //     dnd-kit's: a foreign strategy would be called with a different argument shape
 //     and answer nonsense. Three strategy names are accepted and resolved here;
 //     pointerWithin is refused by name because the engine's is a factory that needs the
-//     pointer, which the controller does not hand a strategy.
+//     pointer, which the controller does not hand a strategy. The two sortable ones
+//     (verticalListSortingStrategy, rectSortingStrategy) are accepted here and on
+//     SortableContext and do nothing: each is a function over dnd-kit's item list, and
+//     this engine's plan comes from measured slots, so the controller's own sortable
+//     strategy answers instead (GAPS.19). A host that passes one where a collision
+//     strategy belongs gets the controller's default, not a thrown error.
 //
-// 16. listeners AND attributes ARE EMPTY BY DESIGN. The controller installs its own
+// 16. listeners IS EMPTY BY DESIGN; attributes IS NOT. The controller installs its own
 //     pointerdown listener inside setNodeRef, so spreading listeners is a correct
-//     no-op; attributes is empty because the controller has no keyboard path, and
-//     role="button" plus aria-roledescription="draggable" would advertise a keyboard
-//     drag that does not exist. Announcing a control that cannot be operated is the
-//     lie this file refuses.
+//     no-op. attributes is {} while no keyboard sensor is passed (there is no keyboard
+//     path to advertise) and, with one, is {role: "button", tabIndex: 0,
+//     aria-roledescription: "draggable", aria-describedby: <the instructions element's
+//     id>}: the host spreads it as it always did, and the row becomes focusable, which is
+//     what the keyboard path needs. The provider renders two hidden elements with the
+//     keyboard path: those instructions ("press the space bar ..."), which is what
+//     aria-describedby is for, and the live region a lift announces into, which is what
+//     every step is heard from. Announcing a control that cannot be operated is the lie
+//     this file refuses, which is why the bag is empty when the sensor is absent.
 //
-// 17. useSortable().transform IS null FOR THE ACTIVE ROW: the plan never contains the
-//     active item (it follows the pointer; a plan entry would make two writers own one
-//     transform). Use useDraggable().transform on the same id, or DragOverlay.
+// 17. useSortable().transform IS null FOR THE ACTIVE ROW OF A POINTER DRAG: the plan never
+//     contains the active item (it follows the pointer; a plan entry would make two
+//     writers own one transform). Use useDraggable().transform on the same id, or
+//     DragOverlay. A keyboard lift needs no special case and gets none: with no pointer
+//     to follow, the plan's own entry for the active row is its transform, so the rule
+//     the hooks keep is really "transform is the plan's answer" (GAPS.14).
 //
 // 18. useSortable().transition IS CSS, NOT THE ENGINE. The host applies the plan, so
 //     the smoothing is a CSS transition on the house tween; a host that wants the
@@ -183,13 +220,18 @@
 //     on release, not after an animation.
 //
 // 21. DNDCONTEXT READS ITS OPTIONS WHEN THE CONTROLLER IS CREATED (collision,
-//     modifiers, activation, frame): changing them later needs a remount (key=). Hooks
-//     re-render on every controller event, i.e. once per move: that is what dnd-kit
-//     does too, and it is the one place this surface is not render-free.
+//     modifiers, activation, frame, and whether there is a keyboard path): changing them
+//     later needs a remount (key=). Hooks re-render on every drag event, i.e. once per
+//     move, from whichever input produced it: that is what dnd-kit does too, and it is
+//     the one place this surface is not render-free.
 //
-// 22. EVENT SHAPE: {active: {id, data}, over: {id, data} | null, delta}. dnd-kit's
-//     activatorEvent, collisions, rect/transform payloads and DragEvent aliases are
-//     not reproduced.
+// 22. EVENT SHAPE: {active: {id, data}, over: {id, data} | null, delta}. The
+//     DragStartEvent/DragMoveEvent/DragEndEvent aliases are exported and ARE this shape,
+//     honestly: dnd-kit's activatorEvent, collisions and rect/transform payloads are
+//     absent (the engine measures through its own rect cache, not dnd-kit's rect
+//     adapters), and active.data/over.data are the values the host registered, not
+//     dnd-kit's {current} wrapper. useDndMonitor hands the same fields plus the engine's
+//     snapshot, because a monitor is the same stream with a different lifetime.
 //
 // 23. RECT SHAPE: the engine's Rect is {x, y, width, height}; dnd-kit's is
 //     {width, height, top, left}. useDroppable().rect reads the space's cached table
@@ -197,9 +239,16 @@
 //     is a cached read when the host reads it during render: still a read outside the
 //     frame's read beat, which the engine otherwise never does.
 //
-// 24. KEYBOARD DRAGGING, announcements, autoscroll and multiple sensors are not wired
-//     here: the controller is pointer-only, and the announcer belongs to a component
-//     that owns a live region.
+// 24. AUTOSCROLL AND MORE THAN TWO INPUTS ARE NOT WIRED. A pointer drag near the viewport
+//     edge does not scroll it: computeAutoscroll is the engine's pure answer and this
+//     bridge calls no binding for it. Nor is the sensor list a composition - it names the
+//     keyboard sensor or it does not - so two pointer sensors cannot be stacked into a
+//     distance one plus a delay one; the runtime's pointer tracker owns the document's
+//     one activation guard (GAPS.14). That guard is also the only one: a dnd-kit activation
+//     constraint that refused a press by the event's target (a nested button, a cell editor)
+//     has no counterpart here, because activation={distance, delayMs, tolerance} says when,
+//     not where. Disable the row, or give it a handle, when a press on a control inside it
+//     must stay the control's.
 //
 // 25. THE DRAG SETTLES AS SOON AS IT ENDS. The engine's controller stays in its settling
 //     phase until the host says its drop animation finished (controller.settle()). This
@@ -218,6 +267,7 @@ import {
   isValidElement,
   useCallback,
   useContext,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -248,11 +298,16 @@ import type {
   StageIntent,
 } from "@ui-kit/motion";
 import {
+  announceDrag,
   closestCenter,
   closestCorners,
   createDragController,
   createDragSpace,
+  createKeyboardSensor,
+  moveWithin,
   rectIntersection,
+  reorder,
+  systemClock,
 } from "@ui-kit/dnd";
 import type {
   DragController,
@@ -260,9 +315,13 @@ import type {
   DragSnapshot,
   DragSpace,
   DraggableNode,
+  KeyboardSensorEvent,
+  KeyboardSensorState,
   Modifier,
   Plan,
   PlanEntry,
+  Point,
+  SensorReducer,
   Strategy,
 } from "@ui-kit/dnd";
 import { mergeRefs } from "./primitive";
@@ -1265,13 +1324,124 @@ export function useMotionTemplate(
 // dnd: DndContext, useDraggable, useDroppable, useSortable, DragOverlay
 // ---------------------------------------------------------------------------
 
+/**
+ * The one sensor class this bridge accepts, as the marker a host passes.
+ *
+ * Not a class: the engine's sensor is a reducer (dnd/sensors.ts createKeyboardSensor), and a
+ * class whose constructor installed listeners is the shape this engine deliberately does not
+ * have. A host passing it - or a descriptor {sensor: KeyboardSensor} - gets the keyboard
+ * path; the token carries no behaviour of its own, which is why it is frozen (GAPS.14).
+ */
+export interface KeyboardSensorToken {
+  readonly sensorKind: "keyboard";
+}
+
+/** The keyboard sensor, under the name a dnd-kit host imports. */
+export const KeyboardSensor: KeyboardSensorToken = Object.freeze({ sensorKind: "keyboard" });
+
+/**
+ * The sortable coordinate getter a dnd-kit host passes beside the keyboard sensor.
+ *
+ * Accepted and ignored, by design: in dnd-kit the getter decides which row the keyboard
+ * drag has moved onto; here the controller's plan decides, from the rects it measured, so
+ * the getter has no work left that would not be a second opinion about the insertion slot
+ * (GAPS.14).
+ */
+export interface KeyboardCoordinateMark {
+  readonly coordinates: "sortable";
+}
+
+/** The coordinate getter a keyboard descriptor may name. It changes nothing. */
+export const sortableKeyboardCoordinates: KeyboardCoordinateMark = Object.freeze({ coordinates: "sortable" });
+
+/**
+ * The sortable strategies a host passes to SortableContext (or, by mistake, as
+ * collisionDetection), as the tokens this bridge can recognise.
+ *
+ * A dnd-kit strategy is a function over the item list dnd-kit computes. This engine's plan
+ * is measured slots and the order they take (dnd/live/plan.ts), so there is no item list to
+ * hand a strategy, and a function called with the wrong argument shape would answer
+ * nonsense. The tokens are constants a host's import resolves to, so the call that passes
+ * one is accepted and does nothing, and the plan still runs (GAPS.15, GAPS.19).
+ */
+export interface SortingStrategyToken {
+  readonly sorting: "vertical" | "grid";
+}
+
+/** verticalListSortingStrategy, as a token this bridge accepts and ignores. */
+export const verticalListSortingStrategy: SortingStrategyToken = Object.freeze({ sorting: "vertical" });
+
+/** rectSortingStrategy, as a token this bridge accepts and ignores. */
+export const rectSortingStrategy: SortingStrategyToken = Object.freeze({ sorting: "grid" });
+
+/**
+ * dnd-kit's SensorOptions, refused by type.
+ *
+ * A sensor descriptor's options describe a sensor class: an activation constraint, a
+ * keyboard code map, a scroll behaviour. This bridge takes one sensor and reads none of
+ * them - activation is DndContext's own prop, where the engine's tracker owns the one
+ * guard - so the honest type is one no host can write through. The alternative was an
+ * interface with fields this file never reads, which is the compile-clean lie the header
+ * refuses. The migration reads this as a decision to make: pass
+ * activation={distance, delayMs, tolerance} to DndContext instead (GAPS.14).
+ */
+export type SensorOptions = never;
+
+/**
+ * dnd-kit's SensorDescriptor, refused by type for the same reason as SensorOptions.
+ *
+ * What a host passes instead is a bare KeyboardSensor, a bare {sensor: KeyboardSensor}
+ * descriptor, or a descriptor with {coordinateGetter: sortableKeyboardCoordinates}; the
+ * sensors prop is typed readonly unknown[] on purpose, because narrowing it to this
+ * bridge's shape is exactly the sensor-class surface it does not have (GAPS.14).
+ */
+export type SensorDescriptor<T extends SensorOptions = SensorOptions> = never;
+
+/**
+ * The attributes a draggable spreads on its element, in dnd-kit's shape.
+ *
+ * Every field is optional because the bag is empty unless the context was given a keyboard
+ * sensor: advertising role="button" and a tabIndex over a drag that cannot be driven from
+ * the keyboard is the lie GAPS.16 refuses. With the sensor present the four fields are the
+ * whole bag, and they are what makes the row reachable by Tab and describable by a screen
+ * reader.
+ */
+export interface DraggableAttributes {
+  readonly role?: "button";
+  readonly tabIndex?: number;
+  readonly "aria-roledescription"?: "draggable";
+  readonly "aria-describedby"?: string;
+}
+
 /** The collision strategies a dnd-kit host can name instead of importing one. */
+
 export type CollisionName = "closestCenter" | "closestCorners" | "rectIntersection" | "pointerWithin";
 
-/** The pair one DndContext owns: one space, one controller (dnd/live/controller.ts). */
+/**
+ * What one DndContext owns: one space, one controller, and the keyboard path over them.
+ *
+ * The engine is also the one place the hooks read a drag from. It has to be a single object
+ * rather than the controller alone, because a drag now has two possible drivers: the
+ * controller's pointer pipeline and the keyboard reducer (GAPS.14). Whichever one is running
+ * is what `view` reports, so useDraggable, useSortable and DragOverlay never learn which
+ * input is behind a drag - the same reason the engine's own sensor interface is a reducer.
+ */
 interface DragEngine {
   readonly space: DragSpace;
   readonly controller: DragController;
+  /** The keyboard path, or null when the context was given no keyboard sensor. */
+  readonly keyboard: KeyboardDriver | null;
+  /** The id of the instructions element every draggable describes itself by (GAPS.16). */
+  readonly describedBy: string;
+  /**
+   * The drag as it stands: the keyboard lift while one is running, the controller's
+   * snapshot otherwise. Cached per event, because useSyncExternalStore compares by identity.
+   */
+  readonly view: DragView;
+  /** Notified once per event, after the host's callbacks. Returns the unsubscribe. */
+  subscribe(listener: () => void): () => void;
+  /** Also notified per event, for useDndMonitor's handlers. Returns the unsubscribe. */
+  monitor(listener: (event: DndMonitorEvent) => void): () => void;
 }
 
 interface DragContextValue {
@@ -1293,16 +1463,75 @@ export interface DndDragEvent {
   readonly delta: { readonly x: number; readonly y: number };
 }
 
+/**
+ * dnd-kit's three drag events, under the names a host imports.
+ *
+ * They are aliases of one shape, and that is the honest answer rather than a shortcut: this
+ * bridge produces one event for start, move and end alike, from the controller's own
+ * snapshot. Which dnd-kit fields are absent, and why:
+ *
+ *   activatorEvent      the DOM event that started the drag is the pointer tracker's, and
+ *                       the tracker does not expose it; the bridge has no event to forward.
+ *   collisions          the engine's strategy answers one id and one score, and the
+ *                       controller keeps the answer rather than the candidate list.
+ *   rect / transform    active.rect.current, over.rect and the two "translated"/"delta"
+ *                       rect views come from dnd-kit's rect adapters. This engine measures
+ *                       through its own rect cache, and re-publishing a second box shape
+ *                       would be a second place a measure happens (GAPS.23).
+ *   data.current        dnd-kit wraps a host's data as {current}. Here active.data and
+ *                       over.data ARE the value the host registered; a host that read
+ *                       .current must drop the wrapper.
+ *
+ * What IS present: active.id, over (null when nothing is under the drag), and delta, which
+ * is the pointer's travel for the active item, or the plan's offset for a keyboard lift.
+ */
+export type DragStartEvent = DndDragEvent;
+
+/** dnd-kit's DragMoveEvent: the same shape, produced once per move. See DragStartEvent. */
+export type DragMoveEvent = DndDragEvent;
+
+/** dnd-kit's DragEndEvent: the same shape, produced once the drag is over. See DragStartEvent. */
+export type DragEndEvent = DndDragEvent;
+
+/** The five moments a monitor is told about. */
+export type DndMonitorEventType = "start" | "move" | "over" | "end" | "cancel";
+
+/**
+ * One event as useDndMonitor receives it: the onDrag* shape, plus which moment it is.
+ *
+ * The snapshot is the engine's own state at that moment (phase, activeId, delta, overId,
+ * order), which is the part dnd-kit's events do not carry and this engine can answer: a host
+ * that wanted "what order would a drop produce" reads it here instead of recomputing it.
+ */
+export interface DndMonitorEvent extends DndDragEvent {
+  readonly type: DndMonitorEventType;
+  readonly snapshot: DragSnapshot;
+}
+
+/** What a useDndMonitor handler bag accepts: the five prop names DndContext takes. */
+export interface DndMonitorHandlers {
+  readonly onDragStart?: (event: DndMonitorEvent) => void;
+  readonly onDragMove?: (event: DndMonitorEvent) => void;
+  readonly onDragOver?: (event: DndMonitorEvent) => void;
+  readonly onDragEnd?: (event: DndMonitorEvent) => void;
+  readonly onDragCancel?: (event: DndMonitorEvent) => void;
+}
+
 /** What DndContext accepts. */
 export interface DndContextProps {
   readonly children?: ReactNode;
-  /** One of the engine's strategies, or one of the strategy names dnd-kit ships by that name. */
-  readonly collisionDetection?: Strategy | CollisionName;
+  /**
+   * One of the engine's strategies, one of the strategy names dnd-kit ships by that name, or
+   * a sortable strategy token a host passed by mistake. A token is accepted and ignored
+   * (GAPS.15); so is a strategy function, which is only honest when it is the engine's own.
+   */
+  readonly collisionDetection?: Strategy | CollisionName | SortingStrategyToken;
   /** The engine's modifier chain, applied once per move before collision. */
   readonly modifiers?: readonly Modifier[];
   /**
-   * dnd-kit's sensor list. Refused when non-empty: the engine has one input, the pointer
-   * tracker, and activation is its own prop (GAPS.14).
+   * dnd-kit's sensor list, as far as this bridge has an equivalent: the keyboard one, bare
+   * or inside a {sensor, options} descriptor. Any other sensor is refused with the message
+   * that names activation, because the engine has one pointer pipeline (GAPS.14).
    */
   readonly sensors?: readonly unknown[];
   /** When a press becomes a drag: the runtime pointer tracker's options. */
@@ -1331,8 +1560,101 @@ const UNSUPPORTED_DND_PROPS: readonly string[] = [
   "container",
 ];
 
-/** The dnd-kit strategy name as the engine's strategy. */
-function resolveCollision(collision: Strategy | CollisionName): Strategy {
+/** Whether a value is one of the sortable strategy tokens: accepted, ignored (GAPS.15). */
+function isSortingStrategy(value: unknown): value is SortingStrategyToken {
+  if (typeof value !== "object" || value === null) return false;
+  const sorting = (value as { readonly sorting?: unknown }).sorting;
+  return sorting === "vertical" || sorting === "grid";
+}
+
+/**
+ * Whether one entry of a host's sensors list is the keyboard sensor.
+ *
+ * Two shapes, because dnd-kit hosts build both: the bare class, and the descriptor
+ * useSensor returns ({sensor, options}). Identity is the test rather than a structural one -
+ * a custom sensor that happens to look like this token is not the engine's keyboard reducer,
+ * and pretending it is would run a drag the host did not ask for (GAPS.14).
+ */
+function isKeyboardSensor(entry: unknown): boolean {
+  if (entry === KeyboardSensor) return true;
+  return (
+    typeof entry === "object" &&
+    entry !== null &&
+    (entry as { readonly sensor?: unknown }).sensor === KeyboardSensor
+  );
+}
+
+/**
+ * The keyboard options this bridge can honour: none, except that it must recognise
+ * sortableKeyboardCoordinates.
+ *
+ * A coordinate getter IS honoured structurally - it is accepted - but any other value could
+ * only be ignored, which would silently move a row somewhere the getter did not ask for. So
+ * every key other than coordinateGetter is refused by name, and the activation constraint's
+ * sentence names the prop that replaces it, which is the decision the migration needs to
+ * report (GAPS.14).
+ */
+function assertKeyboardOptions(entry: unknown): void {
+  if (entry === KeyboardSensor) return;
+  const options = (entry as { readonly options?: unknown }).options;
+  if (options === undefined) return;
+  if (typeof options !== "object" || options === null) {
+    refuse("sensors descriptor options must be an object (GAPS.14)");
+  }
+  const record = options as Readonly<Record<string, unknown>>;
+  for (const name of Object.keys(record)) {
+    if (name === "coordinateGetter") {
+      const getter = record[name];
+      if (getter !== undefined && getter !== sortableKeyboardCoordinates) {
+        refuse(
+          "sensors coordinateGetter is not expressible: this engine's insertion point is the plan's measured slot, not a coordinate getter's answer; pass sortableKeyboardCoordinates (accepted, does nothing) or drop the option (GAPS.14)",
+        );
+      }
+      continue;
+    }
+    if (name === "activationConstraint") {
+      refuse(
+        "sensors options.activationConstraint is not read from a descriptor: pass activation={distance, delayMs, tolerance} to DndContext, where the engine's pointer tracker owns the one activation guard (GAPS.14)",
+      );
+    }
+    refuse(
+      "sensors options." +
+        name +
+        " is not read by this bridge: the keyboard path's behaviour is the engine's (GAPS.14)",
+    );
+  }
+}
+
+/**
+ * The whole sensors prop, checked once at the call that passed it.
+ *
+ * Refused rather than filtered: a list that names a pointer sensor is a host wiring
+ * activation through a class, and this engine's activation is DndContext's own prop. Running
+ * the drag without the sensor it asked for, on its threshold, is the silent difference the
+ * header refuses (GAPS.14).
+ */
+function assertSensors(sensors: readonly unknown[] | undefined): boolean {
+  if (sensors === undefined || sensors.length === 0) return false;
+  let keyboard = false;
+  for (const entry of sensors) {
+    if (!isKeyboardSensor(entry)) {
+      refuse(
+        "sensors is not expressible: this engine has one input (the runtime pointer tracker). Pass activation={distance, delayMs, tolerance} instead of a sensor class (GAPS.14)",
+      );
+    }
+    assertKeyboardOptions(entry);
+    keyboard = true;
+  }
+  return keyboard;
+}
+
+/** The dnd-kit strategy name as the engine's strategy, or undefined for "the default". */
+function resolveCollision(
+  collision: Strategy | CollisionName | SortingStrategyToken,
+): Strategy | undefined {
+  // A sortable strategy token where a collision strategy was meant: the controller's own
+  // sortable strategy is the answer to the question the token was trying to ask (GAPS.15).
+  if (isSortingStrategy(collision)) return undefined;
   if (typeof collision === "function") return collision;
   switch (collision) {
     case "closestCenter":
@@ -1374,10 +1696,425 @@ function droppableData(space: DragSpace, id: string | undefined): unknown {
   return undefined;
 }
 
+// ---------------------------------------------------------------------------
+// The keyboard path
+// ---------------------------------------------------------------------------
+
 /**
- * The dnd-kit context: one space and one controller for the tree below it.
+ * One keyboard lift's frozen facts: the layout it measured, and the slot the insertion point
+ * is on now.
  *
- * Both are created in a layout effect, not during render: createDragController registers a
+ * Measured once, at the lift, for the same reason the pointer path measures once when its
+ * drag begins: the rows do not move in the document until the host commits the drop, so every
+ * offset a step needs is in this table, and re-measuring per arrow would be a layout read per
+ * keypress that could disagree with the plan already on screen.
+ */
+interface KeyboardLift {
+  readonly id: string;
+  /** The slot the lift began on, as an index into order. */
+  readonly from: number;
+  /** The slot the insertion point is on now. */
+  readonly to: number;
+  /** Every measured draggable, in the layout's reading order. */
+  readonly order: readonly string[];
+  /** The rects order names, so a step is a function of one table. */
+  readonly rects: readonly Rect[];
+}
+
+/** One row, measured: what the reading order is computed from. */
+interface MeasuredRow {
+  readonly id: string;
+  readonly rect: Rect;
+}
+
+/**
+ * The measured rows in the order a reader reads them: top to bottom, and left to right inside
+ * one row.
+ *
+ * The keyboard path needs an order before it can move one item through it, and the only order
+ * this bridge owns is the one it measured (SortableContext items are not consulted - GAPS.19).
+ * Reading order is the honest answer for the three layouts a sortable produces: a vertical
+ * list and a horizontal rail are both one band, and a grid is bands.
+ *
+ * Rows are grouped with a tolerance rather than by exact y: a rail whose items differ by a
+ * pixel of vertical centring is still one row, and half the smallest item's height is the step
+ * below which two y values cannot be two rows.
+ */
+function readingOrder(rows: readonly MeasuredRow[]): readonly MeasuredRow[] {
+  if (rows.length === 0) return [];
+  const sorted = [...rows].sort(
+    (first, second) => first.rect.y - second.rect.y || first.rect.x - second.rect.x,
+  );
+  let smallest = sorted[0]?.rect.height ?? 0;
+  for (const row of sorted) smallest = Math.min(smallest, row.rect.height);
+  const tolerance = Number.isFinite(smallest) ? smallest / 2 : 0;
+  const bands: MeasuredRow[][] = [];
+  for (const row of sorted) {
+    const band = bands[bands.length - 1];
+    const head = band?.[0];
+    if (band === undefined || head === undefined || row.rect.y - head.rect.y > tolerance) {
+      bands.push([row]);
+      continue;
+    }
+    band.push(row);
+  }
+  const ordered: MeasuredRow[] = [];
+  for (const band of bands) {
+    band.sort((first, second) => first.rect.x - second.rect.x);
+    ordered.push(...band);
+  }
+  return ordered;
+}
+
+/** The distance one arrow press travels, from the slots the lift measured. */
+function pitchOf(rects: readonly Rect[]): number {
+  for (let index = 1; index < rects.length; index += 1) {
+    const previous = rects[index - 1];
+    const current = rects[index];
+    if (previous === undefined || current === undefined) continue;
+    const gap = Math.abs(current.y - previous.y);
+    if (gap > 1) return gap;
+  }
+  for (let index = 1; index < rects.length; index += 1) {
+    const previous = rects[index - 1];
+    const current = rects[index];
+    if (previous === undefined || current === undefined) continue;
+    const gap = Math.abs(current.x - previous.x);
+    if (gap > 1) return gap;
+  }
+  const first = rects[0];
+  return first === undefined || first.height <= 0 ? 40 : first.height + 8;
+}
+
+/** The order a drop would produce: the engine's pure move, applied to the measured order. */
+function liftOrder(lift: KeyboardLift): readonly string[] {
+  return reorder(lift.order, lift.from, lift.to);
+}
+
+/**
+ * Where every row should be drawn for the lift's current slot.
+ *
+ * moveWithin is the engine's own answer to "how far does each row travel", and mapping its
+ * offsets through the measured order is the whole plan. The active row is included, because
+ * with no pointer to follow it has to be moved by the plan like every row the move displaces
+ * (GAPS.17).
+ */
+function liftPlan(lift: KeyboardLift): Plan {
+  const plan = new Map<string, PlanEntry>();
+  const move = moveWithin(lift.rects, lift.from, lift.to);
+  if (move === undefined) return plan;
+  for (const offset of [move.moved, ...move.displaced]) {
+    const id = lift.order[offset.from];
+    if (id !== undefined) plan.set(id, { x: offset.dx, y: offset.dy });
+  }
+  return plan;
+}
+
+/** The slot the drop would land on, or undefined when the lift has not moved. */
+function liftOverId(lift: KeyboardLift): string | undefined {
+  if (lift.to === lift.from) return undefined;
+  return lift.order[lift.to];
+}
+
+/** The lift, as the drag snapshot the hooks, the callbacks and a monitor read. */
+function liftSnapshot(lift: KeyboardLift, phase: "dragging" | "settling"): DragSnapshot {
+  const entry = liftPlan(lift).get(lift.id);
+  return {
+    phase,
+    activeId: lift.id,
+    delta: { x: entry?.x ?? 0, y: entry?.y ?? 0 },
+    overId: liftOverId(lift),
+    overContainerId: undefined,
+    order: liftOrder(lift),
+  };
+}
+
+/** The snapshot an idle or cancelled drag reports: no active item and no travel. */
+function idleSnapshotOf(order: readonly string[]): DragSnapshot {
+  return {
+    phase: "idle",
+    activeId: undefined,
+    delta: { x: 0, y: 0 },
+    overId: undefined,
+    overContainerId: undefined,
+    order,
+  };
+}
+
+/** The keys that lift and drop. The sensor owns the same set; this is for preventDefault. */
+const LIFT_KEYS: ReadonlySet<string> = new Set([" ", "Spacebar", "Space", "Enter"]);
+
+/** What the keyboard path needs from the context that owns it. */
+interface KeyboardDriverOptions {
+  readonly space: DragSpace;
+  /** The context's event handler: the same one the controller's stream goes through. */
+  readonly emit: (event: DragLifecycleEvent) => void;
+  /** The live region to announce into, read lazily because it mounts beside the children. */
+  readonly liveRegion: () => HTMLElement | null;
+}
+
+/** The keyboard path: one lift at a time, driven by the engine's own keyboard reducer. */
+interface KeyboardDriver {
+  /** The drag a lift is showing, or null when nothing is lifted. */
+  view(): DragView | null;
+  /** One keydown from a draggable's element. */
+  handleKey(event: KeyboardEvent, id: string, disabled: boolean): void;
+  dispose(): void;
+}
+
+/**
+ * The keyboard drag, built from the engine's reducer and announcement helper.
+ *
+ * This is the worked example in examples/experiments/dnd/dnd-keyboard.tsx, moved inside the
+ * provider so a host writes nothing: the reducer turns Space, the arrows, Space and Escape
+ * into the same start/move/drop/cancel the pointer sensor emits, the pure reorder and
+ * moveWithin answer where the insertion point and the rows are, and announceDrag writes the
+ * sentence a screen reader reads. What this file adds is only the wiring - which element
+ * owns the keys, and when a lift ends.
+ */
+function createKeyboardDriver(options: KeyboardDriverOptions): KeyboardDriver {
+  const { space, emit, liveRegion } = options;
+  let lift: KeyboardLift | null = null;
+  /** The reducer for the current lift, built per lift because its step is the measured pitch. */
+  let sensor: SensorReducer<KeyboardSensorState, KeyboardSensorEvent> | null = null;
+  let sensorState: KeyboardSensorState | undefined;
+  /** The measurement a lift made, handed to the sensor's own start event. */
+  let pending: {
+    readonly id: string;
+    readonly index: number;
+    readonly order: readonly string[];
+    readonly rects: readonly Rect[];
+  } | null = null;
+  let disposed = false;
+
+  /** Writes one announcement into the live region (dnd/dom.ts announceDrag). */
+  function announce(message: string): void {
+    const element = liveRegion();
+    if (element !== null) announceDrag(element, message);
+  }
+
+  /**
+   * The sensor's start event, which is what makes a lift.
+   *
+   * The lift is built from the measurement the reducer was fed, not before it: a lift that
+   * set itself up by hand would leave the reducer idle, and the arrows would have nothing to
+   * move (the example's own reason for feeding it the activating key).
+   */
+  function startLift(): void {
+    const measured = pending;
+    pending = null;
+    if (measured === null) return;
+    const next: KeyboardLift = {
+      id: measured.id,
+      from: measured.index,
+      to: measured.index,
+      order: measured.order,
+      rects: measured.rects,
+    };
+    lift = next;
+    announce(
+      measured.id +
+        " lifted. Position " +
+        String(measured.index + 1) +
+        " of " +
+        String(measured.order.length) +
+        ". Use the arrow keys to move, Space to drop, Escape to cancel.",
+    );
+    emit({ type: "start", snapshot: liftSnapshot(next, "dragging") });
+  }
+
+  /** One arrow: the insertion point moves one slot along the measured layout. */
+  function step(by: Point): void {
+    const current = lift;
+    if (current === null) return;
+    // The sensor's vector names one axis per key, so its sign is which arrow was pressed and
+    // one press is one slot whatever the pixel step was.
+    const direction = by.y === 0 ? Math.sign(by.x) : Math.sign(by.y);
+    if (direction === 0) return;
+    const to = current.to + direction;
+    if (to < 0 || to >= current.order.length) return;
+    const previousOver = liftOverId(current);
+    const next: KeyboardLift = { ...current, to };
+    lift = next;
+    announce(
+      current.id +
+        " moved to position " +
+        String(to + 1) +
+        " of " +
+        String(current.order.length) +
+        ".",
+    );
+    emit({ type: "move", snapshot: liftSnapshot(next, "dragging") });
+    // The controller reports a changed target as its own event; a lift does the same.
+    if (liftOverId(next) !== previousOver) {
+      emit({ type: "over", snapshot: liftSnapshot(next, "dragging") });
+    }
+  }
+
+  /** Space or Enter on the lifted row: the drop is reported, the host commits it. */
+  function drop(): void {
+    const current = lift;
+    if (current === null) return;
+    const snapshot = liftSnapshot(current, "settling");
+    lift = null;
+    sensor = null;
+    sensorState = undefined;
+    announce(
+      current.id +
+        " dropped at position " +
+        String(current.to + 1) +
+        " of " +
+        String(current.order.length) +
+        ".",
+    );
+    emit({ type: "end", snapshot });
+  }
+
+  /**
+   * Escape: the lift ends where it began.
+   *
+   * The plan is already gone with the lift - the hooks read the controller's idle snapshot
+   * again - so a cancel needs no animation of its own, and the announcement says the row never
+   * moved, which is what the document is showing.
+   */
+  function cancel(): void {
+    const current = lift;
+    if (current === null) return;
+    lift = null;
+    sensor = null;
+    sensorState = undefined;
+    announce(
+      "Reordering cancelled. " + current.id + " stays at position " + String(current.from + 1) + ".",
+    );
+    // The reason is the sensor's own vocabulary (sensors.ts CancelReason): an Escape is an
+    // escape, which is the fact a host's onDragCancel cannot otherwise tell from a detach.
+    emit({ type: "cancel", snapshot: idleSnapshotOf(current.order), reason: "escape" });
+  }
+
+  /** The sensor's emitted events, applied to the lift. */
+  function feed(event: KeyboardSensorEvent): void {
+    const reducer = sensor;
+    if (reducer === null) return;
+    const result = reducer(sensorState, event);
+    sensorState = result.state;
+    for (const emitted of result.emit ?? []) {
+      switch (emitted.type) {
+        case "start":
+          startLift();
+          return;
+        case "move":
+          step(emitted.by);
+          return;
+        case "drop":
+          drop();
+          return;
+        case "cancel":
+          cancel();
+          return;
+        case "activate":
+        case "settle":
+          return;
+      }
+    }
+  }
+
+  /**
+   * Space or Enter from a draggable's element: measure the layout, build a sensor with the
+   * measured step, and hand it the activating key.
+   */
+  function begin(id: string): void {
+    if (disposed || lift !== null) return;
+    // A lift is a layout question: drop the cached rects first, so a row that moved since the
+    // last measure is not planned against a slot it no longer holds.
+    space.invalidate();
+    const rows: MeasuredRow[] = [];
+    for (const node of space.draggables()) {
+      const rect = space.rectOf(node.id);
+      // A row with no box is one the measurement cannot see (display: none, not laid out):
+      // there is no slot to move through, so it is not part of the order.
+      if (rect === undefined || (rect.width === 0 && rect.height === 0)) continue;
+      rows.push({ id: node.id, rect });
+    }
+    const ordered = readingOrder(rows);
+    const index = ordered.findIndex((row) => row.id === id);
+    if (ordered[index] === undefined) return;
+    const rects = ordered.map((row) => row.rect);
+    pending = { id, index, order: ordered.map((row) => row.id), rects };
+    sensor = createKeyboardSensor({ clock: systemClock, step: pitchOf(rects) });
+    sensorState = undefined;
+    feed({ type: "keydown", key: " ", id });
+  }
+
+  function handleKey(event: KeyboardEvent, id: string, disabled: boolean): void {
+    if (disposed) return;
+    const current = lift;
+    if (current === null) {
+      if (disabled || !LIFT_KEYS.has(event.key)) return;
+      // Space scrolls the page and Enter activates a nested control; both would happen under
+      // a lift that starts on the same key.
+      event.preventDefault();
+      begin(id);
+      return;
+    }
+    // Only the lifted row drives its own lift; another row's keys are that row's business.
+    if (current.id !== id) return;
+    if (LIFT_KEYS.has(event.key) || event.key === "Escape" || event.key.startsWith("Arrow")) {
+      event.preventDefault();
+    }
+    feed({ type: "keydown", key: event.key, shiftKey: event.shiftKey });
+  }
+
+  return {
+    view(): DragView | null {
+      const current = lift;
+      if (current === null) return null;
+      return { snapshot: liftSnapshot(current, "dragging"), plan: liftPlan(current) };
+    },
+    handleKey,
+    dispose(): void {
+      disposed = true;
+      lift = null;
+      sensor = null;
+      sensorState = undefined;
+      pending = null;
+    },
+  };
+}
+
+/** The prefix of the announcer's id: a stable, unique name for aria-describedby. */
+const ANNOUNCEMENT_PREFIX = "dnd-announcements-";
+
+/**
+ * What a keyboard user is told about a draggable, as the reference's own instructions do.
+ *
+ * This is the text aria-describedby points at, because the description of a control is how to
+ * operate it; the live region next door is what the drag says while it runs. Two elements, two
+ * jobs - one element doing both would read the last announcement when the row is focused.
+ */
+const SCREEN_READER_INSTRUCTIONS =
+  "To pick up a draggable item, press the space bar. While dragging, use the arrow keys to " +
+  "move the item. Press space again to drop the item in its new position, or press escape to cancel.";
+
+/**
+ * How the announcer is hidden: a live region a screen reader reads and a sighted reader never
+ * sees. The same clipped box every accessibility tool kit writes, as data.
+ */
+const ANNOUNCEMENT_STYLE: CSSProperties = Object.freeze({
+  position: "absolute",
+  width: 1,
+  height: 1,
+  margin: -1,
+  padding: 0,
+  overflow: "hidden",
+  clip: "rect(0 0 0 0)",
+  whiteSpace: "nowrap",
+  border: 0,
+});
+
+/**
+ * The dnd-kit context: one space, one controller and one keyboard path for the tree below.
+ *
+ * They are created in a layout effect, not during render: createDragController registers a
  * frame job and a rect-cache subscription, and a render can be discarded (StrictMode, a
  * concurrent render), which would leak those. The cost is one render in which the context
  * holds no engine; the hooks below report their idle shapes for it - what dnd-kit's own
@@ -1398,11 +2135,11 @@ export function DndContext(props: DndContextProps): ReactElement {
     frame,
     id,
   } = props;
-  if (sensors !== undefined && sensors.length > 0) {
-    refuse(
-      "sensors is not expressible: this engine has one input (the runtime pointer tracker). Pass activation={distance, delayMs, tolerance} instead of a sensor class (GAPS.14)",
-    );
-  }
+  // Checked during render, at the call that asked for it: a sensor this engine cannot run is a
+  // refusal, not a warning, and the message names the prop that replaces it (GAPS.14).
+  const keyboardEnabled = assertSensors(sensors);
+  const announcementId = ANNOUNCEMENT_PREFIX + useId();
+  const describedBy = announcementId + "-instructions";
   const record = props as unknown as Readonly<Record<string, unknown>>;
   for (const name of UNSUPPORTED_DND_PROPS) {
     if (record[name] !== undefined) {
@@ -1411,6 +2148,10 @@ export function DndContext(props: DndContextProps): ReactElement {
   }
   const loop = compatFrame(frame);
   const [engine, setEngine] = useState<DragEngine | null>(null);
+  const liveRegion = useRef<HTMLElement | null>(null);
+  const attachLiveRegion = useCallback((node: HTMLDivElement | null): void => {
+    liveRegion.current = node;
+  }, []);
   const callbacks = useRef({
     start: onDragStart,
     move: onDragMove,
@@ -1425,86 +2166,173 @@ export function DndContext(props: DndContextProps): ReactElement {
     end: onDragEnd,
     cancel: onDragCancel,
   };
-  // A cancel clears the snapshot's activeId (the session is over), so the id is kept to
-  // report the item that was cancelled, the one fact the event still needs.
+  // A cancel clears the snapshot's activeId (the session is over), so the id is kept to report
+  // the item that was cancelled, the one fact the event still needs.
   const lastActive = useRef<string | undefined>(undefined);
 
   // The controller's options are fixed at creation (GAPS.21), so they are read through a
-  // ref: an inline collision function or modifier array in the host's render would
-  // otherwise re-create the controller on every render and drop every registration.
+  // ref: an inline collision function or modifier array in the host's render would otherwise
+  // re-create the controller on every render and drop every registration.
   const optionsRef = useRef({ collisionDetection, modifiers, activation });
   optionsRef.current = { collisionDetection, modifiers, activation };
 
   useIsomorphicLayoutEffect(() => {
     const space = createDragSpace();
     const options = optionsRef.current;
-    // The controller's settle() is the host's own drop animation finishing. This bridge
-    // owns no drop animation (GAPS.25), so it settles immediately after the end event:
-    // without it the controller would stay in its settling phase forever, and every hook
-    // would keep the last delta and isDragging = true after the drag had ended.
+    const listeners = new Set<() => void>();
+    const monitors = new Set<(event: DndMonitorEvent) => void>();
+    let cachedView: DragView | null = null;
     let settleAfterEnd: (() => void) | null = null;
-    // Resolved once, at creation: a name becomes a strategy, a function is the strategy.
+
+    /**
+     * One event, both audiences: the props' callbacks, then the monitors, then the re-render.
+     *
+     * The monitor bag is fed the same event the callbacks get (plus the snapshot) rather than
+     * a second subscription to the controller: one stream, one place a drag event is built,
+     * so a monitor can never disagree with the prop it shadows (GAPS.22).
+     */
+    const handleEvent = (event: DragLifecycleEvent): void => {
+      const snapshot: DragSnapshot = event.snapshot;
+      const activeId = snapshot.activeId ?? lastActive.current;
+      const overId = snapshot.overId;
+      const detail: DndDragEvent = {
+        // The active id can be absent only for an event the engine published before a drag
+        // existed; the type needs a name, and the empty one is the honest one.
+        active: { id: activeId ?? "", data: draggableData(space, activeId) },
+        over: overId === undefined ? null : { id: overId, data: droppableData(space, overId) },
+        delta: snapshot.delta,
+      };
+      const current = callbacks.current;
+      switch (event.type) {
+        case "start":
+          lastActive.current = activeId ?? lastActive.current;
+          current.start?.(detail);
+          break;
+        case "move":
+          current.move?.(detail);
+          break;
+        case "over":
+          current.over?.(detail);
+          break;
+        case "end":
+          lastActive.current = undefined;
+          current.end?.(detail);
+          break;
+        case "cancel":
+          lastActive.current = undefined;
+          current.cancel?.(detail);
+          break;
+      }
+      const monitored: DndMonitorEvent = { type: event.type, ...detail, snapshot };
+      for (const monitor of [...monitors]) monitor(monitored);
+      // The controller's settle() is the host's own drop animation finishing. This bridge owns
+      // no drop animation (GAPS.25), so it settles immediately after the end event: without it
+      // the controller would stay in its settling phase forever, and every hook would keep the
+      // last delta and isDragging = true after the drag had ended.
+      if (event.type === "end") settleAfterEnd?.();
+      // Every event is also a new answer for the hooks: nothing is re-read per frame.
+      cachedView = null;
+      for (const listener of [...listeners]) listener();
+    };
+
+    // Resolved once, at creation: a name becomes a strategy, a function is the strategy, and a
+    // sortable token means "the controller's own" (GAPS.15).
     const collision =
-      options.collisionDetection === undefined ? undefined : resolveCollision(options.collisionDetection);
-    // The early return of the inner callback is what lets TypeScript see the variable as
-    // assigned; the controller's event stream starts only after this call returns.
+      options.collisionDetection === undefined
+        ? undefined
+        : resolveCollision(options.collisionDetection);
     const controller = createDragController({
       space,
       frame: loop,
       ...(collision === undefined ? {} : { collision }),
       ...(options.modifiers === undefined ? {} : { modifiers: options.modifiers }),
       ...(options.activation === undefined ? {} : { activation: options.activation }),
-      onEvent: (event: DragLifecycleEvent): void => {
-        const snapshot: DragSnapshot = event.snapshot;
-        const activeId = snapshot.activeId ?? lastActive.current;
-        const overId = snapshot.overId;
-        const detail: DndDragEvent = {
-          // The active id can be absent only for an event the engine published before a
-          // drag existed; the type needs a name, and the empty one is the honest one.
-          active: { id: activeId ?? "", data: draggableData(space, activeId) },
-          over: overId === undefined ? null : { id: overId, data: droppableData(space, overId) },
-          delta: snapshot.delta,
-        };
-        const current = callbacks.current;
-        switch (event.type) {
-          case "start":
-            lastActive.current = activeId ?? lastActive.current;
-            current.start?.(detail);
-            return;
-          case "move":
-            current.move?.(detail);
-            return;
-          case "over":
-            current.over?.(detail);
-            return;
-          case "end":
-            lastActive.current = undefined;
-            current.end?.(detail);
-            settleAfterEnd?.();
-            return;
-          case "cancel":
-            lastActive.current = undefined;
-            current.cancel?.(detail);
-            return;
-        }
-      },
+      onEvent: handleEvent,
     });
     settleAfterEnd = () => {
       controller.settle();
     };
-    setEngine({ space, controller });
+    // The keyboard path is created only when the host asked for it, and it is the same
+    // event handler: a lift publishes the controller's lifecycle shape, so the hooks, the
+    // callbacks and the monitors cannot tell the two inputs apart (GAPS.14).
+    const keyboard = keyboardEnabled
+      ? createKeyboardDriver({ space, emit: handleEvent, liveRegion: () => liveRegion.current })
+      : null;
+
+    const engineValue: DragEngine = {
+      space,
+      controller,
+      keyboard,
+      describedBy,
+      get view(): DragView {
+        const cached = cachedView;
+        if (cached !== null) return cached;
+        const keyboardView = keyboard?.view() ?? null;
+        const next: DragView =
+          keyboardView ?? { snapshot: controller.snapshot, plan: controller.plan() };
+        cachedView = next;
+        return next;
+      },
+      subscribe(listener: () => void): () => void {
+        listeners.add(listener);
+        return () => {
+          listeners.delete(listener);
+        };
+      },
+      monitor(listener: (event: DndMonitorEvent) => void): () => void {
+        monitors.add(listener);
+        return () => {
+          monitors.delete(listener);
+        };
+      },
+    };
+    setEngine(engineValue);
     return () => {
-      // The context created both, so it disposes both: the hooks registered nodes in the
-      // space, and the space must outlive them only as long as the tree does.
+      // The context created all three, so it disposes all three: the hooks registered nodes in
+      // the space, and a lift in flight has nothing left to move.
+      keyboard?.dispose();
       controller.dispose();
       space.dispose();
+      listeners.clear();
+      monitors.clear();
     };
-    // Only the loop and the id create a new engine; the options are read through the ref
-    // above, which is what keeps a host's inline options from re-creating it.
-  }, [loop, id]);
+    // Only the loop, the id, the keyboard decision and the ids of what the provider renders
+    // create a new engine; the options are read through the ref above, which is what keeps a
+    // host's inline options from re-creating it.
+  }, [loop, id, keyboardEnabled, describedBy]);
 
   const value = useMemo<DragContextValue>(() => ({ engine }), [engine]);
-  return createElement(DragContext.Provider, { value }, children);
+  // The two hidden elements dnd-kit's DndContext renders too, and for the same two jobs: the
+  // instructions every draggable is described by, and the live region a lift announces into
+  // (GAPS.16). Both exist only when there is a keyboard path to describe.
+  return createElement(
+    DragContext.Provider,
+    { value },
+    children,
+    keyboardEnabled
+      ? createElement(
+          "div",
+          {
+            key: "dnd-instructions",
+            id: describedBy,
+            "data-drag-instructions": "",
+            style: ANNOUNCEMENT_STYLE,
+          },
+          SCREEN_READER_INSTRUCTIONS,
+        )
+      : null,
+    keyboardEnabled
+      ? createElement("div", {
+          key: "dnd-announcements",
+          id: announcementId,
+          "aria-live": "polite",
+          "aria-atomic": "true",
+          "data-drag-announcements": "",
+          ref: attachLiveRegion,
+          style: ANNOUNCEMENT_STYLE,
+        })
+      : null,
+  );
 }
 
 /** The context, or a refusal: a hook outside a provider has nothing to register with. */
@@ -1532,42 +2360,75 @@ const IDLE_SNAPSHOT: DragSnapshot = Object.freeze({
 const IDLE_VIEW: DragView = Object.freeze({ snapshot: IDLE_SNAPSHOT, plan: new Map() });
 
 /**
- * The controller's snapshot and plan, cached per event.
+ * The drag as it stands: the keyboard lift while one is running, the controller's answer
+ * otherwise.
  *
- * useSyncExternalStore compares snapshots by identity, so the view is built once per
- * publish and returned unchanged until the next one: recomputing it in getSnapshot would
- * return a new object every read and re-render forever. plan() is called here rather than
- * once per hook because it walks every measured item.
+ * useSyncExternalStore compares snapshots by identity, so the engine builds the view once per
+ * event and returns it unchanged until the next one: recomputing it in getSnapshot would
+ * return a new object every read and re-render forever. plan() is called here rather than once
+ * per hook because it walks every measured item.
  */
 function useDragView(): DragView {
   const { engine } = useDragContext();
-  const cache = useRef<{ readonly engine: DragEngine; readonly view: DragView } | null>(null);
   const subscribe = useCallback(
     (notify: () => void): (() => void) => {
       if (engine === null) return NOOP;
-      return engine.controller.subscribe(() => {
-        cache.current = null;
-        notify();
-      });
+      return engine.subscribe(notify);
     },
     [engine],
   );
-  const read = useCallback((): DragView => {
-    if (engine === null) return IDLE_VIEW;
-    const snapshot = engine.controller.snapshot;
-    const cached = cache.current;
-    if (cached !== null && cached.engine === engine && cached.view.snapshot === snapshot) {
-      return cached.view;
-    }
-    const view: DragView = { snapshot, plan: engine.controller.plan() };
-    cache.current = { engine, view };
-    return view;
-  }, [engine]);
+  const read = useCallback((): DragView => (engine === null ? IDLE_VIEW : engine.view), [engine]);
   return useSyncExternalStore(subscribe, read, read);
+}
+
+/**
+ * Listens to every drag in the context it is mounted in, dnd-kit's useDndMonitor.
+ *
+ * A monitor is a prop that unmounts with its element rather than one the provider owns: a
+ * column, a card or a drag kernel registers for as long as it is on screen. The subscription
+ * is keyed on the engine, and the handlers are read through a ref, so a host that writes the
+ * bag inline - every host does, because the callbacks close over its own state - does not
+ * resubscribe on every render (and a drag in flight does not lose its listener mid-gesture).
+ *
+ * It hears exactly the provider's own events: the pointer pipeline's and a keyboard lift's,
+ * in the order the callbacks see them, through the one place an event is built (GAPS.22).
+ */
+export function useDndMonitor(handlers: DndMonitorHandlers): void {
+  const { engine } = useDragContext();
+  const current = useRef(handlers);
+  current.current = handlers;
+  useIsomorphicLayoutEffect(() => {
+    if (engine === null) return undefined;
+    // The engine is the subscription's identity: one provider, one stream, so two providers
+    // on a page deliver each event once, to the monitors inside the one that ran it.
+    return engine.monitor((event) => {
+      const bag = current.current;
+      switch (event.type) {
+        case "start":
+          bag.onDragStart?.(event);
+          return;
+        case "move":
+          bag.onDragMove?.(event);
+          return;
+        case "over":
+          bag.onDragOver?.(event);
+          return;
+        case "end":
+          bag.onDragEnd?.(event);
+          return;
+        case "cancel":
+          bag.onDragCancel?.(event);
+          return;
+      }
+    });
+  }, [engine]);
 }
 
 /** The empty handler bag dnd-kit's listeners is expected to spread (GAPS.16). */
 const NO_HANDLERS: Readonly<Record<string, never>> = Object.freeze({});
+
+/** The empty attributes bag a pointer-only context hands out: nothing to advertise (GAPS.16). */
+const NO_ATTRIBUTES: DraggableAttributes = Object.freeze({});
 
 /** A transform, in dnd-kit's shape: what a host writes into style.transform. */
 export interface DndTransform {
@@ -1589,9 +2450,12 @@ export interface DraggableState {
   readonly setNodeRef: (node: Element | null) => void;
   /** Empty by design: the controller installs its own pointer listener in setNodeRef (GAPS.16). */
   readonly listeners: Readonly<Record<string, never>>;
-  /** Empty by design: the controller has no keyboard path, so it advertises none (GAPS.16). */
-  readonly attributes: Readonly<Record<string, never>>;
-  /** The pointer's travel for the active item; null for everything else. */
+  /**
+   * What the element must carry to be lifted by the keyboard: empty when the context has no
+   * keyboard sensor, the role/tabIndex/description bag when it has one (GAPS.16).
+   */
+  readonly attributes: DraggableAttributes;
+  /** The pointer's travel for the active item, or a lift's plan offset; null otherwise. */
   readonly transform: DndTransform | null;
   readonly isDragging: boolean;
   readonly over: { readonly id: string; readonly data: unknown } | null;
@@ -1631,7 +2495,22 @@ export function useDraggable(options: UseDraggableOptions): DraggableState {
     };
     const unregister = engine.space.registerDraggable(spec);
     const detach = engine.controller.attach(spec);
+    // The keyboard path's keydown listener, installed on the element the host gave the hook:
+    // the provider owns the drag, so the element only has to say which draggable a key landed
+    // on. The listener reads disabled through the ref, so a host disabling a row mid-drag does
+    // not re-attach it.
+    const keyboard = engine.keyboard;
+    const onKeyDown =
+      keyboard === null
+        ? null
+        : (event: Event): void => {
+            // A keydown reaching an element is a KeyboardEvent; the Event signature is what
+            // Element.addEventListener declares for a string event name.
+            keyboard.handleKey(event as KeyboardEvent, id, disabledRef.current === true);
+          };
+    if (onKeyDown !== null) node.addEventListener("keydown", onKeyDown);
     return () => {
+      if (onKeyDown !== null) node.removeEventListener("keydown", onKeyDown);
       detach();
       unregister();
     };
@@ -1649,11 +2528,22 @@ export function useDraggable(options: UseDraggableOptions): DraggableState {
     if (engine === null || overId === undefined) return null;
     return { id: overId, data: droppableData(engine.space, overId) };
   }, [engine, snapshot.overId]);
+  const attributes = useMemo<DraggableAttributes>(() => {
+    if (engine === null || engine.keyboard === null) return NO_ATTRIBUTES;
+    // The bag is only non-empty when the keyboard path exists: role="button" and a tabIndex
+    // over a drag nothing can drive from the keyboard is the advertisement GAPS.16 refuses.
+    return {
+      role: "button",
+      tabIndex: 0,
+      "aria-roledescription": "draggable",
+      "aria-describedby": engine.describedBy,
+    };
+  }, [engine]);
 
   return {
     setNodeRef,
     listeners: NO_HANDLERS,
-    attributes: NO_HANDLERS,
+    attributes,
     transform,
     isDragging: active,
     over,
@@ -1731,8 +2621,9 @@ export interface SortableState {
   readonly setNodeRef: (node: Element | null) => void;
   /** Empty by design, as useDraggable's (GAPS.16). */
   readonly listeners: Readonly<Record<string, never>>;
-  readonly attributes: Readonly<Record<string, never>>;
-  /** The plan's offset for a displaced row; null for the active row (GAPS.17). */
+  /** The draggable's bag: empty, or a focusable row described by the announcer (GAPS.16). */
+  readonly attributes: DraggableAttributes;
+  /** The plan's offset for a displaced row; null for the active row of a pointer drag (GAPS.17). */
   readonly transform: DndTransform | null;
   /** The house tween as CSS, because this surface applies the plan itself (GAPS.18). */
   readonly transition: string | undefined;
@@ -1770,10 +2661,11 @@ export function useSortable(options: UseDraggableOptions): SortableState {
   const view = useDragView();
   const { id } = options;
   const active = view.snapshot.activeId === id;
-  const transform = useMemo(
-    () => (active ? null : transformOf(view.plan.get(id))),
-    [active, view.plan, id],
-  );
+  // The plan's answer for this row, and nothing else: a pointer drag never puts the active row
+  // in the plan (it follows the pointer), so this is null for it exactly as GAPS.17 says, and
+  // a keyboard lift - whose plan does include the lifted row - gets its own offset the same
+  // way every displaced row does.
+  const transform = useMemo(() => transformOf(view.plan.get(id)), [view.plan, id]);
   const setNodeRef = useMemo(
     () => mergeRefs<Element>(draggable.setNodeRef, droppable.setNodeRef),
     [draggable.setNodeRef, droppable.setNodeRef],
@@ -1781,7 +2673,9 @@ export function useSortable(options: UseDraggableOptions): SortableState {
   return {
     setNodeRef,
     listeners: NO_HANDLERS,
-    attributes: NO_HANDLERS,
+    // The draggable's bag: with a keyboard sensor the row is focusable and described by the
+    // announcer, which is what makes the keyboard path reachable at all (GAPS.16).
+    attributes: draggable.attributes,
     transform,
     // No transition while the active row follows the pointer: a CSS transition on a value
     // that changes every move is the rubber band the reference disables too.
@@ -1794,7 +2688,11 @@ export function useSortable(options: UseDraggableOptions): SortableState {
 export interface SortableContextProps {
   /** Accepted and validated, not consulted: the plan covers the whole space (GAPS.19). */
   readonly items: readonly string[];
-  /** Accepted, not consulted: the engine has one plan model (GAPS.19). */
+  /**
+   * Accepted, not consulted: verticalListSortingStrategy and rectSortingStrategy are tokens
+   * this bridge recognises, a foreign strategy function is ignored with them, and the plan
+   * comes from measured slots either way (GAPS.19).
+   */
   readonly strategy?: unknown;
   readonly children?: ReactNode;
 }
@@ -1803,9 +2701,10 @@ export interface SortableContextProps {
  * The sortable scope, as a passthrough.
  *
  * It exists so a dnd-kit host's JSX compiles and renders, and it says in one place why it
- * cannot do more: the controller plans every measured draggable in its space, so a "list"
- * is a measurement, not a declaration (GAPS.19). A strategy is a function over the item
- * list dnd-kit computes; the engine's sortablePlan owns that answer.
+ * cannot do more: the controller plans every measured draggable in its space, so a "list" is a
+ * measurement, not a declaration (GAPS.19). A strategy is a function over the item list
+ * dnd-kit computes; the engine's sortablePlan owns that answer, which is why the two tokens
+ * (and any function a host still passes) change nothing here.
  */
 export function SortableContext(props: SortableContextProps): ReactElement {
   const { items, children } = props;

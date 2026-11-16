@@ -9,15 +9,17 @@ import type { Experiment, ExperimentGroup } from "./types";
 import { EXPERIMENTS as MOTION } from "./motion/index";
 import { EXPERIMENTS as DND } from "./dnd/index";
 import { EXPERIMENTS as COMPAT } from "./compat/index";
+import { EXPERIMENTS as CANVAS } from "./canvas/index";
 
 /** All of them, in reading order. */
-export const EXPERIMENTS: readonly Experiment[] = [...MOTION, ...DND, ...COMPAT];
+export const EXPERIMENTS: readonly Experiment[] = [...MOTION, ...DND, ...COMPAT, ...CANVAS];
 
 /** The groups, with the sentence that says what each half is. */
 export const EXPERIMENT_GROUPS: readonly { id: ExperimentGroup; label: string; blurb: string }[] = [
   { id: "motion", label: "Motion", blurb: "State to intent to travel: springs, groups, layout, gestures, scroll, SVG." },
   { id: "dnd", label: "Drag and drop", blurb: "One controller and one plan: lists, grids, handles, boards, overlays, selections." },
   { id: "compat", label: "framer-motion / dnd-kit shape", blurb: "The same engine behind the props a host already writes." },
+  { id: "canvas", label: "Canvas", blurb: "A camera over a board: wheel, pinch, drag and keys reduced to one transform." },
 ];
 
 /** One experiment by id, for a page that takes it from the URL. */

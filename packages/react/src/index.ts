@@ -468,3 +468,26 @@ export type {
   UseDraggableOptions,
   UseDroppableOptions,
 } from "./compat";
+
+// The dnd-kit parity surface: the symbols a host imports that the bridge now answers.
+export {
+  KeyboardSensor,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+  rectSortingStrategy,
+  useDndMonitor,
+} from "./compat";
+export type {
+  DndMonitorEvent,
+  DndMonitorEventType,
+  DndMonitorHandlers,
+  DraggableAttributes,
+  DragEndEvent,
+  DragMoveEvent,
+  DragStartEvent,
+  KeyboardCoordinateMark,
+  KeyboardSensorToken,
+  SensorDescriptor,
+  SensorOptions,
+  SortingStrategyToken,
+} from "./compat";

@@ -1,0 +1,78 @@
+/* The canvas camera experiment: a world layer moved by one transform, and the readout
+   under it. Nothing here writes a transform — the component's gesture path does, through
+   `apply` — so this file stays the surface's geometry and colour only. */
+
+@scope ([data-example="canvas-camera"]) {
+  :scope {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    color: var(--foreground, #ededf0);
+    font: 13px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  .canvas-surface {
+    position: relative;
+    height: 420px;
+    overflow: hidden;
+    border: 1px solid var(--border, #2a2a2f);
+    border-radius: 10px;
+    background:
+      linear-gradient(var(--muted, #1b1b1e), var(--muted, #1b1b1e)) padding-box,
+      repeating-linear-gradient(0deg, transparent 0 39px, rgb(255 255 255 / 0.03) 39px 40px);
+    cursor: grab;
+    touch-action: none;
+    outline: none;
+  }
+
+  .canvas-surface:active {
+    cursor: grabbing;
+  }
+
+  .canvas-surface:focus-visible {
+    border-color: var(--ring, #93b4ff);
+    box-shadow: 0 0 0 2px rgb(147 180 255 / 0.35);
+  }
+
+  .canvas-world {
+    position: absolute;
+    inset: 0;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+
+  .canvas-square {
+    position: absolute;
+    box-sizing: border-box;
+    border: 1px solid;
+    border-radius: 8px;
+  }
+
+  .canvas-readout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: baseline;
+    margin: 0;
+    color: var(--muted-foreground, #9a9aa3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The separator spans carry their own breathing room, so the line reads as one sentence
+     whether or not the flex gap survives a host's reset. */
+  .canvas-readout > span:first-of-type,
+  .canvas-readout > span:nth-of-type(2) {
+    opacity: 0.55;
+  }
+
+  .canvas-readout output {
+    color: var(--foreground, #ededf0);
+    font-weight: 600;
+  }
+
+  .canvas-hint {
+    margin: 0;
+    color: var(--muted-foreground, #9a9aa3);
+    font-size: 12px;
+  }
+}

@@ -12,8 +12,8 @@
 
 import type { ComponentType } from "react";
 
-/** The two halves of the engine, plus the bridge to the two libraries' vocabulary. */
-export type ExperimentGroup = "motion" | "dnd" | "compat";
+/** The engine halves, the bridge to the two libraries' vocabulary, and the canvas camera. */
+export type ExperimentGroup = "motion" | "dnd" | "compat" | "canvas";
 
 /** One demonstration. */
 export interface Experiment {

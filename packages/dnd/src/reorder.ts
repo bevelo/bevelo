@@ -60,6 +60,30 @@ export function reorder<T>(items: readonly T[], from: number, to: number): T[] {
 }
 
 /**
+ * The order after moving one item, under the name the sortable library gives it.
+ *
+ * `arrayMove` is `reorder` with the reference's one extra rule: a negative `to`
+ * counts back from the end, so -1 is the last slot, and a `to` equal to the
+ * length appends (the slot after the last one a host reads from the list). Both
+ * are normalised to an index and handed to `reorder`, so there is one
+ * implementation of the move and one contract for its edges: an index that names
+ * a slot in the list moves the item, and an index that names nothing returns a
+ * copy unchanged. That last part is this engine's answer, not the reference's,
+ * which would splice `undefined` into the list.
+ *
+ * A migrate-and-rename host imports `arrayMove` in every commit handler, so the
+ * name exists here; the permutation it computes is `reorder`'s.
+ */
+export function arrayMove<T>(items: readonly T[], from: number, to: number): T[] {
+  const target = to < 0 ? items.length + to : to;
+  if (!Number.isInteger(from) || !Number.isInteger(target)) return [...items];
+  // Appending is the one move the reference allows that has no index of its own: the
+  // item's slot goes, then the item goes last, which is reorder's last-slot move.
+  if (target === items.length) return reorder(items, from, items.length - 1);
+  return reorder(items, from, target);
+}
+
+/**
  * The offsets that animate a move inside one list.
  *
  * The moved item travels from its own slot's centre to the destination slot's

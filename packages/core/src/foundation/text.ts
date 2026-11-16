@@ -531,4 +531,42 @@ export function createTextMeasure(
       widths.clear();
     },
   };
-}
+}// ---------------------------------------------------------------------------
+// The four text capabilities the reference kit keeps under foundation/text
+// ---------------------------------------------------------------------------
+//
+// They live in sibling modules, one per subject, because each is a different
+// question — where a caret may go, how well a label matches a query, what a field
+// remembered, what an element is called — and folding them into this file would make
+// one import pull in the scoring loop for a host that only wanted to initialise an
+// avatar. They are re-exported here so a host has one import path, and every one of
+// them is @experimental in its own module: the shape may change in a minor release,
+// which is why this file's own surface — the part a component already ships on —
+// stays @stable and does not claim them.
+export {
+  deleteWordSpan,
+  isWordChar,
+  lineColumnAt,
+  lineSpanAt,
+  lineStarts,
+  moveCaretByWord,
+  offsetAtLineColumn,
+  replaceableSpan,
+  selectAllSpan,
+  snapToGrapheme,
+  wordSpanAt,
+} from "./text-caret";
+export type {
+  CaretDirection,
+  CompositionState,
+  LineColumn,
+  WordMoveOptions,
+  WordSpanOptions,
+} from "./text-caret";
+export { fuzzyMatch, fuzzyScore, rankFuzzy } from "./text-fuzzy";
+export type { FuzzyHit, FuzzyMatch, FuzzyRankOptions } from "./text-fuzzy";
+export { createInputHistory } from "./text-history";
+export type { HistoryStep, InputHistory, InputHistoryOptions } from "./text-history";
+export { accessibleNameOf } from "./text-name";
+export type { DescribedElement, NameScope } from "./text-name";
+

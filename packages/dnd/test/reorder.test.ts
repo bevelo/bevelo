@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { dropIndexAt, moveWithin, reorder } from "../src/reorder";
+import { arrayMove, dropIndexAt, moveWithin, reorder } from "../src/reorder";
 import type { Rect } from "../src/geometry";
 
 // A vertical column of 40px-tall rows at x=0, so centres are 20, 60, 100, ...
@@ -39,6 +39,48 @@ describe("reorder", () => {
     expect(reorder(["a", "b", "c"], 3, 0)).toEqual(["a", "b", "c"]);
     expect(reorder(["a", "b", "c"], 0.5, 1)).toEqual(["a", "b", "c"]);
     expect(reorder(["a", "b", "c"], 0, Number.NaN)).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("arrayMove", () => {
+  it("is the permutation every host's commit handler writes, by name", () => {
+    expect(arrayMove(["a", "b", "c", "d"], 0, 2)).toEqual(["b", "c", "a", "d"]);
+    expect(arrayMove(["a", "b", "c", "d"], 3, 1)).toEqual(["a", "d", "b", "c"]);
+  });
+
+  it("agrees with reorder wherever both name a slot", () => {
+    const items = ["a", "b", "c", "d"];
+    for (let from = 0; from < items.length; from += 1) {
+      for (let to = 0; to < items.length; to += 1) {
+        expect(arrayMove(items, from, to)).toEqual(reorder(items, from, to));
+      }
+    }
+  });
+
+  it("counts a negative index back from the end, as the reference does", () => {
+    expect(arrayMove(["a", "b", "c"], 0, -1)).toEqual(["b", "c", "a"]);
+    expect(arrayMove(["a", "b", "c"], 2, -2)).toEqual(["a", "c", "b"]);
+  });
+
+  it("appends for the index just past the end", () => {
+    expect(arrayMove(["a", "b", "c"], 0, 3)).toEqual(["b", "c", "a"]);
+    expect(arrayMove(["a", "b", "c"], 2, 3)).toEqual(["a", "b", "c"]);
+  });
+
+  it("returns an unchanged copy for indices that name no slot", () => {
+    expect(arrayMove(["a", "b", "c"], -1, 1)).toEqual(["a", "b", "c"]);
+    expect(arrayMove(["a", "b", "c"], 3, 0)).toEqual(["a", "b", "c"]);
+    expect(arrayMove(["a", "b", "c"], 0, 9)).toEqual(["a", "b", "c"]);
+    expect(arrayMove(["a", "b", "c"], 0, -9)).toEqual(["a", "b", "c"]);
+    expect(arrayMove(["a", "b", "c"], 0.5, 1)).toEqual(["a", "b", "c"]);
+    expect(arrayMove(["a", "b", "c"], 0, Number.NaN)).toEqual(["a", "b", "c"]);
+  });
+
+  it("never mutates the array it is given", () => {
+    const items = ["a", "b", "c"];
+    const moved = arrayMove(items, 0, 2);
+    expect(items).toEqual(["a", "b", "c"]);
+    expect(moved).not.toBe(items);
   });
 });
 

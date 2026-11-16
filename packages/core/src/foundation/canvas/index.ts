@@ -67,3 +67,28 @@ export {
   syncCanvasSizing,
 } from "./dom";
 export type { CanvasSync } from "./dom";
+
+export {
+  cullRect,
+  DEFAULT_GESTURE_CONFIG,
+  isZoomWheel,
+  panCamera,
+  pressPans,
+  reduceKey,
+  reducePinch,
+  reduceWheel,
+  wheelPan,
+  wheelZoomScale,
+  zoomPercent,
+  zoomToCapped,
+} from "./gesture";
+export type {
+  CameraChange,
+  CameraReason,
+  GestureConfig,
+  KeyInput,
+  PanMode,
+  PinchState,
+  SurfaceSize,
+  WheelInput,
+} from "./gesture";

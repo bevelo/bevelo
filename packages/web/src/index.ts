@@ -12,3 +12,48 @@ export type {
   UIElement,
   UIElementConstructor,
 } from "./element";
+
+// The distribution: one class per component plus the runtime that makes them elements.
+export {
+  UiButtonElement,
+  UiInputElement,
+  UiSwitchElement,
+  UiCheckboxElement,
+  UiSliderElement,
+  UiSelectElement,
+  UiDialogElement,
+  UiPopoverElement,
+  UiTooltipElement,
+  UiTabsElement,
+  UiAccordionElement,
+  UiMenuElement,
+  UiProgressElement,
+  UiMeterElement,
+  UiAvatarElement,
+  UiToggleElement,
+  UiTextareaElement,
+  UiToastElement,
+  UiFieldElement,
+  UiSeparatorElement,
+} from "./elements";
+export {
+  attributeNameFor,
+  coercionForKind,
+  codecFor,
+  createChangeQueue,
+  hasElementRegistry,
+  registerElement,
+  createReporter,
+  detailOf,
+  eventNameFor,
+  reportEvent,
+  adoptServerMarkup,
+  renderElementMarkup,
+} from "./runtime/index";
+export type {
+  Codec,
+  Coercion,
+  ChangeQueue,
+  HydrationStatus,
+  RenderElementOptions,
+} from "./runtime/index";

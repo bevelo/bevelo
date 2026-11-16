@@ -212,6 +212,121 @@ try {
     const allIdentity = transforms.every((value) => value === "" || value === "translate3d(0px, 0px, 0px)" || value === "none");
     check("cancelling a layout pass lands the rows", allIdentity, transforms.slice(0, 3).join(" | "));
   }
+  // 8. The canvas camera: a wheel pans, Ctrl+wheel zooms about the pointer, the keys zoom.
+  //
+  // jsdom cannot see any of this — a wheel is a real event with a real deltaMode, and the
+  // anchored-zoom invariant is only observable through actual layout. The readout carries
+  // the zoom percentage the component got back from `zoomPercent`, so the assertion is on
+  // what the gesture reducer produced rather than on a transform string.
+  await page.goto(origin + "/?experiments&experiment=canvas-camera", { waitUntil: "networkidle" });
+  await page.waitForSelector('[data-example="canvas-camera"] .canvas-surface');
+  const surface = page.locator('[data-example="canvas-camera"] .canvas-surface');
+  const surfaceBox = await surface.boundingBox();
+  if (surfaceBox === null) {
+    check("the canvas surface is rendered", false);
+  } else {
+    const worldTransform = () =>
+      page.locator('[data-example="canvas-camera"] .canvas-world').evaluate((node) => node.style.transform);
+    const zoomText = () =>
+      page.locator('[data-example="canvas-camera"] .canvas-readout output').first().textContent();
+
+    const beforePan = await worldTransform();
+    await page.mouse.move(surfaceBox.x + surfaceBox.width / 2, surfaceBox.y + surfaceBox.height / 2);
+    await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(60);
+    const afterPan = await worldTransform();
+    check("a wheel pans the canvas", beforePan !== afterPan, String(beforePan) + " -> " + String(afterPan));
+
+    await page.waitForTimeout(60);
+    const zoomBefore = await zoomText();
+    // Ctrl+wheel is the browser's pinch-zoom gesture too, so the key is held explicitly.
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, -240);
+    await page.keyboard.up("Control");
+    await page.waitForTimeout(80);
+    const zoomAfter = await zoomText();
+    check(
+      "Ctrl+wheel zooms the canvas",
+      zoomBefore !== zoomAfter,
+      String(zoomBefore) + " -> " + String(zoomAfter),
+    );
+
+    // The anchor invariant, measured in the page: the world point under the cursor is the same
+    // point before and after. `screenToWorld` is what the component used, so recompute it here
+    // from the two transforms rather than trusting the readout.
+    const anchorProbe = await page.evaluate(() => {
+      const scope = document.querySelector('[data-example="canvas-camera"]');
+      const surfaceEl = scope?.querySelector(".canvas-surface");
+      const worldEl = scope?.querySelector(".canvas-world");
+      if (!surfaceEl || !worldEl) return null;
+      const read = () => {
+        const matrix = new DOMMatrixReadOnly(getComputedStyle(worldEl).transform);
+        return { scale: matrix.a, x: matrix.e, y: matrix.f };
+      };
+      const box = surfaceEl.getBoundingClientRect();
+      const point = { x: box.width * 0.7, y: box.height * 0.3 };
+      const before = read();
+      const toWorld = (camera, p) => ({
+        x: (p.x - camera.x) / camera.scale,
+        y: (p.y - camera.y) / camera.scale,
+      });
+      return { before, world: toWorld(before, point), box: { width: box.width, height: box.height } };
+    });
+    if (anchorProbe !== null) {
+      await page.mouse.move(
+        surfaceBox.x + anchorProbe.box.width * 0.7,
+        surfaceBox.y + anchorProbe.box.height * 0.3,
+      );
+      await page.keyboard.down("Control");
+      await page.mouse.wheel(0, -200);
+      await page.keyboard.up("Control");
+      await page.waitForTimeout(80);
+      const after = await page.evaluate(() => {
+        const worldEl = document.querySelector('[data-example="canvas-camera"] .canvas-world');
+        if (!worldEl) return null;
+        const matrix = new DOMMatrixReadOnly(getComputedStyle(worldEl).transform);
+        return { scale: matrix.a, x: matrix.e, y: matrix.f };
+      });
+      if (after !== null) {
+        const point = { x: anchorProbe.box.width * 0.7, y: anchorProbe.box.height * 0.3 };
+        const worldAfter = {
+          x: (point.x - after.x) / after.scale,
+          y: (point.y - after.y) / after.scale,
+        };
+        const drift = Math.hypot(
+          worldAfter.x - anchorProbe.world.x,
+          worldAfter.y - anchorProbe.world.y,
+        );
+        // Sub-pixel drift is rounding in the CSS matrix; a real anchor bug is tens of units.
+        check("a zoom keeps the point under the pointer", drift < 1, "drift " + drift.toFixed(3));
+      }
+    }
+
+    await surface.click();
+    const zoomBeforeKeys = await zoomText();
+    await page.keyboard.press("+");
+    await page.waitForTimeout(80);
+    const zoomAfterKeys = await zoomText();
+    check(
+      "a key zooms the canvas",
+      zoomBeforeKeys !== zoomAfterKeys,
+      String(zoomBeforeKeys) + " -> " + String(zoomAfterKeys),
+    );
+
+    const drawn = await page.locator('[data-example="canvas-camera"] .canvas-readout output').nth(1).textContent();
+    // Read from the page rather than assumed, so the assertion follows the demo's board size.
+    const total = Number(
+      (await page.locator('[data-example="canvas-camera"] .canvas-readout').textContent())
+        ?.match(/of (\d+) drawn/)?.[1] ?? "0",
+    );
+    check(
+      "the render is culled to the visible rect",
+      Number(drawn) > 0 && Number(drawn) < total,
+      String(drawn) + " of " + String(total),
+    );
+
+    await page.screenshot({ path: join(out, "canvas-camera.png") });
+  }
   check("no page errors in that walk", errors.length === 0, errors.slice(0, 3).join(" | "));
 } finally {
   await browser.close();
@@ -223,5 +338,5 @@ if (failures.length > 0) {
   for (const failure of failures) console.error("  - " + failure);
   process.exit(1);
 }
-console.log("examples: the gallery, a kanban drag between columns, a handle-only drag, a layout morph, a sortable reorder, a launch throw and a cancelled layout pass all work in Chrome");
+console.log("examples: the gallery, a kanban drag between columns, a handle-only drag, a layout morph, a sortable reorder, a launch throw, a cancelled layout pass and the canvas camera all work in Chrome");
 console.log("screenshots: test-results/engine-examples/");

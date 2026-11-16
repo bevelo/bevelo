@@ -1110,6 +1110,25 @@
         ]
       },
       {
+        "id": "core.foundation.canvas.gesture",
+        "status": "owned",
+        "summary": "Input reduced to a camera: wheel pan and anchored zoom (deltaMode honoured), pinch through the shared pinch maths, opt-in press panning, keyboard zoom and pan with a fine step, RTL mirroring on the pan only, and a reason on every change.",
+        "exports": [
+          "cullRect",
+          "DEFAULT_GESTURE_CONFIG",
+          "isZoomWheel",
+          "panCamera",
+          "pressPans",
+          "reduceKey",
+          "reducePinch",
+          "reduceWheel",
+          "wheelPan",
+          "wheelZoomScale",
+          "zoomPercent",
+          "zoomToCapped"
+        ]
+      },
+      {
         "id": "core.foundation.disclosure",
         "status": "owned",
         "summary": "The disclosure foundation domain: the maths and models the components share, as pure code with the DOM at the edge.",

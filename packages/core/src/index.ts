@@ -992,8 +992,69 @@ export type {
   ForegroundOptions,
 } from "./foundation/color";
 
-// The foundation domains: one explicit block per domain.
-// statements, not stars, so a name has to be written here to be published — which is the point.
+// Every subpath the manifest publishes, named here: the public-export check reads statements,
+// not stars, so a name has to be written to be published — which is the point of the check.
+export {
+  ALERT_VARIANTS,
+  alert,
+} from "./components/alert";
+export type {
+  AlertVariant,
+  AlertStates,
+  AlertEvents,
+} from "./components/alert";
+
+export {
+  usableRatio,
+} from "./components/aspect-ratio";
+
+export {
+  BADGE_VARIANTS,
+  badge,
+} from "./components/badge";
+export type {
+  BadgeVariant,
+} from "./components/badge";
+
+export {
+  breadcrumbTrail,
+  breadcrumb,
+} from "./components/breadcrumb";
+export type {
+  BreadcrumbItem,
+  BreadcrumbEntry,
+} from "./components/breadcrumb";
+
+export {
+  card,
+} from "./components/card";
+
+export {
+  contextMenu,
+} from "./components/context-menu";
+
+export {
+  DIRECTIONS,
+  readDirection,
+  direction,
+} from "./components/direction";
+export type {
+  Direction,
+} from "./components/direction";
+
+export {
+  headingTag,
+  statusScreen,
+  emptyState,
+} from "./components/empty-state";
+export type {
+  StatusScreenOptions,
+} from "./components/empty-state";
+
+export {
+  errorState,
+} from "./components/error-state";
+
 export {
   backingChanged,
   canvasSizing,
@@ -1036,7 +1097,19 @@ export {
   readCanvasCssSize,
   readDevicePixelRatio,
   syncCanvasSizing,
-} from "./foundation/canvas";
+  cullRect,
+  DEFAULT_GESTURE_CONFIG,
+  isZoomWheel,
+  panCamera,
+  pressPans,
+  reduceKey,
+  reducePinch,
+  reduceWheel,
+  wheelPan,
+  wheelZoomScale,
+  zoomPercent,
+  zoomToCapped,
+} from "./foundation/canvas/index";
 export type {
   CanvasSizing,
   CanvasSizingOptions,
@@ -1046,6 +1119,14 @@ export type {
   DirtyBatch,
   DirtyOptions,
   CanvasSync,
+  CameraChange,
+  CameraReason,
+  GestureConfig,
+  KeyInput,
+  PanMode,
+  PinchState,
+  SurfaceSize,
+  WheelInput,
 } from "./foundation/canvas";
 
 export {
@@ -1094,7 +1175,7 @@ export {
   dayBoundsIn,
   dayDifferenceIn,
   dayKeyIn,
-} from "./foundation/date";
+} from "./foundation/date/index";
 export type {
   DayKey,
   DayWindow,
@@ -1167,7 +1248,7 @@ export {
   multiplyMatrices,
   transformAbout,
   transformOf,
-} from "./foundation/direct-manipulation";
+} from "./foundation/direct-manipulation/index";
 export type {
   DragAxis,
   DragConstraints,
@@ -1206,7 +1287,7 @@ export {
   isPanelVisible,
   panelPresence,
   phaseAfter,
-} from "./foundation/disclosure";
+} from "./foundation/disclosure/index";
 export type {
   DisclosureState,
   DisclosureType,
@@ -1308,7 +1389,7 @@ export {
   readPlatform,
   readViewportMetrics,
   trackPointer,
-} from "./foundation/platform";
+} from "./foundation/platform/index";
 export type {
   KeyboardPlatform,
   PlatformProbe,
@@ -1380,7 +1461,7 @@ export {
   colorSchemeDefinition,
   decideColorScheme,
   systemColorScheme,
-} from "./foundation/preferences";
+} from "./foundation/preferences/index";
 export type {
   PreferenceCodec,
   PreferenceDefinition,
@@ -1416,7 +1497,7 @@ export {
   namespaceOf,
   migrate,
   createVersionedStore,
-} from "./foundation/storage";
+} from "./foundation/storage/index";
 export type {
   BackendWrite,
   CookieBackendOptions,
@@ -1439,3 +1520,117 @@ export type {
   VersionedStore,
   VersionedStoreOptions,
 } from "./foundation/storage";
+
+export {
+  deleteWordSpan,
+  isWordChar,
+  lineColumnAt,
+  lineSpanAt,
+  lineStarts,
+  moveCaretByWord,
+  offsetAtLineColumn,
+  replaceableSpan,
+  selectAllSpan,
+  snapToGrapheme,
+  wordSpanAt,
+  fuzzyMatch,
+  fuzzyScore,
+  rankFuzzy,
+  createInputHistory,
+  accessibleNameOf,
+} from "./foundation/text";
+export type {
+  CaretDirection,
+  CompositionState,
+  LineColumn,
+  WordMoveOptions,
+  WordSpanOptions,
+  FuzzyHit,
+  FuzzyMatch,
+  FuzzyRankOptions,
+  HistoryStep,
+  InputHistory,
+  InputHistoryOptions,
+  DescribedElement,
+  NameScope,
+} from "./foundation/text";
+
+export {
+  iconButton,
+} from "./components/icon-button";
+
+export {
+  image,
+} from "./components/image";
+export type {
+  ImageStatus,
+} from "./components/image";
+
+export {
+  inputGroup,
+} from "./components/input-group";
+
+export {
+  ITEM_VARIANTS,
+  item,
+} from "./components/item";
+export type {
+  ItemVariant,
+} from "./components/item";
+
+export {
+  kbd,
+} from "./components/kbd";
+
+export {
+  loaderDelay,
+  loader,
+} from "./components/loader";
+export type {
+  LoaderStates,
+  LoaderEvents,
+} from "./components/loader";
+
+export {
+  nativeSelect,
+} from "./components/native-select";
+export type {
+  NativeSelectOption,
+} from "./components/native-select";
+
+export {
+  sidebar,
+} from "./components/sidebar";
+export type {
+  SidebarStates,
+  SidebarEvents,
+} from "./components/sidebar";
+
+export {
+  safeLength,
+  skeletonLines,
+  skeleton,
+} from "./components/skeleton";
+
+export type {
+  SortableEngineOrientation,
+  SortableEngineApi,
+} from "./components/sortable-engine";
+
+export {
+  spinner,
+} from "./components/spinner";
+
+export {
+  stepIndexOf,
+  stepStateAt,
+  steps,
+} from "./components/steps";
+export type {
+  StepState,
+  StepItem,
+} from "./components/steps";
+
+export {
+  switch,
+} from "./components/switch";

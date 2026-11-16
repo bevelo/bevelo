@@ -13,6 +13,37 @@
 // holds no component policy of its own: any behaviour visible here came from the
 // component definition.
 //
+// The generated distribution (`src/elements`, written by
+// `scripts/generate-elements.mjs`) passes three extra tables, and they are the
+// whole difference between a hand-written definition and a generated one:
+//
+// - `bindings` says which props an attribute can carry and how its string is
+//   read (./runtime/coercion). Without it each prop's schema kind decides, which
+//   is right for the primitives and wrong for a `prop.data<number>()`: the kind
+//   says "data", and only the generated table knows the number is a number.
+// - `events` says which callback props are reported as DOM events, and under
+//   which name (./runtime/events).
+// - `hydrate` adopts server-rendered markup on connect instead of ignoring it
+//   (./runtime/hydration).
+//
+// Attribute and property are two views of one value, and the attribute is the
+// stored one: a property setter reflects onto the attribute, and the attribute
+// callback re-reads it, so CSS, markup and script cannot disagree. A value with
+// no faithful string form — a callback, an object, an array handed to a text
+// prop — is kept as a property-only override instead; stringifying it would hand
+// the component "[object Object]" and lose the value for good. The earlier
+// version of this file kept a property map that outranked the attribute forever,
+// which made an attribute written *after* a property invisible; reflection is
+// what fixes that, and it costs one case: an override stays an override until
+// `undefined` clears it, because there is only one storage location per value.
+//
+// Every generated element is light-DOM. Shadow DOM would encapsulate exactly the
+// two things this kit relies on being page-global: the stylesheet (tokens live on
+// `:root`, and a component's rules are written against the page) and the markup
+// page code queries (a host styling or measuring an inner part). The `shadow`
+// option stays for a host that genuinely wants encapsulation and accepts both
+// costs; no generated element sets it.
+//
 // Light-DOM children follow the same contract React uses: a component that
 // renders a content slot (`instance.slots.content`) gets the host's light-DOM
 // nodes adopted into that slot on connect and moved back to the host on
@@ -25,9 +56,23 @@
 // Deliberately absent: an `upgradeAll(tag)` helper. Custom elements upgrade
 // themselves once defined; a manual sweep would only race the registry.
 //
+// Registration is guarded (./runtime/element-registry), so importing a generated
+// element module — which calls this at module top level — does nothing on a host
+// with no custom-element registry. That guard is what makes the package
+// SSR-safe; without it, importing `@ui-kit/web` on a server throws before a
+// component is ever rendered.
+//
 // @stable — follows semver.
 
-import type { ComponentInstance, PropSpec, PropsOf } from "@ui-kit/core";
+import type { ComponentInstance, Description, PropSpec, PropsOf } from "@ui-kit/core";
+import { createChangeQueue } from "./runtime/change-queue";
+import type { ChangeQueue } from "./runtime/change-queue";
+import { attributeNameFor, codecFor, coercionForKind } from "./runtime/coercion";
+import type { Coercion } from "./runtime/coercion";
+import { customisedBase, elementBase, hasElementRegistry, registerElement } from "./runtime/element-registry";
+import { createReporter } from "./runtime/events";
+import { adoptServerMarkup, renderElementMarkup } from "./runtime/hydration";
+import type { RenderElementOptions } from "./runtime/hydration";
 
 type Schema = Record<string, PropSpec<unknown, readonly string[]>>;
 
@@ -36,6 +81,16 @@ export interface ComponentFactory<Schema_ extends Schema, Api> {
   (props?: PropsOf<Schema_>): ComponentInstance<Schema_, Api>;
   readonly name: string;
   readonly props: Schema_;
+  /**
+   * One description, without a DOM: the server render and the hydration pass.
+   *
+   * Optional because a hand-written definition may not offer it, and a host that
+   * only needs the browser never asks.
+   */
+  readonly describe?: (props?: PropsOf<Schema_>) => {
+    readonly description: Description;
+    dispose(): void;
+  };
 }
 
 export interface DefineElementOptions {
@@ -52,6 +107,30 @@ export interface DefineElementOptions {
   shadow?: boolean;
   /** The built-in tag this definition customises (customised built-in). */
   extends?: string;
+  /**
+   * Which props an attribute can carry, and how its string is read.
+   *
+   * Generated from the component's schema (see scripts/generate-elements.mjs):
+   * a prop absent here is property-only, which is how a callback or an object
+   * value is kept off the attribute channel. Omitted entirely, every kind that
+   * has a string form is an attribute, which is the right default for a
+   * definition written by hand against the primitives.
+   */
+  bindings?: Record<string, Coercion>;
+  /**
+   * Which callback props are reported as DOM events, and the event name each
+   * one becomes. Generated, because only the generator reads a prop's type.
+   */
+  events?: Record<string, string>;
+  /**
+   * Adopt server-rendered markup instead of ignoring it: on connect, the
+   * component's live element replaces the markup in place and focus inside it
+   * follows (./runtime/hydration).
+   *
+   * Inert with `shadow: true`: a server cannot render into a shadow root, so
+   * there is nothing under the host to adopt.
+   */
+  hydrate?: boolean;
 }
 
 /** The props a host may set as properties on the element, by prop name.
@@ -71,48 +150,32 @@ export type UIElement<Schema_ extends Schema, Api> = HTMLElement &
     readonly instance: ComponentInstance<Schema_, Api>;
     /** The instance's imperative api; available after connection. */
     readonly api: Api;
+    /**
+     * Whether this element adopted server markup when it connected.
+     *
+     * The only public trace of a decision that is otherwise invisible in the
+     * DOM: a host debugging a double render (or a client mount that replaced a
+     * server render it meant to hydrate) reads this instead of guessing from
+     * timing.
+     */
+    readonly hydrated: boolean;
   };
 
 export interface UIElementConstructor<Schema_ extends Schema, Api> {
   new (): UIElement<Schema_, Api>;
   readonly prototype: UIElement<Schema_, Api>;
-  /** The attributes the registry watches, derived from the prop schema. */
+  /** The attributes the registry watches, derived from the schema. */
   readonly observedAttributes: readonly string[];
   /** The tag this class was defined for. */
   readonly tag: string;
-}
-
-/** `focusableWhenDisabled` -> `focusable-when-disabled`. */
-function toAttributeName(propName: string): string {
-  return propName.replace(/([a-z0-9])([A-Z])/gu, "$1-$2").toLowerCase();
-}
-
-/** Kinds a HTML attribute can express. `list` and `fn` are property-only:
- * an attribute is a string, and neither a collection nor a function has a
- * faithful string form. */
-function isAttributeKind(kind: PropSpec<unknown>["kind"]): boolean {
-  return kind !== "list" && kind !== "fn";
-}
-
-/**
- * Reads one attribute into the prop value it stands for.
- *
- * A missing attribute is not "false" or an empty string: it is "the prop was not
- * given", so it answers `undefined` and the schema default applies. That is the
- * only mapping under which a `prop.boolean(true)` default is still reachable
- * from markup.
- */
-function fromAttribute(spec: PropSpec<unknown>, raw: string): unknown {
-  switch (spec.kind) {
-    case "boolean":
-      return true;
-    case "number": {
-      const parsed = Number.parseFloat(raw);
-      return Number.isFinite(parsed) ? parsed : undefined;
-    }
-    default:
-      return raw;
-  }
+  /** The DOM events this element reports, by the prop that reports them. */
+  readonly events: Readonly<Record<string, string>>;
+  /**
+   * The host element with the component's markup inside it, as a string: the
+   * server half of the distribution, and the markup `hydrate` on the client
+   * adopts. No DOM is touched, so it is callable from a server render.
+   */
+  render(props?: PropsOf<Schema_>, options?: { hydrate?: boolean }): string;
 }
 
 /** Production builds stay quiet about the light-DOM limitation; everything
@@ -123,57 +186,147 @@ function isDevelopment(): boolean {
   return (import.meta as unknown as { env?: { PROD?: boolean } }).env?.PROD !== true;
 }
 
+/** One prop's attribute story: the name it is written under, and how it is read. */
+interface Binding {
+  readonly attribute: string;
+  readonly coercion: Coercion;
+}
+
 /**
  * Registers a component definition as a custom element and returns its class.
  *
  * Attribute mapping follows the factory's prop schema, so the schema stays the
  * single declaration of a prop: `boolean` is presence, `number` is a parsed
  * float (an unparseable value means "not given", so the default applies), and
- * `text`/`choice`/`data` are the string itself. `list` and `fn` props are not
- * observed attributes; set them as properties. Attribute names are the kebab-case
- * form of the prop name.
+ * `text`/`choice`/`data` are the string itself unless `bindings` says
+ * otherwise. `list` and `fn` props are not observed attributes; set them as
+ * properties. Attribute names are the kebab-case form of the prop name.
  *
- * A property set on the element always wins over the attribute of the same name,
- * including a property set before the element is connected: markup is the
- * declarative channel, a property is the imperative correction, and a correction
- * is not overwritten by the value it corrects. Setting the property to
- * `undefined` removes the correction and the attribute (or default) applies
- * again.
+ * A property set on the element is written through to the attribute, so reading
+ * the attribute afterwards answers the same value; setting it to `undefined`
+ * removes the attribute and the schema default applies again.
  */
 export function defineElement<Schema_ extends Schema, Api>(
   factory: ComponentFactory<Schema_, Api>,
   options: DefineElementOptions,
 ): UIElementConstructor<Schema_, Api> {
   const tag = options.tag;
+  if (!tag.includes("-")) {
+    // The registry would refuse this too, with a message about a name it does not
+    // accept; failing here names the definition instead.
+    throw new Error(`[ui-kit] "${tag}" is not a custom element name: it needs a hyphen.`);
+  }
   const useShadow = options.shadow ?? false;
+  const hydrate = options.hydrate === true && !useShadow;
   const declaresChildren = "children" in factory.props;
 
   // The schema is the one declaration: attribute names and property names are
   // both derived here, so neither can drift from the props a component declares.
-  const attributeToProp = new Map<string, string>();
-  for (const [propName, spec] of Object.entries(factory.props)) {
-    if (isAttributeKind(spec.kind)) {
-      attributeToProp.set(toAttributeName(propName), propName);
+  const bindings = new Map<string, Binding>();
+  const provided = options.bindings;
+  if (provided === undefined) {
+    for (const [propName, spec] of Object.entries(factory.props)) {
+      if (spec.aliasOf !== undefined) {
+        continue;
+      }
+      const coercion = coercionForKind(spec.kind);
+      if (coercion !== undefined) {
+        bindings.set(propName, { attribute: attributeNameFor(propName), coercion });
+      }
+    }
+  } else {
+    for (const [propName, coercion] of Object.entries(provided)) {
+      const spec = factory.props[propName];
+      if (spec === undefined) {
+        throw new Error(
+          `<${tag}>: bindings names "${propName}", which the ${factory.name} schema does not declare.`,
+        );
+      }
+      // Resolved once here so a generated table with a coercions typo fails at
+      // import, where the stack names the element, rather than at the first
+      // attribute read.
+      codecFor(coercion);
+      bindings.set(propName, { attribute: attributeNameFor(propName), coercion });
     }
   }
-  const observedAttributes = [...attributeToProp.keys()];
+
+  const attributeToProp = new Map<string, string>();
+  const observedAttributes: string[] = [];
+  for (const propName of Object.keys(factory.props)) {
+    const binding = bindings.get(propName);
+    if (binding === undefined) {
+      continue;
+    }
+    attributeToProp.set(binding.attribute, propName);
+    observedAttributes.push(binding.attribute);
+  }
+
+  const events: Record<string, string> = options.events ?? {};
+  for (const propName of Object.keys(events)) {
+    const spec = factory.props[propName];
+    if (spec === undefined) {
+      throw new Error(
+        `<${tag}>: events names "${propName}", which the ${factory.name} schema does not declare.`,
+      );
+    }
+    if (spec.kind !== "fn") {
+      throw new Error(
+        `<${tag}>: events names "${propName}", which the ${factory.name} schema declares as ${spec.kind} rather than a callback.`,
+      );
+    }
+  }
+
+  // A customised built-in definition has to extend that built-in's interface,
+  // not plain HTMLElement: the registry constructs it through the built-in's
+  // constructor. The constructor is read from a created element rather than a
+  // hardcoded tag-to-constructor table, so every built-in works without this
+  // module maintaining a list that can go stale. Without a registry there is no
+  // built-in class to read and nothing to register, so the plain base stands in.
+  const Base =
+    options.extends === undefined || !hasElementRegistry()
+      ? elementBase()
+      : customisedBase(options.extends);
 
   interface ElementState {
-    /** Properties the host set explicitly; they outrank attributes. */
-    properties: Map<string, unknown>;
+    /** Property-only values and host callbacks, by canonical prop name. */
+    props: Map<string, unknown>;
     instance: ComponentInstance<Schema_, Api> | null;
     /** The host's own nodes, moved into the instance's element on connect. */
     adopted: ChildNode[];
     /** The node this adapter placed, or null when the renderer placed a portal. */
     placed: HTMLElement | null;
+    /** One stable reporter per event prop, so an update is not a new callback. */
+    reporters: Map<string, (...args: unknown[]) => void>;
+    /** Writes ask the queue for a delivery instead of delivering one. */
+    queue: ChangeQueue;
+    /** True while a setter is writing its own attribute, so the callback the
+     * write fires is not mistaken for a host edit. */
+    reflecting: boolean;
+    /** Set when server markup was adopted, so the host can tell the two paths
+     * apart after the fact. */
+    hydrated: boolean;
   }
 
   const states = new WeakMap<HTMLElement, ElementState>();
 
+  function deliver(element: HTMLElement): void {
+    const state = stateFor(element);
+    state.instance?.update(collect(element));
+  }
+
   function stateFor(element: HTMLElement): ElementState {
     let state = states.get(element);
     if (state === undefined) {
-      state = { properties: new Map(), instance: null, adopted: [], placed: null };
+      state = {
+        props: new Map(),
+        instance: null,
+        adopted: [],
+        placed: null,
+        reporters: new Map(),
+        queue: createChangeQueue(() => deliver(element)),
+        reflecting: false,
+        hydrated: false,
+      };
       states.set(element, state);
     }
     return state;
@@ -185,13 +338,14 @@ export function defineElement<Schema_ extends Schema, Api>(
     propName: string,
     spec: PropSpec<unknown>,
   ): unknown {
-    if (state.properties.has(propName)) {
-      return state.properties.get(propName);
+    if (state.props.has(propName)) {
+      return state.props.get(propName);
     }
-    if (isAttributeKind(spec.kind)) {
-      const raw = element.getAttribute(toAttributeName(propName));
+    const binding = bindings.get(propName);
+    if (binding !== undefined) {
+      const raw = element.getAttribute(binding.attribute);
       if (raw !== null) {
-        const value = fromAttribute(spec, raw);
+        const value = codecFor(binding.coercion).read(raw);
         if (value !== undefined) {
           return value;
         }
@@ -200,11 +354,37 @@ export function defineElement<Schema_ extends Schema, Api>(
     return spec.default;
   }
 
+  function reporterFor(
+    element: HTMLElement,
+    state: ElementState,
+    propName: string,
+    eventName: string,
+  ): (...args: unknown[]) => void {
+    let reporter = state.reporters.get(propName);
+    if (reporter === undefined) {
+      reporter = createReporter(element, eventName, () => state.props.get(propName));
+      state.reporters.set(propName, reporter);
+    }
+    return reporter;
+  }
+
   function collect(element: HTMLElement): PropsOf<Schema_> {
     const state = stateFor(element);
     const props: Record<string, unknown> = {};
     const renderProps = options.renderProps ?? {};
     for (const [propName, spec] of Object.entries(factory.props)) {
+      // An alias carries whatever the host set on its canonical prop: the pair is
+      // one callback under two names, and the component may read either.
+      const canonical = spec.aliasOf;
+      if (canonical !== undefined) {
+        props[propName] = state.props.get(canonical);
+        continue;
+      }
+      const eventName = events[propName];
+      if (eventName !== undefined) {
+        props[propName] = reporterFor(element, state, propName, eventName);
+        continue;
+      }
       const value = effective(element, state, propName, spec);
       const convert = renderProps[propName];
       props[propName] = convert !== undefined && value !== undefined ? convert(value) : value;
@@ -212,25 +392,56 @@ export function defineElement<Schema_ extends Schema, Api>(
     return props as PropsOf<Schema_>;
   }
 
-  function writeProperty(element: HTMLElement, propName: string, value: unknown): void {
-    const state = stateFor(element);
-    if (value === undefined) {
-      state.properties.delete(propName);
-    } else {
-      state.properties.set(propName, value);
+  /** Writes the attribute a value reflects to, without treating the callback it
+   * fires as a host edit. */
+  function reflect(element: HTMLElement, state: ElementState, binding: Binding, text: string | null): void {
+    const before = state.reflecting;
+    state.reflecting = true;
+    try {
+      if (text === null) {
+        if (element.hasAttribute(binding.attribute)) {
+          element.removeAttribute(binding.attribute);
+        }
+      } else if (element.getAttribute(binding.attribute) !== text) {
+        element.setAttribute(binding.attribute, text);
+      }
+    } finally {
+      state.reflecting = before;
     }
-    state.instance?.update(collect(element));
   }
 
-  // A customised built-in definition has to extend that built-in's interface,
-  // not plain HTMLElement: the registry constructs it through the built-in's
-  // constructor. The constructor is read from a created element rather than a
-  // hardcoded tag-to-constructor table, so every built-in works without this
-  // module maintaining a list that can go stale.
-  const Base =
-    options.extends === undefined
-      ? HTMLElement
-      : (document.createElement(options.extends).constructor as unknown as typeof HTMLElement);
+  function writeProperty(
+    element: HTMLElement,
+    propName: string,
+    spec: PropSpec<unknown>,
+    value: unknown,
+  ): void {
+    const canonical = spec.aliasOf ?? propName;
+    const state = stateFor(element);
+    const binding = bindings.get(canonical);
+    if (value === undefined) {
+      state.props.delete(canonical);
+      if (binding !== undefined) {
+        reflect(element, state, binding, null);
+      }
+      state.queue.request();
+      return;
+    }
+    if (binding !== undefined) {
+      const codec = codecFor(binding.coercion);
+      if (codec.accepts(value)) {
+        state.props.delete(canonical);
+        reflect(element, state, binding, codec.write(value));
+        state.queue.request();
+        return;
+      }
+    }
+    // No faithful string form: a callback, an object, an array for a text prop.
+    // The property channel carries it, and the attribute (if one was there) stays
+    // as the value to fall back to once the override is cleared.
+    state.props.set(canonical, value);
+    state.queue.request();
+  }
 
   let warnedAboutChildren = false;
   function warnAboutChildren(): void {
@@ -257,6 +468,21 @@ export function defineElement<Schema_ extends Schema, Api>(
       return tag;
     }
 
+    static get events(): Readonly<Record<string, string>> {
+      return events;
+    }
+
+    static render(props: PropsOf<Schema_> = {}, renderOptions: { hydrate?: boolean } = {}): string {
+      const options_: RenderElementOptions = { tag };
+      if (options.bindings !== undefined) {
+        options_.bindings = options.bindings;
+      }
+      if (renderOptions.hydrate === true) {
+        options_.hydrate = true;
+      }
+      return renderElementMarkup(factory, options_, props);
+    }
+
     connectedCallback(): void {
       const state = stateFor(this);
       if (state.instance !== null) {
@@ -265,6 +491,19 @@ export function defineElement<Schema_ extends Schema, Api>(
 
       const instance = factory(collect(this));
       state.instance = instance;
+
+      // Hydration owns the whole connect path when it finds server markup: the
+      // live tree replaces it in place, so there is no light DOM left to adopt
+      // and no element of ours to append. The opt-in is the definition's flag or
+      // the host's own `hydrate` attribute — markup a server wrote says so, and
+      // an element a page wrote by hand does not, which is what keeps authored
+      // light-DOM children from being read as stale server output.
+      const wantsHydration = !useShadow && (hydrate || this.hasAttribute("hydrate"));
+      if (wantsHydration && adoptServerMarkup(this, instance.element) === "adopted") {
+        state.placed = instance.element;
+        state.hydrated = true;
+        return;
+      }
 
       const host: HTMLElement | ShadowRoot = useShadow
         ? (this.shadowRoot ?? this.attachShadow({ mode: "open" }))
@@ -328,11 +567,17 @@ export function defineElement<Schema_ extends Schema, Api>(
     }
 
     attributeChangedCallback(name: string): void {
-      if (!attributeToProp.has(name)) {
+      const propName = attributeToProp.get(name);
+      if (propName === undefined) {
         return;
       }
       const state = stateFor(this);
-      state.instance?.update(collect(this));
+      // A property setter wrote this attribute on its way out; it has asked for
+      // the delivery itself, and asking twice would deliver twice.
+      if (state.reflecting) {
+        return;
+      }
+      state.queue.request();
     }
 
     get instance(): ComponentInstance<Schema_, Api> {
@@ -348,6 +593,10 @@ export function defineElement<Schema_ extends Schema, Api>(
     get api(): Api {
       return this.instance.api;
     }
+
+    get hydrated(): boolean {
+      return stateFor(this).hydrated;
+    }
   }
 
   // One accessor pair per prop, defined from the schema rather than declared by
@@ -358,19 +607,16 @@ export function defineElement<Schema_ extends Schema, Api>(
       configurable: true,
       enumerable: true,
       get(this: HTMLElement) {
-        return effective(this, stateFor(this), propName, spec);
+        const state = stateFor(this);
+        return effective(this, state, spec.aliasOf ?? propName, spec);
       },
       set(this: HTMLElement, value: unknown) {
-        writeProperty(this, propName, value);
+        writeProperty(this, propName, spec, value);
       },
     });
   }
 
-  if (options.extends === undefined) {
-    customElements.define(tag, CustomElement);
-  } else {
-    customElements.define(tag, CustomElement, { extends: options.extends });
-  }
+  registerElement(tag, CustomElement, options.extends);
 
   return CustomElement as unknown as UIElementConstructor<Schema_, Api>;
 }

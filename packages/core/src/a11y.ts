@@ -2,25 +2,54 @@
 // for.
 //
 // They live in core rather than in the test toolkit because they are not a test
-// concern: the agent layer needs them to describe what is on screen, and a
-// checker that disagreed with the thing it checks would be worse than no checker.
+// concern: the agent layer needs them to describe what is on screen, and a checker
+// that disagreed with the thing it checks would be worse than no checker.
 // `@ui-kit/testing` re-exports both, so a component test keeps writing
 // `accessibleName(element)`.
 //
-// The implementation is a deliberate subset of the ARIA computation: the
-// sources the kit's own components use (aria-labelledby, aria-label, a native
-// label, alt, value, contents, title, placeholder) and the implicit roles of the
-// elements they render. It is not a general accname implementation — it does not
-// concatenate `aria-labelledby` targets with spaces the way a browser does for
-// mixed content, for instance.
+// The name computation itself is foundation/text-name's, a function of a described
+// element; this file is its adapter and reads the live tree. The subset it used to
+// carry — no mixed-content concatenation, contents for every element whatever its
+// role, a labelledby target read as flat text — was the reason the computation moved
+// out: a second implementation would drift from the one the agent and the docs use.
+// Role stays here because mapping a tag to its implicit role is a fact about the
+// element, not a name source, and because two of the tags (form, section) need the
+// name to decide whether they have a role at all.
 //
 // @stable — follows semver.
 
-/** Whitespace normalisation: what a screen reader says, not the text nodes that
- * produced it. */
-function normalizeName(text: string): string {
-  return text.replace(/\s+/gu, " ").trim();
-}
+import {
+  accessibleNameOf,
+  type DescribedElement,
+  type NameScope,
+} from "./foundation/text-name";
+
+/**
+ * The attributes the name computation reads. Gathered by name rather than copied
+ * wholesale: a described subtree is built for every element that is named, and
+ * copying every data attribute of every node would make one snapshot cost the page.
+ */
+const READ_ATTRIBUTES = [
+  "role",
+  "aria-label",
+  "aria-labelledby",
+  "aria-hidden",
+  "alt",
+  "hidden",
+  "value",
+  "title",
+  "placeholder",
+  "type",
+] as const;
+
+/** Tags a native label can name. The property exists on exactly these; scanning the
+ * document for `label[for]` for any other element would cost a layout-free query per
+ * name and never find one. */
+const LABELABLE = new Set(["button", "input", "meter", "output", "progress", "select", "textarea"]);
+
+/** How deep a described subtree goes. The computation gives up at the same depth, so
+ * describing further would only spend memory on a name nobody reads. */
+const MAX_DESCRIBE_DEPTH = 8;
 
 /**
  * Resolves an id in the tree the element lives in.
@@ -60,99 +89,144 @@ function elementById(element: Element, id: string): Element | undefined {
   return undefined;
 }
 
-/**
- * The accessible name, from the three sources the kit promises: aria-label,
- * aria-labelledby (in token order), then the element's text content.
- *
- * aria-describedby is deliberately not consulted: a description is not a name.
- */
-export function accessibleName(element: Element): string {
-  // The order is the accessible name computation's: aria-labelledby, then
-  // aria-label, then the native label, then the tag's own fallbacks, then
-  // contents. Getting this wrong in the checker is worse than getting it wrong
-  // in a component, because every component test reads its answer.
-  const labelledBy = element.getAttribute("aria-labelledby");
-  if (labelledBy !== null) {
-    const parts = labelledBy
-      .trim()
-      .split(/\s+/u)
-      .filter((token) => token !== "")
-      .map((token) => elementById(element, token)?.textContent ?? "")
-      .filter((text) => normalizeName(text) !== "");
-    if (parts.length > 0) {
-      return normalizeName(parts.join(" "));
-    }
+/** The explicit role attribute, first token only: the rest are fallbacks the browser
+ * uses when the first role's required properties are missing, and naming does not
+ * need them. */
+function explicitRole(element: Element): string | undefined {
+  const explicit = element.getAttribute("role");
+  if (explicit === null) {
+    return undefined;
   }
-  const label = element.getAttribute("aria-label");
-  if (label !== null && normalizeName(label) !== "") {
-    return normalizeName(label);
-  }
-  const associated = associatedLabelText(element);
-  if (associated !== "") {
-    return associated;
-  }
-  // `<img alt>` and `<input type=image alt>`: an image's only name.
-  const alt = element.getAttribute("alt");
-  if (alt !== null && normalizeName(alt) !== "") {
-    return normalizeName(alt);
-  }
-  // A button-shaped input has no contents, so its value is its name.
-  const value = element.getAttribute("value");
-  if (value !== null && value !== "" && /^input$/iu.test(element.tagName)) {
-    return normalizeName(value);
-  }
-  const contents = normalizeName(element.textContent ?? "");
-  if (contents !== "") {
-    return contents;
-  }
-  // Last resort, and the only one left for a control with no content: a title
-  // is a name, a placeholder is a name fallback.
-  return normalizeName(element.getAttribute("title") ?? element.getAttribute("placeholder") ?? "");
+  const first = explicit.trim().split(/\s+/u)[0];
+  return first === undefined || first === "" ? undefined : first.toLowerCase();
 }
 
-/** The text of the `<label>` a control is named by: its own, or the one that
+/** The text of the `<label>` a control is named by: what it wraps, or the one that
  * points at it. A control with neither has no native label. */
-function associatedLabelText(element: Element): string {
+function associatedLabelText(element: Element): string | undefined {
+  if (!LABELABLE.has(element.tagName.toLowerCase())) {
+    return undefined;
+  }
   const labels = (element as { labels?: ArrayLike<HTMLElement> | null }).labels;
   const associated = labels ?? null;
   if (associated !== null && associated.length > 0) {
     const text = Array.from(associated)
-      .map((label) => normalizeName(label.textContent ?? ""))
-      .filter((part) => part !== "")
+      .map((label) => label.textContent ?? "")
+      .filter((part) => part.trim() !== "")
       .join(" ");
-    if (text !== "") {
+    if (text.trim() !== "") {
       return text;
     }
   }
   const id = element.getAttribute("id");
   if (id === null || id === "") {
-    return "";
+    return undefined;
   }
   for (const label of element.ownerDocument.querySelectorAll("label[for]")) {
     if (label.getAttribute("for") !== id) {
       continue;
     }
-    const text = normalizeName(label.textContent ?? "");
-    if (text !== "") {
+    const text = label.textContent ?? "";
+    if (text.trim() !== "") {
       return text;
     }
   }
-  return "";
+  return undefined;
 }
 
-/** The explicit role, or the implicit role of the tag. */
-export function accessibleRole(element: Element): string | undefined {
-  const explicit = element.getAttribute("role");
-  if (explicit !== null) {
-    const first = explicit.trim().split(/\s+/u)[0];
-    if (first !== undefined && first !== "") {
-      return first.toLowerCase();
+/**
+ * A described element: the tag, the attributes the computation reads, the resolved
+ * role, the native label and the children, recursively.
+ *
+ * A comment node and a text node are different to a name and both are cheap here:
+ * comments are dropped because their text is not content, and text is kept as it is
+ * because the computation collapses the whitespace once, at the end.
+ */
+function describe(element: Element, depth: number): DescribedElement {
+  const attributes: Record<string, string> = {};
+  for (const name of READ_ATTRIBUTES) {
+    const value = element.getAttribute(name);
+    if (value !== null) {
+      attributes[name] = value;
     }
   }
-  return implicitRole(element);
+  const children: (DescribedElement | string)[] = [];
+  if (depth < MAX_DESCRIBE_DEPTH) {
+    for (const node of Array.from(element.childNodes)) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const text = node.nodeValue;
+        if (text !== null && text !== "") {
+          children.push(text);
+        }
+        continue;
+      }
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        children.push(describe(node as Element, depth + 1));
+      }
+    }
+  }
+  const label = associatedLabelText(element);
+  const role = explicitRole(element) ?? roleFromTag(element);
+  return {
+    tag: element.tagName.toLowerCase(),
+    attributes,
+    children,
+    ...(label === undefined ? {} : { label }),
+    ...(role === undefined ? {} : { role }),
+  };
 }
 
-function implicitRole(element: Element): string | undefined {
+/** A scope that describes a target only when a labelledby actually points at it, and
+ * once per name: walking the whole tree up front would make one name cost the page. */
+function scopeFor(element: Element): NameScope {
+  const described = new Map<string, DescribedElement | undefined>();
+  return {
+    get(id: string): DescribedElement | undefined {
+      if (described.has(id)) {
+        return described.get(id);
+      }
+      const target = elementById(element, id);
+      const description = target === undefined ? undefined : describe(target, 0);
+      described.set(id, description);
+      return description;
+    },
+  };
+}
+
+/**
+ * The accessible name, computed by foundation/text-name over a description of this
+ * element and the elements its `aria-labelledby` points at.
+ *
+ * `aria-describedby` is deliberately not consulted: a description is not a name.
+ */
+export function accessibleName(element: Element): string {
+  return accessibleNameOf(describe(element, 0), scopeFor(element));
+}
+
+/**
+ * The explicit role, or the implicit role of the tag. A form and a section get a role
+ * only when they have a name — that is the rule that keeps every unnamed section out
+ * of a reader's landmark list — which is why they are the two entries that need the
+ * name computation, and the two that go last.
+ */
+export function accessibleRole(element: Element): string | undefined {
+  const explicit = explicitRole(element);
+  if (explicit !== undefined) {
+    return explicit;
+  }
+  const tag = element.tagName.toLowerCase();
+  if (tag === "form" || tag === "section") {
+    if (accessibleName(element) === "") {
+      return undefined;
+    }
+    return tag === "form" ? "form" : "region";
+  }
+  return roleFromTag(element);
+}
+
+/** The role a tag implies, from HTML-AAM's table. Form and section are handled by
+ * `accessibleRole`, because their role depends on whether they have a name. */
+function roleFromTag(element: Element): string | undefined {
   const tag = element.tagName.toLowerCase();
   switch (tag) {
     case "a":
@@ -178,8 +252,6 @@ function implicitRole(element: Element): string | undefined {
       return "figure";
     case "footer":
       return "contentinfo";
-    case "form":
-      return accessibleName(element) === "" ? undefined : "form";
     case "h1":
     case "h2":
     case "h3":
@@ -243,8 +315,6 @@ function implicitRole(element: Element): string | undefined {
       return "paragraph";
     case "progress":
       return "progressbar";
-    case "section":
-      return accessibleName(element) === "" ? undefined : "region";
     case "select": {
       const size = Number(element.getAttribute("size") ?? "0");
       return element.hasAttribute("multiple") || size > 1 ? "listbox" : "combobox";
