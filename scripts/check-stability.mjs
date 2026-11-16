@@ -30,7 +30,13 @@ const fix = args.includes("--fix");
 const skipIndex = args.indexOf("--skip");
 const skip = skipIndex >= 0 ? args[skipIndex + 1] : undefined;
 
-const tagIn = (text) => TAGS.find((tag) => text.includes(tag));
+const TAG_LINE = /^[ \t]*(?:\/\/|\*|\/\*\*)?[ \t]*@(stable|experimental)\b/m;
+
+/** The tag the text states, as a token at the start of a comment line rather than as prose. */
+const tagIn = (text) => {
+  const match = TAG_LINE.exec(text);
+  return match === null || match[1] === undefined ? undefined : "@" + match[1];
+};
 
 /** Every TypeScript source file in a package, minus tests and fixtures. */
 function sources(dir) {

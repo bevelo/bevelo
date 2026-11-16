@@ -1,0 +1,9 @@
+{
+  "title": "Kernel",
+  "pages": [
+    "define-a-primitive",
+    "render-a-primitive",
+    "style-a-component",
+    "handle-changes"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "title": "Behaviors",
+  "pages": [
+    "focus",
+    "selection",
+    "drag-and-drop",
+    "direct-manipulation",
+    "lists",
+    "trees",
+    "motion",
+    "popups",
+    "preferences",
+    "canvas"
+  ]
+}

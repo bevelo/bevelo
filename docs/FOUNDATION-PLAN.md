@@ -102,3 +102,37 @@ The extensions to the three existing modules are the "crippled version" answer i
 - **Two of the four domains are pure by construction** — no clock, no element, no globals — because the
   DOM half already exists in `platform.ts`. The agents that took the pure half left the DOM half
   explicitly undone, with the reason, rather than writing a second DOM layer.
+
+## Wave 2 delivered
+
+Four more domains and the two completion passes, 8,792 new lines of foundation, 542 new tests:
+
+| domain | lines | what it answers |
+|---|---|---|
+| platform | 2,971 | viewport metrics with unusable-number rules, a media snapshot (reduced motion, scheme, contrast, pointer/hover, orientation, breakpoints) with "unknown" ≠ "no", an observation plan by role, visibility precedence with hysteresis, pointer idle with the clock as a parameter, clipboard outcomes as data, document policy (scrollbar gutter, inert regions, focus pull), and one DOM adapter file |
+| direct-manipulation | 1,657 | one transform value (compose/decompose/matrix/pivot/invert), drag with aspect/axis/grid/bounds, eight resize grips whose untouched edges stay exactly put when limits clamp, rotation with constrain-and-snap, pinch with a rebased pan when one finger lifts, handle hit testing that is constant on screen, and a session reducer |
+| date | 1,767 | a day key that is the date package's civil date under the calendar's name, week policy (ISO vs locale, the Thursday rule cross-checked over 41 years), month grids with week numbers, ranges that merge with a tolerance, disabled-day policies with reasons, relative and duration formatting where both dates are parameters |
+| preferences + storage | 1,851 | a preference definition/store/resolution with one identity until the bytes change, pointer and colour-scheme decisions with `system` explicit, and a versioned storage envelope with a migration chain, ttl, quota-as-a-value, cookie and localStorage backends, and namespacing that cannot collide |
+
+### What wave 2 found
+
+- **Two domains declared the same type.** `platform` and `preferences` both wrote `PointerPrecision` (three
+  values, same meaning) because they were built in parallel; the root barrel caught it as a duplicate
+  identifier. Preferences now re-exports the media snapshot's declaration, and platform's viewport shapes
+  were renamed `ViewportSize`/`ViewportRect` because the positioning engine already owns `Rect`/`Size`.
+  Two structurally identical unions are exactly the drift the foundation layer exists to prevent.
+- **The stability check was fooled by prose.** Its first version matched `@stable` anywhere in a file, so a
+  header saying "it becomes @stable when a component ships on it" counted as a tag. It now requires the tag
+  as a token at the start of a comment line — which moved 857 declarations to `@experimental`, the correct
+  answer for blocks that have not shipped on a component yet.
+- **`export *` is invisible to `check:public-exports`, on purpose.** A domain's names have to be written into
+  the root barrel to be published, so the barrel now carries one explicit value block and one explicit type
+  block per domain; the wiring script is idempotent and skips names the root already publishes.
+
+### Still ahead
+
+Wave 3 (canvas, disclosure, gauge/image completion, kernel-as-facade) and wave 4 — **the wiring wave**, where
+`select`/`combobox`/`listbox`, `resizable`, `image-cropper`, `carousel`, `calendar`, `dialog`, `popover` and
+`tooltip` move onto these modules and their private copies are deleted. Until that wave lands the gap is real
+but invisible to a user, which is why the plan puts it last: a foundation nobody consumes is a second
+implementation with better comments.

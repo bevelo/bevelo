@@ -1,0 +1,19 @@
+{
+  "title": "Core",
+  "pages": [
+    "kernel",
+    "compose-behaviors",
+    "reference",
+    "text",
+    "number",
+    "date",
+    "color",
+    "image",
+    "storage",
+    "platform",
+    "mobile",
+    "behaviors",
+    "observe",
+    "testing"
+  ]
+}
