@@ -169,6 +169,7 @@ export function createDragController(options: DragControllerOptions): DragContro
    */
   function measureAll(): void {
     const measured: DragItem[] = [];
+    knownAtMeasure = new Set(space.draggables().map((node) => node.id));
     for (const node of space.draggables()) {
       const rect = pinnedRect(node.id) ?? space.rectOf(node.id);
       if (rect === undefined) continue;
@@ -234,13 +235,81 @@ export function createDragController(options: DragControllerOptions): DragContro
     },
   });
 
+  /**
+   * The ids the engine knows, in registration order, minus the ones the last measurement could
+   * not see.
+   *
+   * Registration order is the order the space was filled in, which is the order a fresh list
+   * has; the measurement exists to drop rows that are in the space but not on screen
+   * (`display: none`, a collapsed group), never to reorder them. Rejected alternative: derive
+   * the order geometrically here, which duplicates what `ordering` does at drag time and
+   * disagrees with it whenever a host's ordering is not "sort by y".
+   */
+  function measuredIds(): readonly string[] {
+    if (list.length === 0) return space.draggables().map((node) => node.id);
+    return list.map((item) => item.id);
+  }
+
+  /**
+   * The order the list had the last time this controller resolved one.
+   *
+   * Kept here rather than read back from the session, because the two are not the same answer:
+   * the session's own ordering runs over its item list and is reset by `setItems` whenever the
+   * registry is measured, while the controller's is the one the host is told about (the `end`
+   * event and the plan). Reading the session's would make an idle snapshot disagree with the drag
+   * that preceded it — which is exactly the bug this whole change is about, one layer down.
+   */
+  let resolvedOrder: readonly string[] = [];
+  /**
+   * The ids the space held when the list was last measured.
+   *
+   * The difference between "this row was not visible" and "this row is new" — see reconcile. Empty
+   * until the first measurement, which is what makes a never-measured controller report the whole
+   * registered list.
+   */
+  let knownAtMeasure: ReadonlySet<string> = new Set();
+  /**
+   * The order the list had when the current drag started.
+   *
+   * A cancel means "as if the drag never happened", so it restores this rather than keeping the
+   * prospective order the drag had reached: an idle controller that reports a cancelled drag's
+   * last guess is a controller whose host reorders the list when the user pressed Escape.
+   */
+  let orderAtStart: readonly string[] = [];
+
+  /**
+   * The resolved order, brought up to date with the registry without measuring anything.
+   *
+   * Three cases, and the difference between them is what makes this correct without a layout read:
+   * an id that **left** is dropped (the registry is the authority on existence), an id that
+   * **arrived since the last measurement** is appended (it has no known position yet, and
+   * registration order is the only order knowable for free), and an id that was **already there
+   * when the list was measured** and did not appear is dropped too — that is a row the
+   * measurement could not see (`display: none`, a collapsed group), and re-adding it would undo
+   * the measurement that decided it.
+   */
+  function reconcile(order: readonly string[]): readonly string[] {
+    const registered = space.draggables().map((node) => node.id);
+    const registeredSet = new Set(registered);
+    const kept = order.filter((id) => registeredSet.has(id));
+    const seen = new Set(kept);
+    for (const id of registered) {
+      if (seen.has(id) || knownAtMeasure.has(id)) continue;
+      seen.add(id);
+      kept.push(id);
+    }
+    return kept;
+  }
+
   /** The order the list would take if the drag ended now: the host's ordering decides. */
   function orderOf(currentId: string | undefined, overId: string | undefined): readonly string[] {
-    const base = list.map((item) => item.id);
-    // Without a drag there is no prospective order to report, so the answer is the measured
-    // list itself rather than a stale commitment.
-    if (currentId === undefined) return base;
-    return ordering({ activeId: currentId, overId, order: base });
+    // Without a drag there is no prospective order to report, so the answer is the last one this
+    // controller resolved, or — if it never has — the registered list, whose order is a fact the
+    // registry already knows and no measurement is needed to state.
+    if (currentId === undefined) return reconcile(resolvedOrder.length > 0 ? resolvedOrder : measuredIds());
+    const order = reconcile(ordering({ activeId: currentId, overId, order: measuredIds() }));
+    resolvedOrder = order;
+    return order;
   }
 
   /** The container the over node belongs to, as the droppables declare it. */
@@ -322,6 +391,8 @@ export function createDragController(options: DragControllerOptions): DragContro
     }
     activeId = attachment.node.id;
     activeRect = rect;
+    // Everything a cancel has to put back: the list as it stands before this drag moves anything.
+    orderAtStart = reconcile(resolvedOrder.length > 0 ? resolvedOrder : measuredIds());
     measureAll();
     session.setItems(candidates);
     // The press is replayed now rather than when it landed: the session's start needs measured
@@ -416,6 +487,7 @@ export function createDragController(options: DragControllerOptions): DragContro
         activeId = undefined;
         activeRect = undefined;
         stale = false;
+        resolvedOrder = orderAtStart;
         publish({ type: "cancel", snapshot: snapshotOf(session.state), reason: signal.reason });
         return;
       }
@@ -444,6 +516,7 @@ export function createDragController(options: DragControllerOptions): DragContro
     activeId = undefined;
     activeRect = undefined;
     stale = false;
+    resolvedOrder = orderAtStart;
     publish({ type: "cancel", snapshot: snapshotOf(session.state), reason });
   }
 
@@ -494,6 +567,11 @@ export function createDragController(options: DragControllerOptions): DragContro
     // registering anyway would put one element in it twice.
     const unregister = ownsSpace ? space.registerDraggable(node) : undefined;
     attachments.set(attachment, { tracker, stop, unregister });
+    // Deliberately measured later, not here: a row that just mounted may not have been laid out
+    // yet, so a measurement now would cache the zero box and the next host that asks for the
+    // element's rect would be told 0×0 — the failure the react compat suite caught. The order
+    // does not need it either (see reconcile): ids that arrived since the last measurement are
+    // appended without a layout read.
     return () => {
       detach(attachment);
     };
@@ -526,10 +604,32 @@ export function createDragController(options: DragControllerOptions): DragContro
     if (ownsSpace) space.dispose();
   }
 
+  // The idle snapshot is derived on read and memoised: a list changes without a drag (a host
+  // adds a row, filters the view), so an idle answer that is a memory of the last drag goes
+  // stale, and hosts put this object in dependency arrays, so a fresh object per read would
+  // re-render them for nothing.
+  let idle: { readonly order: readonly string[]; readonly snapshot: DragSnapshot } | undefined;
+
+  function idleSnapshotNow(): DragSnapshot {
+    const order = orderOf(undefined, undefined);
+    if (idle !== undefined && sameOrder(idle.order, order)) return idle.snapshot;
+    // The last published snapshot is the same answer when it names the same order, and reusing it
+    // keeps the object identity a host is already holding.
+    if (snapshot.phase === "idle" && sameOrder(snapshot.order, order)) {
+      idle = { order, snapshot };
+      return snapshot;
+    }
+    const next = idleSnapshot(order);
+    idle = { order, snapshot: next };
+    return next;
+  }
+
   return {
     attach,
     get snapshot(): DragSnapshot {
-      return snapshot;
+      // Idle is derived, not remembered. During a drag the snapshot is the drag's, published once
+      // per resolved frame, which is what makes reading it in a write pass cheap.
+      return session.state.phase === "idle" ? idleSnapshotNow() : snapshot;
     },
     subscribe(listener): () => void {
       listeners.add(listener);

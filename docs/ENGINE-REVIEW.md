@@ -137,3 +137,14 @@ another element is driving.
 commit, an unregister or a dispose clears the held transform. Recorded because "cancel twice" is exactly
 what a host writes in a cleanup path.
 
+
+### Fixed: the idle order
+
+`DragSnapshot.order` was `[]` on an idle controller and the order the drag resolved after one, so a host
+rendering "the order the list would have" had to special-case the first render. It is now derived from
+three sources — the registry before any measurement, the last order this controller resolved after a drag,
+and the pre-drag order after a cancel — with no measurement added: a row that arrives is appended in
+registration order until the next measurement places it. The fix also removed a duplicated notion of order: the
+controller now answers from its own resolved order instead of the session's `context.order`, which
+`setItems` resets on every measurement and which had been making the idle snapshot disagree with the
+`end` event that preceded it.

@@ -710,3 +710,40 @@ Both were invisible to jsdom and to every unit test, and both would have been bl
 The screenshots in `test-results/engine-examples/` are the gate's own output: `throw-release.png`,
 `throw-momentum.png` and `throw-landed.png` are one throw, and `reorder-cancelled.png` is a layout pass
 cancelled mid-flight with the rows landed.
+## 26. The idle order: `DragSnapshot.order` stops being a memory of the last drag
+
+The gap, as recorded in the review: an idle controller reported `order: []` until a drag had measured the
+list, and after a drop it reported the order the *drag* resolved — so "the order the list would have" was
+a memory rather than an answer, and a host rendering it had to special-case "before the first drag".
+
+It is now derived, in three cases, each with a different source:
+
+| state | the answer | why |
+|---|---|---|
+| nothing measured yet | the registered ids, in registration order | the registry already knows the order; it is a fact, not a measurement |
+| after a drag was resolved | that order, minus ids that left the space | it is what the host was told, and what the plan used |
+| after a cancel | the order the drag started from | a cancel means *as if the drag never happened* |
+
+Two decisions inside it matter more than the feature:
+
+- **The controller keeps its own resolved order instead of reading the session's.** The session's
+  `context.order` is reset by `setItems` on every registry measurement, so reading it made the idle
+  snapshot disagree with the `end` event that preceded it. Two copies of "the order" were the actual
+  problem; one of them is now the answer and the other is internal bookkeeping.
+- **Nothing measures earlier than before.** The first attempt requested a frame per registration so a
+  newly mounted row would be measured; two suites caught it — a measurement before the host has laid the
+  element out caches the zero box, and the compat bridge then reported a droppable's rect as `0,0,0,0`
+  forever. The order needs no measurement at all (a new id is appended in registration order), so the
+  fix touches no timing. What it did expose is a real cache bug: a zero box was cached like any other,
+  so an element that mounted before its layout stayed permanently zero-sized. The space no longer
+  caches a zero measurement, and a cached rect carries the registry version it was measured under, so a
+  registration forces the next read to measure again.
+
+The idle snapshot is memoised, because hosts put it in dependency arrays: repeated reads with the same
+list return the same object. It is derived in the `snapshot` getter rather than updated on registration,
+because a host-owned space can change without the controller being told.
+
+Seven tests pin it (the idle answer before a drag, after a drop, after a cancel, a row added while idle,
+a row removed while idle, a host ordering followed with no drag in flight, and the object identity), and
+two existing expectations had to change because they encoded the old behaviour — which is the honest
+signal that a contract moved rather than a test being bent.

@@ -585,9 +585,9 @@ describe("createDragController", () => {
       delta: { x: 0, y: 0 },
       overId: undefined,
       overContainerId: undefined,
-      // Nothing has measured the list yet — the idle snapshot is built before any attach —
-      // so an idle host reads an empty order, not the attached rows' order.
-      order: [],
+      // The idle order is the registered list even though no drag has measured it: "the order
+      // the list would have" must not depend on whether a drag has happened yet.
+      order: ["a", "b", "c"],
     });
 
     // The abandoned press left nothing behind: the next gesture is read from its own press.
@@ -863,6 +863,77 @@ describe("createDragController", () => {
     drag.moveTo(52, 50);
 
     expect(drag.controller.snapshot.overId).toBe("a");
+    expect(drag.controller.snapshot.order).toEqual(["c", "b", "a"]);
+  });
+});
+
+describe("the order an idle controller reports", () => {
+  // The gap this closes: an idle controller used to answer with an empty order until a drag had
+  // measured the list, so a host rendering "the order the list would have" had to special-case
+  // "before the first drag". The order is now derived from the registry when nothing has been
+  // measured, from the committed result after a drop, and reconciled when rows come and go.
+
+  it("is the registered list before any drag has measured it", () => {
+    const drag = fixture();
+    expect(drag.controller.snapshot.order).toEqual(["a", "b", "c"]);
+  });
+
+  it("is the order the drop left behind, not the order the rows registered in", () => {
+    const drag = fixture();
+    drag.press("b");
+    drag.moveTo(52, 150);
+    drag.moveTo(52, 50);
+    console.log("PROBE during:", JSON.stringify(drag.controller.snapshot.order), drag.controller.snapshot.phase);
+    drag.releaseTo(52, 50);
+    console.log("PROBE after release:", JSON.stringify(drag.controller.snapshot.order), drag.controller.snapshot.phase);
+    drag.controller.settle();
+    console.log("PROBE after settle:", JSON.stringify(drag.controller.snapshot.order), drag.controller.snapshot.phase);
+
+    expect(drag.controller.snapshot.phase).toBe("idle");
+    expect(drag.controller.snapshot.order).toEqual(["b", "a", "c"]);
+  });
+
+  it("gains a row registered while idle, without announcing a drag event", () => {
+    const drag = fixture();
+    const late: DraggableNode = { id: "d", element: mount() };
+    drag.space.registerDraggable(late);
+    drag.space.place("d", { x: 0, y: 300, width: 100, height: 100 });
+    drag.loop.advance(16);
+
+    expect(drag.controller.snapshot.order).toEqual(["a", "b", "c", "d"]);
+    // A page that mounted a row is not a drag: no event, only an answer when asked.
+    expect(drag.events).toEqual([]);
+  });
+
+  it("loses a row that unregisters while idle", () => {
+    const drag = fixture();
+    const unregister = drag.space.registerDraggable({ id: "d", element: mount() });
+    drag.space.place("d", { x: 0, y: 300, width: 100, height: 100 });
+    drag.loop.advance(16);
+    expect(drag.controller.snapshot.order).toContain("d");
+
+    unregister();
+    expect(drag.controller.snapshot.order).toEqual(["a", "b", "c"]);
+  });
+
+  it("answers with the same object while nothing about the list changed", () => {
+    const drag = fixture();
+    const first = drag.controller.snapshot;
+    // Hosts put this in dependency arrays: a fresh object per read would re-render for nothing.
+    expect(drag.controller.snapshot).toBe(first);
+    expect(drag.controller.snapshot).toBe(first);
+  });
+
+  it("follows a host ordering with no drag in flight, once it has been resolved", () => {
+    // The ordering is the host's: a reverse ordering means the idle answer after a drag is the
+    // resolved one, not the registration order the space happens to hold.
+    const drag = fixture({
+      ordering: ({ order }) => [...order].reverse(),
+    });
+    drag.press("a");
+    drag.moveTo(50, 120);
+    drag.releaseTo(50, 120);
+    drag.controller.settle();
     expect(drag.controller.snapshot.order).toEqual(["c", "b", "a"]);
   });
 });

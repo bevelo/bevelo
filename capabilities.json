@@ -357,7 +357,7 @@
       {
         "id": "dnd.controller",
         "status": "owned",
-        "summary": "One drag at a time: pointer in, activation, modifiers once, collision from measured rects, the prospective order out, and one lifecycle event per change. Re-measures on scroll instead of colliding against the rects the drag started with.",
+        "summary": "One drag at a time: pointer in, activation, modifiers once, collision from measured rects, and the order the list would take. Its snapshot answers for an idle list too — the registered order before anything has measured, the order the last drag resolved after one, the starting order after a cancel — because \"the order the list would have\" must not depend on whether a drag has happened yet.",
         "exports": [
           "createDragController"
         ]

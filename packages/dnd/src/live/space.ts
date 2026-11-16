@@ -37,7 +37,17 @@ export function createDragSpace(document?: Document): DragSpace {
   // The id-keyed answer, filled from the cache. It exists so a collision pass and the plan
   // that follows it answer from one snapshot: a scroll between the two reads would
   // otherwise move every row while the drag was still deciding which row it is over.
-  const rects = new Map<string, Rect>();
+  /**
+   * Rects already read, and the registry version each was measured under.
+   *
+   * The version is what makes a stale entry detectable without a scroll: an element that has
+   * just mounted has no valid box yet, and a rect measured before the element set changed may
+   * have been a pre-layout zero — the box jsdom always reports and a browser reports for an
+   * element that is not rendered yet. Reading again after a registration is one measurement at
+   * mount, against a rect that is wrong for the life of the page.
+   */
+  const rects = new Map<string, { rect: Rect; version: number }>();
+  let registryVersion = 0;
   let draggableList: readonly DraggableNode[] = [];
   let droppableList: readonly DroppableNode[] = [];
   let cache: RectCache | null = null;
@@ -57,6 +67,7 @@ export function createDragSpace(document?: Document): DragSpace {
     }
     draggableList = draggables;
     droppableList = droppables;
+    registryVersion += 1;
   };
 
   /**
@@ -131,15 +142,27 @@ export function createDragSpace(document?: Document): DragSpace {
       const slot = slots.get(id);
       if (slot === undefined) return undefined;
       const measured = rects.get(id);
-      if (measured !== undefined) return measured;
+      if (measured !== undefined && measured.version === registryVersion) return measured.rect;
       // Disabled nodes are measured like any other: their slot is still reserved, and the
       // controller — not the registry — is what ignores them.
       //
       // Transform-agnostic: a list collects rects from its layout slots, not from the
       // transforms it is still writing. The option is passed where the choice is made
       // rather than left to the cache's default.
-      const rect = ensureCache().read(slot.element, { ignoreTransform: true });
-      rects.set(id, rect);
+      const cacheUsed = ensureCache();
+      const rect = cacheUsed.read(slot.element, { ignoreTransform: true });
+      // A zero box is not stored: it is what an element that is not rendered reports, and caching
+      // it would make "the rect" permanently wrong for an element that mounts before its layout
+      // (jsdom always, a browser for a display:none row). The cost of not caching it is one read
+      // per access for an element that is visibly absent.
+      if (rect.width !== 0 || rect.height !== 0) {
+        rects.set(id, { rect, version: registryVersion });
+      } else {
+        // The cache holds a box per element and would hand the same zero back forever, so the
+        // element is evicted from it rather than only from the map above: the next read measures,
+        // which is what makes a row that mounted before its layout correct itself.
+        cacheUsed.invalidate(slot.element);
+      }
       return rect;
     },
 
