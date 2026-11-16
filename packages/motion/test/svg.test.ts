@@ -409,6 +409,219 @@ describe("the SVG stage", () => {
   });
 });
 
+describe("the SVG writer's sink rules", () => {
+  it("composes scaleX and scaleY as a pair, because the attribute has one scale function", () => {
+    // A single axis still renders as a pair: a caller animating scaleX alone must not be
+    // followed by a stale scaleY it never set, and the missing axis is 1, not 0.
+    expect(composeSvgTransform({ scaleX: 2 })).toBe("scale(2, 1)");
+    expect(composeSvgTransform({ scaleX: 2, scaleY: 3 })).toBe("scale(2, 3)");
+    // The long name wins over the short one, as in the writer: two names for one axis must not
+    // double the travel.
+    expect(composeSvgTransform({ scale: 2, scaleY: 4 })).toBe("scale(2, 4)");
+  });
+
+  it("draws nothing rather than NaN when a dash input is not a finite number", () => {
+    // A NaN in a dash is dropped by the parser, which leaves the previous dash on screen — the
+    // frozen value this module exists to prevent. Every unsound input lands on the same zero.
+    expect(composePathDash(Number.NaN, 1, 0, 1)).toEqual({ dasharray: "0 0", dashoffset: "0" });
+    expect(composePathDash(100, 1, 0, Number.NaN)).toEqual({ dasharray: "100 0", dashoffset: "0" });
+    expect(composePathDash(100, 1, Number.POSITIVE_INFINITY, 1)).toEqual({
+      dasharray: "100 100",
+      dashoffset: "0",
+    });
+  });
+
+  it("a repeated channel and a repeated origin are not writes, and dirty says so", () => {
+    const circle = shape("circle");
+    const writer = createSvgWriter(circle);
+    writer.set("translateX", 10);
+    writer.set("originX", 5);
+    expect(writer.dirty).toBe(true);
+    writer.flush();
+    expect(circle.getAttribute("transform")).toBe("translate(5, 0) translate(10, 0) translate(-5, 0)");
+    expect(writer.dirty).toBe(false);
+
+    const setAttribute = vi.spyOn(circle, "setAttribute");
+    writer.set("translateX", 10);
+    writer.set("originX", 5);
+    // The same value is not a change: a frame that re-sets every track must not re-write the
+    // attribute the browser already has.
+    expect(writer.dirty).toBe(false);
+    writer.flush();
+    expect(setAttribute).not.toHaveBeenCalled();
+  });
+
+  it("an origin with no transform channel composes nothing, so a stale transform is removed", () => {
+    const circle = shape("circle");
+    const writer = createSvgWriter(circle);
+    circle.setAttribute("transform", "rotate(45)");
+
+    // The origin conjugates a transform. With no channel there is nothing to conjugate, and an
+    // empty transform attribute is a parse error the browser drops, so the honest answer is to
+    // remove the attribute the writer used to own.
+    writer.set("originX", 10);
+    writer.flush();
+    expect(circle.getAttribute("transform")).toBeNull();
+  });
+
+  it("peek() reports only what is there: no transform line and no dash when nothing composes one", () => {
+    const circle = shape("circle");
+    const writer = createSvgWriter(circle);
+    writer.set("r", 5);
+    writer.set("opacity", 0.5);
+
+    // Attribute names as attribute names, CSS as CSS, and the two composed sinks absent rather
+    // than present-and-empty.
+    expect(writer.peek()).toEqual({ r: "5", opacity: "0.5" });
+  });
+
+  it("a destroyed writer is inert: set(), flush() and a second destroy() do nothing", () => {
+    const circle = shape("circle");
+    const writer = createSvgWriter(circle);
+    writer.set("r", 5);
+    writer.flush();
+    writer.destroy();
+
+    writer.set("r", 9);
+    writer.flush();
+    writer.destroy();
+    // A job already scheduled when the host tore the element down must not write to it.
+    expect(circle.getAttribute("r")).toBe("5");
+    expect(writer.dirty).toBe(false);
+  });
+});
+
+describe("the SVG stage's registration and length edges", () => {
+  it("accepts a numeric string for a drawing channel, because a derived value may produce one", () => {
+    const circle = shape("circle");
+    const { stage, loop } = instantStage(circle, 100);
+    stage.track({ name: "progress", intent: () => 0.5 });
+    stage.derived("pathLength", ["progress"], (values) => String(values["progress"] ?? 0));
+
+    loop.advance(16);
+    // "0.5" and 0.5 mean one number to a drawing channel; the string is not written anywhere.
+    expect(circle.style.getPropertyValue("stroke-dasharray")).toBe("50 100");
+  });
+
+  it("pathOffset alone draws the whole path, because a missing pathLength means one full dash", () => {
+    const circle = shape("circle");
+    const { stage, loop } = instantStage(circle, 100);
+    stage.track({ name: "pathOffset", intent: () => 0.25 });
+
+    loop.advance(16);
+    // A host that registers only an offset must not have to register a length to get a path.
+    expect(circle.style.getPropertyValue("stroke-dasharray")).toBe("100 100");
+    expect(circle.style.getPropertyValue("stroke-dashoffset")).toBe("-25");
+  });
+
+  it("refuses a derived drawing value on an element with no length, when it draws", () => {
+    const circle = shape("circle");
+    const stage = createSvgStage(circle, { frame: createManualFrameLoop(), reducedMotion: () => false });
+    stage.track({ name: "progress", intent: () => 0.5 });
+    // A derived value is not screened by the registration check track() applies, so the error
+    // arrives at the first flush or present that draws — with the same message and the same fix.
+    stage.derived("pathLength", ["progress"], (values) => values["progress"] ?? 0);
+
+    expect(stage.pathLength).toBeUndefined();
+    expect(() => stage.present()).toThrow(/needs a total length/);
+    expect(() => stage.flush()).toThrow(/needs a total length/);
+  });
+
+  it("a getTotalLength that answers nothing is not a length: the option's fallback is used", () => {
+    const path = shape("path");
+    Object.assign(path, { getTotalLength: () => Number.NaN });
+
+    // A server render's stubbed geometry, or an element whose d is empty: a non-finite answer is
+    // not a measurement, so the length the host supplied is what the stage draws with.
+    const stage = createSvgStage(path, {
+      frame: createManualFrameLoop(),
+      reducedMotion: () => false,
+      length: 120,
+    });
+    expect(stage.pathLength?.length).toBe(120);
+  });
+
+  it("refresh() that answers nothing keeps the length it had", () => {
+    const path = shape("path");
+    let measured = 100;
+    Object.assign(path, { getTotalLength: () => measured });
+    const stage = createSvgStage(path, { frame: createManualFrameLoop(), reducedMotion: () => false });
+
+    // A briefly detached path must not turn a working stage into a throwing one; the stale dash
+    // the host asked to refresh is the smaller wrong.
+    measured = Number.NaN;
+    expect(stage.pathLength?.refresh()).toBe(100);
+    expect(stage.pathLength?.length).toBe(100);
+  });
+
+  it("inherits the module's environment when no reducedMotion is passed, and labels its errors", () => {
+    const circle = shape("circle");
+    // No reducedMotion: the stage falls back to the module's one environment (a media query per
+    // module graph, not per stage). present() only has to agree with the intent.
+    const stage = createSvgStage(circle, { frame: createManualFrameLoop() });
+    stage.track({ name: "r", intent: () => 8 });
+    expect(stage.attributes()).toEqual({ r: "8" });
+    stage.dispose();
+
+    // The name is what every refusal message from this stage is prefixed with, which is the
+    // point of the option: a page with three stages must be able to tell them apart in a log.
+    const named = createSvgStage(shape("circle"), { frame: createManualFrameLoop(), name: "badge" });
+    named.track({ name: "r", intent: () => 1 });
+    expect(() => named.track({ name: "r", intent: () => 1 })).toThrow(/svg stage:badge/);
+  });
+
+  it("attributes() carries the composed transform and present() the CSS half of one intent", () => {
+    const circle = shape("circle");
+    const stage = createSvgStage(circle, { frame: createManualFrameLoop(), reducedMotion: () => false });
+    stage.track({ name: "translateX", intent: () => 10, role: "transform" });
+    stage.track({ name: "originX", intent: () => 5 });
+
+    // The attribute half: geometry and the matrix, with the origin conjugated around it.
+    expect(stage.attributes()).toEqual({
+      transform: "translate(5, 0) translate(10, 0) translate(-5, 0)",
+    });
+    // The style half: nothing here is a CSS property, so nothing is promised.
+    expect(stage.present()).toEqual({});
+  });
+
+  it("is inert after dispose, including a second dispose() and a flush", () => {
+    const circle = shape("circle");
+    const { stage, loop } = instantStage(circle, 100);
+    stage.track({ name: "r", intent: () => 12 });
+    // The write frame and the quiet one it earns, so the demand counted below is the teardown's.
+    loop.advance(64);
+    expect(circle.getAttribute("r")).toBe("12");
+
+    stage.dispose();
+    const frames = loop.stats.frames;
+    stage.flush();
+    stage.request();
+    stage.dispose();
+    loop.advance(64);
+
+    expect(loop.stats.frames).toBe(frames);
+    // The element keeps what it was left with, like a destroyed writer.
+    expect(circle.getAttribute("r")).toBe("12");
+  });
+
+  it("refuses duplicate names and a derived value that reads another derived value", () => {
+    const stage = createSvgStage(shape("circle"), {
+      frame: createManualFrameLoop(),
+      reducedMotion: () => false,
+    });
+    stage.track({ name: "r", intent: () => 1 });
+    stage.derived("area", ["r"], (values) => (values["r"] ?? 0) * 2);
+
+    // One namespace across tracks and derived values; both directions of a collision throw.
+    expect(() => stage.track({ name: "r", intent: () => 2 })).toThrow(/already registered/);
+    expect(() => stage.track({ name: "area", intent: () => 2 })).toThrow(/already registered/);
+    expect(() => stage.derived("area", ["r"], () => 0)).toThrow(/already registered/);
+    // Phase 1: a derived value reads tracks, so chaining is refused at the line that made it.
+    expect(() => stage.derived("other", ["area"], () => 0)).toThrow(/phase 1/);
+    expect(() => stage.derived("third", ["nope"], () => 0)).toThrow(/not a track registered before it/);
+  });
+});
+
 describe("the SVG writer", () => {
   it("writes an attribute only when its value changed", () => {
     const circle = shape("circle");

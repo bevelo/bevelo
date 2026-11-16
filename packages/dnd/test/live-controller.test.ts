@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { ManualFrameLoop, RectCache } from "@ui-kit/runtime";
+import type { ManualFrameLoop, RectCache, Size } from "@ui-kit/runtime";
 import { createManualFrameLoop } from "@ui-kit/runtime";
 import { axisLock } from "../src/modifiers";
 import type { Modifier, ModifierState } from "../src/modifiers";
@@ -191,6 +191,7 @@ interface Fixture {
 
 interface FixtureOptions {
   readonly collision?: DragControllerOptions["collision"];
+  readonly activation?: DragControllerOptions["activation"];
   readonly modifiers?: readonly Modifier[];
   readonly ordering?: DragControllerOptions["ordering"];
   /** Attach the three rows to the controller; a test about attach() opts out. */
@@ -217,6 +218,7 @@ function fixture(options: FixtureOptions = {}): Fixture {
     cache,
     frame: loop,
     document,
+    ...(options.activation === undefined ? {} : { activation: options.activation }),
     ...(options.collision === undefined ? {} : { collision: options.collision }),
     ...(options.modifiers === undefined ? {} : { modifiers: options.modifiers }),
     ...(options.ordering === undefined ? {} : { ordering: options.ordering }),
@@ -515,6 +517,340 @@ describe("createDragController", () => {
     drag.releaseTo(52, 50);
     // Settling: the host's animation owns the movement now, so the plan is withdrawn.
     expect(drag.controller.plan().size).toBe(0);
+  });
+
+  it("runs on the space, cache and document it creates when the host passes none", () => {
+    const loop = createManualFrameLoop();
+    loops.push(loop);
+    const element = mount();
+    const events: DragLifecycleEvent[] = [];
+    const controller = createDragController({ frame: loop });
+    // jsdom measures every box as zero, so this drag is over nothing: what is being proved is
+    // that the node was registered in the space the controller owns (a node it cannot measure
+    // is dropped at activation) and that the document came from the global one.
+    const stop = controller.attach({ id: "only", element });
+    controller.subscribe((event) => {
+      events.push(event as unknown as DragLifecycleEvent);
+    });
+
+    element.dispatchEvent(pointerEvent("pointerdown", { clientX: 0, clientY: 0, timeStamp: clock }));
+    clock += 10;
+    document.dispatchEvent(pointerEvent("pointermove", { clientX: 4, clientY: 0, timeStamp: clock }));
+    expect(events.map((event) => event.type)).toEqual(["start"]);
+    expect(controller.snapshot).toMatchObject({
+      phase: "dragging",
+      activeId: "only",
+      delta: { x: 0, y: 0 },
+    });
+
+    clock += 10;
+    document.dispatchEvent(pointerEvent("pointermove", { clientX: 4, clientY: 30, timeStamp: clock }));
+    clock += 10;
+    document.dispatchEvent(pointerEvent("pointerup", { clientX: 4, clientY: 30, timeStamp: clock }));
+    expect(events.map((event) => event.type)).toEqual(["start", "move", "end"]);
+
+    // Disposing ends the space and the cache it owned, and a late attach installs nothing.
+    controller.dispose();
+    stop();
+    controller.attach({ id: "only", element })();
+    expect(events.map((event) => event.type)).toEqual(["start", "move", "end"]);
+  });
+
+  it("starts the drag at the activation distance the host chose", () => {
+    const drag = fixture({ collision: () => undefined, activation: { distance: 8 } });
+
+    // The fixture presses b at (50, 150); 5 px of travel is inside the host's threshold.
+    drag.press("b");
+    drag.moveTo(55, 150);
+    expect(drag.events).toEqual([]);
+
+    // 8 px is the threshold: the drag begins at the activation point, at delta zero.
+    drag.moveTo(58, 150);
+    expect(drag.types).toEqual(["start"]);
+    expect(drag.controller.snapshot.delta).toEqual({ x: 0, y: 0 });
+  });
+
+  it("reports nothing for a click that never travelled", () => {
+    const drag = fixture({ collision: () => undefined });
+
+    drag.press("b");
+    drag.releaseTo(50, 150);
+
+    // A click and a drag share a press: nothing travelled, so nothing is announced and the
+    // machine was never started.
+    expect(drag.events).toEqual([]);
+    expect(drag.controller.snapshot).toEqual({
+      phase: "idle",
+      activeId: undefined,
+      delta: { x: 0, y: 0 },
+      overId: undefined,
+      overContainerId: undefined,
+      // Nothing has measured the list yet — the idle snapshot is built before any attach —
+      // so an idle host reads an empty order, not the attached rows' order.
+      order: [],
+    });
+
+    // The abandoned press left nothing behind: the next gesture is read from its own press.
+    drag.press("b");
+    drag.moveTo(52, 150);
+    drag.moveTo(52, 170);
+    expect(drag.types).toEqual(["start", "move"]);
+    expect(drag.controller.snapshot.delta).toEqual({ x: 0, y: 20 });
+  });
+
+  it("drops a press on a node the space never measured", () => {
+    const drag = fixture({ collision: () => undefined, autoAttach: false });
+    const orphan = { id: "orphan", element: mount() };
+    const detach = drag.controller.attach(orphan);
+    // The space has no rect for "orphan": starting would move it from 0,0 and teleport it.
+    orphan.element.dispatchEvent(
+      pointerEvent("pointerdown", { clientX: 10, clientY: 10, timeStamp: clock }),
+    );
+
+    drag.moveTo(20, 10);
+    drag.moveTo(40, 10);
+
+    expect(drag.events).toEqual([]);
+    expect(drag.controller.snapshot.phase).toBe("idle");
+    detach();
+  });
+
+  it("does not let a second pointer start a second drag", () => {
+    const drag = fixture({ collision: () => undefined });
+
+    drag.nodeFor("a").element.dispatchEvent(
+      pointerEvent("pointerdown", { pointerId: 1, clientX: 50, clientY: 50, timeStamp: clock }),
+    );
+    document.dispatchEvent(
+      pointerEvent("pointermove", { pointerId: 1, clientX: 52, clientY: 50, timeStamp: clock }),
+    );
+    expect(drag.types).toEqual(["start"]);
+
+    // A second finger lands on another row while the first drag is in flight. Its tracker
+    // reports a press, an activation, moves and a release; the controller owns one drag.
+    drag.nodeFor("b").element.dispatchEvent(
+      pointerEvent("pointerdown", { pointerId: 2, clientX: 50, clientY: 150, timeStamp: clock }),
+    );
+    document.dispatchEvent(
+      pointerEvent("pointermove", { pointerId: 2, clientX: 60, clientY: 250, timeStamp: clock }),
+    );
+    document.dispatchEvent(
+      pointerEvent("pointerup", { pointerId: 2, clientX: 60, clientY: 250, timeStamp: clock }),
+    );
+
+    expect(drag.types).toEqual(["start"]);
+    expect(drag.controller.snapshot.activeId).toBe("a");
+
+    // The first pointer still owns it: its next move is a move of the same drag.
+    document.dispatchEvent(
+      pointerEvent("pointermove", { pointerId: 1, clientX: 52, clientY: 70, timeStamp: clock }),
+    );
+    expect(drag.controller.snapshot.delta).toEqual({ x: 0, y: 20 });
+    document.dispatchEvent(
+      pointerEvent("pointerup", { pointerId: 1, clientX: 52, clientY: 70, timeStamp: clock }),
+    );
+    expect(drag.types).toEqual(["start", "move", "end"]);
+  });
+
+  it("re-measures before colliding on a move, not only on a frame", () => {
+    const drag = fixture();
+    drag.press("b");
+    drag.moveTo(52, 150);
+    drag.moveTo(52, 50);
+    expect(drag.controller.snapshot.overId).toBe("a");
+
+    // The list scrolls under the drag and the frame has not run: the snapshot still holds the
+    // pre-scroll answer, because nothing has resolved the change yet.
+    drag.space.place("a", { x: 0, y: -200, width: 100, height: 100 });
+    drag.space.place("c", { x: 0, y: 0, width: 100, height: 100 });
+    drag.scroll();
+    expect(drag.controller.snapshot.overId).toBe("a");
+
+    // A move is a stronger commitment than a frame: it collides against the fresh rects.
+    drag.moveTo(52, 40);
+    expect(drag.controller.snapshot.overId).toBe("c");
+    expect(drag.types.slice(-2)).toEqual(["move", "over"]);
+    // No frame ran, so nothing had to re-measure through the space: the move itself did.
+    expect(drag.space.invalidations).toBe(0);
+  });
+
+  it("resolves the drop against fresh rects when the release arrives before a frame", () => {
+    const drag = fixture();
+    drag.press("b");
+    drag.moveTo(52, 150);
+    drag.moveTo(52, 50);
+    expect(drag.controller.snapshot.overId).toBe("a");
+
+    drag.space.place("a", { x: 0, y: -200, width: 100, height: 100 });
+    drag.space.place("c", { x: 0, y: 0, width: 100, height: 100 });
+    drag.scroll();
+
+    drag.releaseTo(52, 50);
+
+    // The drop the host receives names c, not the row the drag was over before the scroll:
+    // a release that lands before the frame must not commit the stale target.
+    expect(drag.types.at(-1)).toBe("end");
+    expect(drag.controller.snapshot).toMatchObject({
+      phase: "settling",
+      activeId: "b",
+      overId: "c",
+      order: ["a", "c", "b"],
+    });
+    expect(drag.space.invalidations).toBe(0);
+  });
+
+  it("publishes nothing when a re-measure changes neither the target nor the order", () => {
+    const drag = fixture();
+    drag.press("b");
+    drag.moveTo(52, 150);
+    drag.moveTo(52, 50);
+    const announced = drag.types.length;
+
+    // One row moves 10 px down: b is still over a, and the order the list would take is the
+    // same ids in the same places. Re-measuring is work; announcing it would be a render for
+    // nothing.
+    drag.space.place("a", { x: 0, y: 10, width: 100, height: 100 });
+    drag.scroll();
+    drag.loop.advance(16);
+
+    expect(drag.controller.snapshot.overId).toBe("a");
+    expect(drag.controller.snapshot.order).toEqual(["b", "a", "c"]);
+    expect(drag.types).toHaveLength(announced);
+    // It did re-measure: the space was invalidated exactly once by the frame.
+    expect(drag.space.invalidations).toBe(1);
+  });
+
+  it("publishes move when a re-measure changes only the order", () => {
+    // A host ordering that can change its mind without the target moving. Nonsense as a
+    // policy; it exists to prove the order channel is compared, not only the over id.
+    let reversed = false;
+    const drag = fixture({
+      ordering: ({ order }) => (reversed ? [...order].reverse() : order),
+    });
+    drag.press("b");
+    drag.moveTo(52, 150);
+    drag.moveTo(52, 50);
+    expect(drag.controller.snapshot.overId).toBe("a");
+    expect(drag.controller.snapshot.order).toEqual(["a", "b", "c"]);
+
+    reversed = true;
+    drag.scroll();
+    drag.loop.advance(16);
+
+    expect(drag.types.at(-1)).toBe("move");
+    expect(drag.controller.snapshot.overId).toBe("a");
+    expect(drag.controller.snapshot.order).toEqual(["c", "b", "a"]);
+  });
+
+  it("measures only what it can, and never counts one row twice", () => {
+    const drag = fixture();
+    // Three registrations a drag has to answer around: a row with no rect yet, a droppable
+    // that cannot be measured, and a droppable sharing a row's id.
+    drag.space.registerDraggable({ id: "ghost", element: mount() });
+    drag.space.registerDroppable({ id: "phantom", element: mount() });
+    drag.space.registerDroppable({ id: "a", element: mount() });
+
+    drag.press("b");
+    drag.moveTo(52, 150);
+    drag.moveTo(52, 50);
+
+    expect(drag.controller.snapshot.overId).toBe("a");
+    // No ghost row in the order, and a appears once: the list is what the engine measured.
+    expect(drag.controller.snapshot.order).toEqual(["b", "a", "c"]);
+    // The droppable "a" declares no container, so the answer is the root's.
+    expect(drag.controller.snapshot.overContainerId).toBeUndefined();
+  });
+
+  it("measures nothing on a scroll or a frame while no drag is in flight", () => {
+    const drag = fixture();
+
+    drag.scroll();
+    drag.loop.advance(16);
+
+    // A stale-rect notification with no drag to re-resolve is not work worth a measurement.
+    expect(drag.space.invalidations).toBe(0);
+    expect(drag.events).toEqual([]);
+  });
+
+  it("settles silently, and only for a drag that is settling", () => {
+    const drag = fixture({ collision: () => undefined });
+    drag.press("b");
+    drag.moveTo(52, 150);
+    drag.moveTo(52, 170);
+    expect(drag.controller.snapshot.phase).toBe("dragging");
+
+    // The host's animation finished after nothing: there is no settle to apply.
+    drag.controller.settle();
+    expect(drag.controller.snapshot.phase).toBe("dragging");
+    expect(drag.types).toEqual(["start", "move"]);
+
+    drag.releaseTo(52, 170);
+    expect(drag.controller.snapshot.phase).toBe("settling");
+    drag.controller.settle();
+    expect(drag.controller.snapshot.phase).toBe("idle");
+
+    // After dispose a late settle call is inert rather than a resurrection.
+    drag.controller.dispose();
+    drag.controller.settle();
+    expect(drag.controller.snapshot.phase).toBe("idle");
+  });
+
+  it("reports no cancel for a cancel with no drag in flight", () => {
+    const drag = fixture({ collision: () => undefined });
+
+    // An unmount handler calls cancel() unconditionally; the host must not hear a drag it
+    // never had announced as cancelled.
+    drag.controller.cancel("route-change");
+    expect(drag.events).toEqual([]);
+    expect(drag.controller.snapshot.phase).toBe("idle");
+
+    // And the next press still starts normally.
+    drag.press("a");
+    drag.moveTo(52, 50);
+    expect(drag.types).toEqual(["start"]);
+  });
+
+  it("reports a zero viewport when it was built without a document", () => {
+    const loop = createManualFrameLoop();
+    loops.push(loop);
+    const element = mount();
+    const viewports: Size[] = [];
+    const modifier: Modifier = (state) => {
+      viewports.push(state.viewport);
+      return state.point;
+    };
+
+    // A controller can be created before any document exists (a server render, a worker): the
+    // global is only the fallback, and a viewport with no window to read is zero rather than
+    // a throw. The press still works, because the element carries its own document.
+    vi.stubGlobal("document", undefined);
+    const controller = createDragController({ frame: loop, modifiers: [modifier] });
+    try {
+      const events: DragLifecycleEvent[] = [];
+      const stop = controller.attach({ id: "only", element });
+      controller.subscribe((event) => {
+        events.push(event as unknown as DragLifecycleEvent);
+      });
+
+      element.dispatchEvent(
+        pointerEvent("pointerdown", { clientX: 0, clientY: 0, timeStamp: clock }),
+      );
+      clock += 10;
+      element.ownerDocument.dispatchEvent(
+        pointerEvent("pointermove", { clientX: 4, clientY: 0, timeStamp: clock }),
+      );
+      clock += 10;
+      element.ownerDocument.dispatchEvent(
+        pointerEvent("pointermove", { clientX: 4, clientY: 20, timeStamp: clock }),
+      );
+
+      expect(events.map((event) => event.type)).toEqual(["start", "move"]);
+      expect(viewports).toEqual([{ width: 0, height: 0 }]);
+      stop();
+      controller.dispose();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("lets the host's ordering decide the order the list would take", () => {

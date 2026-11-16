@@ -148,6 +148,21 @@ describe("createDragSpace registration", () => {
     expect(space.rectOf("a")).toEqual(BOX);
   });
 
+  it("unregisters a droppable idempotently, and leaves the newcomer on the id", () => {
+    const space = createSpace();
+    const stop = space.registerDroppable({ id: "zone", element: measured(BOX).element });
+    stop();
+    expect(space.droppables()).toEqual([]);
+
+    // The column remounted under the same id; the stale unregister belongs to the node that
+    // left and must not drop the newcomer's half of the slot.
+    const replacement = measured({ x: 1, y: 2, width: 3, height: 4 });
+    space.registerDroppable({ id: "zone", element: replacement.element });
+    stop();
+    expect(space.droppables().map((node) => node.id)).toEqual(["zone"]);
+    expect(space.rectOf("zone")).toEqual({ x: 1, y: 2, width: 3, height: 4 });
+  });
+
   it("refuses to register after dispose", () => {
     const space = createSpace();
     space.dispose();
@@ -232,6 +247,26 @@ describe("createDragSpace measurement", () => {
     expect(space.rectOf("b")?.y).toBe(100);
     expect(first.reads()).toBe(2);
     expect(second.reads()).toBe(2);
+  });
+});
+
+describe("createDragSpace cache", () => {
+  it("exposes the one cache its reads measure through, so a controller can share it", () => {
+    const space = createSpace();
+    const node = measured(BOX);
+    space.registerDraggable({ id: "a", element: node.element });
+
+    const cache = space.cache();
+    // One cache per space: a second one would measure twice and invalidate on two policies.
+    expect(space.cache()).toBe(cache);
+    expect(space.rectOf("a")).toEqual(BOX);
+    expect(node.reads()).toBe(1);
+
+    // Invalidating the shared cache is what makes the next read measure again: the space
+    // clears its own table from the cache's change notification, not from a private copy.
+    cache.invalidate(node.element);
+    expect(space.rectOf("a")).toEqual(BOX);
+    expect(node.reads()).toBe(2);
   });
 });
 

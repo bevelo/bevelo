@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { createDragSession } from "../src/session";
 import type { DragState } from "../src/session";
 import { createKeyboardSensor, createPointerSensor } from "../src/sensors";
+import type { DragEvent } from "../src/sensors";
 import type { DragItem } from "../src/sortable";
 import { sortableStrategy } from "../src/sortable";
 
@@ -36,6 +37,23 @@ function keyboardSession(options: { sortable?: boolean } = {}) {
     collision: sortableStrategy("vertical"),
     items,
     sortable: options.sortable ?? true,
+  });
+  const seen: DragState[] = [];
+  session.subscribe((state) => seen.push(state));
+  return { session, seen };
+}
+
+/**
+ * A session with no device behind it: the sensor emits exactly the drag event the test
+ * dispatches. That is how a test asks the machine about a sequence no pointer produces — a
+ * drop from pending, an activate nobody pressed. The machine's rules are the subject here;
+ * the sensors have their own suite.
+ */
+function scriptedSession() {
+  const session = createDragSession<undefined, DragEvent>({
+    sensor: (_state, event) => ({ state: undefined, emit: [event] }),
+    collision: sortableStrategy("vertical"),
+    items,
   });
   const seen: DragState[] = [];
   session.subscribe((state) => seen.push(state));
@@ -180,6 +198,77 @@ describe("drag session", () => {
     expect(session.state.phase).toBe("idle");
   });
 
+  it("sends a drop from pending home without settling", () => {
+    const { session, seen } = scriptedSession();
+    session.dispatch({ type: "start", id: "b", atTime: 0 });
+    expect(session.state.phase).toBe("pending");
+
+    // A drop before activation is a press that never crossed the threshold: the click
+    // survives, and there is no settle to wait for.
+    session.dispatch({ type: "drop" });
+    expect(session.state.phase).toBe("idle");
+    expect(session.state.context.activeId).toBeUndefined();
+    expect(seen.map((state) => state.phase)).toEqual(["pending", "idle"]);
+  });
+
+  it("ignores a drag event the machine has no use for", () => {
+    const { session, seen } = scriptedSession();
+
+    // Nothing is in flight: none of these may move the phase or tell a subscriber about it.
+    session.dispatch({ type: "activate" });
+    session.dispatch({ type: "move", by: { x: 10, y: 10 } });
+    session.dispatch({ type: "drop" });
+    session.dispatch({ type: "settle" });
+    expect(session.state.phase).toBe("idle");
+    expect(seen).toEqual([]);
+
+    // A second start while one is pending is not a second drag either.
+    session.dispatch({ type: "start", id: "b", atTime: 0 });
+    session.dispatch({ type: "start", id: "c", atTime: 0 });
+    expect(session.state.context.activeId).toBe("b");
+    expect(seen.map((state) => state.phase)).toEqual(["pending"]);
+  });
+
+  it("does not settle a drag that is not settling", () => {
+    const { session, seen } = scriptedSession();
+
+    // The host calls settle() when its animation ends, and an animation can end after a
+    // cancel. A settle with nothing to settle must not notify, or it would re-render for it.
+    session.settle();
+    expect(seen).toEqual([]);
+    expect(session.state.phase).toBe("idle");
+
+    session.dispatch({ type: "start", id: "b", atTime: 0 });
+    session.dispatch({ type: "activate" });
+    session.settle();
+    expect(session.state.phase).toBe("dragging");
+  });
+
+  it("announces an idle re-measure only when the ids change", () => {
+    const { session, seen } = scriptedSession();
+    const moved: readonly DragItem[] = [
+      { id: "a", rect: { x: 0, y: 10, width: 100, height: 100 } },
+      { id: "b", rect: { x: 0, y: 110, width: 100, height: 100 } },
+      { id: "c", rect: { x: 0, y: 210, width: 100, height: 100 } },
+    ];
+
+    // Same ids in the same places: the rects moved, but a host renders the order, not the
+    // measurement, so there is nothing to announce.
+    session.setItems(moved);
+    expect(seen).toEqual([]);
+    expect(session.state.context.order).toEqual(["a", "b", "c"]);
+
+    // Same length, different order: that is a change, and is announced once.
+    const reordered: readonly DragItem[] = [
+      moved[1] as DragItem,
+      moved[0] as DragItem,
+      moved[2] as DragItem,
+    ];
+    session.setItems(reordered);
+    expect(seen).toHaveLength(1);
+    expect(session.state.context.order).toEqual(["b", "a", "c"]);
+  });
+
   it("notifies subscribers until they unsubscribe", () => {
     const { session } = pointerSession();
     const phases: string[] = [];
@@ -191,5 +280,26 @@ describe("drag session", () => {
     unsubscribe();
     session.dispatch({ type: "pointerup", pointerId: 1, at: { x: 50, y: 50 } });
     expect(phases).toEqual(["pending"]);
+  });
+
+  it("notifies a listener that a previous listener unsubscribed during the same notification", () => {
+    // The bug this pins: iterating the live Set means a listener removed before the loop
+    // reaches it is skipped, so the second listener never hears about the state it was
+    // subscribed to. The comment said "iterate a snapshot" while the loop iterated the Set.
+    const { session } = pointerSession();
+    const heard: string[] = [];
+    let unsubscribeSecond = (): void => undefined;
+    // Subscribed first, so it is visited first and removes the listener after it — the one a
+    // live-Set loop would then skip.
+    session.subscribe(() => {
+      heard.push("first");
+      unsubscribeSecond();
+    });
+    unsubscribeSecond = session.subscribe(() => {
+      heard.push("second");
+    });
+
+    session.dispatch({ type: "pointerdown", id: "a", pointerId: 1, at: { x: 50, y: 50 } });
+    expect(heard).toEqual(["first", "second"]);
   });
 });

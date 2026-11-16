@@ -10,10 +10,12 @@ import type { DragSelection, DragSelectionDrop } from "../src/live/multi";
 import type {
   DragController,
   DragLifecycleEvent,
+  DragSnapshot,
   DragSpace,
   DraggableNode,
   DroppableNode,
   Plan,
+  PlanEntry,
 } from "../src/live/types";
 
 // jsdom 26 has no PointerEvent, so the pointer-only fields are defined on a MouseEvent, the
@@ -298,6 +300,61 @@ function dragBy(drag: Fixture, id: string, dx: number, dy: number): void {
   drag.moveTo(at.x + 2 + dx, at.y + dy);
 }
 
+/**
+ * A controller the test drives event by event.
+ *
+ * The cases below are contract violations the real controller cannot produce — a start with
+ * no primary, an end nobody started, a measured order that leaves the primary out — so the
+ * layer's defence against them can only be pinned by a controller that emits what the real one
+ * promises never to. Everything else in this file uses a real controller over real divs.
+ */
+interface ScriptedController extends DragController {
+  emit(event: DragLifecycleEvent): void;
+}
+
+function snapshotWith(
+  phase: DragSnapshot["phase"],
+  activeId: string | undefined,
+  order: readonly string[],
+): DragSnapshot {
+  return {
+    phase,
+    activeId,
+    delta: { x: 0, y: 0 },
+    overId: undefined,
+    overContainerId: undefined,
+    order,
+  };
+}
+
+function scriptedController(): ScriptedController {
+  const listeners = new Set<(event: DragLifecycleEvent) => void>();
+  let snapshot: DragSnapshot = snapshotWith("idle", undefined, []);
+  return {
+    attach: () => () => { },
+    get snapshot(): DragSnapshot {
+      return snapshot;
+    },
+    subscribe: (listener: (event: DragLifecycleEvent) => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    cancel: () => { },
+    settle: () => { },
+    plan: () => new Map<string, PlanEntry>(),
+    dispose: () => {
+      listeners.clear();
+    },
+    emit(event) {
+      snapshot = event.snapshot;
+      // A copy, the way the real controller iterates: a listener may unsubscribe mid-notify.
+      for (const listener of [...listeners]) listener(event);
+    },
+  };
+}
+
 afterEach(() => {
   for (const selection of selections.splice(0)) selection.dispose();
   for (const controller of controllers.splice(0)) controller.dispose();
@@ -465,5 +522,112 @@ describe("createDragSelection", () => {
     // A deleted row, a virtualised one or one from another list is not cargo: it never
     // moved, so it is not in the drop the host will reorder.
     expect(fx.drops[0]?.ids).toEqual(["a", "b"]);
+  });
+
+  it("treats a cancel as no drop, and starts the next drag from scratch", () => {
+    const fx = selectionFixture({ selected: ["a", "b"] });
+
+    dragBy(fx.drag, "a", 0, 40);
+    expect(fx.selection.travelling()).toEqual(["a", "b"]);
+
+    // Escape aborts through the controller; the host hears the abort from the controller it
+    // already subscribes to, and a drop with a null target is exactly what it must not hear.
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+
+    expect(fx.drag.types.at(-1)).toBe("cancel");
+    expect(fx.drops).toEqual([]);
+    expect(fx.selection.travelling()).toEqual([]);
+    expect(fx.selection.plan().size).toBe(0);
+
+    // The host's selection never changed, so the next drag carries it again, read afresh.
+    dragBy(fx.drag, "a", 0, 40);
+    expect(fx.started).toEqual([["a", "b"], ["a", "b"]]);
+    expect(fx.reads).toBe(2);
+  });
+
+  it("stops delivering to a listener that unsubscribed before the drag", () => {
+    const fx = selectionFixture({ selected: ["a", "b"] });
+    const late = vi.fn();
+    const stopStart = fx.selection.onDragStart(late);
+    const stopDrop = fx.selection.onDrop(late);
+    stopStart();
+    stopDrop();
+
+    dragBy(fx.drag, "a", 0, 40);
+    fx.drag.releaseTo(52, 90);
+
+    expect(late).not.toHaveBeenCalled();
+    // Only that listener stopped hearing it: the layer still froze the set and still reported
+    // the one drop, so an effect cleanup cannot silence the host's own channel.
+    expect(fx.started).toEqual([["a", "b"]]);
+    expect(fx.drops).toHaveLength(1);
+  });
+
+  it("registers no listener once disposed, and hands back a callable unsubscribe", () => {
+    const fx = selectionFixture({ selected: ["a"] });
+    const listener = vi.fn();
+    fx.selection.dispose();
+
+    // A host effect that runs after unmount gets an inert layer, not a callback no event can
+    // ever reach — and its own cleanup is still safe to call.
+    const stopStart = fx.selection.onDragStart(listener);
+    const stopDrop = fx.selection.onDrop(listener);
+    expect(typeof stopStart).toBe("function");
+    stopStart();
+    stopDrop();
+
+    dragBy(fx.drag, "a", 0, 40);
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it("reports no drop for an end it never saw start", () => {
+    const controller = scriptedController();
+    const drops: DragSelectionDrop[] = [];
+    const selection = createDragSelection({ controller, ids: () => ["a", "b"] });
+    selections.push(selection);
+    selection.onDrop((drop) => drops.push(drop));
+
+    // A layer created mid-drag hears the end but never the start: there is no primary and no
+    // travelling set, so there is nothing to report — and nothing for the host to act on.
+    controller.emit({ type: "end", snapshot: snapshotWith("settling", "a", ["a", "b"]) });
+
+    expect(drops).toEqual([]);
+    expect(selection.travelling()).toEqual([]);
+  });
+
+  it("clears the travelling set when a start names no primary", () => {
+    const controller = scriptedController();
+    const started: (readonly string[])[] = [];
+    const drops: DragSelectionDrop[] = [];
+    const selection = createDragSelection({ controller, ids: () => ["a", "b"] });
+    selections.push(selection);
+    selection.onDragStart((ids) => started.push(ids));
+    selection.onDrop((drop) => drops.push(drop));
+
+    controller.emit({ type: "start", snapshot: snapshotWith("dragging", "a", ["a", "b"]) });
+    expect(started).toEqual([["a", "b"]]);
+    expect(selection.travelling()).toEqual(["a", "b"]);
+
+    // A start with no primary is the controller breaking its contract: the safe answer is to
+    // clear, because a travelling set nobody is moving would be a plan for a ghost.
+    controller.emit({ type: "start", snapshot: snapshotWith("dragging", undefined, ["a", "b"]) });
+    expect(selection.travelling()).toEqual([]);
+    expect(started).toHaveLength(1);
+
+    controller.emit({ type: "end", snapshot: snapshotWith("settling", undefined, ["a", "b"]) });
+    expect(drops).toEqual([]);
+  });
+
+  it("carries the primary even when the measured order leaves it out", () => {
+    const controller = scriptedController();
+    const selection = createDragSelection({ controller, ids: () => ["b"] });
+    selections.push(selection);
+
+    // "A drag always carries its primary" is the rule that outranks the measured order: an
+    // order that does not name the primary would otherwise plan a block that never moved.
+    controller.emit({ type: "start", snapshot: snapshotWith("dragging", "b", ["a"]) });
+
+    expect(selection.travelling()).toEqual(["b"]);
+    expect(selection.plan().get("b")).toEqual({ x: 0, y: 0 });
   });
 });

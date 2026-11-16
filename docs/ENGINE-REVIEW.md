@@ -79,3 +79,30 @@ assertion to an existing test — both needed the question "which element is thi
 for?". The phase gates in the design document were written to ask that question up front
 (exact value one frame after a reversal, a scrolled list that does not jump, an accelerated and a
 JS trace that must match); these three were the ones that slipped past them.
+
+## Fourth pass: what the merge and the coverage push found
+
+### Fixed
+
+**`publish()` and `notify()` iterated the live `Set`** — both carried a comment saying "iterate a copy
+so a listener may unsubscribe without skipping the next one", and both iterated `listeners` itself.
+Deleting a listener that has not been visited yet makes a `Set` skip it, so the promise in the comment
+was false: a listener removed by an earlier listener in the same notification silently never heard the
+event it was subscribed to. Fixed in `controller.ts` and `session.ts` with `[...listeners]`, and the
+regression test was verified against the old code (it fails there, passes here) — the point of a
+regression test is that it would have caught the thing.
+
+**A test asserted animation without asking for a frame.** The coverage push added a test for the
+inherited reduced-motion answer which changed an intent and then expected the value to move. It did not:
+registering a track is not standing demand, so the intent was never read. The engine was right and the
+test was wrong, which is worth writing down — it is exactly the mistake a host makes, and the fix
+(`stage.request()` after a state change) is the contract, not a workaround.
+
+### Recorded, not fixed
+
+**`DragSnapshot.order` is `[]` on an idle controller.** Before the first drag has measured the list the
+snapshot reports no order, and after a drop plus settle it reports the measured order — so "the order
+the list would have" is not stable across idle states. Fixing it means measuring on `subscribe` or on
+construction, which turns a passive read into a layout read at a moment the host did not ask for (and
+outside a read pass). The current behaviour is pinned by a test with a comment, and the gap is written
+here: a host that needs the order before the first drag should ask its own data, not the snapshot.

@@ -1,9 +1,10 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { createManualFrameLoop } from "@ui-kit/runtime";
+import { createEnvironment, createManualFrameLoop, createRectCache } from "@ui-kit/runtime";
 import type { ManualFrameLoop } from "@ui-kit/runtime";
+import { resetProcessFrameLoop } from "../src/live/frame";
 import { createInView, createScrollSource } from "../src/live/scroll";
-import type { ScrollAxis, ScrollState } from "../src/live/scroll";
+import type { InView, ScrollAxis, ScrollSource, ScrollState } from "../src/live/scroll";
 import { createStage } from "../src/live/stage";
 
 // jsdom 26 is exactly the right environment for this module, and for two documented reasons.
@@ -627,5 +628,280 @@ describe("createInView", () => {
     expect(() => createInView(element, { amount: 2 })).toThrow(RangeError);
     expect(() => createInView(element, { margin: "wat" })).toThrow(/px or %/);
     expect(() => createInView(element, { margin: "1px 2px 3px 4px 5px" })).toThrow(/four/);
+    // Whitespace is a value the parser refuses rather than reading as 0px: a host that built
+    // the string from a template and got nothing must hear about it at creation.
+    expect(() => createInView(element, { margin: "   " })).toThrow(/is empty/);
+  });
+});
+
+describe("the scroll metrics' edges", () => {
+  it("a scroller with nothing to scroll reports length 0 and progress 0, never a division by zero", () => {
+    const container = createElement();
+    const probe = probeScroll(container);
+    probe.setMetrics({ scrollHeight: 200, clientHeight: 200 });
+    const loop = createManualFrameLoop();
+    const scroll = createScrollSource({ frame: loop, container });
+    loop.advance(32);
+    expect(scroll.length).toBe(0);
+
+    // A box with no overflow can still report a position: a restored offset, or a bounce. The
+    // fraction of a zero length is answered as 0 rather than as Infinity or NaN.
+    probe.setPosition({ scrollTop: 50 });
+    container.dispatchEvent(new Event("scroll"));
+    loop.advance(32);
+    expect(scroll.y).toBe(50);
+    expect(scroll.progress).toBe(0);
+  });
+
+  it("request() re-measures a length that changed with no scroll and no resize", () => {
+    const container = createElement();
+    const probe = probeScroll(container);
+    probe.setMetrics({ scrollHeight: 1000, clientHeight: 200 });
+    const loop = createManualFrameLoop();
+    const scroll = createScrollSource({ frame: loop, container });
+    loop.advance(32);
+    probe.reset();
+
+    // A list appended rows: the content grew, and nothing the source can hear said so. The
+    // request is the seam for exactly that, and it costs one layout read on the next frame.
+    probe.setMetrics({ scrollHeight: 1600 });
+    scroll.request();
+    loop.advance(16);
+    expect(probe.readCount("scrollHeight")).toBe(1);
+    expect(scroll.length).toBe(1400);
+
+    // A request after teardown is inert, not a throw (teardown order is not a programming
+    // error) and must not wake the loop for a source that is gone.
+    scroll.dispose();
+    const frames = loop.stats.frames;
+    scroll.request();
+    loop.advance(64);
+    expect(loop.stats.frames).toBe(frames);
+    expect(scroll.length).toBe(1400);
+  });
+
+  it("a source disposed inside another read job does not sample the frame it was already part of", () => {
+    const container = createElement();
+    const probe = probeScroll(container);
+    probe.setMetrics({ scrollHeight: 1000, clientHeight: 200 });
+    const loop = createManualFrameLoop();
+    let armed = false;
+    let scroll: ScrollSource | undefined;
+    // A read job in the same beat, registered first. The frame's job list is one snapshot, so
+    // teardown here cannot un-register the sample job that is already queued behind it — which
+    // is why the job checks its own state instead of trusting the subscription.
+    loop.job({
+      kind: "read",
+      beat: "measure",
+      name: "test:teardown",
+      run: () => {
+        if (armed) scroll?.dispose();
+      },
+    });
+    scroll = createScrollSource({ frame: loop, container });
+    loop.advance(32);
+    probe.reset();
+
+    armed = true;
+    loop.advance(16);
+    expect(probe.readCount("scrollTop")).toBe(0);
+    expect(scroll.y).toBe(0);
+  });
+});
+
+describe("the in-view fallback's geometry", () => {
+  it("a two-value margin pairs the axes, and a three-value one also sets the bottom", () => {
+    const element = createElement();
+    const rect = probeRect(element);
+    const loop = createManualFrameLoop();
+    const { innerWidth, innerHeight } = window;
+
+    // 5px past the right and bottom edges. "0px 20px" is top/bottom 0, left/right 20 — so it
+    // grows the box sideways only, while "0px 20px 40px" grows the bottom too (CSS shorthand:
+    // top, horizontal, bottom).
+    rect.set({ x: innerWidth + 5, y: innerHeight + 5, width: 10, height: 10 });
+    const pairs = createInView(element, { frame: loop, margin: "0px 20px" });
+    const three = createInView(element, { frame: loop, margin: "0px 20px 40px" });
+    loop.advance(16);
+
+    expect(pairs.inView).toBe(false);
+    expect(three.inView).toBe(true);
+  });
+
+  it("a percentage margin resolves against the root's own axis, not the other one", () => {
+    const element = createElement();
+    const rect = probeRect(element);
+    const loop = createManualFrameLoop();
+    const { innerWidth, innerHeight } = window;
+    // The discriminating case only exists while the viewport is wider than it is tall; the
+    // margin below is between 10% of each, so measuring it on the wrong axis flips the answer.
+    expect(innerWidth).toBeGreaterThan(innerHeight);
+    const past = (innerWidth + innerHeight) / 20;
+
+    rect.set({ x: innerWidth + past, y: 0, width: 5, height: 5 });
+    const grown = createInView(element, { frame: loop, margin: "10%" });
+    loop.advance(16);
+    expect(past).toBeLessThan(innerWidth / 10);
+    expect(grown.inView).toBe(true);
+  });
+
+  it("a zero-area element and an element beside the root are not intersections", () => {
+    const zero = createElement();
+    probeRect(zero).set({ x: 0, y: 100, width: 0, height: 50 });
+    const beside = createElement();
+    probeRect(beside).set({ x: window.innerWidth + 200, y: 0, width: 50, height: 50 });
+    const loop = createManualFrameLoop();
+    const zeroArea = createInView(zero, { frame: loop });
+    const outside = createInView(beside, { frame: loop });
+    loop.advance(16);
+
+    // A zero-area element cannot be seen, and its visible fraction would be 0/0 — a NaN
+    // comparison that answers differently with and without a threshold.
+    expect(zeroArea.inView).toBe(false);
+    expect(outside.inView).toBe(false);
+  });
+
+  it("an element root clips the intersection, and a Document root means the viewport", () => {
+    const root = createElement();
+    probeRect(root).set({ x: 0, y: 0, width: 100, height: 100 });
+    const element = createElement();
+    probeRect(element).set({ x: 300, y: 300, width: 50, height: 50 });
+
+    const loop = createManualFrameLoop();
+    const clipped = createInView(element, { frame: loop, root });
+    // A document is not an element: the observer's own default (the viewport) is what it means,
+    // rather than reading scrollWidth off a Document as if it were a box.
+    const viewportOnly = createInView(element, { frame: loop, root: document });
+    loop.advance(16);
+
+    expect(clipped.inView).toBe(false);
+    expect(viewportOnly.inView).toBe(true);
+  });
+
+  it("a cache and an environment the host passes are not closed by the source", () => {
+    const element = createElement();
+    probeRect(element).set({ x: 0, y: 100, width: 10, height: 10 });
+    const cache = createRectCache(document);
+    const environment = createEnvironment(window);
+    const cacheDispose = vi.spyOn(cache, "dispose");
+    const environmentDispose = vi.spyOn(environment, "dispose");
+    const loop = createManualFrameLoop();
+
+    const inView = createInView(element, { frame: loop, cache, environment });
+    loop.advance(16);
+    expect(inView.inView).toBe(true);
+
+    inView.dispose();
+    // What the source created it closes; what the host passed is not this module's to close.
+    expect(cacheDispose).not.toHaveBeenCalled();
+    expect(environmentDispose).not.toHaveBeenCalled();
+    cache.dispose();
+    environment.dispose();
+  });
+
+  it("an element from a document with no window is measured against the global viewport", () => {
+    const detached = document.implementation.createHTMLDocument("detached");
+    expect(detached.defaultView).toBeNull();
+    const element = detached.createElement("div");
+    probeRect(element).set({ x: 10, y: 10, width: 10, height: 10 });
+
+    const loop = createManualFrameLoop();
+    const inView = createInView(element, { frame: loop });
+    loop.advance(16);
+    // No window of its own to ask, so the fallback uses the global one rather than throwing:
+    // a component that moved between documents still answers.
+    expect(inView.inView).toBe(true);
+  });
+});
+
+describe("the in-view source's lifetime", () => {
+  it("a listener that disposes the source stops the dispatch it is inside", () => {
+    const instances = installObserver();
+    const inView = createInView(createElement());
+    const observer = firstObserver(instances);
+    const seen: boolean[] = [];
+    inView.subscribe(() => {
+      inView.dispose();
+    });
+    inView.subscribe((value) => seen.push(value));
+
+    observer.fire([{ isIntersecting: true }]);
+    // The answer was taken before the listeners ran; the second listener never hears about a
+    // source that is already gone.
+    expect(inView.inView).toBe(true);
+    expect(seen).toEqual([]);
+    expect(observer.disconnected).toBe(true);
+  });
+
+  it("once() stops the source, and releasing it after that stop is inert", () => {
+    const instances = installObserver();
+    const inView: InView = createInView(createElement(), { once: true });
+    const observer = firstObserver(instances);
+    observer.fire([{ isIntersecting: true }]);
+    expect(observer.disconnected).toBe(true);
+
+    // The observer already stopped it, so teardown releases nothing twice, and a second
+    // dispose() is inert rather than a double-disconnect.
+    inView.dispose();
+    inView.dispose();
+    expect(inView.inView).toBe(true);
+  });
+
+  it("an observer that delivers an empty batch changes nothing", () => {
+    const instances = installObserver();
+    const inView = createInView(createElement());
+    const observer = firstObserver(instances);
+    const seen: boolean[] = [];
+    inView.subscribe((value) => seen.push(value));
+
+    // A batch with no entry is not an answer: the source keeps its last one rather than reading
+    // undefined as "the element is gone".
+    observer.fire([]);
+    expect(inView.inView).toBe(false);
+    expect(seen).toEqual([]);
+  });
+
+  it("with no frame passed, the fallback measures on the process loop and releases it on dispose", () => {
+    const element = createElement();
+    const rect = probeRect(element);
+    rect.set({ x: 0, y: 100, width: 10, height: 10 });
+
+    const inView = createInView(element);
+    // The process loop is a real one, so no frame is delivered inside this test: the source
+    // answers the constructor's false until one runs — the same "never measure during render"
+    // contract as a host-supplied loop.
+    expect(rect.calls()).toBe(0);
+    expect(inView.inView).toBe(false);
+
+    inView.dispose();
+    // The seam for the module singleton, so this file leaves no requestAnimationFrame behind.
+    resetProcessFrameLoop();
+  });
+
+  it("a source disposed inside another read job does not measure the frame it was already part of", () => {
+    const element = createElement();
+    const rect = probeRect(element);
+    rect.set({ x: 0, y: 100, width: 10, height: 10 });
+    const loop = createManualFrameLoop();
+    let armed = false;
+    let inView: InView | undefined;
+    loop.job({
+      kind: "read",
+      beat: "measure",
+      name: "test:teardown",
+      run: () => {
+        if (armed) inView?.dispose();
+      },
+    });
+    inView = createInView(element, { frame: loop });
+    loop.advance(16);
+    expect(inView.inView).toBe(true);
+    const calls = rect.calls();
+
+    armed = true;
+    loop.advance(16);
+    // The measure job was in this frame's snapshot, so it runs and finds its source gone: no
+    // measurement, and no notification a disposed host cannot hear.
+    expect(rect.calls()).toBe(calls);
   });
 });

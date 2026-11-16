@@ -215,9 +215,10 @@ export function createDragSession<SensorState, Event>(
   }
 
   function notify(): void {
-    // A listener may subscribe or unsubscribe during notification; iterate a
-    // snapshot so that cannot skip a listener.
-    for (const listener of listeners) listener(state);
+    // A listener may subscribe or unsubscribe during notification. Iterate a copy: a live Set
+    // whose next entry is deleted mid-notification skips it, which is the one thing this
+    // comment promised not to do.
+    for (const listener of [...listeners]) listener(state);
   }
 
   function dispatch(event: Event): void {

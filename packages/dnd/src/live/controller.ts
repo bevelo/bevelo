@@ -281,9 +281,10 @@ export function createDragController(options: DragControllerOptions): DragContro
     if (disposed) return;
     snapshot = event.snapshot;
     hostListener?.(event);
-    // A listener may subscribe or unsubscribe while being notified; iterate a copy so that
-    // cannot skip the next one.
-    for (const listener of listeners) listener(event);
+    // A listener may subscribe or unsubscribe while being notified. Iterate a copy, not the
+    // live Set: deleting a listener that has not been visited yet makes a live Set skip it
+    // silently — the comment claimed a copy for months while the code iterated the Set itself.
+    for (const listener of [...listeners]) listener(event);
   }
 
   /** The resolved state changed under a measurement rather than under a pointer. */

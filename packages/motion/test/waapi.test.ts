@@ -547,3 +547,124 @@ describe("createWaapiDriver", () => {
     expect(run.reason).toContain("cancelled");
   });
 });
+
+describe("the reasons and readings a run reports", () => {
+  it("refuses endpoints that do not travel, because two equal keyframes show no motion", () => {
+    const frame = createManualFrameLoop();
+    const fake = createFakeAnimations();
+    const run = createWaapiDriver({ animate: fake.animate }).play(createElement(), {
+      property: "x",
+      from: 24,
+      to: 24,
+      segment: linearSegment(320, 24),
+      frame,
+    });
+
+    expect(run.kind).toBe("js");
+    expect(run.reason).toContain("from and to are equal");
+    // Nothing was started: a refused run leaves the element and the loop alone.
+    expect(fake.created).toHaveLength(0);
+    expect(frame.stats.frames).toBe(0);
+  });
+
+  it("names a thrown value that is not an Error in the demotion reason", () => {
+    const frame = createManualFrameLoop();
+    // A polyfill or an injected script can throw anything; the reason still has to say what,
+    // which is why the driver reads String(error) rather than assuming an Error's message.
+    const animate: WaapiAnimate = () => {
+      throw "the GPU process was lost";
+    };
+    const run = createWaapiDriver({ animate }).play(createElement(), {
+      property: "x",
+      from: 0,
+      to: 160,
+      segment: linearSegment(),
+      frame,
+    });
+
+    expect(run.kind).toBe("js");
+    expect(run.reason).toContain("the GPU process was lost");
+    expect(run.reason).toContain("element.animate threw");
+  });
+
+  it("a JS-path run reports the closed form before it has sampled a frame", () => {
+    const frame = createManualFrameLoop();
+    const segment = linearSegment();
+    const run = createWaapiDriver().play(createElement(), {
+      property: "x",
+      from: 0,
+      to: 160,
+      segment,
+      frame,
+    });
+    expect(run.kind).toBe("js");
+
+    // No frame has run, so there is no sampled value yet: the run answers from the function at
+    // the frame it started on, which is where the caller's own continuation begins.
+    expect(run.value()).toBe(segment.at(0).value);
+    frame.advance(32);
+    // Once a frame has run, the reported value is the one that frame produced.
+    expect(run.value()).toBe(segment.at(32).value);
+  });
+
+  it("a handoff the browser completes after the caller took the lane back does not move the value", async () => {
+    const frame = createManualFrameLoop();
+    const segment = linearSegment(320, TRAVEL);
+    const fake = createFakeAnimations();
+    const run = createWaapiDriver({ animate: fake.animate }).play(createElement(), {
+      property: "x",
+      from: 0,
+      to: TRAVEL,
+      segment,
+      frame,
+    });
+    const call = fake.created[0];
+    if (call === undefined) throw new Error("the driver never called animate");
+
+    frame.advance(96);
+    const atCancel = segment.at(96).value;
+    // The animation completes, so its finished handler is queued rather than run — and the
+    // caller takes the lane back before that microtask is delivered. Settling is final: the
+    // completion must not overwrite the value the caller is already re-segmenting from.
+    call.finish();
+    run.cancel();
+    expect(run.value()).toBe(atCancel);
+
+    await Promise.resolve();
+    expect(run.value()).toBe(atCancel);
+    await run.finished;
+  });
+
+  it("reads element.animate off the element per play, through the element as receiver", () => {
+    const frame = createManualFrameLoop();
+    const element = createElement();
+    const fake = createFakeAnimations();
+    let receiver: unknown;
+    Object.assign(element, {
+      animate: function (
+        this: Element,
+        keyframes: Keyframe[],
+        options: KeyframeAnimationOptions,
+      ): WaapiAnimation {
+        receiver = this;
+        return fake.animate(element, keyframes, options);
+      },
+    });
+
+    // A driver created with no animate option must use the platform's own method, called through
+    // the element: a stored function loses its receiver, and a method captured once belongs to
+    // the document that created it.
+    const run = createWaapiDriver().play(element, {
+      property: "x",
+      from: 0,
+      to: TRAVEL,
+      segment: linearSegment(320, TRAVEL),
+      frame,
+    });
+
+    expect(receiver).toBe(element);
+    expect(run.kind).toBe("waapi");
+    expect(fake.created).toHaveLength(1);
+    run.cancel();
+  });
+});
