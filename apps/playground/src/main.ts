@@ -21,6 +21,9 @@ import "@ui-kit/styles/index.css";
 import "@ui-kit/examples/styles.css";
 import "@ui-kit/examples/styles/index.css";
 import "./index.css";
+import "./experiments.css";
+import "@ui-kit/examples/experiments.css";
+import { renderExperiments } from "./experiments";
 
 import { renderIndex } from "./index";
 import { FRAMEWORKS, type Framework, type FixtureModule } from "./fixtures/types";
@@ -120,7 +123,11 @@ async function mountFixture(path: string, name: string, chosen: Framework): Prom
   }
 }
 
-if (fixture === null) {
+// ?experiments mounts the engine gallery. It comes first so a URL carrying both
+// parameters lands on the gallery rather than on a fixture page that ignores it.
+if (params.has("experiments")) {
+  await renderExperiments(root, params.get("experiment"));
+} else if (fixture === null) {
   renderIndex(root, Object.keys(fixtures));
 } else {
   const available = frameworksFor(fixture);

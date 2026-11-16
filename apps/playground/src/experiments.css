@@ -1,0 +1,69 @@
+/* The gallery's chrome. The experiments bring their own scoped styles
+   (@ui-kit/examples/experiments.css), so this file only dresses the frame. */
+.experiments-shell {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  min-height: 100vh;
+  gap: 0;
+  background: var(--background, #0b0b0c);
+  color: var(--foreground, #ededf0);
+}
+
+.experiments-nav {
+  border-right: 1px solid var(--border, #2a2a2f);
+  padding: 18px 12px;
+  position: sticky;
+  top: 0;
+  align-self: start;
+  max-height: 100vh;
+  overflow: auto;
+}
+
+.experiments-nav h2 {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted-foreground, #9a9aa3);
+  margin: 16px 0 6px;
+}
+
+.experiments-nav h2:first-child { margin-top: 0; }
+
+.experiments-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+
+.experiments-nav button {
+  all: unset;
+  display: block;
+  width: 100%;
+  padding: 7px 9px;
+  border-radius: 7px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.experiments-nav button:hover { background: var(--muted, #1b1b1e); }
+.experiments-nav button[aria-current="page"] { background: var(--muted, #1b1b1e); box-shadow: inset 0 0 0 1px var(--border, #2a2a2f); }
+
+.experiments-main { padding: 26px 30px 64px; max-width: 1000px; }
+.experiments-main h1 { font-size: 22px; margin: 0 0 6px; }
+.experiments-main header > p { margin: 0; color: var(--muted-foreground, #9a9aa3); line-height: 1.55; max-width: 64ch; }
+
+.experiments-try { margin: 12px 0 0; padding-left: 18px; color: var(--muted-foreground, #9a9aa3); font-size: 13px; line-height: 1.7; }
+
+.experiments-uses { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px !important; }
+.experiments-uses code {
+  font-size: 11px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border, #2a2a2f);
+  color: var(--muted-foreground, #9a9aa3);
+}
+
+.experiments-stage {
+  margin-top: 22px;
+  padding: 22px;
+  border: 1px solid var(--border, #2a2a2f);
+  border-radius: 14px;
+  background: var(--muted, #141416);
+  min-height: 240px;
+}

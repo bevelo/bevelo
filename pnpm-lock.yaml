@@ -370,12 +370,21 @@ importers:
       '@ui-kit/core':
         specifier: workspace:*
         version: link:../packages/core
+      '@ui-kit/dnd':
+        specifier: workspace:*
+        version: link:../packages/dnd
       '@ui-kit/icons':
         specifier: workspace:*
         version: link:../packages/icons
+      '@ui-kit/motion':
+        specifier: workspace:*
+        version: link:../packages/motion
       '@ui-kit/react':
         specifier: workspace:*
         version: link:../packages/react
+      '@ui-kit/runtime':
+        specifier: workspace:*
+        version: link:../packages/runtime
       '@ui-kit/shortcuts':
         specifier: workspace:*
         version: link:../packages/shortcuts

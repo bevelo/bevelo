@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>dnd harness</title>
+    <link rel="stylesheet" href="/@fs//Users/milo/work/ui-next-engine-wt/packages/styles/src/index.css" />
+    <link rel="stylesheet" href="/@fs//Users/milo/work/ui-next-engine-wt/examples/experiments/dnd/dnd.css" />
+    <style>
+      body { margin: 24px; background: #0b0b0c; color: #ededf0; font: 14px/1.5 ui-sans-serif, system-ui, sans-serif; }
+      #root { max-width: 900px; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      import { createElement } from "react";
+      import { createRoot } from "react-dom/client";
+      import { EXPERIMENTS } from "/@fs//Users/milo/work/ui-next-engine-wt/examples/experiments/index.ts";
+      const id = new URLSearchParams(location.search).get("id");
+      const found = EXPERIMENTS.find((entry) => entry.id === id);
+      if (found === undefined) {
+        document.getElementById("root").textContent = "no experiment " + id;
+      } else {
+        createRoot(document.getElementById("root")).render(createElement(found.Component));
+      }
+    </script>
+  </body>
+</html>

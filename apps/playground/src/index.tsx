@@ -59,6 +59,11 @@ function Index({ rows }: { rows: { fixture: string; frameworks: Set<Framework> }
         <code>examples/components</code>; a dash is a framework that has no example for that
         component yet.
       </p>
+      <p className="index-summary" data-experiments-link="">
+        The engine has its own examples too — a board, a drag handle, a layout morph, a spring
+        lab — under <a href="/?experiments">?experiments</a>, from{" "}
+        <code>examples/experiments</code>.
+      </p>
       <table>
         <thead>
           <tr>

@@ -1,0 +1,812 @@
+/* The drag-and-drop experiments, one scoped block per example.
+   Every block is its own @scope, so nothing here can leak into the app the gallery is mounted
+   in; parts are addressed by data-slot, which is the same vocabulary the visual audit reads. */
+
+/* The canonical list: rows a reader can watch swap places. */
+@scope ([data-example="dnd-sortable-list"]) {
+  [data-slot="bar"] {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  [data-slot="action"] {
+    padding: 7px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border, #2a2a2f);
+    background: var(--muted, #1b1b1e);
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  [data-slot="action"]:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  [data-slot="readout"] {
+    margin: 0;
+    color: var(--muted-foreground, #9a9aa3);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-slot="dnd-list"] {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-width: 380px;
+  }
+
+  [data-slot="dnd-row"] {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border, #2a2a2f);
+    background: linear-gradient(135deg, #1d1d26, #16161a);
+    cursor: grab;
+    /* The pointer tracker reads pointer events; without touch-action none a finger drag
+       scrolls the page instead of moving the row. */
+    touch-action: none;
+    user-select: none;
+  }
+
+  [data-slot="dnd-row"][data-dragging] {
+    position: relative;
+    z-index: 2;
+    cursor: grabbing;
+    border-color: #5b5b7a;
+    background: linear-gradient(135deg, #2a2a3a, #1c1c24);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+  }
+
+  [data-slot="dnd-row"][data-over] {
+    border-color: #5d5dff;
+  }
+
+  [data-slot="dnd-grip"] {
+    color: #6f6f7a;
+    letter-spacing: 1px;
+  }
+
+  [data-slot="dnd-label"] {
+    flex: 1;
+  }
+
+  [data-slot="slot-number"] {
+    color: #75757f;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* The grid: the same plan, read on both axes. */
+@scope ([data-example="dnd-sortable-grid"]) {
+  [data-slot="bar"] {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  [data-slot="action"] {
+    padding: 7px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border, #2a2a2f);
+    background: var(--muted, #1b1b1e);
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  [data-slot="action"]:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  [data-slot="readout"] {
+    margin: 0;
+    color: var(--muted-foreground, #9a9aa3);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-slot="dnd-grid"] {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    max-width: 560px;
+  }
+
+  [data-slot="dnd-tile"] {
+    display: grid;
+    gap: 2px;
+    place-content: center;
+    aspect-ratio: 4 / 3;
+    border-radius: 12px;
+    border: 1px solid var(--border, #2a2a2f);
+    background: radial-gradient(120% 120% at 30% 20%, #22222f, #151519);
+    cursor: grab;
+    text-align: center;
+    touch-action: none;
+    user-select: none;
+  }
+
+  [data-slot="dnd-tile"][data-dragging] {
+    position: relative;
+    z-index: 2;
+    cursor: grabbing;
+    border-color: #5b5b7a;
+    background: radial-gradient(120% 120% at 30% 20%, #30304a, #1b1b24);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+  }
+
+  [data-slot="dnd-tile"][data-over] {
+    border-color: #5d5dff;
+  }
+
+  [data-slot="tile-index"] {
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.06em;
+  }
+
+  [data-slot="tile-label"] {
+    font-size: 11px;
+    color: #8b8b96;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+}
+/* Handle only: the row's text selects, the grip drags. */
+@scope ([data-example="dnd-handle"]) {
+  [data-slot="bar"] {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  [data-slot="modes"] {
+    display: inline-flex;
+    border: 1px solid var(--border, #2a2a2f);
+    border-radius: 9px;
+    overflow: hidden;
+  }
+
+  [data-slot="mode"] {
+    padding: 7px 12px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  [data-slot="mode"][aria-pressed="true"] {
+    background: #2b2b3a;
+  }
+
+  [data-slot="readout"] {
+    margin: 0;
+    color: var(--muted-foreground, #9a9aa3);
+    font-size: 12.5px;
+  }
+
+  [data-slot="dnd-list"] {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-width: 470px;
+  }
+
+  [data-slot="dnd-row"] {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border, #2a2a2f);
+    background: linear-gradient(135deg, #1d1d26, #16161a);
+    user-select: none;
+  }
+
+  /* The mode decides whether a finger on the row scrolls the page (handle mode) or drags the
+     row (whole-row mode); the handle itself always belongs to the drag. */
+  :scope[data-mode="row"] [data-slot="dnd-row"] {
+    touch-action: none;
+    cursor: grab;
+  }
+
+  :scope[data-mode="handle"] [data-slot="text"] {
+    user-select: text;
+    cursor: text;
+  }
+
+  [data-slot="handle"] {
+    color: #8b8b96;
+    cursor: grab;
+    padding: 2px 4px;
+    border-radius: 6px;
+    touch-action: none;
+  }
+
+  [data-slot="handle"]:hover {
+    background: #262633;
+    color: #d7d7e0;
+  }
+
+  [data-slot="dnd-row"][data-dragging] {
+    position: relative;
+    z-index: 2;
+    border-color: #5b5b7a;
+    background: linear-gradient(135deg, #2a2a3a, #1c1c24);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+  }
+
+  [data-slot="dnd-row"][data-over] {
+    border-color: #5d5dff;
+  }
+}
+
+/* The board: three columns, cards that leave one for another. */
+@scope ([data-example="dnd-kanban"]) {
+  [data-slot="readout"] {
+    margin: 0 0 12px;
+    color: var(--muted-foreground, #9a9aa3);
+    font-size: 12.5px;
+  }
+
+  [data-slot="board"] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    align-items: start;
+  }
+
+  [data-slot="column"] {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    min-height: 210px;
+    padding: 10px;
+    border-radius: 12px;
+    border: 1px solid var(--border, #2a2a2f);
+    background: #141418;
+  }
+
+  [data-slot="column"][data-over] {
+    border-color: #5d5dff;
+    background: #17172a;
+  }
+
+  [data-slot="column-title"] {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 0 0 2px;
+    font-size: 11px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #9a9aa3;
+  }
+
+  [data-slot="count"] {
+    color: #6f6f7a;
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-slot="dnd-card"] {
+    display: grid;
+    gap: 2px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border, #2a2a2f);
+    background: linear-gradient(135deg, #20202b, #191920);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+
+  [data-slot="dnd-card"][data-dragging] {
+    position: relative;
+    z-index: 3;
+    cursor: grabbing;
+    border-color: #5b5b7a;
+    background: linear-gradient(135deg, #2f2f44, #202030);
+    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.5);
+  }
+
+  [data-slot="card-title"] {
+    font-size: 13px;
+  }
+
+  [data-slot="card-meta"] {
+    font-size: 10.5px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #6f6f7a;
+  }
+
+  [data-slot="empty"] {
+    margin: 0;
+    padding: 14px 10px;
+    border: 1px dashed #3a3a46;
+    border-radius: 9px;
+    color: #6f6f7a;
+    font-size: 12px;
+    text-align: center;
+  }
+}
+/* Two lists: a card crosses, and an empty list still says where it goes. */
+@scope ([data-example="dnd-cross-list"]) {
+  [data-slot="readout"] {
+    margin: 0 0 12px;
+    color: var(--muted-foreground, #9a9aa3);
+    font-size: 12.5px;
+  }
+
+  [data-slot="lists"] {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 14px;
+    align-items: start;
+    max-width: 560px;
+  }
+
+  [data-slot="dnd-list"] {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    min-height: 190px;
+    padding: 10px;
+    border-radius: 12px;
+    border: 1px solid var(--border, #2a2a2f);
+    background: #141418;
+  }
+
+  [data-slot="dnd-list"][data-over] {
+    border-color: #5d5dff;
+    background: #17172a;
+  }
+
+  [data-slot="list-title"] {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 0 0 2px;
+    font-size: 11px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #9a9aa3;
+  }
+
+  [data-slot="count"] {
+    color: #6f6f7a;
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-slot="dnd-stack"] {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+  }
+
+  [data-slot="dnd-card"] {
+    padding: 10px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border, #2a2a2f);
+    background: linear-gradient(135deg, #20202b, #191920);
+    font-size: 13px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+
+  [data-slot="dnd-card"][data-dragging] {
+    position: relative;
+    z-index: 3;
+    cursor: grabbing;
+    border-color: #5b5b7a;
+    background: linear-gradient(135deg, #2f2f44, #202030);
+    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.5);
+  }
+
+  [data-slot="placeholder"] {
+    height: 38px;
+    border-radius: 9px;
+    border: 1px dashed #5d5dff;
+    background: rgba(93, 93, 255, 0.1);
+  }
+
+  [data-slot="empty"] {
+    margin: 0;
+    padding: 22px 10px;
+    border: 1px dashed #3a3a46;
+    border-radius: 9px;
+    color: #6f6f7a;
+    font-size: 12px;
+    text-align: center;
+  }
+
+  [data-slot="empty"][data-ready] {
+    border-color: #5d5dff;
+    color: #a9a9ff;
+  }
+}
+
+/* The overlay: the lifted card is a fixed layer, the row it left is a dashed placeholder. */
+@scope ([data-example="dnd-overlay"]) {
+  [data-slot="readout"] {
+    margin: 0 0 12px;
+    color: var(--muted-foreground, #9a9aa3);
+    font-size: 12.5px;
+  }
+
+  [data-slot="dnd-list"] {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-width: 380px;
+  }
+
+  [data-slot="dnd-row"] {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border, #2a2a2f);
+    background: linear-gradient(135deg, #1d1d26, #16161a);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+
+  [data-slot="dnd-row"][data-dragging] {
+    cursor: default;
+    border-style: dashed;
+    border-color: #43435a;
+    background: #131318;
+    color: #6f6f7a;
+  }
+
+  [data-slot="dnd-row"][data-over] {
+    border-color: #5d5dff;
+  }
+
+  [data-slot="dnd-grip"],
+  [data-slot="overlay-grip"] {
+    color: #6f6f7a;
+    letter-spacing: 1px;
+  }
+
+  [data-slot="dnd-label"],
+  [data-slot="overlay-label"] {
+    flex: 1;
+  }
+
+  [data-slot="slot-number"],
+  [data-slot="overlay-meta"] {
+    color: #75757f;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-slot="overlay"] {
+    position: fixed;
+    z-index: 10;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 1px solid #6f6f9a;
+    background: linear-gradient(135deg, #2f2f44, #202030);
+    box-shadow: 0 26px 60px rgba(0, 0, 0, 0.55);
+    cursor: grabbing;
+    user-select: none;
+    pointer-events: none;
+  }
+
+  [data-slot="overlay"][data-state="settling"] {
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+  }
+}
+
+/* Multi-select: a block with one ring around the rows that travel. */
+@scope ([data-example="dnd-multi-select"]) {
+  [data-slot="bar"] {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  [data-slot="action"] {
+    padding: 7px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border, #2a2a2f);
+    background: var(--muted, #1b1b1e);
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  [data-slot="readout"] {
+    margin: 0;
+    color: var(--muted-foreground, #9a9aa3);
+    font-size: 12.5px;
+  }
+
+  [data-slot="dnd-list"] {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-width: 380px;
+  }
+
+  [data-slot="dnd-row"] {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border, #2a2a2f);
+    background: linear-gradient(135deg, #1d1d26, #16161a);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+
+  [data-slot="dnd-row"][data-selected] {
+    border-color: #6f6f9a;
+    background: linear-gradient(135deg, #252538, #1b1b26);
+  }
+
+  [data-slot="dnd-row"][data-dragging] {
+    position: relative;
+    z-index: 2;
+    cursor: grabbing;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+  }
+
+  [data-slot="dnd-row"][data-over] {
+    border-color: #5d5dff;
+  }
+
+  [data-slot="check"] {
+    color: #8f8fff;
+    font-size: 12px;
+  }
+
+  [data-slot="dnd-label"] {
+    flex: 1;
+  }
+
+  [data-slot="slot-number"] {
+    color: #75757f;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Keyboard: focus, a lifted row, and the announcement the screen reader would hear. */
+@scope ([data-example="dnd-keyboard"]) {
+  [data-slot="readout"] {
+    margin: 0 0 12px;
+    color: var(--muted-foreground, #9a9aa3);
+    font-size: 12.5px;
+  }
+
+  [data-slot="dnd-list"] {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-width: 380px;
+  }
+
+  [data-slot="dnd-row"] {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border, #2a2a2f);
+    background: linear-gradient(135deg, #1d1d26, #16161a);
+    user-select: none;
+    cursor: default;
+  }
+
+  [data-slot="dnd-row"]:focus-visible {
+    outline: 2px solid #5d5dff;
+    outline-offset: 2px;
+  }
+
+  [data-slot="dnd-row"][data-lifted] {
+    position: relative;
+    z-index: 2;
+    border-color: #5d5dff;
+    background: linear-gradient(135deg, #2a2a3a, #1c1c24);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+  }
+
+  [data-slot="dnd-grip"] {
+    color: #6f6f7a;
+    letter-spacing: 1px;
+  }
+
+  [data-slot="dnd-label"] {
+    flex: 1;
+  }
+
+  [data-slot="slot-number"] {
+    color: #75757f;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-slot="keys"] {
+    margin: 12px 0 0;
+    color: #8b8b96;
+    font-size: 12px;
+  }
+
+  [data-slot="announce"] {
+    min-height: 18px;
+    margin: 10px 0 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border, #2a2a2f);
+    background: #16161c;
+    color: #c9c9d4;
+    font-size: 12.5px;
+  }
+}
+
+/* Constraints: one card, one cell, two switches that change the drag's arithmetic. */
+@scope ([data-example="dnd-modifiers"]) {
+  [data-slot="bar"] {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  [data-slot="group"] {
+    display: inline-flex;
+    border: 1px solid var(--border, #2a2a2f);
+    border-radius: 9px;
+    overflow: hidden;
+  }
+
+  [data-slot="toggle"] {
+    padding: 7px 11px;
+    border: 1px solid var(--border, #2a2a2f);
+    border-radius: 9px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+
+  [data-slot="group"] [data-slot="toggle"] {
+    border: 0;
+    border-radius: 0;
+  }
+
+  [data-slot="toggle"][aria-pressed="true"] {
+    background: #2b2b3a;
+  }
+
+  [data-slot="toggle"]:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  [data-slot="readout"] {
+    margin: 0;
+    color: var(--muted-foreground, #9a9aa3);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-slot="viewport"] {
+    position: relative;
+    width: 340px;
+    height: 200px;
+    border-radius: 14px;
+    border: 1px dashed #3a3a46;
+    background: #101014;
+  }
+
+  [data-slot="viewport"][data-bounded] {
+    border-color: #5d5dff;
+  }
+
+  [data-slot="zones"] {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    height: 100%;
+  }
+
+  [data-slot="zone"] {
+    display: grid;
+    place-items: center;
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #4a4a56;
+    border-right: 1px solid #1e1e26;
+  }
+
+  [data-slot="zone"]:last-child {
+    border-right: 0;
+  }
+
+  [data-slot="dnd-card"] {
+    position: absolute;
+    left: 26px;
+    top: 64px;
+    display: grid;
+    gap: 2px;
+    place-content: center;
+    width: 72px;
+    height: 72px;
+    border-radius: 12px;
+    border: 1px solid #5b5b7a;
+    background: linear-gradient(135deg, #2f2f44, #202030);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+    text-align: center;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+
+  [data-slot="dnd-card"][data-dragging] {
+    cursor: grabbing;
+    border-color: #8f8fff;
+  }
+
+  [data-slot="card-label"] {
+    font-size: 13px;
+  }
+
+  [data-slot="card-meta"] {
+    font-size: 10px;
+    color: #8b8b96;
+  }
+
+  [data-slot="note"] {
+    max-width: 460px;
+    margin: 14px 0 0;
+    color: #8b8b96;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+}

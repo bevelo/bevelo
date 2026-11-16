@@ -1,0 +1,7 @@
+/* Every experiment's styles, one scoped file per group.
+   The reference kit scopes these with @scope ([data-example]) so an experiment's rules cannot
+   leak into the app it is mounted in; each part is addressed by its data-slot, which is also
+   what the visual audit reads. */
+@import "./motion/motion.css";
+@import "./dnd/dnd.css";
+@import "./compat/compat.css";

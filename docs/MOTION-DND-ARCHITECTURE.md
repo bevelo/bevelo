@@ -607,3 +607,41 @@ surprise into production.
 View Transitions integration, WebGL renderers, `oklch` JS interpolation (upstream cannot do it either),
 and the 25 compat gaps above. Each is a written decision with its reason, not an omission.
 
+
+## 24. The examples: 20 experiments, in the repo's own examples package
+
+The engine's user manual is not a document — it is `examples/experiments/`, twenty runnable React
+examples, mounted by a gallery page inside the playground that already existed (`/?experiments`). No
+new app, no new package: the examples package is where examples live here, and the playground is the
+app that can already mount motion and dnd.
+
+| group | examples | what they answer |
+|---|---|---|
+| **motion** (9) | presence, stagger, layout-morph, layout-reorder, gesture, drag-bounds, scroll, svg-path, spring-lab | how do I do X with this engine — including the awkward parts: a measure/mutate/measure pass, a `{ length }` for SVG without `getTotalLength`, a group that retargets on replay |
+| **dnd** (9) | sortable-list, sortable-grid, handle, kanban, cross-list, overlay, multi-select, keyboard, modifiers | the shapes a person asks for by name: a board, a drag handle, dragging between two places, a lifted overlay, a selection |
+| **compat** (2) | framer-shape, dndkit-shape | the same engine behind the props a framer-motion or dnd-kit host already has on disk |
+
+**Why examples and not a gallery app.** The kit has one place for examples and one app that mounts them.
+A second app would be a second build, a second dev server and a second thing to keep in step — and the
+fixture pages next door answer a different question (this component in four frameworks) with the same
+mechanism.
+
+**The gate the gallery needed.** Twenty files that nothing imports will rot.
+`examples/experiments.test.tsx` mounts every one under StrictMode, asserts it rendered its own
+`data-example` root, and tears it down. It is deliberately shallow: jsdom cannot judge a drag or a morph,
+and a suite that pretends to would fail for reasons nobody can see on screen. What it proves is that the
+wiring is live, which is what rots first in a file nothing imports.
+
+**What the examples found in the engine** — reported by the person writing the example, not guessed at:
+
+| gap | the example that hit it | consequence |
+|---|---|---|
+| no way to launch a track from a gesture's `(value, velocity)` | `motion-drag-bounds` | drag-then-throw is hand-rolled: `jump()` zeroes velocity, so momentum comes from a sampler the example owns. `track.launch()` or a `createDrag` primitive would remove it |
+| a policy is resolved **at registration** | `motion-spring-lab` | retuning a spring means a new stage per throw; re-resolving per segment costs a switch per frame, so it is a trade to make deliberately |
+| the WAAPI driver's demoted run samples but does not write | `motion-spring-lab` | the lab hands travel to its own sampler; the driver needs an owns-the-lane contract before it can be the sole writer |
+| no cancel-and-land on a scene | `motion-layout-reorder` | unchecking mid-flight lets that pass finish |
+| presence has no `detach(key)` and no phase-change notification | `motion-presence` | the host mirrors phases after `sync` |
+| no process frame loop was exported | six examples | every engine API takes a `FrameLoop` while `createStage` defaulted to a private one — **fixed**: `processFrameLoop()` is public now |
+
+That last row is the pattern worth keeping: the examples were not documentation written after the fact,
+they were the first real consumers, and six of them hit the same missing seam within an hour.
