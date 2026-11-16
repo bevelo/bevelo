@@ -60,7 +60,7 @@
       {
         "id": "motion.layout",
         "status": "owned",
-        "summary": "FLIP layout animation: measure, run the layout change, invert, animate back \u2014 on the injected clock, reduced-motion aware.",
+        "summary": "FLIP layout animation: measure, run the layout change, invert, animate back — on the injected clock, reduced-motion aware.",
         "exports": [
           "measure",
           "flipTransform",
@@ -82,7 +82,7 @@
       {
         "id": "motion.orchestration",
         "status": "owned",
-        "summary": "Stagger, sequence and parallel over the injected clock, plus a value tween \u2014 reduced-motion aware and cancellable.",
+        "summary": "Stagger, sequence and parallel over the injected clock, plus a value tween — reduced-motion aware and cancellable.",
         "exports": [
           "stagger",
           "sequence",
@@ -96,6 +96,49 @@
         "summary": "A viewport over a duration: pixels-per-millisecond zoom clamped to 1..40, a pan clamped into the duration, time/x conversions, and a zoom that holds the time under its anchor still. Pure maths, no DOM and no clock.",
         "exports": [
           "createTimeline"
+        ]
+      },
+      {
+        "id": "motion.segments",
+        "status": "owned",
+        "summary": "Motion as data: a segment is a closed-form function of elapsed time with a value and a velocity, so it can be sampled exactly for an interruption, handed to the browser for acceleration, and asserted at a time in a test. Spring, tween, keyframes, inertia and instant.",
+        "exports": [
+          "springSegment",
+          "tweenSegment",
+          "keyframesSegment",
+          "inertiaSegment",
+          "instantSegment",
+          "resolveEase"
+        ]
+      },
+      {
+        "id": "motion.transitions",
+        "status": "owned",
+        "summary": "The defaults a component kit needs from one place: a transform travels on a spring of 500/25, a scale on a stiffer 550/30, everything else on a 300 ms tween on the curve CSS calls ease, and a resolved policy can be handed down instead of re-resolved per frame.",
+        "exports": [
+          "resolvePolicy",
+          "defaultPolicy",
+          "POLICY_KINDS"
+        ]
+      },
+      {
+        "id": "motion.types",
+        "status": "owned",
+        "summary": "What a value is before it can be interpolated: a number, a number with a unit, a hex/rgb/hsl colour, several numbers inside one string, or something opaque that lands at the end. Parsed once, mixed per frame.",
+        "exports": [
+          "parseValue",
+          "mixValue"
+        ]
+      },
+      {
+        "id": "motion.stage",
+        "status": "owned",
+        "summary": "The live half: a track remembers the value on screen and the velocity behind it and re-segments from that pair when the intent changes; the writer composes every transform channel into one string; the stage owns one element, its tracks and its single flush.",
+        "exports": [
+          "createStage",
+          "createTrack",
+          "createStyleWriter",
+          "composeTransform"
         ]
       }
     ],
@@ -540,6 +583,44 @@
           "checkServer",
           "accessibleName",
           "accessibleRole"
+        ]
+      }
+    ],
+    "runtime": [
+      {
+        "id": "runtime.frame",
+        "status": "owned",
+        "summary": "One frame loop per document: every read job before every compute job before every write job, demand driven, with a manual variant a test drives by hand.",
+        "exports": [
+          "createFrameLoop",
+          "createManualFrameLoop"
+        ]
+      },
+      {
+        "id": "runtime.measure",
+        "status": "owned",
+        "summary": "One rect cache per document: measured once and reused until scroll, resize or an explicit invalidation, transform-agnostic so a layout animation measures the layout box and a rotation falls back to the painted box instead of throwing.",
+        "exports": [
+          "createRectCache",
+          "getClientRect",
+          "getTransformAgnosticClientRect",
+          "canMeasureLayout"
+        ]
+      },
+      {
+        "id": "runtime.env",
+        "status": "owned",
+        "summary": "One environment: the reduced-motion preference with a listener, the viewport and the pixel ratio, safe with no window at all.",
+        "exports": [
+          "createEnvironment"
+        ]
+      },
+      {
+        "id": "runtime.pointer",
+        "status": "owned",
+        "summary": "The DOM half of every sensor: one press with capture, coalesced samples, velocity, activation constraints and the primary-button guard.",
+        "exports": [
+          "createPointerTracker"
         ]
       }
     ]

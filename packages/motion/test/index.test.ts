@@ -37,7 +37,25 @@ const functions = [
   "applyTransform",
   "layoutAnimation",
   "createTimeline",
+  // The engine: segment builders, policy resolution, value parsing and the stage.
+  "springSegment",
+  "tweenSegment",
+  "keyframesSegment",
+  "inertiaSegment",
+  "instantSegment",
+  "resolveEase",
+  "resolvePolicy",
+  "defaultPolicy",
+  "parseValue",
+  "mixValue",
+  "createStage",
+  "createTrack",
+  "createStyleWriter",
+  "composeTransform",
 ] as const;
+
+/** Exports that are data, not functions, and still part of the pinned surface. */
+const data = ["DEFAULT_SPRING", "DEFAULT_TWEEN_MS", "DEFAULT_EASE", "POLICY_KINDS"] as const;
 
 describe("public surface", () => {
   it.each(functions)("exports %s as a function", (name) => {
@@ -55,8 +73,12 @@ describe("public surface", () => {
     });
   });
 
+  it.each(data)("exports %s as data", (name) => {
+    expect(surface[name]).toBeDefined();
+  });
+
   it("exports nothing else", () => {
-    const expected = new Set<string>([...functions, "DEFAULT_SPRING"]);
+    const expected = new Set<string>([...functions, ...data]);
     for (const key of Object.keys(surface)) {
       expect(expected.has(key)).toBe(true);
     }

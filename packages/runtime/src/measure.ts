@@ -1,0 +1,318 @@
+// One rect cache per document: measure once, invalidate on scroll, resize or an
+// explicit call, and measure the *layout* box so an element mid-animation is not
+// measured through its own transform.
+//
+// Three decisions shape this file.
+//
+// A rect is copied. getBoundingClientRect returns a live, mutable DOMRect, and a
+// caller that keeps it would watch it change under them as the page scrolls. Every
+// function here hands out a plain object, and the cache hands out a frozen one
+// because the same object goes to every caller.
+//
+// The transform is undone by hand. A layout animation compares layout boxes, so an
+// element that is being animated must not be measured through the animation it is
+// running. Only translate and scale can be undone from the paint box; a rotation or
+// a skew mixes the axes, so the painted box stands in and canMeasureLayout says the
+// measurement is approximate.
+//
+// A measurement never throws. A rotated icon in a list, or an exit animation on its
+// way to scale 0, is a normal frame; throwing there would turn a documented
+// approximation into a page-level failure. Rejected alternative: throw a TypeError
+// for an un-invertible transform, which reads as first-class in a test and as a
+// crash in a component.
+
+import type { MeasureOptions, Rect, RectCache } from "./types";
+
+const NOOP = (): void => {};
+
+/** Measured once per element until invalidated; the two boxes are different measurements. */
+const LAYOUT_OPTIONS: MeasureOptions = { ignoreTransform: true };
+const PAINTED_OPTIONS: MeasureOptions = { ignoreTransform: false };
+
+const TRANSFORM_MATRIX_2D = /^matrix\(([^)]*)\)$/;
+const TRANSFORM_MATRIX_3D = /^matrix3d\(([^)]*)\)$/;
+
+/** The components of a 3d transform that must be 0 for the matrix to be a 2d one. */
+const FLAT_3D_COMPONENTS: readonly number[] = [1, 2, 3, 4, 6, 7, 8, 9, 11, 14];
+
+/** The 2d affine matrix a computed transform string was parsed from. */
+interface Matrix2d {
+  readonly a: number;
+  readonly b: number;
+  readonly c: number;
+  readonly d: number;
+  readonly e: number;
+  readonly f: number;
+}
+
+/**
+ * The element's computed transform, or `none`. Read from the element's own view
+ * rather than the global one: an element can belong to another document (an iframe, a
+ * parsed fragment) and must be measured by that document's styles.
+ */
+function computedTransform(element: Element): string {
+  const view = element.ownerDocument.defaultView;
+  let style: CSSStyleDeclaration | null = null;
+  if (view) {
+    style = view.getComputedStyle(element);
+  } else if (typeof globalThis.getComputedStyle === "function") {
+    style = globalThis.getComputedStyle(element);
+  }
+  const transform: unknown = style === null ? undefined : style.transform;
+  // A DOM double (a test stub, a very old engine) may not carry the property at all;
+  // treating that as no transform keeps a measurement from failing for a reason that
+  // has nothing to do with the element.
+  return typeof transform === "string" ? transform : "none";
+}
+
+function matrixValues(source: string): number[] {
+  return source.split(",").map((part) => Number.parseFloat(part));
+}
+
+/** One matrix component, or null when it is missing or not a finite number. */
+function component(values: readonly number[], index: number): number | null {
+  const value = values[index];
+  if (value === undefined || !Number.isFinite(value)) return null;
+  return value;
+}
+
+function readMatrix2d(values: readonly number[]): Matrix2d | null {
+  if (values.length !== 6) return null;
+  const a = component(values, 0);
+  const b = component(values, 1);
+  const c = component(values, 2);
+  const d = component(values, 3);
+  const e = component(values, 4);
+  const f = component(values, 5);
+  if (a === null || b === null || c === null || d === null || e === null || f === null) return null;
+  return { a, b, c, d, e, f };
+}
+
+/**
+ * A 3d matrix is read only when it collapses to a 2d scale and translate, because that
+ * is the one shape the 2d formula can invert. Rejected alternative: treat every
+ * matrix3d as unreadable -- `transform: translateZ(0)` serialises to one, it is the
+ * common compositing hint, and a style hack three lines away must not change how an
+ * element measures.
+ */
+function readMatrix3d(values: readonly number[]): Matrix2d | null {
+  if (values.length !== 16) return null;
+  for (const index of FLAT_3D_COMPONENTS) {
+    // null !== 0, so a missing component fails the flatness test as well.
+    if (component(values, index) !== 0) return null;
+  }
+  if (component(values, 10) !== 1 || component(values, 15) !== 1) return null;
+  const a = component(values, 0);
+  const d = component(values, 5);
+  const e = component(values, 12);
+  const f = component(values, 13);
+  if (a === null || d === null || e === null || f === null) return null;
+  return { a, b: 0, c: 0, d, e, f };
+}
+
+/**
+ * Drops the matrices whose box cannot be recovered from the painted one: a rotation or
+ * a skew (the axes are mixed, so there is nothing exact to divide by) and a zero scale
+ * (dividing by it would report an infinite box).
+ */
+function invertible(matrix: Matrix2d | null): Matrix2d | null {
+  if (matrix === null) return null;
+  if (matrix.b !== 0 || matrix.c !== 0) return null;
+  if (matrix.a === 0 || matrix.d === 0) return null;
+  return matrix;
+}
+
+function invertibleMatrix(transform: string): Matrix2d | null {
+  const matrix2d = TRANSFORM_MATRIX_2D.exec(transform);
+  if (matrix2d) return invertible(readMatrix2d(matrixValues(matrix2d[1] ?? "")));
+  const matrix3d = TRANSFORM_MATRIX_3D.exec(transform);
+  if (matrix3d) return invertible(readMatrix3d(matrixValues(matrix3d[1] ?? "")));
+  // translate(), scale() and rotate() all serialise to a matrix, so anything else here
+  // is a serialised form this module does not know how to invert.
+  return null;
+}
+
+/** The element's layout box, or null when its own transform cannot be undone. */
+function layoutBoxOf(element: Element, rect: Rect): Rect | null {
+  const transform = computedTransform(element).trim();
+  // jsdom's CSSOM does not resolve the initial value, so a real "no transform" can arrive
+  // as an empty string rather than "none"; both mean identity.
+  if (transform === "" || transform === "none") return rect;
+  const matrix = invertibleMatrix(transform);
+  if (matrix === null) return null;
+  return {
+    // Only translate and scale are undone. A transform with a transform-origin away from
+    // the top-left corner shifts the box by (1 - scale) * origin as well; that offset is a
+    // documented limit of this formula, and the reason the scene's default layout mode
+    // translates instead of scaling.
+    x: rect.x - matrix.e,
+    y: rect.y - matrix.f,
+    width: rect.width / Math.abs(matrix.a),
+    height: rect.height / Math.abs(matrix.d),
+  };
+}
+
+/** One measurement, and whether the box the caller asked for could be derived. */
+interface Measurement {
+  readonly rect: Rect;
+  /** True when the layout box was unavailable and the painted box is standing in. */
+  readonly layoutUnavailable: boolean;
+}
+
+function measure(element: Element, layout: boolean): Measurement {
+  const bounds = element.getBoundingClientRect();
+  const painted: Rect = { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height };
+  if (!layout) return { rect: painted, layoutUnavailable: false };
+  const box = layoutBoxOf(element, painted);
+  if (box === null) return { rect: painted, layoutUnavailable: true };
+  return { rect: box, layoutUnavailable: false };
+}
+
+/**
+ * An element's rect in viewport coordinates, ignoring its own transform unless
+ * `ignoreTransform` is false. A DOMRect is copied into a plain rect: the caller must
+ * not receive a live object.
+ *
+ * When the layout box cannot be derived (a rotation, a skew, a zero scale) the painted
+ * box is returned and {@link canMeasureLayout} answers false for that element.
+ */
+export function getClientRect(element: Element, options?: MeasureOptions): Rect {
+  return measure(element, options?.ignoreTransform !== false).rect;
+}
+
+/**
+ * Whether the element's layout box can be derived from its painted box right now.
+ * False for a rotated, skewed or zero-scaled element, whose measurement is then the
+ * painted box (see MeasureOptions: an approximation, not an error).
+ *
+ * It reads the computed style, so call it from a `read` job, not between two writes.
+ */
+export function canMeasureLayout(element: Element): boolean {
+  const transform = computedTransform(element).trim();
+  if (transform === "" || transform === "none") return true;
+  return invertibleMatrix(transform) !== null;
+}
+
+/** `getClientRect` with the element's own transform removed. The predicate the cache uses. */
+export function getTransformAgnosticClientRect(element: Element): Rect {
+  return getClientRect(element, LAYOUT_OPTIONS);
+}
+
+/** What the cache keeps per element; the two boxes are cached separately. */
+interface Entry {
+  layout?: Rect;
+  painted?: Rect;
+}
+
+function resolveDocument(): Document | null {
+  // The cache takes its document as an argument; the global one is only the fallback for
+  // a caller that did not pass one, so a server render or a second document stays possible.
+  return typeof document === "undefined" ? null : document;
+}
+
+/** Creates the cache for a document. Observers are installed lazily on first read. */
+export function createRectCache(doc?: Document): RectCache {
+  const documentRef = doc ?? resolveDocument();
+  const entries = new Map<Element, Entry>();
+  const listeners = new Set<() => void>();
+  let version = 0;
+  let disposed = false;
+  let observing = false;
+  let resizeTarget: EventTarget | null = null;
+
+  function invalidate(element?: Element): void {
+    if (disposed) return;
+    if (element === undefined) entries.clear();
+    else entries.delete(element);
+    version += 1;
+    // Clear first, then notify: a listener that re-reads must measure again instead of
+    // reading the rect it was just told is stale. Iterate a copy, so a listener that
+    // unsubscribes from inside the callback cannot skip the next one.
+    for (const listener of [...listeners]) listener();
+  }
+
+  function invalidateAll(): void {
+    invalidate();
+  }
+
+  function observe(): void {
+    if (observing || disposed || documentRef === null) return;
+    observing = true;
+    // One capture-phase scroll listener on the document. Scroll does not bubble, but the
+    // capture phase still walks down to the scrolling element, so an ancestor's scroll
+    // invalidates everything inside it -- the case a per-element listener would miss.
+    documentRef.addEventListener("scroll", invalidateAll, { capture: true, passive: true });
+    // Resize fires on the window, not the document, so it needs its own listener; there is
+    // still exactly one of each per cache, installed here rather than per read.
+    const view = documentRef.defaultView;
+    if (view) {
+      view.addEventListener("resize", invalidateAll);
+      resizeTarget = view;
+    }
+  }
+
+  function read(element: Element, options?: MeasureOptions): Rect {
+    if (disposed) {
+      // A read after dispose still measures: nothing is cached, so nothing can be stale.
+      // Throwing would turn a teardown-order bug into a crash inside an error path.
+      return getClientRect(element, options);
+    }
+    const layout = options?.ignoreTransform !== false;
+    const cached = entries.get(element);
+    const hit = layout ? cached?.layout : cached?.painted;
+    if (hit !== undefined) return hit;
+    observe();
+    const measured = measure(element, layout);
+    if (measured.layoutUnavailable) {
+      // The painted box answers this read but is not cached under the layout slot. The
+      // condition is usually an animation in flight (an exit on its way to scale 0), and
+      // caching it would pin an approximate box until the next scroll -- a drop target
+      // that never recovers is worse than a measurement that keeps being taken.
+      return measured.rect;
+    }
+    // Frozen because the cache hands the same object to every caller; the alternative is a
+    // copy per read, which allocates on the hot path to protect against a bug the type
+    // system already forbids.
+    const rect: Readonly<Rect> = Object.freeze(measured.rect);
+    const entry = cached ?? {};
+    if (layout) entry.layout = rect;
+    else entry.painted = rect;
+    if (cached === undefined) entries.set(element, entry);
+    return rect;
+  }
+
+  function onChange(listener: () => void): () => void {
+    if (disposed) return NOOP;
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  }
+
+  function dispose(): void {
+    if (disposed) return;
+    disposed = true;
+    if (documentRef !== null && observing) {
+      documentRef.removeEventListener("scroll", invalidateAll, { capture: true });
+    }
+    if (resizeTarget !== null) resizeTarget.removeEventListener("resize", invalidateAll);
+    resizeTarget = null;
+    observing = false;
+    // Drop the cache and the listeners: keeping either would keep every measured element
+    // alive for the life of the page after its owner is gone.
+    entries.clear();
+    listeners.clear();
+  }
+
+  return {
+    read,
+    invalidate,
+    onChange,
+    get version(): number {
+      return version;
+    },
+    dispose,
+  };
+}
+
+export type { Rect, RectCache };

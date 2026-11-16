@@ -89,3 +89,42 @@ export {
   type Timeline,
   type TimelineOptions,
 } from "./timeline";
+
+// The engine, in three parts: what a segment is (pure maths), what a policy resolves to
+// (the defaults), and the live stage that binds tracks to an element.
+//
+// The maths is pure — no DOM, no clock — so a segment can be asserted at a time in a
+// node test; the live half is the only place that touches an element, and it is the only
+// thing in the package that assigns `style`.
+export {
+  DEFAULT_EASE,
+  DEFAULT_TWEEN_MS,
+  inertiaSegment,
+  instantSegment,
+  keyframesSegment,
+  resolveEase,
+  springSegment,
+  tweenSegment,
+} from "./pure/segment";
+export { POLICY_KINDS, defaultPolicy, resolvePolicy } from "./pure/policy";
+export { mixValue, parseValue } from "./pure/values";
+export type {
+  Ease,
+  EaseName,
+  Evaluated,
+  InertiaPolicy,
+  InstantPolicy,
+  KeyframesPolicy,
+  ParsedValue,
+  Policy,
+  PolicyKind,
+  PropertyRole,
+  ResolvedPolicy,
+  Segment,
+  SegmentFactory,
+  SegmentInput,
+  SpringPolicy,
+  TweenPolicy,
+} from "./pure/types";
+export { composeTransform, createStage, createStyleWriter, createTrack } from "./live";
+export type { DerivedTrack, Stage, StageOptions, StyleWriter, Track, TrackSpec } from "./live/types";

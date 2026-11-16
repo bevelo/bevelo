@@ -1,0 +1,308 @@
+// A stage: one element's visual state.
+//
+// It owns the tracks, evaluates them in the compute pass, writes them in the write
+// pass, and can present the current intent with no animation at all — which is what a
+// server render, reduced motion and a test all need.
+
+import { createEnvironment, createFrameLoop, getClientRect } from "@ui-kit/runtime";
+import type { Environment, FrameLoop, Rect } from "@ui-kit/runtime";
+import { createTrack, type TrackDeps } from "./track";
+import type { DerivedTrack, Stage, StageOptions, Track, TrackSpec } from "./types";
+import {
+  composeOrigin,
+  composeTransform,
+  createStyleWriter,
+  formatCssValue,
+  isOriginChannel,
+  isTransformChannel,
+} from "./writer";
+
+/** A registered track: the spec stays around because present() reads the intent, not the value. */
+interface TrackEntry {
+  readonly spec: TrackSpec;
+  readonly track: Track;
+}
+
+/** A registered derived value, with the last value the compute pass produced. */
+interface DerivedEntry {
+  readonly name: string;
+  readonly inputs: readonly string[];
+  readonly compute: (values: Readonly<Record<string, number>>) => number | string;
+  value: number | string;
+}
+
+/**
+ * The loop a stage uses when it is given none.
+ *
+ * Created on first use, not at import: importing this module on a server, where there
+ * is no requestAnimationFrame, must not build a loop nothing will ever run. Rejected
+ * alternative: a module-level "const frame = createFrameLoop()", which turns a server
+ * import into a throw before the first component renders.
+ */
+let processFrame: FrameLoop | null = null;
+
+function inheritedFrame(): FrameLoop {
+  return processFrame ?? (processFrame = createFrameLoop());
+}
+
+/**
+ * The reduced-motion answer a stage uses when it is given none: one environment for the
+ * process, not one per stage, because a matchMedia per element is the five-copies
+ * problem the runtime package exists to delete. Rejected alternative: read matchMedia
+ * here, which adds a second source of truth next to the runtime's.
+ */
+let processEnvironment: Environment | null = null;
+
+function inheritedReducedMotion(): boolean {
+  const environment = processEnvironment ?? (processEnvironment = createEnvironment());
+  return environment.reducedMotion();
+}
+
+/** Creates a stage for an element. One stage per element; the caller owns disposal. */
+export function createStage(element: Element, options: StageOptions = {}): Stage {
+  const frame = options.frame ?? inheritedFrame();
+  const label = options.name === undefined ? "stage" : "stage:" + options.name;
+  const writer = createStyleWriter(element);
+  // One resolver per stage, shared by every track: a stage that asked the environment
+  // per sample would allocate a closure per track per frame.
+  const reducedMotion = options.reducedMotion ?? inheritedReducedMotion;
+  const tracks: TrackEntry[] = [];
+  const derived: DerivedEntry[] = [];
+  const trackByName = new Map<string, TrackEntry>();
+  const derivedByName = new Map<string, DerivedEntry>();
+  let animating = false;
+  let disposed = false;
+
+  const assertLive = (operation: string): void => {
+    if (disposed) throw new Error(label + ": cannot " + operation + " after dispose");
+  };
+
+  /** The values its inputs have right now; the compute pass reads these. */
+  const trackValues = (names: readonly string[]): Record<string, number> => {
+    const values: Record<string, number> = {};
+    for (const name of names) {
+      const entry = trackByName.get(name);
+      // Unreachable: input names are validated at registration and nothing is ever
+      // removed from the registry. Thrown rather than defaulted so a future removal bug
+      // is loud instead of silent.
+      if (entry === undefined) throw new Error(label + ': input "' + name + '" is not a track on this stage');
+      values[name] = entry.track.value();
+    }
+    return values;
+  };
+
+  /** The values its inputs are heading to; present() reads these. */
+  const intentValues = (names: readonly string[]): Record<string, number> => {
+    const values: Record<string, number> = {};
+    for (const name of names) {
+      const entry = trackByName.get(name);
+      if (entry === undefined) throw new Error(label + ': input "' + name + '" is not a track on this stage');
+      values[name] = entry.spec.intent();
+    }
+    return values;
+  };
+
+  /**
+   * Evaluates the tracks into the writer and flushes once. Returns whether anything was
+   * written, which is the stage's only signal that a frame still owes a successor: the
+   * frame after the last write is the quiet one that retires will-change.
+   */
+  const flushNow = (): boolean => {
+    if (disposed) return false;
+    // Values first, one flush after them: that is what makes "one write per property per
+    // frame" a property of the stage rather than a hope about its callers.
+    for (const entry of tracks) writer.set(entry.spec.name, entry.track.value());
+    for (const entry of derived) writer.set(entry.name, entry.value);
+    const wrote = writer.dirty;
+    writer.flush();
+    return wrote;
+  };
+
+  const computeJob = frame.job({
+    kind: "compute",
+    beat: "sample",
+    name: label + ":sample",
+    run: (now: number): void => {
+      let running = false;
+      // Registration order, not dependency order: a track is independent by
+      // construction, and a derived value can only name tracks, so registration order is
+      // already a valid evaluation order.
+      for (const entry of tracks) {
+        if (entry.track.sample(now)) running = true;
+      }
+      for (const entry of derived) entry.value = entry.compute(trackValues(entry.inputs));
+
+      if (running) {
+        animating = true;
+        frame.request();
+        return;
+      }
+      if (animating) {
+        // The same quiet frame the write job asks for, kept as a second trigger because a
+        // segment can land on a value that was already written: there would be no write to
+        // notice, and the hint would outlive the animation. Rejected alternative: one
+        // trigger only, and a compositor layer left behind for the rest of the session.
+        animating = false;
+        frame.request();
+      }
+    },
+  });
+
+  const writeJob = frame.job({
+    kind: "write",
+    beat: "write",
+    name: label + ":write",
+    run: (): void => {
+      // A frame that wrote something owes one more. The frame after the last write is the
+      // quiet one whose empty flush retires will-change — the writer has no other way to
+      // learn that the element stopped changing — and this trigger is what covers a
+      // gesture moving a track with jump(), where nothing animates but the element still
+      // changes every frame. Rejected alternative: request only while a segment runs,
+      // which leaves the hint on every element a drag just released.
+      if (flushNow()) frame.request();
+    },
+  });
+
+  // One frame at creation. A registered job is not standing demand, so without this the
+  // first sample would wait for a host request that a static element never makes.
+  // Rejected alternative: leave the first frame to the host, which makes "did anything
+  // render?" depend on whether the caller remembered to ask.
+  frame.request();
+
+  const stage: Stage = {
+    element,
+
+    track(spec: TrackSpec): Track {
+      assertLive("register a track");
+      if (trackByName.has(spec.name) || derivedByName.has(spec.name)) {
+        throw new Error(
+          label + ': "' + spec.name + '" is already registered; track and derived names share one namespace',
+        );
+      }
+      // exactOptionalPropertyTypes: an absent policy means "inherit", a present policy
+      // holding undefined does not, so the key is only added when there is something to
+      // inherit.
+      const deps: TrackDeps = {
+        reducedMotion,
+        ...(options.policy === undefined ? {} : { policy: options.policy }),
+      };
+      const track = createTrack(spec, deps);
+      const entry: TrackEntry = { spec, track };
+      tracks.push(entry);
+      trackByName.set(spec.name, entry);
+      return track;
+    },
+
+    derived(
+      name: string,
+      inputs: readonly string[],
+      compute: (values: Readonly<Record<string, number>>) => number | string,
+    ): DerivedTrack {
+      assertLive("register a derived value");
+      if (trackByName.has(name) || derivedByName.has(name)) {
+        throw new Error(
+          label + ': "' + name + '" is already registered; track and derived names share one namespace',
+        );
+      }
+      for (const input of inputs) {
+        // Phase 1: a derived value reads tracks. Chaining derived values needs the compute
+        // pass to be a sorted graph, and a wrong sort produces a frame of stale values
+        // that is hard to see; rejecting it now is a one-line error instead.
+        if (derivedByName.has(input)) {
+          throw new Error(
+            label +
+              ': derived "' +
+              name +
+              '" reads derived "' +
+              input +
+              '"; a derived value may only read tracks in phase 1',
+          );
+        }
+        if (!trackByName.has(input)) {
+          throw new Error(
+            label + ': derived "' + name + '" reads "' + input + '", which is not a track registered before it',
+          );
+        }
+      }
+      // Registration order is what makes a cycle impossible: an input must already exist,
+      // and the new value is the only node that could close a loop. Rejected alternative:
+      // a topological sort at first flush, which turns a declaration mistake into a wrong
+      // first frame instead of an error at the line that made it.
+      const entry: DerivedEntry = {
+        name,
+        inputs: [...inputs],
+        compute,
+        value: compute(trackValues(inputs)),
+      };
+      derived.push(entry);
+      derivedByName.set(name, entry);
+      return {
+        name,
+        inputs: entry.inputs,
+        value: () => entry.value,
+      };
+    },
+
+    flush(): void {
+      // The caller does not need to know whether this frame actually changed anything;
+      // the write job reads the same helper for that.
+      flushNow();
+    },
+
+    request(): void {
+      // The host's signal that something an intent reads changed: the stage cannot
+      // observe host state, so without this a new intent would wait for a frame that never
+      // comes. While a track animates the compute pass asks for its own successors, which
+      // is why one call per host change is enough. Rejected alternative: poll the intent
+      // every frame, i.e. a permanently awake loop.
+      if (disposed) return;
+      frame.request();
+    },
+
+    present(): Readonly<Record<string, string>> {
+      // The second output of the same intent: values, not the animated state, so a server
+      // render and a reduced-motion first paint show the element where it is going to end
+      // up rather than where an animation has got to.
+      const channels: Record<string, number | string> = {};
+      const origins: Record<string, number | string> = {};
+      const style: Record<string, string> = {};
+      const add = (name: string, value: number | string): void => {
+        if (isTransformChannel(name)) channels[name] = value;
+        else if (isOriginChannel(name)) origins[name] = value;
+        else style[name] = formatCssValue(value);
+      };
+      for (const entry of tracks) add(entry.spec.name, entry.spec.intent());
+      for (const entry of derived) add(entry.name, entry.compute(intentValues(entry.inputs)));
+      const transform = composeTransform(channels);
+      if (transform.length > 0) style["transform"] = transform;
+      const origin = composeOrigin(origins);
+      if (origin.length > 0) style["transform-origin"] = origin;
+      return style;
+    },
+
+    rect: (): Rect => getClientRect(element, { ignoreTransform: true }),
+
+    get settled(): boolean {
+      return tracks.every((entry) => entry.track.settled);
+    },
+
+    dispose(): void {
+      if (disposed) return;
+      disposed = true;
+      computeJob();
+      writeJob();
+      writer.destroy();
+      // Sampling stops here, so a subscription on a track can never fire again; clearing
+      // the listeners themselves would need a dispose on Track, which the contract does
+      // not expose — reported as a contract gap rather than papered over.
+      tracks.length = 0;
+      derived.length = 0;
+      trackByName.clear();
+      derivedByName.clear();
+    },
+  };
+
+  return stage;
+}
+
+export type { Stage, StageOptions };
