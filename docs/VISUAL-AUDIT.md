@@ -1,8 +1,8 @@
 ---
 title: Visual audit
-generated: 2026-11-16T04:03:01.072Z
-build: OQz1Ua2-f2Xup73UMGUvw
-source: http://127.0.0.1:49503
+generated: 2026-11-16T05:27:53.821Z
+build: UNdlZv_6_DFqC973GDgxC
+source: http://127.0.0.1:64804
 routes: 65
 figures: 287
 combinations: 260

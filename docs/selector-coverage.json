@@ -1,0 +1,214 @@
+{
+  "expected": 433,
+  "emitted": 264,
+  "missing": 156,
+  "byComponent": {
+    "base": [
+      "alert-dialog-backdrop",
+      "alert-dialog-trigger",
+      "autocomplete-arrow",
+      "autocomplete-group-label",
+      "autocomplete-separator",
+      "bay-action",
+      "board-reset",
+      "bold-text-toggle",
+      "book-bookmark",
+      "build-log-jump",
+      "callout-target",
+      "canvas-action",
+      "cart-close",
+      "cart-trigger",
+      "checkout-next",
+      "city-map-arrow",
+      "color-picker-eye-dropper",
+      "color-reset",
+      "combobox-arrow",
+      "combobox-chips",
+      "combobox-select-all",
+      "combobox-separator",
+      "command-separator",
+      "confirm-button",
+      "contacts-action",
+      "copy",
+      "copy-button",
+      "desktop-action",
+      "dialog-backdrop",
+      "dialog-trigger",
+      "drawer-backdrop",
+      "drawer-shortcut",
+      "drawer-trigger",
+      "file-list-expand",
+      "filters-close",
+      "filters-trigger",
+      "grip",
+      "help-trigger",
+      "hover-card-arrow",
+      "icon-picker-trigger",
+      "image-cropper-flip",
+      "image-cropper-rotate",
+      "inbox-refresh",
+      "initials",
+      "invite-close",
+      "invite-trigger",
+      "kanban-card",
+      "kanban-redo",
+      "kanban-undo",
+      "kbd",
+      "keypad-digit",
+      "ledger-grid-shortcut",
+      "listbox-group-label",
+      "listbox-separator",
+      "log",
+      "mailbox-action",
+      "map-action",
+      "map-reset",
+      "media",
+      "menu-checkbox-item",
+      "menu-item",
+      "menu-radio-item",
+      "month-next",
+      "month-previous",
+      "mute-button",
+      "notebook-action",
+      "notes-clear",
+      "notes-expand",
+      "notes-fix",
+      "notes-redo",
+      "notes-undo",
+      "notice-close",
+      "outline-item",
+      "pages-row",
+      "pins-close",
+      "pixels-redo",
+      "pixels-undo",
+      "popover-shortcut",
+      "product-rename",
+      "queue-song",
+      "recipe-action",
+      "recipe-toggle",
+      "rename-close",
+      "rename-trigger",
+      "rewind-undo",
+      "ring-action",
+      "room-action",
+      "save-bar-save",
+      "scroll-area-scroll-to-end",
+      "select-arrow",
+      "select-empty",
+      "select-separator",
+      "share-trigger",
+      "size-picker-item",
+      "sortable-item",
+      "suggestions-accept-all",
+      "tag-list-tag",
+      "tagger-tag",
+      "thread-action",
+      "timer-done",
+      "timer-trigger",
+      "toast-action",
+      "toasts-add",
+      "tooltip-arrow",
+      "tooltip-shortcut",
+      "tooltip-trigger",
+      "trigger-menu-content",
+      "trigger-menu-empty",
+      "trigger-menu-group-label",
+      "trigger-menu-item",
+      "trigger-menu-list",
+      "trigger-menu-separator",
+      "week-calendar-redo",
+      "week-calendar-undo"
+    ],
+    "waterfall": [
+      "waterfall-axis",
+      "waterfall-bar",
+      "waterfall-cell",
+      "waterfall-column-header",
+      "waterfall-header-row",
+      "waterfall-indicator",
+      "waterfall-mark",
+      "waterfall-row",
+      "waterfall-row-header",
+      "waterfall-tick"
+    ],
+    "trigger-menu": [
+      "trigger-menu-content",
+      "trigger-menu-hint",
+      "trigger-menu-input",
+      "trigger-menu-item",
+      "trigger-menu-item-icon",
+      "trigger-menu-status"
+    ],
+    "combobox": [
+      "combobox-chip",
+      "combobox-chip-remove",
+      "combobox-chips",
+      "combobox-chips-overflow",
+      "combobox-select-all"
+    ],
+    "drawer": [
+      "drawer-backdrop",
+      "drawer-content",
+      "drawer-description",
+      "drawer-outlet",
+      "drawer-title"
+    ],
+    "menu": [
+      "menu-checkbox-item",
+      "menu-context-trigger",
+      "menu-item",
+      "menu-radio-item"
+    ],
+    "alert-dialog": [
+      "alert-dialog-content",
+      "alert-dialog-description",
+      "alert-dialog-title"
+    ],
+    "navigation-menu": [
+      "navigation-menu-link",
+      "navigation-menu-link-icon",
+      "navigation-menu-viewport"
+    ],
+    "number-input": [
+      "number-input-scrub-area",
+      "number-input-scrub-area-cursor"
+    ],
+    "slider": [
+      "slider-control",
+      "slider-value"
+    ],
+    "tooltip": [
+      "tooltip-shortcut",
+      "tooltip-trigger"
+    ],
+    "tree": [
+      "tree-checkbox",
+      "tree-group"
+    ],
+    "timeline": [
+      "collapsible-root"
+    ],
+    "color-picker": [
+      "color-picker-sliders"
+    ],
+    "date-input": [
+      "date-input-segment"
+    ],
+    "preferences": [
+      "files"
+    ],
+    "hover-card": [
+      "hover-card-trigger"
+    ],
+    "meter": [
+      "meter-value"
+    ],
+    "rating": [
+      "rating-radio"
+    ],
+    "segmented-control": [
+      "segmented-control-indicator"
+    ]
+  },
+  "extra": 14
+}

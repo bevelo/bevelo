@@ -43,10 +43,14 @@ export const alertDialog = defineComponent({
     return setupDialog(context, {
       role: "alertdialog",
       family: "alert-dialog",
-      // Parts: the row and its two answers (actions, cancel, confirm) beside the
-      // family's description. There is no separate close part: Cancel closes and
-      // is the negative answer, so it is already named for what it is, and the
-      // panel - the root - keeps no marker.
+      // A decision is named by a title, and this configuration is the panel: no
+      // other layer renders one for it.
+      titled: true,
+      // Parts: the title and the description are the family's; this
+      // configuration adds the row and its two answers (actions, cancel,
+      // confirm). There is no separate close part: Cancel closes and is the
+      // negative answer, so it is already named for what it is, and the panel -
+      // the root - keeps no marker.
       actions(current, controls): readonly Child[] {
         return [
           {

@@ -973,6 +973,24 @@ export const menu = defineComponent({
         "aria-expanded": submenu ? (expanded ? "true" : "false") : undefined,
       };
       const children: Child[] = [];
+      if (kind === "checkbox" || kind === "radio") {
+        // The mark inside a checkable row. It is the item's state drawn twice:
+        // aria-checked is what a screen reader reads, and the glyph is what the
+        // eye reads, so the indicator is hidden from the accessibility tree and
+        // carries the same checked/unchecked presence attributes the stylesheet
+        // keys the glyph on ([data-unchecked] is the space it keeps).
+        children.push({
+          tag: "span",
+          attrs: {
+            "aria-hidden": "true",
+            "data-part": "indicator",
+            "data-slot": "menu-item-indicator",
+            "data-checked": checked === true ? "" : undefined,
+            "data-unchecked": checked === true ? undefined : "",
+          },
+          children: [kind === "radio" ? "\u2022" : "\u2713"],
+        });
+      }
       if (item.icon) {
         // The host's icon is one part, not a run of loose siblings: the
         // reference marks the icon slot so a stylesheet can colour it, and a
@@ -994,7 +1012,12 @@ export const menu = defineComponent({
       if (submenu) {
         children.push({
           tag: "span",
-          attrs: { "aria-hidden": "true", "data-menu-arrow": "" },
+          attrs: {
+            "aria-hidden": "true",
+            "data-menu-arrow": "",
+            "data-part": "arrow",
+            "data-slot": "menu-arrow",
+          },
           children: ["\u203a"],
         });
         if (expanded) {

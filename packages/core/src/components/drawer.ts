@@ -48,7 +48,7 @@
 import { createGestureRecognizer } from "@ui-kit/dnd";
 import { defineComponent, prop } from "../component";
 import type { ResolvedProps } from "../component";
-import type { AttrValue } from "../render";
+import type { AttrValue, Child } from "../render";
 import { dialogProps, setupDialog } from "./dialog";
 import type { DialogApi, DialogControls, DialogDismissReason } from "./dialog";
 
@@ -78,6 +78,10 @@ const drawerProps = {
   size: prop.number(0),
   /** Whether a drag toward the anchored edge may dismiss the drawer. */
   swipeToDismiss: prop.boolean(true),
+  /** The grabber's accessible name; only rendered while swiping is allowed. */
+  handleLabel: prop.text("Drag to close"),
+  /** The close button's accessible name. */
+  closeLabel: prop.text("Close"),
   /** How far, in px, a release must have travelled toward the edge to dismiss. */
   dismissThreshold: prop.number(DEFAULT_DISMISS_THRESHOLD),
   /** The reduced-motion answer; omitted, the platform's media query decides. */
@@ -148,6 +152,9 @@ export const drawer = defineComponent({
     let controls: DialogControls | undefined;
     let panel: HTMLElement | undefined;
     let drag: DragState | undefined;
+    // A press that travelled is a drag, and the click the browser fires after it
+    // is not a second request to close: the grabber's click is suppressed once.
+    let travelled = false;
 
     const isReduced = (): boolean => props.peek().reducedMotion ?? prefersReducedMotion();
 
@@ -206,6 +213,7 @@ export const drawer = defineComponent({
       if (!current.swipeToDismiss || !current.dismissible || !isOpen()) {
         return;
       }
+      travelled = false;
       drag = {
         pointerId: event.pointerId,
         side: current.side,
@@ -284,10 +292,28 @@ export const drawer = defineComponent({
         // dismiss and the release is not a gesture this component acts on.
         return;
       }
+      travelled = true;
       if (flung || travel >= threshold()) {
         // Same path as Escape: one report, `dismissible` respected, machine moved.
         controls?.dismiss("swipe" as DialogDismissReason);
       }
+    };
+
+    /**
+     * A press on the grabber that travelled is the drag, not a second request:
+     * the click the browser fires after a pointerup is suppressed once. A press
+     * that did not travel is the same request made without a gesture, and takes
+     * the same dismissal path so `dismissible` and the reported reason hold.
+     */
+    const onHandleClick = (): void => {
+      const wasDrag = travelled;
+      travelled = false;
+      if (wasDrag || !isOpen()) {
+        return;
+      }
+      // The same widening the release uses: "swipe" is this component's reason,
+      // and the family's dismissal is the path that reports it.
+      controls?.dismiss("swipe" as DialogDismissReason);
     };
 
     const onPointerCancel = (event: Event): void => {
@@ -312,12 +338,16 @@ export const drawer = defineComponent({
       pointercancel: onPointerCancel,
     };
 
-    // Parts: the description paragraph the family renders, and nothing of its
-    // own. The panel is this component's root (data-side and data-size describe
-    // it), so "panel" stays unmarked, and a drawer adds no title or close
-    // element for a marker to sit on.
+    // Parts: the family renders the title and the description, and the drawer
+    // adds the two controls a sheet needs of its own - the grabber (the pointer's
+    // affordance for the swipe) and the close button (a visible way out that does
+    // not depend on `dismissible`, like a dialog's own close). The panel is this
+    // component's root (data-side and data-size describe it), so "panel" stays
+    // unmarked.
     const inner = setupDialog(context, {
       family: "drawer",
+      // The sheet owns its header: the label is the visible title that names it.
+      titled: true,
       // One reduced-motion source for the whole drawer: the prop the host can pin,
       // else the platform's media query. It shortens the panel's and the
       // backdrop's exits to a frame, the same way it stops the swipe follow.
@@ -331,12 +361,51 @@ export const drawer = defineComponent({
           style: size > 0 ? `${horizontal ? "width" : "height"}: ${size}px` : undefined,
         };
       },
-      actions(_current, currentControls) {
-        // The panel is described before its actions, and the controls are the
-        // only handle that reaches the family's machine. The drawer renders no
-        // actions of its own; this hook is where it picks the handle up.
+      leading(current): readonly Child[] {
+        // The grabber is the visible affordance of the swipe, so it exists only
+        // while swiping is allowed (the documented opt-in for this part). It is a
+        // real button - a press without travel is a request to close - but it is
+        // not a tab stop: a drawer opens onto its first field, never onto its
+        // grip, and the close button beside the title is the keyboard's way out.
+        if (!current.swipeToDismiss) {
+          return [];
+        }
+        return [
+          {
+            tag: "button",
+            attrs: {
+              type: "button",
+              tabindex: -1,
+              "data-part": "handle",
+              "data-slot": "drawer-handle",
+              "aria-label": current.handleLabel,
+            },
+            on: { click: onHandleClick },
+          },
+        ];
+      },
+      actions(current, currentControls): readonly Child[] {
+        // The controls are the only handle that reaches the family's machine; the
+        // drawer picks them up here and renders its one action, the close button.
         controls = currentControls;
-        return [];
+        return [
+          {
+            tag: "button",
+            attrs: {
+              type: "button",
+              "data-part": "close",
+              "data-slot": "drawer-close",
+              "aria-label": current.closeLabel,
+            },
+            on: {
+              // A close request, not a dismissal: the visible way out works even
+              // when Escape and outside presses are deferred, exactly as
+              // alert-dialog's Cancel does, and reports the same reason.
+              click: () => currentControls.close("close-press"),
+            },
+            children: ["\u00d7"],
+          },
+        ];
       },
     });
 

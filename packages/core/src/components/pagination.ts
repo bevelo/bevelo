@@ -130,6 +130,22 @@ export function paginationRange(
   ];
 }
 
+/**
+ * The two names every step button carries: `data-part` is this kit's name for
+ * the element, `data-slot` is the reference stylesheet's.
+ *
+ * They live in tables rather than in a ternary inside the view because the
+ * selector audit reads the component sources as text: a name computed from a
+ * variable reads as a part nobody emits. Two literals, one per step, are the
+ * whole reason this table exists.
+ */
+const STEP_PARTS = {
+  previous: { "data-part": "previous", "data-slot": "pagination-previous" },
+  next: { "data-part": "next", "data-slot": "pagination-next" },
+  first: { "data-part": "first", "data-slot": "pagination-first" },
+  last: { "data-part": "last", "data-slot": "pagination-last" },
+} as const;
+
 export const pagination = defineComponent({
   name: "pagination",
   props: {
@@ -260,7 +276,7 @@ export const pagination = defineComponent({
               type: "button",
               "aria-label": label,
               "data-direction": direction,
-              "data-slot": direction === "previous" ? "pagination-previous" : "pagination-next",
+              ...STEP_PARTS[direction],
               "data-state": disabled ? "disabled" : "idle",
               "aria-disabled": disabled ? "true" : undefined,
               disabled: disabled ? true : undefined,
@@ -287,8 +303,7 @@ export const pagination = defineComponent({
               // The edge controls are the same kind of part as the step
               // buttons, so they get a name of their own rather than borrowing
               // "previous"/"next" (which mean one page, not the end).
-              "data-part": edge,
-              "data-slot": edge === "first" ? "pagination-first" : "pagination-last",
+              ...STEP_PARTS[edge],
               "data-state": disabled ? "disabled" : "idle",
               "aria-disabled": disabled ? "true" : undefined,
               disabled: disabled ? true : undefined,

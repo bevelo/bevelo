@@ -57,7 +57,10 @@ describe("drawer geometry", () => {
     flush();
     expect(panel()?.getAttribute("data-side")).toBe("right");
     expect(panel()?.getAttribute("role")).toBe("dialog");
-    expect(panel()?.getAttribute("aria-label")).toBe("Drawer");
+    const title = panel()?.querySelector<HTMLElement>('[data-part="title"]');
+    expect(title?.tagName).toBe("H2");
+    expect(title?.textContent).toBe("Drawer");
+    expect(panel()?.getAttribute("aria-labelledby")).toBe(title?.id);
     expect(panel()?.getAttribute("aria-modal")).toBe("true");
   });
 
@@ -167,7 +170,9 @@ describe("drawer behaviour", () => {
     flush();
     instance.api.open();
     flush();
-    expect(document.activeElement).toBe(panel()?.querySelector("button"));
+    // The grabber is first in the panel but is not a tab stop, so the first
+    // control a drawer opens onto is the host's own action.
+    expect(document.activeElement).toBe(panel()?.querySelector("button:not([data-part])"));
     instance.api.close();
     flush();
     expect(document.activeElement).toBe(opener);

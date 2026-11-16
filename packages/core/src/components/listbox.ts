@@ -41,6 +41,10 @@ export interface ListboxOption {
   readonly disabled?: boolean;
   /** Heading this row is grouped under; consecutive equal groups share a div. */
   readonly group?: string;
+  /** An icon shown before the label and hidden from assistive technology, so
+   * it never joins the row's name, its typeahead or its label. The host opts in
+   * per row; a row without one leaves the text untouched. */
+  readonly icon?: Child;
 }
 
 /** An option together with its position in the host's array. The index is what
@@ -228,6 +232,11 @@ const listboxProps = {
   label: prop.text(""),
   /** The rows. */
   options: prop.list<ListboxOption>([]),
+  /** Renders the selected-state indicator (a check) in each selected row. The
+   * reference's indicator is a part its host renders inside an item, so it is
+   * an opt-in here too: a listbox that asks for it shows which rows are chosen
+   * without relying on colour alone. */
+  indicator: prop.boolean(false),
   /** Reports a new selection. */
   onChange: prop.fn<ValueChange>().aliasedAs("onValueChange"),
   /** Id prefix for the option ids. Pass it for a stable id in server-rendered
@@ -482,6 +491,21 @@ export const listbox = defineComponent({
           const click = optionDisabled
             ? {}
             : { click: () => onOptionClick(option) };
+          // The indicator is a check for the row's selected state, rendered only
+          // while it is selected, as the reference's indicator is.
+          const indicator =
+            p.indicator && optionSelected
+              ? {
+                  tag: "span",
+                  attrs: {
+                    "data-part": "indicator",
+                    "data-slot": "listbox-item-indicator",
+                    "data-selected": "",
+                    "aria-hidden": "true",
+                  },
+                  children: ["\u2713"],
+                }
+              : null;
           return {
             tag: "div",
             key: option.value,
@@ -500,9 +524,24 @@ export const listbox = defineComponent({
               // and the kit's own rules each read one of them.
               "data-highlighted": isActive ? "" : undefined,
               "data-slot": "listbox-item",
+              "data-has-icon": option.icon === undefined ? undefined : "",
             },
             ...(Object.keys(click).length === 0 ? {} : { on: click }),
-            children: [option.label],
+            children: [
+              option.icon === undefined
+                ? null
+                : {
+                    tag: "span",
+                    attrs: {
+                      "data-part": "icon",
+                      "data-slot": "listbox-item-icon",
+                      "aria-hidden": "true",
+                    },
+                    children: [option.icon],
+                  },
+              option.label,
+              indicator,
+            ],
           };
         };
 
@@ -539,6 +578,9 @@ export const listbox = defineComponent({
             "data-multiple": p.multiple ? "" : undefined,
             "data-disabled": disabled ? "" : undefined,
             "data-value": selected.length === 0 ? undefined : selected.join(" "),
+            "data-has-icons": p.options.some((option) => option.icon !== undefined)
+              ? ""
+              : undefined,
           },
           on: { keydown: onKeyDown, focus: onFocus },
           children,

@@ -52,7 +52,16 @@ export function filterOptions(
 
 /** Why the popup opened or closed, reported in no callback today; kept named so
  * a host's own analytics can mirror the component's vocabulary. */
-export type AutocompleteReason = "focus" | "input" | "keyboard" | "select" | "escape-key" | "blur" | "imperative";
+export type AutocompleteReason =
+  | "focus"
+  | "input"
+  | "keyboard"
+  | "select"
+  | "escape-key"
+  | "blur"
+  | "trigger-press"
+  | "clear-press"
+  | "imperative";
 
 /** The imperative surface an adapter exposes. */
 export interface AutocompleteApi {
@@ -78,6 +87,7 @@ interface AutocompleteEvents {
   open: { reason: AutocompleteReason };
   close: { reason: AutocompleteReason };
   type: { text: string };
+  clear: { reason: AutocompleteReason };
   select: { option: string };
   /** A controlled value arriving as a value; never reported back. */
   syncValue: { value: string };
@@ -96,6 +106,16 @@ export const autocomplete = defineComponent({
     options: prop.list<string>([]),
     /** The field's accessible name. */
     label: prop.text(""),
+    /** Renders a visible `<label>` for the field. The reference's
+     * `AutocompleteLabel` is a part its host adds, so this is an opt-in. */
+    showLabel: prop.boolean(false),
+    /** Renders the reference's trigger button that opens and closes the
+     * suggestions. It stays out of the tab order; the field does the work. */
+    trigger: prop.boolean(false),
+    /** Icons for suggestions, keyed by the suggestion's value. The reference's
+     * `AutocompleteItemIcon` is a part its host adds inside an item; here the
+     * value is a string, so the host opts in with this map. */
+    optionIcons: prop.data<Record<string, Child>>(),
     /** Disables typing, opening and selection. */
     disabled: prop.boolean(false),
     /** Shows a loading status instead of suggestions. */
@@ -136,6 +156,10 @@ export const autocomplete = defineComponent({
           on: {
             open: { to: "open" },
             type: { to: "open", assign: (context, event) => ({ ...context, text: event.text }) },
+            clear: {
+              to: "closed",
+              assign: () => ({ value: "", text: "" }),
+            },
             select: {
               to: "closed",
               assign: (_context, event) => ({ value: event.option, text: event.option }),
@@ -153,6 +177,10 @@ export const autocomplete = defineComponent({
           on: {
             close: { to: "closed" },
             type: { to: "open", assign: (context, event) => ({ ...context, text: event.text }) },
+            clear: {
+              to: "closed",
+              assign: () => ({ value: "", text: "" }),
+            },
             select: {
               to: "closed",
               assign: (_context, event) => ({ value: event.option, text: event.option }),
@@ -231,6 +259,30 @@ export const autocomplete = defineComponent({
       activeOption.set(undefined);
       m.send("select", { option });
       current.onChange?.(option);
+    };
+
+    /** Empties the field and the value; empty text is the autocomplete's
+     * cleared state, so it reports the empty string like any other choice. */
+    const clear = (): void => {
+      if (props.peek().disabled) {
+        return;
+      }
+      m.send("clear", { reason: "clear-press" });
+      props.peek().onChange?.("");
+      props.peek().onInput?.("");
+      input?.focus();
+    };
+
+    const toggleFromTrigger = (): void => {
+      if (props.peek().disabled) {
+        return;
+      }
+      if (isOpenNow()) {
+        closePopup("trigger-press");
+      } else {
+        openPopup("trigger-press");
+      }
+      input?.focus();
     };
 
     const move = (delta: 1 | -1): void => {
@@ -388,6 +440,9 @@ export const autocomplete = defineComponent({
           text === value ? "" : text,
           current.filter ?? defaultAutocompleteFilter,
         );
+        const icons = current.optionIcons;
+        const iconOf = (option: string): Child =>
+          icons === undefined ? undefined : icons[option];
         const active = activeOption();
         const activeIndex =
           active === undefined ? -1 : visible.findIndex((option) => option === active);
@@ -447,6 +502,17 @@ export const autocomplete = defineComponent({
                 click: () => selectOption(option),
               },
               children: [
+                iconOf(option) === undefined
+                  ? null
+                  : {
+                      tag: "span",
+                      attrs: {
+                        "data-part": "icon",
+                        "data-slot": "autocomplete-item-icon",
+                        "aria-hidden": "true",
+                      },
+                      children: [iconOf(option)],
+                    },
                 {
                   tag: "span",
                   attrs: { "data-part": "label", "data-slot": "autocomplete-item-text" },
@@ -486,6 +552,19 @@ export const autocomplete = defineComponent({
           },
           on: { keydown: onKeyDown },
           children: [
+            current.showLabel && current.label !== ""
+              ? {
+                  tag: "label",
+                  attrs: {
+                    id: uid() + "-label",
+                    for: inputId(),
+                    "data-part": "label",
+                    "data-slot": "autocomplete-label",
+                    "data-disabled": current.disabled ? "" : undefined,
+                  },
+                  children: [current.label],
+                }
+              : null,
             {
               tag: "input",
               ref: (element) => {
@@ -514,6 +593,45 @@ export const autocomplete = defineComponent({
                 focus: () => openPopup("focus"),
               },
             },
+            current.trigger
+              ? {
+                  tag: "button",
+                  attrs: {
+                    type: "button",
+                    tabindex: -1,
+                    "aria-label":
+                      current.label === ""
+                        ? "Show suggestions"
+                        : `Show ${current.label} suggestions`,
+                    "aria-expanded": open ? "true" : "false",
+                    "aria-controls": popupId(),
+                    disabled: current.disabled ? true : undefined,
+                    "data-part": "trigger",
+                    "data-slot": "autocomplete-trigger",
+                    "data-state": open ? "open" : "closed",
+                    "data-disabled": current.disabled ? "" : undefined,
+                  },
+                  on: { click: () => toggleFromTrigger() },
+                  children: [
+                    { tag: "span", attrs: { "aria-hidden": "true" }, children: ["\u25be"] },
+                  ],
+                }
+              : null,
+            !current.disabled && (value !== "" || text !== "")
+              ? {
+                  tag: "button",
+                  attrs: {
+                    type: "button",
+                    tabindex: -1,
+                    "aria-label": "Clear",
+                    disabled: current.disabled ? true : undefined,
+                    "data-part": "clear",
+                    "data-slot": "autocomplete-clear",
+                  },
+                  on: { click: () => clear() },
+                  children: ["\u00d7"],
+                }
+              : null,
             {
               tag: "div",
               attrs: {

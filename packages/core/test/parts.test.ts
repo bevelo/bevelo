@@ -375,6 +375,8 @@ describe("dialog parts", () => {
     // control is the host's own content. None of the three is invented.
     expect(partSet(instance.element)).toEqual(["description"]);
     expect(instance.element.querySelector('[data-part="panel"]')).toBeNull();
+    // A plain dialog renders no heading (the label stays the accessible name);
+    // the drawer and alert-dialog shapes opt into one, and their tests pin it.
     expect(instance.element.querySelector('[data-part="title"]')).toBeNull();
     expect(instance.element.querySelector('[data-part="close"]')).toBeNull();
     expect(instance.element.getAttribute("aria-label")).toBe("Settings");
@@ -393,7 +395,7 @@ describe("menu parts", () => {
     const instance = track(menu({ label: "Edit", defaultOpen: true, items: menuItems }));
     settle();
 
-    expect(partSet(instance.element)).toEqual(["item", "label"]);
+    expect(partSet(instance.element)).toEqual(["indicator", "item", "label"]);
     const items = [...instance.element.querySelectorAll<HTMLElement>('[role^="menuitem"]')];
     expect(items.length).toBeGreaterThan(0);
     const marks = marked(instance.element).filter(
@@ -456,7 +458,7 @@ describe("alert-dialog parts", () => {
     );
     settle();
 
-    expect(partSet(instance.element)).toEqual(["actions", "cancel", "confirm", "description"]);
+    expect(partSet(instance.element)).toEqual(["actions", "cancel", "confirm", "description", "title"]);
     expect(instance.element.getAttribute("role")).toBe("alertdialog");
     expect(instance.element.hasAttribute("data-part")).toBe(false);
 
@@ -496,12 +498,12 @@ describe("alert-dialog parts", () => {
     // Without a description there is nothing beyond the row and its two buttons;
     // no close button is invented, because Cancel already dismisses and is the
     // element the stylesheet paints as the negative answer.
-    expect(partSet(instance.element)).toEqual(["actions", "cancel", "confirm"]);
+    expect(partSet(instance.element)).toEqual(["actions", "cancel", "confirm", "title"]);
     expect(instance.element.querySelector('[data-part="close"]')).toBeNull();
     expect(instance.element.querySelector('[data-part="panel"]')).toBeNull();
-    expect(instance.element.querySelector('[data-part="title"]')).toBeNull();
-    // The name is the label prop, exactly like dialog's.
-    expect(instance.element.getAttribute("aria-label")).toBe("Discard?");
+    expect(instance.element.querySelector('[data-part="title"]')?.tagName).toBe("H2");
+    // The heading is the name now, so the panel is named by it.
+    expect(instance.element.getAttribute("aria-labelledby")).toBe(part(instance.element, "title").id);
   });
 });
 
@@ -517,7 +519,7 @@ describe("drawer parts", () => {
     );
     settle();
 
-    expect(partSet(instance.element)).toEqual(["description"]);
+    expect(partSet(instance.element)).toEqual(["close", "description", "handle", "title"]);
     expect(instance.element.hasAttribute("data-part")).toBe(false);
     expect(instance.element.getAttribute("role")).toBe("dialog");
     expect(instance.element.getAttribute("data-side")).toBe("left");
@@ -530,15 +532,19 @@ describe("drawer parts", () => {
     expect(layerRoot().contains(instance.element)).toBe(true);
     expect(layers()).toContain(instance.element);
     expect(instance.element.querySelector('[data-part="panel"]')).toBeNull();
-    expect(instance.element.querySelector('[data-part="title"]')).toBeNull();
-    expect(instance.element.querySelector('[data-part="close"]')).toBeNull();
+    // The chrome the family gives a drawer: a heading, a close button and the
+    // grabber the swipe gesture starts from (only when swipeToDismiss is on,
+    // which is the default).
+    expect(instance.element.querySelector('[data-part="title"]')?.tagName).toBe("H2");
+    expect(instance.element.querySelector('[data-part="close"]')?.tagName).toBe("BUTTON");
+    expect(instance.element.querySelector('[data-part="handle"]')?.tagName).toBe("BUTTON");
   });
 
   it("renders no part when the drawer has no description", () => {
     const instance = track(drawer({ label: "Filters", defaultOpen: true }));
     settle();
 
-    expect(partSet(instance.element)).toEqual([]);
+    expect(partSet(instance.element)).toEqual(["close", "handle", "title"]);
   });
 });
 

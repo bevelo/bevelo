@@ -210,6 +210,8 @@ export const carousel = defineComponent({
   setup({ props, machine, scope, signal }) {
     let track: HTMLElement | undefined;
     let viewport: HTMLElement | undefined;
+    /** The region element, for the custom property the progress bar reads. */
+    let region: HTMLElement | undefined;
     let currentPercent: number | undefined;
     let motion: Animation | undefined;
     let timer: { cancel(): void } | undefined;
@@ -604,6 +606,27 @@ export const carousel = defineComponent({
     });
 
     /**
+     * Publishes how far through the slides the carousel is as
+     * `--carousel-progress` on the root, for the progress bar and for any host
+     * bar its own CSS draws.
+     *
+     * It is a custom property, which the description tree cannot carry, so it is
+     * written from an effect rather than from the view. Without loop the last
+     * slide is 1; with loop the track goes round, so the end of the last slide is
+     * not the end of a cycle.
+     */
+    const writeProgress = (): void => {
+      if (!region) {
+        return;
+      }
+      const p = props.peek();
+      const count = carouselSlideCount(p.slideCount, p.children);
+      const index = clampIndex(p.index ?? m.context.peek().index, count);
+      const progress = count <= 1 ? 0 : p.loop ? index / count : index / (count - 1);
+      region.style.setProperty("--carousel-progress", progress.toFixed(4));
+    };
+
+    /**
      * Moves the track to the resolved index, animating from wherever the previous
      * frame left it. Runs before the render effect (it was created first), so the
      * transform it writes is not overwritten by the ref below: the ref only
@@ -675,6 +698,7 @@ export const carousel = defineComponent({
         isPlaying: () => m.state.peek() === "playing",
       },
       mount(element) {
+        region = element;
         const onFocusOut = (event: Event): void => {
           const next = event instanceof FocusEvent ? event.relatedTarget : null;
           if (next instanceof Node && element.contains(next)) {
@@ -709,6 +733,7 @@ export const carousel = defineComponent({
           drag = undefined;
           track = undefined;
           viewport = undefined;
+          region = undefined;
           currentPercent = undefined;
         };
       },
@@ -745,7 +770,20 @@ export const carousel = defineComponent({
               "data-active": position === index ? "" : undefined,
               style: vertical ? "flex: 0 0 100%; height: 100%" : "flex: 0 0 100%; width: 100%",
             },
-            children: content === undefined ? [] : [content],
+            // The reference's stylesheet draws every slide as a card: the
+            // example writes that tile in its own markup, and here the slide is
+            // the component's, so the component supplies it. Host content keeps
+            // its own place inside; the tile only gives it the stage.
+            children:
+              content === undefined
+                ? []
+                : [
+                    {
+                      tag: "div",
+                      attrs: { "data-part": "tile", "data-slot": "tile" },
+                      children: [content],
+                    },
+                  ],
           });
         }
 
@@ -798,6 +836,17 @@ export const carousel = defineComponent({
             "data-part": "region",
             "data-slot": "carousel",
             style: regionStyle,
+          },
+          ref: (element) => {
+            if (!(element instanceof HTMLElement)) {
+              return;
+            }
+            // The custom property is written from the ref, not the view: the
+            // view owns the style attribute, and re-writing it would drop a
+            // property set while patching. A ref runs after the attributes are
+            // applied and on every patch, and every index change is a patch.
+            region = element;
+            writeProgress();
           },
           on: { keydown: onKeyDown },
           children: [
@@ -899,6 +948,20 @@ export const carousel = defineComponent({
                 "aria-label": "Choose a slide",
               },
               children: dots,
+            },
+            {
+              // How far through the slides the carousel is, drawn as a track:
+              // the fill's scale comes from --carousel-progress on the root,
+              // which this component writes (see mount). aria-hidden because the
+              // dots above already name the position, and a decorative bar must
+              // not add a second, wordless control to the accessibility tree.
+              tag: "div",
+              attrs: {
+                "data-part": "progress",
+                "data-slot": "bar",
+                "aria-hidden": "true",
+              },
+              children: [{ tag: "div" }],
             },
           ],
         };

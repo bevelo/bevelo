@@ -52,6 +52,9 @@ export interface CommandItem {
   readonly keywords?: readonly string[];
   /** A display-only hint ("mod+k"); the palette does not bind it. */
   readonly shortcut?: string;
+  /** An icon rendered before the label; description content, so it is
+   * aria-hidden and the row's name stays the label. */
+  readonly icon?: readonly Child[];
   /** Disabled rows stay rendered but can never become active or run. */
   readonly disabled?: boolean;
   /** The item's own action, run before `onRun` is reported. */
@@ -631,13 +634,25 @@ export const command = defineComponent({
               "data-highlighted": isActive ? "" : undefined,
               "data-disabled": item.disabled ? "" : undefined,
             };
-            const rowChildren: Child[] = [
-              {
+            const rowChildren: Child[] = [];
+            if (item.icon !== undefined && item.icon.length > 0) {
+              // Decoration beside the name: hidden from the accessibility tree,
+              // so the row's name is still its label.
+              rowChildren.push({
                 tag: "span",
-                attrs: { "data-part": "option-label", "data-slot": "command-item-text" },
-                children: [item.label],
-              },
-            ];
+                attrs: {
+                  "aria-hidden": "true",
+                  "data-part": "item-icon",
+                  "data-slot": "command-item-icon",
+                },
+                children: [...item.icon],
+              });
+            }
+            rowChildren.push({
+              tag: "span",
+              attrs: { "data-part": "option-label", "data-slot": "command-item-text" },
+              children: [item.label],
+            });
             if (item.shortcut !== undefined && item.shortcut !== "") {
               rowChildren.push({
                 tag: "span",
@@ -675,6 +690,26 @@ export const command = defineComponent({
             children: rows,
           });
         }
+
+        // A polite live region over the results. The count is the one piece of
+        // state a screen-reader user cannot see when the query hides the rows
+        // they would have read, so it is announced rather than only drawn.
+        const countText =
+          total === 0 ? "No commands" : total === 1 ? "1 command" : String(total) + " commands";
+        // Only a live region while there is something to count: with no
+        // matches the empty state below is already the status, and two live
+        // regions announcing the same nothing is noise for a screen reader.
+        const statusRow: Child = {
+          tag: "div",
+          attrs: {
+            role: total > 0 ? "status" : undefined,
+            "aria-live": total > 0 ? "polite" : undefined,
+            "data-part": "status",
+            "data-slot": "command-status",
+            "data-count": total,
+          },
+          ...(total > 0 ? { children: [countText] } : {}),
+        };
 
         const listChildren: Child[] = groups;
         if (total === 0) {
@@ -745,6 +780,7 @@ export const command = defineComponent({
               },
               on: { input: onInput },
             },
+            statusRow,
             {
               tag: "div",
               attrs: {

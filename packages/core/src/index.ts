@@ -595,3 +595,12 @@ export type {
 export { contentSlot } from "./component";
 export type { Slots } from "./component";
 
+
+export { passwordStrength } from "./components/password-input";
+export type {
+  ToolbarButtonItem,
+  ToolbarGroupItem,
+  ToolbarInputItem,
+  ToolbarLinkItem,
+  ToolbarSeparatorItem,
+} from "./components/toolbar";

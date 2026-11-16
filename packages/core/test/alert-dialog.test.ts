@@ -60,7 +60,10 @@ describe("alert-dialog contract", () => {
     flush();
     const element = panel();
     expect(element?.getAttribute("role")).toBe("alertdialog");
-    expect(element?.getAttribute("aria-label")).toBe("Alert");
+    const title = element?.querySelector<HTMLElement>('[data-part="title"]');
+    expect(title?.tagName).toBe("H2");
+    expect(title?.textContent).toBe("Alert");
+    expect(element?.getAttribute("aria-labelledby")).toBe(title?.id);
     expect(element?.getAttribute("aria-modal")).toBe("true");
     expect(element?.hasAttribute("data-dismissible")).toBe(false);
     expect(control("cancel")?.textContent).toBe("Cancel");

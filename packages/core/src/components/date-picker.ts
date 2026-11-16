@@ -20,6 +20,7 @@
 // sibling, not a part) but shares date-input's pure parsing helpers.
 
 import { addMonths, parseDate, startOfMonth } from "@ui-kit/date";
+import { lazyInstanceId } from "../id";
 import type { CivilDate, Weekday } from "@ui-kit/date";
 import { defineComponent, panelSlot, prop } from "../component";
 import type { ResolvedProps, Slots } from "../component";
@@ -32,6 +33,13 @@ type PickerState = "closed" | "open";
 interface PickerEvents {
   open: undefined;
   close: undefined;
+}
+
+/** A quick choice in the panel, like "Last 7 days". The host works the dates
+ * out; the picker only selects the value it holds. */
+interface DatePickerPreset {
+  readonly label: string;
+  readonly value: CivilDate;
 }
 
 /** Wraps any number into the 0..6 weekday the calendar expects. */
@@ -62,6 +70,13 @@ const datePickerProps = {
   today: prop.data<CivilDate>(DEFAULT_TODAY),
   /** Called for every calendar day so a host can block dates (bounds always apply). */
   isDateDisabled: prop.fn<(date: CivilDate) => boolean>(),
+  /** A format hint shown under the field and referenced by its
+   * `aria-describedby`. Empty means no hint element. */
+  hint: prop.text(""),
+  /** Renders the reference's clear button beside the field. */
+  clearable: prop.boolean(false),
+  /** Buttons at the bottom of the panel that select a value they hold. */
+  presets: prop.list<DatePickerPreset>([]),
   onChange: prop.fn<(date: CivilDate | undefined) => void>().aliasedAs("onValueChange"),
   /** Controlled panel state; leave out for the picker to own it. */
   open: prop.data<boolean>(),
@@ -76,6 +91,9 @@ export const datePicker = defineComponent({
   props: datePickerProps,
   setup({ props, scope, signal, machine }) {
     const slots: Slots = {};
+    // Only a hint allocates an id, so a picker without one spends no counter.
+    const autoId = lazyInstanceId("date-picker");
+    const hintId = (): string => `${autoId()}-hint`;
     let field: HTMLInputElement | undefined;
     let pickerButton: HTMLButtonElement | undefined;
     let panelHost: HTMLElement | undefined;
@@ -296,6 +314,27 @@ export const datePicker = defineComponent({
       disposeChild();
     };
 
+    /** Empties the field and reports the clear. */
+    const clearDate = (): void => {
+      if (props.peek().disabled) {
+        return;
+      }
+      writeValue(undefined);
+      focusField();
+    };
+
+    /** Selects a preset's value, then closes like a chosen day does. */
+    const choosePreset = (value: CivilDate): void => {
+      const p = props.peek();
+      if (p.disabled || !isDateInRange(value, p.min, p.max)) {
+        return;
+      }
+      writeValue({ ...value });
+      visibleMonth.set(startOfMonth(value));
+      openedFrom = "field";
+      setOpen(false);
+    };
+
     // Panel chrome is described here; the calendar's own element is appended to
     // the host by panelRef. Patching the host never touches it because the host
     // description has no children of its own.
@@ -351,6 +390,29 @@ export const datePicker = defineComponent({
           ],
         },
         { tag: "div", attrs: { "data-calendar-host": "" } },
+        // Presets sit under the calendar, as the reference's example writes
+        // them. The selected one reflects the value in effect, and one outside
+        // the bounds cannot be chosen.
+        ...p.presets.map((preset) => {
+          const selected =
+            readValue() !== undefined &&
+            dateFieldText(readValue()) === dateFieldText(preset.value);
+          const disabled = !isDateInRange(preset.value, p.min, p.max);
+          return {
+            tag: "button",
+            key: `preset:${dateFieldText(preset.value)}`,
+            attrs: {
+              type: "button",
+              "aria-pressed": selected ? "true" : "false",
+              "data-part": "preset",
+              "data-slot": "date-picker-preset",
+              "data-selected": selected ? "" : undefined,
+              disabled: disabled ? true : undefined,
+            },
+            on: { click: () => choosePreset(preset.value) },
+            children: [preset.label],
+          };
+        }),
         // Slots: the panel's body is the calendar, so the host's parts are a row
         // under it - the reference's presets example writes its presets as the
         // last child of the content. The panel is only rendered while open and
@@ -450,6 +512,7 @@ export const datePicker = defineComponent({
             "aria-haspopup": "dialog",
             "aria-expanded": open ? "true" : "false",
             "aria-invalid": invalid ? "true" : undefined,
+            "aria-describedby": p.hint === "" ? undefined : hintId(),
             "data-invalid": invalid ? "" : undefined,
             "data-slot": "date-picker-input",
           },
@@ -535,7 +598,44 @@ export const datePicker = defineComponent({
               setOpen(false);
             },
           },
-          children: [fieldDescription, pickerButtonDescription, open ? panel(p) : null],
+          children: [
+            fieldDescription,
+            p.clearable
+              ? {
+                  tag: "button",
+                  attrs: {
+                    type: "button",
+                    "aria-label": "Clear date",
+                    disabled: p.disabled ? true : undefined,
+                    "data-part": "clear",
+                    "data-slot": "date-picker-clear",
+                    "data-empty": empty ? "" : undefined,
+                  },
+                  on: {
+                    click: (event) => {
+                      event.preventDefault();
+                      clearDate();
+                    },
+                  },
+                  children: [
+                    { tag: "span", attrs: { "aria-hidden": "true" }, children: ["\u00d7"] },
+                  ],
+                }
+              : null,
+            pickerButtonDescription,
+            p.hint === ""
+              ? null
+              : {
+                  tag: "span",
+                  attrs: {
+                    id: hintId(),
+                    "data-part": "hint",
+                    "data-slot": "date-picker-hint",
+                  },
+                  children: [p.hint],
+                },
+            open ? panel(p) : null,
+          ],
         };
       },
     };

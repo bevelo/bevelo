@@ -94,6 +94,23 @@ const selectProps = {
   placeholder: prop.text("Select"),
   /** Whether a clear button is rendered while something is selected. */
   clearable: prop.boolean(false),
+  /** Puts a search field at the top of the panel that filters the rows by
+   * label while focus stays in it, as the reference's `SelectInput` part asks. */
+  searchable: prop.boolean(false),
+  /** Renders the reference's select-all row above the options: a real option
+   * that checks or clears every enabled row it covers. Only with `multiple`. */
+  selectAll: prop.boolean(false),
+  /** Text for a polite live region at the bottom of the panel, usually a
+   * loading state or a result count. Absent means no region. */
+  status: prop.data<string>(),
+  /** Renders a check inside every selected row. The reference's
+   * `SelectItemIndicator` is an optional part its host adds, so this is an
+   * opt-in too; the check reflects the row's selected state and is hidden from
+   * assistive technology, which already hears `aria-selected`. */
+  indicator: prop.boolean(false),
+  /** Copies the selected row's icon into the trigger, before the value. The
+   * reference's `SelectValueIcon` is an optional part its host adds. */
+  valueIcon: prop.boolean(false),
   /** Preferred panel side; the engine flips it when there is no room. */
   placement: prop.choice(PLACEMENTS, "bottom"),
   /** Controlled panel state; leave out for the select to own it. */
@@ -121,8 +138,12 @@ export const select = defineComponent({
     const listboxId = (): string => `${instanceId()}-listbox`;
     const internal = signal<string | readonly string[] | undefined>(props.peek().defaultValue);
     const active = signal<string | undefined>(undefined);
+    // The search field's text. Owned here rather than as a prop: closing the
+    // panel always clears it, so a reopened list shows every row again.
+    const query = signal<string>("");
 
     let trigger: HTMLButtonElement | undefined;
+    let searchInput: HTMLInputElement | undefined;
     let panel: HTMLElement | undefined;
     let binding: PositionBinding | undefined;
     let bindingPlacement: Placement | undefined;
@@ -197,7 +218,36 @@ export const select = defineComponent({
       return p.open ?? m.state() === "open";
     };
 
-    const entriesNow = (): IndexedOption[] => indexOptions(props.peek().options);
+    /** A sentinel value for the select-all row, which has no host option. */
+    const SELECT_ALL = "\u0000select-all";
+
+    const optionEntries = (): IndexedOption[] => indexOptions(props.peek().options);
+
+    /**
+     * The rows the panel shows. A search field filters them by label; the
+     * select-all row is navigation-only and never part of the host's options.
+     */
+    const visibleEntries = (): IndexedOption[] => {
+      const p = props.peek();
+      const needle = p.searchable ? query.peek().trim().toLowerCase() : "";
+      return optionEntries().filter(
+        (entry) => needle === "" || entry.option.label.toLowerCase().includes(needle),
+      );
+    };
+
+    const selectAllEnabled = (): boolean => props.peek().multiple && props.peek().selectAll;
+
+    const selectAllEntry = (): IndexedOption => ({
+      option: { value: SELECT_ALL, label: "Select all" },
+      index: -1,
+    });
+
+    /** The rows keyboard movement walks, with the select-all row first when it
+     * is part of the panel. */
+    const navEntries = (): IndexedOption[] => {
+      const entries = visibleEntries();
+      return selectAllEnabled() ? [selectAllEntry(), ...entries] : entries;
+    };
 
     /** The selection as the host expresses it: a passed `value` wins, including
      * `null`, which is the controlled empty choice. */
@@ -215,7 +265,10 @@ export const select = defineComponent({
         return;
       }
       m.send("open", undefined);
-      const entries = entriesNow();
+      if (props.peek().searchable) {
+        query.set("");
+      }
+      const entries = navEntries();
       const index = firstSelectedEnabled(entries, selectedValues()) ?? firstEnabled(entries);
       const entry = index === undefined ? undefined : entries[index];
       setActive(entry?.option.value);
@@ -225,6 +278,7 @@ export const select = defineComponent({
     const closePicker = (focus: boolean): void => {
       m.send("close", undefined);
       active.set(undefined);
+      query.set("");
       if (focus) {
         trigger?.focus();
       }
@@ -257,6 +311,10 @@ export const select = defineComponent({
       if (disposed || p.disabled || option.disabled === true) {
         return;
       }
+      if (p.multiple && p.selectAll && option.value === SELECT_ALL) {
+        toggleAll();
+        return;
+      }
       active.set(option.value);
       const selected = selectedValues();
       if (p.multiple) {
@@ -270,8 +328,104 @@ export const select = defineComponent({
       closePicker(true);
     };
 
+    /** The enabled rows the select-all row covers, and how many are selected. */
+    const selectAllState = (): {
+      values: readonly string[];
+      checked: boolean;
+      indeterminate: boolean;
+    } => {
+      const values = visibleEntries()
+        .map((entry) => entry.option)
+        .filter((option) => option.disabled !== true)
+        .map((option) => option.value);
+      const selected = selectedValues();
+      const chosen = values.filter((value) => selected.includes(value));
+      return {
+        values,
+        checked: values.length > 0 && chosen.length === values.length,
+        indeterminate: chosen.length > 0 && chosen.length !== values.length,
+      };
+    };
+
+    /** Checks every covered row, or clears them once they are all checked. */
+    const toggleAll = (): void => {
+      const p = props.peek();
+      if (disposed || p.disabled || p.readOnly) {
+        return;
+      }
+      const { values, checked } = selectAllState();
+      if (values.length === 0) {
+        return;
+      }
+      const selected = selectedValues();
+      const next = checked
+        ? selected.filter((value) => !values.includes(value))
+        : [...selected, ...values.filter((value) => !selected.includes(value))];
+      writeSelection(next, [...next]);
+    };
+
+    /** The search field filters the rows as its text changes. */
+    const onSearchInput = (event: Event): void => {
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement) || disposed) {
+        return;
+      }
+      query.set(target.value);
+      const entries = navEntries();
+      const index = firstEnabled(entries);
+      const entry = index === undefined ? undefined : entries[index];
+      active.set(entry?.option.value);
+    };
+
+    const onSearchKeyDown = (event: Event): void => {
+      if (!(event instanceof KeyboardEvent) || disposed || props.peek().disabled) {
+        return;
+      }
+      const open = isOpen();
+      const key = event.key;
+      if (key === "ArrowDown" || key === "ArrowUp") {
+        event.preventDefault();
+        if (!open) {
+          openPicker();
+        }
+        moveActive(key === "ArrowDown" ? 1 : -1);
+        return;
+      }
+      if (key === "Home" || key === "End") {
+        if (!open) {
+          return;
+        }
+        event.preventDefault();
+        edgeActive(key === "End");
+        return;
+      }
+      if (key === "Enter") {
+        event.preventDefault();
+        chooseActive();
+        if (isOpen()) {
+          searchInput?.focus();
+        }
+        return;
+      }
+      if (key === "Escape") {
+        if (!open) {
+          return;
+        }
+        event.preventDefault();
+        closePicker(true);
+        return;
+      }
+      if (key === "Tab" && open) {
+        closePicker(false);
+      }
+    };
+
+    const searchInputRef = (element: Element | null): void => {
+      searchInput = element instanceof HTMLInputElement ? element : undefined;
+    };
+
     const moveActive = (step: 1 | -1): void => {
-      const entries = entriesNow();
+      const entries = navEntries();
       const index = moveEnabled(entries, resolveActive(entries, active.peek()), step);
       const entry = index === undefined ? undefined : entries[index];
       if (entry !== undefined) {
@@ -280,7 +434,7 @@ export const select = defineComponent({
     };
 
     const edgeActive = (last: boolean): void => {
-      const entries = entriesNow();
+      const entries = navEntries();
       const index = last ? lastEnabled(entries) : firstEnabled(entries);
       const entry = index === undefined ? undefined : entries[index];
       if (entry !== undefined) {
@@ -289,7 +443,7 @@ export const select = defineComponent({
     };
 
     const chooseActive = (): void => {
-      const entries = entriesNow();
+      const entries = navEntries();
       const index = resolveActive(entries, active.peek());
       const entry = index === undefined ? undefined : entries[index];
       if (entry !== undefined) {
@@ -457,6 +611,15 @@ export const select = defineComponent({
         },
       },
       mount() {
+        // A searchable select moves focus into its field when the panel opens,
+        // and keeps it there while rows are pressed, so typing keeps working.
+        scope.effect(() => {
+          const current = props();
+          const open = current.disabled ? false : (current.open ?? m.state() === "open");
+          if (current.searchable && open) {
+            searchInput?.focus();
+          }
+        });
         // Panel content can change while open (options, a filtered set); the
         // engine has to remeasure after the patch that changed it.
         scope.effect(() => {
@@ -488,6 +651,10 @@ export const select = defineComponent({
           .filter((option) => selected.includes(option.value))
           .map((option) => option.label);
         const text = selectedLabels.length > 0 ? selectedLabels.join(", ") : p.placeholder;
+        const selectedOption =
+          selected.length === 1
+            ? p.options.find((option) => option.value === selected[0])
+            : undefined;
 
         const optionDescription = (entry: IndexedOption): Child => {
           const option = entry.option;
@@ -514,19 +681,43 @@ export const select = defineComponent({
               "data-active": isActive ? "" : undefined,
               "data-highlighted": isActive ? "" : undefined,
               "data-slot": "select-item",
+              "data-has-icon": option.icon === undefined ? undefined : "",
             },
             ...(Object.keys(click).length === 0 ? {} : { on: click }),
             children: [
+              option.icon === undefined
+                ? null
+                : {
+                    tag: "span",
+                    attrs: {
+                      "data-part": "icon",
+                      "data-slot": "select-item-icon",
+                      "aria-hidden": "true",
+                    },
+                    children: [option.icon],
+                  },
               {
                 tag: "span",
                 attrs: { "data-part": "label", "data-slot": "select-item-text" },
                 children: [option.label],
               },
+              p.indicator && optionSelected
+                ? {
+                    tag: "span",
+                    attrs: {
+                      "data-part": "indicator",
+                      "data-slot": "select-item-indicator",
+                      "data-selected": "",
+                      "aria-hidden": "true",
+                    },
+                    children: ["\u2713"],
+                  }
+                : null,
             ],
           };
         };
 
-        const entries = indexOptions(p.options);
+        const entries = visibleEntries();
         const rows: Child[] = [];
         groupOptionSections(entries).forEach((section, sectionIndex) => {
           if (section.group === undefined) {
@@ -557,9 +748,84 @@ export const select = defineComponent({
           });
         });
 
-        const activeEntryIndex = open ? resolveActive(entries, active()) : undefined;
+        const activeEntryIndex = open ? resolveActive(navEntries(), active()) : undefined;
+        const nav = navEntries();
         const activeEntry =
-          activeEntryIndex === undefined ? undefined : entries[activeEntryIndex];
+          activeEntryIndex === undefined ? undefined : nav[activeEntryIndex];
+
+        const allState = selectAllState();
+        const selectAllRow: Child = selectAllEnabled()
+          ? {
+              tag: "div",
+              key: "select-all",
+              attrs: {
+                role: "option",
+                id: optionDomId(instanceId(), -1),
+                "aria-selected": allState.checked ? "true" : "false",
+                "aria-checked": allState.checked
+                  ? "true"
+                  : allState.indeterminate
+                    ? "mixed"
+                    : "false",
+                "aria-disabled": allState.values.length === 0 ? "true" : undefined,
+                "data-part": "all",
+                "data-slot": "select-select-all",
+                "data-state": allState.checked
+                  ? "checked"
+                  : allState.indeterminate
+                    ? "indeterminate"
+                    : "unchecked",
+                "data-checked": allState.checked ? "" : undefined,
+                "data-indeterminate": allState.indeterminate ? "" : undefined,
+                "data-disabled": allState.values.length === 0 ? "" : undefined,
+                "data-active": open && active() === SELECT_ALL ? "" : undefined,
+                "data-highlighted": open && active() === SELECT_ALL ? "" : undefined,
+              },
+              on: { click: () => toggleAll() },
+              children: ["Select all"],
+            }
+          : null;
+
+        const searchField: Child = p.searchable
+          ? {
+              tag: "input",
+              key: "search",
+              ref: searchInputRef,
+              attrs: {
+                type: "text",
+                role: "combobox",
+                autocomplete: "off",
+                value: query(),
+                "aria-label": p.label === "" ? "Search options" : `Search ${p.label}`,
+                "aria-autocomplete": "list",
+                "aria-expanded": "true",
+                "aria-controls": listboxId(),
+                "aria-activedescendant":
+                  activeEntry === undefined
+                    ? undefined
+                    : optionDomId(instanceId(), activeEntry.index),
+                "data-part": "input",
+                "data-slot": "select-input",
+              },
+              on: { input: onSearchInput, keydown: onSearchKeyDown },
+            }
+          : null;
+
+        const statusField: Child =
+          p.status === undefined
+            ? null
+            : {
+                tag: "div",
+                key: "status",
+                attrs: {
+                  role: "status",
+                  "aria-live": "polite",
+                  "aria-atomic": "true",
+                  "data-part": "status",
+                  "data-slot": "select-status",
+                },
+                children: [p.status],
+              };
 
         const panelDescription = (): Child => ({
           tag: "div",
@@ -572,6 +838,7 @@ export const select = defineComponent({
             "data-multiple": p.multiple ? "" : undefined,
           },
           children: [
+            searchField,
             {
               tag: "div",
               attrs: {
@@ -588,9 +855,13 @@ export const select = defineComponent({
                 "aria-multiselectable": p.multiple ? "true" : "false",
                 "aria-label": p.label === "" ? undefined : p.label,
                 "data-value": selected.length === 0 ? undefined : selected.join(" "),
+                "data-has-icons": p.options.some((option) => option.icon !== undefined)
+                  ? ""
+                  : undefined,
               },
-              children: rows,
+              children: selectAllRow === null ? rows : [selectAllRow, ...rows],
             },
+            statusField,
           ],
         });
 
@@ -664,6 +935,17 @@ export const select = defineComponent({
                 keydown: onTriggerKeyDown,
               },
               children: [
+                p.valueIcon && selectedOption?.icon !== undefined
+                  ? {
+                      tag: "span",
+                      attrs: {
+                        "data-part": "icon",
+                        "data-slot": "select-value-icon",
+                        "aria-hidden": "true",
+                      },
+                      children: [selectedOption.icon],
+                    }
+                  : null,
                 {
                   tag: "span",
                   attrs: { "data-select-value": "", "data-slot": "select-value" },

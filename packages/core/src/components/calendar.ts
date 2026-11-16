@@ -260,6 +260,52 @@ function asWeekday(value: number): Weekday {
   return (((Math.trunc(value) % 7) + 7) % 7) as Weekday;
 }
 
+// One formatter per locale: a header renders a heading and twelve month names,
+// and constructing Intl objects inside view() would do that on every patch.
+const headingFormatters = new Map<string, Intl.DateTimeFormat | null>();
+const monthFormatters = new Map<string, Intl.DateTimeFormat | null>();
+
+function formatterFor(
+  cache: Map<string, Intl.DateTimeFormat | null>,
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat | null {
+  const cached = cache.get(locale);
+  if (cached !== undefined) {
+    return cached;
+  }
+  let formatter: Intl.DateTimeFormat | null;
+  try {
+    formatter = new Intl.DateTimeFormat(locale, options);
+  } catch {
+    formatter = null;
+  }
+  cache.set(locale, formatter);
+  return formatter;
+}
+
+/** The month and year a heading shows, in the locale's own words. */
+function headingText(month: CivilDate, locale: string): string {
+  const formatter = formatterFor(headingFormatters, locale, {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  if (formatter === null) {
+    return `${String(month.year).padStart(4, "0")}-${String(month.month).padStart(2, "0")}`;
+  }
+  return formatter.format(new Date(Date.UTC(month.year, month.month - 1, 1)));
+}
+
+/** A month's name alone, for the month select. */
+function monthName(month: number, locale: string): string {
+  const formatter = formatterFor(monthFormatters, locale, { month: "long", timeZone: "UTC" });
+  if (formatter === null) {
+    return String(month);
+  }
+  return formatter.format(new Date(Date.UTC(2024, month - 1, 1)));
+}
+
 // Written apart from `defineComponent` so the setup below can name the props
 // type without the definition referencing itself.
 const calendarProps = {
@@ -275,8 +321,20 @@ const calendarProps = {
   selected: prop.data<CivilDate>(),
   /** Called for every day so a host can block dates. */
   isDateDisabled: prop.fn<(date: CivilDate) => boolean>(),
-  /** BCP 47 tag used for the weekday names. */
+  /** BCP 47 tag used for the weekday names, the heading and the month names. */
   locale: prop.text("en-US"),
+  /** Renders the reference's calendar frame: the `calendar` wrapper with a
+   * heading and month/year selects above the grid. The reference's heading and
+   * selects are parts its host composes, so they are an opt-in here too. */
+  header: prop.boolean(false),
+  /** Earliest day people may pick; also bounds the month/year selects. */
+  min: prop.data<CivilDate>(),
+  /** Latest day people may pick; also bounds the month/year selects. */
+  max: prop.data<CivilDate>(),
+  /** Reports a month the heading's selects ask for. When `month` is controlled
+   * the host decides whether the grid follows; otherwise the calendar shows
+   * the picked month itself. */
+  onMonthChange: prop.fn<(month: CivilDate) => void>(),
   /** Accessible name of the grid. */
   label: prop.text("Calendar"),
   /** Reports a chosen day. The host owns the state that follows. */
@@ -287,9 +345,19 @@ export const calendar = defineComponent({
   name: "calendar",
   props: calendarProps,
   setup({ props, scope, signal }) {
-    // The only state the calendar owns: the day the user moved to. Everything
-    // else (month, selection, today) is read from props on every render.
+    // The only state the calendar owns: the day the user moved to, and the
+    // month the header's selects picked when the host does not control it.
     const focusDay = signal<CivilDate | undefined>(undefined);
+    const internalMonth = signal<CivilDate>(
+      startOfMonth(props.peek().month ?? props.peek().today ?? DEFAULT_TODAY),
+    );
+
+    /** The month in effect: the host's when `month` is controlled. */
+    const shownMonth = (): CivilDate =>
+      startOfMonth(props.peek().month ?? internalMonth.peek());
+
+    let monthSelect: HTMLSelectElement | undefined;
+    let yearSelect: HTMLSelectElement | undefined;
 
     // One element per rendered day. Keyboard movement runs before the flush
     // that rewrites tabindex, so the handler needs the cell element now rather
@@ -300,7 +368,7 @@ export const calendar = defineComponent({
     const grid = scope.computed(() => {
       const p = props();
       return calendarGrid({
-        month: p.month ?? p.today ?? DEFAULT_TODAY,
+        month: shownMonth(),
         weekStartsOn: asWeekday(p.weekStartsOn),
         showOutsideDays: p.showOutsideDays,
       });
@@ -332,8 +400,16 @@ export const calendar = defineComponent({
       return -1;
     };
 
-    const isDisabled = (date: CivilDate): boolean =>
-      props.peek().isDateDisabled?.(date) === true;
+    const isDisabled = (date: CivilDate): boolean => {
+      const p = props.peek();
+      if (p.min !== undefined && compare(date, p.min) < 0) {
+        return true;
+      }
+      if (p.max !== undefined && compare(date, p.max) > 0) {
+        return true;
+      }
+      return p.isDateDisabled?.(date) === true;
+    };
 
     /**
      * How many days the next PageUp/PageDown moves. Every move measures its own
@@ -361,7 +437,7 @@ export const calendar = defineComponent({
         focus: fd,
         selected: p.selected,
         today: p.today ?? DEFAULT_TODAY,
-        isDateDisabled: (date) => p.isDateDisabled?.(date) === true,
+        isDateDisabled: (date) => isDisabled(date),
       });
       // The engine owns the tab stop: resolveFocus names the day the calendar
       // shows, the engine re-validates it against the rendered cells and holds
@@ -438,6 +514,22 @@ export const calendar = defineComponent({
       onSelect?.({ ...date });
     };
 
+    /** The month a month/year select asks for, kept inside the host's bounds. */
+    const pickMonth = (target: CivilDate): void => {
+      const p = props.peek();
+      let next = startOfMonth(target);
+      if (p.min !== undefined && compare(next, startOfMonth(p.min)) < 0) {
+        next = startOfMonth(p.min);
+      }
+      if (p.max !== undefined && compare(next, startOfMonth(p.max)) > 0) {
+        next = startOfMonth(p.max);
+      }
+      if (p.month === undefined) {
+        internalMonth.set(next);
+      }
+      p.onMonthChange?.(next);
+    };
+
     return {
       api: {
         /** The day the roving tabindex is on; a month whose every day the host
@@ -445,6 +537,25 @@ export const calendar = defineComponent({
         focusedDate(): CivilDate {
           return focused();
         },
+      },
+      mount() {
+        // A select's `value` attribute only seeds it; once the user has picked,
+        // the property is the truth, so a host-driven month change has to be
+        // written back after each patch.
+        scope.effect(() => {
+          props();
+          const month = shownMonth();
+          if (monthSelect !== undefined && monthSelect.value !== String(month.month)) {
+            monthSelect.value = String(month.month);
+          }
+          if (yearSelect !== undefined && yearSelect.value !== String(month.year)) {
+            yearSelect.value = String(month.year);
+          }
+        });
+        return () => {
+          monthSelect = undefined;
+          yearSelect = undefined;
+        };
       },
       view() {
         const p = props();
@@ -495,7 +606,98 @@ export const calendar = defineComponent({
           };
         };
 
-        return {
+        // The frame the reference puts around a calendar: a heading and the
+        // month/year selects, then the grid. The host opts in with `header`.
+        const month = shown.month;
+        const year = month.year;
+        const monthOptions = Array.from({ length: 12 }, (_, index) => {
+          const value = index + 1;
+          const optionMonth = startOfMonth({ year, month: value, day: 1 });
+          const disabled =
+            (p.min !== undefined && compare(optionMonth, startOfMonth(p.min)) < 0) ||
+            (p.max !== undefined && compare(optionMonth, startOfMonth(p.max)) > 0);
+          return {
+            tag: "option",
+            key: `month:${String(value)}`,
+            attrs: {
+              value: String(value),
+              selected: value === month.month ? true : undefined,
+              disabled: disabled ? true : undefined,
+            },
+            children: [monthName(value, p.locale)],
+          };
+        });
+        const firstYear = p.min?.year ?? year - 10;
+        const lastYear = p.max?.year ?? year + 10;
+        const yearOptions: Description[] = [];
+        for (let value = firstYear; value <= lastYear; value += 1) {
+          yearOptions.push({
+            tag: "option",
+            key: `year:${String(value)}`,
+            attrs: {
+              value: String(value),
+              selected: value === year ? true : undefined,
+            },
+            children: [String(value)],
+          });
+        }
+        const header: Description = {
+          tag: "div",
+          attrs: { "data-calendar-header": "" },
+          children: [
+            {
+              tag: "h2",
+              attrs: { "data-part": "heading", "data-slot": "calendar-heading" },
+              children: [headingText(month, p.locale)],
+            },
+            {
+              tag: "select",
+              ref: (element) => {
+                monthSelect = element instanceof HTMLSelectElement ? element : undefined;
+              },
+              attrs: {
+                "aria-label": "Month",
+                "data-part": "month",
+                "data-slot": "calendar-month-select",
+                value: String(month.month),
+              },
+              on: {
+                change: (event) => {
+                  const target = event.target;
+                  if (!(target instanceof HTMLSelectElement)) {
+                    return;
+                  }
+                  pickMonth({ year, month: Number(target.value), day: 1 });
+                },
+              },
+              children: monthOptions,
+            },
+            {
+              tag: "select",
+              ref: (element) => {
+                yearSelect = element instanceof HTMLSelectElement ? element : undefined;
+              },
+              attrs: {
+                "aria-label": "Year",
+                "data-part": "year",
+                "data-slot": "calendar-year-select",
+                value: String(year),
+              },
+              on: {
+                change: (event) => {
+                  const target = event.target;
+                  if (!(target instanceof HTMLSelectElement)) {
+                    return;
+                  }
+                  pickMonth({ year: Number(target.value), month: month.month, day: 1 });
+                },
+              },
+              children: yearOptions,
+            },
+          ],
+        };
+
+        const gridDescription: Description = {
           tag: "div",
           attrs: { role: "grid", "data-slot": "calendar-grid", "aria-label": p.label },
           on: {
@@ -580,6 +782,16 @@ export const calendar = defineComponent({
             })),
           ],
         };
+
+        // With a header the calendar needs a frame around the grid; without
+        // one the grid stays the component's element, as it always was.
+        return p.header
+          ? {
+              tag: "div",
+              attrs: { "data-slot": "calendar" },
+              children: [header, gridDescription],
+            }
+          : gridDescription;
       },
     };
   },

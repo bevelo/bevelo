@@ -115,7 +115,8 @@ export const dialogProps = {
   dismissible: prop.boolean(true),
   /** What receives focus when the panel opens. */
   initialFocus: prop.choice(["first", "panel", "none"] as const, "first"),
-  /** The panel's accessible name. */
+  /** The panel's accessible name; the configurations that show a title (drawer,
+   * alert-dialog) render it as that heading. */
   label: prop.text("Dialog"),
   /** The panel's id, and the prefix its description id derives from. Pass it for
    * a stable id in server-rendered output; generated when absent. */
@@ -154,6 +155,19 @@ export interface DialogSetupOptions<S extends DialogSchema> {
   family?: string;
   /** Extra panel attributes, merged after the family's own. */
   panelAttrs?(props: ResolvedProps<S>): Record<string, AttrValue>;
+  /**
+   * Whether the panel shows the label as its title heading, and is named by it
+   * (aria-labelledby) rather than by aria-label.
+   *
+   * A configuration opts in when nothing else renders a title for it: drawer and
+   * alert-dialog own their whole panel, while the plain dialog leaves the heading
+   * to the React layer's host-rendered title part - rendering a second copy from
+   * the label would paint the same words twice.
+   */
+  titled?: boolean;
+  /** Extra children rendered before the body, inside the panel (the drawer's
+   * grabber). */
+  leading?(props: ResolvedProps<S>, controls: DialogControls): readonly Child[];
   /** Extra children appended after the body, inside the panel. */
   actions?(props: ResolvedProps<S>, controls: DialogControls): readonly Child[];
   /** Called when a dismissal (Escape, outside press, close-press) proceeded,
@@ -187,6 +201,7 @@ export function setupDialog<S extends DialogSchema>(
   // across a server render and the hydration that follows it.
   const autoId = lazyInstanceId("dialog");
   const panelId = (): string => instanceIdFor(props.peek().id, autoId);
+  const titleId = (): string => `${panelId()}-title`;
   const descriptionId = (): string => `${panelId()}-description`;
   // The host's content slot. It is the panel's first child so its element has a
   // stable position: the description paragraph, the host's description children
@@ -474,6 +489,11 @@ export function setupDialog<S extends DialogSchema>(
       const panelPhaseNow = panelPhase();
       const backdropPhaseNow = backdropPhase();
       const described = current.description !== "";
+      // A title is a real element, not an aria-label: the panel is named by the
+      // heading that labels it, and the host gets the element a screen reader and
+      // a stylesheet both read. A configuration that does not show one keeps the
+      // label as the name, and an empty label names nothing either way.
+      const titled = options.titled === true && current.label !== "";
       const panelAttrs: Record<string, AttrValue> = {
         role,
         id: panelId(),
@@ -482,7 +502,8 @@ export function setupDialog<S extends DialogSchema>(
         // lets `focusFirst` fall back to it without adding it to the tab order.
         tabindex: -1,
         "aria-modal": current.modal ? "true" : undefined,
-        "aria-label": current.label || undefined,
+        "aria-labelledby": titled ? titleId() : undefined,
+        "aria-label": titled ? undefined : current.label || undefined,
         "aria-describedby": described ? descriptionId() : undefined,
         "data-state": state,
         "data-role": role,
@@ -498,24 +519,36 @@ export function setupDialog<S extends DialogSchema>(
         hidden: open || panelPhaseNow === "exiting" ? undefined : true,
         ...options.panelAttrs?.(current),
       };
-      // Parts: the description paragraph is the only one this component can
-      // mark. The panel is the root (the component is the panel, so a marker
+      // Parts: the panel is the root (the component is the panel, so a marker
       // there would say nothing, and "panel" is the command palette's name for
-      // its own dialog root), a title is not an element here - the name comes
-      // from the label prop as aria-label - and no close control is rendered:
-      // dismissal is platform's, and a configuration that wants a visible way
-      // out renders it (alert-dialog's Cancel is marked "cancel"). So the other
-      // three names cannot be marked without adding DOM, which the part contract
-      // does not allow.
+      // its own dialog root). The title and the description are real elements,
+      // rendered here so every configuration of the family gets the same pair in
+      // the same order; a close control stays a configuration's own (alert-dialog's
+      // Cancel, drawer's close), because what closes a dialog is part of its
+      // contract and not of the shared panel.
       // Slots: the content slot is the adapter's target and stays first; the
       // panel slot follows it, in the panel body, where a host composes the
       // panel's own parts. Both slots sit before the generated chrome so a patch
       // never has to move them, and the content slot keeps index 0 because the
-      // adapters and slots.test.ts read it from there.
+      // adapters and slots.test.ts read it from there. A configuration that needs
+      // something above the slots (drawer's grabber) supplies it through
+      // `leading`, which is the one position the slots cannot give up.
       const body: Child[] = [
+        ...(options.leading?.(current, controls) ?? []),
         contentSlot(slots, "content", "div"),
         panelSlot(slots, "div"),
       ];
+      if (titled) {
+        body.push({
+          tag: "h2",
+          attrs: {
+            id: titleId(),
+            "data-part": "title",
+            "data-slot": `${family}-title`,
+          },
+          children: [current.label],
+        });
+      }
       if (described) {
         body.push({
           tag: "p",

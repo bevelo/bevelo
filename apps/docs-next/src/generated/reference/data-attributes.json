@@ -1874,13 +1874,16 @@
     {
       "component": "autocomplete",
       "parts": [
+        "clear",
         "empty",
+        "icon",
         "input",
         "label",
         "loading",
         "option",
         "popup",
-        "root"
+        "root",
+        "trigger"
       ]
     },
     {
@@ -1892,6 +1895,14 @@
       ]
     },
     {
+      "component": "calendar",
+      "parts": [
+        "heading",
+        "month",
+        "year"
+      ]
+    },
+    {
       "component": "carousel",
       "parts": [
         "autoplay",
@@ -1899,8 +1910,10 @@
         "dots",
         "next",
         "previous",
+        "progress",
         "region",
         "slide",
+        "tile",
         "track",
         "viewport"
       ]
@@ -1929,7 +1942,13 @@
     {
       "component": "combobox",
       "parts": [
-        "label"
+        "clear",
+        "create",
+        "icon",
+        "indicator",
+        "label",
+        "status",
+        "trigger"
       ]
     },
     {
@@ -1938,30 +1957,53 @@
         "empty",
         "group-label",
         "input",
+        "item-icon",
         "list",
         "option",
         "option-label",
         "option-shortcut",
-        "panel"
+        "panel",
+        "status"
+      ]
+    },
+    {
+      "component": "date-picker",
+      "parts": [
+        "clear",
+        "hint",
+        "preset"
       ]
     },
     {
       "component": "dialog",
       "parts": [
-        "description"
+        "description",
+        "title"
+      ]
+    },
+    {
+      "component": "drawer",
+      "parts": [
+        "close",
+        "handle"
       ]
     },
     {
       "component": "field",
       "parts": [
         "description",
-        "error"
+        "error",
+        "group",
+        "legend",
+        "set"
       ]
     },
     {
       "component": "image-cropper",
       "parts": [
-        "grid"
+        "grid",
+        "handle",
+        "preview"
       ]
     },
     {
@@ -1971,9 +2013,18 @@
       ]
     },
     {
-      "component": "menu",
+      "component": "listbox",
       "parts": [
         "icon",
+        "indicator"
+      ]
+    },
+    {
+      "component": "menu",
+      "parts": [
+        "arrow",
+        "icon",
+        "indicator",
         "item",
         "label"
       ]
@@ -1998,6 +2049,22 @@
       "parts": [
         "group",
         "separator"
+      ]
+    },
+    {
+      "component": "pagination",
+      "parts": [
+        "first",
+        "last",
+        "next",
+        "previous"
+      ]
+    },
+    {
+      "component": "password-input",
+      "parts": [
+        "caps-lock",
+        "strength"
       ]
     },
     {
@@ -2026,10 +2093,15 @@
     {
       "component": "select",
       "parts": [
+        "all",
         "button",
+        "icon",
+        "indicator",
+        "input",
         "label",
         "listbox",
-        "option"
+        "option",
+        "status"
       ]
     },
     {
@@ -2087,6 +2159,16 @@
         "close",
         "description",
         "title"
+      ]
+    },
+    {
+      "component": "toolbar",
+      "parts": [
+        "button",
+        "group",
+        "input",
+        "link",
+        "separator"
       ]
     },
     {

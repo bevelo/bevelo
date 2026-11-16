@@ -234,25 +234,31 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 | Component | Parts |
 | --- | --- |
 | `alert-dialog` | `actions`, `cancel`, `confirm` |
-| `autocomplete` | `empty`, `input`, `label`, `loading`, `option`, `popup`, `root` |
+| `autocomplete` | `clear`, `empty`, `icon`, `input`, `label`, `loading`, `option`, `popup`, `root`, `trigger` |
 | `avatar` | `avatar`, `image`, `initials` |
-| `carousel` | `autoplay`, `dot`, `dots`, `next`, `previous`, `region`, `slide`, `track`, `viewport` |
+| `calendar` | `heading`, `month`, `year` |
+| `carousel` | `autoplay`, `dot`, `dots`, `next`, `previous`, `progress`, `region`, `slide`, `tile`, `track`, `viewport` |
 | `checkbox` | `indicator` |
 | `color-picker` | `area`, `area-canvas`, `area-thumb`, `channel-input`, `input`, `slider`, `slider-thumb`, `swatch`, `swatch-item`, `swatches` |
-| `combobox` | `label` |
-| `command` | `empty`, `group-label`, `input`, `list`, `option`, `option-label`, `option-shortcut`, `panel` |
-| `dialog` | `description` |
-| `field` | `description`, `error` |
-| `image-cropper` | `grid` |
+| `combobox` | `clear`, `create`, `icon`, `indicator`, `label`, `status`, `trigger` |
+| `command` | `empty`, `group-label`, `input`, `item-icon`, `list`, `option`, `option-label`, `option-shortcut`, `panel`, `status` |
+| `date-picker` | `clear`, `hint`, `preset` |
+| `dialog` | `description`, `title` |
+| `drawer` | `close`, `handle` |
+| `field` | `description`, `error`, `group`, `legend`, `set` |
+| `image-cropper` | `grid`, `handle`, `preview` |
 | `input` | `input-wrapper` |
-| `menu` | `icon`, `item`, `label` |
+| `listbox` | `icon`, `indicator` |
+| `menu` | `arrow`, `icon`, `indicator`, `item`, `label` |
 | `meter` | `bar`, `label`, `track` |
 | `number-input` | `group`, `input` |
 | `otp-input` | `group`, `separator` |
+| `pagination` | `first`, `last`, `next`, `previous` |
+| `password-input` | `caps-lock`, `strength` |
 | `progress` | `bar`, `label`, `track`, `value` |
 | `rating` | `rating`, `star` |
 | `scroll-area` | `content`, `corner` |
-| `select` | `button`, `label`, `listbox`, `option` |
+| `select` | `all`, `button`, `icon`, `indicator`, `input`, `label`, `listbox`, `option`, `status` |
 | `slider` | `fill`, `thumb`, `track` |
 | `sortable` | `instructions` |
 | `switch` | `thumb` |
@@ -260,6 +266,7 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 | `textarea` | `textarea-wrapper` |
 | `timeline` | `connector`, `description`, `icon`, `item`, `status`, `time`, `timeline`, `title` |
 | `toast` | `close`, `description`, `title` |
+| `toolbar` | `button`, `group`, `input`, `link`, `separator` |
 | `tree` | `indicator`, `label` |
 | `virtual-list` | `spacer` |
 | `waterfall` | `container`, `item`, `spacer` |

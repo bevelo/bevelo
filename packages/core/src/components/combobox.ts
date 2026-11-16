@@ -64,6 +64,29 @@ const comboboxProps = {
   disabled: prop.boolean(false),
   /** Accessible name of the input. */
   label: prop.text(""),
+  /** Renders a visible `<label>` for the input. The reference's
+   * `ComboboxLabel` is a part its host adds, so this is an opt-in too. */
+  showLabel: prop.boolean(false),
+  /** Renders the reference's chevron trigger button beside the input. The
+   * button opens and closes the panel and never moves focus out of the input. */
+  trigger: prop.boolean(false),
+  /** Renders the reference's clear button while a value or query is present.
+   * Clearing a single-value combobox reports the empty string. */
+  clearable: prop.boolean(false),
+  /** Offers a `Create “…”` row for the typed text. Pressing it reports the
+   * text through `onCreate` and selects it, like choosing an option. */
+  create: prop.boolean(false),
+  /** Reports the text a create row would add. */
+  onCreate: prop.fn<(value: string) => void>(),
+  /** Renders a check inside every selected row. The reference's
+   * `ComboboxItemIndicator` is an optional part its host adds. */
+  indicator: prop.boolean(false),
+  /** Text for a polite live region in the panel, usually a loading state or a
+   * result count. Absent means no region. */
+  status: prop.data<string>(),
+  /** Copies the selected option's icon next to the input. The reference's
+   * `ComboboxValueIcon` is an optional part its host adds. */
+  valueIcon: prop.boolean(false),
   /** The candidates the panel filters. */
   options: prop.list<ListboxOption>([]),
   /** Decides which candidates match the current query. */
@@ -101,6 +124,8 @@ export const combobox = defineComponent({
       })(),
     );
     const active = signal<string | undefined>(undefined);
+    /** The value of the create row, which has no host option behind it. */
+    const CREATE = "\u0000create";
 
     let input: HTMLInputElement | undefined;
     let panel: HTMLElement | undefined;
@@ -198,6 +223,35 @@ export const combobox = defineComponent({
 
     const visibleEntries = (): IndexedOption[] => filterEntries(effectiveQuery());
 
+    /** The text a create row would add, or "" when the row is not offered. */
+    const createText = (): string => {
+      const p = props.peek();
+      if (!p.create) {
+        return "";
+      }
+      const query = (p.inputValue ?? internalText.peek()).trim();
+      if (query === "") {
+        return "";
+      }
+      // A row that only repeats an existing choice is not a create row.
+      const exists = p.options.some(
+        (option) =>
+          option.value === query || option.label.toLowerCase() === query.toLowerCase(),
+      );
+      return exists ? "" : query;
+    };
+
+    const createEntry = (): IndexedOption => ({
+      option: { value: CREATE, label: `Create “${createText()}”` },
+      index: -1,
+    });
+
+    /** The rows the keyboard walks, with the create row after the matches. */
+    const navEntries = (): IndexedOption[] => {
+      const entries = visibleEntries();
+      return createText() === "" ? entries : [...entries, createEntry()];
+    };
+
     // A controlled value that changes from outside replaces the label in the
     // field; an uncontrolled one already wrote it when it was chosen.
     let syncedValue: string | undefined = props.peek().value;
@@ -215,7 +269,7 @@ export const combobox = defineComponent({
         return;
       }
       m.send("open", undefined);
-      const entries = visibleEntries();
+      const entries = navEntries();
       const index = firstEnabled(entries);
       const entry = index === undefined ? undefined : entries[index];
       active.set(entry?.option.value);
@@ -246,7 +300,14 @@ export const combobox = defineComponent({
 
     const choose = (option: ListboxOption): void => {
       const p = props.peek();
-      if (disposed || p.disabled || option.disabled === true) {
+      if (disposed || p.disabled) {
+        return;
+      }
+      if (option.value === CREATE) {
+        createValue();
+        return;
+      }
+      if (option.disabled === true) {
         return;
       }
       const previousText = displayedText();
@@ -265,8 +326,45 @@ export const combobox = defineComponent({
       input?.focus();
     };
 
+    /** Creates the typed value through the same path a create press takes. */
+    const createValue = (): void => {
+      const p = props.peek();
+      const text = createText();
+      if (disposed || p.disabled || text === "") {
+        return;
+      }
+      active.set(undefined);
+      m.send("close", undefined);
+      // The host hears about the new value before it hears the selection, so a
+      // list it adds in response already contains the chosen option.
+      p.onCreate?.(text);
+      writeValue(text);
+      if (p.inputValue === undefined) {
+        internalText.set(text);
+      }
+      input?.focus();
+    };
+
+    /** Clears the selection and the query, reporting the empty string. */
+    const clear = (): void => {
+      const p = props.peek();
+      if (disposed || p.disabled) {
+        return;
+      }
+      active.set(undefined);
+      if (p.inputValue === undefined) {
+        internalText.set("");
+      }
+      if (p.value === undefined) {
+        internalValue.set(undefined);
+      }
+      p.onInput?.("");
+      p.onChange?.("");
+      input?.focus();
+    };
+
     const chooseActive = (): void => {
-      const entries = visibleEntries();
+      const entries = navEntries();
       const index = resolveActive(entries, active.peek());
       const entry = index === undefined ? undefined : entries[index];
       if (entry !== undefined) {
@@ -275,7 +373,7 @@ export const combobox = defineComponent({
     };
 
     const moveActive = (step: 1 | -1): void => {
-      const entries = visibleEntries();
+      const entries = navEntries();
       const index = moveEnabled(entries, resolveActive(entries, active.peek()), step);
       const entry = index === undefined ? undefined : entries[index];
       if (entry !== undefined) {
@@ -284,7 +382,7 @@ export const combobox = defineComponent({
     };
 
     const edgeActive = (last: boolean): void => {
-      const entries = visibleEntries();
+      const entries = navEntries();
       const index = last ? lastEnabled(entries) : firstEnabled(entries);
       const entry = index === undefined ? undefined : entries[index];
       if (entry !== undefined) {
@@ -479,8 +577,28 @@ export const combobox = defineComponent({
         const open = p.disabled ? false : (p.open ?? m.state() === "open");
         const text = p.inputValue ?? internalText();
         const entries = visibleEntries();
-        const activeEntryIndex = open ? resolveActive(entries, active()) : undefined;
-        const activeEntry = activeEntryIndex === undefined ? undefined : entries[activeEntryIndex];
+        const nav = navEntries();
+        const activeEntryIndex = open ? resolveActive(nav, active()) : undefined;
+        const activeEntry = activeEntryIndex === undefined ? undefined : nav[activeEntryIndex];
+        const createQuery = createText();
+        const createRow: Description | null =
+          createQuery === ""
+            ? null
+            : {
+                tag: "div",
+                key: "create",
+                attrs: {
+                  role: "option",
+                  id: optionDomId(instanceId(), -1),
+                  "aria-selected": "false",
+                  "data-part": "create",
+                  "data-slot": "combobox-create",
+                  "data-active": active() === CREATE ? "" : undefined,
+                  "data-highlighted": active() === CREATE ? "" : undefined,
+                },
+                on: { click: () => createValue() },
+                children: [`Create “${createQuery}”`],
+              };
 
         const optionDescription = (entry: IndexedOption): Description => {
           const option = entry.option;
@@ -503,17 +621,49 @@ export const combobox = defineComponent({
               "data-active": isActive ? "" : undefined,
               "data-highlighted": isActive ? "" : undefined,
               "data-slot": "combobox-item",
+              "data-has-icon": option.icon === undefined ? undefined : "",
             },
             ...(Object.keys(click).length === 0 ? {} : { on: click }),
             children: [
+              option.icon === undefined
+                ? null
+                : {
+                    tag: "span",
+                    attrs: {
+                      "data-part": "icon",
+                      "data-slot": "combobox-item-icon",
+                      "aria-hidden": "true",
+                    },
+                    children: [option.icon],
+                  },
               {
                 tag: "span",
                 attrs: { "data-part": "label", "data-slot": "combobox-item-text" },
                 children: [option.label],
               },
+              p.indicator && optionSelected
+                ? {
+                    tag: "span",
+                    attrs: {
+                      "data-part": "indicator",
+                      "data-slot": "combobox-item-indicator",
+                      "data-selected": "",
+                      "aria-hidden": "true",
+                    },
+                    children: ["\u2713"],
+                  }
+                : null,
             ],
           };
         };
+
+        const selectedOption = p.options.find(
+          (option) => option.value === (p.value ?? internalValue()),
+        );
+        const showClear =
+          p.clearable &&
+          !p.disabled &&
+          ((p.value ?? internalValue()) !== undefined || text !== "");
 
         const rows: Child[] = [];
         groupOptionSections(entries).forEach((section, sectionIndex) => {
@@ -561,8 +711,11 @@ export const combobox = defineComponent({
                 "aria-label": p.label === "" ? undefined : p.label,
                 "data-slot": "combobox-list",
                 "data-count": entries.length,
+                "data-has-icons": p.options.some((option) => option.icon !== undefined)
+                  ? ""
+                  : undefined,
               },
-              children: rows,
+              children: createRow === null ? rows : [...rows, createRow],
             },
             entries.length === 0
               ? {
@@ -571,6 +724,19 @@ export const combobox = defineComponent({
                   children: ["No results"],
                 }
               : null,
+            p.status === undefined
+              ? null
+              : {
+                  tag: "div",
+                  attrs: {
+                    role: "status",
+                    "aria-live": "polite",
+                    "aria-atomic": "true",
+                    "data-part": "status",
+                    "data-slot": "combobox-status",
+                  },
+                  children: [p.status],
+                },
           ],
         });
 
@@ -583,12 +749,37 @@ export const combobox = defineComponent({
             "data-value": currentValue() ?? "",
           },
           children: [
+            p.valueIcon && selectedOption?.icon !== undefined
+              ? {
+                  tag: "span",
+                  attrs: {
+                    "data-part": "icon",
+                    "data-slot": "combobox-value-icon",
+                    "aria-hidden": "true",
+                  },
+                  children: [selectedOption.icon],
+                }
+              : null,
+            p.showLabel && p.label !== ""
+              ? {
+                  tag: "label",
+                  attrs: {
+                    id: `${instanceId()}-label`,
+                    for: `${instanceId()}-input`,
+                    "data-part": "label",
+                    "data-slot": "combobox-label",
+                    "data-disabled": p.disabled ? "" : undefined,
+                  },
+                  children: [p.label],
+                }
+              : null,
             {
               tag: "input",
               ref: inputRef,
               attrs: {
                 type: "text",
                 role: "combobox",
+                id: p.showLabel ? `${instanceId()}-input` : undefined,
                 autocomplete: "off",
                 value: text,
                 disabled: p.disabled ? true : undefined,
@@ -616,6 +807,52 @@ export const combobox = defineComponent({
                 },
               },
             },
+            p.trigger
+              ? {
+                  tag: "button",
+                  attrs: {
+                    type: "button",
+                    tabindex: -1,
+                    "aria-label":
+                      p.label === "" ? "Show options" : `Show ${p.label} options`,
+                    "aria-expanded": open ? "true" : "false",
+                    "aria-controls": open ? listboxId() : undefined,
+                    disabled: p.disabled ? true : undefined,
+                    "data-part": "trigger",
+                    "data-slot": "combobox-trigger",
+                    "data-state": open ? "open" : "closed",
+                    "data-disabled": p.disabled ? "" : undefined,
+                  },
+                  on: {
+                    click: () => {
+                      input?.focus();
+                      if (isOpen()) {
+                        closeWithoutChoosing(false);
+                      } else {
+                        openPicker();
+                      }
+                    },
+                  },
+                  children: [
+                    { tag: "span", attrs: { "aria-hidden": "true" }, children: ["\u25be"] },
+                  ],
+                }
+              : null,
+            showClear
+              ? {
+                  tag: "button",
+                  attrs: {
+                    type: "button",
+                    tabindex: -1,
+                    "aria-label": "Clear",
+                    disabled: p.disabled ? true : undefined,
+                    "data-part": "clear",
+                    "data-slot": "combobox-clear",
+                  },
+                  on: { click: () => clear() },
+                  children: ["\u00d7"],
+                }
+              : null,
             open ? panelDescription() : null,
           ],
         };

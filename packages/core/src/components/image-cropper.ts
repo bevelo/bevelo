@@ -78,6 +78,14 @@ export interface ImageCropperContext {
   readonly offsetY: number;
 }
 
+/**
+ * The eight grips a crop box shows, clockwise from the top-left corner.
+ *
+ * The reference writes the same list in its example markup; a cropper in this
+ * kit draws its own, so the list is here rather than in a host's render.
+ */
+const CROP_HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"] as const;
+
 /** How much one zoom press moves the scale. */
 const ZOOM_STEP = 0.25;
 /** One Shift press moves four steps, which crosses a 1x-4x range in a few keys. */
@@ -99,6 +107,15 @@ export const imageCropper = defineComponent({
     offsetY: prop.data<number>(),
     disabled: prop.boolean(false),
     label: prop.text(""),
+    /** The shape the crop is for: a rectangle, or the circle an avatar is cut
+     * from. It decides which name the preview answers to as well as how the
+     * selection is drawn, because a circular preview of a rectangular crop would
+     * show pixels the avatar cuts away. */
+    shape: prop.choice(["rect", "circle"], "rect"),
+    /** Draws the live preview of the crop under the controls. On by default:
+     * the cropper's whole job is the output, and a preview that updates with the
+     * pan and zoom is what makes the gesture legible. */
+    preview: prop.boolean(true),
     onChange: prop.fn<(change: CropChange) => void>().aliasedAs("onCropChange"),
   },
   setup({ props, scope, machine }) {
@@ -107,6 +124,7 @@ export const imageCropper = defineComponent({
     let image: HTMLElement | undefined;
     let crop: HTMLElement | undefined;
     let zoomInput: HTMLInputElement | undefined;
+    let preview: HTMLElement | undefined;
 
     const settleZoom = (zoom: number): number =>
       clampZoom(zoom, props.peek().minZoom, props.peek().maxZoom);
@@ -346,6 +364,54 @@ export const imageCropper = defineComponent({
     const zoomInputRef = (node: Element | null): void => {
       zoomInput = node instanceof HTMLInputElement ? node : undefined;
     };
+    const previewRef = (node: Element | null): void => {
+      preview = node instanceof HTMLElement ? node : undefined;
+    };
+    /**
+     * How the crop looks right now, for the preview.
+     *
+     * The preview is the image drawn as a background, sized and offset so the
+     * only part inside its box is the part inside the crop. That needs the
+     * image's natural size and the viewport's measured size, so it is written
+     * from the mount effect and not from the view: in jsdom (or before layout)
+     * there is nothing to measure and the preview keeps just the source.
+     */
+    const paintPreview = (): void => {
+      if (!preview || !(image instanceof HTMLImageElement)) {
+        return;
+      }
+      const source = props.peek().src;
+      preview.style.backgroundImage = source === "" ? "" : `url("${source}")`;
+      preview.style.backgroundRepeat = "no-repeat";
+      // The visible image is the source of the natural size too: it is the same
+      // file the preview draws, already loaded or loading.
+      const width = image.naturalWidth;
+      const height = image.naturalHeight;
+      const viewportSize = measure();
+      if (width <= 0 || height <= 0 || viewportSize.width <= 0 || viewportSize.height <= 0) {
+        preview.style.backgroundSize = "";
+        preview.style.backgroundPosition = "";
+        return;
+      }
+      const context = current();
+      // object-fit: cover, then the zoom the user asked for.
+      const base = Math.max(
+        viewportSize.width / width,
+        viewportSize.height / height,
+      );
+      const scale = base * context.zoom;
+      const drawnWidth = width * scale;
+      const drawnHeight = height * scale;
+      // The image is centred in the viewport and panned by the offsets; the crop
+      // box sits inside the viewport. What the preview shows is the box, so the
+      // background moves by the crop's own top-left.
+      const box = computeCrop({ viewport: viewportSize, aspect: props.peek().aspect });
+      preview.style.backgroundSize = `${drawnWidth}px ${drawnHeight}px`;
+      preview.style.backgroundPosition = `${(viewportSize.width - drawnWidth) / 2 + context.offsetX - box.x}px ${(viewportSize.height - drawnHeight) / 2 + context.offsetY - box.y}px`;
+      if (box.width > 0 && box.height > 0) {
+        preview.style.aspectRatio = `${box.width} / ${box.height}`;
+      }
+    };
 
     return {
       api: {
@@ -461,6 +527,22 @@ export const imageCropper = defineComponent({
                         style: "position: absolute; inset: 0; pointer-events: none;",
                       },
                     },
+                    // The corner and edge grips. They are decoration on a crop
+                    // box this component sizes from its aspect and the viewport,
+                    // not drag targets: a fixed crop has nothing to resize, and
+                    // the keyboard (arrows, Home/End) is what moves the frame of
+                    // the image inside it. aria-hidden keeps eight wordless boxes
+                    // out of the accessibility tree.
+                    ...CROP_HANDLES.map((position) => ({
+                      tag: "span",
+                      key: "handle-" + position,
+                      attrs: {
+                        "aria-hidden": "true",
+                        "data-part": "handle",
+                        "data-slot": "image-cropper-handle",
+                        "data-position": position,
+                      },
+                    })),
                   ],
                   on: {
                     keydown: (event) => {
@@ -522,6 +604,30 @@ export const imageCropper = defineComponent({
                 control("Zoom in", ZOOM_STEP, atMax),
               ],
             },
+            ...(p.preview
+              ? [
+                  {
+                    // The crop itself, drawn from the same file and the same pan
+                    // and zoom: the preview is how a user sees what the gesture
+                    // produced without pressing anything. It answers to the name
+                    // of the shape it cuts (result for a rectangle, avatar for a
+                    // circle), because a round cut of a square crop and a
+                    // rectangular crop are two different outputs.
+                    tag: "div",
+                    ref: previewRef,
+                    attrs: {
+                      role: "img",
+                      "aria-label":
+                        p.shape === "circle" ? name + " avatar preview" : name + " crop preview",
+                      "data-part": "preview",
+                      "data-shape": p.shape,
+                      ...(p.shape === "circle"
+                        ? { "data-slot": "image-cropper-avatar" }
+                        : { "data-slot": "image-cropper-result" }),
+                    },
+                  },
+                ]
+              : []),
           ],
         };
       },
@@ -562,6 +668,7 @@ export const imageCropper = defineComponent({
             crop.style.width = `${box.width}px`;
             crop.style.height = `${box.height}px`;
           }
+          paintPreview();
           if (zoomInput && Number(zoomInput.value) !== context.zoom) {
             // Writing the property (not the attribute) keeps the thumb in step
             // with a drag that the host did not control.
@@ -595,6 +702,7 @@ export const imageCropper = defineComponent({
           image = undefined;
           crop = undefined;
           zoomInput = undefined;
+          preview = undefined;
         };
       },
     };

@@ -53,6 +53,11 @@ export const field = defineComponent({
     id: prop.text(""),
     /** The host's control (usually one of this kit's form components). */
     children: prop.list<Child>([]),
+    /** Several fields that belong together, as a native fieldset: the caption
+     * becomes the set's legend, the fields are laid out in a group, and
+     * `disabled` disables them all at once. Pass this instead of `children`
+     * when the field names a group rather than a single control. */
+    items: prop.list<Child>([]),
     /** Composed mode: the host places FieldLabel, FieldDescription and
      * FieldError, so the caption, the hint and the error message are rendered
      * even while their text props are empty - a part can only be taken over
@@ -136,6 +141,51 @@ export const field = defineComponent({
                 ...(p.error === "" ? {} : { children: [p.error] }),
               }
             : null;
+        // A field with items is a set, not a control: the reference splits these
+        // into FieldSet/FieldGroup/FieldLegend, and one component can hold both
+        // shapes because the element that changes is the fieldset inside the
+        // root, not the root itself. The root keeps data-slot=field so the
+        // stylesheet's field rules (and a host's own selectors) still reach it.
+        const setElement: Description | null =
+          p.items.length > 0
+            ? {
+                tag: "fieldset",
+                attrs: {
+                  // A fieldset disables every control inside it natively, which
+                  // is the one thing a div-shaped group cannot do.
+                  disabled: p.disabled ? true : undefined,
+                  // The hint describes the group too, not only each control in
+                  // it; the error stays on the controls it belongs to.
+                  "aria-describedby": p.hint === "" ? undefined : hintId(),
+                  "data-part": "set",
+                  "data-slot": "field-set",
+                  "data-disabled": p.disabled ? "" : undefined,
+                },
+                children: [
+                  {
+                    // The legend names the set and is its first child, where a
+                    // fieldset requires it to be for the grouping to be
+                    // announced.
+                    tag: "legend",
+                    attrs: {
+                      id: labelId(),
+                      "data-part": "legend",
+                      "data-slot": "field-legend",
+                      "data-required": p.required ? "" : undefined,
+                    },
+                    children: [p.label],
+                  },
+                  {
+                    tag: "div",
+                    attrs: { "data-part": "group", "data-slot": "field-group" },
+                    children: [...p.items],
+                  },
+                  hintElement,
+                  errorElement,
+                ],
+              }
+            : null;
+
         return {
           tag: "div",
           attrs: {
@@ -144,8 +194,11 @@ export const field = defineComponent({
             "data-invalid": p.invalid ? "" : undefined,
             "data-valid": p.valid && !p.invalid ? "" : undefined,
             "data-required": p.required ? "" : undefined,
+            "data-set": setElement === null ? undefined : "",
           },
-          children: [labelElement, ...p.children, hintElement, errorElement],
+          children: setElement === null
+            ? [labelElement, ...p.children, hintElement, errorElement]
+            : [setElement],
         };
       },
     };
