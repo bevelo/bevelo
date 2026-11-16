@@ -65,10 +65,10 @@ const cacheStub = {
   read: () => {
     throw new Error("the fake space's cache is never read");
   },
-  invalidate: () => {},
-  onChange: () => () => {},
+  invalidate: () => { },
+  onChange: () => () => { },
   version: 0,
-  dispose: () => {},
+  dispose: () => { },
 } as unknown as RectCache;
 
 function createFakeSpace(): FakeSpace {
@@ -146,7 +146,7 @@ function createFakeCache(): FakeCache {
     },
     stale: () => {
       version += 1;
-      for (const listener of [...listeners]) listener();
+      for (const listener of listeners) listener();
     },
   };
 }

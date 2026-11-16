@@ -425,3 +425,39 @@ Nothing in that sequence is a fake: the only stubs are jsdom's two missing featu
    leave the private half of the writer, because `present()` composes two strings and the adapter
    renders them. That is the shape of every future adapter.
 
+
+## 20. Phase 3: groups and presence
+
+Two capabilities, both of which the design called scene-level, and both of which turned out to need
+**no engine change at all** — which is the strongest evidence that the model was right.
+
+**Groups** (`motion/src/live/group.ts`, 418 lines). A group is a schedule over child stages, not a new
+animation system: each child keeps its own stage, tracks and intent, and the group decides *when* a
+child's intent may change. The gate is a lookup (`group.targetOf(key, "y")`), so the group never
+reaches into a track and the engine needed no hook for it. `play(target, { stagger, delay, direction,
+when })` releases children one per scheduled frame, supports "before children"/"after children"
+against the group's own stage, and a second `play` mid-flight **retargets**: released children
+re-segment from where they are, held ones follow the new schedule. Rejected alternative: queue the
+second play, which makes a fast open/close/open feel laggy.
+
+Two jobs, and the beats do the work: `compute/intent` opens gates *before* the child stages sample, so
+a released child starts its segment in its own scheduled frame; `compute/commit` reads `settled`
+*after* they sample, so a child told to move is not counted as landed on the frame it was told.
+
+**Presence** (`motion/src/live/presence.ts`, 399 lines). Membership is a diff of a key list; a leaving
+key stays listed until **its stage reports settled**, never on a timeout — so an interrupted exit
+cannot leave a ghost, and a zero-duration exit is removed on the next frame instead of 200 ms later.
+A key that comes back mid-exit is revived and never removed. `sync`/`wait`/`keep` are three ordering
+policies over one machine rather than three mechanisms: `keep` holds the leaving entry in its old slot,
+which is the thing upstream's `popLayout` hacks together with absolute positioning. Reads happen in a
+`commit`-beat write job, because the settle is only observable after the stages have sampled and
+written — and because the callback unmounts an element.
+
+The single-element `createPresence` from phase 0 stays where it is: it owns a progress number for one
+element, and the list owns keys. Two different jobs, and the doc says so in both files rather than
+pretending one replaces the other.
+
+**What a host must get right** (documented, and the reason the design put presence in the engine at
+all): the exit intent has to be current in the same render as `sync`, and `onSettled` has to be treated
+as a state change, because in `wait` mode the held keys start in that callback.
+

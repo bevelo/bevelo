@@ -152,6 +152,22 @@
           "useTrack",
           "useReducedMotion"
         ]
+      },
+      {
+        "id": "motion.groups",
+        "status": "owned",
+        "summary": "A set of animations as one: a group releases its children in a staggered order (forward, reverse or from the centre), after a delay, before or after its own stage travels, and a second play retargets the children already released instead of queueing behind them. The gate is a lookup, so the group never reaches into a track.",
+        "exports": [
+          "createGroup"
+        ]
+      },
+      {
+        "id": "motion.presence-list",
+        "status": "owned",
+        "summary": "A keyed list whose leaving children finish before they are removed: membership is a key diff, removal happens when the child stage reports settled rather than on a timeout, a key that comes back is revived, and sync/wait/keep are three ordering policies rather than three mechanisms.",
+        "exports": [
+          "createPresenceList"
+        ]
       }
     ],
     "dnd": [

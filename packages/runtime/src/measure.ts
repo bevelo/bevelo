@@ -23,7 +23,7 @@
 
 import type { MeasureOptions, Rect, RectCache } from "./types";
 
-const NOOP = (): void => {};
+const NOOP = (): void => { };
 
 /** Measured once per element until invalidated; the two boxes are different measurements. */
 const LAYOUT_OPTIONS: MeasureOptions = { ignoreTransform: true };
@@ -271,7 +271,7 @@ export function createRectCache(doc?: Document): RectCache {
     // Clear first, then notify: a listener that re-reads must measure again instead of
     // reading the rect it was just told is stale. Iterate a copy, so a listener that
     // unsubscribes from inside the callback cannot skip the next one.
-    for (const listener of [...listeners]) listener();
+    for (const listener of listeners) listener();
   }
 
   function invalidateAll(): void {

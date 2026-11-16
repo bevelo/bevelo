@@ -128,3 +128,29 @@ export type {
 } from "./pure/types";
 export { composeOrigin, composeTransform, createStage, createStyleWriter, createTrack } from "./live";
 export type { DerivedTrack, Stage, StageOptions, StyleWriter, Track, TrackSpec } from "./live/types";
+
+// A group is the schedule over child stages: one play, ordered releases, and time as
+// frames rather than timers. It is not a second animation system — every child keeps its
+// own stage, tracks and policy, and the group only gates when their targets may change.
+export { createGroup } from "./live/group";
+export type {
+  Group,
+  GroupDirection,
+  GroupOptions,
+  GroupPlayOptions,
+  GroupTarget,
+  GroupWhen,
+} from "./live/group";
+// Presence over a keyed list: membership is a diff of the host's keys, and a leaving child
+// is removed when its stage reports settled, never on a timer. It sits beside the stage
+// rather than beside the single-element createPresence because the answer to "may I
+// unmount this yet" is a track's settle, and only a stage knows one.
+export { createPresenceList } from "./live/presence";
+export type {
+  PresenceEntry,
+  PresenceEntryPhase,
+  PresenceList,
+  PresenceListOptions,
+  PresenceMode,
+} from "./live/presence";
+

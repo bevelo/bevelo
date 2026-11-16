@@ -238,8 +238,8 @@ export type PartComponent<Props, Handle extends PrimitiveHandle> = (
 /** The set of part components createParts returns. */
 export type Parts<Renderers> = {
   [Name in keyof Renderers]: Renderers[Name] extends PartRenderer<infer Props, infer Handle>
-    ? PartComponent<Props, Handle>
-    : never;
+  ? PartComponent<Props, Handle>
+  : never;
 };
 
 /**
@@ -480,7 +480,7 @@ function createPartStore(element: HTMLElement | undefined): PartStore {
 
   const notify = (): void => {
     version += 1;
-    for (const listener of [...listeners]) {
+    for (const listener of listeners) {
       listener();
     }
   };
@@ -846,9 +846,9 @@ const SCOPE_COMPOUND = /^(?:[a-zA-Z][a-zA-Z0-9-]*)?(?:[.#][A-Za-z0-9_-]+|\[[^\]]
 function scopeNeedsDomError(scope: string): Error {
   return new Error(
     'usePart scope "' +
-      scope +
-      '" needs a live DOM: a description is plain attributes, so only a single compound selector can be matched there (a tag, .class, #id, [attr] or [attr="value"]). A combinator or pseudo-class is only meaningful against a browser. ' +
-      "Render with a DOM, or use a selector a description can answer.",
+    scope +
+    '" needs a live DOM: a description is plain attributes, so only a single compound selector can be matched there (a tag, .class, #id, [attr] or [attr="value"]). A combinator or pseudo-class is only meaningful against a browser. ' +
+    "Render with a DOM, or use a selector a description can answer.",
   );
 }
 
@@ -1012,36 +1012,36 @@ interface PartCandidate {
 function partIndexError(name: string, count: number, index: number): Error {
   return new Error(
     'usePart("' +
-      name +
-      '", { index: ' +
-      index +
-      " }): the component renders " +
-      count +
-      (count === 1 ? " element" : " elements") +
-      ' with data-part="' +
-      name +
-      '", and indices are 0-based, so ' +
-      index +
-      " is out of range. Pass an index from 0 to " +
-      (count - 1) +
-      ", or leave the option out for document order.",
+    name +
+    '", { index: ' +
+    index +
+    " }): the component renders " +
+    count +
+    (count === 1 ? " element" : " elements") +
+    ' with data-part="' +
+    name +
+    '", and indices are 0-based, so ' +
+    index +
+    " is out of range. Pass an index from 0 to " +
+    (count - 1) +
+    ", or leave the option out for document order.",
   );
 }
 
 function partScopeError(name: string, scope: string, count: number): Error {
   return new Error(
     'usePart("' +
-      name +
-      '", { scope: "' +
-      scope +
-      '" }): the component renders ' +
-      count +
-      (count === 1 ? " element" : " elements") +
-      ' with data-part="' +
-      name +
-      '", but none of them is inside an element matching "' +
-      scope +
-      "\". The selector is matched against the elements the component rendered, not against the host's document.",
+    name +
+    '", { scope: "' +
+    scope +
+    '" }): the component renders ' +
+    count +
+    (count === 1 ? " element" : " elements") +
+    ' with data-part="' +
+    name +
+    '", but none of them is inside an element matching "' +
+    scope +
+    "\". The selector is matched against the elements the component rendered, not against the host's document.",
   );
 }
 
@@ -1110,14 +1110,14 @@ function resolvePart(
     scope === undefined
       ? candidates
       : candidates.filter((candidate) => {
-          if (candidate.element !== undefined) {
-            return insideScope(candidate.element, scope);
-          }
-          // No live node: the description tree still holds the ancestors, and
-          // they can answer the compound-selector subset a description supports.
-          scopeTest ??= compileScope(scope);
-          return candidate.ancestors.some((ancestor) => scopeTest?.(ancestor) === true);
-        });
+        if (candidate.element !== undefined) {
+          return insideScope(candidate.element, scope);
+        }
+        // No live node: the description tree still holds the ancestors, and
+        // they can answer the compound-selector subset a description supports.
+        scopeTest ??= compileScope(scope);
+        return candidate.ancestors.some((ancestor) => scopeTest?.(ancestor) === true);
+      });
   if (scope !== undefined && scoped.length === 0) {
     throw partScopeError(name, scope, candidates.length);
   }
@@ -1421,12 +1421,12 @@ export function usePart<Api = unknown>(
     const available = internals.part("root") === undefined ? "no parts" : "a root part";
     throw new Error(
       'usePart("' +
-        name +
-        '"): the component has ' +
-        available +
-        ', and no element with data-part="' +
-        name +
-        '". Use the "root" part, or add data-part to the element the component renders for that part.',
+      name +
+      '"): the component has ' +
+      available +
+      ', and no element with data-part="' +
+      name +
+      '". Use the "root" part, or add data-part to the element the component renders for that part.',
     );
   }
   const merged = (
@@ -1516,9 +1516,9 @@ export type MergedProps<Sources extends readonly unknown[]> = Sources extends re
   ...infer Rest,
 ]
   ? Rest extends readonly []
-    ? WidenFunctions<NonNullable<First>>
-    : Omit<NonNullable<First>, Extract<KeysOfUnion<Rest[number]>, string>> &
-        MergedProps<Rest>
+  ? WidenFunctions<NonNullable<First>>
+  : Omit<NonNullable<First>, Extract<KeysOfUnion<Rest[number]>, string>> &
+  MergedProps<Rest>
   : Record<string, unknown>;
 
 /**
@@ -1527,8 +1527,8 @@ export type MergedProps<Sources extends readonly unknown[]> = Sources extends re
  */
 type WidenFunctions<Props> = {
   [K in keyof Props]: Props[K] extends (...args: never[]) => unknown
-    ? (...args: unknown[]) => unknown
-    : Props[K];
+  ? (...args: unknown[]) => unknown
+  : Props[K];
 };
 
 /**
@@ -1649,8 +1649,8 @@ export function createParts<Renderers extends Record<string, LoosePartRenderer>>
       if (handle === null || handle === undefined) {
         throw new Error(
           "<parts." +
-            name +
-            "> needs a primitive handle: pass one as handle or render it inside a presentIn(handle) provider.",
+          name +
+          "> needs a primitive handle: pass one as handle or render it inside a presentIn(handle) provider.",
         );
       }
       const internals = internalsOf(handle);

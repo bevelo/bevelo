@@ -53,7 +53,7 @@ const ZERO_RECT: Rect = { x: 0, y: 0, width: 0, height: 0 };
 /** No plan: the answer while no drag is in flight, given out as one value. */
 const NO_PLAN: ReadonlyMap<string, PlanEntry> = new Map();
 
-const NOOP = (): void => {};
+const NOOP = (): void => { };
 
 /**
  * types.ts types the host callback and `subscribe`'s listener as the DOM's `DragEvent`
@@ -283,7 +283,7 @@ export function createDragController(options: DragControllerOptions): DragContro
     hostListener?.(event);
     // A listener may subscribe or unsubscribe while being notified; iterate a copy so that
     // cannot skip the next one.
-    for (const listener of [...listeners]) listener(event);
+    for (const listener of listeners) listener(event);
   }
 
   /** The resolved state changed under a measurement rather than under a pointer. */
