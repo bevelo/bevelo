@@ -1,0 +1,81 @@
+# Engine review: what was wrong, what was fixed
+
+A review of phase 0-1, done by reading the implementations against the design
+([MOTION-DND-ARCHITECTURE.md](./MOTION-DND-ARCHITECTURE.md)) rather than against their own
+tests. Each finding below names the evidence, the fix, and — where it was not fixed — why not.
+
+The rule the review held itself to: **a green suite is not evidence.** Every finding here was
+found by asking "what does this formula do for an element that is not at the origin", "what
+happens on the frame a segment lands", "what does a second call to this do", which is the class
+of question a test written by the same person who wrote the code tends not to ask.
+
+## Fixed
+
+### 1. The layout box was wrong for any element scaled about a non-zero origin
+
+`measure.ts` inverted an element's own transform as `x - e`, `width / |a|` — the top-left form.
+The CSS default `transform-origin` is `50% 50%`, and for a scale about the centre the box moves by
+**half the travel**, so every scaled element measured up to half its own size off. The old code
+admitted the limit in a comment ("a documented limit of this formula, and the reason the scene's
+default layout mode translates instead of scaling") — the comment made the bug visible and then
+kept it.
+
+A scale about origin `o` maps layout `p` to `o + s·(p − o) + t`, so the layout edge is
+`painted − o·(1 − s) − t`. The fix reads `transform-origin` (percentages resolve against the
+*layout* size, recovered by dividing the painted size by the scale), and applies that formula.
+Four tests were added: a centre-origin scale, a top-left origin (the old formula is the special
+case), a percentage origin resolving against the layout box rather than the painted one, and a
+mirrored element.
+
+Why it mattered beyond layout animation: the same function feeds `rectOf` for drag candidates, so
+a scaled card was colliding with the wrong rect.
+
+### 2. Two functions disagreed about what is measurable
+
+`canMeasureLayout` accepted a mirrored (negative-scale) element while `layoutBoxOf` refused it —
+so a caller that asked first was told "yes, measurable" and then handed the painted box anyway.
+The rejection now lives in one place (`invertible`), and both functions read it. Rejected
+alternative: keep two conditions in step by comment, which is how they drifted the first time.
+
+### 3. A live-layer type shadowed a pure one
+
+The controller's per-drag lifecycle event was also called `DragEvent`, which is the name of the
+sensor's output that five modules already import. Two different facts, one name, in one package
+barrel — the kind of collision that compiles until someone imports the wrong one. Renamed to
+`DragLifecycleEvent`; the pure `DragEvent` is untouched.
+
+## Verified, no change needed
+
+- **The frame goes quiet.** The stage has two triggers that ask for a frame (the compute pass
+  while a segment runs, the write pass when something was written).
+
+  The settled sequence is: one frame that lands the segment and writes, one frame whose empty
+  flush retires `will-change`, then silence — asserted by the "stops asking the loop for frames"
+  test rather than argued. A write-triggered frame that never settles would have been an
+  infinite loop, so this was checked by hand as well.
+- **Interruption keeps velocity.** `track.sample` builds every new segment from
+  `(value, velocity)`, and the test captures the segment input rather than the resulting value,
+  so a regression that restarts from zero fails on the input, not on a rounded sample.
+- **The pointer clock.** Velocity comes from `event.timeStamp` (the performance timeline, the
+  same origin rAF hands out) with `performance.now()` as the fallback for synthetic events, so a
+  test clock and a browser clock do not mix.
+- **Measurement is lazy.** One capture-phase `scroll` listener on the document and one `resize`
+  on the view, installed on the first read and removed on dispose — a cache nobody reads costs
+  nothing.
+
+## Recorded, deliberately not fixed yet
+
+| finding | why it stays |
+|---|---|
+| `stage.rect()` measures directly instead of through a `RectCache` | nothing regresses: the dnd layer measures through the cache itself, and a stage-level cache is only worth adding when the scene (phase 5) needs it |
+| reduced motion is sampled when a segment is *created*, not when the preference changes | the next intent change picks it up; upstream behaves the same, and a live toggle mid-spring is a policy question (does an in-flight positional animation land, or finish?) that belongs with the driver in phase 2 |
+| `Track` has no `dispose()` | the unsubscribe is handed to the caller, so there is no leak; the contract grows `dispose` when the presence machine needs to end a track's subscribers |
+| element resize does not invalidate the cache | the contract says scroll, resize (of the view) or an explicit call; observing every element is the dnd space's job, where it also knows which nodes matter |
+
+## The habit this review is meant to install
+
+Two of the three fixes were in code that had passing tests. Neither was reachable by adding an
+assertion to an existing test — both needed the question "which element is this formula wrong
+for?". The phase gates in the design document were written to ask that question up front
+(exact value one frame after a reversal, a scrolled list that does not jump, an accelerated and a
+JS trace that must match); these three were the ones that slipped past them.

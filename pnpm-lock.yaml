@@ -370,12 +370,21 @@ importers:
       '@ui-kit/core':
         specifier: workspace:*
         version: link:../packages/core
+      '@ui-kit/dnd':
+        specifier: workspace:*
+        version: link:../packages/dnd
       '@ui-kit/icons':
         specifier: workspace:*
         version: link:../packages/icons
+      '@ui-kit/motion':
+        specifier: workspace:*
+        version: link:../packages/motion
       '@ui-kit/react':
         specifier: workspace:*
         version: link:../packages/react
+      '@ui-kit/runtime':
+        specifier: workspace:*
+        version: link:../packages/runtime
       '@ui-kit/shortcuts':
         specifier: workspace:*
         version: link:../packages/shortcuts
@@ -425,6 +434,9 @@ importers:
       '@ui-kit/motion':
         specifier: workspace:*
         version: link:../motion
+      '@ui-kit/runtime':
+        specifier: workspace:*
+        version: link:../runtime
       '@ui-kit/virtual':
         specifier: workspace:*
         version: link:../virtual
@@ -440,11 +452,19 @@ importers:
         specifier: '>=4'
         version: 4.4.0
 
-  packages/dnd: {}
+  packages/dnd:
+    dependencies:
+      '@ui-kit/runtime':
+        specifier: workspace:*
+        version: link:../runtime
 
   packages/icons: {}
 
-  packages/motion: {}
+  packages/motion:
+    dependencies:
+      '@ui-kit/runtime':
+        specifier: workspace:*
+        version: link:../runtime
 
   packages/react:
     dependencies:
@@ -460,6 +480,12 @@ importers:
       '@ui-kit/icons':
         specifier: workspace:*
         version: link:../icons
+      '@ui-kit/motion':
+        specifier: workspace:*
+        version: link:../motion
+      '@ui-kit/runtime':
+        specifier: workspace:*
+        version: link:../runtime
       '@ui-kit/shortcuts':
         specifier: workspace:*
         version: link:../shortcuts
@@ -482,6 +508,8 @@ importers:
       react-dom:
         specifier: 19.1.1
         version: 19.1.1(react@19.1.1)
+
+  packages/runtime: {}
 
   packages/shortcuts:
     dependencies:

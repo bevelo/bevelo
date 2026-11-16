@@ -136,7 +136,7 @@ export function createMachine<
   const queue: Queued<Events>[] = [];
 
   function notify(): void {
-    for (const listener of [...listeners]) {
+    for (const listener of listeners) {
       listener();
     }
   }

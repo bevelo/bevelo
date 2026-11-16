@@ -1,0 +1,399 @@
+// Presence over a keyed list: which children the host should render, and when a
+// leaving child may be unmounted.
+//
+// This is a second machine, not a generalisation of `createPresence` next door. That one
+// owns a single progress number and interpolates it; a list owns keys, and two children
+// can be leaving on different schedules. The vocabulary is shared on purpose — "exiting"
+// means the same thing in both, a mounted child the host may not drop yet — but the
+// state is not: reusing the single-element machine here would need one progress number
+// per key, which is a track, and a track per key already exists on the stage.
+//
+// The rule that makes this a machine rather than a timer: a key is removed only when
+// its own stage reports `settled`. Rejected alternative: a fixed 200 ms timeout, which
+// is what turns an interrupted exit into a ghost and a zero-duration exit into a
+// 200 ms delay. A timeout is also a second source of truth next to the segment that
+// already knows how long it runs.
+
+import type { FrameLoop } from "@ui-kit/runtime";
+import type { Stage } from "./types";
+
+/** Where a keyed child is: arriving, listed, or leaving. */
+export type PresenceEntryPhase = "entering" | "present" | "exiting";
+
+/** How entering children are ordered against leaving ones. */
+export type PresenceMode = "sync" | "wait" | "keep";
+
+/** One key as the host should render it. */
+export interface PresenceEntry<K> {
+  readonly key: K;
+  readonly phase: PresenceEntryPhase;
+}
+
+/** What the machine needs to run. */
+export interface PresenceListOptions {
+  /**
+   * The loop the settle is observed on. Required, not defaulted to a process loop: a
+   * stage inherits one because it has an element to belong to, while presence has
+   * neither an element nor a document, and a default here would hide the second clock a
+   * browser test and a manual test must not have.
+   */
+  readonly frame: FrameLoop;
+  /** The ordering policy. Defaults to "sync". */
+  readonly mode?: PresenceMode;
+  /** A label for diagnostics and error messages. */
+  readonly name?: string;
+}
+
+/** Presence over a keyed list. The caller owns the stages and the disposal. */
+export interface PresenceList<K> {
+  /**
+   * The keys to render, in render order, with their phase.
+   *
+   * The array is rebuilt only when the machine changed, so a host that reads it twice
+   * in one render gets one array and a memoised child sees one dependency. Rejected
+   * alternative: a fresh array per read, which makes every component that receives it
+   * re-render for a change that did not happen.
+   */
+  readonly entries: readonly PresenceEntry<K>[];
+  /**
+   * The keys the host wants this render. Call it on every render, including the ones
+   * where nothing changed: it is also what turns an "entering" child into "present".
+   */
+  sync(keys: readonly K[]): void;
+  /**
+   * The stage that decides when this key's exit is over. Call it when the child's
+   * element exists. A key with no stage counts as settled, because there is nothing
+   * animating, and waiting for a stage that may never be attached is the ghost a
+   * timeout was trying to avoid.
+   */
+  attach(key: K, stage: Stage): void;
+  /**
+   * Called once per leaving key, in the frame after which its stage settled: the host
+   * unmounts that key here. Returns the unsubscribe.
+   */
+  onSettled(listener: (key: K) => void): () => void;
+  /** Stops observing and forgets every key. Fires no settle callbacks. */
+  dispose(): void;
+}
+
+/** One listed key. `stage` stays undefined until the host attaches one. */
+interface EntryRecord {
+  phase: PresenceEntryPhase;
+  stage: Stage | undefined;
+}
+
+/** The two switches a mode sets. */
+interface ModePolicy {
+  /** Whether a new child may start while one is leaving. */
+  readonly overlap: boolean;
+  /** Whether a leaving entry keeps its slot in the render order. */
+  readonly holdSlot: boolean;
+}
+
+/**
+ * The three modes as one ordering policy, not three mechanisms.
+ *
+ * "sync" and "keep" differ only in *where* a leaving entry is listed, never in when it
+ * is removed: both let a new child start while an old one leaves. "keep" holds the
+ * entry in the slot it had so a host that renders `entries` in flow keeps the layout until
+ * the exit is over; "sync" trails it after the live keys so a host that positions it
+ * absolutely closes the gap immediately. "wait" sets the other switch: no child starts
+ * until every leaving entry has settled. Rejected alternative: three code paths, which
+ * is how "sync" and "keep" end up with different removal rules for the same question.
+ */
+const MODES: Readonly<Record<PresenceMode, ModePolicy>> = {
+  sync: { overlap: true, holdSlot: false },
+  wait: { overlap: false, holdSlot: false },
+  keep: { overlap: true, holdSlot: true },
+};
+
+function resolveMode(mode: PresenceMode): ModePolicy {
+  const policy = MODES[mode];
+  // Reachable from JavaScript, where the union is not enforced; accepting an unknown
+  // mode would silently pick the default and hide a typo in a host's config.
+  if (policy === undefined) {
+    throw new TypeError('presence has an unknown mode: "' + String(mode) + '"');
+  }
+  return policy;
+}
+
+function NOOP(): void {}
+
+/** Creates presence over a keyed list. */
+export function createPresenceList<K>(options: PresenceListOptions): PresenceList<K> {
+  const { frame } = options;
+  const mode = resolveMode(options.mode ?? "sync");
+  const label = options.name === undefined ? "presence" : "presence:" + options.name;
+
+  // Every listed key: present, entering or exiting. Keys the host asked for but wait
+  // mode is holding back are deliberately not in here — they are the difference between
+  // `desired` and this map.
+  const records = new Map<K, EntryRecord>();
+  /** Every listed key in render order, leaving ones included. */
+  let order: K[] = [];
+  /** The host's last key list, in its order. */
+  let desired: K[] = [];
+  /** Keys whose stage settled this frame, before their listeners hear about it. */
+  const settledNow: K[] = [];
+  const listeners = new Set<(key: K) => void>();
+  let snapshot: readonly PresenceEntry<K>[] = [];
+  let disposed = false;
+
+  function phaseOf(key: K): PresenceEntryPhase {
+    const record = records.get(key);
+    // Unreachable: `order` is only ever built from keys that have a record, and a
+    // record is only deleted together with its key. Thrown rather than defaulted so a
+    // future removal bug is loud instead of rendering a child twice.
+    if (record === undefined) {
+      throw new Error(label + ": the render order names a key with no entry");
+    }
+    return record.phase;
+  }
+
+  function hasExiting(): boolean {
+    for (const record of records.values()) if (record.phase === "exiting") return true;
+    return false;
+  }
+
+  /** A key is over when its stage says so; no stage means nothing is animating. */
+  function isSettled(record: EntryRecord): boolean {
+    return record.stage === undefined || record.stage.settled;
+  }
+
+  /** The render order: live keys in the host's order, leaving keys per the mode. */
+  function computeOrder(): K[] {
+    const listed: K[] = [];
+    for (const key of desired) {
+      const record = records.get(key);
+      if (record === undefined || record.phase === "exiting") continue;
+      listed.push(key);
+    }
+    if (!mode.holdSlot) {
+      // Leaving keys trail the live ones: a host can place them over the gap that just
+      // closed, and the live part of the list is exactly the order a flow layout reads.
+      for (const key of order) {
+        const record = records.get(key);
+        if (record !== undefined && record.phase === "exiting") listed.push(key);
+      }
+      return listed;
+    }
+    // Keep mode: a leaving key stays next to the neighbours it had. Its anchor is the
+    // first key after its old position that is still listed; a key whose whole tail has
+    // gone is appended, which is the only slot left.
+    for (const [position, key] of order.entries()) {
+      const record = records.get(key);
+      if (record === undefined || record.phase !== "exiting") continue;
+      let insertAt = listed.length;
+      for (let next = position + 1; next < order.length; next += 1) {
+        const candidate = order[next];
+        if (candidate === undefined) continue;
+        const anchor = listed.indexOf(candidate);
+        if (anchor >= 0) {
+          insertAt = anchor;
+          break;
+        }
+      }
+      listed.splice(insertAt, 0, key);
+    }
+    return listed;
+  }
+
+  /**
+   * Rebuilds the snapshot the host reads, keeping its identity when nothing changed.
+   *
+   * The comparison walks keys and phases instead of building a candidate array first:
+   * this runs on every sync and on every frame that promotes or retires a key, and a
+   * 200-row list would otherwise allocate 200 short-lived objects per render.
+   */
+  function render(): boolean {
+    const nextOrder = computeOrder();
+    let same = nextOrder.length === snapshot.length;
+    if (same) {
+      for (let index = 0; index < nextOrder.length; index += 1) {
+        const key = nextOrder[index];
+        const entry = snapshot[index];
+        if (entry === undefined || key === undefined || entry.key !== key) {
+          same = false;
+          break;
+        }
+        if (entry.phase !== phaseOf(key)) {
+          same = false;
+          break;
+        }
+      }
+    }
+    order = nextOrder;
+    if (same) return false;
+    snapshot = nextOrder.map((key) => ({ key, phase: phaseOf(key) }));
+    return true;
+  }
+
+  /**
+   * Starts the keys wait mode is holding, once nothing is leaving. Returns whether any
+   * started, which is the frame request the newly listed children need in order to be
+   * observed at all.
+   */
+  function startHeld(): boolean {
+    // Every mode that overlaps starts its children in sync(), so there is never a held
+    // key to drain.
+    if (mode.overlap) return false;
+    if (hasExiting()) return false;
+    let started = false;
+    // Host order, not arrival order: a held key keeps the position the host asked for,
+    // so two syncs during one exit cannot reorder the list.
+    for (const key of desired) {
+      if (records.has(key)) continue;
+      records.set(key, { phase: "entering", stage: undefined });
+      started = true;
+    }
+    return started;
+  }
+
+  /**
+   * The frame's only presence work: read every unfinished key's stage, then either
+   * promote it (entering -> present) or retire it (exiting -> gone).
+   *
+   * It runs in the write pass at the commit beat, after the stages have sampled and
+   * written: a settle is only true once the last segment stopped, and the callback this
+   * job fires unmounts an element, which is a DOM mutation and therefore write-pass
+   * work. Rejected alternative: detect in the compute pass and dispatch in a second
+   * write job, which needs two jobs and leaves a frame in which `entries` lists a key the
+   * machine has already decided to remove.
+   */
+  const unobserve = frame.job({
+    kind: "write",
+    beat: "commit",
+    name: label + ":observe",
+    run: (): void => {
+      if (disposed) return;
+      let changed = false;
+      for (const key of order) {
+        const record = records.get(key);
+        if (record === undefined || record.phase === "present" || !isSettled(record)) continue;
+        if (record.phase === "entering") {
+          record.phase = "present";
+          changed = true;
+          continue;
+        }
+        records.delete(key);
+        record.stage = undefined;
+        settledNow.push(key);
+        changed = true;
+      }
+      // A promoted held key is a new child for the host and a new stage to watch, so the
+      // frame that lists it owes it one observation of its own.
+      const started = startHeld();
+      if (changed || started) render();
+      if (started) frame.request();
+      if (settledNow.length === 0) return;
+      // Every state change is finished before a listener runs: a listener re-renders and
+      // calls sync(), which mutates the same records, so dispatching from inside the loop
+      // above would walk a list being rewritten underneath it.
+      const batch = settledNow.splice(0);
+      for (const key of batch) {
+        // A copy, so a listener that subscribes (or unsubscribes) during the dispatch
+        // cannot change who hears about the key it is being told about.
+        for (const listener of [...listeners]) listener(key);
+      }
+    },
+  });
+
+  // Registering a job is itself a request, so creating the machine pays one frame the
+  // same way creating a stage does. Rejected alternative: register on the first exit,
+  // which makes the first observation depend on which code path requested it.
+  const presence: PresenceList<K> = {
+    get entries(): readonly PresenceEntry<K>[] {
+      return snapshot;
+    },
+
+    sync(keys: readonly K[]): void {
+      if (disposed) throw new Error(label + ": cannot sync after dispose");
+      const wanted = new Set<K>();
+      for (const key of keys) {
+        // Two children cannot share one entry; this is the duplicate-key bug, and
+        // presence does not survive it. Thrown rather than deduped, because a silent
+        // dedupe renders one child and hides the other.
+        if (wanted.has(key)) {
+          throw new Error(label + ": sync names " + String(key) + " twice; keys must be unique");
+        }
+        wanted.add(key);
+      }
+
+      // A listed key the host stopped asking for starts leaving. It keeps its entry and
+      // its stage: that is what lets the element animate out at all.
+      for (const [key, record] of records) {
+        if (wanted.has(key) || record.phase === "exiting") continue;
+        record.phase = "exiting";
+      }
+
+      // Read once, before the revival loop can turn the last leaver back into a member:
+      // whether a new child may start is a question about the list as the host left it
+      // on the previous render, not about the one being built now.
+      const leaving = hasExiting();
+      for (const key of keys) {
+        const record = records.get(key);
+        if (record === undefined) {
+          if (!mode.overlap && leaving) continue; // wait mode: held, not listed
+          records.set(key, { phase: "entering", stage: undefined });
+          continue;
+        }
+        // A key that comes back while leaving is revived, not re-created: same entry,
+        // same stage, and the exit reverses from where it is. Rejected alternative:
+        // treating the reappearance as a fresh child, which remounts the element and
+        // restarts the enter from its first pixel.
+        if (record.phase === "exiting") record.phase = "present";
+      }
+
+      desired = [...keys];
+      // A key that disappeared while held was never mounted, so it needs no exit and no
+      // callback: onSettled means "a mounted child may now be unmounted". That is the
+      // whole reason a held key is the difference between `desired` and the records.
+      // Drained here as well as on a frame, because reviving the last leaver in this very
+      // sync is what lets a wait-mode queue start without waiting for a settle that will
+      // never come.
+      if (startHeld()) {
+        render();
+        frame.request();
+        return;
+      }
+      // The render also covers a pure reorder, where no phase changed but the order did.
+      if (render()) frame.request();
+    },
+
+    attach(key: K, stage: Stage): void {
+      if (disposed) return;
+      const record = records.get(key);
+      // Ignored rather than thrown: a child's cleanup can run after its entry was
+      // removed (the unmount lands a frame after the settle), and a teardown race must
+      // not throw inside a renderer's commit. Rejected alternative: throwing, which
+      // turns "the exit finished first" into a crash.
+      if (record === undefined) return;
+      record.stage = stage;
+    },
+
+    onSettled(listener: (key: K) => void): () => void {
+      if (disposed) return NOOP;
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+
+    dispose(): void {
+      if (disposed) return;
+      disposed = true;
+      unobserve();
+      // No callback is fired for a key that was still leaving: the machine is gone, so
+      // the host is unmounting everything anyway, and a settle after teardown would be a
+      // frame job calling into a torn-down tree.
+      records.clear();
+      listeners.clear();
+      desired = [];
+      order = [];
+      settledNow.length = 0;
+      snapshot = [];
+    },
+  };
+
+  return presence;
+}

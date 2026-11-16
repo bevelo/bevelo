@@ -97,6 +97,12 @@
       "branches": 86,
       "functions": 98,
       "lines": 92
+    },
+    "@ui-kit/runtime": {
+      "statements": 90,
+      "branches": 79,
+      "functions": 92,
+      "lines": 94
     }
   }
 }

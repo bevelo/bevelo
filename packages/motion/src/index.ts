@@ -89,3 +89,85 @@ export {
   type Timeline,
   type TimelineOptions,
 } from "./timeline";
+
+// The engine, in three parts: what a segment is (pure maths), what a policy resolves to
+// (the defaults), and the live stage that binds tracks to an element.
+//
+// The maths is pure — no DOM, no clock — so a segment can be asserted at a time in a
+// node test; the live half is the only place that touches an element, and it is the only
+// thing in the package that assigns `style`.
+export {
+  DEFAULT_EASE,
+  DEFAULT_TWEEN_MS,
+  inertiaSegment,
+  instantSegment,
+  keyframesSegment,
+  resolveEase,
+  springSegment,
+  tweenSegment,
+} from "./pure/segment";
+export { POLICY_KINDS, defaultPolicy, resolvePolicy } from "./pure/policy";
+export { mixValue, parseValue } from "./pure/values";
+export type {
+  Ease,
+  EaseName,
+  Evaluated,
+  InertiaPolicy,
+  InstantPolicy,
+  KeyframesPolicy,
+  ParsedValue,
+  Policy,
+  PolicyKind,
+  PropertyRole,
+  ResolvedPolicy,
+  Segment,
+  SegmentFactory,
+  SegmentInput,
+  SpringPolicy,
+  TweenPolicy,
+} from "./pure/types";
+export { composeOrigin, composeTransform, createStage, createStyleWriter, createTrack, processFrameLoop } from "./live";
+export type { DerivedTrack, Stage, StageIntent, StageOptions, StyleWriter, Track, TrackSpec } from "./live/types";
+
+// A group is the schedule over child stages: one play, ordered releases, and time as
+// frames rather than timers. It is not a second animation system — every child keeps its
+// own stage, tracks and policy, and the group only gates when their targets may change.
+export { createGroup } from "./live/group";
+export type {
+  Group,
+  GroupDirection,
+  GroupOptions,
+  GroupPlayOptions,
+  GroupTarget,
+  GroupWhen,
+} from "./live/group";
+// Presence over a keyed list: membership is a diff of the host's keys, and a leaving child
+// is removed when its stage reports settled, never on a timer. It sits beside the stage
+// rather than beside the single-element createPresence because the answer to "may I
+// unmount this yet" is a track's settle, and only a stage knows one.
+export { createPresenceList } from "./live/presence";
+export type {
+  PresenceEntry,
+  PresenceEntryPhase,
+  PresenceList,
+  PresenceListOptions,
+  PresenceMode,
+} from "./live/presence";
+// Gesture state: hover, press and focus as *state*, not as values. A host's intent function
+// reads `gestures.hovered ? raised : rest`, so the upstream `whileHover`/`whileTap` prop family
+// has nothing left to say here — it would be a second way to describe an intent that already
+// exists. Event -> state only: no frame, no clock, because a gesture that needed a frame to
+// notice the pointer moved would report the hover after the frame that reacted to it.
+export { createGestureState } from "./live/gesture";
+export type { GestureSnapshot, GestureState, GestureStateOptions } from "./live/gesture";
+
+
+// Layout, acceleration, scroll and SVG.
+export { createScene } from "./live/scene";
+export type { Scene, SceneMode, SceneOptions, SceneRegisterOptions } from "./live/scene";
+export { DEFAULT_STOPS, createWaapiDriver } from "./live/waapi";
+export type { WaapiAnimation, WaapiAnimate, WaapiDriver, WaapiDriverOptions, WaapiRun, WaapiRunOptions } from "./live/waapi";
+export { createInView, createScrollSource } from "./live/scroll";
+export type { InView, InViewOptions, ScrollAxis, ScrollSource, ScrollSourceOptions, ScrollState } from "./live/scroll";
+export { SVG_ATTRIBUTE_NAMES, composePathDash, composeSvgTransform, createSvgStage, createSvgWriter, isSvgAttribute } from "./live/svg";
+export type { PathDash, SvgPathMetrics, SvgStage, SvgStageOptions, SvgWriterOptions } from "./live/svg";

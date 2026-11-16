@@ -60,12 +60,13 @@
       {
         "id": "motion.layout",
         "status": "owned",
-        "summary": "FLIP layout animation: measure, run the layout change, invert, animate back \u2014 on the injected clock, reduced-motion aware.",
+        "summary": "Layout animation: the FLIP primitives (measure, flipTransform, applyTransform, layoutAnimation) plus the scene that makes them a system — commit(run) measures, runs the host DOM change, measures again, inverts through the style writer and animates every channel to identity, with position/size/shared modes, counter-scaled children, and an interrupted projection starting from the displayed box.",
         "exports": [
           "measure",
           "flipTransform",
           "applyTransform",
-          "layoutAnimation"
+          "layoutAnimation",
+          "createScene"
         ]
       },
       {
@@ -82,7 +83,7 @@
       {
         "id": "motion.orchestration",
         "status": "owned",
-        "summary": "Stagger, sequence and parallel over the injected clock, plus a value tween \u2014 reduced-motion aware and cancellable.",
+        "summary": "Stagger, sequence and parallel over the injected clock, plus a value tween — reduced-motion aware and cancellable.",
         "exports": [
           "stagger",
           "sequence",
@@ -96,6 +97,129 @@
         "summary": "A viewport over a duration: pixels-per-millisecond zoom clamped to 1..40, a pan clamped into the duration, time/x conversions, and a zoom that holds the time under its anchor still. Pure maths, no DOM and no clock.",
         "exports": [
           "createTimeline"
+        ]
+      },
+      {
+        "id": "motion.segments",
+        "status": "owned",
+        "summary": "Motion as data: a segment is a closed-form function of elapsed time with a value and a velocity, so it can be sampled exactly for an interruption, handed to the browser for acceleration, and asserted at a time in a test. Spring, tween, keyframes, inertia and instant.",
+        "exports": [
+          "springSegment",
+          "tweenSegment",
+          "keyframesSegment",
+          "inertiaSegment",
+          "instantSegment",
+          "resolveEase"
+        ]
+      },
+      {
+        "id": "motion.transitions",
+        "status": "owned",
+        "summary": "The defaults a component kit needs from one place: a transform travels on a spring of 500/25, a scale on a stiffer 550/30, everything else on a 300 ms tween on the curve CSS calls ease, and a resolved policy can be handed down instead of re-resolved per frame.",
+        "exports": [
+          "resolvePolicy",
+          "defaultPolicy",
+          "POLICY_KINDS"
+        ]
+      },
+      {
+        "id": "motion.types",
+        "status": "owned",
+        "summary": "What a value is before it can be interpolated: a number, a number with a unit, a hex/rgb/hsl colour, several numbers inside one string, or something opaque that lands at the end. Parsed once, mixed per frame.",
+        "exports": [
+          "parseValue",
+          "mixValue"
+        ]
+      },
+      {
+        "id": "motion.stage",
+        "status": "owned",
+        "summary": "The live half: a track remembers the value on screen and the velocity behind it and re-segments from that pair when the intent changes; the writer composes every transform channel into one string; the stage owns one element, its tracks and its single flush.",
+        "exports": [
+          "createStage",
+          "createTrack",
+          "createStyleWriter",
+          "composeTransform"
+        ]
+      },
+      {
+        "id": "motion.react-stage",
+        "status": "owned",
+        "package": "@ui-kit/react",
+        "summary": "The engine as React: one <Stage as> component for every tag, useStage for hosts that render their own markup, useTrack as the explicit per-frame escape hatch, and useReducedMotion from the one environment listener. The server renders the intent as an inline style, because a server has no frame.",
+        "exports": [
+          "Stage",
+          "useStage",
+          "useTrack",
+          "useReducedMotion"
+        ]
+      },
+      {
+        "id": "motion.groups",
+        "status": "owned",
+        "summary": "A set of animations as one: a group releases its children in a staggered order (forward, reverse or from the centre), after a delay, before or after its own stage travels, and a second play retargets the children already released instead of queueing behind them. The gate is a lookup, so the group never reaches into a track.",
+        "exports": [
+          "createGroup"
+        ]
+      },
+      {
+        "id": "motion.presence-list",
+        "status": "owned",
+        "summary": "A keyed list whose leaving children finish before they are removed: membership is a key diff, removal happens when the child stage reports settled rather than on a timeout, a key that comes back is revived, and sync/wait/keep are three ordering policies rather than three mechanisms.",
+        "exports": [
+          "createPresenceList"
+        ]
+      },
+      {
+        "id": "motion.gesture-state",
+        "status": "owned",
+        "summary": "Hover, press and focus as state rather than as a prop family: a touch pointer never hovers, a press that started inside keeps the element hovered while the pointer drifts out, focus means :focus-visible, and onChange fires once per real change with one object identity per change so it doubles as a useSyncExternalStore snapshot.",
+        "exports": [
+          "createGestureState"
+        ]
+      },
+      {
+        "id": "motion.acceleration",
+        "status": "owned",
+        "summary": "A whole segment handed to the browser: two endpoint keyframes and a linear() easing generated from the segment own curve, with adaptive stop placement, an eligibility rule, and demotion to the JS sampler when the platform refuses.",
+        "exports": [
+          "createWaapiDriver",
+          "DEFAULT_STOPS"
+        ]
+      },
+      {
+        "id": "motion.scroll",
+        "status": "owned",
+        "summary": "Scroll as a track source and in-view as a boolean: the position is sampled in the read pass (a scroll event lands a frame late), progress and length come from the metrics, and in-view falls back to a per-frame rect check when the document has no IntersectionObserver.",
+        "exports": [
+          "createScrollSource",
+          "createInView"
+        ]
+      },
+      {
+        "id": "motion.svg",
+        "status": "owned",
+        "summary": "An SVG stage: attribute names written unitless (r=12, never r=12px), transforms on the element own transform attribute, and path drawing from stroke-dasharray/offset with the length read once.",
+        "exports": [
+          "createSvgStage",
+          "createSvgWriter",
+          "composeSvgTransform",
+          "composePathDash",
+          "isSvgAttribute",
+          "SVG_ATTRIBUTE_NAMES"
+        ]
+      },
+      {
+        "id": "motion.compat",
+        "status": "owned",
+        "package": "@ui-kit/react",
+        "summary": "The framer-motion-shaped surface over this engine: initial/animate/transition/variants props, whileHover/whileTap from the gesture state without a React render, AnimatePresence over the presence list, and facade hooks. A bridge with a documented gap list, never a second implementation.",
+        "exports": [
+          "motion",
+          "AnimatePresence",
+          "useMotionValue",
+          "useTransform",
+          "useMotionTemplate"
         ]
       }
     ],
@@ -221,6 +345,39 @@
           "sortable"
         ],
         "package": "@ui-kit/core"
+      },
+      {
+        "id": "dnd.registry",
+        "status": "owned",
+        "summary": "Which elements exist and what roles they play: one id, one element, and the draggable and droppable halves that may share it (a sortable row is both). One rect cache per space, so a scroll invalidates one policy rather than one per module.",
+        "exports": [
+          "createDragSpace"
+        ]
+      },
+      {
+        "id": "dnd.controller",
+        "status": "owned",
+        "summary": "One drag at a time: pointer in, activation, modifiers once, collision from measured rects, the prospective order out, and one lifecycle event per change. Re-measures on scroll instead of colliding against the rects the drag started with.",
+        "exports": [
+          "createDragController"
+        ]
+      },
+      {
+        "id": "dnd.sortable-plan",
+        "status": "owned",
+        "summary": "An order expressed as movement: id to offset for every item that changes slot, using the measured slot pitch so a CSS gap is honoured, with the active item deliberately absent because the pointer owns its transform.",
+        "exports": [
+          "sortablePlan",
+          "singlePlan"
+        ]
+      },
+      {
+        "id": "dnd.multi-select",
+        "status": "owned",
+        "summary": "A selection carried by one drag: the travelling set is frozen at start (and collapses to the pressed item when the drag starts outside it), every travelling item takes the same delta through the plan, and one drop reports the target plus every id that moved.",
+        "exports": [
+          "createDragSelection"
+        ]
       }
     ],
     "virtual": [
@@ -527,6 +684,14 @@
         "package": "@ui-kit/core"
       },
       {
+        "id": "core.sortable-engine",
+        "status": "owned",
+        "summary": "The sortable list rebuilt on the engine: one drag space, one controller and one stage per row, with the plan applied as stage targets instead of the hand-written session, measure-once policy and per-item motion records the old component carried.",
+        "exports": [
+          "sortableEngine"
+        ]
+      },
+      {
         "id": "core.mention-trigger",
         "status": "owned",
         "summary": "Where a trigger like @ or / sits relative to a caret in a text field, and what replacing its match produces: pure matching, insertion and the range and caret a host writes back, so a suggestion menu and its host cannot disagree about the text they agreed to replace.",
@@ -552,6 +717,44 @@
           "checkServer",
           "accessibleName",
           "accessibleRole"
+        ]
+      }
+    ],
+    "runtime": [
+      {
+        "id": "runtime.frame",
+        "status": "owned",
+        "summary": "One frame loop per document: every read job before every compute job before every write job, demand driven, with a manual variant a test drives by hand.",
+        "exports": [
+          "createFrameLoop",
+          "createManualFrameLoop"
+        ]
+      },
+      {
+        "id": "runtime.measure",
+        "status": "owned",
+        "summary": "One rect cache per document: measured once and reused until scroll, resize or an explicit invalidation, transform-agnostic so a layout animation measures the layout box and a rotation falls back to the painted box instead of throwing.",
+        "exports": [
+          "createRectCache",
+          "getClientRect",
+          "getTransformAgnosticClientRect",
+          "canMeasureLayout"
+        ]
+      },
+      {
+        "id": "runtime.env",
+        "status": "owned",
+        "summary": "One environment: the reduced-motion preference with a listener, the viewport and the pixel ratio, safe with no window at all.",
+        "exports": [
+          "createEnvironment"
+        ]
+      },
+      {
+        "id": "runtime.pointer",
+        "status": "owned",
+        "summary": "The DOM half of every sensor: one press with capture, coalesced samples, velocity, activation constraints and the primary-button guard.",
+        "exports": [
+          "createPointerTracker"
         ]
       }
     ]

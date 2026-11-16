@@ -94,9 +94,10 @@
     "test": "vp test run"
   },
   "dependencies": {
-    "@ui-kit/dnd": "workspace:*",
     "@ui-kit/date": "workspace:*",
+    "@ui-kit/dnd": "workspace:*",
     "@ui-kit/motion": "workspace:*",
+    "@ui-kit/runtime": "workspace:*",
     "@ui-kit/virtual": "workspace:*"
   }
 }

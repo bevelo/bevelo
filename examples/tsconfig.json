@@ -11,5 +11,5 @@
   // directories are other frameworks' trees and cannot be in a React program.
   // The Solid tree is checked by tsconfig.frameworks.json, and all three are
   // compiled and mounted by each adapter package's test/examples.test.ts.
-  "include": ["src", "components/*/react", "components/variant.ts", "mount", "prerender", "shortcuts"]
+  "include": ["src", "components/*/react", "components/variant.ts", "mount", "prerender", "shortcuts", "experiments"]
 }

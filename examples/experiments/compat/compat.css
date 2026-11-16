@@ -1,0 +1,87 @@
+/* The compat experiments: the styles a framer-motion or dnd-kit host would have written
+   itself, kept out of the component so the component reads like their docs do. */
+@scope ([data-example="compat-framer-shape"]) {
+  [data-slot="controls"] {
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+
+  [data-slot="controls"] button {
+    padding: 8px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--line, #2a2a2f);
+    background: var(--panel-2, #1b1b1e);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  [data-slot="cards"] {
+    display: grid;
+    gap: 10px;
+    margin: 0 0 18px;
+    padding: 0;
+  }
+
+  [data-slot="card"] {
+    background: linear-gradient(135deg, #232330, #1b1b1e);
+    border: 1px solid var(--line, #2a2a2f);
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+  }
+
+  [data-slot="chips"] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  [data-slot="chip"] {
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line, #2a2a2f);
+    background: #22222a;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+}
+
+@scope ([data-example="compat-dndkit-shape"]) {
+  [data-slot="list"] {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-width: 340px;
+  }
+
+  [data-slot="row"] {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--line, #2a2a2f);
+    background: var(--panel-2, #1b1b1e);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+
+  [data-slot="row"][data-dragging] {
+    cursor: grabbing;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+
+  [data-slot="grip"] {
+    color: var(--muted, #9a9aa3);
+  }
+
+  [data-slot="readout"] {
+    margin-top: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+}

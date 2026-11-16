@@ -1,0 +1,532 @@
+/** @vitest-environment jsdom */
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import type { ManualFrameLoop, RectCache } from "@ui-kit/runtime";
+import { createManualFrameLoop } from "@ui-kit/runtime";
+import { axisLock } from "../src/modifiers";
+import type { Modifier, ModifierState } from "../src/modifiers";
+import type { Point, Rect } from "../src/geometry";
+import { createDragController } from "../src/live/controller";
+import type {
+  DragController,
+  DragControllerOptions,
+  DragLifecycleEvent,
+  DragSpace,
+  DraggableNode,
+  DroppableNode,
+} from "../src/live/types";
+
+// jsdom 26 has no PointerEvent, so the pointer-only fields are defined on a MouseEvent, the
+// way runtime/test/pointer.test.ts does it: the tracker reads only those fields, and a real
+// browser needs none of this. The shim stays in the test so the controller is never written
+// against it.
+interface PointerInit {
+  readonly pointerId?: number;
+  readonly clientX?: number;
+  readonly clientY?: number;
+  readonly timeStamp?: number;
+}
+
+function define(event: Event, property: string, value: unknown): void {
+  Object.defineProperty(event, property, { configurable: true, value });
+}
+
+function pointerEvent(type: string, init: PointerInit = {}): PointerEvent {
+  const event = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    button: 0,
+    clientX: init.clientX ?? 0,
+    clientY: init.clientY ?? 0,
+  });
+  define(event, "pointerId", init.pointerId ?? 1);
+  define(event, "isPrimary", true);
+  define(event, "pointerType", "mouse");
+  define(event, "timeStamp", init.timeStamp ?? 1000);
+  return event as unknown as PointerEvent;
+}
+
+/** The three rows every fixture starts with: a vertical list of 100 px boxes. */
+const ROWS: Readonly<Record<string, Rect>> = {
+  a: { x: 0, y: 0, width: 100, height: 100 },
+  b: { x: 0, y: 100, width: 100, height: 100 },
+  c: { x: 0, y: 200, width: 100, height: 100 },
+};
+
+/** A registry over a map of rects: the space the task says to fake rather than build. */
+interface FakeSpace extends DragSpace {
+  /** Moves a node's rect without telling anyone, the way a scroll or a render does. */
+  place(id: string, rect: Rect): void;
+  /** How many times the controller asked the space for fresh rects. */
+  readonly invalidations: number;
+}
+
+/** The cache a fake space hands out: only `onChange` is what a controller ever reads from it. */
+const cacheStub = {
+  read: () => {
+    throw new Error("the fake space's cache is never read");
+  },
+  invalidate: () => { },
+  onChange: () => () => { },
+  version: 0,
+  dispose: () => { },
+} as unknown as RectCache;
+
+function createFakeSpace(): FakeSpace {
+  const draggables = new Map<string, DraggableNode>();
+  const droppables = new Map<string, DroppableNode>();
+  const rects = new Map<string, Rect>();
+  let invalidations = 0;
+  return {
+    registerDraggable(node) {
+      draggables.set(node.id, node);
+      return () => {
+        draggables.delete(node.id);
+      };
+    },
+    registerDroppable(node) {
+      droppables.set(node.id, node);
+      return () => {
+        droppables.delete(node.id);
+      };
+    },
+    draggables: () => [...draggables.values()],
+    droppables: () => [...droppables.values()],
+    // The fake owns no cache: rects are a map here, which is the point of faking the space
+    // rather than building one over the DOM.
+    cache: () => cacheStub,
+    rectOf: (id) => rects.get(id),
+    invalidate: () => {
+      invalidations += 1;
+    },
+    dispose: () => {
+      draggables.clear();
+      droppables.clear();
+    },
+    place(id, rect) {
+      rects.set(id, rect);
+    },
+    get invalidations(): number {
+      return invalidations;
+    },
+  };
+}
+
+/**
+ * The cache the controller listens to. The controller never measures through it — the space
+ * owns measuring — so this fake only has to do the one thing the controller needs: report
+ * that the rects it handed out are stale.
+ */
+interface FakeCache extends RectCache {
+  /** What a scroll or a resize does to a real cache. */
+  stale(): void;
+}
+
+function createFakeCache(): FakeCache {
+  const listeners = new Set<() => void>();
+  let version = 0;
+  return {
+    read: (element) => {
+      const box = element.getBoundingClientRect();
+      return { x: box.x, y: box.y, width: box.width, height: box.height };
+    },
+    invalidate: () => {
+      version += 1;
+    },
+    onChange: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    get version(): number {
+      return version;
+    },
+    dispose: () => {
+      listeners.clear();
+    },
+    stale: () => {
+      version += 1;
+      for (const listener of listeners) listener();
+    },
+  };
+}
+
+const mounted: Element[] = [];
+const controllers: DragController[] = [];
+const loops: ManualFrameLoop[] = [];
+let clock = 1000;
+
+function mount(): HTMLDivElement {
+  const element = document.createElement("div");
+  document.body.appendChild(element);
+  mounted.push(element);
+  return element;
+}
+
+function nodeFor(nodes: Map<string, DraggableNode>, id: string): DraggableNode {
+  const node = nodes.get(id);
+  if (node === undefined) throw new Error("the fixture has no node " + id);
+  return node;
+}
+
+/** What one test drives: the controller plus the DOM events it is supposed to react to. */
+interface Fixture {
+  readonly controller: DragController;
+  readonly space: FakeSpace;
+  readonly cache: FakeCache;
+  readonly loop: ManualFrameLoop;
+  /** What `subscribe` delivered, in order. */
+  readonly events: DragLifecycleEvent[];
+  /** What `onEvent` delivered, in order: the contract's second channel. */
+  readonly notified: DragLifecycleEvent[];
+  readonly types: string[];
+  nodeFor(id: string): DraggableNode;
+  press(id: string): void;
+  moveTo(x: number, y: number): void;
+  releaseTo(x: number, y: number): void;
+  escape(): void;
+  /** Reports the cached rects as stale, the way a scroll does. */
+  scroll(): void;
+}
+
+interface FixtureOptions {
+  readonly collision?: DragControllerOptions["collision"];
+  readonly modifiers?: readonly Modifier[];
+  readonly ordering?: DragControllerOptions["ordering"];
+  /** Attach the three rows to the controller; a test about attach() opts out. */
+  readonly autoAttach?: boolean;
+}
+
+function fixture(options: FixtureOptions = {}): Fixture {
+  const space = createFakeSpace();
+  const cache = createFakeCache();
+  const loop = createManualFrameLoop();
+  loops.push(loop);
+  const events: DragLifecycleEvent[] = [];
+  const notified: DragLifecycleEvent[] = [];
+  const nodes = new Map<string, DraggableNode>();
+  for (const [id, rect] of Object.entries(ROWS)) {
+    const node: DraggableNode = { id, element: mount() };
+    nodes.set(id, node);
+    space.registerDraggable(node);
+    space.place(id, rect);
+  }
+
+  const controller = createDragController({
+    space,
+    cache,
+    frame: loop,
+    document,
+    ...(options.collision === undefined ? {} : { collision: options.collision }),
+    ...(options.modifiers === undefined ? {} : { modifiers: options.modifiers }),
+    ...(options.ordering === undefined ? {} : { ordering: options.ordering }),
+    onEvent: (event) => {
+      // The cast is the DragEvent slip in live/types.ts, documented at the implementation.
+      notified.push(event as unknown as DragLifecycleEvent);
+    },
+  });
+  controllers.push(controller);
+
+  // subscribe is typed with the DOM's DragEvent for the same reason; one cast, here.
+  controller.subscribe((event) => {
+    events.push(event as unknown as DragLifecycleEvent);
+  });
+
+  if (options.autoAttach !== false) {
+    for (const node of nodes.values()) controller.attach(node);
+  }
+
+  return {
+    controller,
+    space,
+    cache,
+    loop,
+    events,
+    notified,
+    get types(): string[] {
+      return events.map((event) => event.type);
+    },
+    nodeFor: (id) => nodeFor(nodes, id),
+    press(id) {
+      const node = nodeFor(nodes, id);
+      const rect = space.rectOf(id);
+      const x = rect === undefined ? 0 : rect.x + rect.width / 2;
+      const y = rect === undefined ? 0 : rect.y + rect.height / 2;
+      node.element.dispatchEvent(pointerEvent("pointerdown", { clientX: x, clientY: y, timeStamp: clock }));
+    },
+    moveTo(x, y) {
+      clock += 10;
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: x, clientY: y, timeStamp: clock }));
+    },
+    releaseTo(x, y) {
+      clock += 10;
+      document.dispatchEvent(pointerEvent("pointerup", { clientX: x, clientY: y, timeStamp: clock }));
+    },
+    escape() {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    },
+    scroll() {
+      cache.stale();
+    },
+  };
+}
+
+afterEach(() => {
+  for (const controller of controllers.splice(0)) controller.dispose();
+  for (const loop of loops.splice(0)) loop.dispose();
+  for (const element of mounted.splice(0)) element.remove();
+  vi.restoreAllMocks();
+});
+
+describe("createDragController", () => {
+  it("starts a drag only once the press travels past the activation distance, then emits start and move", () => {
+    // No collision: this test is about the lifecycle, not about what is under the drag.
+    const drag = fixture({ collision: () => undefined });
+
+    drag.press("b");
+    // The press itself is invisible: a click and a drag share it until it travels.
+    expect(drag.events).toEqual([]);
+
+    drag.moveTo(51, 150);
+    expect(drag.events).toEqual([]);
+
+    // Exactly 2 px is the tracker's default activation distance: the drag begins at delta 0.
+    drag.moveTo(52, 150);
+    expect(drag.types).toEqual(["start"]);
+    expect(drag.controller.snapshot).toEqual({
+      phase: "dragging",
+      activeId: "b",
+      delta: { x: 0, y: 0 },
+      overId: undefined,
+      overContainerId: undefined,
+      order: ["a", "b", "c"],
+    });
+
+    drag.moveTo(52, 170);
+    expect(drag.types).toEqual(["start", "move"]);
+    expect(drag.controller.snapshot.delta).toEqual({ x: 0, y: 20 });
+    // Both channels the contract promises saw the same events, in the same order.
+    expect(drag.notified).toEqual(drag.events);
+  });
+
+  it("runs the modifier chain exactly once per move, with the frame measured at activation", () => {
+    const modifier = vi.fn((state: ModifierState): Point => state.point);
+    const drag = fixture({ collision: () => undefined, modifiers: [modifier] });
+
+    drag.press("b");
+    drag.moveTo(52, 150);
+    // Activation proposes no position: a drag that has not moved modifies nothing.
+    expect(modifier).not.toHaveBeenCalled();
+
+    drag.moveTo(52, 160);
+    expect(modifier).toHaveBeenCalledTimes(1);
+    const frame = modifier.mock.calls[0]?.[0];
+    expect(frame?.point).toEqual({ x: 0, y: 110 });
+    expect(frame?.delta).toEqual({ x: 0, y: 10 });
+    expect(frame?.rect).toEqual({ x: 0, y: 110, width: 100, height: 100 });
+    expect(frame?.viewport).toEqual({ width: window.innerWidth, height: window.innerHeight });
+
+    drag.moveTo(52, 170);
+    expect(modifier).toHaveBeenCalledTimes(2);
+  });
+
+  it("collides from the constrained position, not from the raw pointer travel", () => {
+    // The x axis is frozen, so a diagonal drag has to be reported — and collided — as vertical.
+    const drag = fixture({ collision: () => undefined, modifiers: [axisLock("x")] });
+
+    drag.press("b");
+    drag.moveTo(52, 150);
+    drag.moveTo(102, 180);
+
+    expect(drag.controller.snapshot.delta).toEqual({ x: 0, y: 30 });
+  });
+
+  it("resolves over to the collided id, and fires over only when that id changes", () => {
+    const drag = fixture();
+    drag.press("b");
+    drag.moveTo(52, 150);
+    // Lifted 100 px: b now sits in a's slot, so a is the target.
+    drag.moveTo(52, 50);
+
+    expect(drag.types).toEqual(["start", "move", "over"]);
+    expect(drag.controller.snapshot.overId).toBe("a");
+    expect(drag.controller.snapshot.order).toEqual(["b", "a", "c"]);
+
+    // Another 10 px while still over a: a move, and no second over.
+    drag.moveTo(52, 40);
+    expect(drag.types).toEqual(["start", "move", "over", "move"]);
+    expect(drag.controller.snapshot.overId).toBe("a");
+  });
+
+  it("re-resolves over from fresh rects when the rects change under the drag", () => {
+    const drag = fixture();
+    drag.press("b");
+    drag.moveTo(52, 150);
+    drag.moveTo(52, 50);
+    expect(drag.controller.snapshot.overId).toBe("a");
+
+    // The list scrolls up 200 px under the pointer, so c is now in the slot the drag is over
+    // while the dragged row keeps the rect it began with. A controller that still trusts the
+    // rects it measured at activation keeps answering "a" — the old component's bug.
+    drag.space.place("a", { x: 0, y: -200, width: 100, height: 100 });
+    drag.space.place("b", { x: 0, y: -100, width: 100, height: 100 });
+    drag.space.place("c", { x: 0, y: 0, width: 100, height: 100 });
+    drag.scroll();
+    // The frame has not run yet, so the snapshot still holds the pre-scroll answer.
+    expect(drag.controller.snapshot.overId).toBe("a");
+
+    drag.loop.advance(16);
+    expect(drag.controller.snapshot.overId).toBe("c");
+    expect(drag.controller.snapshot.order).toEqual(["a", "c", "b"]);
+    expect(drag.types).toEqual(["start", "move", "over", "over"]);
+    expect(drag.space.invalidations).toBe(1);
+  });
+
+  it("cancels on Escape with the reason the tracker reported", () => {
+    const drag = fixture();
+    drag.press("b");
+    drag.moveTo(52, 150);
+    drag.moveTo(52, 50);
+    drag.escape();
+
+    expect(drag.types).toEqual(["start", "move", "over", "cancel"]);
+    expect(drag.events.at(-1)).toMatchObject({ type: "cancel", reason: "escape" });
+    expect(drag.controller.snapshot).toEqual({
+      phase: "idle",
+      activeId: undefined,
+      delta: { x: 0, y: 0 },
+      overId: undefined,
+      overContainerId: undefined,
+      order: ["a", "b", "c"],
+    });
+  });
+
+  it("ends on release with the order the list would take, and goes idle only on settle", () => {
+    const drag = fixture();
+    drag.press("b");
+    drag.moveTo(52, 150);
+    drag.moveTo(52, 50);
+    drag.releaseTo(52, 50);
+
+    expect(drag.types).toEqual(["start", "move", "over", "end"]);
+    expect(drag.events.at(-1)).toMatchObject({
+      type: "end",
+      snapshot: { phase: "settling", activeId: "b", overId: "a", order: ["b", "a", "c"] },
+    });
+    expect(drag.controller.snapshot.phase).toBe("settling");
+
+    drag.controller.settle();
+    expect(drag.controller.snapshot.phase).toBe("idle");
+    expect(drag.controller.snapshot.activeId).toBeUndefined();
+    // settle() is the host's own animation ending: the drop is not announced twice.
+    expect(drag.types).toEqual(["start", "move", "over", "end"]);
+  });
+
+  it("arms nothing and reports nothing after dispose mid-drag", () => {
+    const drag = fixture();
+    drag.press("b");
+    drag.moveTo(52, 150);
+    drag.moveTo(52, 50);
+    expect(drag.types).toEqual(["start", "move", "over"]);
+
+    drag.controller.dispose();
+    drag.moveTo(52, 30);
+    drag.releaseTo(52, 30);
+    drag.escape();
+    // A fresh press finds no pointerdown listener at all.
+    drag.press("b");
+    drag.moveTo(52, 150);
+
+    expect(drag.types).toEqual(["start", "move", "over"]);
+  });
+
+  it("attaches and detaches twice safely, and a detached attachment stops listening", () => {
+    const drag = fixture({ collision: () => undefined, autoAttach: false });
+    const node = drag.nodeFor("b");
+    const first = drag.controller.attach(node);
+    const second = drag.controller.attach(node);
+
+    first();
+    // The second detach of the same attach must not tear down the other attachment.
+    first();
+
+    drag.press("b");
+    drag.moveTo(52, 150);
+    expect(drag.types).toEqual(["start"]);
+    drag.releaseTo(52, 150);
+    expect(drag.types).toEqual(["start", "end"]);
+
+    second();
+    drag.press("b");
+    drag.moveTo(52, 150);
+    expect(drag.types).toEqual(["start", "end"]);
+  });
+
+  it("starts the drag from the handle rather than from the whole element", () => {
+    const drag = fixture({ collision: () => undefined, autoAttach: false });
+    const node = drag.nodeFor("b");
+    const handle = document.createElement("span");
+    node.element.appendChild(handle);
+    const stop = drag.controller.attach({ ...node, handle });
+
+    // The row itself stays clickable: only its handle starts a drag.
+    drag.press("b");
+    drag.moveTo(52, 150);
+    expect(drag.events).toEqual([]);
+
+    handle.dispatchEvent(pointerEvent("pointerdown", { clientX: 50, clientY: 150, timeStamp: clock }));
+    drag.moveTo(54, 150);
+    expect(drag.types).toEqual(["start"]);
+    stop();
+  });
+
+  it("resolves a droppable that is not draggable, and reports the container it belongs to", () => {
+    const drag = fixture({ autoAttach: false });
+    drag.space.registerDroppable({ id: "bin", element: mount(), containerId: "board" });
+    drag.space.place("bin", { x: 0, y: 380, width: 100, height: 100 });
+    drag.controller.attach(drag.nodeFor("b"));
+
+    drag.press("b");
+    drag.moveTo(52, 150);
+    // 280 px down: b's rect now sits on the bin, which is not part of the list's order.
+    drag.moveTo(52, 430);
+
+    expect(drag.controller.snapshot.overId).toBe("bin");
+    expect(drag.controller.snapshot.overContainerId).toBe("board");
+    expect(drag.controller.snapshot.order).toEqual(["a", "b", "c"]);
+  });
+
+  it("plans the movement of every item that changes slot, and nothing else", () => {
+    const drag = fixture();
+    // Idle: no drag, no plan.
+    expect(drag.controller.plan().size).toBe(0);
+
+    drag.press("b");
+    drag.moveTo(52, 150);
+    // Dragging, but over nothing: no slot has changed yet.
+    expect(drag.controller.plan().size).toBe(0);
+
+    drag.moveTo(52, 50);
+    const plan = drag.controller.plan();
+    // The active row is absent (it follows the pointer) and c keeps its slot, so a is the
+    // only item that moves: onto the slot b vacated.
+    expect([...plan.entries()]).toEqual([["a", { x: 0, y: 100 }]]);
+
+    drag.releaseTo(52, 50);
+    // Settling: the host's animation owns the movement now, so the plan is withdrawn.
+    expect(drag.controller.plan().size).toBe(0);
+  });
+
+  it("lets the host's ordering decide the order the list would take", () => {
+    // Reversing is nonsense as a policy; it exists to prove the hook is consulted rather than
+    // applySort being hardwired into the controller.
+    const drag = fixture({ ordering: ({ order }) => [...order].reverse() });
+
+    drag.press("b");
+    drag.moveTo(52, 150);
+    drag.moveTo(52, 50);
+
+    expect(drag.controller.snapshot.overId).toBe("a");
+    expect(drag.controller.snapshot.order).toEqual(["c", "b", "a"]);
+  });
+});

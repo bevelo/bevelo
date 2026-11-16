@@ -56,6 +56,8 @@ export type {
 // so the subpath module is reachable from the barrel (the package's rule); it is
 // an implementation detail of the adapter, not a host-facing hook.
 export { usePrimitivePart } from "./primitive";
+export { Stage, presentStyle, useReducedMotion, useStage, useTrack } from "./stage";
+export type { StageEngineOptions, StageHandle, StageIntent, StageProps, StageTag } from "./stage";
 
 export { Accordion } from "./accordion";
 export type { AccordionProps } from "./accordion";
@@ -426,3 +428,43 @@ export {
 } from "./async-options";
 export type { IndexedOption, ListboxOption, ValueChange } from "./async-options";
 
+
+// The compatibility bridge: framer-motion and dnd-kit shaped props over this engine.
+// A bridge with documented holes is the honest shape (see GAPS in the module); what it
+// must never be is a second implementation, so every name below is a Stage, a controller
+// or a facade over them.
+export {
+  AnimatePresence,
+  DndContext,
+  DragOverlay,
+  SortableContext,
+  motion,
+  useDraggable,
+  useDroppable,
+  useMotionTemplate,
+  useMotionValue,
+  useSortable,
+  useTransform,
+} from "./compat";
+export type {
+  AnimatePresenceProps,
+  CollisionName,
+  DndContextProps,
+  DndDragEvent,
+  DndTransform,
+  DragOverlayProps,
+  DraggableState,
+  DroppableState,
+  MotionComponent,
+  MotionProps,
+  MotionResolvedTarget,
+  MotionSharedProps,
+  MotionTarget,
+  MotionTransition,
+  MotionValueFacade,
+  MotionVariants,
+  SortableContextProps,
+  SortableState,
+  UseDraggableOptions,
+  UseDroppableOptions,
+} from "./compat";

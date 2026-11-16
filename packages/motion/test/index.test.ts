@@ -9,35 +9,66 @@ import * as motion from "../src/index";
 const surface = motion as unknown as Record<string, unknown>;
 
 const functions = [
-  "createScheduler",
+  "animate",
+  "applyTransform",
+  "composeOrigin",
+  "composePathDash",
+  "composeSvgTransform",
+  "composeTransform",
+  "createGestureState",
+  "createGroup",
+  "createInView",
   "createManualScheduler",
-  "linear",
-  "easeIn",
-  "easeOut",
-  "easeInOut",
-  "easeOutCubic",
-  "easeInOutCubic",
-  "easeOutQuint",
-  "easeOutExpo",
-  "easeOutBack",
+  "createPresence",
+  "createPresenceList",
+  "createScene",
+  "createScheduler",
+  "createScrollSource",
+  "createStage",
+  "createStyleWriter",
+  "createSvgStage",
+  "createSvgWriter",
+  "createTimeline",
+  "createTrack",
+  "createWaapiDriver",
   "cubicBezier",
-  "solveSpring",
-  "springEasing",
-  "sampleFrames",
+  "defaultPolicy",
+  "easeIn",
+  "easeInOut",
+  "easeInOutCubic",
+  "easeOut",
+  "easeOutBack",
+  "easeOutCubic",
+  "easeOutExpo",
+  "easeOutQuint",
+  "flipTransform",
   "framesFromEasing",
   "framesFromSpring",
-  "animate",
-  "stagger",
-  "sequence",
-  "parallel",
-  "tween",
-  "createPresence",
-  "measure",
-  "flipTransform",
-  "applyTransform",
+  "inertiaSegment",
+  "instantSegment",
+  "isSvgAttribute",
+  "keyframesSegment",
   "layoutAnimation",
-  "createTimeline",
+  "linear",
+  "measure",
+  "mixValue",
+  "parallel",
+  "parseValue",
+  "processFrameLoop",
+  "resolveEase",
+  "resolvePolicy",
+  "sampleFrames",
+  "sequence",
+  "solveSpring",
+  "springEasing",
+  "springSegment",
+  "stagger",
+  "tween",
+  "tweenSegment",
 ] as const;
+
+/** Exports that are data, not functions, and still part of the pinned surface. */
+const data = ["DEFAULT_EASE", "DEFAULT_SPRING", "DEFAULT_STOPS", "DEFAULT_TWEEN_MS", "POLICY_KINDS", "SVG_ATTRIBUTE_NAMES"] as const;
 
 describe("public surface", () => {
   it.each(functions)("exports %s as a function", (name) => {
@@ -55,8 +86,12 @@ describe("public surface", () => {
     });
   });
 
+  it.each(data)("exports %s as data", (name) => {
+    expect(surface[name]).toBeDefined();
+  });
+
   it("exports nothing else", () => {
-    const expected = new Set<string>([...functions, "DEFAULT_SPRING"]);
+    const expected = new Set<string>([...functions, ...data]);
     for (const key of Object.keys(surface)) {
       expect(expected.has(key)).toBe(true);
     }

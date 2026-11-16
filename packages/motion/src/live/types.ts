@@ -1,0 +1,121 @@
+// The live half of the motion engine: a track remembers what state cannot (the value
+// on screen and the velocity behind it), a writer owns the element's style, and a
+// stage binds the two to one element.
+//
+// The split matters: intent comes from the host's state and is read as a function, so
+// a signal, a machine state, a drag delta and a scroll offset are all the same shape. A
+// track never becomes the source of a value the host already owns.
+
+import type { FrameLoop, Rect } from "@ui-kit/runtime";
+import type { Policy, PropertyRole, ResolvedPolicy } from "../pure/types";
+
+/** What a track needs to run. */
+export interface TrackSpec {
+  /** The property it drives: a transform channel (x, scale), or a CSS property (opacity). */
+  readonly name: string;
+  /** The desired value right now. Read once per frame; a change re-segments from continuity. */
+  readonly intent: () => number;
+  /** How to travel. Defaults to the policy of the stage, then to the role's default. */
+  readonly policy?: Policy | ResolvedPolicy;
+  /** Which family the property belongs to; decides the default policy. */
+  readonly role?: PropertyRole;
+}
+
+/** One animatable lane with continuity. */
+export interface Track {
+  readonly name: string;
+  /** The value the last sampled frame produced. */
+  value(): number;
+  /** Units per second at the last sample. */
+  velocity(): number;
+  /** True when no segment is in flight and the value is the intent. */
+  readonly settled: boolean;
+  /**
+   * Advance one frame: re-segment if the intent changed, then sample. Returns true while
+   * a segment is still running, which is the stage's cue to request a frame.
+   */
+  sample(now: number): boolean;
+  /** Jump to a value without animating: a gesture moving the target, or reduced motion. */
+  jump(to: number): void;
+  /** Notified once per frame with the sampled value. Returns the unsubscribe. */
+  subscribe(listener: (value: number) => void): () => void;
+}
+
+/** A value computed from other tracks, once per frame, after its inputs. */
+export interface DerivedTrack {
+  readonly name: string;
+  /** The inputs it reads, by name; used to order the pass and to reject cycles. */
+  readonly inputs: readonly string[];
+  value(): number | string;
+}
+
+/** What a stage needs. */
+export interface StageOptions {
+  /** The loop decisions are taken on. Defaults to the process frame loop. */
+  readonly frame?: FrameLoop;
+  /** The policy every track on this stage inherits unless it declares its own. */
+  readonly policy?: Policy;
+  /** Whether the user asked for reduced motion. Defaults to the runtime environment. */
+  readonly reducedMotion?: () => boolean;
+  /** A label for diagnostics and test failures. */
+  readonly name?: string;
+}
+
+/**
+ * One element's visual state.
+ *
+ * The stage is the only thing that writes the element's style, and it writes each
+ * property once per frame. It owns the tracks for the element, evaluates them in the
+ * compute pass, and flushes them in the write pass — which is what makes "two
+ * subsystems fight over one transform" impossible rather than unlikely.
+ */
+export interface Stage {
+  readonly element: Element;
+  /**
+   * Ask the frame loop for a frame because something an intent reads has changed.
+   *
+   * Registering a job is not standing demand: the loop sleeps when nothing asks. A
+   * track that is animating asks from inside its own sample; everything else is the
+   * host's job — a component calls this from the effect that reads its state, so the
+   * engine never has to poll a signal it does not know about.
+   */
+  request(): void;
+  /** Registers a track. Names are unique per stage; a duplicate throws. */
+  track(spec: TrackSpec): Track;
+  /** Registers a derived value. Inputs must already exist; a cycle throws. */
+  derived(name: string, inputs: readonly string[], compute: (values: Readonly<Record<string, number>>) => number | string): DerivedTrack;
+  /** Writes the current values to the DOM. Runs in the write beat. */
+  flush(): void;
+  /** The static style for the current intent, with no animation: the server render, reduced motion, a test. */
+  present(): Readonly<Record<string, string>>;
+  /** Frames the element's current bounding box, through the runtime cache when it has one. */
+  readonly rect: () => Rect;
+  /** True when every track has settled. */
+  readonly settled: boolean;
+  /** Removes every track, job and listener. */
+  dispose(): void;
+}
+
+/** What a writer can be asked to write. */
+export interface StyleWriter {
+  /** Set a value. Transform channels are composed into one transform; anything else is one property. */
+  set(property: string, value: number | string): void;
+  /** Write everything that changed since the last flush, in one pass. */
+  flush(): void;
+  /** The style that would be written next, without writing. Used by present() and tests. */
+  peek(): Readonly<Record<string, string>>;
+  /** True when a write is pending. */
+  readonly dirty: boolean;
+  /** Leaves the element as it is. Called on teardown. */
+  destroy(): void;
+}
+
+/**
+ * A whole-element intent: property to value, the shape a host writes.
+ *
+ * The engine itself deals in one intent per track (a function), which is what keeps a track
+ * from re-segmenting when an unrelated property changes. This type is the convenience the
+ * adapters and the docs share: this element wants y 240 and opacity 1, and a stage turns it
+ * into one track per key.
+ */
+export type StageIntent = Readonly<Record<string, number>>;

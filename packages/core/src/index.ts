@@ -228,6 +228,10 @@ export { clamp, slider, snap, valueFromPointer } from "./components/slider";
 export type { SliderContext, SliderEvents, SliderStates } from "./components/slider";
 
 export { sortable } from "./components/sortable";
+// The same list rebuilt on the engine: one drag space, one controller, one stage per row.
+// It ships beside the old component so a host can adopt it deliberately; the old one is
+// deleted once every host has moved, not before.
+export { sortableEngine } from "./components/sortable-engine";
 export type {
   SortableApi,
   SortableContext,
