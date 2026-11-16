@@ -60,12 +60,13 @@
       {
         "id": "motion.layout",
         "status": "owned",
-        "summary": "FLIP layout animation: measure, run the layout change, invert, animate back — on the injected clock, reduced-motion aware.",
+        "summary": "Layout animation: the FLIP primitives (measure, flipTransform, applyTransform, layoutAnimation) plus the scene that makes them a system — commit(run) measures, runs the host DOM change, measures again, inverts through the style writer and animates every channel to identity, with position/size/shared modes, counter-scaled children, and an interrupted projection starting from the displayed box.",
         "exports": [
           "measure",
           "flipTransform",
           "applyTransform",
-          "layoutAnimation"
+          "layoutAnimation",
+          "createScene"
         ]
       },
       {
@@ -175,6 +176,37 @@
         "summary": "Hover, press and focus as state rather than as a prop family: a touch pointer never hovers, a press that started inside keeps the element hovered while the pointer drifts out, focus means :focus-visible, and onChange fires once per real change with one object identity per change so it doubles as a useSyncExternalStore snapshot.",
         "exports": [
           "createGestureState"
+        ]
+      },
+      {
+        "id": "motion.acceleration",
+        "status": "owned",
+        "summary": "A whole segment handed to the browser: two endpoint keyframes and a linear() easing generated from the segment own curve, with adaptive stop placement, an eligibility rule, and demotion to the JS sampler when the platform refuses.",
+        "exports": [
+          "createWaapiDriver",
+          "DEFAULT_STOPS"
+        ]
+      },
+      {
+        "id": "motion.scroll",
+        "status": "owned",
+        "summary": "Scroll as a track source and in-view as a boolean: the position is sampled in the read pass (a scroll event lands a frame late), progress and length come from the metrics, and in-view falls back to a per-frame rect check when the document has no IntersectionObserver.",
+        "exports": [
+          "createScrollSource",
+          "createInView"
+        ]
+      },
+      {
+        "id": "motion.svg",
+        "status": "owned",
+        "summary": "An SVG stage: attribute names written unitless (r=12, never r=12px), transforms on the element own transform attribute, and path drawing from stroke-dasharray/offset with the length read once.",
+        "exports": [
+          "createSvgStage",
+          "createSvgWriter",
+          "composeSvgTransform",
+          "composePathDash",
+          "isSvgAttribute",
+          "SVG_ATTRIBUTE_NAMES"
         ]
       }
     ],

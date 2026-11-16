@@ -53,13 +53,22 @@ const functions = [
   "createStyleWriter",
   "composeTransform",
   "composeOrigin",
+  "createScene",
+  "createWaapiDriver",
+  "createScrollSource",
+  "createInView",
+  "createSvgStage",
+  "createSvgWriter",
+  "composeSvgTransform",
+  "composePathDash",
+  "isSvgAttribute",
   "createPresenceList",
   "createGroup",
   "createGestureState",
 ] as const;
 
 /** Exports that are data, not functions, and still part of the pinned surface. */
-const data = ["DEFAULT_SPRING", "DEFAULT_TWEEN_MS", "DEFAULT_EASE", "POLICY_KINDS"] as const;
+const data = ["DEFAULT_SPRING", "DEFAULT_TWEEN_MS", "DEFAULT_EASE", "POLICY_KINDS", "DEFAULT_STOPS", "SVG_ATTRIBUTE_NAMES"] as const;
 
 describe("public surface", () => {
   it.each(functions)("exports %s as a function", (name) => {

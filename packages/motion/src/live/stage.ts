@@ -4,8 +4,9 @@
 // pass, and can present the current intent with no animation at all — which is what a
 // server render, reduced motion and a test all need.
 
-import { createEnvironment, createFrameLoop, getClientRect } from "@ui-kit/runtime";
+import { createEnvironment, getClientRect } from "@ui-kit/runtime";
 import type { Environment, FrameLoop, Rect } from "@ui-kit/runtime";
+import { processFrameLoop } from "./frame";
 import { createTrack, type TrackDeps } from "./track";
 import type { DerivedTrack, Stage, StageOptions, Track, TrackSpec } from "./types";
 import {
@@ -32,35 +33,28 @@ interface DerivedEntry {
 }
 
 /**
- * The loop a stage uses when it is given none.
+ * The environment a stage uses when it is given none.
  *
- * Created on first use, not at import: importing this module on a server, where there
- * is no requestAnimationFrame, must not build a loop nothing will ever run. Rejected
- * alternative: a module-level "const frame = createFrameLoop()", which turns a server
- * import into a throw before the first component renders.
+ * Created on first use, not at import: importing this module on a server must not install a
+ * matchMedia listener that nothing will read. One per module graph is the point — a media
+ * query per stage would be a media query per component.
  */
-let processFrame: FrameLoop | null = null;
+let environment: Environment | null = null;
 
-function inheritedFrame(): FrameLoop {
-  return processFrame ?? (processFrame = createFrameLoop());
+function inheritedReducedMotion(): boolean {
+  return (environment ?? (environment = createEnvironment())).reducedMotion();
 }
 
 /**
- * The reduced-motion answer a stage uses when it is given none: one environment for the
- * process, not one per stage, because a matchMedia per element is the five-copies
- * problem the runtime package exists to delete. Rejected alternative: read matchMedia
- * here, which adds a second source of truth next to the runtime's.
+ * The loop a stage uses when it is given none.
+ *
+ * One per module graph, through ./frame: a second copy here is a second
+ * requestAnimationFrame chain, and two chains mean the read-before-write guarantee stops
+ * being one guarantee. Lazily, so importing the engine on a server builds nothing.
  */
-let processEnvironment: Environment | null = null;
-
-function inheritedReducedMotion(): boolean {
-  const environment = processEnvironment ?? (processEnvironment = createEnvironment());
-  return environment.reducedMotion();
-}
-
 /** Creates a stage for an element. One stage per element; the caller owns disposal. */
 export function createStage(element: Element, options: StageOptions = {}): Stage {
-  const frame = options.frame ?? inheritedFrame();
+  const frame = options.frame ?? processFrameLoop();
   const label = options.name === undefined ? "stage" : "stage:" + options.name;
   const writer = createStyleWriter(element);
   // One resolver per stage, shared by every track: a stage that asked the environment

@@ -515,3 +515,40 @@ interruption, drag and drop, sortable), and **still missing the scene** — layo
 scroll-linked motion — which is the largest single remaining item and the one the next phase should
 open with.
 
+
+## 22. Phases 5-6: layout, acceleration, scroll, SVG
+
+Four capabilities that the design called "the expensive part", delivered against the same model with no
+new concepts:
+
+| module | what it adds | tests |
+|---|---|---|
+| `live/scene.ts` (788 lines) | **layout animation as a scene**: `commit(run)` is one measure → mutate → measure → invert → animate-to-identity pass, with `position` / `size` / `shared` modes, counter-scaled children, and an interrupted projection starting from the **displayed** box | 26 |
+| `live/waapi.ts` (494) | **acceleration**: a whole segment becomes two endpoint keyframes plus a `linear()` easing generated from the segment's own curve, with adaptive stop placement, an eligibility rule, and demotion to the JS sampler | 18 |
+| `live/scroll.ts` | **scroll-linked values and in-view**: sampled in the read pass (a scroll event lands a frame late), with a per-frame fallback when the document has no `IntersectionObserver` | 17 |
+| `live/svg.ts` (879) | **the SVG stage**: attribute names written unitless (`r="12"`, never `r="12px"`), transforms on the element's own `transform` attribute, path drawing from `stroke-dasharray`/`dashoffset` | 22 |
+
+Two of these answer a question the design asked and could not settle from reading upstream:
+
+- **How many stops does a spring need?** Evenly spaced stops need ~100 for a stiff spring to stay under
+  half a pixel; **adaptively placed** stops (split the interval whose probe strays furthest from its
+  chord) need 32 to reach 0.25 px. The measured numbers are in the module's header, and the equivalence
+  test drives both paths over 97 progress points.
+- **What does an interrupted projection read?** Not the layout box — the **displayed** box. The scene
+  measures the painted rect for an element that is mid-projection and the layout rect otherwise, which
+  is the difference between "the second animation starts where the eye is" and a visible snap.
+
+Three contract gaps the slices reported, and what was done:
+
+1. **Two private process loops** (the stage and the scroll source each lazily created one). Fixed: one
+   `live/frame.ts` exports `processFrameLoop()`, and both use it. Two loops mean the read-before-write
+   guarantee stops being one guarantee.
+2. **`createStage`'s writer is not injectable**, so the SVG stage repeats ~250 lines of stage machinery.
+   **Not fixed** — it is a refactor of a file that now has 22 tests and no other consumer is asking;
+   recorded here with the seam (`StageOptions.writer`) so it is a decision rather than an oversight.
+3. **The scene's limits are real and documented**: only the nearest `size` ancestor is counter-scaled
+   (a size child of a size parent double-corrects, deeper subtrees stretch), a rotated/skewed element is
+   skipped, `shared` is entering-only, and an element keeps an inline identity transform after its first
+   projection — which means a `position: fixed` descendant inside a projected card stops being
+   viewport-fixed. That last one is the limitation a user would actually hit.
+

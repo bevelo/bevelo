@@ -161,3 +161,13 @@ export type {
 export { createGestureState } from "./live/gesture";
 export type { GestureSnapshot, GestureState, GestureStateOptions } from "./live/gesture";
 
+
+// Layout, acceleration, scroll and SVG.
+export { createScene } from "./live/scene";
+export type { Scene, SceneMode, SceneOptions, SceneRegisterOptions } from "./live/scene";
+export { DEFAULT_STOPS, createWaapiDriver } from "./live/waapi";
+export type { WaapiAnimation, WaapiAnimate, WaapiDriver, WaapiDriverOptions, WaapiRun, WaapiRunOptions } from "./live/waapi";
+export { createInView, createScrollSource } from "./live/scroll";
+export type { InView, InViewOptions, ScrollAxis, ScrollSource, ScrollSourceOptions, ScrollState } from "./live/scroll";
+export { SVG_ATTRIBUTE_NAMES, composePathDash, composeSvgTransform, createSvgStage, createSvgWriter, isSvgAttribute } from "./live/svg";
+export type { PathDash, SvgPathMetrics, SvgStage, SvgStageOptions, SvgWriterOptions } from "./live/svg";
