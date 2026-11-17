@@ -55,3 +55,14 @@ export const aspectRatio = defineComponent({
     };
   },
 });
+
+/**
+ * The component under a name the root barrel can spend.
+ *
+ * `aspectRatio` is already taken there by the geometry function in
+ * foundation/image, which is a different thing with the same name: one computes a
+ * ratio from two numbers, the other is a box that keeps a shape. The subpath
+ * (`@ui-kit/core/aspect-ratio`) keeps the component's own name; the barrel
+ * publishes this alias so a host importing from the root gets both.
+ */
+export const aspectRatioBox = aspectRatio;

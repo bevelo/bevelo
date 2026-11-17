@@ -16,3 +16,6 @@ export const AspectRatio = createReactComponent(aspectRatioBox, { channels: true
 
 /** Props for `AspectRatio`. */
 export type AspectRatioProps = PropsOfComponent<typeof AspectRatio>;
+
+export { AspectRatioFrame, AspectRatioRoot } from "./aspect-ratio-parts";
+export type { AspectRatioRootProps } from "./aspect-ratio-parts";

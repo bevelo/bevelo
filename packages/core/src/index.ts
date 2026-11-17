@@ -1011,6 +1011,7 @@ export type {
 } from "./components/alert";
 
 export {
+  aspectRatioBox,
   usableRatio,
 } from "./components/aspect-ratio";
 

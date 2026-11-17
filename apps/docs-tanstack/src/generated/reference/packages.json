@@ -65,7 +65,7 @@
       "description": null,
       "entryPoints": 116,
       "modules": 217,
-      "lines": 65420,
+      "lines": 65432,
       "dependsOn": [
         "@ui-kit/date",
         "@ui-kit/dnd",
@@ -142,8 +142,8 @@
       "path": "packages/react",
       "description": null,
       "entryPoints": 98,
-      "modules": 155,
-      "lines": 16243,
+      "modules": 156,
+      "lines": 16303,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/date",

@@ -70,6 +70,7 @@ const TARGETS = {
   "spinner": { component: "spinner", title: "Spinner" },
   "steps": { component: "steps", title: "Steps" },
   "switch": { component: "switchControl", title: "Switch" },
+  "aspect-ratio": { component: "aspectRatioBox", title: "AspectRatio" },
   "select": { component: "select", title: "Select" },
   "combobox": { component: "combobox", title: "Combobox" },
   "command": { component: "command", title: "Command" },

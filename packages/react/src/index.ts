@@ -291,7 +291,7 @@ export type { WaterfallChartProps } from "./waterfall-chart";
 // children into it; one whose content is a data prop keeps the data prop. The
 // core components are @experimental, so these wrappers are too.
 export { Alert } from "./alert";
-export { AspectRatio } from "./aspect-ratio";
+export { AspectRatio, AspectRatioFrame, AspectRatioRoot } from "./aspect-ratio";
 export { Badge, InlineBadge } from "./badge";
 export { Breadcrumb } from "./breadcrumb";
 export { Card } from "./card";
@@ -311,7 +311,7 @@ export { Skeleton } from "./skeleton";
 export { Spinner } from "./spinner";
 export { Steps } from "./steps";
 export type { AlertProps } from "./alert";
-export type { AspectRatioProps } from "./aspect-ratio";
+export type { AspectRatioProps, AspectRatioRootProps } from "./aspect-ratio";
 export type { BadgeProps, InlineBadgeProps } from "./badge";
 export type { BreadcrumbProps } from "./breadcrumb";
 export type { CardProps } from "./card";
