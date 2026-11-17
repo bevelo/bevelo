@@ -1,0 +1,17 @@
+{
+  "name": "@ui-kit/canvas",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A canvas engine: camera, cull, dirty rects and paint over a document port. No storage, no sync.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vp test run"
+  },
+  "dependencies": {
+    "@ui-kit/core": "workspace:*"
+  }
+}

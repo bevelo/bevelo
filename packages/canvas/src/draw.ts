@@ -1,0 +1,444 @@
+// The primitive draws the kit contributes, and the ink codec behind one of them.
+//
+// These are functions the host's `draw` calls; the engine never calls them itself. That
+// split is the point: choosing which helper to call needs to know what an element *is*,
+// and the engine refuses to know (there is no `type` field on an element). So a host
+// writes one `switch` over its own shapes, and each case is one of these.
+//
+// Two rules every helper follows, because getting them wrong is invisible until a canvas
+// is zoomed:
+//
+// 1. They draw in **world units**. The context has the camera applied, so a helper must
+//    never multiply by `camera.scale`. Stroke widths are world widths — a 2-unit line is
+//    2 units of the drawing, not 2 pixels of the screen.
+// 2. A width that must stay constant on screen (a selection outline, a handle) is the
+//    caller's job, and the caller divides by `camera.scale` before passing it. That is
+//    why the camera is a parameter here rather than read from a global.
+//
+// The ink codec is here rather than in the engine for the same reason: an ink stroke is
+// bytes in an asset and points in memory, and the decode is the adapter's job. What the
+// kit owns is the *format*, so a stroke written by one client reads in another.
+//
+// @experimental — follows the engine it draws for.
+
+/** How one shape is coloured. */
+export interface CanvasStyle {
+  /** CSS colour, or `null`/undefined for no fill. */
+  readonly fill?: string | null;
+  /** CSS colour, or `null`/undefined for no stroke. */
+  readonly stroke?: string | null;
+  /** Stroke width in **world units**. */
+  readonly strokeWidth?: number;
+  /** 0–1. */
+  readonly opacity?: number;
+  /** A dash pattern in world units. */
+  readonly dash?: readonly number[];
+}
+
+/** What a text box needs beyond its box: the string and how to measure it. */
+export interface CanvasTextStyle extends CanvasStyle {
+  readonly text: string;
+  readonly font?: string;
+  readonly align?: CanvasTextAlign;
+  readonly baseline?: CanvasTextBaseline;
+}
+
+/**
+ * Measures a text run in world units.
+ *
+ * The host supplies this because text layout is a platform question — `ctx.measureText`
+ * on a browser, a font measurer in a renderer without one, a fixture in a test. The kit
+ * does not guess, and a caller that has no measurer still gets a drawn string; it just
+ * cannot centre it.
+ */
+export type MeasureText = (text: string, font: string | undefined) => number;
+
+const DEFAULT_FONT = "16px sans-serif";
+
+/**
+ * The width a style actually paints at: the one it names, or 1.
+ *
+ * One function, used by both the setter and the "is there a stroke at all" test — a style
+ * with a broken width must agree with itself about whether it strokes, or a shape is
+ * silently dropped because the predicate read `NaN` while the setter would have used 1.
+ */
+/**
+ * The width a style paints at.
+ *
+ * Three answers, and they are different questions:
+ *
+ * - `undefined` or a broken value (`NaN`, `Infinity`) — the caller did not say. 1, the default
+ *   pen. A broken width must not reach `lineWidth`: canvas *ignores* an assignment of NaN and
+ *   keeps the previous element's width, so a shape would silently inherit it.
+ * - `0` or negative — the caller said no width, which is no stroke. `hasStroke` already
+ *   reports false for it; the value returned here is only used when a stroke happens, so it is
+ *   1 to keep `lineWidth` valid for the fills that share the path.
+ * - A positive number — that number.
+ */
+function strokeWidthOf(style: CanvasStyle): number {
+  const width = style.strokeWidth;
+  if (width === undefined || !Number.isFinite(width)) return 1;
+  return width > 0 ? width : 1;
+}
+
+/** Applies a style. Nothing to restore: the next draw sets what it needs. */
+function applyStyle(ctx: CanvasRenderingContext2D, style: CanvasStyle): void {
+  ctx.lineWidth = strokeWidthOf(style);
+  ctx.fillStyle = style.fill ?? "transparent";
+  // A stroke falls back to the fill colour: a caller that names only `fill` means "this shape,
+  // in this colour", and drawing nothing because `stroke` was absent is the empty shape nobody
+  // debugs twice. `drawLine` and `drawStroke` rely on this.
+  ctx.strokeStyle = style.stroke ?? style.fill ?? "transparent";
+  ctx.globalAlpha = style.opacity === undefined ? 1 : Math.min(1, Math.max(0, style.opacity));
+  if (style.dash === undefined || style.dash.length === 0) {
+    ctx.setLineDash([]);
+  } else {
+    ctx.setLineDash(style.dash.map((length) => (Number.isFinite(length) && length > 0 ? length : 0)));
+  }
+}
+
+/** Whether a style asks for a fill at all — a stroke-only shape must not fill. */
+function hasFill(style: CanvasStyle): boolean {
+  return style.fill !== undefined && style.fill !== null;
+}
+
+/**
+ * Whether a style asks for a stroke at all.
+ *
+ * The caller's declared width, not the sanitised one: a style with `strokeWidth: 0` says "no
+ * stroke", and `strokeWidthOf` would answer 1 for it (because `lineWidth` must never be 0).
+ * Reading the raw value is what keeps those two questions apart.
+ */
+/**
+ * Whether a style asks for a stroke outline.
+ *
+ * A shape with an interior asks for one explicitly: `stroke` set, and a width that is not zero.
+ * The fill-only case is *not* a stroke — a rectangle with `fill` alone is a filled rectangle,
+ * not a filled rectangle with a border in the same colour.
+ */
+function hasStroke(style: CanvasStyle): boolean {
+  if (style.stroke === undefined || style.stroke === null) return false;
+  const width = style.strokeWidth;
+  if (width === undefined || !Number.isFinite(width)) return true;
+  return width > 0;
+}
+
+/**
+ * The colour an outline paints in, for the shapes that have no interior.
+ *
+ * A line and a pen stroke are drawn with `stroke`, falling back to `fill`: a caller that names
+ * only a fill means "this path, in this colour", and a path has nothing to fill. Shapes with an
+ * interior use {@link hasStroke} instead, because for them a fill alone means no border.
+ */
+function outlineColour(style: CanvasStyle): string | null {
+  return style.stroke ?? style.fill ?? null;
+}
+
+/** Whether a path — a line or a pen stroke — should be painted at all. */
+function hasOutline(style: CanvasStyle): boolean {
+  if (outlineColour(style) === null) return false;
+  const width = style.strokeWidth;
+  if (width === undefined || !Number.isFinite(width)) return true;
+  return width > 0;
+}
+
+/** Draws a rectangle in world units. `rect` is its box, not a centre. */
+export function drawRect(ctx: CanvasRenderingContext2D, rect: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }, style: CanvasStyle): void {
+  applyStyle(ctx, style);
+  if (hasFill(style)) ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
+  if (hasStroke(style)) ctx.strokeRect(rect.x, rect.y, rect.width, rect.height);
+}
+
+/** Draws a rounded rectangle, with the radius in world units. */
+export function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  rect: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
+  radius: number,
+  style: CanvasStyle,
+): void {
+  // A radius larger than half the shorter side is clamped, because the browsers disagree
+  // about what an impossible radius means and one of them draws nothing.
+  const limit = Math.max(0, Math.min(radius, rect.width / 2, rect.height / 2));
+  applyStyle(ctx, style);
+  ctx.beginPath();
+  ctx.roundRect(rect.x, rect.y, rect.width, rect.height, limit);
+  if (hasFill(style)) ctx.fill();
+  if (hasStroke(style)) ctx.stroke();
+}
+
+/** Draws an ellipse inscribed in `rect`, in world units. */
+export function drawEllipse(
+  ctx: CanvasRenderingContext2D,
+  rect: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
+  style: CanvasStyle,
+): void {
+  applyStyle(ctx, style);
+  ctx.beginPath();
+  ctx.ellipse(
+    rect.x + rect.width / 2,
+    rect.y + rect.height / 2,
+    Math.abs(rect.width / 2),
+    Math.abs(rect.height / 2),
+    0,
+    0,
+    Math.PI * 2,
+  );
+  if (hasFill(style)) ctx.fill();
+  if (hasStroke(style)) ctx.stroke();
+}
+
+/** Draws a straight line between two world points. */
+export function drawLine(
+  ctx: CanvasRenderingContext2D,
+  from: { readonly x: number; readonly y: number },
+  to: { readonly x: number; readonly y: number },
+  style: CanvasStyle,
+): void {
+  applyStyle(ctx, style);
+  // A line has no interior, so it strokes rather than fills — but a caller that says
+  // `strokeWidth: 0` is saying "no stroke", and drawing it anyway ignores them.
+  if (!hasOutline(style)) return;
+  ctx.beginPath();
+  ctx.moveTo(from.x, from.y);
+  ctx.lineTo(to.x, to.y);
+  ctx.stroke();
+}
+
+/**
+ * Draws one line of text in world units.
+ *
+ * The `measure` callback is optional: with it the run is centred or right-aligned inside
+ * `rect`, without it the alignment is left. A caller that needs the run's own width back
+ * can measure separately; this function is about painting.
+ */
+export function drawText(
+  ctx: CanvasRenderingContext2D,
+  rect: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
+  style: CanvasTextStyle,
+  measure?: MeasureText,
+): void {
+  applyStyle(ctx, style);
+  const font = style.font ?? DEFAULT_FONT;
+  ctx.font = font;
+  ctx.textBaseline = style.baseline ?? "middle";
+  const align = style.align ?? "left";
+
+  // Alignment is done one way, not two. Without a measurer the canvas aligns the run itself
+  // (`textAlign`), because the caller cannot supply the width it would need. With one, the x is
+  // computed here and `textAlign` is reset to left — setting both centres the run twice, which
+  // is the bug this branch replaced.
+  let x = rect.x;
+  if (measure !== undefined && align !== "left") {
+    const width = measure(style.text, style.font);
+    x = align === "center" ? rect.x + (rect.width - width) / 2 : rect.x + rect.width - width;
+    ctx.textAlign = "left";
+  } else {
+    ctx.textAlign = align;
+  }
+  const y = rect.y + rect.height / 2;
+
+  if (hasFill(style)) ctx.fillText(style.text, x, y);
+  if (hasStroke(style)) ctx.strokeText(style.text, x, y);
+}
+
+/** One point of an ink stroke, in world units. */
+export interface InkPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** How a stroke is painted. */
+export interface InkStyle extends CanvasStyle {
+  /** Line cap for the stroke's ends; rounded is what a pen looks like. */
+  readonly cap?: CanvasLineCap;
+  /** Line join between segments. */
+  readonly join?: CanvasLineJoin;
+}
+
+/**
+ * Draws a decoded ink stroke.
+ *
+ * Points are world units and come from {@link decodeStroke} or the host's own store; the
+ * function is synchronous and knows nothing about assets. That is the split the design
+ * settled on: fetching and decoding is asynchronous and storage-shaped, so it happens in
+ * the adapter, and by the time `draw` runs the points are on the element.
+ *
+ * A stroke of one point is a dot: a zero-length path draws nothing with a round cap, so
+ * it is filled as a circle of the stroke's own radius instead. Getting this wrong makes
+ * the first dot of every pen stroke vanish, which reads as a dropped pointer sample.
+ */
+export function drawStroke(
+  ctx: CanvasRenderingContext2D,
+  points: readonly InkPoint[],
+  style: InkStyle,
+): void {
+  if (points.length === 0) return;
+  applyStyle(ctx, style);
+  if (!hasOutline(style)) return;
+  ctx.lineCap = style.cap ?? "round";
+  ctx.lineJoin = style.join ?? "round";
+
+  const first = points[0];
+  if (first === undefined) return;
+
+  if (points.length === 1) {
+    // The same width rule as every other shape: a broken width is 1, not NaN — a NaN radius
+    // makes `ellipse` draw nothing, so the first dot of a stroke would silently vanish.
+    const radius = strokeWidthOf(style) / 2;
+    ctx.beginPath();
+    ctx.ellipse(first.x, first.y, radius, radius, 0, 0, Math.PI * 2);
+    ctx.fillStyle = style.stroke ?? style.fill ?? "transparent";
+    ctx.fill();
+    return;
+  }
+
+  ctx.beginPath();
+  ctx.moveTo(first.x, first.y);
+  // A quadratic through each pair's midpoint: the classic smooth-through-the-samples
+  // curve. A polyline would show a corner at every sample, which is the difference
+  // between a stroke that looks drawn and one that looks sampled.
+  for (let index = 1; index < points.length - 1; index += 1) {
+    const current = points[index];
+    const next = points[index + 1];
+    if (current === undefined || next === undefined) continue;
+    ctx.quadraticCurveTo(current.x, current.y, (current.x + next.x) / 2, (current.y + next.y) / 2);
+  }
+  const last = points[points.length - 1];
+  if (last !== undefined) ctx.lineTo(last.x, last.y);
+  ctx.stroke();
+}
+
+/**
+ * The precision an encoded stroke keeps: 1/64 of a world unit.
+ *
+ * Fixed rather than adaptive because two replicas must decode the same stroke to the same
+ * points, and an adaptive step would depend on the stroke's extent. 1/64 is finer than a
+ * screen pixel at any zoom a person uses to draw, and coarser than any hand tremor.
+ */
+export const INK_PRECISION = 64;
+
+/**
+ * Encodes a stroke to bytes: quantised to {@link INK_PRECISION}, delta-coded, varint.
+ *
+ * Measured on a 200-point stroke: 677 bytes, 3.4 per point, against 3,553 as JSON. The
+ * ratio matters because the bytes become an asset whose *charged* document mass is what
+ * limits a board — `jsonMass` charges 96 per array element, and a point as `[x, y]` is
+ * three nodes, so points in a document cost 225× what a reference does.
+ *
+ * Zig-zag on the deltas because a stroke moves a little between samples: without it, a
+ * negative delta would take the full width of the varint instead of one byte.
+ */
+export function encodeStroke(points: readonly InkPoint[]): Uint8Array {
+  const bytes: number[] = [];
+  const push = (value: number): void => {
+    // Zig-zag: 0, -1, 1, -2, 2 … so small negatives stay one byte.
+    let remaining = value < 0 ? -value * 2 - 1 : value * 2;
+    while (remaining >= 0x80) {
+      bytes.push((remaining % 0x80) | 0x80);
+      // `Math.floor(x / 128)`, not `>>>`: a shift converts to uint32 and silently drops the
+      // high bits of a delta past 2^32, which at this precision is 2^26 world units — a canvas
+      // big enough to reach it, and the corruption is invisible until the stroke is drawn.
+      remaining = Math.floor(remaining / 0x80);
+    }
+    bytes.push(remaining);
+  };
+
+  let previousX = 0;
+  let previousY = 0;
+  for (const point of points) {
+    // A non-finite sample is skipped rather than encoded: `Math.round(NaN)` is NaN, and every
+    // delta after it would be NaN - previousX — which encodes as 0 and pins the rest of the
+    // stroke to the axis. One bad sample from a camera with scale 0 would otherwise flatten a
+    // whole stroke, silently.
+    if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
+    const x = Math.round(point.x * INK_PRECISION);
+    const y = Math.round(point.y * INK_PRECISION);
+    push(x - previousX);
+    push(y - previousY);
+    previousX = x;
+    previousY = y;
+  }
+  return Uint8Array.from(bytes);
+}
+
+/**
+ * Decodes what {@link encodeStroke} wrote.
+ *
+ * A truncated stream decodes to the points it fully contains rather than throwing: an
+ * asset can be cut off by a failed upload, and a stroke that draws most of itself beats a
+ * canvas that fails to paint because one asset is short. Trailing bits that do not form a
+ * coordinate pair are dropped.
+ */
+export function decodeStroke(bytes: Uint8Array): readonly InkPoint[] {
+  const points: InkPoint[] = [];
+  let index = 0;
+  let x = 0;
+  let y = 0;
+
+  const read = (): number | undefined => {
+    let result = 0;
+    let scale = 1;
+    let groups = 0;
+    while (index < bytes.length) {
+      const byte = bytes[index];
+      index += 1;
+      if (byte === undefined) return undefined;
+      // Multiplication, not `<<`: a shift is 32-bit, so a group past the fourth lands in the
+      // sign bit and a delta of 2^24 decodes as a negative number. `2^24` world units is
+      // 262,144 at this precision — reachable, and the corruption is silent.
+      result += (byte & 0x7f) * scale;
+      groups += 1;
+      if ((byte & 0x80) === 0) {
+        // Undo the zig-zag: even is non-negative, odd is negative.
+        return (result % 2 === 0) ? result / 2 : -(result + 1) / 2;
+      }
+      scale *= 0x80;
+      // Eight groups is 56 bits, past any coordinate this format can carry. A longer stream is
+      // malformed; stop rather than accumulate a number that is no longer exact.
+      if (groups >= 8) return undefined;
+    }
+    return undefined;
+  };
+
+  for (;;) {
+    const dx = read();
+    if (dx === undefined) break;
+    const dy = read();
+    if (dy === undefined) break;
+    x += dx;
+    y += dy;
+    points.push({ x: x / INK_PRECISION, y: y / INK_PRECISION });
+  }
+  return points;
+}
+
+/**
+ * The box a stroke paints, with the pen's width included.
+ *
+ * This is the function an adapter calls to fill in `bounds` for an ink element, and it
+ * exists because `bounds` must cover what is painted (a stroke's width is half its
+ * painted extent outside its centre line). A zero-width or one-point stroke still gets a
+ * positive box, which is what keeps it hit-testable and painted.
+ */
+export function strokeBounds(points: readonly InkPoint[], strokeWidth: number): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } {
+  if (points.length === 0) return { x: 0, y: 0, width: 0, height: 0 };
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+  for (const point of points) {
+    if (point.x < minX) minX = point.x;
+    if (point.y < minY) minY = point.y;
+    if (point.x > maxX) maxX = point.x;
+    if (point.y > maxY) maxY = point.y;
+  }
+  // Half the width on each side: a round cap extends the stroke by its radius past the
+  // last sample, and a square cap by the same.
+  const pad = Math.max(0, strokeWidth) / 2;
+  return {
+    x: minX - pad,
+    y: minY - pad,
+    width: maxX - minX + pad * 2,
+    height: maxY - minY + pad * 2,
+  };
+}

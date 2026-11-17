@@ -301,6 +301,7 @@
       "modules": 99,
       "lines": 12595,
       "dependsOn": [
+        "@ui-kit/canvas",
         "@ui-kit/core",
         "@ui-kit/dnd",
         "@ui-kit/icons",

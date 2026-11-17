@@ -260,3 +260,104 @@
     font-size: 12px;
   }
 }
+
+/* The board: a canvas the engine paints, and the chrome around it. The canvas itself is one
+   element with one backing store — nothing here positions a shape, because the engine does
+   that in world units and this file only sizes the surface. */
+
+@scope ([data-example="canvas-board"]) {
+  :scope {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    color: var(--foreground, #ededf0);
+    font: 13px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  .board-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .board-tools {
+    display: flex;
+    gap: 4px;
+  }
+
+  .board-tool {
+    padding: 5px 12px;
+    border: 1px solid var(--border, #2a2a2f);
+    border-radius: 7px;
+    background: var(--muted, #1b1b1e);
+    color: var(--muted-foreground, #a1a1aa);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .board-tool:hover {
+    color: var(--foreground, #ededf0);
+    border-color: var(--ring, #93b4ff);
+  }
+
+  .board-tool[data-active="true"] {
+    background: rgb(147 180 255 / 0.16);
+    border-color: var(--ring, #93b4ff);
+    color: var(--foreground, #ededf0);
+  }
+
+  .board-tool:focus-visible {
+    outline: 2px solid var(--ring, #93b4ff);
+    outline-offset: 2px;
+  }
+
+  .board-stage {
+    position: relative;
+  }
+
+  /* The canvas fills its box; the backing store is sized in script so a retina display is
+     sharp without a second element. `touch-action: none` is what lets a drag work on touch. */
+  .board-canvas {
+    display: block;
+    width: 100%;
+    height: 420px;
+    border: 1px solid var(--border, #2a2a2f);
+    border-radius: 10px;
+    background:
+      radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.06) 1px, transparent 0) 0 0 / 24px 24px,
+      var(--background, #141416);
+    cursor: default;
+    touch-action: none;
+    outline: none;
+  }
+
+  .board-canvas[data-tool="pen"] {
+    cursor: crosshair;
+  }
+
+  .board-canvas:focus-visible {
+    border-color: var(--ring, #93b4ff);
+    box-shadow: 0 0 0 2px rgb(147 180 255 / 0.35);
+  }
+
+  .board-readout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--muted-foreground, #a1a1aa);
+  }
+
+  .board-readout output {
+    color: var(--foreground, #ededf0);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .board-hint {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted-foreground, #a1a1aa);
+  }
+}

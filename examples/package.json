@@ -20,6 +20,7 @@
     "prerender": "node scripts/prerender.mjs"
   },
   "dependencies": {
+    "@ui-kit/canvas": "workspace:*",
     "@ui-kit/core": "workspace:*",
     "@ui-kit/dnd": "workspace:*",
     "@ui-kit/icons": "workspace:*",

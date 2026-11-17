@@ -293,7 +293,7 @@ function Demo(): JSX.Element {
 
 export const experiment: Experiment = {
   id: "canvas-camera",
-  group: "motion",
+  group: "canvas",
   title: "Canvas camera",
   blurb:
     "A 900-item board driven by the canvas gesture foundation only: anchored wheel zoom, pinch, space-drag, keys, and a culled render.",

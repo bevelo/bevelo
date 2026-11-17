@@ -445,6 +445,41 @@
         ]
       }
     ],
+    "canvas": [
+      {
+        "id": "canvas.document",
+        "status": "owned",
+        "summary": "The five-member port a canvas reads its data through (list/get/has/set/subscribe), plus the reference memory adapter. Authored data crosses it; derived data never does.",
+        "exports": [
+          "memoryDocument"
+        ]
+      },
+      {
+        "id": "canvas.engine",
+        "status": "owned",
+        "summary": "Camera, window, dirty rects, culling, painting and hit testing over a document: two frame triggers (camera or change), and a change never re-windows.",
+        "exports": [
+          "createCanvasEngine"
+        ]
+      },
+      {
+        "id": "canvas.draw",
+        "status": "owned",
+        "summary": "The primitive draws a host's renderer calls, and the ink codec behind one of them: quantised, delta, varint at 3.4 bytes per point.",
+        "exports": [
+          "drawRect",
+          "drawRoundedRect",
+          "drawEllipse",
+          "drawLine",
+          "drawText",
+          "drawStroke",
+          "encodeStroke",
+          "decodeStroke",
+          "strokeBounds",
+          "INK_PRECISION"
+        ]
+      }
+    ],
     "date": [
       {
         "id": "date.civil",

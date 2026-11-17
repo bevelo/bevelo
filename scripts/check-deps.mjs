@@ -30,7 +30,12 @@ const TIERS = {
   0: ["runtime", "date", "icons", "styles"],
   1: ["motion", "virtual", "dnd", "date-fns"],
   2: ["core"],
-  3: ["shortcuts", "testing", "web"],
+  // canvas sits here rather than beside the engines: it needs the geometry, hit test and
+  // dirty-rect algebra core owns, and copying them into a tier-1 package would be the
+  // "fourth spelling of a rectangle" the canvas foundation exists to prevent. Nothing at
+  // tier 2 or below may depend on it, which is the right shape — a component that wants a
+  // canvas is a tier-4 adapter or an app.
+  3: ["shortcuts", "testing", "web", "canvas"],
   4: ["react", "solid", "svelte", "vue"],
 };
 

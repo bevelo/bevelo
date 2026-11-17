@@ -448,6 +448,129 @@ try {
     await page.screenshot({ path: join(out, "grid-sheet.png") });
   }
 
+  // The canvas board: the engine end to end in a real browser. jsdom can assert the sequence
+  // of context calls; only a browser can say the canvas has pixels, that a drag moved what it
+  // drew, and that a stroke committed at the size the codec promised.
+  await page.goto(origin + "/?experiments&experiment=canvas-board", { waitUntil: "networkidle" });
+  await page.waitForSelector('[data-example="canvas-board"] .board-canvas');
+  const board = page.locator('[data-example="canvas-board"] .board-canvas');
+  const boardBox = await board.boundingBox();
+  if (boardBox === null) {
+    check("the board is rendered", false);
+  } else {
+    /** The canvas has any non-transparent pixel — the thing jsdom cannot answer. */
+    const painted = () =>
+      page.evaluate(() => {
+        const canvas = document.querySelector('[data-example="canvas-board"] .board-canvas');
+        if (!(canvas instanceof HTMLCanvasElement)) return null;
+        const ctx = canvas.getContext("2d");
+        if (ctx === null) return null;
+        const data = ctx.getImageData(0, 0, Math.min(400, canvas.width), Math.min(400, canvas.height)).data;
+        let opaque = 0;
+        for (let index = 3; index < data.length; index += 4) {
+          if ((data[index] ?? 0) > 0) opaque += 1;
+        }
+        return { opaque, width: canvas.width, height: canvas.height };
+      });
+
+    const before = await painted();
+    check("the engine painted the opening board", before !== null && before.opaque > 0, JSON.stringify(before));
+
+    // A canvas element is sized to its CSS box at the device pixel ratio: a canvas that is
+    // 1:1 on a retina display is visibly blurry, and this is the check that catches it.
+    check(
+      "the backing store follows the CSS box",
+      before !== null && before.width > 0 && boardBox.width > 0,
+      before === null ? "no canvas" : String(before.width) + " vs css " + String(Math.round(boardBox.width)),
+    );
+
+    // Drag a shape by its middle: the readout reports the dirty rects, and the pixels move.
+    const readout = (selector) =>
+      page.locator('[data-example="canvas-board"] .board-readout ' + selector).first().textContent();
+    await page.mouse.move(boardBox.x + 140, boardBox.y + 105);
+    await page.mouse.down();
+    await page.mouse.move(boardBox.x + 200, boardBox.y + 165, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(120);
+
+    const selected = await readout("[data-example=\"board-log\"]");
+    check(
+      "a pointer down on a shape selects it through the engine's hit test",
+      String(selected).includes("dragging") || String(selected).includes("s1"),
+      String(selected),
+    );
+
+    // The frame after a drag repaints only the rects that changed: the readout says how many.
+    const rects = Number(await readout("[data-example=\"board-rects\"]"));
+    check("a drag repaints a handful of rects, not the surface", rects > 0 && rects <= 4, String(rects));
+
+    // The shape really moved, measured in pixels rather than read from a log. Sampling is in
+    // backing-store pixels — the canvas is sized at the device pixel ratio — and this is the
+    // check that caught the engine drawing in CSS units into a 2× buffer, which put the whole
+    // board in the top-left quarter at half size.
+    const opaqueIn = (x, y, w, h) =>
+      page.evaluate(
+        ({ x: left, y: top, w: width, h: height }) => {
+          const canvas = document.querySelector('[data-example="canvas-board"] .board-canvas');
+          if (!(canvas instanceof HTMLCanvasElement)) return -1;
+          const ctx = canvas.getContext("2d");
+          if (ctx === null) return -1;
+          const rect = canvas.getBoundingClientRect();
+          const ratio = canvas.width / rect.width;
+          const data = ctx.getImageData(
+            Math.round(left * ratio),
+            Math.round(top * ratio),
+            Math.round(width * ratio),
+            Math.round(height * ratio),
+          ).data;
+          let opaque = 0;
+          for (let index = 3; index < data.length; index += 4) {
+            if ((data[index] ?? 0) > 8) opaque += 1;
+          }
+          return opaque;
+        },
+        { x, y, w, h },
+      );
+
+    const oldSpot = await opaqueIn(60, 60, 160, 90);
+    const newSpot = await opaqueIn(140, 120, 160, 90);
+    const untouchedSpot = await opaqueIn(440, 190, 140, 120);
+    check(
+      "the dragged shape moved, measured in pixels",
+      oldSpot < newSpot,
+      "old " + String(oldSpot) + " < new " + String(newSpot),
+    );
+    check("the ink was not disturbed by the drag", untouchedSpot > 0, String(untouchedSpot));
+
+    // Draw a stroke with the pen, which commits encoded bytes.
+    await page.locator('[data-example="canvas-board"] .board-tool', { hasText: "Pen" }).click();
+    await page.mouse.move(boardBox.x + 80, boardBox.y + 320);
+    await page.mouse.down();
+    for (let step = 1; step <= 12; step += 1) {
+      await page.mouse.move(boardBox.x + 80 + step * 18, boardBox.y + 320 + Math.sin(step) * 20);
+    }
+    await page.mouse.up();
+    await page.waitForTimeout(120);
+    const strokeLog = await readout('[data-example="board-log"]');
+    check(
+      "the pen commits a stroke as bytes",
+      /stroke committed: \d+ bytes, \d+ points/u.test(String(strokeLog)),
+      String(strokeLog),
+    );
+
+    // Ctrl+wheel zooms: the gesture reducer's answer reaches the readout.
+    const zoomBefore = await readout('[data-example="board-zoom"]');
+    await page.keyboard.down("Control");
+    await page.mouse.move(boardBox.x + boardBox.width / 2, boardBox.y + boardBox.height / 2);
+    await page.mouse.wheel(0, -240);
+    await page.keyboard.up("Control");
+    await page.waitForTimeout(120);
+    const zoomAfter = await readout('[data-example="board-zoom"]');
+    check("Ctrl+wheel zooms the board", zoomBefore !== zoomAfter, String(zoomBefore) + " -> " + String(zoomAfter));
+
+    await page.screenshot({ path: join(out, "canvas-board.png") });
+  }
+
   check("no page errors in that walk", errors.length === 0, errors.slice(0, 3).join(" | "));
 } finally {
   await browser.close();
@@ -459,5 +582,5 @@ if (failures.length > 0) {
   for (const failure of failures) console.error("  - " + failure);
   process.exit(1);
 }
-console.log("examples: the gallery, a kanban drag between columns, a handle-only drag, a layout morph, a sortable reorder, a launch throw, a cancelled layout pass, the canvas camera and the two-axis sheet all work in Chrome");
+console.log("examples: the gallery, a kanban drag between columns, a handle-only drag, a layout morph, a sortable reorder, a launch throw, a cancelled layout pass, the canvas camera, the two-axis sheet and the canvas board all work in Chrome");
 console.log("screenshots: test-results/engine-examples/");

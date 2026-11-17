@@ -379,6 +379,9 @@ importers:
 
   examples:
     dependencies:
+      '@ui-kit/canvas':
+        specifier: workspace:*
+        version: link:../packages/canvas
       '@ui-kit/core':
         specifier: workspace:*
         version: link:../packages/core
@@ -437,6 +440,12 @@ importers:
       vue:
         specifier: ^3.5.45
         version: 3.5.45(typescript@5.9.3)
+
+  packages/canvas:
+    dependencies:
+      '@ui-kit/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/core:
     dependencies:
