@@ -92,6 +92,25 @@ export interface CanvasDocument<T extends CanvasElement = CanvasElement> {
 }
 
 /**
+ * A document a tool layer can create and remove elements in.
+ *
+ * A sibling of {@link CanvasDocument}, not a seventh member of it: the engine never writes
+ * through the port, and a read-only adapter (a snapshot, a remote replica) should not be forced
+ * to fake a write. Only the tool layer needs these two members, so only it asks for them.
+ *
+ * - `insert` adds an element and reports `add`. An id that already resolves throws: two
+ *   elements with one id are two things the engine can only erase one of.
+ * - `delete` removes an element and reports `remove`. An id that does not resolve is a silent
+ *   no-op, so a second delete of the same element (an eraser crossing it twice) is harmless.
+ */
+export interface CanvasEditableDocument<T extends CanvasElement = CanvasElement> extends CanvasDocument<T> {
+  /** Adds an element and reports `add`. Throws when the id already resolves. */
+  insert(element: T): void;
+  /** Removes an element and reports `remove`. Silent when the id does not resolve. */
+  delete(id: string): void;
+}
+
+/**
  * How the host paints one element.
  *
  * `ctx` arrives with the camera transform already applied, so a renderer draws in

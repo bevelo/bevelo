@@ -21,6 +21,8 @@
 //
 // @experimental — follows the engine it draws for.
 
+import type { Rect } from "@ui-kit/core";
+
 /** How one shape is coloured. */
 export interface CanvasStyle {
   /** CSS colour, or `null`/undefined for no fill. */
@@ -441,4 +443,31 @@ export function strokeBounds(points: readonly InkPoint[], strokeWidth: number): 
     width: maxX - minX + pad * 2,
     height: maxY - minY + pad * 2,
   };
+}
+
+/**
+ * Translates stored geometry so it paints at the element's current `bounds`.
+ *
+ * The rule this exists for: **`bounds` is the single source of an element's position.** The
+ * select tool moves an element by writing `bounds`; a host that drew ink or a line from its
+ * stored points without translating would leave the paint where it was while the engine culled
+ * and hit-tested at the new box — a shape you can select but not see.
+ *
+ * The natural box is what {@link strokeBounds} returns for the same points and width, so a
+ * freshly created element (whose `bounds` was computed from the same call) translates by zero,
+ * and a moved one translates by exactly the move. Points are translated, never mutated: two
+ * elements sharing decoded bytes stay independent.
+ *
+ * @experimental — follows the bounds-as-position rule; see the design's §14.8.
+ */
+export function placedGeometry(
+  points: readonly InkPoint[],
+  bounds: Rect,
+  width: number,
+): InkPoint[] {
+  const natural = strokeBounds(points, width);
+  const dx = bounds.x - natural.x;
+  const dy = bounds.y - natural.y;
+  if (dx === 0 && dy === 0) return [...points];
+  return points.map((point) => ({ x: point.x + dx, y: point.y + dy }));
 }

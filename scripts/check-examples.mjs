@@ -544,6 +544,14 @@ try {
 
     // Draw a stroke with the pen, which commits encoded bytes.
     await page.locator('[data-example="canvas-board"] .board-tool', { hasText: "Pen" }).click();
+    // The toolbar is the tool registry: one button per registered tool, and the pressed one is the active tool.
+    const toolButtons = page.locator('[data-example="canvas-board"] [role="group"][aria-label="Tool"] .board-tool');
+    const toolCount = await toolButtons.count();
+    check("the toolbar has one button per registered tool", toolCount === 8, String(toolCount));
+    const penPressed = await page
+      .locator('[data-example="canvas-board"] .board-tool', { hasText: "Pen" })
+      .getAttribute("aria-pressed");
+    check("the Pen button is pressed after a click", penPressed === "true", String(penPressed));
     await page.mouse.move(boardBox.x + 80, boardBox.y + 320);
     await page.mouse.down();
     for (let step = 1; step <= 12; step += 1) {
@@ -556,6 +564,35 @@ try {
       "the pen commits a stroke as bytes",
       /stroke committed: \d+ bytes, \d+ points/u.test(String(strokeLog)),
       String(strokeLog),
+    );
+
+    // A shortcut key goes through the registry: V switches to Select, and the pressed button follows.
+    await board.focus();
+    await page.keyboard.press("v");
+    const selectPressed = await page
+      .locator('[data-example="canvas-board"] .board-tool', { hasText: "Select" })
+      .getAttribute("aria-pressed");
+    check("the V shortcut switches to Select through the registry", selectPressed === "true", String(selectPressed));
+
+    // The bounds-as-position rule, end to end: select the stroke the pen just drew, drag it, and
+    // assert its pixels moved. This is the check that catches a host drawing ink from its stored
+    // points without translating them onto the moved element's bounds — the select tool writes
+    // `bounds`, and a host that ignored `bounds` would leave the paint where it was while the
+    // engine culled and hit-tested at the new box.
+    await page.waitForTimeout(120);
+    const inkOldBefore = await opaqueIn(70, 285, 240, 65);
+    const inkNewBefore = await opaqueIn(190, 370, 240, 65);
+    await page.mouse.move(boardBox.x + 180, boardBox.y + 320);
+    await page.mouse.down();
+    await page.mouse.move(boardBox.x + 300, boardBox.y + 400, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(120);
+    const inkOldAfter = await opaqueIn(70, 285, 240, 65);
+    const inkNewAfter = await opaqueIn(190, 370, 240, 65);
+    check(
+      "dragging the ink moves its paint (bounds is the source of position)",
+      inkOldAfter < inkOldBefore && inkNewAfter > inkNewBefore,
+      "old " + String(inkOldBefore) + "->" + String(inkOldAfter) + ", new " + String(inkNewBefore) + "->" + String(inkNewAfter),
     );
 
     // Ctrl+wheel zooms: the gesture reducer's answer reaches the readout.

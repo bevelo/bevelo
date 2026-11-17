@@ -9,63 +9,98 @@ import {
   zoomAt,
   zoomPercent,
 } from "@ui-kit/core";
-import type { Camera, Rect } from "@ui-kit/core";
+import type { Camera, Point, Rect } from "@ui-kit/core";
 import {
-  createCanvasEngine,
+  createCanvasSession,
   decodeStroke,
+  drawEllipse,
+  drawLine,
   drawRect,
-  drawRoundedRect,
   drawStroke,
   drawText,
   encodeStroke,
   memoryDocument,
+  placedGeometry,
   strokeBounds,
 } from "@ui-kit/canvas";
-import type { CanvasDocument, CanvasRenderer, InkPoint, MemoryElement } from "@ui-kit/canvas";
+import type {
+  CanvasRenderer,
+  CanvasSession,
+  InkPoint,
+  MemoryDocument,
+  MemoryElement,
+  SurfaceBox,
+  ToolIntent,
+} from "@ui-kit/canvas";
 import type { Experiment } from "../types";
 
-// A board on the canvas engine: shapes, ink, dragging, zoom, and a selection outline.
+// A board on the canvas engine, driven by the session's tool registry.
 //
-// This is the experiment the engine design was written for, and every part of it is one of
-// the engine's decisions made visible:
+// The session is the tool layer. It owns the selection, the registry of tools and the overlay that
+// paints the selection outline and each tool's preview. This file is the host, and a host does four
+// things, each of them visible below:
 //
-//  - **The engine paints; React does not.** The board is a `<canvas>`, not a tree of
-//    elements. What React renders is the chrome around it — the toolbar and the readout —
-//    and the frame counter tells you what the engine actually did.
-//  - **Drags are document writes.** Dragging a shape calls `document.set(id, "bounds", …)`,
-//    and the engine hears the change, marks the old union the new box dirty, and repaints
-//    only those two rects. There is no second path for "moving something".
-//  - **Ink is bytes, not points.** A finished stroke is encoded with `encodeStroke`, and what
-//    the element keeps is the encoded bytes — which is why the readout can show how many
-//    bytes a stroke cost. `strokeBounds` pads by the pen's radius, because a stroke paints
-//    half its width outside its centre line.
-//  - **The camera is the gesture foundation's.** The wheel, Ctrl+wheel and the keys go
-//    through `reduceWheel`/`reduceKey` and come back as a camera; the engine is told the
-//    result with `setCamera`.
-//  - **Selection is the host's.** The outline is drawn by `drawOverlay`, which is host state
-//    painted above the elements and clipped to the window — the engine owns no selection.
+//  - **It supplies two policies.** `newId` names an element a tool creates, and `shape` turns a
+//    tool's intent into this board's element. The session checks that the element carries the id,
+//    the order and the bounds it was given, and does everything else itself.
+//  - **It paints.** `renderer.draw` is one `switch` over the board's own kinds. It has no overlay:
+//    the outline and the in-progress preview belong to the session and to the active tool.
+//  - **It forwards input.** The listeners are attached here, because the host knows which element
+//    has focus. Each event goes to `session.pointer` or `session.keyDown`, and the host then reads
+//    back what the session did: the camera, the active tool, the selection.
+//  - **It draws the chrome.** The toolbar is the registry: one button per tool, pressed on the active
+//    one. The readout is the engine's frame counter.
 //
-// What to try: drag a shape, draw with the pen, scroll to pan, Ctrl+wheel to zoom, press Tab
-// then the arrow keys to pan with the keyboard, Escape to clear the selection.
+// Tools hold their own gesture state. A drag remembers where each element started, a stroke keeps its
+// points and a marquee its corners, and a tool's `cancel` drops them. The host keeps none of that.
+//
+// What to try: click the board, then press R and drag for a rectangle, or drag a shape, draw with the
+// pen, Escape to cancel a gesture or clear the selection, scroll to pan, Ctrl+wheel to zoom.
 
-type Tool = "select" | "pen";
+/** The kinds this board's elements come in. The engine never reads this; only the renderer does. */
+type BoardKind = "rect" | "ellipse" | "line" | "ink" | "text";
 
-/** What a board element carries beyond the engine's three fields. */
+/**
+ * What a board element carries beyond the engine's three fields.
+ *
+ * One record for every kind keeps the document a plain map of fields. The optional fields are the
+ * ones a kind needs and the others do not, so a reader can see at a glance what each kind stores.
+ */
 interface BoardElement extends MemoryElement {
-  readonly kind: "shape" | "ink";
+  readonly kind: BoardKind;
   readonly hue: number;
-  /** Ink only: the encoded stroke. Decoded on demand, cached by the renderer. */
+  /** Stroked kinds: the stroke width. A rect or ellipse is drawn in `bounds` inset by half of it. */
+  readonly strokeWidth?: number;
+  /** Line only: the two ends, in world units. */
+  readonly from?: Point;
+  readonly to?: Point;
+  /** Ink only: the encoded stroke. Decoded on demand and cached by the host. */
   readonly ink?: Uint8Array;
-  /** Ink only: the pen width, so the box and the paint agree. */
-  readonly pen?: number;
+  /** A label painted in the middle of `bounds`. */
+  readonly text?: string;
 }
 
-/** A few boxes and one stroke to open with, so the board is not empty. */
+/** The hue a new element of each kind gets: fixed, so a new shape reads as the tool that made it. */
+const KIND_HUE: Readonly<Record<BoardKind, number>> = { rect: 210, ellipse: 335, line: 30, ink: 30, text: 0 };
+
+/** The words each registered tool wears. The registry knows the ids; the words are the host's. */
+const TOOL_LABELS: Readonly<Record<string, string>> = {
+  select: "Select",
+  pen: "Pen",
+  rect: "Rectangle",
+  ellipse: "Ellipse",
+  line: "Line",
+  pan: "Pan",
+  eraser: "Eraser",
+  text: "Text",
+};
+
+/** A few shapes and one stroke to open with, so the board is not empty. */
 function opening(): BoardElement[] {
-  const shapes: BoardElement[] = [
-    { id: "s1", order: "a", kind: "shape", hue: 210, bounds: { x: 60, y: 60, width: 160, height: 90 } },
-    { id: "s2", order: "b", kind: "shape", hue: 335, bounds: { x: 280, y: 130, width: 120, height: 120 } },
-    { id: "s3", order: "c", kind: "shape", hue: 155, bounds: { x: 120, y: 250, width: 90, height: 90 } },
+  const elements: BoardElement[] = [
+    openingRect("s1", "a", 210, { x: 60, y: 60, width: 160, height: 90 }),
+    openingRect("s2", "b", 335, { x: 280, y: 130, width: 120, height: 120 }),
+    openingRect("s3", "c", 155, { x: 120, y: 250, width: 90, height: 90 }),
   ];
   // A stroke drawn at load: an arc with a little wobble, so the smoothing has something to
   // smooth and the box padding has something to include.
@@ -78,160 +113,170 @@ function opening(): BoardElement[] {
     });
   }
   const pen = 4;
-  shapes.push({
+  elements.push({
     id: "ink1",
     order: "d",
     kind: "ink",
-    hue: 30,
+    hue: KIND_HUE.ink,
+    strokeWidth: pen,
     ink: encodeStroke(points),
-    pen,
     bounds: strokeBounds(points, pen),
   });
-  return shapes;
+  return elements;
 }
 
-/** Which shapes the opening board has, keyed so the readout can describe them. */
-const OPENING_IDS = ["s1", "s2", "s3", "ink1"] as const;
+/** A rectangle the way the rect tool makes one: the box given, the bounds grown by half its stroke. */
+function openingRect(id: string, order: string, hue: number, box: Rect): BoardElement {
+  return { id, order, kind: "rect", hue, strokeWidth: 2, text: "shape " + id, bounds: outset(box, 1) };
+}
 
-const HUE = (hue: number, lightness: number, alpha = 1): string =>
-  "hsla(" + String(hue) + ", 70%, " + String(lightness) + "%, " + String(alpha) + ")";
+/**
+ * The host's `shape` policy: a tool's intent becomes this board's element.
+ *
+ * Each branch copies the intent's bounds unchanged. The session compares them field for field and
+ * throws if they differ, because the engine culls and dirties by exactly those bounds.
+ */
+function shapeFor(intent: ToolIntent, id: string, order: string): BoardElement {
+  switch (intent.kind) {
+    case "rect":
+    case "ellipse":
+      return { id, order, kind: intent.kind, hue: KIND_HUE[intent.kind], strokeWidth: intent.strokeWidth, bounds: intent.bounds };
+    case "line":
+      return {
+        id,
+        order,
+        kind: "line",
+        hue: KIND_HUE.line,
+        strokeWidth: intent.strokeWidth,
+        from: intent.from,
+        to: intent.to,
+        bounds: intent.bounds,
+      };
+    case "ink":
+      // The element keeps the encoded bytes, which is what makes a stroke cheap to store and to send.
+      return {
+        id,
+        order,
+        kind: "ink",
+        hue: KIND_HUE.ink,
+        strokeWidth: intent.strokeWidth,
+        ink: encodeStroke(intent.points),
+        bounds: intent.bounds,
+      };
+    case "text":
+      return { id, order, kind: "text", hue: KIND_HUE.text, text: "Text", bounds: intent.bounds };
+  }
+}
+
+function colour(hue: number, lightness: number, alpha = 1): string {
+  return "hsla(" + String(hue) + ", 70%, " + String(lightness) + "%, " + String(alpha) + ")";
+}
 
 export function BoardExperiment(): JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const engineRef = useRef<ReturnType<typeof createCanvasEngine<BoardElement>> | null>(null);
-  const documentRef = useRef(memoryDocument<BoardElement>({ elements: opening() }));
-  const cameraRef = useRef<Camera>({ scale: 1, offset: { x: 0, y: 0 } });
-  const selectionRef = useRef<string | null>(null);
-  const toolRef = useRef<Tool>("select");
-  /** The stroke being drawn, in world units. Not in the document until it is finished. */
-  const drawingRef = useRef<InkPoint[] | null>(null);
-  /** The drag in flight: which element, where the pointer started, its box at the start. */
-  const dragRef = useRef<{ id: string; start: { x: number; y: number }; box: Rect } | null>(null);
-  /** Decoded ink, keyed by element id: decoding is per stroke, not per frame. */
+  /** The session, while the canvas is mounted and can be drawn into. Null otherwise. */
+  const sessionRef = useRef<CanvasSession<BoardElement> | null>(null);
+  /** The board's elements. Made once: the document is the board's state, and a session is only its tools. */
+  const [boardDocument] = useState<MemoryDocument<BoardElement>>(() =>
+    memoryDocument<BoardElement>({ elements: opening() }),
+  );
+  /** Decoded ink, keyed by element id: decoding is per stroke, not per frame. Entries leave on remove. */
   const inkCache = useRef(new Map<string, readonly InkPoint[]>());
-  /** Stroke ids, so two strokes in the same millisecond cannot collide. */
-  const strokeSerial = useRef(0);
+  /** The counter behind `newId`, so an id never repeats for the document's life. */
+  const serial = useRef(0);
 
-  const [tool, setTool] = useState<Tool>("select");
+  const [tools, setTools] = useState<readonly string[]>([]);
+  const [tool, setTool] = useState<string>("select");
   const [zoom, setZoom] = useState(100);
   const [frame, setFrame] = useState({ rects: 0, drawn: 0 });
-  const [selected, setSelected] = useState<string | null>(null);
-  const [log, setLog] = useState("drag a shape, or draw with the pen");
+  const [selected, setSelected] = useState("");
+  const [log, setLog] = useState("drag a shape, or pick a tool and draw");
 
   /**
    * The renderer: one `switch` over the board's own kinds.
    *
-   * This is the shape the design asks for — the engine calls one renderer and never chooses
-   * between them, because choosing would need a `type` field on the element.
+   * The engine calls this for every element and never chooses between renderers, because choosing
+   * would need a `type` field on the element. The selection outline is not here: the session paints it.
    */
   const renderer = useRef<CanvasRenderer<BoardElement>>({
     draw(ctx, element, camera) {
-      if (element.kind === "ink") {
-        drawStroke(ctx, inkFor(inkCache.current, element), {
-          stroke: HUE(element.hue, 70),
-          strokeWidth: element.pen ?? 3,
-        });
-        return;
-      }
-      // A constant-on-screen border: the renderer divides by the camera scale itself, which
-      // is why the engine passes the camera rather than deciding this for the host. The border
-      // spills half its width outside `bounds`, so the box the engine culls and erases by is
-      // grown by that much — an element whose paint escapes its bounds leaves a fringe behind
-      // every move.
-      const border = 1.5 / camera.scale;
-      const box = element.bounds;
-      drawRoundedRect(ctx, box, 10, { fill: HUE(element.hue, 62, 0.9) });
-      drawRoundedRect(ctx, box, 10, { stroke: HUE(element.hue, 88), strokeWidth: border });
-      drawText(
-        ctx,
-        box,
-        {
-          text: "shape " + element.id,
-          fill: "rgba(255, 255, 255, 0.92)",
-          font: String(Math.round(14 / camera.scale)) + "px ui-sans-serif, system-ui, sans-serif",
-          align: "center",
-        },
-        (text, font) => {
-          ctx.font = font ?? "14px sans-serif";
-          return ctx.measureText(text).width;
-        },
-      );
-    },
-    overlayBounds() {
-      // What the overlay can touch: the selected element's outline and the stroke being drawn.
-      // Without this the engine clears and repaints the whole window, which is correct and
-      // slower; with it, a drag repaints one box.
-      let bounds: Rect | undefined;
-      const id = selectionRef.current;
-      if (id !== null) {
-        const element = documentRef.current.get(id);
-        if (element !== undefined) bounds = pad(element.bounds, 10);
-      }
-      const live = drawingRef.current;
-      if (live !== null && live.length > 0) {
-        const ink = strokeBounds(live, 8);
-        bounds = bounds === undefined ? ink : unionOf(bounds, ink);
-      }
-      return bounds;
-    },
-    drawOverlay(ctx, camera) {
-      // Selection and the in-progress stroke: host state, painted above the elements.
-      const width = 2 / camera.scale;
-      const id = selectionRef.current;
-      if (id !== null) {
-        const element = documentRef.current.get(id);
-        if (element !== undefined) {
-          const pad = 4 / camera.scale;
-          drawRect(
-            ctx,
-            {
-              x: element.bounds.x - pad,
-              y: element.bounds.y - pad,
-              width: element.bounds.width + pad * 2,
-              height: element.bounds.height + pad * 2,
-            },
-            { stroke: "#93b4ff", strokeWidth: width, dash: [6 / camera.scale, 4 / camera.scale] },
-          );
+      const width = element.strokeWidth ?? 2;
+      switch (element.kind) {
+        case "rect":
+          // The engine culls and dirties by `bounds`, which includes half the stroke. The shape is
+          // drawn inside that same half, so the paint never spills past what the engine repaints.
+          drawRect(ctx, inset(element.bounds, width / 2), {
+            fill: colour(element.hue, 62, 0.9),
+            stroke: colour(element.hue, 88),
+            strokeWidth: width,
+          });
+          break;
+        case "ellipse":
+          drawEllipse(ctx, inset(element.bounds, width / 2), {
+            fill: colour(element.hue, 62, 0.9),
+            stroke: colour(element.hue, 88),
+            strokeWidth: width,
+          });
+          break;
+        case "line": {
+          // Local consts so the undefined check narrows: the element's fields sit behind an
+          // index signature (MemoryElement), and a narrowed property access does not survive
+          // being placed into an array the compiler is inferring against `InkPoint[]`.
+          const from = element.from;
+          const to = element.to;
+          // `bounds` is the single source of position: the stored endpoints are translated onto
+          // the current box, so a moved line paints where the engine culled it.
+          const ends = from !== undefined && to !== undefined ? placedGeometry([from, to], element.bounds, width) : [];
+          // The array always holds both ends, but `noUncheckedIndexedAccess` types the
+          // destructured elements `T | undefined`, so the guard sits after the destructure.
+          const a = ends[0];
+          const b = ends[1];
+          if (a !== undefined && b !== undefined) {
+            drawLine(ctx, a, b, { stroke: colour(element.hue, 70), strokeWidth: width });
+          }
+          break;
         }
+        case "ink":
+          if (element.ink !== undefined) {
+            const decoded = pointsOf(inkCache.current, element.id, element.ink);
+            drawStroke(ctx, placedGeometry(decoded, element.bounds, width), {
+              stroke: colour(element.hue, 70),
+              strokeWidth: width,
+            });
+          }
+          break;
+        case "text":
+          // A text element paints only its label, below.
+          break;
       }
-      const live = drawingRef.current;
-      if (live !== null && live.length > 1) {
-        // The stroke being drawn, in the pen's own width — so it looks the same as what will
-        // be committed.
-        drawStroke(ctx, live, { stroke: HUE(30, 70), strokeWidth: 4 });
-      }
+      if (element.text !== undefined) drawLabel(ctx, element.bounds, element.text, camera.scale);
     },
   });
 
-  /** Asks the engine for a frame and reports what it cost. */
-  const draw = useCallback(() => {
-    const engine = engineRef.current;
-    if (engine === null) return;
-    const result = engine.paint();
-    // Only re-render the readout when a frame actually painted, so a scroll does not turn
-    // into a React render per frame.
-    if (result.rects > 0) {
-      setFrame({ rects: result.rects, drawn: result.drawn });
-    }
+  /**
+   * Reads back what the session did, then paints.
+   *
+   * Every input path ends here. The readout is set only when a frame actually painted, and the
+   * setters bail out on an unchanged value, so a scroll does not turn into a React render per frame.
+   */
+  const sync = useCallback(() => {
+    const session = sessionRef.current;
+    if (session === null) return;
+    setZoom(zoomPercent(session.engine.camera()));
+    setTool(session.tools.current());
+    setSelected(session.selection.ids().join(", "));
+    const result = session.engine.paint();
+    if (result.rects > 0) setFrame({ rects: result.rects, drawn: result.drawn });
   }, []);
 
-  /** Marks host state dirty without a document change. */
-  const invalidateHost = useCallback(
-    (rect: Rect) => {
-      engineRef.current?.invalidateRect(rect);
-    },
-    [],
-  );
-
-  // One engine for the life of the component: the canvas element, the document and the
-  // renderer are all stable, and the engine is what holds the window and the bounds cache.
+  // One session for the life of the canvas: the engine, the tools and the overlay are all made here,
+  // over the board's document, and destroyed with the canvas.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (canvas === null) return undefined;
     // A canvas with no 2D context is not a canvas: jsdom throws from `getContext` rather than
     // returning null, and a browser out of GPU memory can also fail. The contract test mounts
-    // every experiment in jsdom, so this is what keeps the board mountable where it cannot
-    // draw — the chrome still renders and the engine is simply not created.
+    // every experiment in jsdom, so this keeps the board mountable where it cannot draw.
     if (!ctxAvailable(canvas)) {
       setLog("no 2d context here: the board needs a browser");
       return undefined;
@@ -239,8 +284,7 @@ export function BoardExperiment(): JSX.Element {
 
     const sizing = (): void => {
       // The backing store follows the CSS box and the device pixel ratio, with the cap core
-      // enforces. Without this a canvas is blurry on a retina display, which is the first
-      // thing anyone notices and the last thing anyone debugs.
+      // enforces. Without this a canvas is blurry on a retina display.
       const next = canvasSizing(
         { width: canvas.clientWidth, height: canvas.clientHeight },
         readDevicePixelRatio(window),
@@ -250,53 +294,85 @@ export function BoardExperiment(): JSX.Element {
     };
     sizing();
 
-    const engine = createCanvasEngine<BoardElement>({
-      document: documentRef.current,
+    const session = createCanvasSession<BoardElement>({
+      document: boardDocument,
       renderer: renderer.current,
       canvas,
-      camera: cameraRef.current,
+      // Host policy: a fresh id per created element, counted so it never repeats.
+      newId: () => {
+        serial.current += 1;
+        return "el-" + String(serial.current);
+      },
+      // Host policy: the intent becomes this board's element. The order key is left to the session,
+      // which picks the one after the last element on the board.
+      shape: shapeFor,
     });
-    engineRef.current = engine;
-    draw();
-    setLog("board ready: " + String(documentRef.current.ids().length) + " elements");
+    sessionRef.current = session;
+    setTools(session.tools.ids());
+
+    // The host's own reaction to document changes: the ink cache follows removes, and a committed
+    // stroke is reported in the readout. A stroke is reported on its add, not on the pointer-up,
+    // so the message names what the document actually received.
+    const unlisten = boardDocument.subscribe((change) => {
+      if (change.kind === "remove") {
+        for (const id of change.ids) inkCache.current.delete(id);
+        return;
+      }
+      if (change.kind !== "add") return;
+      for (const id of change.ids) {
+        const element = boardDocument.get(id);
+        if (element?.kind !== "ink" || element.ink === undefined) continue;
+        const points = pointsOf(inkCache.current, id, element.ink).length;
+        setLog("stroke committed: " + String(element.ink.length) + " bytes, " + String(points) + " points");
+      }
+    });
+
+    sync();
+    setLog("board ready: " + String(boardDocument.ids().length) + " elements");
 
     const observer = new ResizeObserver(() => {
       sizing();
-      engine.invalidate();
-      draw();
+      session.engine.invalidate();
+      sync();
     });
     observer.observe(canvas);
 
     return () => {
       observer.disconnect();
-      engine.destroy();
-      engineRef.current = null;
+      unlisten();
+      session.destroy();
+      sessionRef.current = null;
+      inkCache.current.clear();
     };
-  }, [draw]);
+  }, [boardDocument, renderer, sync]);
 
-  /** Applies a camera and repaints. Every input path ends here. */
+  /**
+   * Applies a camera the host computed, then repaints. Wheel, keys and the zoom buttons all end here.
+   *
+   * The camera belongs to the engine, so this writes it there and reads it back in `sync`. A pan
+   * made by the Pan tool goes through the same engine, which is why the readout never has to guess.
+   */
   const applyCamera = useCallback(
     (next: Camera) => {
-      cameraRef.current = next;
-      engineRef.current?.setCamera(next);
-      setZoom(zoomPercent(next));
-      draw();
+      sessionRef.current?.engine.setCamera(next);
+      sync();
     },
-    [draw],
+    [sync],
   );
 
-  // Wheel, Ctrl+wheel and the keys: the gesture foundation reduces them, this only applies
-  // the answer. Rejected alternative: reading a zoom button's own maths here, which would be
-  // a second camera implementation next to the one the kit already tests.
+  // Wheel, Ctrl+wheel and the keys. The listeners are native because the wheel must be non-passive
+  // to call preventDefault, and the keys must reach the session before anything else does.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (canvas === null) return undefined;
     const config = DEFAULT_GESTURE_CONFIG;
 
     const onWheel = (event: WheelEvent): void => {
+      const session = sessionRef.current;
+      if (session === null) return;
       const box = canvas.getBoundingClientRect();
       const change = reduceWheel(
-        cameraRef.current,
+        session.engine.camera(),
         {
           deltaX: event.deltaX,
           deltaY: event.deltaY,
@@ -316,21 +392,17 @@ export function BoardExperiment(): JSX.Element {
     };
 
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") {
-        // The hint promises this, so it has to work. Selection is host state: clearing it is a
-        // repaint of the outline's own area, not a document change.
-        const previous = selectionRef.current;
-        selectionRef.current = null;
-        setSelected(null);
-        if (previous !== null) {
-          const element = documentRef.current.get(previous);
-          if (element !== undefined) invalidateHost(pad(element.bounds, 8));
-        }
-        draw();
+      const session = sessionRef.current;
+      if (session === null) return;
+      // The session owns Escape, the tool shortcuts and Delete. A key it consumed is not the
+      // camera's, so the camera only sees what the session let through (the arrows and the zoom keys).
+      if (session.keyDown(event)) {
+        event.preventDefault();
+        sync();
         return;
       }
       const change = reduceKey(
-        cameraRef.current,
+        session.engine.camera(),
         {
           key: event.key,
           shiftKey: event.shiftKey,
@@ -352,170 +424,72 @@ export function BoardExperiment(): JSX.Element {
       canvas.removeEventListener("wheel", onWheel);
       canvas.removeEventListener("keydown", onKeyDown);
     };
-  }, [applyCamera]);
+  }, [applyCamera, sync]);
 
   /**
-   * A pointer position in world units.
+   * Forwards one pointer event to the session, then reads back what it did.
    *
-   * `clientLeft`/`clientTop` are the border's width: `getBoundingClientRect` includes the border
-   * and the canvas's drawing origin does not, so a bordered canvas is off by one pixel without
-   * them. The drag survives it either way, but a *hit* on a shape's edge does not.
+   * The host chooses which events reach the session. A move with no button held is hover, and no
+   * tool in the default set uses it, so it is not forwarded. Capture starts on press and ends on
+   * release or cancel, so a drag that leaves the canvas still reports its moves.
    */
-  const toWorld = (event: React.PointerEvent<HTMLCanvasElement>): { x: number; y: number } => {
+  const forward = (phase: "down" | "move" | "up" | "cancel", event: React.PointerEvent<HTMLCanvasElement>): void => {
+    const session = sessionRef.current;
+    if (session === null) return;
+    if (phase === "move" && event.buttons === 0) return;
     const canvas = event.currentTarget;
-    const box = canvas.getBoundingClientRect();
-    const camera = cameraRef.current;
-    return {
-      x: (event.clientX - box.left - canvas.clientLeft - camera.offset.x) / camera.scale,
-      y: (event.clientY - box.top - canvas.clientTop - camera.offset.y) / camera.scale,
-    };
+    if (phase === "down") canvas.setPointerCapture(event.pointerId);
+    session.pointer(phase, event, surfaceOf(canvas));
+    if (phase === "down" && session.tools.current() === "select") {
+      // A press on an element selects it and drags; a press on empty space sweeps a marquee.
+      const ids = session.selection.ids();
+      setLog(
+        ids.length > 0
+          ? "dragging " + ids.join(", ") + " — the move is a document write"
+          : "nothing there: sweeping a marquee",
+      );
+    }
+    if ((phase === "up" || phase === "cancel") && canvas.hasPointerCapture(event.pointerId)) {
+      canvas.releasePointerCapture(event.pointerId);
+    }
+    sync();
   };
 
-  /** A surface point in CSS pixels, for the engine's own hit test. */
-  const toSurface = (event: React.PointerEvent<HTMLCanvasElement>): { x: number; y: number } => {
-    const canvas = event.currentTarget;
-    const box = canvas.getBoundingClientRect();
-    return { x: event.clientX - box.left - canvas.clientLeft, y: event.clientY - box.top - canvas.clientTop };
+  /** Switches the active tool through the registry, which cancels the old tool's gesture first. */
+  const pickTool = (id: string): void => {
+    sessionRef.current?.tools.use(id);
+    sync();
   };
 
-  const onPointerDown = (event: React.PointerEvent<HTMLCanvasElement>): void => {
-    const canvas = event.currentTarget;
-    canvas.setPointerCapture(event.pointerId);
-    const world = toWorld(event);
-
-    if (toolRef.current === "pen") {
-      drawingRef.current = [world];
-      engineRef.current?.invalidate();
-      draw();
-      return;
-    }
-
-    // The engine answers which element this is: it has the camera and the document, and the
-    // topmost rule depends on the order keys.
-    const id = engineRef.current?.hitAt(toSurface(event));
-    const previous = selectionRef.current;
-    selectionRef.current = id ?? null;
-    setSelected(id ?? null);
-    // Both the old and the new outline have to be repainted: the outline is host state, so
-    // the engine cannot know it changed.
-    for (const changed of [previous, id ?? null]) {
-      if (changed === null) continue;
-      const element = documentRef.current.get(changed);
-      if (element !== undefined) invalidateHost(pad(element.bounds, 8));
-    }
-
-    if (id !== undefined) {
-      const element = documentRef.current.get(id);
-      if (element !== undefined) {
-        dragRef.current = { id, start: world, box: element.bounds };
-        setLog("dragging " + id + " — the move is a document write");
-      }
-    } else {
-      dragRef.current = null;
-      setLog("nothing there");
-    }
-    draw();
-  };
-
-  const onPointerMove = (event: React.PointerEvent<HTMLCanvasElement>): void => {
-    const world = toWorld(event);
-
-    const stroke = drawingRef.current;
-    if (stroke !== null) {
-      // Sample every move: the smoothing runs at paint time, so the points are the truth.
-      stroke.push(world);
-      engineRef.current?.invalidate();
-      draw();
-      return;
-    }
-
-    const drag = dragRef.current;
-    if (drag === null) return;
-    const dx = world.x - drag.start.x;
-    const dy = world.y - drag.start.y;
-    // One document write per move, which is the collaboration model: the engine hears it,
-    // erases the old box and paints the new one. A second path for "moving" would be a
-    // second thing to keep in sync.
-    documentRef.current.set(drag.id, "bounds", {
-      x: drag.box.x + dx,
-      y: drag.box.y + dy,
-      width: drag.box.width,
-      height: drag.box.height,
-    });
-    draw();
-  };
-
-  const onPointerUp = (event: React.PointerEvent<HTMLCanvasElement>): void => {
-    const canvas = event.currentTarget;
-    if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
-
-    const stroke = drawingRef.current;
-    if (stroke !== null) {
-      drawingRef.current = null;
-      // One point is a dot: `drawStroke` renders it as a filled circle of the pen's radius, and
-      // dropping it would make every single click a no-op.
-      if (stroke.length > 0) {
-        const bytes = encodeStroke(stroke);
-        const pen = 4;
-        // A fresh id from a counter, not the clock: two strokes in one millisecond would
-        // collide, and `insert` replaces silently.
-        strokeSerial.current += 1;
-        const id = "ink-" + String(strokeSerial.current);
-        // The order key has to sort after every existing one as a *string*. A count-based key
-        // ("z" + n) breaks at ten — "z10" < "z4" — which is the trap the design names.
-        const order = orderAfter(highestOrderOf(documentRef.current));
-        // The element keeps the encoded bytes and a box that includes the pen's width — the
-        // two things that make it paintable and hit-testable without decoding it.
-        documentRef.current.insert({
-          id,
-          order,
-          kind: "ink",
-          hue: 30,
-          ink: bytes,
-          pen,
-          bounds: strokeBounds(stroke, pen),
-        });
-        setLog("stroke committed: " + String(bytes.length) + " bytes, " + String(stroke.length) + " points");
-      }
-      engineRef.current?.invalidate();
-      draw();
-      return;
-    }
-    dragRef.current = null;
+  /** Removes every element and clears the overlay. A full repaint, because the selection outline is not an element. */
+  const empty = (): void => {
+    for (const id of boardDocument.ids()) boardDocument.delete(id);
+    sessionRef.current?.engine.invalidate();
   };
 
   const clear = (): void => {
-    for (const id of documentRef.current.ids()) documentRef.current.delete(id);
-    inkCache.current.clear();
-    selectionRef.current = null;
-    setSelected(null);
-    // A stroke of ink the host is drawing is not in the document, so it is cleared by hand.
-    drawingRef.current = null;
-    engineRef.current?.invalidate();
+    empty();
     setLog("cleared");
-    draw();
+    sync();
   };
 
   const reset = (): void => {
-    clear();
-    for (const element of opening()) documentRef.current.insert(element);
+    empty();
+    for (const element of opening()) boardDocument.insert(element);
     applyCamera({ scale: 1, offset: { x: 0, y: 0 } });
-    setLog("reset: " + String(OPENING_IDS.length) + " elements");
+    setLog("reset: " + String(boardDocument.ids().length) + " elements");
   };
 
   const recentre = (): void => {
-    const canvas = canvasRef.current;
-    if (canvas === null) return;
-    // Back to 100% with the board's own origin a margin in from the corner, which is what a
-    // "go home" gesture means on a canvas.
+    // Back to 100% with the board's own origin a margin in from the corner: what a "go home" means.
     applyCamera({ scale: 1, offset: { x: 24, y: 24 } });
-    void canvas;
   };
 
   const zoomBy = (factor: number): void => {
+    const session = sessionRef.current;
     const canvas = canvasRef.current;
-    if (canvas === null) return;
-    const camera = cameraRef.current;
+    if (session === null || canvas === null) return;
+    const camera = session.engine.camera();
     applyCamera(
       zoomAt(camera, camera.scale * factor, { x: canvas.clientWidth / 2, y: canvas.clientHeight / 2 }),
     );
@@ -525,30 +499,18 @@ export function BoardExperiment(): JSX.Element {
     <div data-example="canvas-board" className="canvas-board">
       <div className="board-toolbar">
         <div className="board-tools" role="group" aria-label="Tool">
-          <button
-            type="button"
-            className="board-tool"
-            aria-pressed={tool === "select"}
-            data-active={tool === "select" ? "true" : undefined}
-            onClick={() => {
-              toolRef.current = "select";
-              setTool("select");
-            }}
-          >
-            Select
-          </button>
-          <button
-            type="button"
-            className="board-tool"
-            aria-pressed={tool === "pen"}
-            data-active={tool === "pen" ? "true" : undefined}
-            onClick={() => {
-              toolRef.current = "pen";
-              setTool("pen");
-            }}
-          >
-            Pen
-          </button>
+          {tools.map((id) => (
+            <button
+              key={id}
+              type="button"
+              className="board-tool"
+              aria-pressed={tool === id}
+              data-active={tool === id ? "true" : undefined}
+              onClick={() => pickTool(id)}
+            >
+              {TOOL_LABELS[id] ?? id}
+            </button>
+          ))}
         </div>
         <div className="board-tools">
           <button type="button" className="board-tool" onClick={() => zoomBy(1.25)}>
@@ -576,12 +538,12 @@ export function BoardExperiment(): JSX.Element {
           data-example="canvas-board-surface"
           tabIndex={0}
           role="application"
-          aria-label="A drawing board. Drag a shape to move it, or draw with the pen."
+          aria-label="A drawing board. Choose a tool, then drag or draw on the board."
           data-tool={tool}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
+          onPointerDown={(event) => forward("down", event)}
+          onPointerMove={(event) => forward("move", event)}
+          onPointerUp={(event) => forward("up", event)}
+          onPointerCancel={(event) => forward("cancel", event)}
         />
       </div>
 
@@ -593,89 +555,60 @@ export function BoardExperiment(): JSX.Element {
           last frame: <output data-example="board-drawn">{frame.drawn}</output> drawn in{" "}
           <output data-example="board-rects">{frame.rects}</output> dirty rect(s)
         </span>
-        <span>
-          {selected === null ? "nothing selected" : "selected " + selected}
-        </span>
+        <span>{selected === "" ? "nothing selected" : "selected " + selected}</span>
         <span data-example="board-log">{log}</span>
       </div>
       <p className="board-hint">
-        Drag a shape · pen to draw · scroll to pan · Ctrl/⌘+wheel to zoom · Tab then arrows to pan with
-        the keyboard · Escape clears the selection
+        Click the board, then V select · P pen · R rectangle · O ellipse · L line · H pan · E eraser · T text
+        · Escape cancels or clears · Delete removes the selection · scroll to pan · Ctrl/⌘+wheel to zoom
       </p>
     </div>
   );
 }
 
-/**
- * The highest order key on the board, or `undefined` when it is empty.
- *
- * Read through `list` over a rect large enough to hold the whole world: the engine has no
- * "everything" query and does not need one, and a demo board is small enough that listing it is
- * the honest answer. A real board appends from the last key it wrote, which it knows.
- */
-function highestOrderOf(document: CanvasDocument): string | undefined {
-  const all = document.list({ x: -1e9, y: -1e9, width: 2e9, height: 2e9 });
-  let highest: string | undefined;
-  for (const element of all) {
-    if (highest === undefined || element.order > highest) highest = element.order;
-  }
-  return highest;
-}
-
-/** The box that contains both. Used for an overlay that covers a selection and a live stroke. */
-function unionOf(a: Rect, b: Rect): Rect {
-  const x = Math.min(a.x, b.x);
-  const y = Math.min(a.y, b.y);
-  return {
-    x,
-    y,
-    width: Math.max(a.x + a.width, b.x + b.width) - x,
-    height: Math.max(a.y + a.height, b.y + b.height) - y,
-  };
+/** The canvas's place on the page, as the session's pointer needs it. */
+function surfaceOf(canvas: HTMLCanvasElement): SurfaceBox {
+  const box = canvas.getBoundingClientRect();
+  return { left: box.left, top: box.top, borderLeft: canvas.clientLeft, borderTop: canvas.clientTop };
 }
 
 /**
- * The digits an order key is built from: base 62, ascending by code point.
+ * The points of a stroke, decoded once per element and kept.
  *
- * The engine compares keys with `<` on the string, so the alphabet has to be in ascending code
- * point order — which `0-9A-Za-z` is, and a mixed-case alphabet would not be.
+ * Decoding per frame would re-parse every visible stroke on every repaint, which is work
+ * proportional to the ink on screen rather than to what changed.
  */
-const ORDER_DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+function pointsOf(cache: Map<string, readonly InkPoint[]>, id: string, bytes: Uint8Array): readonly InkPoint[] {
+  const cached = cache.get(id);
+  if (cached !== undefined) return cached;
+  const points = decodeStroke(bytes);
+  cache.set(id, points);
+  return points;
+}
 
-/**
- * A key that sorts after `after`, as a string.
- *
- * This is the append case of a fractional index, and it is the case the design's string-order
- * warning is about: a counter-based key (`"z" + n`) breaks at ten, because `"z10" < "z4"`. Two
- * rules keep this one ordered:
- *
- * - The last digit is advanced when it can be, so the key stays one character and a new element
- *   sorts strictly after the previous one.
- * - At the top digit there is nothing above it, so the key appends a *first* digit — `"z"` becomes
- *   `"z0"`, which sorts after `"z"` because a proper prefix sorts first. Every later append from
- *   there advances the second digit, and the process repeats at `"zz"`.
- *
- * `after` is `undefined` for the first element. The kit does not ship a fractional index (verdeln
- * does, for its block tree); an appending board needs only this half of it.
- */
-function orderAfter(after: string | undefined): string {
-  // The first key starts at the *lowest* digit, so 62 appends fit in one character before the
-  // length has to grow. Starting in the middle would spend half the alphabet on nothing.
-  if (after === undefined) return ORDER_DIGITS.charAt(0);
-  const top = ORDER_DIGITS.length - 1;
-  const last = ORDER_DIGITS.indexOf(after.charAt(after.length - 1));
-  if (last >= 0 && last < top) return after.slice(0, -1) + ORDER_DIGITS.charAt(last + 1);
-  // The last digit is already the highest, so the key grows: one *lowest* digit after the
-  // existing prefix. `"z"` becomes `"z0"`, which sorts after it because a proper prefix sorts
-  // first, and the next 62 appends advance that new digit rather than growing again.
-  return after + ORDER_DIGITS.charAt(0);
+/** A label centred in a box, at a constant size on screen: the font is divided by the camera scale. */
+function drawLabel(ctx: CanvasRenderingContext2D, rect: Rect, text: string, scale: number): void {
+  drawText(
+    ctx,
+    rect,
+    {
+      text,
+      fill: "rgba(255, 255, 255, 0.92)",
+      font: String(Math.round(14 / scale)) + "px ui-sans-serif, system-ui, sans-serif",
+      align: "center",
+    },
+    (value, font) => {
+      ctx.font = font ?? "14px sans-serif";
+      return ctx.measureText(value).width;
+    },
+  );
 }
 
 /**
  * Whether the canvas can be drawn into.
  *
  * `getContext` throws in jsdom and can return null in a browser, so both answers mean the same
- * thing here and both have to be handled — a throw would take the whole component down on mount.
+ * thing here, and a throw would take the whole component down on mount.
  */
 function ctxAvailable(canvas: HTMLCanvasElement): boolean {
   try {
@@ -685,24 +618,14 @@ function ctxAvailable(canvas: HTMLCanvasElement): boolean {
   }
 }
 
-/** A box padded on every side, for invalidating a selection outline. */
-function pad(rect: Rect, amount: number): Rect {
+/** A box grown on every side. */
+function outset(rect: Rect, amount: number): Rect {
   return { x: rect.x - amount, y: rect.y - amount, width: rect.width + amount * 2, height: rect.height + amount * 2 };
 }
 
-/**
- * The stroke's points, decoded once and kept.
- *
- * Decoding per frame would re-parse every visible stroke on every repaint, which is work
- * proportional to the ink on screen rather than to what changed. The cache is keyed by id
- * and is dropped with the engine, so a deleted element's points do not outlive it.
- */
-function inkFor(cache: Map<string, readonly InkPoint[]>, element: BoardElement): readonly InkPoint[] {
-  const cached = cache.get(element.id);
-  if (cached !== undefined) return cached;
-  const points = element.ink === undefined ? [] : decodeStroke(element.ink);
-  cache.set(element.id, points);
-  return points;
+/** A box shrunk on every side. The inverse of {@link outset}. */
+function inset(rect: Rect, amount: number): Rect {
+  return { x: rect.x + amount, y: rect.y + amount, width: rect.width - amount * 2, height: rect.height - amount * 2 };
 }
 
 export const experiment: Experiment = {
@@ -711,11 +634,12 @@ export const experiment: Experiment = {
   title: "A board on the canvas engine",
   blurb: "Shapes, ink and a camera over one document: a drag is a write, and a frame paints only what changed.",
   tryThis: [
-    "Drag a shape: the readout says how many dirty rects the move cost — two, the old box and the new.",
+    "Drag a shape: the readout says how many dirty rects the move cost — the old box, the new one and the outline.",
+    "Click the board, then press R and drag: the preview is the tool's overlay, and the rectangle commits on release.",
     "Switch to Pen and draw: the stroke commits as bytes, and the readout names the cost.",
     "Scroll to pan and Ctrl+wheel to zoom: the camera is the gesture foundation's answer, not the engine's.",
-    "Select a shape: the outline is drawn by the overlay, which is host state the engine never stores.",
+    "Select a shape: the outline is painted by the session's overlay, above the host's renderer.",
   ],
-  uses: ["createCanvasEngine", "memoryDocument", "drawRect", "drawStroke", "encodeStroke", "strokeBounds"],
+  uses: ["createCanvasSession", "memoryDocument", "drawRect", "drawStroke", "encodeStroke", "strokeBounds"],
   Component: BoardExperiment,
 };

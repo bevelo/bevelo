@@ -1,24 +1,58 @@
 // The canvas engine's public surface.
 //
 // One entry, because the package is one thing: a document port, an engine that paints and
-// hit-tests over it, and the primitives a host's renderer draws with. The memory adapter
-// is here rather than behind a subpath for the same reason — it is the reference
-// implementation of the port, and a reader comparing an adapter against the contract
-// should find both in one place.
+// hit-tests over it, the primitives a host's renderer draws with, and the tool layer that turns
+// pointer input into document writes. The memory adapter is here rather than behind a subpath
+// for the same reason — it is the reference implementation of the port, and a reader comparing
+// an adapter against the contract should find both in one place.
 //
-// What is deliberately absent: any storage, any synchronisation, any selection, any frame
-// loop, and any product vocabulary. A board is a host's idea; this package has never
-// heard of one.
+// The tool layer is a session over the engine: `createCanvasSession` owns the selection, the tool
+// registry and the overlay composition, and a host supplies its id policy and its element shape.
+// Nothing in it attaches a DOM listener; the host does, and calls `pointer` and `keyDown`.
 //
-// @experimental — the engine is new; the whole surface may change in any minor release.
+// What is deliberately absent: any storage, any synchronisation, any frame loop, any history,
+// and any product vocabulary. A board is a host's idea; this package has never heard of one.
+// Selection exists only because a tool needs it, and it is never stored in the document.
+//
+// @experimental — the engine and the tool layer are new; the whole surface may change in any minor release.
 
 export type {
   CanvasCamera,
   CanvasChange,
   CanvasDocument,
+  CanvasEditableDocument,
   CanvasElement,
   CanvasRenderer,
 } from "./types";
+
+export { orderAfter } from "./order";
+
+export { createCanvasSession } from "./session";
+export type {
+  CanvasSession,
+  CanvasSessionOptions,
+  PointerLike,
+  SurfaceBox,
+  ToolRegistration,
+} from "./session";
+
+export { canvasTools } from "./tools";
+export type { DefaultToolRegistration } from "./tools";
+
+export type { CanvasToolRegistry } from "./registry";
+
+export type {
+  CanvasKeyEvent,
+  CanvasPointerEvent,
+  CanvasTool,
+  CanvasToolCore,
+  SelectionView,
+  ToolContext,
+  ToolEngine,
+  ToolFactory,
+  ToolIntent,
+  ToolView,
+} from "./tool";
 
 export { createCanvasEngine } from "./engine";
 export type { CanvasEngine, CanvasEngineOptions, CanvasFrame } from "./engine";
@@ -36,6 +70,7 @@ export {
   drawText,
   encodeStroke,
   INK_PRECISION,
+  placedGeometry,
   strokeBounds,
 } from "./draw";
 export type {

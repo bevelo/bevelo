@@ -24,7 +24,7 @@
 
 import { intersectRects } from "@ui-kit/core";
 import type { Rect } from "@ui-kit/core";
-import type { CanvasChange, CanvasDocument, CanvasElement } from "./types";
+import type { CanvasChange, CanvasEditableDocument, CanvasElement } from "./types";
 
 /**
  * What the memory adapter stores: the engine's three fields, plus whatever the host authored.
@@ -51,19 +51,14 @@ export interface MemoryDocumentOptions<T extends CanvasElement> {
   readonly deferred?: boolean;
 }
 
-/** The memory adapter, with the seams a canvas suite needs beyond the port. */
-export interface MemoryDocument<T extends CanvasElement> extends CanvasDocument<T> {
-  /**
-   * Adds an element and reports `add`.
-   *
-   * Not part of the port: the port's `set` writes a field of an element that exists,
-   * because creating one is an application action with its own id policy. Tests and
-   * demos need it, and so does any in-memory board — so it lives on the adapter rather
-   * than on {@link CanvasDocument}, and the engine never learns it exists.
-   */
-  insert(element: T): void;
-  /** Removes an element and reports `remove`, as a collaborator's delete would. */
-  delete(id: string): void;
+/**
+ * The memory adapter, with the seams a canvas suite needs beyond the port.
+ *
+ * It is a {@link CanvasEditableDocument}: `insert` and `delete` come from there. They are not
+ * on the read port because creating an element is an application action with its own id
+ * policy, and the engine never learns they exist.
+ */
+export interface MemoryDocument<T extends CanvasElement> extends CanvasEditableDocument<T> {
   /** Delivers every change queued while `deferred` is on. */
   flush(): void;
   /** The ids currently stored, ascending by `order` — for assertions, not for the engine. */
@@ -91,7 +86,10 @@ export function memoryDocument<T extends CanvasElement>(options: MemoryDocumentO
   const queued = new Map<string, CanvasChange["kind"]>();
   let listCalls = 0;
 
+  // The same rule `insert` applies: a second element under one id is an error at the point it
+  // is introduced, not a silent overwrite that the engine would later erase the wrong box for.
   for (const element of options.elements ?? []) {
+    if (elements.has(element.id)) throw new Error(`memoryDocument: duplicate element id "${element.id}"`);
     elements.set(element.id, element);
   }
 
@@ -167,6 +165,7 @@ export function memoryDocument<T extends CanvasElement>(options: MemoryDocumentO
     },
 
     insert(element: T): void {
+      if (elements.has(element.id)) throw new Error(`memoryDocument: duplicate element id "${element.id}"`);
       elements.set(element.id, element);
       report("add", element.id);
     },

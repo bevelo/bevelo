@@ -14,7 +14,7 @@
 
 import { describe, expect, it } from "vite-plus/test";
 import type { Rect } from "@ui-kit/core";
-import type { CanvasChange, CanvasDocument, CanvasElement } from "../src/types";
+import type { CanvasChange, CanvasDocument, CanvasEditableDocument, CanvasElement } from "../src/types";
 
 /**
  * The element shape the suite builds: the engine's three fields plus one it writes through
@@ -263,6 +263,102 @@ export function runCanvasConformance(api: CanvasApi<SuiteElement>): void {
       // The element is gone, so the last thing that happened to it is what a listener must hear.
       expect(kinds).toEqual(["remove:one"]);
       expect(document.has("one")).toBe(false);
+    });
+  });
+}
+
+/**
+ * What an editable implementation hands the editable suite: the port's two write members on top
+ * of the read contract. Kept apart from {@link CanvasApi} because a read-only adapter passes the
+ * read suite and must not be asked for writes it does not have.
+ */
+export interface CanvasEditableApi<T extends SuiteElement = SuiteElement> {
+  /** An empty editable document. */
+  readonly empty: () => CanvasEditableDocument<T>;
+  /**
+   * A document that starts with `elements`, built the way the adapter builds one. An implementation
+   * must throw when two of them share an id: the same rule `insert` applies, at construction.
+   */
+  readonly withElements: (elements: readonly T[]) => CanvasEditableDocument<T>;
+}
+
+/**
+ * The write contract of {@link CanvasEditableDocument}: duplicate ids are an error, a delete is a
+ * remove event, and a delete of nothing is silent.
+ */
+export function runCanvasEditableConformance(api: CanvasEditableApi<SuiteElement>): void {
+  describe("canvas: the editable port", () => {
+    // §insert: an id that already resolves throws. The second element must not replace the first:
+    // a silent overwrite would leave the engine erasing the wrong box.
+    it("insert throws for an id that already resolves, and the stored element is unchanged", () => {
+      const document = api.empty();
+      document.insert(element("one", "a", 0, 0));
+      const kinds: string[] = [];
+      document.subscribe((change) => kinds.push(change.kind));
+
+      expect(() => document.insert(element("one", "b", 500, 500))).toThrow(/duplicate element id "one"/);
+      expect(document.get("one")?.order).toBe("a");
+      expect(document.get("one")?.bounds.x).toBe(0);
+      // A rejected insert reports nothing: there was no change.
+      expect(kinds).toEqual([]);
+    });
+
+    // The constructor follows the same rule as insert, so the two paths cannot disagree.
+    it("the constructor throws when two starting elements share an id", () => {
+      expect(() => api.withElements([element("one", "a"), element("one", "b")])).toThrow(/duplicate element id "one"/);
+    });
+
+    // §subscribe: an insert reports add, and by the time the listener runs the element is readable.
+    it("insert reports add, and get, has and list agree with it inside the listener", () => {
+      const document = api.empty();
+      const seen: { readonly kind: string; readonly has: boolean; readonly get: boolean; readonly listed: boolean }[] = [];
+      document.subscribe((change) => {
+        const id = change.ids[0] ?? "";
+        seen.push({
+          kind: change.kind,
+          has: document.has(id),
+          get: document.get(id) !== undefined,
+          listed: document.list(box(-1e6, -1e6, 2e6, 2e6)).some((entry) => entry.id === id),
+        });
+      });
+
+      document.insert(element("one", "a", 10, 10));
+
+      expect(seen).toEqual([{ kind: "add", has: true, get: true, listed: true }]);
+    });
+
+    // §delete: remove is reported, and afterwards every read agrees the element is gone.
+    it("delete reports remove, and list, get and has agree it is gone", () => {
+      const document = api.empty();
+      document.insert(element("one", "a", 10, 10));
+      const seen: { readonly kind: string; readonly has: boolean; readonly get: boolean; readonly listed: boolean }[] = [];
+      document.subscribe((change) => {
+        seen.push({
+          kind: change.kind,
+          has: document.has("one"),
+          get: document.get("one") !== undefined,
+          listed: document.list(box(-1e6, -1e6, 2e6, 2e6)).some((entry) => entry.id === "one"),
+        });
+      });
+
+      document.delete("one");
+
+      expect(seen).toEqual([{ kind: "remove", has: false, get: false, listed: false }]);
+    });
+
+    // A second delete of the same element is what an eraser crossing it twice produces, so it must
+    // be harmless: no event and no error.
+    it("delete of an id that does not resolve is silent", () => {
+      const document = api.empty();
+      const kinds: string[] = [];
+      document.subscribe((change) => kinds.push(change.kind));
+
+      expect(() => document.delete("missing")).not.toThrow();
+      document.insert(element("one", "a"));
+      kinds.length = 0;
+      document.delete("one");
+      document.delete("one");
+      expect(kinds).toEqual(["remove"]);
     });
   });
 }

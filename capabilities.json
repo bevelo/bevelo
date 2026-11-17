@@ -449,7 +449,7 @@
       {
         "id": "canvas.document",
         "status": "owned",
-        "summary": "The five-member port a canvas reads its data through (list/get/has/set/subscribe), plus the reference memory adapter. Authored data crosses it; derived data never does.",
+        "summary": "The five-member port a canvas reads its data through (list/get/has/set/subscribe), plus the reference memory adapter. Authored data crosses it; derived data never does. Writes that create and remove elements are a sibling interface, CanvasEditableDocument (insert/delete), not extra members of the read port; an adapter that only reads implements the five and nothing more.",
         "exports": [
           "memoryDocument"
         ]
@@ -477,6 +477,30 @@
           "decodeStroke",
           "strokeBounds",
           "INK_PRECISION"
+        ]
+      },
+      {
+        "id": "canvas.session",
+        "status": "owned",
+        "summary": "The tool layer's entry point: a session over the engine that converts pointer coordinates, dispatches events and keys to the active tool, keeps the selection out of the document, and composes the host overlay with the selection outline and the tool overlay. It attaches no DOM listener; the host attaches them.",
+        "exports": [
+          "createCanvasSession"
+        ]
+      },
+      {
+        "id": "canvas.order",
+        "status": "owned",
+        "summary": "Append-only fractional keys: orderAfter returns the key that sorts after the last one a host wrote, 62 appends per length. Inserting between two keys needs the block tree's index and is not offered here.",
+        "exports": [
+          "orderAfter"
+        ]
+      },
+      {
+        "id": "canvas.tools",
+        "status": "owned",
+        "summary": "The eight default canvas tools (select, pen, rectangle, ellipse, line, pan, eraser, text) with their shortcut keys, each a pure state machine over the tool contract: a drag writes through the document, a cancel drops its uncommitted state, and an overlay always comes with its area.",
+        "exports": [
+          "canvasTools"
         ]
       }
     ],

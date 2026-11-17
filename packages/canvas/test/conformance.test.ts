@@ -7,8 +7,8 @@
 
 import { memoryDocument } from "../src/memory";
 import type { MemoryDocument, MemoryElement } from "../src/memory";
-import { runCanvasConformance } from "./conformance";
-import type { CanvasApi } from "./conformance";
+import { runCanvasConformance, runCanvasEditableConformance } from "./conformance";
+import type { CanvasApi, CanvasEditableApi } from "./conformance";
 
 const api: CanvasApi = {
   empty: () => memoryDocument<MemoryElement>(),
@@ -37,3 +37,12 @@ const api: CanvasApi = {
 };
 
 runCanvasConformance(api);
+
+// The writable half of the port. The memory adapter is the one editable implementation this
+// package has, so it is the one this mounts; the read-only cases above are unchanged.
+const editable: CanvasEditableApi = {
+  empty: () => memoryDocument<MemoryElement>(),
+  withElements: (elements) => memoryDocument<MemoryElement>({ elements }),
+};
+
+runCanvasEditableConformance(editable);

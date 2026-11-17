@@ -21,6 +21,7 @@ import {
   drawText,
   encodeStroke,
   INK_PRECISION,
+  placedGeometry,
   strokeBounds,
 } from "../src/draw";
 import type { InkPoint } from "../src/draw";
@@ -469,5 +470,41 @@ describe("drawText aligns once", () => {
     const box = recorder();
     drawText(box.ctx, { x: 0, y: 0, width: 100, height: 20 }, { text: "hi", fill: "#000", align: "center" });
     expect((box.ctx as unknown as { textAlign: string }).textAlign).toBe("center");
+  });
+});
+
+describe("placedGeometry", () => {
+  const width = 4;
+
+  it("translates points so their box lands on bounds", () => {
+    const points: InkPoint[] = [{ x: 10, y: 20 }, { x: 30, y: 40 }];
+    const natural = strokeBounds(points, width);
+    const moved = placedGeometry(points, { x: natural.x + 100, y: natural.y + 50, width: natural.width, height: natural.height }, width);
+    const box = strokeBounds(moved, width);
+    expect(box.x).toBeCloseTo(natural.x + 100);
+    expect(box.y).toBeCloseTo(natural.y + 50);
+  });
+
+  it("is the identity for a freshly created element", () => {
+    // A new element's bounds came from strokeBounds of the same points, so the translation is
+    // zero and the returned points equal the input.
+    const points: InkPoint[] = [{ x: 1, y: 2 }, { x: 3, y: 4 }];
+    const bounds = strokeBounds(points, width);
+    expect(placedGeometry(points, bounds, width)).toEqual(points);
+  });
+
+  it("does not mutate the input, so two elements sharing decoded bytes stay independent", () => {
+    const points: InkPoint[] = [{ x: 0, y: 0 }, { x: 10, y: 10 }];
+    const snapshot = [...points];
+    placedGeometry(points, { x: 500, y: 500, width: 20, height: 20 }, width);
+    expect(points).toEqual(snapshot);
+  });
+
+  it("keeps a one-point stroke placeable", () => {
+    const dot: InkPoint[] = [{ x: 5, y: 5 }];
+    const moved = placedGeometry(dot, { x: 105, y: 205, width: width + 0.5, height: width + 0.5 }, width);
+    // The dot's centre lands at bounds' centre: 105 + width/2.
+    expect(moved[0]?.x).toBeCloseTo(105 + width / 2, 5);
+    expect(moved[0]?.y).toBeCloseTo(205 + width / 2, 5);
   });
 });
