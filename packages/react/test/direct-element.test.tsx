@@ -8,6 +8,7 @@ import { act } from "react";
 import { badge, dialog } from "@ui-kit/core";
 import { createReactComponent } from "../src/component";
 import { Kbd } from "../src/kbd";
+import { Separator } from "../src/separator";
 
 // The direct path: React renders the component's own root element instead of a
 // container holding it. These tests pin the four things the option promises —
@@ -108,11 +109,21 @@ describe("element: direct", () => {
     }).toThrow(/portalled/u);
   });
 
-  it("still works for a component without a content slot", () => {
-    const Badge = createReactComponent(badge, { element: "direct" });
-    const host = mount(createElement(Badge as never, { label: "Live" }));
+  it("refuses a component with a content slot, because the slot would have two nodes", () => {
+    // A badge offers a content slot. React cannot render the instance's own
+    // element, so a direct badge would have two slot nodes and the host's
+    // children would land in the one React is not rendering.
+    const DirectBadge = createReactComponent(badge, { element: "direct" });
+    expect(() => {
+      mount(createElement(DirectBadge as never, { label: "Live" }));
+    }).toThrow(/content slot/u);
+  });
+
+  it("renders a component with no slot and no state of its own", () => {
+    // Separator: no slot, no machine, one attribute set. The direct path's whole
+    // case in one component.
+    const host = mount(createElement(Separator, {}));
     expect(host.children.length).toBe(1);
-    expect((host.children[0] as HTMLElement).tagName.toLowerCase()).toBe("span");
-    expect(host.textContent).toContain("Live");
+    expect((host.children[0] as HTMLElement).tagName.toLowerCase()).toBe("div");
   });
 });

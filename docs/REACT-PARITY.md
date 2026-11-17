@@ -134,13 +134,26 @@ container is not free in three places:
 - **Layout participation.** A flex or grid child is the container, not the
   component, so `gap` and `grid-area` reason about the wrong box.
 
-Two combinations are refused rather than approximated: a **portalled root** (a
-dialog's panel is moved under the platform's layer root, which React does not own)
-throws where the option is used, and a component with a **content slot** keeps the
-container, because the slot is an element the component created and only the
-container path can portal React's children into it. `element: "direct"` is a
-per-wrapper decision, never a per-render prop: the two paths own different nodes,
-so switching mode on a mounted component remounts it.
+Two combinations are refused at the call rather than approximated, and both are
+runtime checks in `DirectComponent`, not comments:
+
+- **A portalled root** — a dialog's panel is moved under the platform's layer root,
+  which React does not own.
+- **A content slot** — React cannot render a node that already exists, so the direct
+  path renders a second element with the same tag. A slot would then have two nodes
+  and the host's React children would land in the one React is not rendering.
+
+The second refusal is the reason the option is not the default, and it is worth
+stating plainly what the direct path actually does: `instance.element` stays the
+instance's own node (that is where the machine, the slot refs and `mount()` live),
+and React commits a different element with the same tag and attributes. The two
+agree because every render reads the description the previous patch produced, and
+the store subscription re-renders when a patch changes it. A ref receives the
+instance, as it does on every other wrapper; its `element` is the instance's node,
+not the committed one.
+
+`element: "direct"` is a per-wrapper decision, never a per-render prop: the two
+paths own different nodes, so switching mode on a mounted component remounts it.
 
 ### Worked example: a preference without a hook
 
@@ -386,7 +399,13 @@ so has no root to render; `sortable` is the other non-`ok` line only because it 
 it renders that same root either way. Every component the static scan calls ready can
 use the option today.
 
-Only `Kbd` takes it. The rest keep the container because a container is not a defect —
-it is what lets React own content the component's slot receives — and each wrapper
-that switches should switch for a stated reason, the way `Kbd` did (it is placed
-inside sentences, where a `div` is invalid HTML).
+Only `Kbd` takes it. `Badge` was the second candidate and was reverted: it is inline
+by nature and has a slot, so the slot refusal applies. The rest keep the container
+because a container is not a defect — it is what lets React own content a slot
+receives — and each wrapper that switches should switch for a stated reason, the way
+`Kbd` did (it is placed inside sentences, where a `div` is invalid HTML).
+
+The twelve components blocked by a slot are therefore *not* direct candidates no
+matter how inline they are: `alert`, `aspect-ratio`, `badge`, `button`, `card`,
+`date-picker`, `direction`, `empty-state`, `error-state`, `input-group`, `item`,
+`sidebar`. A host that needs one of those inside a paragraph passes `render`.

@@ -923,38 +923,74 @@ export function createReactComponent<
     return render(part.props, part.state) as ReactElement | null;
   }
 
+
+
+/**
+ * Whether a description tree contains a content slot.
+ *
+ * `contentSlot` emits a description whose only attribute is `data-slot`, with a
+ * ref attached. A component's own part may emit `data-slot` too (the compatibility
+ * alias for the reference stylesheets' slot names), so the ref is the second half
+ * of the test — and a slot is exactly the node the direct path cannot serve.
+ */
+function hasContentSlot(description: Description | undefined): boolean {
+  if (description === undefined) {
+    return false;
+  }
+  const attrs = description.attrs ?? {};
+  const names = Object.keys(attrs);
+  if (names.length === 1 && names[0] === "data-slot" && description.ref !== undefined) {
+    return true;
+  }
+  for (const child of description.children ?? []) {
+    if (child !== null && typeof child === "object" && "tag" in child && hasContentSlot(child)) {
+      return true;
+    }
+  }
+  return false;
+}
+
   /**
-   * The direct render: React renders the component's own root element.
+   * The direct render: React renders one node, the component's own root element.
    *
-   * The instance is created and driven exactly as the default path does —
-   * `useComponent` owns the machine, the api and the listeners — but its element
-   * is never inserted into a container React made. Instead `usePrimitivePart`
-   * reads the element the instance built (its tag, attributes and listeners) and
-   * React renders that tag with those props. The result is one node instead of
-   * two, which is what makes the component usable inline and addressable by a
-   * stylesheet.
+   * The instance is created and driven exactly as the default path does — same
+   * machine, same api, same listeners — but React renders the component's root
+   * tag with the props `usePrimitivePart` read off it, instead of rendering a
+   * container and letting a layout effect move the element inside. One node
+   * instead of two, which is what makes a component usable inline (a `div` inside
+   * a `<p>` is invalid HTML) and addressable by a stylesheet without passing
+   * through a wrapper.
    *
-   * The component still patches its own element: `useComponent` writes into the
-   * detached element, `usePrimitivePart` subscribes to it, and `settle()`
-   * re-renders before paint when a patch changed what React has committed. That
-   * is the same "instance owns its DOM" contract the default path has, with the
-   * ownership boundary moved from the container to the element.
+   * What it cannot do, and why the option is not the default. The element React
+   * commits is not `instance.element`: React cannot render a node that already
+   * exists. The instance keeps its own element — that is where its machine, its
+   * slot refs and `mount()` live — and React renders a second one with the same
+   * tag and the same attributes. The two stay in step because every render reads
+   * the description the previous patch produced, and `usePrimitivePart`'s store
+   * subscription re-renders when a patch changes it. Two things do not survive
+   * that arrangement, and both are refused rather than approximated:
    *
-   * Content reaches the component as descriptions on this path: a direct wrapper
-   * does not create the slot elements a portal needs, so React children are
-   * converted by `toChildren` before the instance sees them. A component whose
-   * root is portalled is refused at definition time (see `createReactComponent`),
-   * because React would be asked to render a node the renderer already moved.
+   * - **A content slot.** The slot is an element inside the instance's tree, and
+   *   the host's React children are portalled into it. With two elements there
+   *   would be two slot nodes and a portal into the wrong one, so a component
+   *   that offers a slot keeps the container.
+   * - **A portalled root.** The renderer moves such a node under the platform's
+   *   layer root, which React does not own.
+   *
+   * A ref on the direct path receives the instance, like every other wrapper. Its
+   * `element` is the instance's own node rather than the committed one; a host
+   * that needs the node in the document queries it from the DOM.
    */
   function DirectComponent(props: PublicProps) {
     const idSeed = useIdSeed();
     const { ref, content, descriptionChannel, instanceProps } = translate(props);
     const seeded = factoryWithIdSeed(factory as SeededFactory<Schema_, Api>, idSeed);
     const instance = useComponent(seeded, instanceProps);
-    const isClient = useIsClient();
 
     // Children become descriptions: a direct wrapper has no slot element to
-    // portal React's nodes into, so this is the only channel it can honour.
+    // portal React's nodes into, so the description channel is the only one it
+    // can honour. A component that offers a slot is refused below, so this only
+    // runs for one that takes `children` as a description list.
     const converted =
       convertsChildren && !descriptionChannel && content !== undefined
         ? toChildren(content as ReactNode)
@@ -967,18 +1003,14 @@ export function createReactComponent<
       flush();
     });
 
+    useInstanceRef(ref, instance);
+
     // The part props come from the instance's element once it exists, and from a
     // throwaway described pass during a server render (and hydration's first
     // pass), where there is no element at all. Both produce the same tag,
     // attributes and ids, so the server markup and the first client render agree.
     const part = usePrimitivePart(seeded, instance, instanceProps, undefined);
-    useInstanceRef(ref, instance);
 
-    // A portalled root is moved under the platform's layer root by the renderer,
-    // so React would be asked to render a node that already has a parent
-    // elsewhere. The default path skips re-placement in exactly this case; a
-    // direct wrapper has nowhere to skip to, so the combination is refused where
-    // it is made rather than producing a node React never owns.
     if (part.description?.portal === true) {
       throw new Error(
         `${factory.name}: element: "direct" cannot be used on a component whose root is ` +
@@ -986,28 +1018,30 @@ export function createReactComponent<
           "Render the component without the option, or without a portal-rooted definition.",
       );
     }
+    // The second refusal, and the one this contract turns on: a slot means React
+    // children have to reach an element the instance created, and this path
+    // renders a different element with the same tag. Refusing it here names the
+    // component instead of producing a silently empty or duplicated slot.
+    if (part.slots !== undefined && Object.keys(part.slots).length > 0 || hasContentSlot(part.description)) {
+      throw new Error(
+        `${factory.name}: element: "direct" cannot serve a content slot. React cannot render the ` +
+          "instance's own element, so the slot would have two nodes and the host's children would " +
+          'land in the wrong one. Render the component without the option, or pass `render`.',
+      );
+    }
 
-    // The host's own channels (`className`, `style`, `data-*`) reach the element
-    // React is about to render, not the instance's detached one: on this path
-    // React owns the element, so a post-commit attribute write would be the
-    // second writer of the same property. `hostChannelProps` produces props the
-    // same way `applyChannels` produces attribute writes, and the merge gives
-    // the host the last word on a name they share.
+    // The host's channels reach the committed element through props, not through
+    // the post-commit attribute writes the container path uses: React is the only
+    // writer on this path.
     const hostChannels =
       options.channels === true ? hostChannelProps(props as unknown as Record<string, unknown>) : undefined;
     const merged: Record<string, unknown> = {
       ...(part.props as unknown as Record<string, unknown>),
       ...hostChannels,
     };
-    // The root element's own content, when the host supplied none. A direct
-    // wrapper renders the component's root, so it has to reproduce the
-    // precedence `usePart` applies for a nested part: the host's children win,
-    // then the content the component rendered into its root, then nothing. A
-    // slot placeholder is not content (it is where the host's nodes would go),
-    // and `partContent` applies that rule.
-    if (converted !== undefined) {
-      merged.children = content;
-    } else if (merged.children === undefined && part.content !== undefined) {
+    // The root's own content when the host supplied none, with the precedence
+    // `usePart` applies: host children win, then what the component rendered.
+    if (merged.children === undefined && part.content !== undefined) {
       merged.children = part.content;
     }
 
