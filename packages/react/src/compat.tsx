@@ -153,9 +153,20 @@
 //     controller's phase. Both write a ref the intent's getters read, so neither costs a
 //     React render.
 //
-//     `dragMomentum` REMAINS REFUSED, and the reason is now specific: the controller's end
-//     event carries the snapshot but no release velocity, so a throw cannot be started from
-//     the gesture. Adding it means a field on DragSnapshot, which is the engine's api.
+//     `dragMomentum` IS IMPLEMENTED. The controller's snapshot carries no release velocity,
+//     so the hook samples its own — the last two deltas over the time between them, with a
+//     per-frame plausibility guard so a re-measure is not read as a flick — and the travel
+//     is the engine's inertiaSegment bounded by the same constraints. `true` is 0.8 of the
+//     measured speed, a number is that fraction, `false` settles where it is.
+//
+//     `dragControls` IS PARTIALLY IMPLEMENTED: the handle carries stop() and cancel(reason),
+//     not the reference's start(). The controller begins a drag from a press it owns and has
+//     no programmatic seam for one (GAPS.28); a host that needs it dispatches a synthetic
+//     pointerdown, which takes the same path a user's press does.
+//
+//     `dragSnapToOrigin` REMAINS REFUSED: a snap-back is a policy the host composes from
+//     dragConstraints plus its own spring, and a prop that hid that choice would be the
+//     reference's opinion, not this kit's.
 //
 //     `layout` AND `layoutId` ARE IMPLEMENTED. `layout` is a single-element FLIP against
 //     the previous commit (useLayoutFlip). `layoutId` bridges two commits through a
@@ -362,7 +373,7 @@ import type {
 import { createPortal } from "react-dom";
 import { createFrameLoop } from "@ui-kit/runtime";
 import type { ActivationOptions, FrameLoop, Rect } from "@ui-kit/runtime";
-import { DEFAULT_TWEEN_MS, animate, createGestureState, createInView, createPresenceList, createScheduler, createScrollSource, cubicBezier, easeOutCubic, keyframesSegment } from "@ui-kit/motion";
+import { DEFAULT_TWEEN_MS, animate, createGestureState, createInView, createPresenceList, createScheduler, createScrollSource, cubicBezier, easeOutCubic, inertiaSegment, keyframesSegment } from "@ui-kit/motion";
 import type { Animation } from "@ui-kit/motion";
 import type { Driver, Easing } from "@ui-kit/motion";
 import type {
@@ -759,6 +770,25 @@ export interface MotionSharedProps {
   readonly drag?: boolean | "x" | "y";
   readonly dragConstraints?: number | { readonly left?: number; readonly right?: number; readonly top?: number; readonly bottom?: number };
   readonly dragElastic?: number;
+  /**
+   * Throw the element after a release.
+   *
+   * `true` keeps the pointer's momentum, `false` stops dead, a number is how much of it to
+   * keep (0.9 is a heavy object, 0.2 a light one). The velocity is sampled from the drag's
+   * own deltas here, because the controller's snapshot does not carry one; the travel is the
+   * engine's inertia segment, bounded by the same `dragConstraints`.
+   */
+  readonly dragMomentum?: boolean | number;
+  /**
+   * An imperative handle on this element's drag.
+   *
+   * `stop()` ends a live drag and `cancel(reason)` ends it and reports the reason. There is
+   * no `start()`: the controller begins a drag from a press it owns, and the only way to
+   * begin one programmatically would be a seam the engine does not expose (GAPS.28). A host
+   * that needs it dispatches a synthetic pointerdown on the element, which goes through the
+   * same path a user's press does.
+   */
+  readonly dragControls?: { stop?: () => void; cancel?: (reason?: string) => void };
   readonly onDragStart?: () => void;
   readonly onDrag?: () => void;
   readonly onDragEnd?: () => void;
@@ -794,10 +824,8 @@ export type MotionProps<Tag extends StageTag = "div"> = Omit<
  * animate nothing, which is a rendering bug with a silent cause (GAPS.9).
  */
 const UNSUPPORTED_MOTION_PROPS: readonly string[] = [
-  "dragMomentum",
   "dragListener",
   "dragSnapToOrigin",
-  "dragControls",
   "whileFocus",
   "custom",
   "inherit",
@@ -1143,6 +1171,8 @@ function useCompatMotion<Tag extends StageTag>(
     drag,
     dragConstraints,
     dragElastic,
+    dragMomentum,
+    dragControls,
     whileInView,
     whileDrag,
     viewport,
@@ -1326,6 +1356,8 @@ function useCompatMotion<Tag extends StageTag>(
       axis: drag === "x" || drag === "y" ? drag : undefined,
       constraints: dragConstraints,
       elastic: dragElastic,
+      momentum: dragMomentum,
+      controls: dragControls,
       onStart: onDragStart,
       onDrag,
       onEnd: onDragEnd,
@@ -1641,10 +1673,20 @@ export function AnimatePresence(props: AnimatePresenceProps): ReactNode {
  * ref bounds it to an element's box, an object names each bound. That is the same
  * vocabulary as the reference's `dragConstraints` without the value graph underneath.
  */
+/** What a host receives through `dragControls`; the reference's start() is absent (GAPS.28). */
+export interface DragControlsHandle {
+  /** Ends a live drag where it is. */
+  stop(): void;
+  /** Ends a live drag and reports why. */
+  cancel(reason?: string): void;
+}
+
 interface DragHookOptions {
   readonly axis?: "x" | "y" | undefined;
   readonly constraints?: number | { readonly left?: number; readonly right?: number; readonly top?: number; readonly bottom?: number } | undefined;
   readonly elastic?: number | undefined;
+  readonly momentum?: boolean | number | undefined;
+  readonly controls?: { stop?: () => void; cancel?: (reason?: string) => void } | undefined;
   readonly onStart?: (() => void) | undefined;
   readonly onDrag?: (() => void) | undefined;
   readonly onEnd?: (() => void) | undefined;
@@ -1670,6 +1712,12 @@ function useDragProp(
     const space = createDragSpace(window.document);
     const controller = createDragController({ space, frame: loop });
     let travel = { x: 0, y: 0 };
+    // Momentum needs a velocity, and the controller's snapshot does not carry one, so the
+    // hook samples its own: the last two deltas over the time between them. That is the same
+    // arithmetic the runtime's pointer tracker does, kept here because the tracker is not on
+    // the controller's public surface.
+    let lastSample = { x: 0, y: 0, t: 0 };
+    let velocity = { x: 0, y: 0 };
     const restore = { transform: node.style.transform, transition: node.style.transition };
 
     const constrain = (delta: { x: number; y: number }): { x: number; y: number } => {
@@ -1707,6 +1755,16 @@ function useDragProp(
       }
       if (event.type === "move") {
         const next = constrain(event.snapshot.delta);
+        const now = typeof performance === "undefined" ? Date.now() : performance.now();
+        const dt = Math.max(1, now - lastSample.t);
+        // A delta that jumped (a re-measure, not a pointer move) must not read as a flick:
+        // only a plausible per-frame travel updates the velocity.
+        const dx = next.x - lastSample.x;
+        const dy = next.y - lastSample.y;
+        if (Math.abs(dx) < 200 && Math.abs(dy) < 200) {
+          velocity = { x: (dx / dt) * 16.7, y: (dy / dt) * 16.7 };
+        }
+        lastSample = { x: next.x, y: next.y, t: now };
         travel = next;
         node.style.transform = "translate3d(" + String(next.x) + "px, " + String(next.y) + "px, 0)";
         latest.current.onDrag?.();
@@ -1717,13 +1775,28 @@ function useDragProp(
         onPhaseChange();
         // The element stays where it was dragged: a host that wants it to return passes
         // constraints and its own spring, because a snap-back is a policy choice.
-        node.style.transition = "transform 160ms cubic-bezier(0.2, 0, 0, 1)";
-        node.style.transform = "translate3d(" + String(travel.x) + "px, " + String(travel.y) + "px, 0)";
+        const momentum = latest.current.momentum;
+        const started =
+          event.type === "end" && momentum !== undefined && momentum !== false
+            ? startMomentum(node, travel, velocity, momentum === true ? 0.8 : momentum, latest.current.constraints, () => travel)
+            : false;
+        if (!started) {
+          node.style.transition = "transform 160ms cubic-bezier(0.2, 0, 0, 1)";
+          node.style.transform = "translate3d(" + String(travel.x) + "px, " + String(travel.y) + "px, 0)";
+        }
         latest.current.onEnd?.();
       }
     });
 
     const detach = controller.attach({ id: "motion-drag", element: node });
+    // The host's handle is filled here rather than returned, because the controller only
+    // exists while the effect does. Assigning onto the object the host passed keeps the
+    // reference stable across renders.
+    const controls = latest.current.controls;
+    if (controls !== undefined) {
+      controls.stop = () => controller.cancel("controls");
+      controls.cancel = (reason?: string) => controller.cancel(reason ?? "controls");
+    }
     return () => {
       detach();
       stop();
@@ -1732,6 +1805,72 @@ function useDragProp(
       node.style.transition = restore.transition;
     };
   }, [nodeRef, enabled, loop]);
+}
+
+
+/**
+ * Throw the element: an inertia segment per axis, bounded by the drag constraints.
+ *
+ * The travel is the engine's own `inertiaSegment`, sampled on a frame like every other
+ * animation here, and each axis is clamped by the same bounds the drag used. Returns false
+ * when there is nothing to throw (no velocity, or the host said no momentum), so the caller
+ * can fall back to its settle.
+ */
+function startMomentum(
+  node: HTMLElement,
+  from: { x: number; y: number },
+  velocity: { x: number; y: number },
+  momentum: number,
+  constraints: DragHookOptions["constraints"],
+  readTravel: () => { x: number; y: number },
+): boolean {
+  const power = Math.min(1, Math.max(0, momentum));
+  if (power === 0) return false;
+  const speed = Math.hypot(velocity.x, velocity.y);
+  // Below one pixel per frame the release was a stop, not a throw.
+  if (speed < 1) return false;
+  const bounds =
+    typeof constraints === "number"
+      ? { left: -constraints, right: constraints, top: -constraints, bottom: constraints }
+      : constraints === undefined
+        ? {}
+        : constraints;
+  const limit = (value: number, low: number | undefined, high: number | undefined): number => {
+    if (low !== undefined && value < low) return low;
+    if (high !== undefined && value > high) return high;
+    return value;
+  };
+  const segments = {
+    x: inertiaSegment(
+      { type: "inertia", power, ...(bounds.left === undefined ? {} : { min: bounds.left }), ...(bounds.right === undefined ? {} : { max: bounds.right }) },
+      { from: from.x, to: from.x, velocity: velocity.x },
+    ),
+    y: inertiaSegment(
+      { type: "inertia", power, ...(bounds.top === undefined ? {} : { min: bounds.top }), ...(bounds.bottom === undefined ? {} : { max: bounds.bottom }) },
+      { from: from.y, to: from.y, velocity: velocity.y },
+    ),
+  };
+  const driver = createBrowserDriver();
+  const start = driver.scheduler.now();
+  let handle: number | undefined;
+  let cancelled = false;
+  const tick = (): void => {
+    if (cancelled) return;
+    const elapsed = driver.scheduler.now() - start;
+    const doneX = segments.x.done(elapsed);
+    const doneY = segments.y.done(elapsed);
+    const x = limit(segments.x.at(elapsed).value, bounds.left, bounds.right);
+    const y = limit(segments.y.at(elapsed).value, bounds.top, bounds.bottom);
+    node.style.transition = "none";
+    node.style.transform = "translate3d(" + String(x) + "px, " + String(y) + "px, 0)";
+    if (doneX && doneY) {
+      readTravel();
+      return;
+    }
+    handle = driver.scheduler.request(tick);
+  };
+  handle = driver.scheduler.request(tick);
+  return handle !== undefined;
 }
 
 /** One axis of a constraint, with an elastic overshoot that approaches the bound. */

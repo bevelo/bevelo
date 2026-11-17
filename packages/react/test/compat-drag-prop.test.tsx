@@ -36,7 +36,11 @@ describe("drag prop", () => {
     ).not.toThrow();
   });
 
-  it("still refuses dragMomentum, which needs the inertia launcher this wiring does not use", () => {
-    expect(() => mount(createElement(motion.div as never, { dragMomentum: true } as never))).toThrow(/not implemented/u);
+  it("accepts dragMomentum, which throws with the engine's inertia segment", () => {
+    expect(() => mount(createElement(motion.div as never, { drag: true, dragMomentum: 0.5 } as never))).not.toThrow();
+  });
+
+  it("still refuses dragSnapToOrigin, which is a policy the host composes", () => {
+    expect(() => mount(createElement(motion.div as never, { dragSnapToOrigin: true } as never))).toThrow(/not implemented/u);
   });
 });

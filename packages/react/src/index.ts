@@ -516,6 +516,7 @@ export type {
   MotionTarget,
   MotionTransition,
   AnimatePlayback,
+  DragControlsHandle,
   MotionConfigValue,
   ScopedAnimate,
   ScrollFacade,

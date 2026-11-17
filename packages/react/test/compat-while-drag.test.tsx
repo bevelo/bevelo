@@ -35,7 +35,19 @@ describe("whileDrag", () => {
     ).not.toThrow();
   });
 
-  it("still refuses dragMomentum, which needs a release velocity the controller does not report", () => {
-    expect(() => mount(createElement(motion.div as never, { dragMomentum: true } as never))).toThrow(/not implemented/u);
+  it("fills a dragControls handle with stop and cancel, and no start", () => {
+    const controls: { stop?: () => void; cancel?: (reason?: string) => void; start?: () => void } = {};
+    expect(() => mount(createElement(motion.div, { drag: true, dragControls: controls }))).not.toThrow();
+    // The handle is filled once the controller exists.
+    expect(typeof controls.stop).toBe("function");
+    expect(typeof controls.cancel).toBe("function");
+    // start() is the reference's, and is absent because the engine has no seam for it.
+    expect(controls.start).toBeUndefined();
+  });
+
+  it("accepts dragMomentum, sampling the release velocity from the drag itself", () => {
+    expect(() => mount(createElement(motion.div, { drag: true, dragMomentum: true }))).not.toThrow();
+    expect(() => mount(createElement(motion.div, { drag: true, dragMomentum: 0.3 }))).not.toThrow();
+    expect(() => mount(createElement(motion.div, { drag: true, dragMomentum: false }))).not.toThrow();
   });
 });
