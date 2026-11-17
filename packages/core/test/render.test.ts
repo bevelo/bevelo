@@ -130,6 +130,130 @@ describe("update", () => {
     expect(element.children[1]).toBe(nodeA);
   });
 
+  it("moves only the child that moved", () => {
+    // The reorder loop used to compare against `childNodes[index]` and insert on every
+    // mismatch. Each insert shifts the list, so the index was stale for the next child and the
+    // whole tail was re-inserted: moving one row from the top to the bottom of a 1,000-row list
+    // issued 999 inserts in Chrome. The count is the assertion, because the resulting order
+    // was always correct — only the cost was wrong, which is why no test caught it.
+    const ids = Array.from({ length: 50 }, (_, index) => index);
+    const before: Description = { tag: "ul", children: ids.map((id) => ({ tag: "li", key: id, children: [String(id)] })) };
+    const element = make(before);
+
+    // One move: the first row goes to the end.
+    const after: Description = {
+      tag: "ul",
+      children: [...ids.slice(1), ids[0]!].map((id) => ({ tag: "li", key: id, children: [String(id)] })),
+    };
+
+    const original = element.insertBefore.bind(element);
+    let inserts = 0;
+    element.insertBefore = ((node: Node, anchor: Node | null) => {
+      inserts += 1;
+      return original(node, anchor);
+    }) as typeof element.insertBefore;
+
+    update(element, before, after);
+
+    expect(inserts).toBe(1);
+    expect([...element.children].map((child) => child.textContent)).toEqual(
+      [...ids.slice(1), ids[0]!].map(String),
+    );
+  });
+
+  it("moves nothing when the order is unchanged", () => {
+    const ids = Array.from({ length: 20 }, (_, index) => index);
+    const describe = (): Description => ({
+      tag: "ul",
+      children: ids.map((id) => ({ tag: "li", key: id, children: [String(id)] })),
+    });
+    const element = make(describe());
+
+    const original = element.insertBefore.bind(element);
+    let inserts = 0;
+    element.insertBefore = ((node: Node, anchor: Node | null) => {
+      inserts += 1;
+      return original(node, anchor);
+    }) as typeof element.insertBefore;
+
+    update(element, describe(), describe());
+    expect(inserts).toBe(0);
+  });
+
+  it("moves the smaller half on a partial reorder", () => {
+    // Ascending positions are already in the right relative order and stay put, so a list that
+    // is mostly in order costs a few moves rather than one per row. Five of six rows keep
+    // their places; the one that moved to the front is the only insert.
+    const ids = [1, 2, 3, 4, 5, 6];
+    const before: Description = { tag: "ul", children: ids.map((id) => ({ tag: "li", key: id, children: [String(id)] })) };
+    const element = make(before);
+
+    const after: Description = {
+      tag: "ul",
+      children: [6, 1, 2, 3, 4, 5].map((id) => ({ tag: "li", key: id, children: [String(id)] })),
+    };
+
+    const original = element.insertBefore.bind(element);
+    let inserts = 0;
+    element.insertBefore = ((node: Node, anchor: Node | null) => {
+      inserts += 1;
+      return original(node, anchor);
+    }) as typeof element.insertBefore;
+
+    update(element, before, after);
+    expect(inserts).toBe(1);
+    expect([...element.children].map((child) => child.textContent)).toEqual(["6", "1", "2", "3", "4", "5"]);
+  });
+
+  it("reverses a list with the minimum number of moves", () => {
+    // A full reversal has no increasing run longer than one, so every node but one moves: the
+    // assertion is that it is exactly n - 1, not n squared.
+    const ids = [1, 2, 3, 4, 5, 6, 7, 8];
+    const before: Description = { tag: "ul", children: ids.map((id) => ({ tag: "li", key: id, children: [String(id)] })) };
+    const element = make(before);
+    const after: Description = {
+      tag: "ul",
+      children: [...ids].reverse().map((id) => ({ tag: "li", key: id, children: [String(id)] })),
+    };
+
+    const original = element.insertBefore.bind(element);
+    let inserts = 0;
+    element.insertBefore = ((node: Node, anchor: Node | null) => {
+      inserts += 1;
+      return original(node, anchor);
+    }) as typeof element.insertBefore;
+
+    update(element, before, after);
+    expect(inserts).toBe(ids.length - 1);
+    expect([...element.children].map((child) => child.textContent)).toEqual(ids.map(String).reverse());
+  });
+
+  it("keeps a moved node's identity and content", () => {
+    // The point of minimal moves is that a row keeps its DOM node — and therefore focus, a
+    // running animation and the host's own content — instead of being rebuilt.
+    const before: Description = {
+      tag: "ul",
+      children: [
+        { tag: "li", key: "a", children: ["A"] },
+        { tag: "li", key: "b", children: ["B"] },
+        { tag: "li", key: "c", children: ["C"] },
+      ],
+    };
+    const element = make(before);
+    const nodeA = element.children[0];
+
+    update(element, before, {
+      tag: "ul",
+      children: [
+        { tag: "li", key: "b", children: ["B"] },
+        { tag: "li", key: "c", children: ["C"] },
+        { tag: "li", key: "a", children: ["A"] },
+      ],
+    });
+    expect(element.children[2]).toBe(nodeA);
+    expect(nodeA?.textContent).toBe("A");
+  });
+
   it("removes keyed children that disappear", () => {
     const before: Description = {
       tag: "ul",

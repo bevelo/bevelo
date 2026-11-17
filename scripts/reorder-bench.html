@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>reorder bench</title>
+    <!--
+      The page `scripts/check-reorder.mjs` loads. It imports the renderer the script built
+      (render.js) and exposes `window.runBench(count)`, which counts DOM insertions per reorder
+      shape. All of the measurement lives here rather than in the runner so the numbers are the
+      renderer's own, taken in the page that owns the DOM.
+    -->
+    <style>
+      body { margin: 0; font: 13px system-ui, sans-serif; }
+      ul { margin: 0; padding: 0; list-style: none; }
+      li { height: 20px; }
+    </style>
+  </head>
+  <body>
+    <div id="host"></div>
+    <script type="module">
+      import { create, update } from "/render.mjs";
+
+      /** A keyed list of `order` rows. */
+      const list = (order) => ({
+        tag: "ul",
+        children: order.map((id) => ({
+          tag: "li",
+          key: id,
+          attrs: { "data-id": String(id) },
+          children: ["row " + String(id)],
+        })),
+      });
+
+      /** Counts insertBefore calls on one element until restored. */
+      function counter(element) {
+        const original = element.insertBefore.bind(element);
+        let count = 0;
+        element.insertBefore = (node, anchor) => {
+          count += 1;
+          return original(node, anchor);
+        };
+        return {
+          get count() {
+            return count;
+          },
+          restore() {
+            element.insertBefore = original;
+          },
+        };
+      }
+
+      /** Median of `reps` runs, in ms. */
+      function medianOf(fn, reps) {
+        const samples = [];
+        for (let i = 0; i < reps; i += 1) {
+          const start = performance.now();
+          fn(i);
+          samples.push(performance.now() - start);
+        }
+        samples.sort((a, b) => a - b);
+        return samples[Math.floor(samples.length / 2)];
+      }
+
+      window.runBench = function runBench(count) {
+        const host = document.getElementById("host");
+        host.textContent = "";
+        const ids = Array.from({ length: count }, (_, index) => index);
+        let order = ids.slice();
+        let current = list(order);
+        const element = create(current);
+        host.append(element);
+        const root = host.firstElementChild;
+
+        // Warm the paths so the first run does not pay for compilation.
+        for (let i = 0; i < 3; i += 1) {
+          const next = list(order);
+          update(root, current, next);
+          current = next;
+        }
+
+        // One move: the first row goes to the end. The drag-a-card-to-the-bottom case, and the
+        // one the old placement loop got most wrong.
+        const oneMove = (() => {
+          const shim = counter(root);
+          const head = order.shift();
+          order.push(head);
+          const next = list(order);
+          update(root, current, next);
+          current = next;
+          shim.restore();
+          return shim.count;
+        })();
+
+        const oneMoveMs = medianOf(() => {
+          const head = order.shift();
+          order.push(head);
+          const next = list(order);
+          update(root, current, next);
+          current = next;
+        }, 5);
+
+        // A full reversal: no increasing run longer than one, so every row but one must move.
+        const reverse = (() => {
+          const shim = counter(root);
+          order = order.slice().reverse();
+          const next = list(order);
+          update(root, current, next);
+          current = next;
+          shim.restore();
+          return shim.count;
+        })();
+
+        const reverseMs = medianOf(() => {
+          order = order.slice().reverse();
+          const next = list(order);
+          update(root, current, next);
+          current = next;
+        }, 5);
+
+        // No-op: the same order again. Nothing should move at all.
+        const noop = (() => {
+          const shim = counter(root);
+          const next = list(order);
+          update(root, current, next);
+          current = next;
+          shim.restore();
+          return shim.count;
+        })();
+
+        // The rendered order really is the reverse, so a fast wrong answer cannot pass.
+        const rendered = [...root.children].map((child) => child.dataset.id);
+        const expected = order.map(String);
+
+        host.textContent = "";
+        return {
+          oneMove: { inserts: oneMove, ms: +oneMoveMs.toFixed(2) },
+          reverse: { inserts: reverse, ms: +reverseMs.toFixed(2) },
+          noop: { inserts: noop },
+          correct: rendered.length === expected.length && rendered.every((id, index) => id === expected[index]),
+        };
+      };
+      window.benchReady = true;
+    </script>
+  </body>
+</html>

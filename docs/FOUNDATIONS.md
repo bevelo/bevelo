@@ -137,3 +137,18 @@ A component in this kit declares props (with defaults and their types), a machin
 its interaction, and a description of its DOM. It contains no geometry, no timing and
 no keyboard bookkeeping of its own: those come from the domains above, which is what
 keeps components short and their behaviour testable separately.
+
+The renderer patches by key, and a keyed reorder moves **as few nodes as the new order
+requires**. That sounds like an implementation detail and is not: the first version
+compared each new position against `childNodes[index]` and inserted on every mismatch, so
+one insert shifted the list and stale index made the loop re-insert the whole tail. Chrome
+measured the cost — moving one row from the top to the bottom of a 1,000-row list issued
+**999** `insertBefore` calls, and a 5,000-row reversal took 46ms against 2.4ms for 1,000.
+The *order* was always correct, which is why 4,185 core tests passed over it.
+
+The fix is a longest-increasing-subsequence pass: nodes whose current positions already
+ascend are in the right relative order and are never touched, and the rest are inserted
+right to left. One move is one insert; a reversal is n − 1. `scripts/check-reorder.mjs`
+measures the insertion *counts* in Chrome as the assertion (exact: 1, n − 1, 0) and prints
+the timings as evidence, because jsdom's `insertBefore` is an array splice and reports
+nothing about what the browser pays.
