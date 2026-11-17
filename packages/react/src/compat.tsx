@@ -373,7 +373,7 @@ import type {
 import { createPortal } from "react-dom";
 import { createFrameLoop } from "@ui-kit/runtime";
 import type { ActivationOptions, FrameLoop, Rect } from "@ui-kit/runtime";
-import { DEFAULT_TWEEN_MS, animate, createGestureState, createInView, createPresenceList, createScheduler, createScrollSource, cubicBezier, easeOutCubic, inertiaSegment, keyframesSegment } from "@ui-kit/motion";
+import { DEFAULT_TWEEN_MS, animate, createGestureState, createInView, createPresenceList, createScheduler, createScrollSource, cubicBezier, easeOut, easeOutCubic, inertiaSegment, keyframesSegment } from "@ui-kit/motion";
 import type { Animation } from "@ui-kit/motion";
 import type { Driver, Easing } from "@ui-kit/motion";
 import type {
@@ -1353,6 +1353,7 @@ function useCompatMotion<Tag extends StageTag>(
     layoutNode,
     drag !== undefined && drag !== false,
     {
+      id: (props as { id?: string }).id,
       axis: drag === "x" || drag === "y" ? drag : undefined,
       constraints: dragConstraints,
       elastic: dragElastic,
@@ -1682,6 +1683,8 @@ export interface DragControlsHandle {
 }
 
 interface DragHookOptions {
+  /** The id this element registers under inside a DndContext. */
+  readonly id?: string | undefined;
   readonly axis?: "x" | "y" | undefined;
   readonly constraints?: number | { readonly left?: number; readonly right?: number; readonly top?: number; readonly bottom?: number } | undefined;
   readonly elastic?: number | undefined;
@@ -1705,12 +1708,21 @@ function useDragProp(
   // every render (attach/unattach per frame would cancel a live drag).
   const latest = useRef(options);
   latest.current = options;
+  // Inside a DndContext the drag joins that context's space and controller instead of
+  // making its own: two controllers over one document would each measure the same nodes and
+  // answer two different `over` ids, and a `motion.div drag` dropped among `useSortable`
+  // rows would be invisible to them. `useContext` directly, not useDragContext, because a
+  // motion component outside a provider is ordinary and must not throw.
+  const outer = useContext(DragContext);
 
   useIsomorphicLayoutEffect(() => {
     const node = nodeRef.current;
     if (!enabled || node === null || typeof window === "undefined") return;
-    const space = createDragSpace(window.document);
-    const controller = createDragController({ space, frame: loop });
+    // One controller per drag: the context's when there is one, a private one otherwise.
+    const shared = outer?.engine ?? null;
+    const space = shared?.space ?? createDragSpace(window.document);
+    const controller = shared?.controller ?? createDragController({ space, frame: loop });
+    const ownsController = shared === null;
     let travel = { x: 0, y: 0 };
     // Momentum needs a velocity, and the controller's snapshot does not carry one, so the
     // hook samples its own: the last two deltas over the time between them. That is the same
@@ -1788,7 +1800,17 @@ function useDragProp(
       }
     });
 
-    const detach = controller.attach({ id: "motion-drag", element: node });
+    // A draggable is also a drop target: a `motion.div drag` among sortable rows has to be
+    // something the other rows can be dropped onto, or the plan would route around it.
+    //
+    // The id has to be unique per element, and a private controller needs no registry entry
+    // at all (nothing else would collide with it). A shared one does, so an element without
+    // an `id` gets one from a counter — the alternative was every anonymous draggable
+    // claiming "motion-drag" and the second registration throwing.
+    const dragId = latest.current.id ?? "motion-drag-" + String(nextDragSerial++);
+    const unregisterDroppable =
+      shared === null ? undefined : space.registerDroppable({ id: dragId, element: node });
+    const detach = controller.attach({ id: dragId, element: node });
     // The host's handle is filled here rather than returned, because the controller only
     // exists while the effect does. Assigning onto the object the host passed keeps the
     // reference stable across renders.
@@ -1800,11 +1822,14 @@ function useDragProp(
     return () => {
       detach();
       stop();
-      controller.dispose();
+      unregisterDroppable?.();
+      // A shared controller belongs to the provider: disposing it here would end every other
+      // draggable on the page.
+      if (ownsController) controller.dispose();
       node.style.transform = restore.transform;
       node.style.transition = restore.transition;
     };
-  }, [nodeRef, enabled, loop]);
+  }, [nodeRef, enabled, loop, outer]);
 }
 
 
@@ -1872,6 +1897,9 @@ function startMomentum(
   handle = driver.scheduler.request(tick);
   return handle !== undefined;
 }
+
+/** Distinguishes anonymous draggables inside one shared controller. */
+let nextDragSerial = 1;
 
 /** One axis of a constraint, with an elastic overshoot that approaches the bound. */
 function resistAxis(value: number, min: number, max: number, elastic: number): number {
@@ -2564,8 +2592,14 @@ export interface AnimateLayoutChangesArgs {
   readonly [field: string]: unknown;
 }
 
-/** The function a host passes as animateLayoutChanges. Accepted, never called (GAPS.26). */
-export type AnimateLayoutChanges = (args: AnimateLayoutChangesArgs) => boolean;
+/**
+ * Whether a displaced row animates, and how.
+ *
+ * `true` animates the plan's offset with the engine's tween on the injected frame loop; a
+ * function is asked per move (dnd-kit's shape, called with no arguments). `false` and
+ * `undefined` leave the movement to the CSS transition this surface has always written.
+ */
+export type AnimateLayoutChanges = boolean | ((args: AnimateLayoutChangesArgs) => boolean);
 
 /**
  * dnd-kit's defaultAnimateLayoutChanges, accepted and ignored.
@@ -3700,11 +3734,22 @@ export interface UseDraggableOptions {
   /** A boolean, or the per-role bag dnd-kit's hooks take (GAPS.26). */
   readonly disabled?: DndDisabled;
   /**
-   * Accepted and ignored (GAPS.26): dnd-kit asks whether a layout change should animate,
-   * and this bridge has no per-key layout animation to gate - the plan's measured offsets
-   * are the only movement, and they are applied as a transform (GAPS.18).
+   * Whether the displaced rows travel through the engine or through CSS.
+   *
+   * `false` (the default) writes `transition` and leaves the movement to CSS, which is what a
+   * host already reading that string expects. `true` animates the plan's offset with the
+   * engine's tween on the injected frame loop, and a function is asked per move (dnd-kit's
+   * shape, called with no arguments). `gapPolicy` chooses the curve; without one it is the
+   * house tween.
+   *
+   * Why it is not the default: switching it changes how every existing board moves, and a
+   * CSS transition is not wrong — it is just less controllable than a segment.
    */
   readonly animateLayoutChanges?: AnimateLayoutChanges;
+  /** The curve an animated gap travels on. Defaults to the house tween. */
+  readonly gapPolicy?: Policy;
+  /** The loop an animated gap runs on. Without one the compat frame is used. */
+  readonly frame?: FrameLoop;
 }
 
 /** What useDraggable returns. */
@@ -3947,6 +3992,117 @@ export interface SortableState {
 const GAP_TRANSITION_CSS =
   "transform " + DEFAULT_TWEEN_MS + "ms cubic-bezier(0.25, 0.1, 0.35, 1)";
 
+
+/**
+ * The plan's displacement, animated by the engine instead of by CSS.
+ *
+ * GAPS.18 used to say this was CSS and that was the end of it. That is a real loss on a
+ * board: a `transition` on a transform the pointer writes every frame is a rubber band on the
+ * active row, and a row that jumps two slots in one move gets one long tween rather than the
+ * acceleration of a spring. The core `sortable` component has animated its gaps through
+ * `@ui-kit/motion` from the start — this is the same call, on the surface dnd-kit's shape gets.
+ *
+ * A host opts in with `animateGaps`, or by passing a `gapPolicy` (a spring). The default stays
+ * CSS, because a host that already reads `transition` should keep seeing a string: changing
+ * the default would change every existing board at once.
+ */
+function useAnimatedGaps(
+  nodeRef: { readonly current: Element | null },
+  entry: PlanEntry | undefined,
+  active: boolean,
+  enabled: boolean,
+  policy: Policy | undefined,
+  frame: FrameLoop | undefined,
+): void {
+  const loop = compatFrame(frame);
+  const node = nodeRef.current;
+  const track = useRef<{ animation: Animation | null; x: number; y: number } | null>(null);
+  const target = useRef({ x: 0, y: 0 });
+  target.current = { x: entry?.x ?? 0, y: entry?.y ?? 0 };
+
+  useIsomorphicLayoutEffect(() => {
+    if (!enabled || node === null || active) {
+      // The active row follows the pointer, so a tween on it is the rubber band GAPS.17
+      // names; it is written directly by the host and left alone here.
+      track.current?.animation?.stop();
+      track.current = null;
+      return;
+    }
+    const to = target.current;
+    const from = track.current === null ? { x: 0, y: 0 } : track.current;
+    if (Math.abs(to.x - from.x) < 0.5 && Math.abs(to.y - from.y) < 0.5) return;
+    track.current?.animation?.stop();
+    const current = { x: from.x, y: from.y };
+    const animationX = animateScalar(node, "x", current, to, policy, loop, (value) => {
+      current.x = value;
+      writeTranslate(node, current);
+    });
+    const animationY = animateScalar(node, "y", current, to, policy, loop, (value) => {
+      current.y = value;
+      writeTranslate(node, current);
+    });
+    track.current = {
+      animation: {
+        get done() {
+          return animationX.done && animationY.done;
+        },
+        stop: () => {
+          animationX.stop();
+          animationY.stop();
+        },
+        finished: Promise.all([animationX.finished, animationY.finished]).then(() => undefined),
+      },
+      x: current.x,
+      y: current.y,
+    };
+    return () => {
+      animationX.stop();
+      animationY.stop();
+    };
+  }, [node, enabled, active, entry?.x, entry?.y, loop, policy]);
+}
+
+/** One axis of a gap tween, on the host's frame loop. */
+function animateScalar(
+  _node: Element,
+  _axis: "x" | "y",
+  current: { x: number; y: number },
+  to: { x: number; y: number },
+  policy: Policy | undefined,
+  loop: FrameLoop,
+  write: (value: number) => void,
+): Animation {
+  const axis = _axis;
+  const from = axis === "x" ? current.x : current.y;
+  const goal = axis === "x" ? to.x : to.y;
+  const resolved = policy ?? { type: "tween", durationMs: DEFAULT_TWEEN_MS };
+  if (resolved.type === "tween") {
+    return animate({
+      from,
+      to: goal,
+      driver: { scheduler: createScheduler(), reducedMotion: () => false },
+      durationMs: resolved.durationMs ?? DEFAULT_TWEEN_MS,
+      easing: resolved.ease ?? easeOut,
+      onUpdate: write,
+    } as never);
+  }
+  // A spring segment is sampled by the engine's own solver, so the hook drives it the same
+  // way the core sortable does: one animation whose value is the segment's answer.
+  return animate({
+    from,
+    to: goal,
+    driver: { scheduler: createScheduler(), reducedMotion: () => false },
+    spring: resolved,
+    onUpdate: write,
+  } as never);
+}
+
+/** A plan offset as the transform string a row is drawn with. */
+function writeTranslate(node: Element, offset: { x: number; y: number }): void {
+  (node as HTMLElement).style.transform =
+    "translate3d(" + String(offset.x) + "px, " + String(offset.y) + "px, 0)";
+}
+
 /** The plan's entry as the transform a dnd-kit host writes. */
 function transformOf(entry: PlanEntry | undefined): DndTransform | null {
   if (entry === undefined) return null;
@@ -3971,10 +4127,22 @@ export function useSortable(options: UseDraggableOptions): SortableState {
   // in the plan (it follows the pointer), so this is null for it exactly as GAPS.17 says, and
   // a keyboard lift - whose plan does include the lifted row - gets its own offset the same
   // way every displaced row does.
-  const transform = useMemo(() => transformOf(view.plan.get(id)), [view.plan, id]);
+  const entry = view.plan.get(id);
+  const transform = useMemo(() => transformOf(entry), [view.plan, id]);
+
+  // The engine half, opt-in: when the host asks for animated gaps the plan's offset is
+  // written by a track on the frame loop instead of by the CSS transition below.
+  const wantsAnimation =
+    options.animateLayoutChanges === true ||
+    (typeof options.animateLayoutChanges === "function" && options.animateLayoutChanges({} as never));
+  const nodeRef = useRef<Element | null>(null);
+  const attachNode = useCallback((node: Element | null) => {
+    nodeRef.current = node;
+  }, []);
+  useAnimatedGaps(nodeRef, entry, active, wantsAnimation, options.gapPolicy, options.frame);
   const setNodeRef = useMemo(
-    () => mergeRefs<Element>(draggable.setNodeRef, droppable.setNodeRef),
-    [draggable.setNodeRef, droppable.setNodeRef],
+    () => mergeRefs<Element>(draggable.setNodeRef, droppable.setNodeRef, attachNode),
+    [draggable.setNodeRef, droppable.setNodeRef, attachNode],
   );
   return {
     setNodeRef,
@@ -3989,7 +4157,7 @@ export function useSortable(options: UseDraggableOptions): SortableState {
     transform,
     // No transition while the active row follows the pointer: a CSS transition on a value
     // that changes every move is the rubber band the reference disables too.
-    transition: active ? undefined : GAP_TRANSITION_CSS,
+    transition: active || wantsAnimation ? undefined : GAP_TRANSITION_CSS,
     isDragging: active,
   };
 }
