@@ -22,3 +22,6 @@ export const Item = createReactComponent(item, {
 
 /** Props for `Item`. */
 export type ItemProps = PropsOfComponent<typeof Item>;
+
+export { ItemRoot, ItemLeading, ItemContent, ItemTitle, ItemDescription, ItemTrailing, ItemMeta } from "./item-parts";
+export type { ItemRootProps } from "./item-parts";

@@ -1695,8 +1695,18 @@ export function createParts<Renderers extends Record<string, LoosePartRenderer>>
         internals.store.version,
         internals.store.version,
       );
-      const view = internals.part(name);
+      // A part the component renders more than once — a rating's five stars, a
+      // carousel's slides — is chosen by `index`, the same option `usePart`
+      // takes. Without it every one of them would render the first match, which
+      // is a silent wrong answer rather than an error: five stars that all press
+      // the first one look right until a user touches them.
+      const index = rest["index"];
+      const options = typeof index === "number" ? { index } : undefined;
+      const view = internals.part(name, options);
       const merged = mergeProps(view?.props ?? {}, rest);
+      // `index` selected the part; writing it onto the element would put a
+      // private prop in the DOM.
+      delete (merged as Record<string, unknown>)["index"];
       return (renderer as PartRenderer<Record<string, unknown>, PrimitiveHandle>)(merged, {
         handle,
         state: view?.state ?? handle.state,

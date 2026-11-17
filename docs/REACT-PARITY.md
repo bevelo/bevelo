@@ -529,3 +529,40 @@ The six hand-written surfaces stay hand-written: `avatar`, `slider`, `tabs`,
 of `InlineBadge`). `createParts` is what the generated files use, and it is the same
 primitive ui-sdk exposes — the difference is that here the part's tag comes from the
 component's description instead of being hard-coded per part.
+
+### What the four "blockers" actually were
+
+The rules in `report-direct-candidates.mjs` were derived from switches that broke,
+and three of them turned out to be wrong once the composition surface was built
+properly. This is the corrected picture, measured by mounting each case.
+
+| what looked like a blocker | what it actually was |
+|---|---|
+| a machine or element listener | **not a blocker.** `rating` composes fine: its stars render the component's own listeners, and clicking one reports `aria-valuenow=2`. The earlier failure was the composition root rendering nothing. |
+| a `mount()` | **not a blocker for composition.** `image`, `waterfall`, `scroll-area` and `image-cropper` all render their root through the parts. What `mount` costs is the *direct* path (React would commit a node nobody mounted) — a different question. |
+| a portalled root | **half true.** `dialog` portals its *root*, so a composition root must not render it or the dialog appears twice. `select` portals only its *panel*: its root is an ordinary button and must be rendered. Detect the root, not the word. |
+
+The one real consequence: a composition root has to render the element the component
+describes, or the parts have nothing to hang from and the host loses the root's own
+attributes (`role=listbox`, `role=toolbar`) and listeners. `<Name>Root` therefore
+renders `usePart("root", …)` and puts the host's children inside it — except for a
+ported root, where it renders only its children.
+
+Two names a part cannot take, both found by a compile error rather than chosen:
+`root` (the composition root exports `XRoot` already) and a part named after its own
+component, which now exports as `<Name>Surface` instead of the tautological
+`SkeletonSkeleton`.
+
+### The inline surface, for components that must stay inline
+
+Four wrappers exist twice, because a content slot and a single node cannot be the
+same component — React cannot render a node that already exists, so a slot would
+have two:
+
+| whole component | inline surface | what the inline one gives up |
+|---|---|---|
+| `Button` | `InlineButton` | host JSX children (text and descriptions still work) |
+| `Badge` | `InlineBadge` | host JSX children |
+
+Both keep the component's behaviour: `InlineButton` fires `onClick`, honours
+`disabled` and sets `aria-disabled`, and is valid inside a `<p>`.

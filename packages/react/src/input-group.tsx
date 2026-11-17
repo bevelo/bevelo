@@ -16,3 +16,6 @@ export const InputGroup = createReactComponent(inputGroup, { channels: true });
 
 /** Props for `InputGroup`. */
 export type InputGroupProps = PropsOfComponent<typeof InputGroup>;
+
+export { InputGroupRoot, InputGroupAddonStart, InputGroupControl, InputGroupAddonEnd, InputGroupButton } from "./input-group-parts";
+export type { InputGroupRootProps } from "./input-group-parts";

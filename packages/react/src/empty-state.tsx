@@ -21,3 +21,6 @@ export const EmptyState = createReactComponent(emptyState, {
 
 /** Props for `EmptyState`. */
 export type EmptyStateProps = PropsOfComponent<typeof EmptyState>;
+
+export { EmptyStateRoot, EmptyStateIcon, EmptyStateTitle, EmptyStateDescription, EmptyStateAction, EmptyStateEmpty } from "./empty-state-parts";
+export type { EmptyStateRootProps } from "./empty-state-parts";

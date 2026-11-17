@@ -9,3 +9,6 @@ export const DatePicker = createReactComponent(datePicker);
 
 /** Props for `DatePicker`. */
 export type DatePickerProps = PropsOfComponent<typeof DatePicker>;
+
+export { DatePickerRoot, DatePickerPreset, DatePickerClear, DatePickerHint } from "./date-picker-parts";
+export type { DatePickerRootProps } from "./date-picker-parts";

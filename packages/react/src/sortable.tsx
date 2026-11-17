@@ -9,3 +9,6 @@ export const Sortable = createReactComponent(sortable);
 
 /** Props for `Sortable`. */
 export type SortableProps = PropsOfComponent<typeof Sortable>;
+
+export { SortableRoot, SortableInstructions } from "./sortable-parts";
+export type { SortableRootProps } from "./sortable-parts";

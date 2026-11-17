@@ -16,3 +16,6 @@ export const Input = createReactComponent(input);
 
 /** Props for `Input`, including the alias prop. */
 export type InputProps = PropsOfComponent<typeof Input>;
+
+export { InputRoot, InputInputWrapper } from "./input-parts";
+export type { InputRootProps } from "./input-parts";

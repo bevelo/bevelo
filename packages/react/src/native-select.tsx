@@ -16,3 +16,6 @@ export const NativeSelect = createReactComponent(nativeSelect, { channels: true 
 
 /** Props for `NativeSelect`. */
 export type NativeSelectProps = PropsOfComponent<typeof NativeSelect>;
+
+export { NativeSelectRoot, NativeSelectIcon } from "./native-select-parts";
+export type { NativeSelectRootProps } from "./native-select-parts";

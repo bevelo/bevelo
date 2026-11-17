@@ -19,3 +19,6 @@ export const Kbd = createReactComponent(kbd, { element: "direct", channels: true
 
 /** Props for `Kbd`. */
 export type KbdProps = PropsOfComponent<typeof Kbd>;
+
+export { KbdRoot, KbdKey } from "./kbd-parts";
+export type { KbdRootProps } from "./kbd-parts";

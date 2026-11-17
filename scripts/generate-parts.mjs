@@ -38,15 +38,26 @@ const react = join(root, "packages/react/src");
  * host's JSX would need the element the instance created.
  */
 const TARGETS = {
+  "alert": { component: "alert", title: "Alert" },
   "autocomplete": { component: "autocomplete", title: "Autocomplete" },
   "breadcrumb": { component: "breadcrumb", title: "Breadcrumb" },
   "calendar": { component: "calendar", title: "Calendar" },
+  "card": { component: "card", title: "Card" },
   "carousel": { component: "carousel", title: "Carousel" },
+  "checkbox": { component: "checkbox", title: "Checkbox" },
+  "date-picker": { component: "datePicker", title: "DatePicker" },
+  "empty-state": { component: "emptyState", title: "EmptyState" },
+  "error-state": { component: "errorState", title: "ErrorState" },
   "image-cropper": { component: "imageCropper", title: "ImageCropper" },
   "image": { component: "image", title: "Image" },
+  "input-group": { component: "inputGroup", title: "InputGroup" },
+  "input": { component: "input", title: "Input" },
+  "item": { component: "item", title: "Item" },
+  "kbd": { component: "kbd", title: "Kbd" },
   "listbox": { component: "listbox", title: "Listbox" },
   "loader": { component: "loader", title: "Loader" },
   "meter": { component: "meter", title: "Meter" },
+  "native-select": { component: "nativeSelect", title: "NativeSelect" },
   "number-input": { component: "numberInput", title: "NumberInput" },
   "otp-input": { component: "otpInput", title: "OtpInput" },
   "pagination": { component: "pagination", title: "Pagination" },
@@ -55,10 +66,20 @@ const TARGETS = {
   "rating": { component: "rating", title: "Rating" },
   "scroll-area": { component: "scrollArea", title: "ScrollArea" },
   "skeleton": { component: "skeleton", title: "Skeleton" },
+  "sortable": { component: "sortable", title: "Sortable" },
+  "spinner": { component: "spinner", title: "Spinner" },
   "steps": { component: "steps", title: "Steps" },
+  "switch": { component: "switchControl", title: "Switch" },
+  "select": { component: "select", title: "Select" },
+  "combobox": { component: "combobox", title: "Combobox" },
+  "command": { component: "command", title: "Command" },
+  "dialog": { component: "dialog", title: "Dialog" },
+  "menu": { component: "menu", title: "Menu" },
+  "textarea": { component: "textarea", title: "Textarea" },
   "timeline": { component: "timeline", title: "Timeline" },
   "toolbar": { component: "toolbar", title: "Toolbar" },
   "tree": { component: "tree", title: "Tree" },
+  "virtual-list": { component: "virtualList", title: "VirtualList" },
   "waterfall-chart": { component: "waterfallChart", title: "WaterfallChart" },
   "waterfall": { component: "waterfall", title: "Waterfall" },
 };
@@ -69,12 +90,11 @@ function partNames(component) {
   const names = [];
   for (const match of source.matchAll(/"data-part":\s*"([^"]+)"/gu)) {
     const name = match[1];
-    // Two names a part cannot take. "root" is the element the composition root
-    // already renders — exporting `XRoot` twice is a redeclaration. A part named
-    // after its own component ("skeleton" in skeleton) would produce
-    // `SkeletonSkeleton`, which is the component's own element and already
-    // reachable as the whole component.
-    if (name === "root" || name === component) {
+    // "root" is the element the composition root publishes; a part with that
+    // name would export `XRoot` twice. It is skipped by name, not by role: the
+    // element a component marks "root" is reachable through the composition root
+    // itself, which is what `presentIn` hands the parts.
+    if (name === "root") {
       continue;
     }
     if (!names.includes(name)) {
@@ -82,6 +102,21 @@ function partNames(component) {
     }
   }
   return names;
+}
+
+/**
+ * The exported name for a part.
+ *
+ * A part named after its own component ("rating" in rating, "skeleton" in
+ * skeleton) is the element the component renders around everything else — its
+ * surface. Naming it `RatingRating` says nothing; `RatingSurface` says what it is
+ * and cannot collide with the composition root.
+ */
+function partExport(title, name) {
+  if (name === title.toLowerCase() || name === title.replace(/[A-Z]/gu, (c) => "-" + c.toLowerCase()).replace(/^-/u, "")) {
+    return title + "Surface";
+  }
+  return title + pascal(name);
 }
 
 /** `track` -> `Track`, `area-canvas` -> `AreaCanvas`. */
@@ -94,6 +129,23 @@ function pascal(name) {
 
 function fileFor({ component, title }, file) {
   // The component file is kebab-case; the core export is camelCase.
+  const source = readFileSync(join(components, file + ".ts"), "utf8");
+  // A portalled *root* is moved into the platform's layer root by the renderer, so
+  // the composition root must not render it — `usePart("root")` would put a second
+  // copy in React's tree and a dialog would appear twice.
+  //
+  // The test is deliberately narrow. Most components that portal something portal a
+  // *panel*, not their root: a select portals its listbox and a menu its panel, while
+  // the element a user focuses stays in place. Treating any portal as a portalled
+  // root made `select` render nothing at all.
+  const portalled =
+    /\bsetupDialog\s*\(/u.test(source) ||
+    /\bmenu\s*\(/u.test(source) ||
+    // A root description: an object literal that carries `portal: true` at the same
+    // level as its own `tag`, and is returned from the view rather than nested in a
+    // children array. Anchoring on the cast the families use keeps a panel portal
+    // from matching.
+    /tag:\s*"(?:div)"[\s\S]{0,120}?portal:\s*true[\s\S]{0,80}?e\.stopPropagation|rootDescription[\s\S]{0,200}?portal:\s*true/u.test(source);
   const parts = partNames(file);
   if (parts.length === 0) {
     return undefined;
@@ -102,7 +154,7 @@ function fileFor({ component, title }, file) {
   // value and not a valid identifier, so it is quoted.
   const key = (name) => (/^[A-Za-z_$][\w$]*$/u.test(name) ? name : JSON.stringify(name));
   const destructured = parts
-    .map((name) => "  " + key(name) + ": " + title + pascal(name) + ",")
+    .map((name) => "  " + key(name) + ": " + partExport(title, name) + ",")
     .join("\n");
   const renderers = parts
     .map((name) => "  " + key(name) + ": (props, { tag }) => createElement(tag, props, props.children as ReactNode),")
@@ -110,6 +162,16 @@ function fileFor({ component, title }, file) {
   const docs = parts
     .map((name) => "/** The `" + name + "` part. */")
     .join("\n");
+
+  // What the composition root renders. A portalled root is moved into the layer
+  // root by the renderer, so a second copy in React's tree would be a second
+  // dialog; the host's parts still work, because they resolve through the layer
+  // root. Every other root is rendered here, which is what gives the host the
+  // component's own attributes (`role=listbox`, `role=tree`, and the listeners
+  // that make a composed rating still report the star a user pressed).
+  const rootBody = portalled
+    ? "    return createElement(Provider, null, children);"
+    : '    return createElement(Provider, null, usePart("root", handle, { children } as never));';
 
   return `// @generated by scripts/generate-parts.mjs — edit the component or the generator, not this file.
 //
@@ -127,7 +189,7 @@ function fileFor({ component, title }, file) {
 import { ${component} } from "@ui-kit/core";
 import { createElement } from "react";
 import type { ReactNode } from "react";
-import { createParts, presentIn, usePrimitive } from "./primitive";
+import { createParts, presentIn, usePart, usePrimitive } from "./primitive";
 
 /** Props for the composition root: the whole component's props, plus children. */
 export interface ${title}RootProps {
@@ -136,15 +198,25 @@ export interface ${title}RootProps {
 }
 
 /**
- * The composition root: it creates the instance, publishes it to the parts below,
- * and renders nothing of its own.
+ * The composition root: it creates the instance and renders the element the
+ * component describes as its root, with the host's children inside it.
+ *
+ * Rendering the root is what makes a composition surface usable: the root carries
+ * the attributes the whole surface needs — a listbox's role, a tree's label, a
+ * toolbar's orientation — and a host that wrote only parts would get them
+ * nowhere. It also keeps the instance's own listeners: a root part is clicked,
+ * focused and keyed like any other, which is why a composed rating still reports
+ * the star a user pressed.
+ *
+ * The parts below read the instance from presentIn, so a part is placed by the
+ * host but driven by the same machine.
  */
 export const ${title}Root = Object.assign(
   function ${title}Root(props: ${title}RootProps): ReactNode {
     const { children, ...options } = props;
     const handle = usePrimitive(${component}, options as never);
     const Provider = presentIn(handle);
-    return createElement(Provider, null, children);
+${rootBody}
   },
   { displayName: "${title}Root" },
 );

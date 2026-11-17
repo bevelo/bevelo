@@ -18,3 +18,6 @@ export const Switch = createReactComponent(switchControl);
 
 /** Props for `Switch`, including the alias prop. */
 export type SwitchProps = PropsOfComponent<typeof Switch>;
+
+export { SwitchRoot, SwitchThumb } from "./switch-parts";
+export type { SwitchRootProps } from "./switch-parts";

@@ -19,3 +19,6 @@ export const Alert = createReactComponent(alert, { channels: true, slots: ["lead
 
 /** Props for `Alert`. */
 export type AlertProps = PropsOfComponent<typeof Alert>;
+
+export { AlertRoot, AlertClose, AlertTitle, AlertDescription, AlertIcon } from "./alert-parts";
+export type { AlertRootProps } from "./alert-parts";

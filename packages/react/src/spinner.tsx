@@ -20,3 +20,6 @@ export const Spinner = createReactComponent(spinner, { element: "direct", channe
 
 /** Props for `Spinner`. */
 export type SpinnerProps = PropsOfComponent<typeof Spinner>;
+
+export { SpinnerRoot, SpinnerRing } from "./spinner-parts";
+export type { SpinnerRootProps } from "./spinner-parts";

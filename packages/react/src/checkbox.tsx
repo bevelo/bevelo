@@ -16,3 +16,6 @@ export const Checkbox = createReactComponent(checkbox);
 
 /** Props for `Checkbox`, including the alias prop. */
 export type CheckboxProps = PropsOfComponent<typeof Checkbox>;
+
+export { CheckboxRoot, CheckboxIndicator } from "./checkbox-parts";
+export type { CheckboxRootProps } from "./checkbox-parts";

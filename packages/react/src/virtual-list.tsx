@@ -28,3 +28,6 @@ export const VirtualList = createReactComponent(virtualList, {
 
 /** Props for `VirtualList`, with `renderRow` returning React content. */
 export type VirtualListProps = PropsOfComponent<typeof VirtualList>;
+
+export { VirtualListRoot, VirtualListSpacer } from "./virtual-list-parts";
+export type { VirtualListRootProps } from "./virtual-list-parts";

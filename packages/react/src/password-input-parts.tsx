@@ -14,7 +14,7 @@
 import { passwordInput } from "@ui-kit/core";
 import { createElement } from "react";
 import type { ReactNode } from "react";
-import { createParts, presentIn, usePrimitive } from "./primitive";
+import { createParts, presentIn, usePart, usePrimitive } from "./primitive";
 
 /** Props for the composition root: the whole component's props, plus children. */
 export interface PasswordInputRootProps {
@@ -23,15 +23,25 @@ export interface PasswordInputRootProps {
 }
 
 /**
- * The composition root: it creates the instance, publishes it to the parts below,
- * and renders nothing of its own.
+ * The composition root: it creates the instance and renders the element the
+ * component describes as its root, with the host's children inside it.
+ *
+ * Rendering the root is what makes a composition surface usable: the root carries
+ * the attributes the whole surface needs — a listbox's role, a tree's label, a
+ * toolbar's orientation — and a host that wrote only parts would get them
+ * nowhere. It also keeps the instance's own listeners: a root part is clicked,
+ * focused and keyed like any other, which is why a composed rating still reports
+ * the star a user pressed.
+ *
+ * The parts below read the instance from presentIn, so a part is placed by the
+ * host but driven by the same machine.
  */
 export const PasswordInputRoot = Object.assign(
   function PasswordInputRoot(props: PasswordInputRootProps): ReactNode {
     const { children, ...options } = props;
     const handle = usePrimitive(passwordInput, options as never);
     const Provider = presentIn(handle);
-    return createElement(Provider, null, children);
+    return createElement(Provider, null, usePart("root", handle, { children } as never));
   },
   { displayName: "PasswordInputRoot" },
 );

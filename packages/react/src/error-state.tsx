@@ -22,3 +22,6 @@ export const ErrorState = createReactComponent(errorState, {
 
 /** Props for `ErrorState`. */
 export type ErrorStateProps = PropsOfComponent<typeof ErrorState>;
+
+export { ErrorStateRoot, ErrorStateRetry, ErrorStateError } from "./error-state-parts";
+export type { ErrorStateRootProps } from "./error-state-parts";

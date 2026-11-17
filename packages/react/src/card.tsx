@@ -19,3 +19,6 @@ export const Card = createReactComponent(card, { channels: true, slots: ["action
 
 /** Props for `Card`. */
 export type CardProps = PropsOfComponent<typeof Card>;
+
+export { CardRoot, CardAction, CardTitle, CardDescription, CardFooter, CardContent } from "./card-parts";
+export type { CardRootProps } from "./card-parts";

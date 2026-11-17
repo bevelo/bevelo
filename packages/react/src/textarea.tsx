@@ -16,3 +16,6 @@ export const Textarea = createReactComponent(textarea);
 
 /** Props for `Textarea`, including the alias prop. */
 export type TextareaProps = PropsOfComponent<typeof Textarea>;
+
+export { TextareaRoot, TextareaTextareaWrapper } from "./textarea-parts";
+export type { TextareaRootProps } from "./textarea-parts";
