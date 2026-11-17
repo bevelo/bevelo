@@ -1864,6 +1864,15 @@
   },
   "parts": [
     {
+      "component": "accordion",
+      "parts": [
+        "accordion",
+        "item",
+        "panel",
+        "trigger"
+      ]
+    },
+    {
       "component": "alert",
       "parts": [
         "close",
@@ -1965,6 +1974,22 @@
       ]
     },
     {
+      "component": "checkbox-group",
+      "parts": [
+        "checkbox",
+        "group",
+        "indicator"
+      ]
+    },
+    {
+      "component": "collapsible",
+      "parts": [
+        "collapsible",
+        "panel",
+        "trigger"
+      ]
+    },
+    {
       "component": "color-picker",
       "parts": [
         "area",
@@ -2013,6 +2038,12 @@
       ]
     },
     {
+      "component": "date-input",
+      "parts": [
+        "input"
+      ]
+    },
+    {
       "component": "date-picker",
       "parts": [
         "clear",
@@ -2025,6 +2056,12 @@
       "parts": [
         "description",
         "title"
+      ]
+    },
+    {
+      "component": "direction",
+      "parts": [
+        "direction"
       ]
     },
     {
@@ -2059,6 +2096,18 @@
         "group",
         "legend",
         "set"
+      ]
+    },
+    {
+      "component": "file-input",
+      "parts": [
+        "input",
+        "input-dropzone",
+        "input-input",
+        "input-item",
+        "input-item-remove",
+        "input-list",
+        "input-trigger"
       ]
     },
     {
@@ -2152,6 +2201,13 @@
       ]
     },
     {
+      "component": "menubar",
+      "parts": [
+        "menu-trigger",
+        "menubar"
+      ]
+    },
+    {
       "component": "meter",
       "parts": [
         "bar",
@@ -2213,6 +2269,15 @@
       ]
     },
     {
+      "component": "radio",
+      "parts": [
+        "group",
+        "indicator",
+        "label",
+        "radio"
+      ]
+    },
+    {
       "component": "rating",
       "parts": [
         "rating",
@@ -2220,10 +2285,25 @@
       ]
     },
     {
+      "component": "resizable",
+      "parts": [
+        "handle",
+        "panel",
+        "resizable"
+      ]
+    },
+    {
       "component": "scroll-area",
       "parts": [
         "content",
         "corner"
+      ]
+    },
+    {
+      "component": "segmented-control",
+      "parts": [
+        "control",
+        "control-item"
       ]
     },
     {
@@ -2241,11 +2321,24 @@
       ]
     },
     {
+      "component": "separator",
+      "parts": [
+        "separator"
+      ]
+    },
+    {
       "component": "sheet",
       "parts": [
         "body",
         "close",
         "handle"
+      ]
+    },
+    {
+      "component": "sidebar",
+      "parts": [
+        "nav",
+        "sidebar"
       ]
     },
     {
@@ -2315,6 +2408,13 @@
       ]
     },
     {
+      "component": "time-input",
+      "parts": [
+        "input",
+        "input-segment"
+      ]
+    },
+    {
       "component": "timeline",
       "parts": [
         "connector",
@@ -2333,6 +2433,30 @@
         "close",
         "description",
         "title"
+      ]
+    },
+    {
+      "component": "toggle",
+      "parts": [
+        "icon",
+        "toggle"
+      ]
+    },
+    {
+      "component": "toggle-group",
+      "parts": [
+        "group",
+        "icon",
+        "toggle"
+      ]
+    },
+    {
+      "component": "token-input",
+      "parts": [
+        "input",
+        "input-editor",
+        "input-token",
+        "input-token-remove"
       ]
     },
     {

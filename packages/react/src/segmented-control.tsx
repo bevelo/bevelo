@@ -16,3 +16,5 @@ export const SegmentedControl = createReactComponent(segmentedControl);
 
 /** Props for `SegmentedControl`, including the alias prop. */
 export type SegmentedControlProps = PropsOfComponent<typeof SegmentedControl>;
+export { SegmentedControlRoot, SegmentedControlControlItem, SegmentedControlControl } from "./segmented-control-parts";
+export type { SegmentedControlRootProps } from "./segmented-control-parts";

@@ -16,3 +16,5 @@ export const ToggleGroup = createReactComponent(toggleGroup);
 
 /** Props for `ToggleGroup`, including the alias prop. */
 export type ToggleGroupProps = PropsOfComponent<typeof ToggleGroup>;
+export { ToggleGroupRoot, ToggleGroupIcon, ToggleGroupToggle, ToggleGroupGroup } from "./toggle-group-parts";
+export type { ToggleGroupRootProps } from "./toggle-group-parts";

@@ -9,3 +9,5 @@ export const Menubar = createReactComponent(menubar);
 
 /** Props for `Menubar`. */
 export type MenubarProps = PropsOfComponent<typeof Menubar>;
+export { MenubarRoot, MenubarMenuTrigger, MenubarSurface } from "./menubar-parts";
+export type { MenubarRootProps } from "./menubar-parts";

@@ -12,3 +12,5 @@ export const Separator = createReactComponent(separator, { element: "direct" });
 
 /** Props for `Separator`. */
 export type SeparatorProps = PropsOfComponent<typeof Separator>;
+export { SeparatorRoot, SeparatorSurface } from "./separator-parts";
+export type { SeparatorRootProps } from "./separator-parts";

@@ -15,3 +15,5 @@ export const Dialog = createReactComponent(dialog);
 
 /** Props for `Dialog`. */
 export type DialogProps = PropsOfComponent<typeof Dialog>;
+export { DialogRoot, DialogTitle, DialogDescription } from "./dialog-parts";
+export type { DialogRootProps } from "./dialog-parts";

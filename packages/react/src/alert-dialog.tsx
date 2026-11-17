@@ -9,3 +9,6 @@ export const AlertDialog = createReactComponent(alertDialog);
 
 /** Props for `AlertDialog`. */
 export type AlertDialogProps = PropsOfComponent<typeof AlertDialog>;
+
+export { AlertDialogRoot, AlertDialogActions, AlertDialogCancel, AlertDialogConfirm } from "./alert-dialog-parts";
+export type { AlertDialogRootProps } from "./alert-dialog-parts";

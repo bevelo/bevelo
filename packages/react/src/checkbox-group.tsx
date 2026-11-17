@@ -16,3 +16,5 @@ export const CheckboxGroup = createReactComponent(checkboxGroup);
 
 /** Props for `CheckboxGroup`, including the alias prop. */
 export type CheckboxGroupProps = PropsOfComponent<typeof CheckboxGroup>;
+export { CheckboxGroupRoot, CheckboxGroupIndicator, CheckboxGroupCheckbox, CheckboxGroupGroup } from "./checkbox-group-parts";
+export type { CheckboxGroupRootProps } from "./checkbox-group-parts";

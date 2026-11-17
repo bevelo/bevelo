@@ -239,6 +239,7 @@ export const fileInput = defineComponent({
           attrs: {
             type: "file",
             "data-slot": "file-input-input",
+            "data-part": "input-input",
             hidden: true,
             "aria-hidden": "true",
             tabindex: "-1",
@@ -272,6 +273,7 @@ export const fileInput = defineComponent({
             "aria-disabled": p.disabled ? "true" : undefined,
             "data-action": "choose",
             "data-slot": "file-input-trigger",
+            "data-part": "input-trigger",
           },
           on: {
             click: (event) => {
@@ -290,6 +292,7 @@ export const fileInput = defineComponent({
               attrs: {
                 "data-dropzone": "",
                 "data-slot": "file-input-dropzone",
+                "data-part": "input-dropzone",
                 "data-state": dragging ? "dragover" : "idle",
                 "aria-hidden": "true",
               },
@@ -342,11 +345,13 @@ export const fileInput = defineComponent({
                   "aria-label": "Selected files",
                   "data-file-list": "",
                   "data-slot": "file-input-list",
+                  "data-part": "input-list",
                 },
                 children: files.map((file, index) => ({
                   tag: "li",
                   key: `file:${index}:${file.name}`,
-                  attrs: { "data-file": "", "data-slot": "file-input-item", "data-file-index": index },
+                  attrs: { "data-file": "", "data-slot": "file-input-item",
+ "data-part": "input-item", "data-file-index": index },
                   children: [
                     { tag: "span", attrs: { "data-file-name": "" }, children: [file.name] },
                     {
@@ -362,6 +367,7 @@ export const fileInput = defineComponent({
                         disabled: p.disabled ? true : undefined,
                         "data-action": "remove",
                         "data-slot": "file-input-item-remove",
+                        "data-part": "input-item-remove",
                       },
                       on: {
                         click: (event) => {
@@ -380,6 +386,7 @@ export const fileInput = defineComponent({
           attrs: {
             role: "group",
             "data-slot": "file-input",
+            "data-part": "input",
             "aria-label": p.label || undefined,
             "data-state": files.length === 0 ? "empty" : "filled",
             "data-disabled": p.disabled ? "" : undefined,

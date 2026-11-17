@@ -16,3 +16,5 @@ export const Direction = createReactComponent(direction, { channels: true });
 
 /** Props for `Direction`. */
 export type DirectionProps = PropsOfComponent<typeof Direction>;
+export { DirectionRoot, DirectionSurface } from "./direction-parts";
+export type { DirectionRootProps } from "./direction-parts";

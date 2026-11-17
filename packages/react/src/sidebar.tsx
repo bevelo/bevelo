@@ -16,3 +16,5 @@ export const Sidebar = createReactComponent(sidebar, { channels: true });
 
 /** Props for `Sidebar`. */
 export type SidebarProps = PropsOfComponent<typeof Sidebar>;
+export { SidebarRoot, SidebarSurface, SidebarNav } from "./sidebar-parts";
+export type { SidebarRootProps } from "./sidebar-parts";

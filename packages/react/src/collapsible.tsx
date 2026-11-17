@@ -9,3 +9,5 @@ export const Collapsible = createReactComponent(collapsible);
 
 /** Props for `Collapsible`. */
 export type CollapsibleProps = PropsOfComponent<typeof Collapsible>;
+export { CollapsibleRoot, CollapsibleSurface, CollapsibleTrigger, CollapsiblePanel } from "./collapsible-parts";
+export type { CollapsibleRootProps } from "./collapsible-parts";

@@ -71,6 +71,29 @@ const TARGETS = {
   "steps": { component: "steps", title: "Steps" },
   "switch": { component: "switchControl", title: "Switch" },
   "aspect-ratio": { component: "aspectRatioBox", title: "AspectRatio" },
+  "alert-dialog": { component: "alertDialog", title: "AlertDialog" },
+  "context-menu": { component: "contextMenu", title: "ContextMenu" },
+  "drawer": { component: "drawer", title: "Drawer" },
+  "mention-menu": { component: "mentionMenu", title: "MentionMenu" },
+  "navigation-menu": { component: "navigationMenu", title: "NavigationMenu" },
+  "sheet": { component: "sheet", title: "Sheet" },
+  "toast": { component: "toast", title: "Toast" },
+  "accordion": { component: "accordion", title: "Accordion" },
+  "checkbox-group": { component: "checkboxGroup", title: "CheckboxGroup" },
+  "collapsible": { component: "collapsible", title: "Collapsible" },
+  "date-input": { component: "dateInput", title: "DateInput" },
+  "direction": { component: "direction", title: "Direction" },
+  "file-input": { component: "fileInput", title: "FileInput" },
+  "menubar": { component: "menubar", title: "Menubar" },
+  "radio": { component: "radio", title: "Radio" },
+  "resizable": { component: "resizable", title: "Resizable" },
+  "segmented-control": { component: "segmentedControl", title: "SegmentedControl" },
+  "separator": { component: "separator", title: "Separator" },
+  "sidebar": { component: "sidebar", title: "Sidebar" },
+  "time-input": { component: "timeInput", title: "TimeInput" },
+  "toggle-group": { component: "toggleGroup", title: "ToggleGroup" },
+  "toggle": { component: "toggle", title: "Toggle" },
+  "token-input": { component: "tokenInput", title: "TokenInput" },
   "select": { component: "select", title: "Select" },
   "combobox": { component: "combobox", title: "Combobox" },
   "command": { component: "command", title: "Command" },
@@ -113,11 +136,21 @@ function partNames(component) {
  * surface. Naming it `RatingRating` says nothing; `RatingSurface` says what it is
  * and cannot collide with the composition root.
  */
+/**
+ * Names a part must not take because the package already publishes them.
+ *
+ * `RadioGroup` is the alias a React host reaches for when it means the whole
+ * component, so a part called `group` cannot have it. A part that would collide
+ * keeps its own meaning in the name: `RadioGroupPart` says which part it is.
+ */
+const RESERVED = new Set(["RadioGroup", "RadioGroupProps"]);
+
 function partExport(title, name) {
   if (name === title.toLowerCase() || name === title.replace(/[A-Z]/gu, (c) => "-" + c.toLowerCase()).replace(/^-/u, "")) {
     return title + "Surface";
   }
-  return title + pascal(name);
+  const candidate = title + pascal(name);
+  return RESERVED.has(candidate) ? candidate + "Part" : candidate;
 }
 
 /** `track` -> `Track`, `area-canvas` -> `AreaCanvas`. */

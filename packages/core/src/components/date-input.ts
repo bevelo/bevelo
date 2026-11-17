@@ -293,6 +293,7 @@ export const dateInput = defineComponent({
           tag: "div",
           attrs: {
             "data-slot": "date-input",
+            "data-part": "input",
             "data-state": empty ? "empty" : "filled",
             "data-disabled": p.disabled ? "" : undefined,
             "data-readonly": p.readOnly ? "" : undefined,

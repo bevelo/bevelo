@@ -123,6 +123,7 @@ export const sidebar = defineComponent({
           tag: "aside",
           attrs: {
             "data-slot": "sidebar",
+            "data-part": "sidebar",
             "data-state": state,
             "data-side": p.side,
             "data-collapsible": p.collapsible,
@@ -133,6 +134,7 @@ export const sidebar = defineComponent({
               attrs: {
                 "aria-label": p.label === "" ? undefined : p.label,
                 "data-slot": "sidebar-nav",
+                "data-part": "nav",
                 "data-state": state,
                 hidden: hidden ? true : undefined,
                 inert: hidden ? true : undefined,

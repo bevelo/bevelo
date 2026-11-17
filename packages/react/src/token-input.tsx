@@ -16,3 +16,5 @@ export const TokenInput = createReactComponent(tokenInput);
 
 /** Props for `TokenInput`, including the alias prop. */
 export type TokenInputProps = PropsOfComponent<typeof TokenInput>;
+export { TokenInputRoot, TokenInputInputToken, TokenInputInputTokenRemove, TokenInputInput, TokenInputInputEditor } from "./token-input-parts";
+export type { TokenInputRootProps } from "./token-input-parts";

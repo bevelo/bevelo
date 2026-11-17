@@ -209,6 +209,7 @@ export const checkboxGroup = defineComponent({
               "data-indicator": "",
               "data-state": state,
               "data-slot": "checkbox-indicator",
+              "data-part": "indicator",
             },
           };
 
@@ -221,6 +222,7 @@ export const checkboxGroup = defineComponent({
             attrs: {
               role: "checkbox",
               "data-slot": "checkbox",
+              "data-part": "checkbox",
               "aria-checked": checked ? "true" : "false",
               "aria-label": item.label,
               "aria-disabled": disabled ? "true" : undefined,
@@ -270,6 +272,7 @@ export const checkboxGroup = defineComponent({
           attrs: {
             role: "group",
             "data-slot": "checkbox-group",
+            "data-part": "group",
             // A group's name is the only thing that tells a screen-reader user
             // these boxes belong together, so it is written whenever given.
             "aria-label": p.label || undefined,

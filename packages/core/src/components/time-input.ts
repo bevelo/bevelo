@@ -352,6 +352,7 @@ export const timeInput = defineComponent({
           autocomplete: "off",
           role: "spinbutton",
           "data-slot": "time-input-segment",
+          "data-part": "input-segment",
           value: controlText,
           "aria-label": hour ? "Hour" : "Minute",
           "aria-valuemin": min,
@@ -487,6 +488,7 @@ export const timeInput = defineComponent({
           attrs: {
             role: p.singleField ? undefined : "group",
             "data-slot": "time-input",
+            "data-part": "input",
             "aria-label": p.singleField ? undefined : p.label,
             "aria-disabled": p.disabled ? "true" : undefined,
             "data-state": empty ? "empty" : "filled",

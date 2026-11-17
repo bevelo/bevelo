@@ -54,3 +54,6 @@ SheetDrawer.displayName = "SheetDrawer";
 
 // What a sheet reports when it closes, widened with the gesture it adds.
 export type { SheetDismissReason } from "./sheet-component";
+
+export { DrawerRoot, DrawerHandle, DrawerClose } from "./drawer-parts";
+export type { DrawerRootProps } from "./drawer-parts";

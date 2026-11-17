@@ -228,6 +228,7 @@ export const radio = defineComponent({
                     "aria-hidden": "true",
                     "data-indicator": "",
                     "data-slot": "radio-indicator",
+                    "data-part": "indicator",
                     "data-state": state,
                   },
                   children: [...p.indicator],
@@ -260,6 +261,7 @@ export const radio = defineComponent({
             attrs: {
               role: "radio",
               "data-slot": "radio",
+              "data-part": "radio",
               "aria-checked": checked ? "true" : "false",
               // The name comes from the label prop, so the icon and description
               // slots beside it never change what the radio is called.
@@ -296,6 +298,7 @@ export const radio = defineComponent({
             key: item.value,
             attrs: {
               "data-slot": "label",
+              "data-part": "label",
               "data-state": state,
               "data-disabled": disabled ? "" : undefined,
             },
@@ -317,6 +320,7 @@ export const radio = defineComponent({
           attrs: {
             role: "radiogroup",
             "data-slot": "radio-group",
+            "data-part": "group",
             "aria-label": p.label || undefined,
             "aria-disabled": groupDisabled ? "true" : undefined,
             "data-orientation": p.orientation,

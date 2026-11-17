@@ -9,3 +9,5 @@ export const FileInput = createReactComponent(fileInput);
 
 /** Props for `FileInput`. */
 export type FileInputProps = PropsOfComponent<typeof FileInput>;
+export { FileInputRoot, FileInputInputInput, FileInputInputTrigger, FileInputInputDropzone, FileInputInputList, FileInputInputItem, FileInputInputItemRemove, FileInputInput } from "./file-input-parts";
+export type { FileInputRootProps } from "./file-input-parts";

@@ -302,6 +302,7 @@ export const tokenInput = defineComponent({
           attrs: {
             "data-token": "",
             "data-slot": "token-input-token",
+            "data-part": "input-token",
             "data-token-id": token.id,
             "aria-disabled": disabled ? "true" : undefined,
           },
@@ -317,6 +318,7 @@ export const tokenInput = defineComponent({
                 type: "button",
                 "data-remove": "",
                 "data-slot": "token-input-token-remove",
+                "data-part": "input-token-remove",
                 "aria-label": `Remove ${token.label}`,
                 // The chip itself is the tab stop; the button is reachable by
                 // pointer and by assistive technology, never as a second stop.
@@ -372,6 +374,7 @@ export const tokenInput = defineComponent({
           attrs: {
             role: "group",
             "data-slot": "token-input",
+            "data-part": "input",
             "aria-label": name,
             "data-state": open ? "open" : "closed",
             "data-disabled": disabled ? "" : undefined,
@@ -390,6 +393,7 @@ export const tokenInput = defineComponent({
                 type: "text",
                 "data-field": "",
                 "data-slot": "token-input-editor",
+                "data-part": "input-editor",
                 role: hasListbox ? "combobox" : undefined,
                 placeholder: p.placeholder || undefined,
                 "aria-label": name,

@@ -23,3 +23,6 @@ export type SheetProps = PropsOfComponent<typeof Sheet>;
 
 // The reason a sheet closed, widened with the gesture that is its own.
 export type { SheetDismissReason } from "./sheet-component";
+
+export { SheetRoot, SheetBody, SheetHandle, SheetClose } from "./sheet-parts";
+export type { SheetRootProps } from "./sheet-parts";

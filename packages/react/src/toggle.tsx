@@ -20,3 +20,5 @@ export const Toggle = createReactComponent(toggle, { slots: ["icon"] });
 
 /** Props for `Toggle`, including the alias prop. */
 export type ToggleProps = PropsOfComponent<typeof Toggle>;
+export { ToggleRoot, ToggleSurface, ToggleIcon } from "./toggle-parts";
+export type { ToggleRootProps } from "./toggle-parts";

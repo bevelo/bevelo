@@ -9,3 +9,5 @@ export const Resizable = createReactComponent(resizable);
 
 /** Props for `Resizable`. */
 export type ResizableProps = PropsOfComponent<typeof Resizable>;
+export { ResizableRoot, ResizablePanel, ResizableHandle, ResizableSurface } from "./resizable-parts";
+export type { ResizableRootProps } from "./resizable-parts";

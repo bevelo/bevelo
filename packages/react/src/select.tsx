@@ -16,3 +16,5 @@ export const Select = createReactComponent(select);
 
 /** Props for `Select`, including the alias prop. */
 export type SelectProps = PropsOfComponent<typeof Select>;
+export { SelectRoot, SelectOption, SelectIcon, SelectLabel, SelectIndicator, SelectAll, SelectInput, SelectStatus, SelectListbox, SelectButton } from "./select-parts";
+export type { SelectRootProps } from "./select-parts";

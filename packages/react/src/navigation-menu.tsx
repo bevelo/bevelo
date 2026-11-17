@@ -9,3 +9,6 @@ export const NavigationMenu = createReactComponent(navigationMenu);
 
 /** Props for `NavigationMenu`. */
 export type NavigationMenuProps = PropsOfComponent<typeof NavigationMenu>;
+
+export { NavigationMenuRoot, NavigationMenuViewport, NavigationMenuIndicator, NavigationMenuItem } from "./navigation-menu-parts";
+export type { NavigationMenuRootProps } from "./navigation-menu-parts";

@@ -9,3 +9,6 @@ export const MentionMenu = createReactComponent(mentionMenu);
 
 /** Props for `MentionMenu`. */
 export type MentionMenuProps = PropsOfComponent<typeof MentionMenu>;
+
+export { MentionMenuRoot, MentionMenuItem, MentionMenuIcon, MentionMenuLabel, MentionMenuHint, MentionMenuSeparator, MentionMenuGroup, MentionMenuGroupLabel, MentionMenuEmpty, MentionMenuStatus, MentionMenuPanel, MentionMenuList, MentionMenuInput } from "./mention-menu-parts";
+export type { MentionMenuRootProps } from "./mention-menu-parts";

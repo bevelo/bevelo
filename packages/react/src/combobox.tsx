@@ -16,3 +16,5 @@ export const Combobox = createReactComponent(combobox);
 
 /** Props for `Combobox`, including the alias prop. */
 export type ComboboxProps = PropsOfComponent<typeof Combobox>;
+export { ComboboxRoot, ComboboxCreate, ComboboxIcon, ComboboxLabel, ComboboxIndicator, ComboboxStatus, ComboboxTrigger, ComboboxClear } from "./combobox-parts";
+export type { ComboboxRootProps } from "./combobox-parts";

@@ -152,6 +152,7 @@ export const segmentedControl = defineComponent({
               disabled: disabled ? true : undefined,
               "data-value": item.value,
               "data-slot": "segmented-control-item",
+              "data-part": "control-item",
               "data-state": checked ? "checked" : "unchecked",
               "data-disabled": disabled ? "" : undefined,
             },
@@ -165,6 +166,7 @@ export const segmentedControl = defineComponent({
           attrs: {
             role: "group",
             "data-slot": "segmented-control",
+            "data-part": "control",
             "aria-label": p.label === "" ? undefined : p.label,
             "aria-disabled": p.disabled ? "true" : undefined,
             "data-orientation": p.orientation,

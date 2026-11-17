@@ -16,3 +16,5 @@ export const Radio = createReactComponent(radio);
 
 /** Props for `Radio`, including the alias prop. */
 export type RadioProps = PropsOfComponent<typeof Radio>;
+export { RadioRoot, RadioIndicator, RadioSurface, RadioLabel, RadioGroupPart } from "./radio-parts";
+export type { RadioRootProps } from "./radio-parts";

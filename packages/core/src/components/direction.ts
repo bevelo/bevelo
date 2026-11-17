@@ -68,6 +68,7 @@ export const direction = defineComponent({
             // direction-aware components read the provider.
             dir: p.direction,
             "data-slot": "direction",
+            "data-part": "direction",
             "data-direction": p.direction,
           },
           children: [contentSlot(slots, "content", "div"), ...p.children],

@@ -17,3 +17,6 @@ export const ContextMenu = createReactComponent(contextMenu, { channels: true })
 
 /** Props for `ContextMenu`. */
 export type ContextMenuProps = PropsOfComponent<typeof ContextMenu>;
+
+export { ContextMenuRoot, ContextMenuAnchor } from "./context-menu-parts";
+export type { ContextMenuRootProps } from "./context-menu-parts";

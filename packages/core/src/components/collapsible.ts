@@ -164,6 +164,7 @@ export const collapsible = defineComponent({
           tag: "div",
           attrs: {
             "data-slot": "collapsible",
+            "data-part": "collapsible",
             "data-state": state,
             "data-variant": current.variant === "default" ? undefined : current.variant,
             "data-disabled": current.disabled ? "" : undefined,
@@ -174,6 +175,7 @@ export const collapsible = defineComponent({
               attrs: {
                 type: "button",
                 "data-slot": "collapsible-trigger",
+                "data-part": "trigger",
                 id: triggerId,
                 "aria-expanded": open ? "true" : "false",
                 "aria-controls": open ? panelId : undefined,
@@ -196,6 +198,7 @@ export const collapsible = defineComponent({
                   tag: "div",
                   attrs: {
                     "data-slot": "collapsible-panel",
+                    "data-part": "panel",
                     id: panelId,
                     role: "region",
                     "aria-labelledby": triggerId,

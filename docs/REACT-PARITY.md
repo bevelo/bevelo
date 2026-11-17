@@ -269,6 +269,7 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 
 | Component | Parts |
 | --- | --- |
+| `accordion` | `accordion`, `item`, `panel`, `trigger` |
 | `alert` | `close`, `description`, `icon`, `title` |
 | `alert-dialog` | `actions`, `cancel`, `confirm` |
 | `aspect-ratio` | `frame` |
@@ -280,16 +281,21 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 | `card` | `action`, `content`, `description`, `footer`, `title` |
 | `carousel` | `autoplay`, `dot`, `dots`, `next`, `previous`, `progress`, `region`, `slide`, `tile`, `track`, `viewport` |
 | `checkbox` | `indicator` |
+| `checkbox-group` | `checkbox`, `group`, `indicator` |
+| `collapsible` | `collapsible`, `panel`, `trigger` |
 | `color-picker` | `area`, `area-canvas`, `area-thumb`, `channel-input`, `input`, `slider`, `slider-thumb`, `swatch`, `swatch-item`, `swatches` |
 | `combobox` | `clear`, `create`, `icon`, `indicator`, `label`, `status`, `trigger` |
 | `command` | `empty`, `group-label`, `input`, `item-icon`, `list`, `option`, `option-label`, `option-shortcut`, `panel`, `status` |
 | `context-menu` | `anchor` |
+| `date-input` | `input` |
 | `date-picker` | `clear`, `hint`, `preset` |
 | `dialog` | `description`, `title` |
+| `direction` | `direction` |
 | `drawer` | `close`, `handle` |
 | `empty-state` | `action`, `description`, `empty`, `icon`, `title` |
 | `error-state` | `error`, `retry` |
 | `field` | `description`, `error`, `group`, `legend`, `set` |
+| `file-input` | `input`, `input-dropzone`, `input-input`, `input-item`, `input-item-remove`, `input-list`, `input-trigger` |
 | `image` | `fallback`, `frame`, `image` |
 | `image-cropper` | `grid`, `handle`, `preview` |
 | `input` | `input-wrapper` |
@@ -300,6 +306,7 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 | `loader` | `label`, `status` |
 | `mention-menu` | `empty`, `group`, `group-label`, `hint`, `icon`, `input`, `item`, `label`, `list`, `panel`, `root`, `separator`, `status` |
 | `menu` | `arrow`, `icon`, `indicator`, `item`, `label` |
+| `menubar` | `menu-trigger`, `menubar` |
 | `meter` | `bar`, `label`, `track` |
 | `native-select` | `icon` |
 | `navigation-menu` | `indicator`, `item`, `viewport` |
@@ -308,10 +315,15 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 | `pagination` | `first`, `last`, `next`, `previous` |
 | `password-input` | `caps-lock`, `strength` |
 | `progress` | `bar`, `label`, `track`, `value` |
+| `radio` | `group`, `indicator`, `label`, `radio` |
 | `rating` | `rating`, `star` |
+| `resizable` | `handle`, `panel`, `resizable` |
 | `scroll-area` | `content`, `corner` |
+| `segmented-control` | `control`, `control-item` |
 | `select` | `all`, `button`, `icon`, `indicator`, `input`, `label`, `listbox`, `option`, `status` |
+| `separator` | `separator` |
 | `sheet` | `body`, `close`, `handle` |
+| `sidebar` | `nav`, `sidebar` |
 | `skeleton` | `line`, `skeleton` |
 | `slider` | `fill`, `thumb`, `track` |
 | `sortable` | `instructions` |
@@ -321,8 +333,12 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 | `switch` | `thumb` |
 | `tabs` | `icon`, `indicator`, `list`, `panel`, `tab` |
 | `textarea` | `textarea-wrapper` |
+| `time-input` | `input`, `input-segment` |
 | `timeline` | `connector`, `description`, `icon`, `item`, `status`, `time`, `timeline`, `title` |
 | `toast` | `close`, `description`, `title` |
+| `toggle` | `icon`, `toggle` |
+| `toggle-group` | `group`, `icon`, `toggle` |
+| `token-input` | `input`, `input-editor`, `input-token`, `input-token-remove` |
 | `toolbar` | `button`, `group`, `input`, `link`, `separator` |
 | `tree` | `indicator`, `label` |
 | `virtual-list` | `spacer` |
