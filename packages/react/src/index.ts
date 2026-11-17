@@ -676,6 +676,8 @@ export { StepsRoot, StepsIndicator, StepsLabels, StepsLabel, StepsDescription, S
 export type { StepsRootProps } from "./steps-parts";
 export { SwitchRoot, SwitchThumb } from "./switch-parts";
 export type { SwitchRootProps } from "./switch-parts";
+export { TableRoot, TableCaption, TableHead, TableBody } from "./table-parts";
+export type { TableRootProps } from "./table-parts";
 export { TextareaRoot, TextareaTextareaWrapper } from "./textarea-parts";
 export type { TextareaRootProps } from "./textarea-parts";
 export { TimeInputRoot, TimeInputInputSegment, TimeInputInput } from "./time-input-parts";
@@ -692,6 +694,8 @@ export { TokenInputRoot, TokenInputInputToken, TokenInputInputTokenRemove, Token
 export type { TokenInputRootProps } from "./token-input-parts";
 export { ToolbarRoot, ToolbarSeparator, ToolbarGroup, ToolbarInput, ToolbarLink, ToolbarButton } from "./toolbar-parts";
 export type { ToolbarRootProps } from "./toolbar-parts";
+export { TreeGridRoot, TreeGridCaption, TreeGridHead, TreeGridBody } from "./tree-grid-parts";
+export type { TreeGridRootProps } from "./tree-grid-parts";
 export { TreeRoot, TreeIndicator, TreeLabel } from "./tree-parts";
 export type { TreeRootProps } from "./tree-parts";
 export { VirtualListRoot, VirtualListSpacer } from "./virtual-list-parts";

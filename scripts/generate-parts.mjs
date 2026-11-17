@@ -94,6 +94,8 @@ const TARGETS = {
   "toggle-group": { component: "toggleGroup", title: "ToggleGroup" },
   "toggle": { component: "toggle", title: "Toggle" },
   "token-input": { component: "tokenInput", title: "TokenInput" },
+  "table": { component: "table", title: "Table" },
+  "tree-grid": { component: "treeGrid", title: "TreeGrid" },
   "select": { component: "select", title: "Select" },
   "combobox": { component: "combobox", title: "Combobox" },
   "command": { component: "command", title: "Command" },

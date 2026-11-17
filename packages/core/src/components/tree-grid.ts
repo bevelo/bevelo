@@ -503,9 +503,10 @@ export const treeGrid = defineComponent({
           children: [
             ...(p.caption === ""
               ? []
-              : [{ tag: "caption", children: [p.caption] } satisfies Child]),
+              : [{ tag: "caption", attrs: { "data-part": "caption" }, children: [p.caption] } satisfies Child]),
             {
               tag: "thead",
+              attrs: { "data-part": "head" },
               children: [
                 {
                   tag: "tr",
@@ -514,7 +515,7 @@ export const treeGrid = defineComponent({
                 },
               ],
             },
-            { tag: "tbody", children: bodyChildren },
+            { tag: "tbody", attrs: { "data-part": "body" }, children: bodyChildren },
           ],
         };
       },

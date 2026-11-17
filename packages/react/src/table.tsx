@@ -14,3 +14,5 @@ export const Table = createReactComponent(table);
 
 /** Props for `Table`. */
 export type TableProps = PropsOfComponent<typeof Table>;
+export { TableRoot, TableCaption, TableHead, TableBody } from "./table-parts";
+export type { TableRootProps } from "./table-parts";

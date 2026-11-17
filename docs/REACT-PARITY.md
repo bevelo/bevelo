@@ -331,6 +331,7 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 | `spinner` | `ring` |
 | `steps` | `description`, `indicator`, `label`, `labels`, `step` |
 | `switch` | `thumb` |
+| `table` | `body`, `caption`, `head` |
 | `tabs` | `icon`, `indicator`, `list`, `panel`, `tab` |
 | `textarea` | `textarea-wrapper` |
 | `time-input` | `input`, `input-segment` |
@@ -341,6 +342,7 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 | `token-input` | `input`, `input-editor`, `input-token`, `input-token-remove` |
 | `toolbar` | `button`, `group`, `input`, `link`, `separator` |
 | `tree` | `indicator`, `label` |
+| `tree-grid` | `body`, `caption`, `head` |
 | `virtual-list` | `spacer` |
 | `waterfall` | `container`, `item`, `spacer` |
 | `waterfall-chart` | `axis`, `bar`, `cell`, `column-header`, `empty`, `header-row`, `indicator`, `label`, `mark`, `row`, `row-header`, `tick`, `waterfall-chart` |

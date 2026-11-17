@@ -719,15 +719,15 @@ export const table = defineComponent({
 
         const children: Child[] = [];
         if (p.caption !== "") {
-          children.push({ tag: "caption", key: "caption", children: [p.caption] });
+          children.push({ tag: "caption", key: "caption", attrs: { "data-part": "caption" }, children: [p.caption] });
         }
         children.push(
           {
             tag: "thead",
-            attrs: { "data-sticky": p.stickyHeader ? "" : undefined },
+            attrs: { "data-part": "head", "data-sticky": p.stickyHeader ? "" : undefined },
             children: [{ tag: "tr", children: headerCells }],
           },
-          { tag: "tbody", children: bodyRows },
+          { tag: "tbody", attrs: { "data-part": "body" }, children: bodyRows },
         );
 
         return {

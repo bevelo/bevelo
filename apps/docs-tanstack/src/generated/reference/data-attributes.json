@@ -2392,6 +2392,14 @@
       ]
     },
     {
+      "component": "table",
+      "parts": [
+        "body",
+        "caption",
+        "head"
+      ]
+    },
+    {
       "component": "tabs",
       "parts": [
         "icon",
@@ -2474,6 +2482,14 @@
       "parts": [
         "indicator",
         "label"
+      ]
+    },
+    {
+      "component": "tree-grid",
+      "parts": [
+        "body",
+        "caption",
+        "head"
       ]
     },
     {
