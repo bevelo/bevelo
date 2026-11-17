@@ -292,7 +292,7 @@ export type { WaterfallChartProps } from "./waterfall-chart";
 // core components are @experimental, so these wrappers are too.
 export { Alert } from "./alert";
 export { AspectRatio } from "./aspect-ratio";
-export { Badge } from "./badge";
+export { Badge, InlineBadge } from "./badge";
 export { Breadcrumb } from "./breadcrumb";
 export { Card } from "./card";
 export { ContextMenu } from "./context-menu";
@@ -312,7 +312,7 @@ export { Spinner } from "./spinner";
 export { Steps } from "./steps";
 export type { AlertProps } from "./alert";
 export type { AspectRatioProps } from "./aspect-ratio";
-export type { BadgeProps } from "./badge";
+export type { BadgeProps, InlineBadgeProps } from "./badge";
 export type { BreadcrumbProps } from "./breadcrumb";
 export type { CardProps } from "./card";
 export type { ContextMenuProps } from "./context-menu";

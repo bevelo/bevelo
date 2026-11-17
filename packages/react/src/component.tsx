@@ -231,7 +231,7 @@ function cssName(property: string): string {
  * previous render so a dropped prop is removed. React does that itself — an
  * attribute it no longer receives is removed — so there is no bookkeeping here.
  */
-function hostChannelProps(channels: Readonly<Record<string, unknown>>): Record<string, unknown> {
+export function hostChannelProps(channels: Readonly<Record<string, unknown>>): Record<string, unknown> {
   const props: Record<string, unknown> = {};
   for (const [name, value] of Object.entries(channels)) {
     if (value === undefined || value === false) {

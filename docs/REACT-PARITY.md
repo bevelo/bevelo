@@ -437,3 +437,47 @@ The twelve components blocked by a slot are therefore *not* direct candidates no
 matter how inline they are: `alert`, `aspect-ratio`, `badge`, `button`, `card`,
 `date-picker`, `direction`, `empty-state`, `error-state`, `input-group`, `item`,
 `sidebar`. A host that needs one of those inside a paragraph passes `render`.
+
+### When `element: "direct"` is not enough: the inline surface
+
+`element: "direct"` is refused for a component with a content slot, and no core
+change would lift that: React cannot render a node that already exists, so the
+direct path commits a second element, and a slot would then have two nodes — one
+the portal fills, one the host sees. The conflict is ownership, not creation.
+
+The answer for the components that need it is a second *surface*, not a second
+option. `Badge` and `InlineBadge` are that pair:
+
+| | `Badge` | `InlineBadge` |
+|---|---|---|
+| nodes | `<div><span data-slot="badge">…</span></div>` | `<span data-slot="badge">…</span>` |
+| host JSX children | yes — portalled into the content slot | no |
+| description children | yes | yes |
+| valid inside `<p>` | no (a `<p>` cannot contain a `div`) | yes |
+
+Both are the same `badge` definition — same machine, same api, same props. The
+difference is who creates the element. `InlineBadge` is four lines:
+
+```tsx
+const handle = usePrimitive(badge, props as never);
+return usePart("root", handle, hostChannelProps(props));
+```
+
+This is the ui-sdk shape (its `usePrimitive` + `usePart`), and it is what the
+composed families (`avatar`, `slider`, `tabs`) already do for their parts. The
+infrastructure was there; what was missing was a component that needed it.
+
+Two rules the implementation has to keep, both learned here:
+
+- **Only the host's channels reach `usePart`.** It merges what it is given onto
+  the element as attributes, so passing the whole props object writes schema props
+  into the DOM — React warned `Received true for a non-boolean attribute 'dot'`
+  before `hostChannelProps` filtered it.
+- **A slot is still not available.** `InlineBadge` takes text and description
+  children; a React icon needs `Badge`. Documenting the pair is the point: a host
+  picks by what it puts inside, not by what it looks like.
+
+`card`, `alert`, `item` and `input-group` are the same shape and could follow the
+same pattern. They have not been converted: each needs its own decision about
+which children become descriptions and which stay JSX, and a component that is
+already usable on the container path is not a defect.
