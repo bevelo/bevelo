@@ -2,7 +2,7 @@
 // The accessibility gate: mounts every example, then checks the document it
 // produced against the invariants that do not depend on knowing the component.
 //
-// Why this exists. The kit ships 61 components whose ARIA is written by hand,
+// Why this exists. The kit ships 85 components whose ARIA is written by hand,
 // and component tests assert what each author remembered to assert. A defect that
 // no test names — an `aria-controls` pointing at a panel that is not mounted, a
 // control with no accessible name — survived 2,600 tests. This gate asks the
