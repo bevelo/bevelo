@@ -584,3 +584,33 @@ have two:
 
 Both keep the component's behaviour: `InlineButton` fires `onClick`, honours
 `disabled` and sets `aria-disabled`, and is valid inside a `<p>`.
+
+
+### Coverage, final
+
+| surface | count | what it is |
+|---|---|---|
+| components | 85 | every `defineComponent` in core |
+| composition surfaces | **69 generated + 6 hand-written** | `<Name>Root` plus one component per `data-part` |
+| inline surfaces | 2 | `InlineButton`, `InlineBadge` — one node, no host JSX |
+| `element: "direct"` | 8 | `Kbd`, `Spinner`, `Skeleton`, `Separator`, `Progress`, `Meter`, `Timeline`, `AspectRatio` |
+
+The eleven components with no composition surface have nothing to split: `button`,
+`icon-button`, `label`, `popover`, `tooltip`, `hover-card` and `trigger-menu` are
+single elements or wrappers around another component, and `attached-tabs`,
+`sortable-engine` are not component factories. `popover`, `tooltip` and
+`hover-card` additionally have contract tests asserting they have no parts,
+because their panel is their root.
+
+Three kinds of name a generated part cannot take, each found by a compile error:
+
+- `root` — the composition root already exports `XRoot`.
+- the component's own name — `skeleton`'s part called `skeleton` would be
+  `SkeletonSkeleton`; it exports as `SkeletonSurface`.
+- a name the package already publishes — radio's `group` part wanted `RadioGroup`,
+  which is the alias for the whole component, so it became `RadioGroupPart`;
+  `DialogTitle`, `DialogDescription` and `MenuItem` are already exported by the
+  hand-written compound families, so the generated barrel skips them.
+
+`scripts/generate-parts.mjs` derives all of this from the component sources, and
+`pnpm check:parts` (in `verify`) fails when a surface is stale.
