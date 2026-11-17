@@ -4,7 +4,7 @@
 import { DEFAULT_OVERSCAN, computeRange, type Range, type RangeIndex, type RangeInput } from "./range";
 import { createSizeIndex } from "./measure";
 import type { SizeIndex } from "./measure";
-import { clampIndex, isSize, normalizeCount, sanitizeSize } from "./sizes";
+import { clampIndex, isSize, normalizeCount, normalizeLength, sanitizeSize } from "./sizes";
 
 /**
  * Frame driver, structurally identical to `@ui-kit/motion`'s `Scheduler`.
@@ -29,6 +29,15 @@ export type VirtualizerAlign = "start" | "center" | "end";
 
 /** Everything {@link createVirtualizer} needs. */
 export interface VirtualizerOptions {
+  /**
+   * Which axis the list scrolls along. Defaults to `false`: a vertical list.
+   *
+   * A horizontal list is the same window maths reading `scrollLeft` and `clientWidth` instead
+   * of `scrollTop` and `clientHeight`. The reference makes this a flag too; the alternative —
+   * a second set of "column" functions — is the duplication that lets one axis drift from the
+   * other, which is why `columnWindow` already delegates to `computeRange`.
+   */
+  readonly horizontal?: boolean;
   /**
    * Number of items, or a reader for it when the data changes under the same
    * virtualizer. Required — the range math cannot run without it, and the DOM
@@ -61,6 +70,26 @@ export interface VirtualizerOptions {
    * host that supplies one without the other gets measurements it cannot query.
    */
   readonly getItemKey?: (index: number) => string | number;
+  /**
+   * Pixels of content before this list inside the same scroller, for a list that lives in a
+   * document or under a sticky header. See {@link RangeInput.scrollMargin}.
+   *
+   * A number is the static case. A reader is for a margin that moves — a collapsible header
+   * above the list, a toolbar that wraps — and it is read once per range, not per frame.
+   */
+  readonly scrollMargin?: number | (() => number);
+  /**
+   * Pixels of the viewport that are covered by sticky chrome at the top (or left): a pinned
+   * table header, a floating toolbar. `scrollToIndex` treats the visible band as starting
+   * after it, so an aligned row lands below the chrome instead of behind it.
+   *
+   * It does not change the window: a row under a translucent toolbar is still visible, and
+   * shrinking the window would unmount rows that are painted. The two are different
+   * questions and this option only answers the second.
+   */
+  readonly scrollPaddingStart?: number;
+  /** The equivalent at the far edge, for `align: "end"` and the scrollable maximum. */
+  readonly scrollPaddingEnd?: number;
   /** Called with a new range only when it differs from the previous one. */
   readonly onRange: (range: Range) => void;
   /** Injected frame driver for scroll batching. */
@@ -71,6 +100,14 @@ export interface VirtualizerOptions {
 export interface Virtualizer {
   /** Scrolls so `index` is at the start, centre or end of the viewport. */
   scrollToIndex(index: number, align?: VirtualizerAlign): void;
+  /**
+   * Scrolls to a pixel offset inside the list: the sum of the margin, so a host that holds
+   * the offset of a row can move to it without converting indices.
+   *
+   * The offset is list-relative, which is the same space `offsetOf` answers in — the two
+   * round-trip, and neither includes {@link VirtualizerOptions.scrollMargin}.
+   */
+  scrollToOffset(offset: number): void;
   /** Recomputes and, when the range changed, reports it. Call once when data is ready. */
   update(): void;
   /** Removes listeners, disconnects the observer and cancels a pending frame. Terminal. */
@@ -87,6 +124,19 @@ export interface Virtualizer {
   measureElement(element: Element | null): void;
   /** The measured size of one index, or undefined while it is still the estimate. */
   sizeOf(index: number): number | undefined;
+  /**
+   * The pixel offset of one index from the list's start, in O(log n) once an index exists.
+   *
+   * The seam for anything that positions by pixel rather than by index: a scroll indicator, a
+   * minimap, a sticky header that has to know which row it is covering, a drop target that
+   * computes which row the pointer is over. Without it a host scans the list itself, which is
+   * the O(n) cost the prefix-sum index exists to avoid.
+   */
+  offsetOf(index: number): number;
+  /** The index at a pixel offset from the list's start; the inverse of {@link offsetOf}. */
+  indexAt(offset: number): number;
+  /** Total pixel size of the list, excluding the margin. O(1). */
+  getTotalSize(): number;
   /**
    * Forgets one item's measured size.
    *
@@ -118,6 +168,7 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
     typeof options.itemSize === "function" ? options.itemSize : constantSize(options.itemSize);
   const countOf = typeof options.count === "function" ? options.count : constantCount(options.count);
   const measured = options.measured;
+  const axis = createAxis(element, options.horizontal === true);
 
   let destroyed = false;
   let pendingFrame: number | undefined;
@@ -149,6 +200,12 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
   // rows then costs O(n²). Measured on this build, 1,000 rows were 0.057ms each at 1,000 items
   // and 1.033ms each at 20,000 — 18× for identical work. The index makes a measurement
   // O(log n), which is what makes "a list that keeps arriving" affordable.
+  //
+  // With `lanes` the index is built over *rows*, not items: `offsetOf` is documented as "the
+  // pixel offset of this index", and in a three-lane grid item 3 is at the top of row 1, which
+  // is the same pixel as item 2's row. An item-indexed Fenwick reports 3 rows' worth of
+  // height for item 3 and every lane below the first row lands a row too low.
+  const lanesForIndex = normalizeLanesOption(options.lanes);
   let index: SizeIndex | null = null;
   let indexCount = -1;
   /**
@@ -175,7 +232,13 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
     if (indexStillFits(count)) {
       return index as SizeIndex;
     }
-    const built = createSizeIndex({ count, estimate: (i) => sizeAt(i) });
+    // Rows, not items, when items share rows: the index answers pixels, and every item in a
+    // row sits at the same pixel. See the note above `lanesForIndex`.
+    const entries = lanesForIndex === 1 ? count : Math.ceil(count / lanesForIndex);
+    const built = createSizeIndex({
+      count: entries,
+      estimate: (entry) => (lanesForIndex === 1 ? sizeAt(entry) : rowSizeOf(entry, count)),
+    });
     index = built;
     indexCount = count;
     const getKey = options.getItemKey;
@@ -187,41 +250,74 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
     return built;
   };
 
+  /** The tallest item in one row: the row's own height. */
+  const rowSizeOf = (row: number, count: number): number => {
+    const from = row * lanesForIndex;
+    const to = Math.min(count, from + lanesForIndex);
+    let tallest = 0;
+    for (let member = from; member < to; member += 1) {
+      const size = sizeAt(member);
+      if (size > tallest) tallest = size;
+    }
+    return tallest;
+  };
+
+  /**
+   * The row index a pixel offset falls in, and that row's top edge.
+   *
+   * `indexAt` answers a row, so `offsetOfItem` has to translate an item index into its row
+   * before asking — and for an index that is mid-row, the answer must be the row's *start*,
+   * not the offset the row-index would give for the item itself. That is why the two
+   * functions both floor: one to name the row, one to place it.
+   */
+  const rowOfItem = (index: number): number => (lanesForIndex === 1 ? index : Math.floor(index / lanesForIndex));
+
   const buildRange = (): Range => {
+    const count = normalizeCount(countOf());
+    const margin = readMargin(options.scrollMargin);
     const common = {
-      count: normalizeCount(countOf()),
-      scroll: element.scrollTop,
-      viewport: element.clientHeight,
+      count,
+      scroll: axis.scroll(),
+      viewport: axis.viewport(),
       overscan,
       estimate,
+      ...(margin === 0 ? {} : { scrollMargin: margin }),
     };
-    const current = normalizeCount(countOf());
-    const withLanes = options.lanes === undefined ? common : { ...common, lanes: options.lanes };
-    // One lane: the index answers in O(log n), whether or not anything has been measured —
-    // an index built entirely from estimates is still the right answer for a list nobody has
-    // scrolled yet, and building it once beats scanning 20,000 rows on every frame. A
-    // caller-supplied `measured` reader takes the scan, because the index cannot mirror a
-    // reader it does not own without copying it on every call.
-    if (normalizeLanesOption(options.lanes) === 1) {
-      const built = ensureIndex(current);
-      if (measured !== undefined) {
-        // A caller's reader wins over the built index, and the scan is the only path that
-        // honours it without copying it into an index on every call.
-        const readMeasured = (position: number): number | undefined => measured(position);
-        return computeRange({ ...withLanes, measured: readMeasured });
-      }
-      // SizeIndex exposes `total()` and `offsetOf`/`indexAt`, which is the shape the range
-      // wants bar the one difference: a method there, a number here.
-      const adapter: RangeIndex = {
-        get total() {
-          return built.total();
-        },
-        offsetOf: (position: number) => built.offsetOf(position),
-        indexAt: (offset: number) => built.indexAt(offset),
-      };
-      return computeRange({ ...withLanes, index: adapter });
+    // The index answers in O(log n), whether or not anything has been measured — an index
+    // built entirely from estimates is still the right answer for a list nobody has scrolled
+    // yet, and building it once beats scanning 20,000 rows on every frame. A caller-supplied
+    // `measured` reader forces the scan, because the index cannot mirror a reader it does not
+    // own without copying it on every call.
+    const built = ensureIndex(count);
+    if (measured !== undefined) {
+      return computeRange({
+        ...common,
+        ...(options.lanes === undefined ? {} : { lanes: options.lanes }),
+        measured: (position: number) => measured(position),
+      });
     }
-    return computeRange(withLanes);
+    // The index counts rows when items share rows, so the range has to be told which unit
+    // its `start`/`end` come back in. Converting here — rather than teaching the range about
+    // lanes twice — keeps one place that knows `offsetOf` is a row's offset.
+    const adapter: RangeIndex = {
+      get count() {
+        return built.count;
+      },
+      get total() {
+        return built.total();
+      },
+      offsetOf: (entry: number) => built.offsetOf(entry),
+      indexAt: (offset: number) => built.indexAt(offset),
+    };
+    const rowRange = computeRange({ ...common, index: adapter });
+    if (lanesForIndex === 1) return rowRange;
+    return {
+      start: rowRange.start * lanesForIndex,
+      end: Math.min(count, rowRange.end * lanesForIndex),
+      offset: rowRange.offset,
+      size: rowRange.size,
+      total: rowRange.total,
+    };
   };
 
   const update = (): void => {
@@ -248,45 +344,88 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
 
   const observer = observeViewport(element, update);
 
+  /**
+   * The scroll offset that puts an item where `align` asks.
+   *
+   * Split out from the setter so it is testable as arithmetic and so `offsetOf` can answer
+   * the same geometry the scroll uses. The padding is applied on the inside of the viewport:
+   * `scrollPaddingStart` is the right answer for a row that must clear a sticky header, and
+   * clamping to the scrollable maximum is the wrong one — a browser clamps for us, and doing
+   * it here would make "scroll the first row below the header" impossible when the list is
+   * short enough to fit.
+   */
+  const offsetForAlign = (target: number, align: VirtualizerAlign): number => {
+    const total = ensureIndex(normalizeCount(countOf())).total();
+    const viewport = axis.viewport();
+    const start = normalizePadding(options.scrollPaddingStart);
+    const end = normalizePadding(options.scrollPaddingEnd);
+    const offset = offsetOfIndex(target);
+    const size = sizeAt(target);
+    let position: number;
+    switch (align) {
+      case "center":
+        position = offset - (viewport - start - end - size) / 2 - start;
+        break;
+      case "end":
+        position = offset + size - viewport + end;
+        break;
+      default:
+        position = offset - start;
+        break;
+    }
+    const maxScroll = Math.max(0, total - viewport);
+    return Math.min(Math.max(0, position), maxScroll);
+  };
+
   const scrollToIndex = (index: number, align: VirtualizerAlign = "start"): void => {
     if (destroyed) return;
     const count = normalizeCount(countOf());
     if (count === 0) return;
     const target = clampIndex(index, count);
-
-    // One pass for offset, item size and total. scrollToIndex is an imperative,
-    // rare call; the rejected alternative — keeping a parallel prefix index warm —
-    // would duplicate measure.ts's state and go stale between measurements.
-    let offset = 0;
-    let size = 0;
-    let total = 0;
-    for (let item = 0; item < count; item += 1) {
-      const itemSize = sizeAt(item);
-      if (item < target) offset += itemSize;
-      else if (item === target) size = itemSize;
-      total += itemSize;
-    }
-
-    const viewport = element.clientHeight;
-    let top: number;
-    switch (align) {
-      case "center":
-        top = offset - (viewport - size) / 2;
-        break;
-      case "end":
-        top = offset + size - viewport;
-        break;
-      default:
-        top = offset;
-        break;
-    }
-
-    const maxScroll = Math.max(0, total - viewport);
-    element.scrollTop = Math.min(Math.max(0, top), maxScroll);
+    axis.setScroll(offsetForAlign(target, align) + readMargin(options.scrollMargin));
     // jsdom and a browser that is already at the new offset both fail to fire a
     // scroll event for this assignment; reporting the range here keeps the
     // promise that the consumer hears about every change.
     update();
+  };
+
+  /**
+   * Scrolls to a pixel offset inside the list.
+   *
+   * The margin is added back: the option subtracts it from what the scroller reports, so a
+   * caller holding one of this virtualizer's own offsets must have it added when the value
+   * leaves the virtualizer. Getting this backwards is the classic "scrolls 200px short" bug
+   * in a list under a header, which is why the two live next to each other in one function.
+   */
+  const scrollToOffset = (offset: number): void => {
+    if (destroyed) return;
+    axis.setScroll(Math.max(0, normalizeLengthish(offset)) + readMargin(options.scrollMargin));
+    update();
+  };
+
+  /**
+   * Pixel offset of one item from the list's start.
+   *
+   * With lanes this is the item's **row** start: three items share a row's top edge, and
+   * reporting "item 3 is two rows lower than it is" is the bug a per-item index has. The
+   * pair with {@link indexAtOffset} still round-trips — `indexAt` answers the first item of
+   * the row at that offset — which is the contract a scroll indicator needs.
+   */
+  const offsetOfIndex = (index: number): number => {
+    const count = normalizeCount(countOf());
+    if (count === 0) return 0;
+    return ensureIndex(count).offsetOf(rowOfItem(clampIndex(index, count)));
+  };
+
+  /** The first item of the row at a pixel offset from the list's start. */
+  const indexAtOffset = (offset: number): number => {
+    const count = normalizeCount(countOf());
+    if (count === 0) return 0;
+    // No margin added here: `offsetOf` answers in list-relative pixels, so its inverse must
+    // take the same space or the pair would not round-trip.
+    const row = ensureIndex(count).indexAt(normalizeLength(offset));
+    if (lanesForIndex === 1) return row;
+    return Math.min(clampIndex(row * lanesForIndex, count), count - 1);
   };
 
   const destroy = (): void => {
@@ -330,7 +469,15 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
       // A row reports its own index from `data-index`, which the host wrote for the frame it
       // measured; a reorder in between is caught by the signature check on the next range.
       if (index !== null && Number.isFinite(position)) {
-        index.set(position, size);
+        if (lanesForIndex === 1) {
+          index.set(position, size);
+        } else {
+          // The index counts rows, and a measured element is one *item* in one. Writing the
+          // item's height against the row would under-report a row whose tallest member is a
+          // different lane, so the row's entry is recomputed from every member instead.
+          const row = Math.floor(position / lanesForIndex);
+          index.set(row, rowSizeOf(row, normalizeCount(countOf())));
+        }
       }
       update();
     };
@@ -381,7 +528,69 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
     update();
   };
 
-  return { scrollToIndex, update, destroy, measureElement, sizeOf, forget };
+  return {
+    scrollToIndex,
+    scrollToOffset,
+    update,
+    destroy,
+    measureElement,
+    sizeOf,
+    offsetOf: offsetOfIndex,
+    indexAt: indexAtOffset,
+    getTotalSize: () => ensureIndex(normalizeCount(countOf())).total(),
+    forget,
+  };
+}
+
+/**
+ * The axis a virtualizer reads and writes.
+ *
+ * One object, so every place that touches the scroller goes through the same pair of
+ * property names. The alternative — `options.horizontal ? element.scrollLeft : element.scrollTop`
+ * repeated at each call site — is how a horizontal list ends up scrolling on one axis and
+ * windowing on the other, which looks like a layout bug and is not.
+ */
+interface Axis {
+  scroll(): number;
+  setScroll(value: number): void;
+  viewport(): number;
+}
+
+function createAxis(element: HTMLElement, horizontal: boolean): Axis {
+  if (horizontal) {
+    return {
+      scroll: () => element.scrollLeft,
+      setScroll: (value) => {
+        element.scrollLeft = value;
+      },
+      viewport: () => element.clientWidth,
+    };
+  }
+  return {
+    scroll: () => element.scrollTop,
+    setScroll: (value) => {
+      element.scrollTop = value;
+    },
+    viewport: () => element.clientHeight,
+  };
+}
+
+/** A margin is a number or a reader; a reader is called once per range, not per frame copy. */
+function readMargin(margin: number | (() => number) | undefined): number {
+  if (margin === undefined) return 0;
+  return normalizePadding(typeof margin === "function" ? margin() : margin);
+}
+
+/** Padding is a finite, non-negative pixel count; anything else is no padding. */
+function normalizePadding(value: number | undefined): number {
+  if (value === undefined || !Number.isFinite(value) || value <= 0) return 0;
+  return value;
+}
+
+/** A pixel offset: non-finite becomes zero, negative becomes zero, Infinity is kept. */
+function normalizeLengthish(value: number): number {
+  if (Number.isNaN(value) || value < 0) return 0;
+  return value;
 }
 
 /** The lane count an options bag asks for, normalised the way the range does. */

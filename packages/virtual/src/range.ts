@@ -19,6 +19,17 @@ export interface RangeInput {
   readonly viewport: number;
   /** Extra items above and below the visible window; defaults to {@link DEFAULT_OVERSCAN}. */
   readonly overscan?: number;
+  /**
+   * Pixels of the scroller's content that precede this list: a toolbar, a page header, a
+   * hero. The scroll offset is reduced by it, so item 0 sits at the viewport's top edge when
+   * the list itself reaches it.
+   *
+   * `total` never includes the margin, and `offset` stays list-relative. The reference makes
+   * item offsets include the margin and has every renderer subtract it again; reporting
+   * list-relative geometry means a host places rows inside the list and never does that
+   * arithmetic.
+   */
+  readonly scrollMargin?: number;
   /** Size for an item that has not been measured yet. Called once per item per compute. */
   readonly estimate: (index: number) => number;
   /** Measured size, or `undefined` when the item is still estimated. */
@@ -51,6 +62,14 @@ export interface RangeInput {
 
 /** The two lookups a range needs from a prefix-sum index. */
 export interface RangeIndex {
+  /**
+   * The number of items the index describes.
+   *
+   * Required, not inferred: the window's `end` is clamped to the count, and an index that
+   * answered `offsetOf` for an item the caller's data no longer has would otherwise produce
+   * a window over rows that do not exist. A `SizeIndex` already exposes it.
+   */
+  readonly count: number;
   /** Total pixel size of every item. */
   readonly total: number;
   /** Pixel offset of `index` from the start; `offsetOf(count)` is `total`. */
@@ -98,42 +117,18 @@ export function computeRange(input: RangeInput): Range {
   }
 
   const lanes = normalizeLanes(input.lanes);
+  if (lanes > 1) {
+    return rangeByRow(input, count, lanes);
+  }
+
   // One pass, one array: sizes are asked for exactly once so an accessor with a side effect
   // (a lazy measurement cache, say) is not probed twice per call.
-  //
-  // A row's size is the tallest item in it, and every item in that row is charged the same
-  // end offset, so indexing stays per-item while the geometry is per-row. A list with one
-  // lane is the general case, not a special one.
   const ends = new Float64Array(count + 1);
   let running = 0;
   for (let index = 0; index < count; index += 1) {
     const measured = input.measured?.(index);
-    const size = isSize(measured) ? measured : sanitizeSize(input.estimate(index));
-    if (lanes === 1) {
-      running += size;
-      ends[index + 1] = running;
-      continue;
-    }
-    // The row's end is the end of its tallest member. Written on every member so a binary
-    // search over item indices still answers "which item is at this offset".
-    const rowStart = index - (index % lanes);
-    const rowEnd = Math.min(count, rowStart + lanes);
-    let tallest = 0;
-    for (let member = rowStart; member < rowEnd; member += 1) {
-      const actual = input.measured?.(member);
-      const memberSize = isSize(actual) ? actual : sanitizeSize(input.estimate(member));
-      if (memberSize > tallest) tallest = memberSize;
-    }
-    const rowEndOffset = (ends[rowStart] ?? 0) + tallest;
-    for (let member = rowStart; member < rowEnd; member += 1) {
-      ends[member + 1] = rowEndOffset;
-    }
-    if (rowStart === index) running = rowEndOffset;
-  }
-  // `running` is the last row's end; with a partial last row the loop above sets it there.
-  if (lanes > 1 && count % lanes !== 0) {
-    const rowStart = count - (count % lanes);
-    running = ends[count] ?? running;
+    running += isSize(measured) ? measured : sanitizeSize(input.estimate(index));
+    ends[index + 1] = running;
   }
 
   const total = running;
@@ -145,7 +140,7 @@ export function computeRange(input: RangeInput): Range {
   // range never starts past the last item — the alternative was rendering an
   // empty window until the browser fired a corrected scroll event.
   const maxScroll = Math.max(0, total - viewport);
-  const scroll = Math.min(normalizeLength(input.scroll), maxScroll);
+  const scroll = clampScroll(input.scroll, input.scrollMargin, maxScroll);
 
   let firstVisible = firstIndexEndingAfter(ends, count, scroll);
   // Only reachable with scroll === total (viewport 0 at the very end, or a
@@ -166,6 +161,60 @@ export function computeRange(input: RangeInput): Range {
 }
 
 /**
+ * The window when items share rows.
+ *
+ * The geometry *is* per row — a row is as tall as its tallest member — so the window is
+ * computed over rows and mapped back to item indices at the end. Doing it the other way round
+ * (binary searching item offsets, then snapping) means every item index carries a row offset
+ * it does not own: item 3 of a three-lane grid is at the same pixel as item 2, the search
+ * lands mid-row, and the renderer translates by a row start it did not ask for.
+ *
+ * `overscan` counts **rows** here, not items, which is what a renderer actually adds: extra
+ * rows are extra elements at the edges, and "one extra item" in a three-lane grid is a
+ * third of a row that cannot be drawn on its own.
+ */
+function rangeByRow(input: RangeInput, count: number, lanes: number): Range {
+  const rows = Math.ceil(count / lanes);
+  const ends = new Float64Array(rows + 1);
+  let running = 0;
+  for (let row = 0; row < rows; row += 1) {
+    const from = row * lanes;
+    const to = Math.min(count, from + lanes);
+    let tallest = 0;
+    for (let member = from; member < to; member += 1) {
+      const measured = input.measured?.(member);
+      const size = isSize(measured) ? measured : sanitizeSize(input.estimate(member));
+      if (size > tallest) tallest = size;
+    }
+    running += tallest;
+    ends[row + 1] = running;
+  }
+
+  const total = running;
+  const viewport = normalizeLength(input.viewport);
+  const overscan = normalizeOverscan(input.overscan, DEFAULT_OVERSCAN);
+  const maxScroll = Math.max(0, total - viewport);
+  const scroll = clampScroll(input.scroll, input.scrollMargin, maxScroll);
+
+  let firstVisible = firstIndexEndingAfter(ends, rows, scroll);
+  if (firstVisible >= rows) firstVisible = rows - 1;
+  let end = firstIndexStartingAtOrAfter(ends, rows, scroll + viewport);
+  if (end <= firstVisible) end = firstVisible + 1;
+
+  const firstRow = Math.max(0, firstVisible - overscan);
+  const endRow = Math.min(rows, end + overscan);
+
+  const offset = prefixAt(ends, firstRow);
+  return {
+    start: firstRow * lanes,
+    end: Math.min(count, endRow * lanes),
+    offset,
+    size: prefixAt(ends, endRow) - offset,
+    total,
+  };
+}
+
+/**
  * The window over a prefix-sum index: two binary searches instead of a scan.
  *
  * The same rules as the scan, restated against `offsetOf`/`indexAt` rather than a materialised
@@ -173,11 +222,10 @@ export function computeRange(input: RangeInput): Range {
  * window ends at the first row that starts at or past the viewport's bottom.
  */
 function rangeFromIndex(input: RangeInput, count: number, index: RangeIndex): Range {
-  const total = index.total;
-  const viewport = normalizeLength(input.viewport);
+  const total = index.total;  const viewport = normalizeLength(input.viewport);
   const overscan = normalizeOverscan(input.overscan, DEFAULT_OVERSCAN);
   const maxScroll = Math.max(0, total - viewport);
-  const scroll = Math.min(normalizeLength(input.scroll), maxScroll);
+  const scroll = clampScroll(input.scroll, input.scrollMargin, maxScroll);
   const bottom = scroll + viewport;
 
   let firstVisible = index.indexAt(scroll);
@@ -209,6 +257,26 @@ function firstIndexStartingAtOrAfterOffset(index: RangeIndex, count: number, off
 function normalizeLanes(value: number | undefined): number {
   if (value === undefined || !Number.isFinite(value) || value < 1) return 1;
   return Math.max(1, Math.floor(value));
+}
+
+/**
+ * The scroll offset inside the list: the scroller's offset less the content before it, held
+ * inside `[0, maxScroll]`.
+ *
+ * The lower clamp is the whole point of the margin. A scroller above a list with 200px of
+ * header in front of it reports `scrollTop: 120`, and 120 is not a position in the list — it
+ * is 80px before item 0. Reporting that as "item 0 starts at 0" is what makes a virtualised
+ * list inside a document scroll a screenful too early.
+ */
+function clampScroll(scroll: number, margin: number | undefined, maxScroll: number): number {
+  const raw = normalizeLength(scroll) - normalizeMargin(margin);
+  return Math.min(Math.max(raw, 0), maxScroll);
+}
+
+/** A margin is a finite, non-negative pixel count; anything else is no margin. */
+function normalizeMargin(value: number | undefined): number {
+  if (value === undefined || !Number.isFinite(value) || value <= 0) return 0;
+  return value;
 }
 
 function prefixAt(ends: Float64Array, index: number): number {

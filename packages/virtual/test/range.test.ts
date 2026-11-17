@@ -10,6 +10,9 @@ function range(overrides: Partial<RangeInput> & Pick<RangeInput, "count" | "esti
     viewport: overrides.viewport ?? 0,
     ...(overrides.overscan === undefined ? {} : { overscan: overrides.overscan }),
     ...(overrides.measured === undefined ? {} : { measured: overrides.measured }),
+    ...(overrides.lanes === undefined ? {} : { lanes: overrides.lanes }),
+    ...(overrides.scrollMargin === undefined ? {} : { scrollMargin: overrides.scrollMargin }),
+    ...(overrides.index === undefined ? {} : { index: overrides.index }),
   };
   return base;
 }
@@ -236,5 +239,90 @@ describe("computeRange", () => {
     expect(result.total).toBe(0);
     expect(result.offset).toBe(0);
     expect(result.size).toBe(0);
+  });
+});
+
+describe("scrollMargin", () => {
+  // A list with 200px of content before it: a page header, a toolbar. The scroller reports
+  // `scrollTop` in content coordinates, so item 0 is at 200 — not 0. Reading the raw offset
+  // is what makes a list inside a document scroll one screenful early.
+  it("subtracts the content before the list", () => {
+    const result = computeRange(
+      range({ count: 100, estimate: () => 50, viewport: 100, overscan: 0, scroll: 200, scrollMargin: 200 }),
+    );
+    expect(result.start).toBe(0);
+    expect(result.offset).toBe(0);
+    // total describes the list, never the margin: the host's spacer is already that tall.
+    expect(result.total).toBe(5000);
+  });
+
+  it("windows from the list's own top", () => {
+    const result = computeRange(
+      range({ count: 100, estimate: () => 50, viewport: 100, overscan: 0, scroll: 450, scrollMargin: 200 }),
+    );
+    // 250px into the list is item 5.
+    expect(result.start).toBe(5);
+    expect(result.offset).toBe(250);
+  });
+
+  it("clamps a scroll above the list to its first item", () => {
+    const result = computeRange(
+      range({ count: 10, estimate: () => 50, viewport: 100, overscan: 0, scroll: 40, scrollMargin: 200 }),
+    );
+    expect(result.start).toBe(0);
+    expect(result.offset).toBe(0);
+  });
+
+  it("clamps the far edge to the list's own end", () => {
+    const result = computeRange(
+      range({ count: 10, estimate: () => 50, viewport: 100, overscan: 0, scroll: 9000, scrollMargin: 200 }),
+    );
+    expect(result.start).toBe(8);
+    expect(result.end).toBe(10);
+    expect(result.offset).toBe(400);
+  });
+
+  it("a zero, negative or broken margin changes nothing", () => {
+    const plain = computeRange(range({ count: 20, estimate: () => 30, viewport: 90, overscan: 0, scroll: 120 }));
+    for (const scrollMargin of [0, -200, Number.NaN]) {
+      expect(
+        computeRange(range({ count: 20, estimate: () => 30, viewport: 90, overscan: 0, scroll: 120, scrollMargin })),
+      ).toEqual(plain);
+    }
+  });
+
+  it("agrees between the scan and the index path", () => {
+    const sizes = Array.from({ length: 40 }, (_, index) => 20 + (index % 7) * 5);
+    const estimate = (index: number) => sizes[index] ?? 0;
+    // The scan path.
+    const scanned = computeRange(
+      range({ count: 40, estimate, viewport: 120, overscan: 1, scroll: 380, scrollMargin: 90 }),
+    );
+    // The index path: a hand-built prefix sum over the same sizes.
+    const prefixes = [0];
+    for (const size of sizes) prefixes.push((prefixes.at(-1) ?? 0) + size);
+    const indexed = computeRange(
+      range({
+        count: 40,
+        estimate,
+        viewport: 120,
+        overscan: 1,
+        scroll: 380,
+        scrollMargin: 90,
+        index: {
+          count: 40,
+          get total() {
+            return prefixes.at(-1) ?? 0;
+          },
+          offsetOf: (index: number) => prefixes[Math.min(Math.max(index, 0), 40)] ?? 0,
+          indexAt: (offset: number) => {
+            let index = 0;
+            while (index < 39 && (prefixes[index + 1] ?? 0) <= offset) index += 1;
+            return index;
+          },
+        },
+      }),
+    );
+    expect(indexed).toEqual(scanned);
   });
 });

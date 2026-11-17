@@ -1,6 +1,7 @@
 /**
  * @stable
  */
+import type { RangeIndex } from "./range";
 import { clampIndex, isSize, normalizeCount, sanitizeSize } from "./sizes";
 
 /** What a size index is built from: a fixed item count and a fallback estimate. */
@@ -182,5 +183,32 @@ export function createSizeIndex({ count, estimate }: SizeIndexOptions): SizeInde
       }
       return Math.min(index, sizeCount - 1);
     },
+  };
+}
+
+/**
+ * Presents a {@link SizeIndex} as a {@link RangeIndex}.
+ *
+ * The two differ by one fact — `total()` is a method here and a property there — and that
+ * is exactly the kind of difference that silently reads a function as a size: `index.total`
+ * returned `Function`, the window's arithmetic produced `NaN`, and every offset came back
+ * zero. One adapter, exported, so the grid and the DOM layer cannot each get it subtly wrong.
+ */
+export function toRangeIndex(index: SizeIndex | RangeIndex): RangeIndex {
+  // Already a range index: `total` is a number rather than the method `SizeIndex` publishes.
+  // Accepting both here means the grid, the column window and the DOM layer each hand over
+  // whatever index they hold instead of all three spelling the adapter differently.
+  const total: unknown = index.total;
+  if (typeof total === "number") return index as RangeIndex;
+  const sizes = index as SizeIndex;
+  return {
+    get count() {
+      return sizes.count;
+    },
+    get total() {
+      return sizes.total();
+    },
+    offsetOf: (position: number) => sizes.offsetOf(position),
+    indexAt: (offset: number) => sizes.indexAt(offset),
   };
 }

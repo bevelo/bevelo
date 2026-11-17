@@ -409,6 +409,9 @@ importers:
       '@ui-kit/svelte':
         specifier: workspace:*
         version: link:../packages/svelte
+      '@ui-kit/virtual':
+        specifier: workspace:*
+        version: link:../packages/virtual
       '@ui-kit/vue':
         specifier: workspace:*
         version: link:../packages/vue

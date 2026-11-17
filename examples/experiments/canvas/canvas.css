@@ -76,3 +76,187 @@
     font-size: 12px;
   }
 }
+
+/* The two-axis sheet. Every cell's position comes from the engine's prefix sums, so this file
+   is geometry and colour only: no translate here is computed by CSS, and the frozen header and
+   index column are separate layers because a sticky cell inside a transformed row would stick
+   to the row rather than to the scroller. */
+
+@scope ([data-example="grid-two-axis"]) {
+  :scope {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    color: var(--foreground, #ededf0);
+    font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  .grid-readout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    font: 12px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--muted-foreground, #a1a1aa);
+  }
+
+  .grid-readout strong {
+    color: var(--foreground, #ededf0);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The stage is the positioning context for the frozen layers: they are siblings of the
+     scroller, not children, because an absolutely positioned box inside a scroll container
+     still scrolls with it — which is precisely what "not frozen" means. */
+  .grid-stage {
+    position: relative;
+    height: 440px;
+  }
+
+  .grid-scroller {
+    position: relative;
+    height: 100%;
+    box-sizing: border-box;
+    height: 440px;
+    overflow: auto;
+    border: 1px solid var(--border, #2a2a2f);
+    border-radius: 10px;
+    background: var(--background, #141416);
+    outline: none;
+    contain: strict;
+  }
+
+  .grid-scroller:focus-visible {
+    border-color: var(--ring, #93b4ff);
+    box-shadow: 0 0 0 2px rgb(147 180 255 / 0.35);
+  }
+
+  .grid-body {
+    position: relative;
+  }
+
+  /* One transform per commit, from the band's own offset. It is `absolute` at the body's
+     origin and *not* `inset: 0`: stretched to the body's full height it would make every
+     absolute row's containing block the full sheet, and the band's translate would compound
+     with the row's own `top`. `top: 0; left: 0` with no size keeps the rows as the only
+     thing with extent. */
+  .grid-window {
+    position: absolute;
+    top: 0;
+    left: 0;
+    will-change: transform;
+  }
+
+  .grid-row {
+    position: absolute;
+    /* No `left`: the row's transform already starts it past the frozen index column. Rows
+       never carry a row number — that is the frozen column's job, and duplicating it here
+       put a second `.grid-stub` inside the scrolling body. */
+    left: 0;
+    display: flex;
+    border-bottom: 1px solid rgb(255 255 255 / 0.05);
+  }
+
+  .grid-cell {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    border-right: 1px solid rgb(255 255 255 / 0.05);
+    color: var(--muted-foreground, #a1a1aa);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  /* A taller row's cells align to the top, which is what makes the height change visible. */
+  .grid-row:nth-child(n) .grid-cell {
+    align-items: flex-start;
+    padding-top: 6px;
+  }
+
+  /* The index column, in the stage's coordinate space: it does not scroll, and its inner
+     wrapper carries the translate that follows the rows. Clipped to the visible height so a
+     20,000-row sheet stays one screenful of rulers. */
+  .grid-stubs {
+    position: absolute;
+    left: 0;
+    z-index: 2;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .grid-stubs > div {
+    position: relative;
+    will-change: transform;
+  }
+
+  /* One row number. Its `top` is the engine's offset, not a running total. */
+  .grid-stub {
+    position: absolute;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 10px;
+    box-sizing: border-box;
+    border-right: 1px solid var(--border, #2a2a2f);
+    border-bottom: 1px solid rgb(255 255 255 / 0.05);
+    background: var(--muted, #1b1b1e);
+    color: var(--muted-foreground, #a1a1aa);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The header is in viewport space: absolutely positioned against the scroller's own box, so
+     it does not move with the content. `overflow: hidden` clips the header window, which is
+     what keeps a 500-column header to the columns actually on screen. */
+  .grid-header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    display: flex;
+    height: 26px;
+    overflow: hidden;
+    background: var(--muted, #1b1b1e);
+    border-bottom: 1px solid var(--border, #2a2a2f);
+  }
+
+  .grid-corner {
+    position: relative;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 10px;
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    border-right: 1px solid var(--border, #2a2a2f);
+    background: var(--muted, #1b1b1e);
+    color: var(--muted-foreground, #a1a1aa);
+  }
+
+  .grid-header-window {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .grid-header-window > div {
+    position: relative;
+    height: 26px;
+    will-change: transform;
+  }
+
+  .grid-header-cell {
+    position: absolute;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 26px;
+    border-right: 1px solid var(--border, #2a2a2f);
+    color: var(--muted-foreground, #a1a1aa);
+    font-size: 12px;
+  }
+}

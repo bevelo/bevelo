@@ -6,7 +6,18 @@
 // contract.
 
 export { DEFAULT_OVERSCAN, computeRange } from "./range";
-export type { Range, RangeInput } from "./range";
+export type { Range, RangeIndex, RangeInput } from "./range";
+
+export {
+  defaultRangeExtractor,
+  keepMounted,
+  normalizeIndices,
+  withStickyIndices,
+} from "./extract";
+export type { ExtractContext, RangeExtractor } from "./extract";
+
+export { gridCells, gridWindow } from "./grid";
+export type { FrozenEdges, GridCell, GridWindow, GridWindowOptions, SizeSource } from "./grid";
 
 export { createSizeIndex } from "./measure";
 export type { SizeIndex, SizeIndexOptions } from "./measure";
@@ -35,6 +46,7 @@ export type {
 // its columns the same way the body windows on its rows.
 export {
   columnWindow,
+  columnWindowFromIndex,
   groupedHeaders,
   headerBand,
   stickyColumnOffsets,

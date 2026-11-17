@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   columnWindow,
+  columnWindowFromIndex,
   groupedHeaders,
   headerBand,
   stickyColumnOffsets,
 } from "../src/headers";
+import { createSizeIndex } from "../src/measure";
 import type { HeaderRow } from "../src/headers";
 
 /** `[y, height]` pairs for the reported rows, easier to assert than whole objects. */
@@ -349,5 +351,43 @@ describe("stickyColumnOffsets", () => {
       { index: 1, offset: 0, width: 25 },
       { index: 2, offset: 25, width: 0 },
     ]);
+  });
+});
+
+describe("columnWindowFromIndex", () => {
+  it("windows over a live index instead of an array", () => {
+    const columns = createSizeIndex({ count: 10_000, estimate: () => 100 });
+    const window = columnWindowFromIndex(columns, { scrollX: 550, viewportWidth: 200, overscan: 0 });
+    expect(window).toEqual({ start: 5, end: 8, offset: 500, total: 1_000_000 });
+  });
+
+  it("reflects a measured width", () => {
+    const columns = createSizeIndex({ count: 10, estimate: () => 100 });
+    columns.set(0, 300);
+    const window = columnWindowFromIndex(columns, { scrollX: 0, viewportWidth: 300, overscan: 0 });
+    // The first column alone fills the viewport.
+    expect(window.start).toBe(0);
+    expect(window.end).toBe(1);
+    expect(window.total).toBe(1200);
+  });
+
+  it("is empty for an empty index", () => {
+    const columns = createSizeIndex({ count: 0, estimate: () => 100 });
+    expect(columnWindowFromIndex(columns, { scrollX: 0, viewportWidth: 100 })).toEqual({
+      start: 0,
+      end: 0,
+      offset: 0,
+      total: 0,
+    });
+  });
+
+  it("agrees with the array-shaped window", () => {
+    const widths = [120, 80, 200, 60, 140];
+    const columns = createSizeIndex({ count: widths.length, estimate: (index) => widths[index] ?? 0 });
+    for (const scrollX of [0, 90, 300, 10_000]) {
+      expect(columnWindowFromIndex(columns, { scrollX, viewportWidth: 250, overscan: 1 })).toEqual(
+        columnWindow({ widths, scrollX, viewportWidth: 250, overscan: 1 }),
+      );
+    }
   });
 });

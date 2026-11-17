@@ -1,7 +1,10 @@
 /**
  * @stable
  */
-import { DEFAULT_OVERSCAN } from "./range";
+import { DEFAULT_OVERSCAN, computeRange } from "./range";
+import type { RangeIndex } from "./range";
+import { toRangeIndex } from "./measure";
+import type { SizeIndex } from "./measure";
 import { normalizeCount, normalizeLength, normalizeOverscan, sanitizeSize } from "./sizes";
 
 // Header geometry for a virtualised table or grid: the visible slice of a
@@ -224,31 +227,42 @@ export function columnWindow({
   const count = normalizeCount(widths.length);
   if (count === 0) return { start: 0, end: 0, offset: 0, total: 0 };
 
-  const ends = new Float64Array(count + 1);
-  let running = 0;
-  for (let index = 0; index < count; index += 1) {
-    running += sanitizeSize(widths[index] ?? 0);
-    ends[index + 1] = running;
-  }
+  // The horizontal range *is* the body range with a different viewport and estimate. Sharing
+  // it rather than keeping a second copy of the binary searches is what makes the two axes
+  // one implementation: a fix to the window maths covers a grid's columns too, and a column
+  // window cannot drift from a row window.
+  const range = computeRange({
+    count,
+    scroll: scrollX,
+    viewport: viewportWidth,
+    estimate: (index) => sanitizeSize(widths[index] ?? 0),
+    ...(overscan === undefined ? {} : { overscan }),
+  });
+  return { start: range.start, end: range.end, offset: range.offset, total: range.total };
+}
 
-  const total = running;
-  const viewport = normalizeLength(viewportWidth);
-  const extra = normalizeOverscan(overscan, DEFAULT_OVERSCAN);
-  const maxScroll = Math.max(0, total - viewport);
-  const scroll = Math.min(normalizeLength(scrollX), maxScroll);
-
-  let firstVisible = firstIndexEndingAfter(ends, count, scroll);
-  // Only reachable when every column has zero width: rendering the last column
-  // beats rendering an empty window, the same reason computeRange does it.
-  if (firstVisible >= count) firstVisible = count - 1;
-
-  let end = firstIndexStartingAtOrAfter(ends, count, scroll + viewport);
-  if (end <= firstVisible) end = firstVisible + 1;
-
-  const start = Math.max(0, firstVisible - extra);
-  end = Math.min(count, end + extra);
-
-  return { start, end, offset: ends[start] ?? 0, total };
+/**
+ * The window over a prefix-sum index, for a grid whose columns are lazily measured.
+ *
+ * The array-shaped {@link columnWindow} has to materialise every width before it can binary
+ * search, which is the wrong cost for a sheet with 50,000 columns: the window is 20 of them.
+ * This takes the index instead, so the frame costs O(log n) whether the grid has fifty
+ * columns or fifty thousand.
+ */
+export function columnWindowFromIndex(
+  index: RangeIndex | SizeIndex,
+  options: { readonly scrollX: number; readonly viewportWidth: number; readonly overscan?: number },
+): ColumnWindow {
+  const rangeIndex = toRangeIndex(index);
+  const range = computeRange({
+    count: rangeIndex.count,
+    scroll: options.scrollX,
+    viewport: options.viewportWidth,
+    estimate: () => 0,
+    index: rangeIndex,
+    ...(options.overscan === undefined ? {} : { overscan: options.overscan }),
+  });
+  return { start: range.start, end: range.end, offset: range.offset, total: range.total };
 }
 
 /** A frozen leading column: its index, its left offset and its width. */

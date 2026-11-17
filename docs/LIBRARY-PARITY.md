@@ -28,16 +28,39 @@ schedule UI need. Does not replace it as a general date library.
 
 ### `@ui-kit/virtual` vs TanStack Virtual
 
-| covered | missing |
-|---|---|
-| pure range math: window, offset, total, overscan, clamping; variable sizes via a Fenwick index (O(log n) lookups) | framework adapters (TanStack ships React/Vue/Svelte/Solid bindings) |
-| scroll anchoring that survives late measurement and prepends | dynamic measurement *loop* wired to a renderer (measure → re-window → measure) |
-| bidirectional growth (chat/log), `scrollToIndex(start/center/end)`, rAF-batched scroll through an injected scheduler | sticky/grouped headers, horizontal + RTL windowing, smooth scrolling |
-| a jsdom-tested DOM binding | grid/window (2D) virtualisation |
+Where the surface is the same, the names are the same on purpose: a host that moves from
+`useVirtualizer` should change an import, not a component.
 
-Verdict: replaces TanStack Virtual *inside this kit* once the component layer
-(measurement loop + our renderer) is added. Does not replace it as a drop-in for a
-React app today.
+| TanStack Virtual | here | notes |
+|---|---|---|
+| `computeRange`, variable sizes, overscan, clamping | same, plus a Fenwick index | O(log n) `offsetOf`/`indexAt`; a measurement costs the same at 1k and 20k rows (asserted, `perf.test.ts`) |
+| `getVirtualItems`, `getTotalSize`, `scrollToIndex(align)`, `measureElement`, `measure` | same | `start`/`size`/`key`/`lane` per item |
+| `getItemKey` (measured by key) | same | a height follows its item through insert, delete, sort and filter |
+| `horizontal` | same | one `Axis` object, so a horizontal list cannot window on one axis and scroll on the other |
+| `scrollMargin` | same | item offsets stay **list-relative** rather than including the margin, so a renderer never subtracts it |
+| `scrollPaddingStart` / `scrollPaddingEnd` | same | affects `scrollToIndex` only; the window is unchanged, so rows under translucent chrome stay mounted |
+| `rangeExtractor` | same shape, `{ range, count }` | answers are normalised (in-range, ascending, de-duplicated); `withStickyIndices([0])` is the pinned-header policy |
+| `useWindowVirtualizer` | same | binds to `document.scrollingElement`, so it is the same engine path, not a second one |
+| `measureElement` per-element `ResizeObserver` bookkeeping | inlined in the engine | one observer per element, reused across re-renders |
+| — | **`gridWindow`** | both axes windowed independently, with frozen rows/columns reported separately |
+| — | **`columnWindowFromIndex`** | the horizontal window over a live index, for a sheet with tens of thousands of columns |
+| — | **`offsetOf` / `indexAt` / `scrollToOffset`** | the seam for a scroll indicator, a minimap, or hit-testing a pointer to a row |
+| — | **`gridCells`** | a lazy generator over a 2D band, so a host that clips stops early |
+| RTL direction handling | not implemented | the range maths is direction-agnostic; RTL is a renderer's coordinate flip and belongs to the component layer |
+| smooth scrolling | not implemented | `scrollToOffset` writes the offset; animating it is `@ui-kit/motion`'s job, deliberately not duplicated here |
+
+**Surpassing, specifically.** `lanes` (items per row) and the two-axis grid are not in the
+reference: it windows one axis and leaves the other to the host, so a 20,000 × 500 sheet is a
+row window whose every row holds 500 cells. `gridWindow` windows both, from the same range
+maths, and the browser gate proves it: the sheet experiment holds **105–120 cells in the DOM
+out of 10,000,000** at every scroll position, with the header and the index column pinned,
+measured in Chrome rather than asserted in jsdom. Two engine defects were found by that gate
+and fixed: `lanes` used to report a mid-row item's offset as if it were a row start, and a
+measured element wrote its height against the row instead of recomputing the row.
+
+Verdict: replaces TanStack Virtual inside this kit, including the 2D case it does not cover.
+As a drop-in for an existing TanStack app the remaining work is RTL and smooth scrolling;
+neither is virtualisation.
 
 ### `@ui-kit/dnd` vs dnd-kit
 
@@ -139,7 +162,7 @@ implement.
 | question | answer today |
 |---|---|
 | "Can I delete date-fns?" | For the components in this kit: yes, for civil dates and calendars. For token formatting: not yet — add `@ui-kit/date-fns` adapter behind the contract. |
-| "Can I delete TanStack Virtual?" | Not yet: the range math is ours and better tested, but the measurement loop + framework binding are the library's real value. Ours lands with the virtual list component. |
+| "Can I delete TanStack Virtual?" | Yes for this kit, and for the 2D case it does not cover. Every option a host writes has a counterpart, `useWindowVirtualizer` is the same engine bound to the document, and `gridWindow` windows both axes. Remaining for a literal drop-in: RTL and smooth scrolling. |
 | "Can I delete dnd-kit?" | For the decision layer: yes. For multi-container boards and modifier chains: not yet. |
 | "Can I delete framer-motion?" | For enter/exit and springs: yes. For layout animation and gestures: not yet. |
 

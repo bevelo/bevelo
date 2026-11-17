@@ -30,6 +30,7 @@
     "@ui-kit/solid": "workspace:*",
     "@ui-kit/styles": "workspace:*",
     "@ui-kit/svelte": "workspace:*",
+    "@ui-kit/virtual": "workspace:*",
     "@ui-kit/vue": "workspace:*",
     "react": "19.1.1",
     "react-dom": "19.1.1"

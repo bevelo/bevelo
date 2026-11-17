@@ -146,11 +146,33 @@ describe("lanes", () => {
       lanes: 3,
     });
     // Three rows of 10. A 25px viewport shows rows 0 and 1 plus the start of row 2, so the
-    // window ends at the item whose row starts at or past 25 — that is index 8, the third
-    // member of row 2 — and `end` is exclusive, so eight items are rendered. The ninth is
-    // one past the window, which is correct: row 2 has only just begun.
+    // visible items end at index 7 (the second member of row 2). The window is snapped to
+    // row boundaries, so row 2 renders whole: a window ending at item 7 left a hole in the
+    // row's third lane until the next scroll event, which was a real defect.
     expect(range.total).toBe(30);
-    expect(range.end).toBe(8);
+    expect(range.start).toBe(0);
+    expect(range.end).toBe(9);
+    expect(range.offset).toBe(0);
+    expect(range.size).toBe(30);
+  });
+
+  it("a window that starts mid-row starts at the row", () => {
+    // Nine items of 10 in three lanes: rows at 0, 10 and 20. Scrolling to 15 with no
+    // overscan lands inside row 1, whose first item is index 3. The viewport covers
+    // 15..25, which reaches into row 2, so the window is rows 1 and 2.
+    const range = computeRange({ count: 9, scroll: 15, viewport: 10, estimate: () => 10, lanes: 3, overscan: 0 });
+    expect(range.start).toBe(3);
+    // The offset is row 1's start, which is what a renderer translates by.
+    expect(range.offset).toBe(10);
+    expect(range.end).toBe(9);
+    expect(range.size).toBe(20);
+  });
+
+  it("an overscanned window still spans whole rows", () => {
+    const range = computeRange({ count: 9, scroll: 15, viewport: 10, estimate: () => 10, lanes: 3, overscan: 1 });
+    expect(range.start).toBe(0);
+    expect(range.end).toBe(9);
+    expect(range.offset).toBe(0);
   });
 
   it("a partial last row still ends the list", () => {

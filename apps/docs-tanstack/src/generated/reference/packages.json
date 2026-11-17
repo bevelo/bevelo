@@ -131,8 +131,8 @@
       "path": "packages/virtual",
       "description": "Virtualisation: range math with variable sizes, measurement, anchoring.",
       "entryPoints": 1,
-      "modules": 8,
-      "lines": 1480,
+      "modules": 10,
+      "lines": 2109,
       "dependsOn": []
     },
     {
@@ -143,7 +143,7 @@
       "description": null,
       "entryPoints": 98,
       "modules": 182,
-      "lines": 19384,
+      "lines": 19578,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/date",
@@ -311,6 +311,7 @@
         "@ui-kit/solid",
         "@ui-kit/styles",
         "@ui-kit/svelte",
+        "@ui-kit/virtual",
         "@ui-kit/vue"
       ]
     },

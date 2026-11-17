@@ -280,7 +280,7 @@ export type { TreeGridProps } from "./tree-grid";
 export { TriggerMenu } from "./trigger-menu";
 export type { TriggerMenuProps } from "./trigger-menu";
 export { VirtualList } from "./virtual-list";
-export { useVirtualizer } from "./virtual";
+export { useVirtualizer, useWindowVirtualizer } from "./virtual";
 export type { VirtualListProps } from "./virtual-list";
 export type { ReactVirtualizer, UseVirtualizerOptions, VirtualItem } from "./virtual";
 export { Waterfall } from "./waterfall";

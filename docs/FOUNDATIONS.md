@@ -92,6 +92,29 @@ Here:
 - **Bidirectional growth** is modelled explicitly (chat/log lists).
 - The DOM layer batches scroll through the same injected scheduler as motion.
 
+Three rules keep the surface honest, and each one was a defect first:
+
+- **The unit of an index is the unit it answers in.** With ~lanes: 3~ three items share
+  a row, so an item-indexed Fenwick makes item 3 look two rows lower than it is: the
+  window translates by a row start nobody asked for and every lane below the first
+  lands in the wrong place. The index is built over *rows* when lanes are in play, and
+  the window is computed over rows and mapped back to item indices at the edges.
+- **A frozen edge is reported, not folded in.** ~gridWindow~ returns ~frozenRows~ and
+  ~frozenColumns~ separately from the window, because a frozen row is *not* translated
+  by the window's offset. A renderer that merged them would move them with the scroll,
+  which is the definition of not being frozen.
+- **The margin belongs to the scroller, not to the geometry.** ~scrollMargin~ is
+  subtracted from the scroll offset and never added to ~total~ or ~offset~, so a host
+  placing rows inside the list never subtracts it back out — the arithmetic the
+  reference makes every renderer repeat.
+
+A 2D window is expressed in document coordinates and painted in two spaces: the grid's
+rows are content-space, its header and index column are viewport-space, and the browser
+gate reads both against the scroller's own box. That gate caught two versions of the
+same mistake — a frozen column inside the scrolled body (scrolled away at the far
+corner), and rows carrying an absolute ~top~ *and* the band's translate (positions
+doubled, so nothing was visible while the sheet appeared to scroll).
+
 ### Dates — integer civil arithmetic
 
 Most date code lets the JavaScript Date object carry local/UTC/DST ambiguity into

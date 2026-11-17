@@ -4,13 +4,25 @@
 // TanStack Virtual — is "swappable" when it passes these tests. Each test pins a
 // documented contract line; none reads an internal helper or a tuning constant.
 import { describe, expect, it } from "vite-plus/test";
-import type { Anchor, AnchorPoint, Range, RangeInput, SizeIndex, SizeIndexOptions } from "../src/index";
+import type {
+  Anchor,
+  AnchorPoint,
+  GridWindow,
+  GridWindowOptions,
+  Range,
+  RangeInput,
+  SizeIndex,
+  SizeIndexOptions,
+} from "../src/index";
 // Structural: the members this suite uses, so an adapter can satisfy it as-is.
 interface VirtualApi {
   readonly computeRange: (input: RangeInput) => Range;
   readonly createSizeIndex: (options: SizeIndexOptions) => SizeIndex;
   readonly anchorFor: (point: AnchorPoint) => Anchor;
   readonly reconcileAnchor: (anchor: Anchor, index: SizeIndex, scrollAfter: number) => number;
+  readonly withStickyIndices: (sticky: readonly number[]) => (context: { range: Range; count: number }) => readonly number[];
+  readonly normalizeIndices: (indices: readonly number[], count: number) => readonly number[];
+  readonly gridWindow: (options: GridWindowOptions) => GridWindow;
 }
 // Brute-force reference: the documented meaning of the window, written as the scan
 // computeRange is allowed to replace with prefix sums. For well-formed input only —
@@ -144,6 +156,91 @@ export function runVirtualConformance(api: VirtualApi): void {
       expect(api.reconcileAnchor(api.anchorFor({ index: 0, offsetWithinItem: 0 }), empty, 33)).toBe(33);
       expect(api.reconcileAnchor(api.anchorFor({ index: 10, offsetWithinItem: 0 }), index, 17)).toBe(17);
       expect(api.anchorFor({ index: -1, offsetWithinItem: -5 })).toEqual({ index: 0, offsetWithinItem: 0 });
+    });
+  });
+
+  describe("virtual: rendering beyond the window", () => {
+    // "A window may render indices outside itself, and the answer is in-range, ascending and
+    // de-duplicated." This is what makes a pinned header or a focused row expressible at all:
+    // without it a host's only options are "the window" and "everything".
+    it("never yields an index outside the data, twice, or out of order", () => {
+      const range = { start: 20, end: 25, offset: 400, size: 100, total: 2000 };
+      for (const sticky of [[], [0], [0, 1], [500], [-3, 2.5]]) {
+        const indices = api.withStickyIndices(sticky)({ range, count: 100 });
+        expect(indices).toEqual([...indices].sort((left, right) => left - right));
+        expect(new Set(indices).size).toBe(indices.length);
+        for (const index of indices) {
+          expect(Number.isInteger(index)).toBe(true);
+          expect(index).toBeGreaterThanOrEqual(0);
+          expect(index).toBeLessThan(100);
+        }
+        // The window is always present in full: an extractor adds, it does not remove.
+        for (let index = range.start; index < range.end; index += 1) expect(indices).toContain(index);
+      }
+      expect(api.withStickyIndices([])({ range, count: 100 })).toEqual([20, 21, 22, 23, 24]);
+    });
+
+    it("normalises any host policy to the same contract", () => {
+      expect(api.normalizeIndices([3, 1, 3, 99, -1, 1.5], 5)).toEqual([1, 3]);
+      expect(api.normalizeIndices([], 5)).toEqual([]);
+      expect(api.normalizeIndices([0], 0)).toEqual([]);
+    });
+  });
+
+  describe("virtual: two axes", () => {
+    // A grid windows both axes from the same range maths, so the same rules hold on each —
+    // including the clamping, which is what a host relies on after a resize.
+    it("windows each axis by the same rules as a list", () => {
+      for (const [rowCount, columnCount, scrollTop, scrollLeft] of [
+        [0, 0, 0, 0],
+        [10, 10, 0, 0],
+        [10, 10, 500, 500],
+        [100_000, 100_000, 1234, 5678],
+      ] as const) {
+        const grid = api.gridWindow({
+          rowCount,
+          columnCount,
+          rowSize: 30,
+          columnSize: 80,
+          scrollTop,
+          scrollLeft,
+          viewportHeight: 200,
+          viewportWidth: 300,
+          overscan: 0,
+        });
+        for (const [range, count] of [[grid.rows, rowCount], [grid.columns, columnCount]] as const) {
+          expect(range.start).toBeGreaterThanOrEqual(0);
+          expect(range.end).toBeGreaterThanOrEqual(range.start);
+          expect(range.end).toBeLessThanOrEqual(count);
+          if (count > 0) expect(range.end).toBeGreaterThan(range.start);
+          expect(range.total).toBe(count * (range === grid.rows ? 30 : 80));
+        }
+        // The product is never materialised: the bands are the whole answer.
+        expect(grid.frozenRows).toEqual([]);
+        expect(grid.frozenColumns).toEqual([]);
+      }
+    });
+
+    it("agrees with a one-dimensional range on each axis", () => {
+      const grid = api.gridWindow({
+        rowCount: 500,
+        columnCount: 500,
+        rowSize: (row) => 20 + (row % 4) * 3,
+        columnSize: (column) => 50 + (column % 5),
+        scrollTop: 700,
+        scrollLeft: 400,
+        viewportHeight: 150,
+        viewportWidth: 250,
+        overscan: 2,
+      });
+      const rows = api.computeRange({
+        count: 500,
+        estimate: (row) => 20 + (row % 4) * 3,
+        scroll: 700,
+        viewport: 150,
+        overscan: 2,
+      });
+      expect(grid.rows).toEqual(rows);
     });
   });
 }

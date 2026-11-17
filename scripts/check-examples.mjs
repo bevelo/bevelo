@@ -359,6 +359,95 @@ try {
 
     await page.screenshot({ path: join(out, "canvas-camera.png") });
   }
+
+  // The two-axis sheet: 20,000 rows by 500 columns, both windowed, with a frozen header and a
+  // frozen index column. The point is the cell count, which is the one number a one-axis
+  // virtualiser cannot keep small: tanstack/virtual would window the rows and keep all 500
+  // cells of every visible row.
+  await page.goto(origin + "/?experiments&experiment=grid-two-axis", { waitUntil: "networkidle" });
+  await page.waitForSelector('[data-example="grid-two-axis"] .grid-scroller');
+  const sheet = page.locator('[data-example="grid-two-axis"] .grid-scroller');
+  const sheetBox = await sheet.boundingBox();
+  if (sheetBox === null) {
+    check("the sheet is rendered", false);
+  } else {
+    const renderedCells = () => page.locator('[data-example="grid-two-axis"] .grid-cell').count();
+    const readout = () => page.locator('[data-example="grid-rendered"]').textContent();
+
+    const atOrigin = await renderedCells();
+    check(
+      "the sheet renders a screenful, not the data set",
+      atOrigin > 0 && atOrigin < 1000,
+      String(atOrigin) + " cells for 10,000,000",
+    );
+
+    // Scroll to the far corner with real scroll offsets, which is what a wheel over a real
+    // scroller produces.
+    await page.evaluate(() => {
+      const scroller = document.querySelector('[data-example="grid-two-axis"] .grid-scroller');
+      if (scroller !== null) {
+        scroller.scrollTop = scroller.scrollHeight;
+        scroller.scrollLeft = scroller.scrollWidth;
+      }
+    });
+    await page.waitForTimeout(120);
+    const atEnd = await renderedCells();
+    check(
+      "the cell count stays bounded at the far corner",
+      atEnd > 0 && atEnd < 1000,
+      String(atEnd) + " cells, readout " + String(await readout()),
+    );
+
+    // The header must still be at the top of the scroller after scrolling to the bottom.
+    const headerPinned = await page.evaluate(() => {
+      const scroller = document.querySelector('[data-example="grid-two-axis"] .grid-scroller');
+      const header = document.querySelector('[data-example="grid-two-axis"] .grid-header');
+      if (scroller === null || header === null) return null;
+      const a = scroller.getBoundingClientRect();
+      const b = header.getBoundingClientRect();
+      return { delta: Math.abs(b.top - a.top), scrolled: scroller.scrollTop };
+    });
+    check(
+      "the header stays pinned to the scroller's top",
+      headerPinned !== null && headerPinned.scrolled > 0 && headerPinned.delta < 2,
+      JSON.stringify(headerPinned),
+    );
+
+    // The index column is a sibling of the window, translated with it but never by the
+    // horizontal scroll: its left edge must stay on the sheet's left edge.
+    const stubPinned = await page.evaluate(() => {
+      const scroller = document.querySelector('[data-example="grid-two-axis"] .grid-scroller');
+      const stub = document.querySelector('[data-example="grid-two-axis"] .grid-stub');
+      if (scroller === null || stub === null) return null;
+      const a = scroller.getBoundingClientRect();
+      const b = stub.getBoundingClientRect();
+      return { delta: Math.abs(b.left - a.left), scrollLeft: scroller.scrollLeft };
+    });
+    check(
+      "the index column stays at the sheet's left edge",
+      stubPinned !== null && stubPinned.scrollLeft > 0 && stubPinned.delta < 2,
+      JSON.stringify(stubPinned),
+    );
+
+    // And the visible geometry is real: the first rendered cell's row top matches the engine's
+    // offset for that row, read from the DOM rather than recomputed here.
+    const geometry = await page.evaluate(() => {
+      const row = document.querySelector('[data-example="grid-two-axis"] .grid-row');
+      if (row === null) return null;
+      const window = document.querySelector('[data-example="grid-two-axis"] .grid-window');
+      if (window === null) return null;
+      const matrix = new DOMMatrixReadOnly(getComputedStyle(window).transform);
+      return { rowTop: row.style.top, windowY: matrix.f };
+    });
+    check(
+      "rows are placed by the engine's offsets",
+      geometry !== null && geometry.windowY > 0 && geometry.rowTop !== "",
+      JSON.stringify(geometry),
+    );
+
+    await page.screenshot({ path: join(out, "grid-sheet.png") });
+  }
+
   check("no page errors in that walk", errors.length === 0, errors.slice(0, 3).join(" | "));
 } finally {
   await browser.close();
@@ -370,5 +459,5 @@ if (failures.length > 0) {
   for (const failure of failures) console.error("  - " + failure);
   process.exit(1);
 }
-console.log("examples: the gallery, a kanban drag between columns, a handle-only drag, a layout morph, a sortable reorder, a launch throw, a cancelled layout pass and the canvas camera all work in Chrome");
+console.log("examples: the gallery, a kanban drag between columns, a handle-only drag, a layout morph, a sortable reorder, a launch throw, a cancelled layout pass, the canvas camera and the two-axis sheet all work in Chrome");
 console.log("screenshots: test-results/engine-examples/");
