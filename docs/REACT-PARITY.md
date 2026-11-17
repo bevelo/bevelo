@@ -356,3 +356,37 @@ The escape hatch has a cost, and it is worth knowing before choosing it:
 - Prop changes reach the part's props one commit late (the instance patches its own DOM in a layout
   effect and the observer re-renders before paint), so a test asserting the host element right after a
   synchronous rerender flushes a microtask first.
+
+### Which wrappers can take `element: "direct"`
+
+Measured, not guessed. `node scripts/report-direct-candidates.mjs` classifies every
+component by reading its source, and `packages/react/test/direct-candidates.probe.tsx`
+then mounts each candidate through the option and checks it rendered the component's
+own root rather than a container.
+
+Static classification (85 components):
+
+| state | count | why |
+|---|---|---|
+| ready | 56 | no content slot, no portalled root |
+| blocked by a content slot | 12 | `alert`, `aspect-ratio`, `badge`, `button`, `card`, `date-picker`, `direction`, `empty-state`, `error-state`, `input-group`, `item`, `sidebar` |
+| blocked by a portalled root | 11 | `alert-dialog`, `combobox`, `context-menu`, `drawer`, `hover-card`, `mention-menu`, `navigation-menu`, `select`, `sheet`, `toast`, `trigger-menu` |
+| blocked by both | 6 | `color-picker`, `command`, `dialog`, `menu`, `popover`, `tooltip` |
+
+The scan follows two delegations a file-local read would miss: a component that calls
+`setupDialog` inherits the dialog family's portalled panel (that is why `sheet`,
+`drawer` and `alert-dialog` are in the portalled list despite the word `portal` not
+appearing in their own files), and one that returns `menu(...)` inherits menu's
+portalled root (`context-menu`, `trigger-menu`).
+
+Runtime result: **54 of the 56 candidates render their own root**. The one exception
+is `attached-tabs`, which is an attaching behaviour rather than a component factory and
+so has no root to render; `sortable` is the other non-`ok` line only because it has no
+`data-slot` on its root, and the probe's comparison against the container path showed
+it renders that same root either way. Every component the static scan calls ready can
+use the option today.
+
+Only `Kbd` takes it. The rest keep the container because a container is not a defect —
+it is what lets React own content the component's slot receives — and each wrapper
+that switches should switch for a stated reason, the way `Kbd` did (it is placed
+inside sentences, where a `div` is invalid HTML).
