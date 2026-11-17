@@ -143,7 +143,7 @@
       "description": null,
       "entryPoints": 98,
       "modules": 111,
-      "lines": 12710,
+      "lines": 12898,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/date",

@@ -83,7 +83,7 @@ import { toChildren } from "./children";
 import { descriptionNode } from "./describe";
 import { SLOT_MARKER, slotChannel, useSlotPortals } from "./slot";
 import type { SlotContent } from "./slot";
-import { usePrimitivePart } from "./primitive";
+import { renderElement, usePrimitivePart } from "./primitive";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 
 type Schema = Record<string, PropSpec<unknown, readonly string[]>>;
@@ -104,6 +104,40 @@ type NormalizedEvents<Events extends EventMap> = string extends keyof Events ? {
 export interface ReactComponentOptions {
   /** The element React renders as the container. Defaults to "div". */
   container?: string;
+  /**
+   * Render the component's own root element instead of wrapping it in a
+   * container.
+   *
+   * The default wrapper renders `<div><button>…</button></div>`: React owns the
+   * container, the component patches the element inside it. That is what lets
+   * the same definition render in the web adapter, but it costs a node — and a
+   * node is not free in three places:
+   *
+   * - **Inline content.** `<p>` cannot contain a `div`, so a kit component in a
+   *   paragraph is invalid HTML and fails hydration. A `kbd`, an inline mention
+   *   or a chip inside prose needs this.
+   * - **Selector reach.** A stylesheet selecting the component's root has to
+   *   pass through the container, and a host's `className` lands on the
+   *   container rather than the element the component made.
+   * - **Layout participation.** A flex or grid child is the container, not the
+   *   component, so `gap`, `align-self` and `grid-area` reason about the wrong
+   *   box.
+   *
+   * With `element: "direct"` React renders the component's root tag itself, with
+   * the component's attributes, listeners and a ref to the live element. The
+   * instance still exists and still owns its behaviour; what changes is who
+   * creates the element in the commit. Two consequences are real and documented:
+   *
+   * - A portal-rooted component (dialog, menu, popover) puts its panel under the
+   *   platform's layer root, which React does not own. A direct wrapper renders
+   *   its root element in place and the panel still portals, so the two agree;
+   *   but a component whose *root* is portalled cannot be direct, because React
+   *   would be asked to render a node the renderer moved.
+   * - Content slots are filled by portals into elements the component created.
+   *   A direct wrapper does not create those elements, so `children` reaches the
+   *   component as descriptions (see `convertsChildren`), not as React nodes.
+   */
+  element?: "container" | "direct";
   /**
    * Props whose value is a React function returning content, converted before the
    * component sees them.
@@ -179,6 +213,47 @@ function cssName(property: string): string {
     return property;
   }
   return property.replace(/[A-Z]/gu, (letter) => "-" + letter.toLowerCase());
+}
+
+/**
+ * The host's channels as React props, for the direct path.
+ *
+ * `applyChannels` writes attributes onto an element after commit because the
+ * default path's element belongs to the instance. On the direct path React owns
+ * the element, so the same channels have to arrive as props and let React be
+ * the only writer. The rules are otherwise the ones `applyChannels` documents:
+ * `data-*` and `aria-*` pass through (a `true` value becomes the empty string a
+ * boolean attribute reads as), `className` is a string React writes verbatim, and
+ * `style` is an object React applies property by property so a component's own
+ * inline values survive where the host did not override them.
+ *
+ * The difference that matters: `applyChannels` diffs against what it wrote on the
+ * previous render so a dropped prop is removed. React does that itself — an
+ * attribute it no longer receives is removed — so there is no bookkeeping here.
+ */
+function hostChannelProps(channels: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  const props: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(channels)) {
+    if (value === undefined || value === false) {
+      continue;
+    }
+    if (name === "className") {
+      if (typeof value === "string") {
+        props["className"] = value;
+      }
+      continue;
+    }
+    if (name === "style") {
+      if (typeof value === "object" && value !== null) {
+        props["style"] = value;
+      }
+      continue;
+    }
+    if (name.startsWith("data-") || name.startsWith("aria-")) {
+      props[name] = value === true ? "" : value;
+    }
+  }
+  return props;
 }
 
 /**
@@ -520,6 +595,10 @@ export function createReactComponent<
   ComponentPropsOf<Schema_, Events, Widened, Ref, SlotNames> & ChannelsOf<Channels>
 > {
   const container = options.container ?? "div";
+  // `direct` asks React to render the component's root element instead of a
+  // container holding it. It is read once here: a wrapper cannot switch mode on
+  // a mounted component, because the two paths own different nodes.
+  const direct = options.element === "direct";
   const refValue = options.refValue;
   const renderProps = (options.renderProps ?? {}) as Record<string, (value: unknown) => unknown>;
   // Read once: the schema is a property of the definition, not of a render.
@@ -845,6 +924,97 @@ export function createReactComponent<
   }
 
   /**
+   * The direct render: React renders the component's own root element.
+   *
+   * The instance is created and driven exactly as the default path does —
+   * `useComponent` owns the machine, the api and the listeners — but its element
+   * is never inserted into a container React made. Instead `usePrimitivePart`
+   * reads the element the instance built (its tag, attributes and listeners) and
+   * React renders that tag with those props. The result is one node instead of
+   * two, which is what makes the component usable inline and addressable by a
+   * stylesheet.
+   *
+   * The component still patches its own element: `useComponent` writes into the
+   * detached element, `usePrimitivePart` subscribes to it, and `settle()`
+   * re-renders before paint when a patch changed what React has committed. That
+   * is the same "instance owns its DOM" contract the default path has, with the
+   * ownership boundary moved from the container to the element.
+   *
+   * Content reaches the component as descriptions on this path: a direct wrapper
+   * does not create the slot elements a portal needs, so React children are
+   * converted by `toChildren` before the instance sees them. A component whose
+   * root is portalled is refused at definition time (see `createReactComponent`),
+   * because React would be asked to render a node the renderer already moved.
+   */
+  function DirectComponent(props: PublicProps) {
+    const idSeed = useIdSeed();
+    const { ref, content, descriptionChannel, instanceProps } = translate(props);
+    const seeded = factoryWithIdSeed(factory as SeededFactory<Schema_, Api>, idSeed);
+    const instance = useComponent(seeded, instanceProps);
+    const isClient = useIsClient();
+
+    // Children become descriptions: a direct wrapper has no slot element to
+    // portal React's nodes into, so this is the only channel it can honour.
+    const converted =
+      convertsChildren && !descriptionChannel && content !== undefined
+        ? toChildren(content as ReactNode)
+        : undefined;
+    useIsomorphicLayoutEffect(() => {
+      if (converted === undefined || instance === undefined) {
+        return;
+      }
+      instance.update({ ...instanceProps, children: converted } as PropsOf<Schema_>);
+      flush();
+    });
+
+    // The part props come from the instance's element once it exists, and from a
+    // throwaway described pass during a server render (and hydration's first
+    // pass), where there is no element at all. Both produce the same tag,
+    // attributes and ids, so the server markup and the first client render agree.
+    const part = usePrimitivePart(seeded, instance, instanceProps, undefined);
+    useInstanceRef(ref, instance);
+
+    // A portalled root is moved under the platform's layer root by the renderer,
+    // so React would be asked to render a node that already has a parent
+    // elsewhere. The default path skips re-placement in exactly this case; a
+    // direct wrapper has nowhere to skip to, so the combination is refused where
+    // it is made rather than producing a node React never owns.
+    if (part.description?.portal === true) {
+      throw new Error(
+        `${factory.name}: element: "direct" cannot be used on a component whose root is ` +
+          "portalled (the renderer moves it under the layer root, which React does not own). " +
+          "Render the component without the option, or without a portal-rooted definition.",
+      );
+    }
+
+    // The host's own channels (`className`, `style`, `data-*`) reach the element
+    // React is about to render, not the instance's detached one: on this path
+    // React owns the element, so a post-commit attribute write would be the
+    // second writer of the same property. `hostChannelProps` produces props the
+    // same way `applyChannels` produces attribute writes, and the merge gives
+    // the host the last word on a name they share.
+    const hostChannels =
+      options.channels === true ? hostChannelProps(props as unknown as Record<string, unknown>) : undefined;
+    const merged: Record<string, unknown> = {
+      ...(part.props as unknown as Record<string, unknown>),
+      ...hostChannels,
+    };
+    // The root element's own content, when the host supplied none. A direct
+    // wrapper renders the component's root, so it has to reproduce the
+    // precedence `usePart` applies for a nested part: the host's children win,
+    // then the content the component rendered into its root, then nothing. A
+    // slot placeholder is not content (it is where the host's nodes would go),
+    // and `partContent` applies that rule.
+    if (converted !== undefined) {
+      merged.children = content;
+    } else if (merged.children === undefined && part.content !== undefined) {
+      merged.children = part.content;
+    }
+
+    return renderElement(part.tag, merged as PartElementProps, undefined, part.state) as ReactNode;
+  }
+
+  /**
    * The dispatcher: one component value, two implementations.
    *
    * A component without `render` is the generated component it has always been
@@ -855,10 +1025,14 @@ export function createReactComponent<
    */
   function Component(props: PublicProps): ReactElement {
     const render = props.render;
-    return reactCreateElement(typeof render === "function" ? RenderComponent : DefaultComponent, props);
+    if (typeof render === "function") {
+      return reactCreateElement(RenderComponent, props);
+    }
+    return reactCreateElement(direct === true ? DirectComponent : DefaultComponent, props);
   }
 
   DefaultComponent.displayName = factory.name + ".Default";
+  DirectComponent.displayName = factory.name + ".Direct";
   RenderComponent.displayName = factory.name + ".Render";
   Component.displayName = factory.name;
   return Component;

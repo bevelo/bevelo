@@ -114,10 +114,33 @@ lands: a component with a content slot gets the React children portalled into it
 (so `<Button><Icon name="check" /></Button>` renders a real React-owned icon), a
 description-list component gets them converted into the description tree.
 
-**4. Render.** The component owns its DOM. A host does not pass `className` or
-`style` to restyle it: state reaches CSS through `data-*` and `aria-*` attributes
-and the `@ui-kit/styles` tokens, which is also why the same component renders the
-same in the web adapter.
+**4. Render.** The component owns its DOM. State reaches CSS through `data-*` and
+`aria-*` attributes and the `@ui-kit/styles` tokens, which is also why the same
+component renders the same in the web adapter. A wrapper that opts into `channels`
+also accepts `className`, `style` and `data-*` from the host and writes them onto
+that same element.
+
+**5. Container, or the element itself.** By default a wrapper renders
+`<div><button>…</button></div>`: React owns the container, the component patches
+the element inside it. A wrapper declared with `element: "direct"` renders the
+component's own root instead, so there is one node. The option exists because a
+container is not free in three places:
+
+- **Inline content.** `<p>` cannot contain a `div`, so a kit component inside a
+  paragraph is invalid HTML and fails hydration. `Kbd` is the first component to
+  take the option for this reason.
+- **Selector reach.** A stylesheet selecting the component's root has to pass
+  through the container.
+- **Layout participation.** A flex or grid child is the container, not the
+  component, so `gap` and `grid-area` reason about the wrong box.
+
+Two combinations are refused rather than approximated: a **portalled root** (a
+dialog's panel is moved under the platform's layer root, which React does not own)
+throws where the option is used, and a component with a **content slot** keeps the
+container, because the slot is an element the component created and only the
+container path can portal React's children into it. `element: "direct"` is a
+per-wrapper decision, never a per-render prop: the two paths own different nodes,
+so switching mode on a mounted component remounts it.
 
 ### Worked example: a preference without a hook
 

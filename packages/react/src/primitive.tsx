@@ -1182,6 +1182,14 @@ export interface PrimitivePart {
    * compatibility alias of the same name; see isSlotPlaceholder.
    */
   readonly slots: Slots | undefined;
+  /**
+   * The content the component rendered into its root, as React nodes — what a
+   * direct wrapper renders when the host supplied no children.
+   *
+   * A slot placeholder is not content (it is where the host's nodes are
+   * portalled), so this is undefined for a root whose only child is one.
+   */
+  readonly content: ReactNode;
 }
 
 /**
@@ -1269,7 +1277,15 @@ export function usePrimitivePart<Schema_ extends Schema, Api>(
     store.settle();
   });
 
-  return { tag, props: partProps, state: stateOf(description?.attrs), store, description, slots };
+  return {
+    tag,
+    props: partProps,
+    state: stateOf(description?.attrs),
+    store,
+    description,
+    slots,
+    content: hostChildren === undefined ? partContent(description, slots) : undefined,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -1321,6 +1337,15 @@ export function usePrimitive<Schema_ extends Schema, Api>(
 // usePart
 // ---------------------------------------------------------------------------
 
+/**
+ * A part's own content, as React nodes.
+ *
+ * The description the component produced for the part still holds what it
+ * rendered inside it, and describe.tsx already turns a description into React
+ * elements (the server render's path, so the two agree). A slot placeholder is
+ * not content: it is the element the host's own children are portalled into, and
+ * rendering an empty one here would add a node the component never meant to own.
+ */
 /**
  * A part's own content, as React nodes.
  *
