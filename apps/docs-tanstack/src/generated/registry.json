@@ -68,6 +68,36 @@
       ]
     },
     {
+      "name": "alert",
+      "title": "Alert",
+      "description": "A message attached to a surface: information, success, a warning, or something that went wrong. The role is chosen by severity rather than by a prop the host has to remember — a destructive alert is an alert, the rest are status regions.",
+      "spec": "APG: Alert",
+      "notes": [
+        "variant=destructive renders role=alert; the other three render role=status. The role difference is the point: an error interrupts, a success message does not.",
+        "role=alert is assertive, so an error that appears while the user is typing is announced immediately. A page that shows several at once will interrupt repeatedly; that is a product decision, not a component bug.",
+        "dismissible adds a close button with its own accessible name. Dismissing is a state change, so the alert reports it through onDismiss rather than removing itself silently.",
+        "leading is a description list rendered before the text, for an icon. An alert that carries an icon still names itself from its title, never from the icon.",
+        "title and description are the two text slots; children render after the description for a paragraph that needs markup. Use one of them, not both, so the message is announced once."
+      ],
+      "examples": [
+        {
+          "id": "alert-variants",
+          "title": "Four severities",
+          "description": "The destructive alert is announced as an alert; the other three as status. Same markup, different role, because the severity decides how the message arrives."
+        },
+        {
+          "id": "alert-dismissible",
+          "title": "Dismissible",
+          "description": "A closable notice. The close button carries its own accessible name, and the alert reports the dismissal rather than removing itself, so the host decides what happens next."
+        },
+        {
+          "id": "alert-with-action",
+          "title": "With an action",
+          "description": "Markup in the body rather than a description string: the action button is React content, so it keeps its own state and handlers."
+        }
+      ]
+    },
+    {
       "name": "alert-dialog",
       "title": "Alert Dialog",
       "description": "A modal panel that asks for a decision and cannot be waved away by accident. It is the dialog family with two changed defaults: Escape and outside presses are deferred, and the first control, Cancel, receives focus.",
@@ -117,6 +147,35 @@
           "id": "alert-dialog-dismissible",
           "title": "Dismissible",
           "description": "dismissible turns Escape and the backdrop into a cancellation. The reason arrives in onOpenChange, so the host can tell a backdrop press from a button."
+        }
+      ]
+    },
+    {
+      "name": "aspect-ratio",
+      "title": "Aspect ratio",
+      "description": "Reserves a box at a fixed width-to-height ratio, so content that loads later does not reflow the page. The reserved space is real layout, not a padding hack, so a child that fills the box stays put while the rest of the page is being read.",
+      "notes": [
+        "ratio is width ÷ height: 16/9 for a video, 1 for a square avatar, 4/3 for a photo. It is a number, so a host writes 16 / 9 rather than parsing a string.",
+        "The box is sized by its parent's width and derives its height, which is what makes it work inside a grid track without a measured width. A box that must also be height-constrained needs the parent to set a height.",
+        "A non-finite or non-positive ratio is treated as 1:1, because a ratio of zero is a box with no area, which is indistinguishable from a bug.",
+        "children fill the box; the ratio element does not clip, so a child that overflows is visible. A host that needs a crop gives the child overflow:hidden and object-fit.",
+        "It carries no role and no name: it is a layout box, and the thing inside it is what a reader needs."
+      ],
+      "examples": [
+        {
+          "id": "aspect-ratio-video",
+          "title": "16:9",
+          "description": "The ratio a video or an embed needs. The grey box below stands in for the player; the page does not move when it loads."
+        },
+        {
+          "id": "aspect-ratio-square",
+          "title": "1:1",
+          "description": "A square that stays square as the column narrows, which is the case a fixed height gets wrong."
+        },
+        {
+          "id": "aspect-ratio-invalid",
+          "title": "A broken ratio",
+          "description": "A ratio of zero would reserve no space at all, so it falls back to 1:1. The box stays visible, which is how a bad value is noticed instead of silently collapsing the layout."
         }
       ]
     },
@@ -246,6 +305,65 @@
           "id": "avatar-ported-rtl",
           "title": "Right to left",
           "description": "The reference's rtl example: three people, each with a picture and initials, in a right-to-left row with a count beside them."
+        }
+      ]
+    },
+    {
+      "name": "badge",
+      "title": "Badge",
+      "description": "A short status word or count attached to another surface. Presentation only: a badge carries no role, because what a reader needs is the word or the number itself, not a container announced around three characters.",
+      "notes": [
+        "No role, no live region, no announcement. A badge that must announce a change is a status region, which is a different component and belongs to the host.",
+        "dot is decorative: it repeats in colour what the label already says, so it is aria-hidden rather than exposed as a second fact.",
+        "variant selects the look through data-variant; the stylesheet keys on that attribute, so a host that themes badges themes attributes, not class names.",
+        "A badge is inline and sized to its content. A host that needs a count in a fixed slot gives the parent a width, not the badge.",
+        "label is used only when no children are given; children win, which keeps `<Badge>3 new</Badge>` and `<Badge label=\"3 new\" />` equivalent."
+      ],
+      "examples": [
+        {
+          "id": "badge-variants",
+          "title": "The six looks",
+          "description": "Every variant in one row. They differ in colour and weight only: the text, the size and the semantics are identical, so a status never depends on colour alone."
+        },
+        {
+          "id": "badge-dot",
+          "title": "With a status dot",
+          "description": "The dot is hidden from assistive technology, so the badge is announced as its text once rather than as a colour plus a word."
+        },
+        {
+          "id": "badge-sizes",
+          "title": "Sizes and counts",
+          "description": "A count badge next to a label at each size. A badge never shrinks its text below the size's floor, so a two-digit count stays legible."
+        }
+      ]
+    },
+    {
+      "name": "breadcrumb",
+      "title": "Breadcrumb",
+      "description": "The path to the current page, as a navigation landmark. It collapses the middle when the trail is long, so a deep path keeps its root and its last steps instead of wrapping onto three lines.",
+      "spec": "APG: Breadcrumb",
+      "notes": [
+        "The trail is a <nav> with an accessible name (label, default 'Breadcrumb'), which is the landmark a screen reader jumps to by name.",
+        "The last item is the current page: it is plain text, not a link, and carries aria-current=page. An item without an href is always plain text, which is how a non-navigable crumb is expressed.",
+        "maxItems collapses the middle into a gap that is announced as a step, not as an ellipsis a screen reader would read as punctuation. The first and the last items survive the collapse; what goes is the middle.",
+        "separator is the visual divider and is aria-hidden. It communicates nothing a reader needs, so it is kept out of the accessibility tree.",
+        "onNavigate receives the item and the event, so a host routing client-side can preventDefault and push its own route instead of a full page load."
+      ],
+      "examples": [
+        {
+          "id": "breadcrumb-basic",
+          "title": "A short trail",
+          "description": "Three levels ending on the current page. The last item is text with aria-current, not a link, so a reader is never offered a link to where they already are."
+        },
+        {
+          "id": "breadcrumb-collapsed",
+          "title": "Collapsed",
+          "description": "maxItems=4 on a six-deep path. The middle becomes one announced gap; the root and the last two steps stay, which is the part a reader uses to orient."
+        },
+        {
+          "id": "breadcrumb-separator",
+          "title": "A different separator",
+          "description": "The divider is decoration: it is hidden from assistive technology, so a host can use a chevron or a slash without changing what is announced."
         }
       ]
     },
@@ -417,6 +535,35 @@
           "id": "calendar-host-month",
           "title": "The host owns the month",
           "description": "The two buttons move month in host state. Arrow keys and PageUp/PageDown move only focus, so the grid cannot leave March until the host changes the month."
+        }
+      ]
+    },
+    {
+      "name": "card",
+      "title": "Card",
+      "description": "A titled surface with a body, an optional action row and an optional footer. One component carries all three parts instead of five nested exports, so a host describes one surface rather than spelling out three divs. A titled card is a named region; an untitled card has no role at all.",
+      "notes": [
+        "A card with a title renders role=region and aria-labelledby pointing at the heading, so a screen reader can jump to it by name. An untitled card renders no role: a nameless region is an announcement with nothing in it.",
+        "The heading level is a prop (headingLevel, default 2). A card inside a page's own section needs a deeper level, and a card used as a dialog body needs none of the page's outline.",
+        "action is a description list rendered in the header, after the title; footer is a separate row. Both are description children, not React nodes, so they are JSON-serialisable and can be produced from data.",
+        "children is the body. A host that writes JSX into a card gets it portalled into the body slot, so a kit Button inside a card stays a React component.",
+        "size=sm tightens the padding for dense surfaces such as a stats rail; it changes spacing only, never the type scale."
+      ],
+      "examples": [
+        {
+          "id": "card-basic",
+          "title": "Titled with an action",
+          "description": "The common case: a heading, one action in the header, body text, and a footer with a destructive confirmation. The region is named by its heading."
+        },
+        {
+          "id": "card-untitled",
+          "title": "Untitled",
+          "description": "No title means no role: the surface is purely visual, which is what a card used as a wrapper inside something else already named needs."
+        },
+        {
+          "id": "card-composed",
+          "title": "Composed body",
+          "description": "A card whose body holds interactive controls. The controls are React content portalled into the body slot, so their state and handlers belong to React."
         }
       ]
     },
@@ -885,6 +1032,36 @@
       ]
     },
     {
+      "name": "context-menu",
+      "title": "Context menu",
+      "description": "A menu opened at a point the host names. The right-click, long-press and Shift+F10 gestures already belong to Menu's contextTrigger; this component serves the case that path cannot — a point no DOM area owns, such as a canvas, a row handler or a shell's native menu callback.",
+      "spec": "APG: Menu Button",
+      "notes": [
+        "x and y are the anchor, in CSS pixels from the viewport's top-left. The component renders a zero-sized fixed element at that point and lets the menu position against it, so flip, shift, layers, Escape ownership and focus restoration are the popups foundation's, unchanged.",
+        "items is the same MenuItem list Menu takes, including checkbox, radio, group and submenu entries. A context menu is not a reduced menu.",
+        "open is controlled when present and defaultOpen is the uncontrolled fallback. onOpenChange reports every request with the reason, so a host can tell a dismiss from a selection.",
+        "The menu is portalled onto the platform's layer stack, so a host's overflow clipping cannot cut it off and the z-order between menus is one document order rather than a z-index race.",
+        "It is opened by the host, not by a trigger: render it with open (or defaultOpen) when the pointer event that should open it has already happened."
+      ],
+      "examples": [
+        {
+          "id": "context-menu-basic",
+          "title": "At a point",
+          "description": "A menu anchored at a fixed point, as a canvas would open one on a long press. The items are the same entries a Menu takes."
+        },
+        {
+          "id": "context-menu-submenu",
+          "title": "With a submenu",
+          "description": "A submenu entry opens to the side with hover intent or the Right key; the submenu panel is itself portalled, so a narrow window cannot clip it."
+        },
+        {
+          "id": "context-menu-checkbox",
+          "title": "Checkbox entries",
+          "description": "Toggle entries keep their checked state in the menu and report it through onSelect. A disabled entry stays visible and announced so the reason it is unavailable stays discoverable."
+        }
+      ]
+    },
+    {
       "name": "date-input",
       "title": "Date input",
       "description": "A text field that speaks ISO dates, with arrows to step a day or a week and an optional button that asks the host to open a picker. It parses on commit rather than while typing, so a half-typed date stays editable instead of being normalised under the caret.",
@@ -1084,6 +1261,30 @@
       ]
     },
     {
+      "name": "direction",
+      "title": "Direction",
+      "description": "Sets the writing direction for everything inside it. It renders a dir attribute rather than a class, so the browser's own bidi algorithm, the logical CSS properties and every kit component inside it read the same direction from one source.",
+      "notes": [
+        "A direction set here is inherited: the components inside read their own computed direction and mirror their keys, their chevrons and their popup sides. There is no second prop to set on each child.",
+        "dir on a subtree is the platform's mechanism; a stylesheet must use logical properties (margin-inline, inset-inline) for the mirroring to reach it. Physical properties stay physical, which is why the kit's own styles are logical.",
+        "The kit never mirrors a transform by scale(-1). A negative scale breaks the rectangle maths in hit testing and dirty rects, so RTL is a direction attribute and a mirrored gesture intent, not a flipped coordinate system.",
+        "direction=ltr inside an rtl page is the supported case: a code block or a formula that must stay left-to-right sets its own direction here instead of fighting the page.",
+        "It carries no role and no name. It is a direction, not a landmark."
+      ],
+      "examples": [
+        {
+          "id": "direction-rtl",
+          "title": "Right to left",
+          "description": "The same content in an RTL subtree. Text alignment, the arrow direction and the popup side all follow the dir attribute, not a class."
+        },
+        {
+          "id": "direction-nested",
+          "title": "An LTR island",
+          "description": "A code sample inside an RTL page sets its own direction, which is the case that a page-level dir gets wrong."
+        }
+      ]
+    },
+    {
       "name": "drawer",
       "title": "Drawer",
       "description": "A dialog anchored to one edge of the viewport, for navigation or a detail panel that belongs beside the page rather than over the middle of it. It is the dialog family with two extra props — the layer stack, focus trap, dismissal and focus restore are the shared dialog implementation, not a copy.",
@@ -1128,6 +1329,64 @@
           "id": "drawer-stylesheet-size",
           "title": "Size left to the stylesheet",
           "description": "size=0 writes no inline dimension, so the stylesheet owns the width. data-side and data-size are still published for it to select on."
+        }
+      ]
+    },
+    {
+      "name": "empty-state",
+      "title": "Empty state",
+      "description": "What a surface shows when it has nothing yet. The title is a heading, so the empty area joins the page's outline rather than being a stray paragraph, and the action slot is where the one thing the user can do goes.",
+      "notes": [
+        "title renders as a heading at headingLevel (default 2). That is what makes an empty state reachable by heading navigation, which is how a reader discovers that the list they expected is intentionally empty.",
+        "The heading level is a prop because an empty state inside a card under a page's h1 needs h3, and a hard-coded h2 would break the outline.",
+        "action is a description list rendered under the description, for the single next step. More than one action is usually a design smell: an empty surface has one obvious thing to do.",
+        "icon is decorative by convention: the title says what happened, so an icon that announced itself would repeat it.",
+        "A loading surface is not an empty state. An in-flight list shows a skeleton; this component is for a request that finished with nothing."
+      ],
+      "examples": [
+        {
+          "id": "empty-state-basic",
+          "title": "Nothing yet",
+          "description": "The default shape: a heading, a sentence explaining the emptiness, and one action. The heading makes it discoverable by heading navigation."
+        },
+        {
+          "id": "empty-state-composed",
+          "title": "With a real button",
+          "description": "The action is React content when it needs to be interactive: a kit Button inside the slot keeps its own handlers and state."
+        },
+        {
+          "id": "empty-state-nested",
+          "title": "Inside a card",
+          "description": "headingLevel=3 inside a card whose title is an h2. The level is a prop precisely so a nested empty state does not break the page outline."
+        }
+      ]
+    },
+    {
+      "name": "error-state",
+      "title": "Error state",
+      "description": "What a surface shows when a request failed. It is the empty state's sibling with two additions that matter for failure: an assertive announcement and a retry action that says what will be retried.",
+      "notes": [
+        "title is the failure in one line, description says what to do about it. The retry button is labelled retryLabel and reports through onRetry; the component never retries on its own.",
+        "The error is announced: an error that only paints on screen is invisible to a screen reader user who was not looking at that region when it arrived.",
+        "A retry that will not help (a 403, a validation failure) should pass retryLabel empty and use action for the thing the user can actually do. A retry button that always fails is worse than none.",
+        "headingLevel works exactly as the empty state's does, for the same outline reason.",
+        "The component does not catch anything: the host decides that a request failed and renders this. Error boundaries are a different mechanism and live outside a component library."
+      ],
+      "examples": [
+        {
+          "id": "error-state-retry",
+          "title": "With a retry",
+          "description": "A failed load with the one action that can fix it. retryLabel is the button's words, so the host can say 'Reload page' when that is what happens."
+        },
+        {
+          "id": "error-state-no-retry",
+          "title": "Without a retry",
+          "description": "A failure a retry cannot fix: the session expired, so the user has to sign in. No retry button, an action instead, so the only offered step is one that works."
+        },
+        {
+          "id": "error-state-nested",
+          "title": "Inside a card",
+          "description": "A failure confined to one panel: headingLevel=3 keeps the page outline intact while the rest of the page keeps working."
         }
       ]
     },
@@ -1240,6 +1499,65 @@
           "id": "hover-card-placement",
           "title": "Preferred placement",
           "description": "placement is a preference, not a promise: the engine flips the card when the preferred side has no room. data-placement on the panel reports where it landed."
+        }
+      ]
+    },
+    {
+      "name": "icon-button",
+      "title": "Icon button",
+      "description": "A button whose visible content is a glyph. It exists because a glyph has no accessible name: `label` is required by the type and renders as aria-label, so an icon button cannot ship without a name the way a plain Button with an icon child can.",
+      "notes": [
+        "label is required by the type and has no fallback. An icon button with no name is announced as 'button', which tells a reader nothing about what it does.",
+        "The glyph goes in children as a description, which is what `<Icon name=... />` produces. The button's own text is empty, so the label is the only name source and there is no duplicate announcement.",
+        "active renders aria-pressed, which is what a toggle in a toolbar needs. A button that opens a menu needs aria-haspopup instead, which is Tooltip's and Menu's trigger path, not this one.",
+        "size and variant select the look through data attributes. A toolbar of icon buttons at sm lines up with a sm input beside it.",
+        "disabled uses the native attribute, so the button leaves the tab order. A control that must stay reachable to explain why it is unavailable is a plain Button with focusableWhenDisabled."
+      ],
+      "examples": [
+        {
+          "id": "icon-button-basic",
+          "title": "One action",
+          "description": "A single icon button with its required name. The glyph carries no label of its own, so the name is announced once."
+        },
+        {
+          "id": "icon-button-toolbar",
+          "title": "A toolbar of toggles",
+          "description": "Three presses in a row. active writes aria-pressed, so a screen reader hears 'pressed' rather than inferring state from colour."
+        },
+        {
+          "id": "icon-button-sizes",
+          "title": "Sizes and variants",
+          "description": "The same action at each size. Only the box changes: the name, the state attributes and the press behaviour are identical."
+        }
+      ]
+    },
+    {
+      "name": "image",
+      "title": "Image",
+      "description": "An image with the loading behaviour a page needs: a reserved box from width and height, lazy loading that the browser can honour, and a srcset it will not under-resolve. The alt text is required by contract, because an image with no alt is either decorative (and should be marked so) or a failure.",
+      "notes": [
+        "alt is the accessible name and has no default. An image that is purely decorative passes alt=\"\" — an empty alt is a decision, and it is the one thing a host can say that removes the image from the accessibility tree.",
+        "width and height always reserve the box. The browser derives the aspect ratio from the pair before the bytes arrive, which is what stops the page from jumping when the image loads.",
+        "fit=cover crops and fit=contain letterboxes; the crop happens inside the reserved box, so the layout does not change with the fit. fill stretches, which is right for a gradient-like asset and wrong for a photo.",
+        "srcset is passed through and adds sizes, so the browser picks the resolution. A srcset without sizes under-resolves on a wide viewport, which is why the pair travels together.",
+        "loading is lazy by default; an above-the-fold hero passes loading={false}, because lazy on the first paint is a visible delay for no benefit.",
+        "There is no fallback slot: a broken image shows the browser's own broken state, and the alt text is what a reader gets. A designed failure state is the caller's to render around it."
+      ],
+      "examples": [
+        {
+          "id": "image-basic",
+          "title": "Reserved box",
+          "description": "width and height reserve the space before the bytes arrive. The dashed box below stands in for the asset."
+        },
+        {
+          "id": "image-contain",
+          "title": "Contain",
+          "description": "fit=contain keeps the whole picture inside the box, which is what a diagram or a logo needs. The reserved box and the layout are unchanged."
+        },
+        {
+          "id": "image-decorative",
+          "title": "Decorative",
+          "description": "alt=\"\" is a decision, not an omission: it removes the image from the accessibility tree. The text beside it carries the meaning."
         }
       ]
     },
@@ -1363,6 +1681,93 @@
       ]
     },
     {
+      "name": "input-group",
+      "title": "Input group",
+      "description": "A text field with a static affix before or after it, or an action attached to it. The affix is part of the field's own box, so the focus ring and the invalid state cover the whole control rather than the input alone.",
+      "notes": [
+        "The control is the host's: pass an Input as the child. The group supplies the box, the affixes and the attached button, and places the child in its content slot.",
+        "addonStart and addonEnd are text affixes: a currency symbol, a unit, a domain suffix. They sit inside the control's box but outside the input, so a screen reader reads them as adjacent text rather than as the field's value.",
+        "buttonLabel adds an attached action. The button is inside the group, so clicking it does not blur the field the way a sibling button would.",
+        "label names the group when the control inside has no name of its own; if the child Input already has a label, leave the group's empty so the field is named once.",
+        "invalid writes data-invalid on the group, so a stylesheet can paint the whole box. A group that only coloured the input would leave the affix looking valid."
+      ],
+      "examples": [
+        {
+          "id": "input-group-affixes",
+          "title": "Prefix and suffix",
+          "description": "A price field with a currency affix before it and a unit after it. The Input is the host's, so its own label and value props apply."
+        },
+        {
+          "id": "input-group-action",
+          "title": "With an attached action",
+          "description": "A search field and its button in one box. The button is inside the group, so the focus ring covers both and the click does not blur the field."
+        },
+        {
+          "id": "input-group-invalid",
+          "title": "Invalid",
+          "description": "invalid paints the whole group, affixes included. A field that went red on the input alone would leave the suffix looking healthy."
+        }
+      ]
+    },
+    {
+      "name": "item",
+      "title": "Item",
+      "description": "One row of a list, a menu-like surface or a settings page: a leading slot, a title, a description, a trailing slot and free-form content. It is layout and semantics, not a control — a row that responds to a press wraps its own button or link.",
+      "notes": [
+        "The title is the row's identity and description is the supporting line. meta is a short trailing fact (a time, a count) rendered outside the title so a stylesheet can align it.",
+        "leading and trailing are description lists: an avatar, an icon, a badge, a chevron. They are not interactive; a press target belongs to the caller's button around the whole row.",
+        "variant=interactive is the visual affordance for a row that the caller has made pressable. It changes hover and focus styling only — the component does not add a role, a tabindex or a handler.",
+        "size=sm tightens the row for a dense rail. The type scale does not shrink, so the row stays readable at both sizes.",
+        "children render under the description as free content, which is where a two-line body or a chip row goes. A host that needs only a title and a description leaves them out."
+      ],
+      "examples": [
+        {
+          "id": "item-basic",
+          "title": "Title and description",
+          "description": "A settings row: a leading icon, a title, a supporting line and a badge in the trailing slot. Nothing in it is interactive."
+        },
+        {
+          "id": "item-interactive",
+          "title": "A row the host makes pressable",
+          "description": "The row is wrapped in the caller's own button, and variant=outline is the visual affordance for that. The component adds no handler, so the press behaviour stays where the routing already is."
+        },
+        {
+          "id": "item-dense",
+          "title": "A dense rail",
+          "description": "size=sm with a trailing badge, for a sidebar or a picker. The row is shorter; the type stays the same size."
+        }
+      ]
+    },
+    {
+      "name": "kbd",
+      "title": "Kbd",
+      "description": "A keyboard key or chord, rendered as the keys themselves. `keys` takes a list so a chord is three boxes with the platform separator between them, and `label` is the sentence a screen reader hears instead of the glyphs.",
+      "notes": [
+        "A kbd element reads as its own text; the `<kbd>` tag is what tells assistive technology it is keyboard input. No role is added on top.",
+        "label is for the case the glyphs do not read well: a screen reader announcing 'Control' 'plus' 'K' is worse than 'Control K'. Set label and it replaces the visual text for assistive technology only.",
+        "keys is a list because a chord is several keys. One entry renders one box; a host writing \"Ctrl+K\" in one string gets one long box with no separator styling.",
+        "separator defaults to '+'. Use it to match a platform convention rather than for decoration — the visual box count is what tells a reader how many keys to press.",
+        "size only changes the box metrics. A kbd inside a menu item uses sm so it does not set the row's height."
+      ],
+      "examples": [
+        {
+          "id": "kbd-single",
+          "title": "One key",
+          "description": "A single key. The most common use is a shortcut hint beside a menu item."
+        },
+        {
+          "id": "kbd-chord",
+          "title": "A chord",
+          "description": "Three keys with the separator between them, so the number of boxes matches the number of keys. label gives assistive technology a spoken form."
+        },
+        {
+          "id": "kbd-sizes",
+          "title": "Inline in a sentence",
+          "description": "A kbd used inline with other text at sm. The visual affordance stays and the surrounding text keeps its own line height."
+        }
+      ]
+    },
+    {
       "name": "label",
       "title": "Label",
       "description": "The words beside a control, plus the required marker and the one behaviour a label needs beyond what the browser gives: a click must not reach a disabled control. Field renders the same label, so the association and the marker are written once.",
@@ -1450,6 +1855,35 @@
           "id": "listbox-controlled",
           "title": "Controlled",
           "description": "With value present the list reports a selection but never changes it; the buttons here are the host and the only way the value moves."
+        }
+      ]
+    },
+    {
+      "name": "loader",
+      "title": "Loader",
+      "description": "A delayed loading indicator: nothing appears for the first few hundred milliseconds, then a spinner fades in and stays until the work finishes. The delay is the whole point — a spinner that appears for 40ms reads as a flicker, not as progress.",
+      "notes": [
+        "delay (default 300ms) is how long loading must last before anything is shown. A request that finishes inside the window shows no indicator at all, which is the correct answer for fast work.",
+        "loading is the state; the component owns the delay timer and the fade, and onVisibleChange reports when the indicator actually became visible so a host can measure perceived latency.",
+        "schedule is injectable, so a test drives the delay with a scripted clock instead of waiting in real time. Omitted, the platform's timers are used.",
+        "The label is announced once when the indicator appears, not on every frame. A loader that announced continuously would talk over the page.",
+        "Use Spinner directly for work whose duration you already know is long; use Loader when the request may finish instantly."
+      ],
+      "examples": [
+        {
+          "id": "loader-delayed",
+          "title": "Nothing for 300ms",
+          "description": "loading is on, but the first frames show nothing. The spinner appears only once the delay has elapsed, which is what stops a fast request from flashing."
+        },
+        {
+          "id": "loader-sizes",
+          "title": "Sizes",
+          "description": "The indicator inside the loader is a Spinner, so the sizes and the reduced-motion behaviour are the spinner's."
+        },
+        {
+          "id": "loader-idle",
+          "title": "Not loading",
+          "description": "loading={false} renders nothing at all — not a hidden element, nothing. A host can always mount the loader and switch the flag, and the idle state costs no layout."
         }
       ]
     },
@@ -1670,6 +2104,35 @@
           "id": "meter-out-of-range",
           "title": "Value outside the range",
           "description": "A value beyond max is clamped before it is announced: aria-valuenow and data-value show the edge, not the raw number the host passed. Swapping low and high is also corrected, not treated as a broken range."
+        }
+      ]
+    },
+    {
+      "name": "native-select",
+      "title": "Native select",
+      "description": "A platform select element with the kit's styling. It chooses the native control on purpose: on a phone that is the OS picker, on a desktop it is the familiar dropdown, and assistive technology already knows what it is.",
+      "notes": [
+        "This is a real <select>. The OS owns the popup, so none of the kit's popup, focus-trap or type-ahead behaviour applies — and none of it needs to, because the platform's is correct and faster.",
+        "Use Select, Combobox or Command when the options need rendering (icons, descriptions, grouping with headers) or when the list is long enough to need filtering. Use this when the options are plain text and the platform's picker is fine.",
+        "label names the field. A placeholder is the disabled first option, so an unanswered required field reads as its placeholder rather than as option one.",
+        "invalid writes aria-invalid and data-invalid; required adds the native attribute, so the browser's own validation message is what the user sees.",
+        "options is a list of { value, label, disabled? }. A disabled option stays visible and announced, which is how a host explains why a choice is unavailable."
+      ],
+      "examples": [
+        {
+          "id": "native-select-basic",
+          "title": "A plain choice",
+          "description": "Three text options and a label. The popup is the platform's, so it behaves exactly as the OS does on every device."
+        },
+        {
+          "id": "native-select-placeholder",
+          "title": "With a placeholder",
+          "description": "An unanswered field. The placeholder is a disabled first option, so it cannot be chosen back once the user has picked something."
+        },
+        {
+          "id": "native-select-disabled-option",
+          "title": "A disabled option",
+          "description": "One option is unavailable and says so in the list rather than being removed. A vanished choice is the failure mode that makes users retry a form."
         }
       ]
     },
@@ -2516,6 +2979,94 @@
       ]
     },
     {
+      "name": "sheet",
+      "title": "Sheet",
+      "description": "A dialog-family panel that comes from an edge, rests at the places it was given, follows a finger and hands a pull to its own scroll body before taking it. The layer, focus trap, inertness, Escape and focus hand-back are the dialog family's; the detents and the drag are the popups foundation's.",
+      "notes": [
+        "A sheet is a modal dialog: while open it traps focus, makes the page inert and closes on Escape. onDismiss reports why it closed ('escape-key', 'outside-press', 'close-press', 'drag' or 'imperative'), so the host can tell a flick from a button.",
+        "detents is where it can rest. A number up to 1 is a fraction of the axis, above 1 is pixels, and 'content' is the sheet's own measured size. Detents are capped by the content, merged within a pixel and stripped of zeros by the foundation, not by this component.",
+        "expandOnScroll=true is the half-height behaviour: a pull away from closing grows the sheet before its body scrolls. false is the list-first behaviour, where the body scrolls immediately.",
+        "The grabber is rendered only while it can do something — more than one detent, or a way to close — and it carries handleLabel so a screen reader hears what dragging does.",
+        "side is physical (bottom, top, left, right), not logical. A bottom sheet on a phone and a right sheet on a desktop are the same component with a different side.",
+        "Reduced motion is honoured through the foundation's deliberate policy; pass reducedMotion to pin the answer in a test or in an embedded surface."
+      ],
+      "examples": [
+        {
+          "id": "sheet-bottom",
+          "title": "Bottom sheet",
+          "description": "The common mobile case: a panel from the bottom edge on the dialog family's modal layer. Escape, an outside press and the close button all close it."
+        },
+        {
+          "id": "sheet-detents",
+          "title": "Two detents",
+          "description": "Half and full height. A pull grows the sheet to the next place before its body takes the scroll, which is what a map or a feed needs."
+        },
+        {
+          "id": "sheet-side",
+          "title": "From the side",
+          "description": "side=right for a desktop panel. It is the same component on the same layer; only the edge and the axis of the drag change."
+        }
+      ]
+    },
+    {
+      "name": "sidebar",
+      "title": "Sidebar",
+      "description": "A collapsible navigation shell. It owns the open state and the landmark; the host owns everything inside it and the control that toggles it, because the toggle normally lives in a header the shell does not render.",
+      "notes": [
+        "The shell renders a <nav> with an accessible name (label, default 'Navigation') when open. That is the landmark a screen reader uses to jump to the navigation, so the label must say what the links are for.",
+        "collapsible=offcanvas hides and inerts the panel when closed. A nav that is merely moved off-screen is still in the tab order, which is a keyboard trap nobody can see.",
+        "collapsible=icon keeps the content mounted and hides only the labels, because the icons are still on screen and still clickable.",
+        "The toggle is the host's: bind Sidebar's open state to your own button. The kit takes the document as a parameter everywhere, so a component that bound Cmd+B itself would be the one global the kit forbids.",
+        "open is controlled when present; defaultOpen is the uncontrolled fallback. Every request is reported through onOpenChange so the host can keep its own copy in step."
+      ],
+      "examples": [
+        {
+          "id": "sidebar-basic",
+          "title": "Open by default",
+          "description": "A navigation shell with three links. The shell is a named navigation landmark, so a screen reader can jump straight to it."
+        },
+        {
+          "id": "sidebar-collapsed",
+          "title": "Icon rail",
+          "description": "collapsible=icon keeps the links mounted and hides their labels, which is the state a rail is in when the window is narrow. The links are still reachable, so the landmark stays useful."
+        },
+        {
+          "id": "sidebar-toggle",
+          "title": "With the host's own toggle",
+          "description": "The shell reports every open request; the button below is the host's, so the shortcut and the storage stay where the app already keeps them."
+        }
+      ]
+    },
+    {
+      "name": "skeleton",
+      "title": "Skeleton",
+      "description": "A placeholder that holds the shape of content while it loads. Purely decorative: a skeleton is removed from the accessibility tree entirely, because the fact that something is loading is the loading region's job to announce, not each grey bar's.",
+      "notes": [
+        "aria-hidden, always. A skeleton that announced itself would read out a dozen meaningless boxes; the container that owns the load is what says 'loading'.",
+        "shape=text draws a text-line-height bar, rectangular a box, circular an avatar. lines>1 stacks that many text bars with the last one short, which is the shape a paragraph reads as.",
+        "width and height are CSS lengths as strings ('60%', '12rem'). They exist so a placeholder can match measured content instead of guessing.",
+        "animated respects prefers-reduced-motion: the shimmer is a pulse, and the pulse stops when motion is reduced. A static grey bar still conveys 'not loaded'.",
+        "size is deliberately absent: a skeleton takes its size from the content it stands in for. A skeleton that has to be told its size is usually a skeleton in the wrong place."
+      ],
+      "examples": [
+        {
+          "id": "skeleton-text",
+          "title": "A paragraph",
+          "description": "Three text lines with the last one short, which is what a finished paragraph looks like. One grey rectangle per line would read as three separate facts."
+        },
+        {
+          "id": "skeleton-card",
+          "title": "A card while it loads",
+          "description": "A circular avatar beside two text lines, which is the shape of the card that replaces it. The container is the thing that announces loading."
+        },
+        {
+          "id": "skeleton-static",
+          "title": "Without the shimmer",
+          "description": "animated={false} for a surface that is about to be replaced within a frame, where a pulse would be a flicker rather than a signal."
+        }
+      ]
+    },
+    {
       "name": "slider",
       "title": "Slider",
       "description": "One thumb over a numeric range. It handles pointer drags directly and rounds every value to the step, so a 0.1 step never renders 0.30000000000000004. It is meant for an approximate value; a precise number belongs in a number input.",
@@ -2675,6 +3226,59 @@
           "id": "sortable-gap-speed",
           "title": "Slower or instant gaps",
           "description": "gapDurationMs decides how long the other rows take to slide into their new slots, and animateGaps={false} removes the motion entirely — the rows jump. Both keep the order the drop reported."
+        }
+      ]
+    },
+    {
+      "name": "spinner",
+      "title": "Spinner",
+      "description": "A rotating indicator for work whose duration is unknown. It carries a label so a screen reader hears what is loading, and it can be marked decorative when the surrounding region already says so.",
+      "notes": [
+        "label is the accessible name and defaults to 'Loading'. A spinner inside a button that already says 'Saving' should be decorative, not a second announcement.",
+        "decorative removes the label entirely: the element keeps its animation and loses its name. That is the right answer when a parent already names the operation.",
+        "The animation stops under prefers-reduced-motion. The element stays in place, so the layout does not jump when motion is reduced.",
+        "There is no progress prop: a determinate indicator is Progress, which can say how far along it is. A spinner that reports a percentage is the wrong component."
+      ],
+      "examples": [
+        {
+          "id": "spinner-sizes",
+          "title": "Three sizes",
+          "description": "sm beside text, md on its own, lg for a full-surface load. The label is announced once per spinner, so a page showing several names each one."
+        },
+        {
+          "id": "spinner-decorative",
+          "title": "Inside a named region",
+          "description": "The region says what is happening, so the spinner repeats nothing. decorative keeps the visual affordance and drops the duplicate name."
+        }
+      ]
+    },
+    {
+      "name": "steps",
+      "title": "Steps",
+      "description": "Progress through a fixed sequence, as a list. Each step says whether it is done, current or still ahead, and an interactive step reports a request to jump — the component never moves the flow itself.",
+      "spec": "APG: Listbox",
+      "notes": [
+        "The list is an ordered list; each step's state is exposed through aria-current=step on the current one, so a reader hears where they are without reading every label.",
+        "current takes the step's id, not an index, so a step list that is reordered or filtered keeps pointing at the same step.",
+        "disabled marks a step visible but not reachable yet; a step that failed validation is usually shown with a description rather than disabled, so the reason the user is stuck is visible.",
+        "onSelect reports the id of the step a user asked to open. Whether that is allowed is the flow's decision — a component that refused the jump would have to know the validation rules.",
+        "orientation=vertical is for a settings sidebar or a long wizard; the horizontal one is for a header. The visual and the announced orientation change together."
+      ],
+      "examples": [
+        {
+          "id": "steps-horizontal",
+          "title": "A horizontal flow",
+          "description": "Three steps with the second current. aria-current=step is what a screen reader announces; the visual emphasis is the stylesheet's read of the same state."
+        },
+        {
+          "id": "steps-vertical",
+          "title": "A vertical flow",
+          "description": "vertical for a long wizard. The same ids and states, a different axis — the announced orientation changes with it."
+        },
+        {
+          "id": "steps-complete",
+          "title": "At the end",
+          "description": "The last step current and the earlier ones done. A completed flow keeps the same shape, so a reader can look back at what they did."
         }
       ]
     },

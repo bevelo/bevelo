@@ -6,72 +6,93 @@
 import type { ComponentDoc } from "./types";
 
 import { doc as doc0 } from "./components/accordion";
-import { doc as doc1 } from "./components/alert-dialog";
-import { doc as doc2 } from "./components/autocomplete";
-import { doc as doc3 } from "./components/avatar";
-import { doc as doc4 } from "./components/avatar-ported";
-import { doc as doc5 } from "./components/button";
-import { doc as doc6 } from "./components/button-group";
-import { doc as doc7 } from "./components/calendar";
-import { doc as doc8 } from "./components/carousel";
-import { doc as doc9 } from "./components/checkbox";
-import { doc as doc10 } from "./components/checkbox-group";
-import { doc as doc11 } from "./components/collapsible";
-import { doc as doc12 } from "./components/color-picker";
-import { doc as doc13 } from "./components/color-picker-ported";
-import { doc as doc14 } from "./components/combobox";
-import { doc as doc15 } from "./components/command";
-import { doc as doc16 } from "./components/date-input";
-import { doc as doc17 } from "./components/date-picker";
-import { doc as doc18 } from "./components/dialog";
-import { doc as doc19 } from "./components/drawer";
-import { doc as doc20 } from "./components/field";
-import { doc as doc21 } from "./components/file-input";
-import { doc as doc22 } from "./components/hover-card";
-import { doc as doc23 } from "./components/image-cropper";
-import { doc as doc24 } from "./components/input";
-import { doc as doc25 } from "./components/label";
-import { doc as doc26 } from "./components/listbox";
-import { doc as doc27 } from "./components/mention-menu";
-import { doc as doc28 } from "./components/menu";
-import { doc as doc29 } from "./components/menubar";
-import { doc as doc30 } from "./components/meter";
-import { doc as doc31 } from "./components/navigation-menu";
-import { doc as doc32 } from "./components/number-input";
-import { doc as doc33 } from "./components/otp-input";
-import { doc as doc34 } from "./components/pagination";
-import { doc as doc35 } from "./components/password-input";
-import { doc as doc36 } from "./components/popover";
-import { doc as doc37 } from "./components/progress";
-import { doc as doc38 } from "./components/radio";
-import { doc as doc39 } from "./components/rating";
-import { doc as doc40 } from "./components/resizable";
-import { doc as doc41 } from "./components/scroll-area";
-import { doc as doc42 } from "./components/segmented-control";
-import { doc as doc43 } from "./components/select";
-import { doc as doc44 } from "./components/separator";
-import { doc as doc45 } from "./components/slider";
-import { doc as doc46 } from "./components/slider-ported";
-import { doc as doc47 } from "./components/sortable";
-import { doc as doc48 } from "./components/switch";
-import { doc as doc49 } from "./components/table";
-import { doc as doc50 } from "./components/tabs";
-import { doc as doc51 } from "./components/tabs-ported";
-import { doc as doc52 } from "./components/textarea";
-import { doc as doc53 } from "./components/time-input";
-import { doc as doc54 } from "./components/timeline";
-import { doc as doc55 } from "./components/toast";
-import { doc as doc56 } from "./components/toggle";
-import { doc as doc57 } from "./components/toggle-group";
-import { doc as doc58 } from "./components/token-input";
-import { doc as doc59 } from "./components/toolbar";
-import { doc as doc60 } from "./components/tooltip";
-import { doc as doc61 } from "./components/tree";
-import { doc as doc62 } from "./components/tree-grid";
-import { doc as doc63 } from "./components/trigger-menu";
-import { doc as doc64 } from "./components/virtual-list";
-import { doc as doc65 } from "./components/waterfall";
-import { doc as doc66 } from "./components/waterfall-chart";
+import { doc as doc1 } from "./components/alert";
+import { doc as doc2 } from "./components/alert-dialog";
+import { doc as doc3 } from "./components/aspect-ratio";
+import { doc as doc4 } from "./components/autocomplete";
+import { doc as doc5 } from "./components/avatar";
+import { doc as doc6 } from "./components/avatar-ported";
+import { doc as doc7 } from "./components/badge";
+import { doc as doc8 } from "./components/breadcrumb";
+import { doc as doc9 } from "./components/button";
+import { doc as doc10 } from "./components/button-group";
+import { doc as doc11 } from "./components/calendar";
+import { doc as doc12 } from "./components/card";
+import { doc as doc13 } from "./components/carousel";
+import { doc as doc14 } from "./components/checkbox";
+import { doc as doc15 } from "./components/checkbox-group";
+import { doc as doc16 } from "./components/collapsible";
+import { doc as doc17 } from "./components/color-picker";
+import { doc as doc18 } from "./components/color-picker-ported";
+import { doc as doc19 } from "./components/combobox";
+import { doc as doc20 } from "./components/command";
+import { doc as doc21 } from "./components/context-menu";
+import { doc as doc22 } from "./components/date-input";
+import { doc as doc23 } from "./components/date-picker";
+import { doc as doc24 } from "./components/dialog";
+import { doc as doc25 } from "./components/direction";
+import { doc as doc26 } from "./components/drawer";
+import { doc as doc27 } from "./components/empty-state";
+import { doc as doc28 } from "./components/error-state";
+import { doc as doc29 } from "./components/field";
+import { doc as doc30 } from "./components/file-input";
+import { doc as doc31 } from "./components/hover-card";
+import { doc as doc32 } from "./components/icon-button";
+import { doc as doc33 } from "./components/image";
+import { doc as doc34 } from "./components/image-cropper";
+import { doc as doc35 } from "./components/input";
+import { doc as doc36 } from "./components/input-group";
+import { doc as doc37 } from "./components/item";
+import { doc as doc38 } from "./components/kbd";
+import { doc as doc39 } from "./components/label";
+import { doc as doc40 } from "./components/listbox";
+import { doc as doc41 } from "./components/loader";
+import { doc as doc42 } from "./components/mention-menu";
+import { doc as doc43 } from "./components/menu";
+import { doc as doc44 } from "./components/menubar";
+import { doc as doc45 } from "./components/meter";
+import { doc as doc46 } from "./components/native-select";
+import { doc as doc47 } from "./components/navigation-menu";
+import { doc as doc48 } from "./components/number-input";
+import { doc as doc49 } from "./components/otp-input";
+import { doc as doc50 } from "./components/pagination";
+import { doc as doc51 } from "./components/password-input";
+import { doc as doc52 } from "./components/popover";
+import { doc as doc53 } from "./components/progress";
+import { doc as doc54 } from "./components/radio";
+import { doc as doc55 } from "./components/rating";
+import { doc as doc56 } from "./components/resizable";
+import { doc as doc57 } from "./components/scroll-area";
+import { doc as doc58 } from "./components/segmented-control";
+import { doc as doc59 } from "./components/select";
+import { doc as doc60 } from "./components/separator";
+import { doc as doc61 } from "./components/sheet";
+import { doc as doc62 } from "./components/sidebar";
+import { doc as doc63 } from "./components/skeleton";
+import { doc as doc64 } from "./components/slider";
+import { doc as doc65 } from "./components/slider-ported";
+import { doc as doc66 } from "./components/sortable";
+import { doc as doc67 } from "./components/spinner";
+import { doc as doc68 } from "./components/steps";
+import { doc as doc69 } from "./components/switch";
+import { doc as doc70 } from "./components/table";
+import { doc as doc71 } from "./components/tabs";
+import { doc as doc72 } from "./components/tabs-ported";
+import { doc as doc73 } from "./components/textarea";
+import { doc as doc74 } from "./components/time-input";
+import { doc as doc75 } from "./components/timeline";
+import { doc as doc76 } from "./components/toast";
+import { doc as doc77 } from "./components/toggle";
+import { doc as doc78 } from "./components/toggle-group";
+import { doc as doc79 } from "./components/token-input";
+import { doc as doc80 } from "./components/toolbar";
+import { doc as doc81 } from "./components/tooltip";
+import { doc as doc82 } from "./components/tree";
+import { doc as doc83 } from "./components/tree-grid";
+import { doc as doc84 } from "./components/trigger-menu";
+import { doc as doc85 } from "./components/virtual-list";
+import { doc as doc86 } from "./components/waterfall";
+import { doc as doc87 } from "./components/waterfall-chart";
 
 export type { ComponentDoc, ComponentRegistry, Example, KeyboardEntry } from "./types";
 
@@ -144,6 +165,27 @@ export const components: readonly ComponentDoc[] = [
   doc64,
   doc65,
   doc66,
+  doc67,
+  doc68,
+  doc69,
+  doc70,
+  doc71,
+  doc72,
+  doc73,
+  doc74,
+  doc75,
+  doc76,
+  doc77,
+  doc78,
+  doc79,
+  doc80,
+  doc81,
+  doc82,
+  doc83,
+  doc84,
+  doc85,
+  doc86,
+  doc87,
 ];
 
 /** Every example across every component, for a flat index or a search page. */

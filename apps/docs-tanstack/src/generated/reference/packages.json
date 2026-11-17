@@ -63,9 +63,9 @@
       "role": "Signals, machines, the description renderer, the platform layer, the engines and every component.",
       "path": "packages/core",
       "description": null,
-      "entryPoints": 94,
-      "modules": 184,
-      "lines": 57772,
+      "entryPoints": 116,
+      "modules": 217,
+      "lines": 65420,
       "dependsOn": [
         "@ui-kit/date",
         "@ui-kit/dnd",
@@ -105,8 +105,8 @@
       "path": "packages/dnd",
       "description": "Drag and drop: pure drag session machine, sensors, collision, sorting.",
       "entryPoints": 2,
-      "modules": 20,
-      "lines": 4310,
+      "modules": 21,
+      "lines": 4393,
       "dependsOn": [
         "@ui-kit/runtime"
       ]
@@ -141,9 +141,9 @@
       "role": "The React adapter: one wrapper per component, the server pass, children conversion and the primitive (part takeover) layer.",
       "path": "packages/react",
       "description": null,
-      "entryPoints": 78,
-      "modules": 89,
-      "lines": 10469,
+      "entryPoints": 98,
+      "modules": 111,
+      "lines": 12710,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/date",
@@ -202,9 +202,9 @@
       "role": "The custom-element adapter: attributes and properties in, a component instance out.",
       "path": "packages/web",
       "description": null,
-      "entryPoints": 1,
-      "modules": 3,
-      "lines": 456,
+      "entryPoints": 3,
+      "modules": 31,
+      "lines": 2233,
       "dependsOn": [
         "@ui-kit/core"
       ]
@@ -241,7 +241,7 @@
       "description": "Design tokens, a base layer for every component's attributes, and the theme entry point.",
       "entryPoints": 3,
       "modules": 3,
-      "lines": 3890,
+      "lines": 5172,
       "dependsOn": []
     },
     {
@@ -265,7 +265,7 @@
       "description": null,
       "entryPoints": 0,
       "modules": 22,
-      "lines": 11602,
+      "lines": 11620,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/examples",
@@ -297,8 +297,8 @@
       "path": "examples",
       "description": null,
       "entryPoints": 4,
-      "modules": 78,
-      "lines": 11099,
+      "modules": 99,
+      "lines": 12595,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/dnd",

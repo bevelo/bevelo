@@ -2,7 +2,7 @@
 
 > A TypeScript component kit with its own kernel: a signal graph, a state machine runtime, a description renderer, and a platform layer that owns layers, dismissal, focus and inertness. Components own their DOM and put their state in ARIA and data attributes; the attaching layer supplies the same behaviour to markup a host already wrote. Packages: motion, drag and drop, virtualisation, dates, keyboard shortcuts, testing and styles.
 
-67 components, 294 examples, 12 workspace packages. This file is generated from the examples registry; do not edit it by hand.
+88 components, 355 examples, 12 workspace packages. This file is generated from the examples registry; do not edit it by hand.
 
 ## Packages
 
@@ -24,13 +24,18 @@
 Each component is a subpath of @ui-kit/core, and a page at #<name> in the docs site; #<name>/api deep-links to its generated API table.
 
 - `@ui-kit/core/accordion` — Accordion: A vertical stack of disclosures sharing one open set and one roving tab stop. Pattern: APG: Accordion.
+- `@ui-kit/core/alert` — Alert: A message attached to a surface: information, success, a warning, or something that went wrong. Pattern: APG: Alert.
 - `@ui-kit/core/alert-dialog` — Alert Dialog: A modal panel that asks for a decision and cannot be waved away by accident. Pattern: APG: Alert Dialog.
+- `@ui-kit/core/aspect-ratio` — Aspect ratio: Reserves a box at a fixed width-to-height ratio, so content that loads later does not reflow the page.
 - `@ui-kit/core/autocomplete` — Autocomplete: A text field with a suggestion list, for a value the host already holds as plain strings. Pattern: APG: Combobox (list autocomplete).
 - `@ui-kit/core/avatar` — Avatar: A person's picture with an initials fallback, driven by the image's own load and error events.
 - `@ui-kit/core/avatar-ported` — Avatar (reference port): The reference kit's avatar examples, composed out of a root, an image and a fallback.
+- `@ui-kit/core/badge` — Badge: A short status word or count attached to another surface.
+- `@ui-kit/core/breadcrumb` — Breadcrumb: The path to the current page, as a navigation landmark. Pattern: APG: Breadcrumb.
 - `@ui-kit/core/button` — Button: A button with one activation path, whether it was clicked, pressed from the keyboard or called through the instance api. Pattern: APG: Button.
 - `@ui-kit/core/button-group` — Button group: Several buttons as one labelled unit.
 - `@ui-kit/core/calendar` — Calendar: A month grid with one roving tab stop. Pattern: APG: Grid pattern (calendar).
+- `@ui-kit/core/card` — Card: A titled surface with a body, an optional action row and an optional footer.
 - `@ui-kit/core/carousel` — Carousel: Slides on one axis, moved by the arrow buttons, the dots, the keyboard and an optional timer. Pattern: APG: Carousel.
 - `@ui-kit/core/checkbox` — Checkbox: A checkbox in one of two host shapes: a native input inside a label, or a button with role=checkbox. Pattern: APG: Checkbox.
 - `@ui-kit/core/checkbox-group` — Checkbox group: A set of checkboxes with one accessible name, one tab stop and one reported value. Pattern: APG: Checkbox (group).
@@ -39,21 +44,32 @@ Each component is a subpath of @ui-kit/core, and a page at #<name> in the docs s
 - `@ui-kit/core/color-picker-ported` — Colour picker (reference port): The reference kit's colour-picker examples, composed out of parts: a saturation/brightness area with its thumb, a hue track, a hex field, the colour swatch and a list of presets. Pattern: APG: Slider.
 - `@ui-kit/core/combobox` — Combobox: A text input that filters a listbox in a positioned, portalled panel. Pattern: APG: Combobox with list autocomplete.
 - `@ui-kit/core/command` — Command palette: A search field over a host-owned, grouped command list, shown as a non-modal dialog centred in the viewport. Pattern: APG: Combobox (list autocomplete) inside a dialog.
+- `@ui-kit/core/context-menu` — Context menu: A menu opened at a point the host names. Pattern: APG: Menu Button.
 - `@ui-kit/core/date-input` — Date input: A text field that speaks ISO dates, with arrows to step a day or a week and an optional button that asks the host to open a picker.
 - `@ui-kit/core/date-picker` — Date picker: A date field with an inline calendar panel.
 - `@ui-kit/core/dialog` — Dialog: One modal panel over the page, for a decision or a short form that must be finished before the page is usable again. Pattern: APG: Dialog (Modal Dialog).
+- `@ui-kit/core/direction` — Direction: Sets the writing direction for everything inside it.
 - `@ui-kit/core/drawer` — Drawer: A dialog anchored to one edge of the viewport, for navigation or a detail panel that belongs beside the page rather than over the middle of it. Pattern: APG: Dialog (Modal Dialog).
+- `@ui-kit/core/empty-state` — Empty state: What a surface shows when it has nothing yet.
+- `@ui-kit/core/error-state` — Error state: What a surface shows when a request failed.
 - `@ui-kit/core/field` — Field: Layout and description around a control the host supplies: a caption, an optional hint, an optional error, and the ids that connect them.
 - `@ui-kit/core/file-input` — File input: A hidden native file input behind a labelled picker button, plus the list of files chosen so far and an optional drop zone.
 - `@ui-kit/core/hover-card` — Hover card: A richer preview that opens next to an anchor after a hover: a heading, a line or two, maybe an avatar — content, not the single sentence a tooltip holds. Pattern: No APG pattern; rendered as a non-modal dialog.
+- `@ui-kit/core/icon-button` — Icon button: A button whose visible content is a glyph.
+- `@ui-kit/core/image` — Image: An image with the loading behaviour a page needs: a reserved box from width and height, lazy loading that the browser can honour, and a srcset it will not under-resolve.
 - `@ui-kit/core/image-cropper` — Image cropper: A viewport with a pannable, zoomable image underneath and a crop rectangle that reports where the crop lands.
 - `@ui-kit/core/input` — Input: A single-line text input.
+- `@ui-kit/core/input-group` — Input group: A text field with a static affix before or after it, or an action attached to it.
+- `@ui-kit/core/item` — Item: One row of a list, a menu-like surface or a settings page: a leading slot, a title, a description, a trailing slot and free-form content.
+- `@ui-kit/core/kbd` — Kbd: A keyboard key or chord, rendered as the keys themselves.
 - `@ui-kit/core/label` — Label: The words beside a control, plus the required marker and the one behaviour a label needs beyond what the browser gives: a click must not reach a disabled control. Pattern: HTML: <label>.
 - `@ui-kit/core/listbox` — Listbox: A list of options with one tab stop and one active row. Pattern: APG: Listbox.
+- `@ui-kit/core/loader` — Loader: A delayed loading indicator: nothing appears for the first few hundred milliseconds, then a spinner fades in and stays until the work finishes.
 - `@ui-kit/core/mention-menu` — Mention menu: A suggestion menu inside a text field: typing a trigger such as @ or / at a word boundary opens a list anchored to the caret, filtering as the user types and inserting the chosen item's text. Pattern: APG: Combobox (list autocomplete) over a text field.
 - `@ui-kit/core/menu` — Menu: A panel of commands anchored to a trigger the host owns. Pattern: APG: Menu and Menubar.
 - `@ui-kit/core/menubar` — Menubar: A horizontal row of menu buttons with one tab stop. Pattern: APG: Menu and Menubar.
 - `@ui-kit/core/meter` — Meter: A value over a range, measured against low, high and optimum thresholds. Pattern: HTML: <meter>, ARIA: meter.
+- `@ui-kit/core/native-select` — Native select: A platform select element with the kit's styling.
 - `@ui-kit/core/navigation-menu` — Navigation menu: A bar of section triggers, each opening a page-level region. Pattern: APG: Menu and Menubar (disclosure navigation).
 - `@ui-kit/core/number-input` — Number input: A text field with spinbutton semantics and two step buttons. Pattern: APG: Spinbutton.
 - `@ui-kit/core/otp-input` — One-time code input: A one-time code entered in a row of single-character cells that behave as one control.
@@ -68,9 +84,14 @@ Each component is a subpath of @ui-kit/core, and a page at #<name> in the docs s
 - `@ui-kit/core/segmented-control` — Segmented control: A single choice out of a short row, presented as one control rather than a set of toggles. Pattern: APG: Radio Group.
 - `@ui-kit/core/select` — Select: A trigger button and a listbox in a positioned panel: one choice, or several when multiple is set. Pattern: APG: Combobox (select-only).
 - `@ui-kit/core/separator` — Separator: A layout line between two areas, either decorative or meaningful. Pattern: APG: Separator.
+- `@ui-kit/core/sheet` — Sheet: A dialog-family panel that comes from an edge, rests at the places it was given, follows a finger and hands a pull to its own scroll body before taking it.
+- `@ui-kit/core/sidebar` — Sidebar: A collapsible navigation shell.
+- `@ui-kit/core/skeleton` — Skeleton: A placeholder that holds the shape of content while it loads.
 - `@ui-kit/core/slider` — Slider: One thumb over a numeric range. Pattern: APG: Slider.
 - `@ui-kit/core/slider-ported` — Slider (reference port): The reference kit's slider examples, composed out of parts: the control, the track, the indicator, the thumb and the value, placed by the host. Pattern: APG: Slider.
 - `@ui-kit/core/sortable` — Sortable: A list whose rows reorder by pointer or keyboard, with the gap between rows animated closed.
+- `@ui-kit/core/spinner` — Spinner: A rotating indicator for work whose duration is unknown.
+- `@ui-kit/core/steps` — Steps: Progress through a fixed sequence, as a list. Pattern: APG: Listbox.
 - `@ui-kit/core/switch` — Switch: A two-state control for a setting that takes effect immediately. Pattern: APG: Switch.
 - `@ui-kit/core/table` — Table: A table of the host's rows in typed columns: a sortable header, selection, and one roving tab stop for the keyboard. Pattern: APG: Grid (row selection).
 - `@ui-kit/core/tabs` — Tabs: A tablist with one panel per tab and a single tab stop. Pattern: APG: Tabs.

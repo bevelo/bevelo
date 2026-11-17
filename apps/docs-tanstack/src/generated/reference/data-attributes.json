@@ -1864,11 +1864,26 @@
   },
   "parts": [
     {
+      "component": "alert",
+      "parts": [
+        "close",
+        "description",
+        "icon",
+        "title"
+      ]
+    },
+    {
       "component": "alert-dialog",
       "parts": [
         "actions",
         "cancel",
         "confirm"
+      ]
+    },
+    {
+      "component": "aspect-ratio",
+      "parts": [
+        "frame"
       ]
     },
     {
@@ -1895,11 +1910,36 @@
       ]
     },
     {
+      "component": "badge",
+      "parts": [
+        "dot"
+      ]
+    },
+    {
+      "component": "breadcrumb",
+      "parts": [
+        "ellipsis",
+        "item",
+        "link",
+        "separator"
+      ]
+    },
+    {
       "component": "calendar",
       "parts": [
         "heading",
         "month",
         "year"
+      ]
+    },
+    {
+      "component": "card",
+      "parts": [
+        "action",
+        "content",
+        "description",
+        "footer",
+        "title"
       ]
     },
     {
@@ -1967,6 +2007,12 @@
       ]
     },
     {
+      "component": "context-menu",
+      "parts": [
+        "anchor"
+      ]
+    },
+    {
       "component": "date-picker",
       "parts": [
         "clear",
@@ -1989,6 +2035,23 @@
       ]
     },
     {
+      "component": "empty-state",
+      "parts": [
+        "action",
+        "description",
+        "empty",
+        "icon",
+        "title"
+      ]
+    },
+    {
+      "component": "error-state",
+      "parts": [
+        "error",
+        "retry"
+      ]
+    },
+    {
       "component": "field",
       "parts": [
         "description",
@@ -1996,6 +2059,14 @@
         "group",
         "legend",
         "set"
+      ]
+    },
+    {
+      "component": "image",
+      "parts": [
+        "fallback",
+        "frame",
+        "image"
       ]
     },
     {
@@ -2013,10 +2084,43 @@
       ]
     },
     {
+      "component": "input-group",
+      "parts": [
+        "addon-end",
+        "addon-start",
+        "button",
+        "control"
+      ]
+    },
+    {
+      "component": "item",
+      "parts": [
+        "content",
+        "description",
+        "leading",
+        "meta",
+        "title",
+        "trailing"
+      ]
+    },
+    {
+      "component": "kbd",
+      "parts": [
+        "key"
+      ]
+    },
+    {
       "component": "listbox",
       "parts": [
         "icon",
         "indicator"
+      ]
+    },
+    {
+      "component": "loader",
+      "parts": [
+        "label",
+        "status"
       ]
     },
     {
@@ -2053,6 +2157,12 @@
         "bar",
         "label",
         "track"
+      ]
+    },
+    {
+      "component": "native-select",
+      "parts": [
+        "icon"
       ]
     },
     {
@@ -2131,6 +2241,21 @@
       ]
     },
     {
+      "component": "sheet",
+      "parts": [
+        "body",
+        "close",
+        "handle"
+      ]
+    },
+    {
+      "component": "skeleton",
+      "parts": [
+        "line",
+        "skeleton"
+      ]
+    },
+    {
       "component": "slider",
       "parts": [
         "fill",
@@ -2149,6 +2274,22 @@
       "parts": [
         "handle",
         "instructions"
+      ]
+    },
+    {
+      "component": "spinner",
+      "parts": [
+        "ring"
+      ]
+    },
+    {
+      "component": "steps",
+      "parts": [
+        "description",
+        "indicator",
+        "label",
+        "labels",
+        "step"
       ]
     },
     {
