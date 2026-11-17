@@ -607,9 +607,14 @@ describe("useSortable + SortableContext", () => {
     expect(rowA.getAttribute("data-transition")).toContain("transform 300ms");
     // c keeps its slot, so it is absent from the plan.
     expect(rowC.getAttribute("data-transform")).toBe("none");
-    // The active row follows the pointer and the plan deliberately omits it.
-    expect(rowB.getAttribute("data-transform")).toBe("none");
+    // The active row follows the pointer. The plan omits it (it travels to no slot), so its
+    // transform comes from the draggable's own delta — which is what dnd-kit's useSortable
+    // returns and what a host needs to move the card it is holding.
+    expect(rowB.getAttribute("data-transform")).not.toBe("none");
     expect(rowB.getAttribute("data-dragging")).toBe("true");
+    // No transition while it follows the pointer: a CSS transition on a value that changes
+    // every move is the rubber band.
+    expect(rowB.getAttribute("data-transition")).toBe("none");
 
     act(() => {
       document.dispatchEvent(pointerEvent("pointerup", { clientX: 50, clientY: 50, timeStamp: 1030 }));

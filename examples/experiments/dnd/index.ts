@@ -10,6 +10,7 @@ import { experiment as sortableGrid } from "./dnd-sortable-grid";
 import { experiment as handle } from "./dnd-handle";
 import { experiment as kanban } from "./dnd-kanban";
 import { experiment as crossList } from "./dnd-cross-list";
+import { experiment as animatedKanban } from "./dnd-animated-kanban";
 import { experiment as overlay } from "./dnd-overlay";
 import { experiment as multiSelect } from "./dnd-multi-select";
 import { experiment as keyboard } from "./dnd-keyboard";
@@ -21,6 +22,7 @@ export const EXPERIMENTS: readonly Experiment[] = [
   handle,
   kanban,
   crossList,
+  animatedKanban,
   overlay,
   multiSelect,
   keyboard,

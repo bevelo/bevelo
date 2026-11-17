@@ -4128,7 +4128,16 @@ export function useSortable(options: UseDraggableOptions): SortableState {
   // a keyboard lift - whose plan does include the lifted row - gets its own offset the same
   // way every displaced row does.
   const entry = view.plan.get(id);
-  const transform = useMemo(() => transformOf(entry), [view.plan, id]);
+  // The plan's answer for a displaced row; the draggable's own delta for the active one.
+  //
+  // GAPS.17 said a pointer drag never puts the active row in the plan, because it follows
+  // the pointer rather than travelling to a slot — true, and it left the host with a null
+  // transform for the one card the user is holding. dnd-kit's useSortable returns that
+  // displacement, so this does too, from the same snapshot the draggable half already reads.
+  const transform = useMemo(
+    () => transformOf(entry) ?? (active ? draggable.transform : null),
+    [view.plan, id, active, draggable.transform],
+  );
 
   // The engine half, opt-in: when the host asks for animated gaps the plan's offset is
   // written by a track on the frame loop instead of by the CSS transition below.
