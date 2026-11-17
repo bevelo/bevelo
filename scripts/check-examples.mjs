@@ -99,6 +99,38 @@ try {
     await page.screenshot({ path: join(out, "kanban-after-drop.png") });
   }
 
+  // 2b. A board on the dnd-kit-shaped surface: the card under the pointer must follow it,
+  // and a cross-column drop must commit. The assertion that matters is the transform: the
+  // first version of this surface returned `null` for the active row, so the card the user
+  // held did not move at all while every unit test stayed green.
+  await page.goto(origin + "/?experiments&experiment=dnd-animated-kanban", { waitUntil: "networkidle" });
+  await page.waitForSelector('[data-example="dnd-animated-kanban"]');
+  const animatedCard = page.locator('[data-example="dnd-animated-kanban"] [data-slot="kanban-card"]').first();
+  const animatedStart = await animatedCard.boundingBox();
+  const animatedTarget = await page.locator('[data-example="dnd-animated-kanban"] [data-slot="kanban-column"]').nth(2).boundingBox();
+  if (animatedStart === null || animatedTarget === null) {
+    check("the animated board has a card and a column to measure", false);
+  } else {
+    await page.mouse.move(animatedStart.x + animatedStart.width / 2, animatedStart.y + animatedStart.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(animatedStart.x + animatedStart.width / 2 + 14, animatedStart.y + animatedStart.height / 2 + 14, { steps: 4 });
+    await page.mouse.move(animatedTarget.x + animatedTarget.width / 2, animatedTarget.y + animatedTarget.height / 2, { steps: 16 });
+    const lifted = page.locator('[data-example="dnd-animated-kanban"] [data-slot="kanban-card"][data-dragging]');
+    check("the animated board lifts the card it is dragging", (await lifted.count()) === 1, String(await lifted.count()));
+    const travel = await lifted.first().evaluate((node) => node.style.transform).catch(() => "");
+    check(
+      "the dragged card follows the pointer instead of staying put",
+      travel !== "" && /translate3d\(\s*-?\d/.test(travel),
+      travel === "" ? "(no transform: the card did not move)" : travel,
+    );
+    await page.screenshot({ path: join(out, "animated-kanban-mid-drag.png") });
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+    const animatedAfter = await page.locator('[data-example="dnd-animated-kanban"] [data-slot="kanban-column"]').nth(2).locator('[data-slot="kanban-card"]').count();
+    check("the animated board commits a cross-column drop", animatedAfter === 3, String(animatedAfter) + " cards in the target column");
+    await page.screenshot({ path: join(out, "animated-kanban-after-drop.png") });
+  }
+
   // 3. A handle: the row body must not lift, the handle must.
   await page.goto(origin + "/?experiments&experiment=dnd-handle", { waitUntil: "networkidle" });
   await page.waitForSelector('[data-example="dnd-handle"]');
