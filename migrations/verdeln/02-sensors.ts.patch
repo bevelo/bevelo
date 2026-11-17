@@ -1,0 +1,211 @@
+--- verdeln-orig/packages/drag-core/src/sensors.ts	2026-11-04 00:54:27
++++ verdeln-mig/packages/drag-core/src/sensors.ts	2026-11-17 10:27:36
+@@ -1,118 +1,117 @@
+-import {
+-  KeyboardSensor,
+-  PointerSensor,
+-  type SensorDescriptor,
+-  type SensorOptions,
+-} from "@dnd-kit/core";
+-import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
++// Verdeln's pointer activation, in the engine's shape.
++//
++// dnd-kit expressed activation as a SENSOR CLASS: VerdelnPointerSensor extended
++// PointerSensor, overrode its `activators` and answered two questions at once — "is this the
++// primary button" and "may a press on this event target start a drag" — while the distance
++// and delay thresholds rode along inside the same `activationConstraint` bag.
++//
++// The engine has one pointer pipeline for the whole document, so a sensor list is not where
++// any of that lives: activation is DndContext's `activation` prop ({distance, delayMs,
++// tolerance}), read by the runtime's pointer tracker. What is left for this module is the
++// translation, and one honest subtraction:
++//
++//   activationDistance/Delay/Tolerance -> {distance} | {delayMs, tolerance}
++//   "primary button"                  -> already the tracker's own rule; nothing to write
++//   canStartDragFromTarget            -> NOT EXPRESSIBLE, see below
++//
++// canStartDragFromTarget was a gate on the EVENT TARGET: a press on a checkbox, a cell
++// editor or a popover inside a draggable row had to stay that control's, not become a drag.
++// The engine's activation options say WHEN a press becomes a drag, never WHERE, so there is
++// no argument shape that could carry the predicate. The engine's own answers are structural
++// and both are the caller's to decide:
++//
++//   * give the row a handle          useDraggable().setActivatorNodeRef — the row stays the
++//                                    box that moves, the press must land on the handle.
++//   * keep the control's press       stopPropagation on the control's onPointerDown, which
++//                                    several Verdeln rows already do.
++//
++// The option is still ACCEPTED so a caller mid-migration compiles, and it does nothing; a
++// development warning names this file so the gate is not silently lost. Call sites that pass
++// it (CollectionViewScopedRowList, useCollectionColumnDrag, the document session) must move
++// their gate onto the row/handle before this option can be deleted.
++//
++// @experimental — follows the engine's activation contract; reshaped with the migration.
+ 
++import { KeyboardSensor } from "@ui-kit/react/compat";
++import type { ActivationOptions } from "@ui-kit/runtime";
++
+ /**
+  * Minimum pointer travel (in px) before a press is treated as a drag.
+  * Mirrors the threshold the legacy pointer engine used to distinguish a
+- * click from a drag gesture.
++ * click from a drag gesture, and the engine's own 2px default is too eager for
++ * rows whose press is also a click.
+  */
+ export const VERDELN_DRAG_ACTIVATION_DISTANCE = 5;
+ 
+-/**
+- * PointerSensor that can refuse activation based on the event target.
+- * Used by surfaces (e.g. board cards) where presses on interactive children
+- * (buttons, popovers, cell editors) must not start a drag.
+- */
+-type VerdelnPointerActivatorOptions = {
+-  canStartDragFromTarget?: (target: EventTarget | null) => boolean;
+-};
+-
+-export class VerdelnPointerSensor extends PointerSensor {
+-  static activators = [
+-    {
+-      eventName: "onPointerDown",
+-      handler: (
+-        event: {
+-          nativeEvent: {
+-            button: number;
+-            isPrimary: boolean;
+-            target: EventTarget | null;
+-          };
+-        },
+-        options: VerdelnPointerActivatorOptions,
+-      ) => {
+-        const { nativeEvent } = event;
+-        if (!nativeEvent.isPrimary || nativeEvent.button !== 0) {
+-          return false;
+-        }
+-        if (options.canStartDragFromTarget) {
+-          return options.canStartDragFromTarget(nativeEvent.target);
+-        }
+-        return true;
+-      },
+-    },
+-  ] as unknown as typeof PointerSensor.activators;
+-}
+-
+-export type VerdelnSensorOptions = {
++/** The options a Verdeln surface used to pass inside a sensor's activation constraint. */
++export interface VerdelnActivationOptions {
+   /**
+    * Hold duration (ms) before a press can activate drag. Combined with
+-   * {@link activationTolerance} (and optionally {@link activationDistance})
+-   * for dense surfaces such as board cards where clicks must win.
++   * {@link activationTolerance} for dense surfaces such as board cards where clicks must win.
+    */
+   activationDelay?: number;
+   /**
+    * Pointer travel (px) before activation. Defaults to
+    * {@link VERDELN_DRAG_ACTIVATION_DISTANCE}. Ignored when
+-   * {@link activationDelay} is set (delay and distance constraints are separate
+-   * in dnd-kit and must not be merged).
++   * {@link activationDelay} is set: a delay is a different guard, not a distance.
+    */
+   activationDistance?: number;
++  /** Max pointer movement (px) allowed during {@link activationDelay}. Defaults to 8. */
++  activationTolerance?: number;
++}
++
++/**
++ * The tracker's activation options for one Verdeln surface.
++ *
++ * A delay and a distance are separate guards — the tracker walks them separately, and a
++ * distance next to a delay would make the delay meaningless — so only one shape is emitted,
++ * exactly as the dnd-kit constraint builder did.
++ */
++export function verdelnActivation(options: VerdelnActivationOptions = {}): ActivationOptions {
++  if (options.activationDelay !== undefined) {
++    return { delayMs: options.activationDelay, tolerance: options.activationTolerance ?? 8 };
++  }
++  return { distance: options.activationDistance ?? VERDELN_DRAG_ACTIVATION_DISTANCE };
++}
++
++/** The activation every Verdeln surface gets when it does not ask for its own. */
++export const VERDELN_ACTIVATION: ActivationOptions = verdelnActivation();
++
++/** What a Verdeln surface may still pass to {@link createVerdelnSensors}. */
++export interface VerdelnSensorOptions extends VerdelnActivationOptions {
+   /**
+-   * Max pointer movement (px) allowed during {@link activationDelay}. Defaults
+-   * to 8 when `activationDelay` is set.
++   * Accepted and not honoured: the engine's activation options say when a press becomes a
++   * drag, never where. Move the gate onto the row's handle
++   * (useDraggable().setActivatorNodeRef) or stop the press on the control itself. See the
++   * note at the top of this file.
+    */
+-  activationTolerance?: number;
+   canStartDragFromTarget?: (target: EventTarget | null) => boolean;
+-};
++}
+ 
+-function buildPointerActivationConstraint(options: VerdelnSensorOptions) {
+-  // dnd-kit treats any constraint with a `distance` key as a distance constraint.
+-  // A `tolerance` on that shape aborts activation when movement exceeds tolerance
+-  // before `distance` is reached — do not merge delay+tolerance with distance.
+-  if (options.activationDelay !== undefined) {
+-    return {
+-      delay: options.activationDelay,
+-      tolerance: options.activationTolerance ?? 8,
+-    };
++let warnedTargetGate = false;
++
++function warnTargetGateOnce(): void {
++  if (warnedTargetGate) return;
++  warnedTargetGate = true;
++  // A gate that quietly stops working is a drag that starts on a checkbox. Said once per
++  // page, in development only: production hosts get the drag they asked for, not a log.
++  if (typeof process !== "undefined" && process.env.NODE_ENV !== "production") {
++    console.warn(
++      "[drag-core] canStartDragFromTarget is not expressible on this engine's pointer pipeline (activation says when, not where). Put the press on a handle with setActivatorNodeRef, or stop it on the control. See packages/drag-core/src/sensors.ts.",
++    );
+   }
+-  return {
+-    distance: options.activationDistance ?? VERDELN_DRAG_ACTIVATION_DISTANCE,
+-  };
+ }
+ 
+ /**
+- * Shared sensor set used by every Verdeln drag domain:
+- * - PointerSensor with a small activation distance so taps/clicks still work.
+- * - KeyboardSensor wired to the sortable coordinate getter for accessible
+- *   keyboard reordering.
++ * The sensor list a Verdeln surface passes to DndContext.
+  *
+- * Pass `canStartDragFromTarget` to gate activation by event target (used by
+- * board cards to ignore presses on interactive children).
++ * Only the keyboard sensor survives the migration: the pointer sensor was refused by the
++ * compat layer (one pipeline per document) and its activation now reaches DndContext as
++ * {@link verdelnActivation}'s options. The descriptor array is kept because every call site
++ * already writes `sensors={createVerdelnSensors(...)}`, and returning the engine's keyboard
++ * token keeps those call sites correct rather than merely compiling.
+  */
+-export function createVerdelnSensors(
+-  options: VerdelnSensorOptions = {},
+-): SensorDescriptor<SensorOptions>[] {
+-  return [
+-    {
+-      sensor: VerdelnPointerSensor,
+-      options: {
+-        activationConstraint: buildPointerActivationConstraint(options),
+-        ...(options.canStartDragFromTarget
+-          ? { canStartDragFromTarget: options.canStartDragFromTarget }
+-          : {}),
+-      },
+-    },
+-    {
+-      sensor: KeyboardSensor,
+-      options: {
+-        coordinateGetter: sortableKeyboardCoordinates,
+-      },
+-    },
+-  ];
++export function createVerdelnSensors(options: VerdelnSensorOptions = {}): readonly unknown[] {
++  if (options.canStartDragFromTarget !== undefined) warnTargetGateOnce();
++  return [KeyboardSensor];
+ }

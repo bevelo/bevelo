@@ -1,0 +1,23 @@
+--- verdeln-orig/apps/web/src/editor/runtime/document/RuntimeDocumentInteractionShell.tsx	2026-11-12 00:33:02
++++ verdeln-mig/apps/web/src/editor/runtime/document/RuntimeDocumentInteractionShell.tsx	2026-11-17 10:32:47
+@@ -1,4 +1,4 @@
+-import { DndContext } from "@dnd-kit/core";
++import { DndContext } from "@ui-kit/react/compat";
+ import { useQuery } from "@tanstack/react-query";
+ import { useSearch } from "@tanstack/react-router";
+ import {
+@@ -366,6 +366,7 @@
+     <CrossSurfaceDropPreviewProvider value={documentSessionDnd.crossSurfaceDropPreview}>
+       <BoardCardSessionDragOverlayProvider>
+         <DndContext
++          activation={documentSessionDnd.activation}
+           collisionDetection={documentSessionDnd.collisionDetection}
+           onDragCancel={documentSessionDnd.handleDragCancel}
+           onDragEnd={documentSessionDnd.handleDragEnd}
+@@ -612,4 +613,4 @@
+       </BoardCardSessionDragOverlayProvider>
+     </CrossSurfaceDropPreviewProvider>
+   );
+-}
++}
+\ No newline at end of file

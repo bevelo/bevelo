@@ -1,0 +1,57 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false,
+    "types": [
+      "node",
+      "vite/client"
+    ],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": [
+        "<CHECKOUT>/packages/ui/src/*",
+        "<CHECKOUT>/apps/web/src/*"
+      ],
+      "@ui-kit/react/compat": [
+        "<KIT>/packages/react/src/compat.tsx"
+      ],
+      "@ui-kit/react": [
+        "<KIT>/packages/react/src/index.ts"
+      ],
+      "@ui-kit/dnd": [
+        "<KIT>/packages/dnd/src/index.ts"
+      ],
+      "@ui-kit/core": [
+        "<KIT>/packages/core/src/index.ts"
+      ],
+      "@ui-kit/runtime": [
+        "<KIT>/packages/runtime/src/index.ts"
+      ],
+      "@ui-kit/motion": [
+        "<KIT>/packages/motion/src/index.ts"
+      ],
+      "@ui-kit/icons": [
+        "<KIT>/packages/icons/src/index.ts"
+      ],
+      "@ui-kit/date": [
+        "<KIT>/packages/date/src/index.ts"
+      ],
+      "@ui-kit/virtual": [
+        "<KIT>/packages/virtual/src/index.ts"
+      ],
+      "@ui-kit/shortcuts": [
+        "<KIT>/packages/shortcuts/src/index.ts"
+      ],
+      "@ui-kit/web": [
+        "<KIT>/packages/web/src/index.ts"
+      ],
+      "@ui-kit/styles": [
+        "<KIT>/packages/styles/src/index.ts"
+      ]
+    }
+  },
+  "include": [
+    "<the files the codemod reported>"
+  ]
+}

@@ -1,0 +1,114 @@
+--- verdeln-orig/packages/ui/src/components/kanban/kanban.tsx	2026-11-04 00:54:27
++++ verdeln-mig/packages/ui/src/components/kanban/kanban.tsx	2026-11-17 10:28:08
+@@ -4,14 +4,14 @@
+ 	type DragEndEvent,
+ 	DragOverlay,
+ 	type DragStartEvent,
+-	MeasuringStrategy,
+ 	type Over,
++	SortableContext,
+ 	useDndMonitor,
+-} from "@dnd-kit/core";
+-import { rectSortingStrategy, SortableContext } from "@dnd-kit/sortable";
++} from "@ui-kit/react/compat";
+ import {
+ 	createKeyedPreviewStore,
+ 	createVerdelnSensors,
++	VERDELN_ACTIVATION,
+ 	type KanbanCommitDisposition,
+ 	type KanbanCommitMeta,
+ 	type KanbanLaneMap,
+@@ -23,7 +23,6 @@
+ 	verdelnSessionCollisionDetection,
+ } from "@verdeln/drag-core";
+ import { type CSSProperties, type ReactNode, useCallback, useMemo, useRef, useState } from "react";
+-import { createPortal } from "react-dom";
+ 
+ import { cn } from "cn";
+ import {
+@@ -71,15 +70,10 @@
+  * Foreign `data` passed via the `data` prop is merged without replacing it.
+  */
+ 
+-const OWNED_MEASURING = {
+-	droppable: { strategy: MeasuringStrategy.Always },
+-} as const;
+-
+-// Shared by identity: createVerdelnSensors() allocates a fresh array, and an
+-// inline sensors prop makes DndContext rebuild its activators on every render,
+-// which invalidates listeners for every registered draggable. Kanban owns this
+-// DndContext (no caller passes sensor options), so one module-level array
+-// serves every instance.
++// Shared by identity so an owned board does not hand the provider a new array on every
++// render. createVerdelnSensors() now returns the engine's keyboard token (the pointer
++// pipeline is the provider's own), so the array is only a descriptor list; the identity is
++// kept because DndContext's options are read at controller creation, not per render.
+ const OWNED_SENSORS = createVerdelnSensors();
+ 
+ export type KanbanDndContextMode = "external" | "owned";
+@@ -171,7 +165,7 @@
+ 
+ 	useDndMonitor({
+ 		onDragStart: (event: DragStartEvent) => {
+-			const identity = readKanbanDragIdentity(event.active.data.current);
++			const identity = readKanbanDragIdentity(event.active.data);
+ 			if (identity?.kanbanId !== id) {
+ 				setActiveDrag(null);
+ 				return;
+@@ -213,8 +207,12 @@
+ 	if (dndContext === "owned") {
+ 		return (
+ 			<DndContext
++				// One strategy for every drag kind: the engine resolves the innermost target
++				// under the drag, which is the nesting order this board's targets live in
++				// (see drag-core/src/collision.ts). The measuring strategy dnd-kit needed is
++				// gone with it: the engine measures every registered node per frame.
++				activation={VERDELN_ACTIVATION}
+ 				collisionDetection={verdelnSessionCollisionDetection}
+-				measuring={OWNED_MEASURING}
+ 				sensors={OWNED_SENSORS}
+ 			>
+ 				<KanbanRoot {...props} />
+@@ -228,20 +226,18 @@
+ 	children,
+ 	className,
+ 	items,
+-	strategy = rectSortingStrategy,
+ 	style,
+ }: {
+ 	children: ReactNode;
+ 	className?: string;
+ 	/** Column values in order; defaults to the committed column order. */
+ 	items?: string[];
+-	strategy?: typeof rectSortingStrategy;
+ 	style?: CSSProperties;
+ }) {
+ 	const laneValues = useRequiredKanbanContext(KanbanLaneValuesContext, "<KanbanBoard>");
+ 	const columnIds = items ?? Object.keys(laneValues);
+ 	return (
+-		<SortableContext items={columnIds} strategy={strategy}>
++		<SortableContext items={columnIds}>
+ 			<div
+ 				className={cn("box-border grid gap-4", className)}
+ 				data-slot="kanban-board"
+@@ -282,13 +278,15 @@
+ 				? children({ value: activeDrag.id, variant: activeDrag.variant })
+ 				: children
+ 			: null;
+-	return createPortal(
++	// No outer portal: the compat DragOverlay is itself a portal at the active item's rect
++	// plus delta (GAPS.20), so portalling it again would be a portal to the same body. The
++	// drop animation stays null because a settle needs a stage this component does not own.
++	return (
+ 		<DragOverlay
+ 			className={["v-kanban-overlay", className].filter(Boolean).join(" ")}
+ 			dropAnimation={null}
+ 		>
+ 			<KanbanOverlayContext.Provider value={true}>{content}</KanbanOverlayContext.Provider>
+-		</DragOverlay>,
+-		document.body,
++		</DragOverlay>
+ 	);
+-}
++}
+\ No newline at end of file

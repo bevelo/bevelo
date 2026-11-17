@@ -171,3 +171,29 @@ that is still referenced — the two bugs the proof found.
 | `packages/collection-view/src/context/boardCardSessionDragOverlayContext.tsx` | `useDndMonitor` from the bridge; delete `measuring` |
 | `packages/collection-view/src/views/property/CollectionStatusGroupsEditor.tsx` | delete `measuring`, `PointerSensor` → `activation` |
 | `packages/drag-core/src/kanban/useKanbanDndKernel.ts`, `packages/ui/src/components/kanban/kanban.tsx` | `useDndMonitor` from the bridge; the kanban also needs `DragOverlay className` |
+
+## The hand edits, as patches
+
+`migrations/verdeln/` holds the nine files the codemod cannot rewrite, as unified diffs against the pristine
+tree (verified: every hunk applies clean, and the result is byte-identical to the copy they were developed on).
+
+| patch | errors closed | what the host gives up |
+|---|---|---|
+| `01-collision.ts` | 38 → 0 | **the custom collision detection is deleted, not ported.** A `Strategy` sees ids and rects, never the candidate's `data` or the pointer, so five detectors collapse to "the smallest candidate containing the dragged item's centre, else `closestCenter`". Lost: per-kind candidate filters, the sticky-winner hysteresis, pointer containment (the centre stands in). Filtering moves to registration (`disabled: { droppable }`) |
+| `02-sensors.ts` | 3 → 0 | `VerdelnPointerSensor` deleted; `verdelnActivation()` plus a keyboard-only `createVerdelnSensors()`. **`canStartDragFromTarget` cannot be expressed** — activation says *when*, not *where*; the gate moves to `setActivatorNodeRef`/`stopPropagation`, and the 5px threshold becomes an explicit `activation` (the engine's default is 2) |
+| `04`–`07` (kanban family) | 15 → 0 | `useDndMonitor` from the bridge, `active.data` instead of `.data.current`, `measuring` dropped; the compat `DragOverlay` has no drop animation and no clone |
+| `08-TasksBoardView` | 1 → 0 | **`over.rect` has no counterpart**: columns expose a live `useDroppable().rect` reader and the menu is anchored from the measured box |
+| `10-useRuntimeDocumentSessionDnd` | 1 → 0 (+5 in its consumer) | **`activatorEvent` has no counterpart** (the host captures the pointerdown), `active.rect`/`over.rect` are measured by DOM id, and `legacyDndKitEvent` is one documented seam for the editor's block-drag controller |
+
+**Verified with tsc against this kit's real sources:** 212 → 151 errors overall, and **63 → 0 in the eleven files
+the patches touch**. What is left is 145 errors in verdeln that belong to `react-editor`'s `blockDrag.tsx`
+(which keeps its own pointer bookkeeping the engine already owns) and to test files.
+
+Three places where a design change beats a patch, recorded rather than patched:
+
+1. **`drag-core/src/collision.ts` is deleted** (patch 01). Filtering by candidate kind belongs in registration.
+2. **`react-editor/src/chrome/blockDrag.tsx` should lose its `activatorEvent`-derived `startX/startY/pointerId`
+   and its hand-placed ghost**: the engine's tracker, overlay and plan already own all four.
+3. **`drag-core/src/overlay.tsx` defaults `dropAnimation` to an object compat refuses at runtime** — every
+   `<VerdelnDragOverlay>` without `dropAnimation={null}` throws. That is a two-character patch and it is outside
+   the nine because the codemod never touches it.

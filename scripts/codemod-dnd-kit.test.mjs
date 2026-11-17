@@ -157,3 +157,194 @@ test("an unknown core name is reported and left on dnd-kit, not silently routed"
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("an event's active.data.current becomes the bag the bridge publishes", () => {
+  const dir = checkout({
+    "board.tsx": [
+      'import { type DragStartEvent, DndContext } from "@dnd-kit/core";',
+      "",
+      "export function Board() {",
+      "  const onDragStart = (event: DragStartEvent) => {",
+      '    if (event.active.data.current?.type !== "card") return;',
+      "    const id = event.active.data.current?.id;",
+      "    void id;",
+      "  };",
+      "  return <DndContext onDragStart={onDragStart}>{null}</DndContext>;",
+      "}",
+      "",
+    ].join("\n"),
+  });
+  try {
+    const output = run(dir, ["--verify"]);
+    const rewritten = read(dir, "board.tsx");
+    // dnd-kit wrapped the registered value as {current}; the bridge publishes the bag itself.
+    assert.match(rewritten, /event\.active\.data\?\.type !== "card"/);
+    assert.match(rewritten, /event\.active\.data\?\.id/);
+    assert.doesNotMatch(rewritten, /\.data\.current/);
+    assert.match(output, /\[imports, data\.current\]/);
+    assert.match(output, /verify: clean/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("an event's over.data.current is unwrapped too, including a parameter typed as its end", () => {
+  const dir = checkout({
+    "drop.tsx": [
+      'import { type DragEndEvent, DndContext } from "@dnd-kit/core";',
+      "",
+      'export function blockIdFrom(over: DragEndEvent["over"]): string | null {',
+      "  const type = over?.data.current?.type;",
+      '  return type === "block" ? String(over?.id) : null;',
+      "}",
+      "",
+      "export function onDragEnd(event: DragEndEvent) {",
+      "  const blockId = blockIdFrom(event.over);",
+      "  void blockId;",
+      "}",
+      "",
+      "<DndContext />;",
+      "",
+    ].join("\n"),
+  });
+  try {
+    run(dir, ["--verify"]);
+    const rewritten = read(dir, "drop.tsx");
+    assert.match(rewritten, /over\?\.data\?\.type/);
+    assert.doesNotMatch(rewritten, /\.data\.current/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a measuring prop is deleted on DndContext, and its now-unused import with it", () => {
+  const dir = checkout({
+    "groups.tsx": [
+      'import { closestCenter, DndContext, MeasuringStrategy } from "@dnd-kit/core";',
+      "",
+      "export function Groups({ items }: { items: string[] }) {",
+      "  return (",
+      "    <DndContext",
+      "      collisionDetection={closestCenter}",
+      "      measuring={{",
+      "        droppable: { strategy: MeasuringStrategy.Always },",
+      "      }}",
+      "    >",
+      "      <div>{items.length}</div>",
+      "    </DndContext>",
+      "  );",
+      "}",
+      "",
+    ].join("\n"),
+  });
+  try {
+    const output = run(dir, ["--verify"]);
+    const rewritten = read(dir, "groups.tsx");
+    // Accepted and ignored by the bridge, so the prop is as dead as a strategy prop.
+    assert.doesNotMatch(rewritten, /measuring/);
+    assert.doesNotMatch(rewritten, /MeasuringStrategy/);
+    // The rest of the tag survives; only the dead attribute went.
+    assert.match(rewritten, /collisionDetection=\{closestCenter\}/);
+    assert.match(output, /dropped 1 unused import/);
+    assert.match(output, /verify: clean/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a measuring prop whose MeasuringStrategy import is still used keeps the import and is reported", () => {
+  const dir = checkout({
+    "kanban.tsx": [
+      'import { DndContext, MeasuringStrategy } from "@dnd-kit/core";',
+      "",
+      "const OWNED_MEASURING = {",
+      "  droppable: { strategy: MeasuringStrategy.Always },",
+      "} as const;",
+      "",
+      "export function Kanban() {",
+      "  return <DndContext measuring={OWNED_MEASURING}>{null}</DndContext>;",
+      "}",
+      "",
+    ].join("\n"),
+  });
+  try {
+    const output = run(dir, ["--verify"]);
+    const rewritten = read(dir, "kanban.tsx");
+    assert.doesNotMatch(rewritten, /measuring=\{|measuring=\{OWNED_MEASURING\}/);
+    // Never delete an import still referenced: the bag above still names it.
+    assert.match(rewritten, /import \{ MeasuringStrategy \} from "@dnd-kit\/core";/);
+    assert.match(output, /still referenced after the measuring prop left/);
+    assert.match(output, /verify: clean/);
+    // And the bag the prop was the only reader of is named, because nothing type-checks it away.
+    assert.match(output, /measuring bag \(1\): kanban\.tsx constant OWNED_MEASURING/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a data.current that is not an event is reported, not rewritten", () => {
+  const dir = checkout({
+    "collision.ts": [
+      'import { closestCenter } from "@dnd-kit/core";',
+      "",
+      "interface Args {",
+      "  active: { data: { current?: { type: string } } };",
+      "  droppableContainers: { data: { current?: { type: string } } }[];",
+      "}",
+      "",
+      "export function detect(args: Args) {",
+      '  if (args.active.data.current?.type !== "block") return closestCenter;',
+      "  return args.droppableContainers[0]?.data.current?.type;",
+      "}",
+      "",
+    ].join("\n"),
+  });
+  try {
+    const output = run(dir, ["--verify"]);
+    const rewritten = read(dir, "collision.ts");
+    // dnd-kit's Active/DroppableContainer keep the {current} wrapper: guessing would read undefined.
+    assert.match(rewritten, /args\.active\.data\.current\?\.type/);
+    assert.match(rewritten, /droppableContainers\[0\]\?\.data\.current\?\.type/);
+    assert.match(output, /left for the host \(2\)/);
+    assert.match(output, /data\.current \(2\): collision\.ts line 9 \(active\), collision\.ts line 10 \(expression\)/);
+    assert.match(output, /verify: clean/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the event payloads the bridge does not publish are reported, and left as they are", () => {
+  const dir = checkout({
+    "end.tsx": [
+      'import { type DragEndEvent, type DragOverEvent, DndContext } from "@dnd-kit/core";',
+      "",
+      "export function onDragEnd(event: DragEndEvent) {",
+      "  const start = event.activatorEvent;",
+      "  void start;",
+      "  void event.collisions;",
+      "  void event.over?.rect;",
+      "}",
+      "",
+      "export function onDragOver(event: DragOverEvent) {",
+      "  void event.active.rect;",
+      "}",
+      "",
+      "<DndContext />;",
+      "",
+    ].join("\n"),
+  });
+  try {
+    const output = run(dir, ["--verify"]);
+    const rewritten = read(dir, "end.tsx");
+    assert.match(rewritten, /event\.activatorEvent/);
+    assert.match(rewritten, /event\.collisions/);
+    assert.match(rewritten, /event\.over\?\.rect/);
+    assert.match(rewritten, /event\.active\.rect/);
+    assert.match(output, /activatorEvent \(1\)/);
+    assert.match(output, /collisions \(1\)/);
+    assert.match(output, /event\.rect \(2\)/);
+    assert.match(output, /verify: clean/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

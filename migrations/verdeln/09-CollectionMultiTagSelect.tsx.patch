@@ -1,0 +1,52 @@
+--- verdeln-orig/apps/web/src/collections/CollectionMultiTagSelect.tsx	2026-11-06 17:18:22
++++ verdeln-mig/apps/web/src/collections/CollectionMultiTagSelect.tsx	2026-11-17 10:29:25
+@@ -1,5 +1,9 @@
+-import { closestCenter, DndContext, type DragEndEvent, MeasuringStrategy } from "@dnd-kit/core";
+-import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
++import {
++	closestCenter,
++	DndContext,
++	type DragEndEvent,
++	SortableContext,
++} from "@ui-kit/react/compat";
+ import {
+ 	type CollectionSelectOptionIntentResult,
+ 	isStatusGroupSortId,
+@@ -390,13 +394,9 @@
+ 			)}
+ 			<DndContext
+ 				collisionDetection={statusFlatReorderActive ? statusFlatCollisionDetection : closestCenter}
+-				{...(statusFlatReorderActive
+-					? {
+-							measuring: {
+-								droppable: { strategy: MeasuringStrategy.Always },
+-							},
+-						}
+-					: {})}
++				// No measuring strategy any more: it existed so dnd-kit re-measured every droppable
++				// on every frame of a flat status reorder, and the engine measures the registered
++				// nodes per frame from one rect cache regardless.
+ 				{...(statusFlatReorderActive ? { onDragCancel: handleStatusOptionDragCancel } : {})}
+ 				onDragEnd={statusFlatReorderActive ? handleStatusOptionDragEnd : handleOptionDragEnd}
+ 				{...(statusFlatReorderActive ? { onDragOver: handleStatusOptionDragOver } : {})}
+@@ -404,11 +404,11 @@
+ 				sensors={sensors}
+ 			>
+ 				{statusFlatReorderActive ? (
+-					<SortableContext items={flatStatusSortableIds} strategy={verticalListSortingStrategy}>
++					<SortableContext items={flatStatusSortableIds}>
+ 						{optionsListbox}
+ 					</SortableContext>
+ 				) : !statusReorderEnabled ? (
+-					<SortableContext items={sortableItemIds} strategy={verticalListSortingStrategy}>
++					<SortableContext items={sortableItemIds}>
+ 						{optionsListbox}
+ 					</SortableContext>
+ 				) : (
+@@ -462,4 +462,4 @@
+ 			</AnchoredMenu>
+ 		</div>
+ 	);
+-}
++}
+\ No newline at end of file

@@ -1,0 +1,34 @@
+--- verdeln-orig/packages/drag-core/src/kanban/kanbanDragProtocol.ts	2026-11-04 00:54:27
++++ verdeln-mig/packages/drag-core/src/kanban/kanbanDragProtocol.ts	2026-11-17 10:27:49
+@@ -1,4 +1,4 @@
+-import type { Over } from "@dnd-kit/core";
++import type { Over } from "@ui-kit/react/compat";
+ 
+ export const KANBAN_ITEM_DRAG_TYPE = "board-card";
+ export const KANBAN_COLUMN_DRAG_TYPE = "board-group";
+@@ -102,11 +102,17 @@
+   };
+ }
+ 
++/**
++ * The lane/item target a dnd-kit-era `over` describes, for this board.
++ *
++ * `over.data` is the value the host registered: the engine does not wrap it in dnd-kit's
++ * `{current}`, so this reads the bag itself (the compat layer's GAPS.22).
++ */
+ export function kanbanOverTargetFromOver(
+   kanbanId: string,
+   over: Over | null,
+ ): KanbanOverTarget | null {
+-  const data = over?.data.current;
++  const data = over?.data;
+   if (!over || !isRecord(data)) {
+     return null;
+   }
+@@ -122,4 +128,4 @@
+     return { laneKey: kanbanColumnId };
+   }
+   return null;
+-}
++}
+\ No newline at end of file

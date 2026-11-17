@@ -1,0 +1,45 @@
+--- verdeln-orig/packages/drag-core/src/kanban/useKanbanDndKernel.ts	2026-11-04 00:54:27
++++ verdeln-mig/packages/drag-core/src/kanban/useKanbanDndKernel.ts	2026-11-17 10:27:49
+@@ -5,7 +5,7 @@
+   type DragStartEvent,
+   type Over,
+   useDndMonitor,
+-} from "@dnd-kit/core";
++} from "@ui-kit/react/compat";
+ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+ import { type KanbanOverTarget, readKanbanDragIdentity } from "./kanbanDragProtocol";
+ import {
+@@ -82,7 +82,7 @@
+     if (!options.canDrag) {
+       return;
+     }
+-    const data = event.active.data.current;
++    const data = event.active.data;
+     if (resolveKind(data, options) === null) {
+       return;
+     }
+@@ -109,7 +109,7 @@
+     }
+     const options = getOptions();
+     const activeId = String(event.active.id);
+-    const kind = resolveKind(event.active.data.current, options);
++    const kind = resolveKind(event.active.data, options);
+     if (kind === null) {
+       return;
+     }
+@@ -149,7 +149,7 @@
+     const activeId = String(event.active.id);
+     const target = options.resolveOverTarget(event.over);
+     if (target !== null) {
+-      const kind = resolveKind(event.active.data.current, options);
++      const kind = resolveKind(event.active.data, options);
+       if (kind === "column") {
+         // Column order was not touched during dragOver; apply the move now.
+         const final = moveKanbanColumn(working, activeId, target.laneKey);
+@@ -308,4 +308,4 @@
+     isReconcilingItemDrop: pendingCommitForBoard?.kind === "item",
+     value: reconciledValue,
+   };
+-}
++}
+\ No newline at end of file

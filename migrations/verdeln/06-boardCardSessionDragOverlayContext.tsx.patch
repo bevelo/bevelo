@@ -1,0 +1,33 @@
+--- verdeln-orig/packages/collection-view/src/context/boardCardSessionDragOverlayContext.tsx	2026-11-04 00:54:27
++++ verdeln-mig/packages/collection-view/src/context/boardCardSessionDragOverlayContext.tsx	2026-11-17 10:29:25
+@@ -1,4 +1,4 @@
+-import { useDndMonitor } from "@dnd-kit/core";
++import { useDndMonitor } from "@ui-kit/react/compat";
+ import { VerdelnDragOverlay } from "@verdeln/drag-core";
+ import {
+   type ComponentType,
+@@ -140,12 +140,14 @@
+ 
+ /** Session-level host; mount once inside the document `DndContext`. */
+ export function BoardCardSessionDragOverlay() {
+-  // Keep the monitor outside DragOverlay. dnd-kit mounts overlay children only
+-  // after activation, so a monitor inside the overlay would miss onDragStart.
++  // Keep the monitor outside DragOverlay: the overlay's children mount only while an item
++  // is active, so a monitor placed inside it would miss onDragStart.
+   const [activeSource, setActiveSource] = useState<BoardCardSessionDragOverlaySource | null>(null);
+   useDndMonitor({
+     onDragStart: (event) => {
+-      const source = readCollectionBoardDragSource(event.active.data.current);
++      // The engine publishes the value the host registered; dnd-kit's `{current}` wrapper is
++      // gone (compat GAPS.22), so the reader takes the bag itself.
++      const source = readCollectionBoardDragSource(event.active.data);
+       setActiveSource(
+         source
+           ? {
+@@ -166,4 +168,4 @@
+       {activeSource ? <BoardCardSessionDragOverlayContent activeSource={activeSource} /> : null}
+     </VerdelnDragOverlay>
+   );
+-}
++}
+\ No newline at end of file
