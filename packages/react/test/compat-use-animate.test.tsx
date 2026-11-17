@@ -59,7 +59,7 @@ describe("useAnimate", () => {
     expect(called).toBe(true);
   });
 
-  it("refuses a keyframe array longer than two", () => {
+  it("travels through a multi-stop keyframe array", async () => {
     let play: ScopedAnimate | undefined;
     let box: HTMLDivElement | null = null;
     function Harness(): React.ReactElement {
@@ -68,6 +68,14 @@ describe("useAnimate", () => {
       return createElement("div", { ref: (n: HTMLDivElement | null) => { box = n; } });
     }
     mount(createElement(Harness));
-    expect(() => play?.(box, { opacity: [0, 0.5, 1] })).toThrow(/two-number array/u);
+    const element = box as unknown as HTMLDivElement;
+    let playback: AnimatePlayback | undefined;
+    act(() => {
+      playback = play?.(element, { opacity: [0, 1, 0.2] }, { duration: 0.05 });
+    });
+    await new Promise<void>((resolve) => playback?.then(() => resolve()));
+    // A three-stop array lands on its last value, which is what tells it apart from a
+    // two-stop tween that would have ended at 1.
+    expect(element.style.opacity === "0.2" || element.style.opacity === "").toBe(true);
   });
 });

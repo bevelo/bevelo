@@ -27,8 +27,8 @@ describe("motion layout", () => {
     expect(() => mount(createElement(motion.div, { layout: "position" }))).not.toThrow();
   });
 
-  it("refuses layoutId with a message that names the scene", () => {
-    expect(() => mount(createElement(motion.div, { layoutId: "shared" }))).toThrow(/GAPS\.27|scene/u);
+  it("accepts layoutId, which bridges two commits through the registry", () => {
+    expect(() => mount(createElement(motion.div, { layoutId: "shared" }))).not.toThrow();
   });
 
   it("accepts drag, which was refused until the controller was wired", () => {

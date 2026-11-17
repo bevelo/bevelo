@@ -653,9 +653,19 @@ describe("the documented gaps are refused rather than approximated", () => {
     }
   });
 
-  it("still refuses layoutId, naming the scene", () => {
+  it("accepts layoutId, which inverts an arriving element from its predecessor's box", () => {
     const extra = { layoutId: "shared" } as unknown as MotionProps<"div">;
-    expectRefusal(<motion.div frame={loop()} animate={{ x: 0 }} {...extra} />);
+    const container = document.createElement("div");
+    document.body.append(container);
+    const root = createRoot(container);
+    try {
+      expect(() =>
+        act(() => root.render(<motion.div frame={loop()} animate={{ x: 0 }} {...extra} />)),
+      ).not.toThrow();
+    } finally {
+      act(() => root.unmount());
+      container.remove();
+    }
   });
 
   it("refuses a per-variant transition", () => {

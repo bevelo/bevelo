@@ -148,13 +148,22 @@
 //     inertia launcher and a policy decision the host should make; `dragControls` because
 //     there is no imperative start/stop seam on the controller yet.
 //
-//     `whileInView` IS IMPLEMENTED, with `viewport: {once, amount, margin}` over the
-//     engine's createInView.
+//     `whileInView` and `whileDrag` ARE IMPLEMENTED. In-view runs over the engine's
+//     createInView with `viewport: {once, amount, margin}`; whileDrag reads the drag
+//     controller's phase. Both write a ref the intent's getters read, so neither costs a
+//     React render.
 //
-//     `layout` IS IMPLEMENTED: a single-element FLIP measured against the previous
-//     commit (useLayoutFlip). `layoutId`, `layoutDependency` and `layoutScroll` are
-//     not, because matching a leaving element to an arriving one needs both boxes in
-//     one commit and a React commit shows one of them (GAPS.27).
+//     `dragMomentum` REMAINS REFUSED, and the reason is now specific: the controller's end
+//     event carries the snapshot but no release velocity, so a throw cannot be started from
+//     the gesture. Adding it means a field on DragSnapshot, which is the engine's api.
+//
+//     `layout` AND `layoutId` ARE IMPLEMENTED. `layout` is a single-element FLIP against
+//     the previous commit (useLayoutFlip). `layoutId` bridges two commits through a
+//     module-level registry of the last box each name was seen at: the arriving element
+//     inverts from its predecessor's box, which is the same inversion the scene performs
+//     inside one commit. What it does not do is cross-fade (GAPS.27), and
+//     `layoutDependency`/`layoutScroll` stay refused because both only tune the reference's
+//     own layout system, which this is not.
 //
 // 10. ANIMATEPRESENCE: mode="popLayout" throws (the engine's keep/sync/wait are its
 //     three ordering policies; popLayout is the absolute-positioning hack that the
@@ -353,7 +362,8 @@ import type {
 import { createPortal } from "react-dom";
 import { createFrameLoop } from "@ui-kit/runtime";
 import type { ActivationOptions, FrameLoop, Rect } from "@ui-kit/runtime";
-import { DEFAULT_TWEEN_MS, animate, createGestureState, createInView, createPresenceList, createScheduler, createScrollSource, cubicBezier, easeOutCubic } from "@ui-kit/motion";
+import { DEFAULT_TWEEN_MS, animate, createGestureState, createInView, createPresenceList, createScheduler, createScrollSource, cubicBezier, easeOutCubic, keyframesSegment } from "@ui-kit/motion";
+import type { Animation } from "@ui-kit/motion";
 import type { Driver, Easing } from "@ui-kit/motion";
 import type {
   Ease,
@@ -731,8 +741,11 @@ export interface MotionSharedProps {
    */
   readonly layout?: boolean | "position" | "size";
   /**
-   * Accepted and refused at runtime: a shared-element transition needs both boxes in one
-   * commit, which a React commit never shows (GAPS.27).
+   * A shared-element name: an element arriving with a name inverts from the box the last
+   * element of that name left, which is what makes one element appear to become another
+   * across two commits. Implies `layout`.
+   *
+   * It moves the box and nothing else — no cross-fade (GAPS.27).
    */
   readonly layoutId?: string;
   /**
@@ -749,6 +762,14 @@ export interface MotionSharedProps {
   readonly onDragStart?: () => void;
   readonly onDrag?: () => void;
   readonly onDragEnd?: () => void;
+  /**
+   * The target while this element is being dragged.
+   *
+   * Read from the engine's snapshot, so it is the same answer the transform follows: the
+   * `drag` prop must be set for it to mean anything, because without a controller there is
+   * no drag to be in.
+   */
+  readonly whileDrag?: MotionTarget | string;
   /** The loop to run this element on. See GAPS.0. */
   readonly frame?: FrameLoop;
   readonly reducedMotion?: () => boolean;
@@ -777,7 +798,6 @@ const UNSUPPORTED_MOTION_PROPS: readonly string[] = [
   "dragListener",
   "dragSnapToOrigin",
   "dragControls",
-  "whileDrag",
   "whileFocus",
   "custom",
   "inherit",
@@ -865,6 +885,10 @@ interface MotionLive {
   tap: MotionResolvedTarget | undefined;
   /** The target while the element is in view; see the whileInView prop. */
   inView: MotionResolvedTarget | undefined;
+  /** The target while a drag is live; see the whileDrag prop. */
+  drag: MotionResolvedTarget | undefined;
+  /** Whether a drag is live right now, read by the intent's getters. */
+  draggingNow: { readonly current: boolean } | undefined;
   /** Whether the element is in view right now, read by the intent's getters. */
   inViewNow: { readonly current: boolean } | undefined;
   readonly gesture: GestureState;
@@ -885,6 +909,10 @@ function valueFor(live: MotionLive, property: string): number {
   if (gesture.pressed && live.tap !== undefined) {
     const pressed = live.tap[property];
     if (pressed !== undefined) return pressed;
+  }
+  if (live.draggingNow?.current === true && live.drag !== undefined) {
+    const dragging = live.drag[property];
+    if (dragging !== undefined) return dragging;
   }
   if (live.inViewNow?.current === true && live.inView !== undefined) {
     const inView = live.inView[property];
@@ -987,10 +1015,27 @@ interface PendingAnimation {
  * scene owns that; this hook owns the single-element case, which is what a list row or a
  * growing panel actually asks for.
  */
+/**
+ * The last measured box of each `layoutId`, shared across the tree.
+ *
+ * The engine's scene matches a leaving element to an arriving one inside one commit, which
+ * React does not give: the exit renders in one commit and the arrival in the next. What
+ * works instead is a registry keyed by the host's name — an element records its box while
+ * it is mounted, and an element arriving with the same name finds the box its predecessor
+ * left and inverts from it. The two commits are bridged by data rather than by a callback,
+ * which is the same inversion one commit later.
+ *
+ * The limit, stated because it is real: this moves one element's box into another's and
+ * nothing about opacity, so a shared transition here has no cross-fade. A host that wants
+ * one animates `opacity` on the arriving element with an ordinary target.
+ */
+const layoutRegistry = new Map<string, LayoutSnapshot>();
+
 function useLayoutFlip(
   ref: { readonly current: HTMLElement | null },
   enabled: boolean,
   mode: "position" | "size" | "both",
+  sharedName?: string,
 ): void {
   const previous = useRef<LayoutSnapshot | null>(null);
   const first = useRef(true);
@@ -1004,7 +1049,13 @@ function useLayoutFlip(
       return;
     }
     const next = measure(element);
-    const before = previous.current;
+    // A named element inverts from the box its predecessor left, not from its own previous
+    // commit: that is what makes the transition look shared across the two mounts.
+    const inherited = sharedName === undefined ? undefined : layoutRegistry.get(sharedName);
+    if (sharedName !== undefined) {
+      layoutRegistry.set(sharedName, next);
+    }
+    const before = inherited ?? previous.current;
     previous.current = next;
     if (first.current) {
       // The first commit is the element arriving; it has no previous box to invert.
@@ -1049,6 +1100,19 @@ function useLayoutFlip(
     });
     return () => cancelAnimationFrame(frame);
   });
+
+  useIsomorphicLayoutEffect(() => {
+    if (sharedName === undefined) return;
+    const element = ref.current;
+    return () => {
+      // Leave the last box in place for whoever arrives next; drop it only when nothing is
+      // mounted and no successor claimed it in this commit.
+      if (element !== null && layoutRegistry.get(sharedName)?.rect.x === element.getBoundingClientRect().x) {
+        return;
+      }
+      layoutRegistry.delete(sharedName);
+    };
+  }, [ref, sharedName]);
 }
 
 function useCompatMotion<Tag extends StageTag>(
@@ -1067,13 +1131,6 @@ function useCompatMotion<Tag extends StageTag>(
       );
     }
   }
-  if (record["layoutId"] !== undefined) {
-    refuse(
-      "prop layoutId is not implemented: a shared-element transition needs the leaving and " +
-        "arriving boxes in one commit, and React commits one of them at a time (GAPS.27). " +
-        "Use the engine's scene (createScene) for that, or layout for a single element.",
-    );
-  }
 
   const {
     initial,
@@ -1082,10 +1139,12 @@ function useCompatMotion<Tag extends StageTag>(
     variants,
     transition,
     layout,
+    layoutId,
     drag,
     dragConstraints,
     dragElastic,
     whileInView,
+    whileDrag,
     viewport,
     onDragStart,
     onDrag,
@@ -1130,13 +1189,15 @@ function useCompatMotion<Tag extends StageTag>(
   const hover = resolveTarget(whileHover, resolvedVariants, "whileHover");
   const tap = resolveTarget(whileTap, resolvedVariants, "whileTap");
   const inViewTarget = resolveTarget(whileInView, resolvedVariants, "whileInView");
-  const keys = targetKeys([rest, start, leave, hover, tap, inViewTarget]);
+  const dragTarget = resolveTarget(whileDrag, resolvedVariants, "whileDrag");
+  const keys = targetKeys([rest, start, leave, hover, tap, inViewTarget, dragTarget]);
 
   // One gesture state per element, created lazily: createGestureState installs nothing
   // until attach(), so a server render costs nothing.
   // In-view is a second bit of state beside the gesture snapshot, for the same reason: the
   // intent function reads it live, so a viewport entry re-segments a track with no render.
   const inViewRef = useRef(false);
+  const draggingRef = useRef(false);
   const gestureRef = useRef<GestureState | null>(null);
   const created = gestureRef.current;
   const gesture = created ?? (gestureRef.current = createGestureState());
@@ -1152,6 +1213,8 @@ function useCompatMotion<Tag extends StageTag>(
     keys,
     inView: undefined,
     inViewNow: undefined,
+    drag: undefined,
+    draggingNow: undefined,
     phase: "detached",
     entered: false,
     previous: start ?? rest,
@@ -1166,6 +1229,8 @@ function useCompatMotion<Tag extends StageTag>(
   live.tap = tap;
   live.inView = inViewTarget;
   live.inViewNow = inViewRef;
+  live.drag = dragTarget;
+  live.draggingNow = draggingRef;
   live.keys = keys;
   live.phase = presence === null ? "detached" : presence.phase;
 
@@ -1214,7 +1279,14 @@ function useCompatMotion<Tag extends StageTag>(
   const layoutAttach = useCallback((node: Element | null) => {
     layoutNode.current = node instanceof HTMLElement ? node : null;
   }, []);
-  useLayoutFlip(layoutNode, layout !== undefined && layout !== false, layoutMode);
+  // A layoutId implies a layout animation: the name is what makes the arrival start from its
+  // predecessor's box, so a host that writes only layoutId still gets a transition.
+  useLayoutFlip(
+    layoutNode,
+    (layout !== undefined && layout !== false) || layoutId !== undefined,
+    layoutMode,
+    layoutId,
+  );
 
   // whileInView: one observer per element, torn down with it. The state lives in a ref
   // because `valueFor` reads it inside the intent, which the engine samples per frame.
@@ -1259,6 +1331,8 @@ function useCompatMotion<Tag extends StageTag>(
       onEnd: onDragEnd,
     },
     frame,
+    draggingRef,
+    () => stageRef.current?.request(),
   );
 
   const mergedRef = useMemo(
@@ -1581,6 +1655,8 @@ function useDragProp(
   enabled: boolean,
   options: DragHookOptions,
   frame: FrameLoop | undefined,
+  dragging: { current: boolean },
+  onPhaseChange: () => void,
 ): void {
   const loop = compatFrame(frame);
   // The callbacks live in refs so a host's inline arrow does not re-attach the node on
@@ -1622,6 +1698,10 @@ function useDragProp(
     const stop = controller.subscribe((event) => {
       if (event.type === "start") {
         node.style.transition = "none";
+        dragging.current = true;
+        // whileDrag reads this ref inside the intent, which the engine samples per frame;
+        // asking for a frame is what makes the change visible without a React render.
+        onPhaseChange();
         latest.current.onStart?.();
         return;
       }
@@ -1633,6 +1713,8 @@ function useDragProp(
         return;
       }
       if (event.type === "end" || event.type === "cancel") {
+        dragging.current = false;
+        onPhaseChange();
         // The element stays where it was dragged: a host that wants it to return passes
         // constraints and its own spring, because a snap-back is a policy choice.
         node.style.transition = "transform 160ms cubic-bezier(0.2, 0, 0, 1)";
@@ -1801,31 +1883,40 @@ export function useAnimate(): [React.RefObject<null>, ScopedAnimate] {
     const durationMs = options?.duration === undefined ? DEFAULT_TWEEN_MS : options.duration * 1000;
     const driver = createBrowserDriver();
     const frames = entries.map(([property, value]) => {
-      if (typeof value === "number") {
-        return { property, from: value, to: value };
-      }
-      if (!Array.isArray(value) || value.length !== 2 || typeof value[0] !== "number" || typeof value[1] !== "number") {
+      const values = Array.isArray(value) ? [...value] : [value as number];
+      if (values.some((entry) => typeof entry !== "number" || !Number.isFinite(entry))) {
         refuse(
-          "useAnimate keyframes for " +
-            property +
-            " must be a number or a two-number array; a longer array needs a keyframe policy this scope does not create",
+          "useAnimate keyframes for " + property + " must be numbers; a colour or a string needs a policy this scope does not create",
         );
       }
-      return { property, from: value[0], to: value[1] };
+      // One value is a constant, two is a tween, more is a multi-stop keyframe. The
+      // engine's keyframesSegment takes all three, so this scope does not have to
+      // refuse the long form any more.
+      const numeric = values as number[];
+      const from = numeric[0] as number;
+      const to = numeric[numeric.length - 1] as number;
+      return { property, values: numeric, from, to };
     });
     const cancel = { current: false };
     let settled = false;
     const done = (): void => {
       settled = true;
     };
-    // One start per property, all on the engine's loop. A two-frame array is a tween; the
-    // last value is written by the engine when the segment lands.
-    const running = frames.map((frame) =>
-      animate({
+    // One start per property, on the engine's loop. A multi-stop array travels through the
+    // engine's own keyframes segment, so a host's three-value "pulse" is the same code path
+    // as its two-value tween.
+    const running = frames.map((frame) => {
+      if (frame.values.length > 2) {
+        return animateKeyframes(node, frame.property, frame.values, durationMs, options?.ease);
+      }
+      return animate({
         from: frame.from,
         to: frame.to,
         driver,
-        easing: options?.ease === undefined ? easeOutCubic : cubicBezier(options.ease[0], options.ease[1], options.ease[2], options.ease[3]),
+        easing:
+          options?.ease === undefined
+            ? easeOutCubic
+            : cubicBezier(options.ease[0], options.ease[1], options.ease[2], options.ease[3]),
         durationMs,
         onUpdate: (value: number) => {
           if (!cancel.current) writeNumeric(node, frame.property, value);
@@ -1833,8 +1924,8 @@ export function useAnimate(): [React.RefObject<null>, ScopedAnimate] {
         onComplete: () => {
           if (!cancel.current) writeNumeric(node, frame.property, frame.to);
         },
-      }),
-    );
+      });
+    });
     const waiters: (() => void)[] = [];
     void Promise.all(running.map((animation) => animation.finished)).then(() => {
       done();
@@ -1880,6 +1971,64 @@ function createBrowserDriver(reduced?: () => boolean): Driver {
       reduced ??
       (() =>
         typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)").matches : false),
+  };
+}
+
+
+/**
+ * A multi-stop keyframe animation for one property, driven by the engine's segment.
+ *
+ * `keyframesSegment` samples the whole curve at a time, so this writes `style` per frame
+ * from that sample rather than starting one segment per pair of values. The handle is the
+ * same shape `animate` returns, which is what lets the caller treat both the same way.
+ */
+function animateKeyframes(
+  node: HTMLElement,
+  property: string,
+  values: readonly number[],
+  durationMs: number,
+  ease: readonly [number, number, number, number] | undefined,
+): Animation {
+  const driver = createBrowserDriver();
+  const segment = keyframesSegment(
+    {
+      type: "keyframes",
+      values,
+      durationMs,
+      ...(ease === undefined ? {} : { ease: cubicBezier(ease[0], ease[1], ease[2], ease[3]) }),
+    },
+    { from: values[0] as number, to: values[values.length - 1] as number, velocity: 0 },
+  );
+  let stop = false;
+  let handle: number | undefined;
+  let resolveFinished: (() => void) | undefined;
+  const finished = new Promise<void>((resolve) => {
+    resolveFinished = resolve;
+  });
+  const start = driver.scheduler.now();
+  const tick = (): void => {
+    if (stop) return;
+    const elapsed = driver.scheduler.now() - start;
+    const done = segment.done(elapsed);
+    writeNumeric(node, property, segment.at(Math.min(elapsed, done ? elapsed : elapsed)).value);
+    if (done) {
+      writeNumeric(node, property, values[values.length - 1] as number);
+      resolveFinished?.();
+      return;
+    }
+    handle = driver.scheduler.request(tick);
+  };
+  handle = driver.scheduler.request(tick);
+  return {
+    get done() {
+      return stop;
+    },
+    stop: () => {
+      stop = true;
+      if (handle !== undefined) driver.scheduler.cancel(handle);
+      resolveFinished?.();
+    },
+    finished,
   };
 }
 
