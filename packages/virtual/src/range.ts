@@ -23,6 +23,15 @@ export interface RangeInput {
   readonly estimate: (index: number) => number;
   /** Measured size, or `undefined` when the item is still estimated. */
   readonly measured?: (index: number) => number | undefined;
+  /**
+   * How many items share a row. Defaults to 1, which is a plain list.
+   *
+   * With `lanes: 3` items 0, 1 and 2 are the first row, 3, 4 and 5 the second. The row's
+   * height is the tallest of its items — the alternative, summing them, would reserve
+   * space nothing occupies. The window is still in item indices so `end - start` remains
+   * the number of rows to render, which is what a host keys on.
+   */
+  readonly lanes?: number;
 }
 
 /**
@@ -58,15 +67,43 @@ export function computeRange(input: RangeInput): Range {
     return { start: 0, end: 0, offset: 0, size: 0, total: 0 };
   }
 
-  // One pass, one array: sizes are asked for exactly once so an accessor with a
-  // side effect (a lazy measurement cache, say) is not probed twice per call.
+  const lanes = normalizeLanes(input.lanes);
+  // One pass, one array: sizes are asked for exactly once so an accessor with a side effect
+  // (a lazy measurement cache, say) is not probed twice per call.
+  //
+  // A row's size is the tallest item in it, and every item in that row is charged the same
+  // end offset, so indexing stays per-item while the geometry is per-row. A list with one
+  // lane is the general case, not a special one.
   const ends = new Float64Array(count + 1);
   let running = 0;
   for (let index = 0; index < count; index += 1) {
     const measured = input.measured?.(index);
     const size = isSize(measured) ? measured : sanitizeSize(input.estimate(index));
-    running += size;
-    ends[index + 1] = running;
+    if (lanes === 1) {
+      running += size;
+      ends[index + 1] = running;
+      continue;
+    }
+    // The row's end is the end of its tallest member. Written on every member so a binary
+    // search over item indices still answers "which item is at this offset".
+    const rowStart = index - (index % lanes);
+    const rowEnd = Math.min(count, rowStart + lanes);
+    let tallest = 0;
+    for (let member = rowStart; member < rowEnd; member += 1) {
+      const actual = input.measured?.(member);
+      const memberSize = isSize(actual) ? actual : sanitizeSize(input.estimate(member));
+      if (memberSize > tallest) tallest = memberSize;
+    }
+    const rowEndOffset = (ends[rowStart] ?? 0) + tallest;
+    for (let member = rowStart; member < rowEnd; member += 1) {
+      ends[member + 1] = rowEndOffset;
+    }
+    if (rowStart === index) running = rowEndOffset;
+  }
+  // `running` is the last row's end; with a partial last row the loop above sets it there.
+  if (lanes > 1 && count % lanes !== 0) {
+    const rowStart = count - (count % lanes);
+    running = ends[count] ?? running;
   }
 
   const total = running;
@@ -96,6 +133,12 @@ export function computeRange(input: RangeInput): Range {
 
   const offset = prefixAt(ends, start);
   return { start, end, offset, size: prefixAt(ends, end) - offset, total };
+}
+
+/** Lanes are a positive integer; anything else is one lane. */
+function normalizeLanes(value: number | undefined): number {
+  if (value === undefined || !Number.isFinite(value) || value < 1) return 1;
+  return Math.max(1, Math.floor(value));
 }
 
 function prefixAt(ends: Float64Array, index: number): number {

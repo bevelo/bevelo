@@ -115,7 +115,8 @@
     "@ui-kit/icons": "workspace:*",
     "@ui-kit/motion": "workspace:*",
     "@ui-kit/runtime": "workspace:*",
-    "@ui-kit/shortcuts": "workspace:*"
+    "@ui-kit/shortcuts": "workspace:*",
+    "@ui-kit/virtual": "workspace:*"
   },
   "peerDependencies": {
     "react": ">=19",

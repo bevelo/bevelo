@@ -39,6 +39,8 @@ export interface VirtualizerOptions {
   readonly overscan?: number;
   /** Measured size per index; takes precedence over `itemSize`. */
   readonly measured?: (index: number) => number | undefined;
+  /** How many items share a row. Defaults to 1, which is a plain list. */
+  readonly lanes?: number;
   /** Called with a new range only when it differs from the previous one. */
   readonly onRange: (range: Range) => void;
   /** Injected frame driver for scroll batching. */
@@ -53,6 +55,18 @@ export interface Virtualizer {
   update(): void;
   /** Removes listeners, disconnects the observer and cancels a pending frame. Terminal. */
   destroy(): void;
+  /**
+   * Reports one rendered row's real size, keyed by the index in its `data-index`.
+   *
+   * The seam for dynamic heights: an element carrying `data-index` is measured when it
+   * appears and whenever it resizes, and the index it names is what the next range uses.
+   * A host that writes this into a ref gets `measureElement` from the reference's API —
+   * the same call site, the same attribute — without the reference's per-element observer
+   * bookkeeping.
+   */
+  measureElement(element: Element | null): void;
+  /** The measured size of one index, or undefined while it is still the estimate. */
+  sizeOf(index: number): number | undefined;
 }
 
 /**
@@ -80,10 +94,17 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
   let destroyed = false;
   let pendingFrame: number | undefined;
   let lastRange: Range | undefined;
+  // Measured sizes live here, not in the caller: a host that passes no `measured` reader
+  // still gets dynamic heights, which is the whole point of measuring elements.
+  const sizes = new Map<number, number>();
+  // One observer per measured element, keyed by the element so a re-render reuses it.
+  const observers = new Map<Element, { readonly stop: () => void; index: number }>();
 
   const sizeAt = (index: number): number => {
     const size = measured?.(index);
     if (isSize(size)) return size;
+    const observed = sizes.get(index);
+    if (observed !== undefined) return observed;
     return sanitizeSize(estimate(index));
   };
 
@@ -95,7 +116,14 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
       overscan,
       estimate,
     };
-    const input: RangeInput = measured === undefined ? common : { ...common, measured };
+    // The measured reader is always supplied once anything has been measured: a row whose
+    // real height arrived must not fall back to the estimate on the next frame.
+    const readMeasured = (index: number): number | undefined => measured?.(index) ?? sizes.get(index);
+    const withLanes = options.lanes === undefined ? common : { ...common, lanes: options.lanes };
+    const input: RangeInput =
+      measured === undefined && sizes.size === 0
+        ? withLanes
+        : { ...withLanes, measured: readMeasured };
     return computeRange(input);
   };
 
@@ -169,13 +197,59 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
     destroyed = true;
     element.removeEventListener("scroll", onScroll);
     observer?.disconnect();
+    // Every row observer this virtualizer installed goes with it; a host that keeps a
+    // measured element mounted after the list is torn down must not keep paying for it.
+    for (const entry of observers.values()) entry.stop();
+    observers.clear();
+    sizes.clear();
     if (pendingFrame !== undefined) {
       scheduler.cancel(pendingFrame);
       pendingFrame = undefined;
     }
   };
 
-  return { scrollToIndex, update, destroy };
+  /**
+   * Observes one element's box, once.
+   *
+   * A row that re-renders keeps its observer: the map is keyed by the element, and a size
+   * that has not changed asks for nothing, so a scroll frame costs one comparison per
+   * visible row rather than a new observer per commit.
+   */
+  const measureElement = (element: Element | null): void => {
+    if (destroyed || element === null || !(element instanceof HTMLElement)) return;
+    if (observers.has(element)) return;
+    const index = Number(element.dataset["index"]);
+    if (!Number.isFinite(index)) return;
+    const write = (size: number): void => {
+      if (!isSize(size)) return;
+      if (sizes.get(index) === size) return;
+      sizes.set(index, size);
+      update();
+    };
+    // The first measurement is synchronous: a row already on screen with its real height
+    // should not wait a frame to be counted, or the list jumps once after paint.
+    write(element.getBoundingClientRect().height);
+    const Observer = typeof ResizeObserver === "undefined" ? undefined : ResizeObserver;
+    if (Observer === undefined) {
+      observers.set(element, { index, stop: () => undefined });
+      return;
+    }
+    const observer = new Observer(() => {
+      write(element.getBoundingClientRect().height);
+    });
+    observer.observe(element);
+    observers.set(element, {
+      index,
+      stop: () => {
+        observer.disconnect();
+      },
+    });
+  };
+
+  /** The measured size of one index, or undefined while it is still the estimate. */
+  const sizeOf = (index: number): number | undefined => sizes.get(index);
+
+  return { scrollToIndex, update, destroy, measureElement, sizeOf };
 }
 
 function constantSize(size: number): (index: number) => number {

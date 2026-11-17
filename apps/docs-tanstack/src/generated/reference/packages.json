@@ -132,7 +132,7 @@
       "description": "Virtualisation: range math with variable sizes, measurement, anchoring.",
       "entryPoints": 1,
       "modules": 8,
-      "lines": 1155,
+      "lines": 1272,
       "dependsOn": []
     },
     {
@@ -142,8 +142,8 @@
       "path": "packages/react",
       "description": null,
       "entryPoints": 98,
-      "modules": 181,
-      "lines": 19186,
+      "modules": 182,
+      "lines": 19358,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/date",
@@ -151,7 +151,8 @@
         "@ui-kit/icons",
         "@ui-kit/motion",
         "@ui-kit/runtime",
-        "@ui-kit/shortcuts"
+        "@ui-kit/shortcuts",
+        "@ui-kit/virtual"
       ]
     },
     {

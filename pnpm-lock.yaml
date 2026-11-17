@@ -501,6 +501,9 @@ importers:
       '@ui-kit/shortcuts':
         specifier: workspace:*
         version: link:../shortcuts
+      '@ui-kit/virtual':
+        specifier: workspace:*
+        version: link:../virtual
     devDependencies:
       '@types/react':
         specifier: 19.3.0
