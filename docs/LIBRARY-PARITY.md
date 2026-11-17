@@ -8,10 +8,8 @@ instead of a rewrite.
 
 ## 1. Where each one stands
 
-> **Superseded for motion and dnd.** The two tables in this section predate `layout`, `orchestration`,
-> `modifiers`, `multi-container` and `spatial` landing, and they judge the packages as libraries
-> rather than as decision cores. The current position — measured gap, the missing live layer, the
-> architecture and the phases that close it — is
+> Every table here was rewritten against the packages as they are, not as they were when this
+> document was first written. The architecture and the phase history behind them is
 > [MOTION-DND-ARCHITECTURE.md](./MOTION-DND-ARCHITECTURE.md).
 
 ### `@ui-kit/date` vs date-fns
@@ -64,29 +62,38 @@ neither is virtualisation.
 
 ### `@ui-kit/dnd` vs dnd-kit
 
-| covered | missing |
+| dnd-kit | here |
 |---|---|
-| rect geometry, five collision strategies with deterministic tie-breaks | multiple containers and cross-container dragging |
-| pointer and keyboard **sensors as pure reducers** — one machine, so a keyboard drag is the same code path | modifiers (restrict to window, rect, grid snap, axis lock) — owned
-| drag session machine (idle → pending → dragging → settling) with activation distance and long-press on an injected clock | transform animation of siblings (needs `@ui-kit/motion` wired into a sortable component) |
-| sortable permutation, autoscroll policy, DOM measurement helpers, announcements hook | droppable *zones*/file drops, framework adapters, full a11y announcement text |
+| rect geometry, five collision strategies with deterministic tie-breaks | same, plus `spatial` for direction-aware keyboard arrow steps |
+| pointer sensor, keyboard sensor | **both as pure reducers over one session machine** — a keyboard drag is the same code path, not a reimplementation |
+| modifiers (restrict to window/rect, grid snap, axis lock) | the `Modifier` chain, applied once per move |
+| multiple containers, cross-container dragging | `containerAt`, `insertionFor`, `moveAcrossContainers`, `applyBoardMove` |
+| sortable, animation of siblings | the plan (measured slots) plus `sortable-engine`, which applies it through motion stages |
+| droppable zones, file drops | not implemented: a file drop is a `drop` event and a policy, not a decision the engine has an opinion about |
+| framework adapters | `@ui-kit/react` (`DndContext`, `useSortable`, …), `@ui-kit/web` for custom elements |
 
-Verdict: replaces dnd-kit's *decision layer* and is easier to test than dnd-kit, but
-the component surface (sortable list with animated gaps, multi-container boards (containerAt/insertionFor/moveAcrossContainers/applyBoardMove) — owned
-not there yet.
+Verdict: replaces dnd-kit's decision layer and its React surface. The one thing it does
+not own is file drops, which is a deliberate gap: the engine would have nothing to decide.
 
 ### `@ui-kit/motion` vs framer-motion
 
-| covered | missing |
+| framer-motion | here |
 |---|---|
-| injected clock, nine easings, cubic-bezier solver | gesture-driven motion (`drag`, `whileHover`, `whileTap`) |
-| closed-form springs (under/critical/overdamped) with computed settling time | layout animation / FLIP (measuring before/after and animating the delta) |
-| keyframe sampling, one animation driver, reduced-motion policy | variants, stagger/orchestration, timeline composition |
-| presence state machine that cannot hang on a cancelled CSS transition | React bindings, SVG path animation, WAAPI/scroll-linked motion |
+| injected clock, easings, cubic-bezier | the same, plus nine closed forms and a solver; a name with no exact closed form is refused rather than approximated |
+| springs (under/critical/overdamped) | closed-form springs with a computed settling time — deterministic instead of integrated per frame |
+| keyframes, one driver, reduced-motion | `keyframesSegment`, one driver, reduced motion as policy |
+| variants, stagger, orchestration | `variants` (including propagation to descendants), `group` (stagger, before/after relations), `timeline` |
+| layout animation / FLIP | `layout.ts` (measure, mutate, measure, invert) and the scene; the compat surface adds `layout`, `layoutId` and `layoutDependency` |
+| gesture-driven motion (`drag`, `whileHover`, `whileTap`) | `live/gesture.ts` for state, `@ui-kit/dnd` for the drag itself; the compat surface wires both |
+| presence, exit animations | `createPresenceList`: a key stays listed until its own stage settles |
+| SVG path animation | `live/svg.ts` |
+| WAAPI, scroll-linked motion | `live/waapi.ts` (segment acceleration) and `live/scroll.ts` (with an in-view fallback) |
+| React bindings | `@ui-kit/react`: `Stage`, `useStage`, `useTrack`, `useReducedMotion`, and the compat bridge |
+| a value graph (`useMotionTemplate` over derived values) | a facade with synchronous listeners, **not** a graph a stage samples (GAPS.1): the honest gap |
 
-Verdict: replaces framer-motion for UI transitions and enter/exit presence, and is
-more deterministic than it for springs. Does not replace it for layout animation or
-gesture orchestration.
+Verdict: replaces framer-motion for this kit's vocabulary — transitions, springs, layout,
+gestures, presence, SVG, WAAPI and scroll. The one structural difference is the value graph,
+which is a design choice recorded as GAPS.1 rather than a missing feature.
 
 ## 2. Why "not yet" is the honest position
 
@@ -153,9 +160,10 @@ note, a duplicate or mis-namespaced id). That is the machine-checkable half of t
 rule in §3: a component may only reach for a capability whose status is `owned` or
 `adapted`.
 
-Today: **23 owned, 0 adapted, 10 absent** — the absent ones are listed in §1 as the
-gaps each library covers, which is exactly the list an adapter would have to
-implement.
+Today: **83 owned, 2 adapted, 0 absent**. The two adapted ones are `date.tokens` (date-fns'
+format/parse engine, behind our contract) and `motion.gesture` (gesture *state* lives in
+motion, the drag itself in dnd). The number is the registry's own: `pnpm capabilities` prints
+it and fails when an entry stops matching the exports that provide it.
 
 ## 4. What this buys, concretely
 
@@ -163,21 +171,24 @@ implement.
 |---|---|
 | "Can I delete date-fns?" | For the components in this kit: yes, for civil dates and calendars. For token formatting: not yet — add `@ui-kit/date-fns` adapter behind the contract. |
 | "Can I delete TanStack Virtual?" | Yes for this kit, and for the 2D case it does not cover. Every option a host writes has a counterpart, `useWindowVirtualizer` is the same engine bound to the document, and `gridWindow` windows both axes. Remaining for a literal drop-in: RTL and smooth scrolling. |
-| "Can I delete dnd-kit?" | For the decision layer: yes. For multi-container boards and modifier chains: not yet. |
-| "Can I delete framer-motion?" | For enter/exit and springs: yes. For layout animation and gestures: not yet. |
+| "Can I delete dnd-kit?" | For the decision layer and the React surface: yes, including multiple containers, cross-container moves and modifiers. What is not there is file drops, which the engine has nothing to decide about. |
+| "Can I delete framer-motion?" | For transitions, springs, layout/FLIP, gestures, presence, SVG, WAAPI and scroll: yes. The one structural difference is the value graph (`useMotionTemplate` over derived values), which is a facade here rather than a graph a stage samples (GAPS.1). |
 
 The rule going forward is the one in §2: own the semantics, borrow the breadth,
 and prove the seam with a conformance suite rather than a promise.
 ## Final position
 
-Nothing is listed as absent any more. Three capabilities are adapted, and the registry names the
+Nothing is listed as absent. Two of the 85 capabilities are `adapted`, and the registry names the
 package for each so the claim is checkable:
 
-| capability | who owns it | why there |
+| capability | who provides it | why there |
 |---|---|---|
 | date.tokens | @ui-kit/date-fns | token formatting is a data/algorithm problem date-fns already solved; the adapter loads it lazily |
-| virtual.framework-bindings | @ui-kit/react, @ui-kit/web | a binding is 40 lines over the instance contract; a per-framework virtualiser hook would duplicate windowing that no adapter has |
 | motion.gesture | @ui-kit/dnd | recognising a gesture is a reduction over pointer events, which is dnd's job; motion consumes the values |
 
+`virtual.framework-bindings` used to be listed here and no longer is: it is `owned` now, because
+`@ui-kit/react` publishes `useVirtualizer` and `useWindowVirtualizer` over the engine's contract
+rather than only wrapping a component instance.
+
 That is the honest shape of the claim: the kit owns the semantics and the seams, and borrows the
-breadth where borrowing is cheaper than owning — naming the borrower in every case.
+breadth where borrowing is cheaper than owning — naming the provider in every case.

@@ -19,7 +19,7 @@ export type { ExtractContext, RangeExtractor } from "./extract";
 export { gridCells, gridWindow } from "./grid";
 export type { FrozenEdges, GridCell, GridWindow, GridWindowOptions, SizeSource } from "./grid";
 
-export { createSizeIndex } from "./measure";
+export { createSizeIndex, toRangeIndex } from "./measure";
 export type { SizeIndex, SizeIndexOptions } from "./measure";
 
 export { anchorFor, reconcileAnchor } from "./anchor";

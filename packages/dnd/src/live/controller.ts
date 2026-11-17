@@ -564,10 +564,17 @@ export function createDragController(options: DragControllerOptions): DragContro
     const attachment: Attachment = { node };
     const tracker = createPointerTracker(trackerOptionsFor(attachment));
     const stop = tracker.attach(node.element, node.handle);
-    // A controller that created its own space is the only thing that can register the node in
-    // it: the host has no handle on that space. A host's space is the host's to fill, and
-    // registering anyway would put one element in it twice.
-    const unregister = ownsSpace ? space.registerDraggable(node) : undefined;
+    // Register the node only if nothing else has. `ownsSpace` alone was the wrong test: a
+    // controller handed a space it did not create — which is what a `motion.div drag` outside
+    // a DndContext does, and what a host does when it shares one space between two
+    // controllers — refused to register anything, and `beginDrag` then found no rect for the
+    // node it was asked to drag. The drag silently never started: no start event, no move, no
+    // transform. Measured by the compat suite, which drives a real pointer sequence.
+    //
+    // Asking the space is what the real question is: a caller that already registered the
+    // node keeps its own registration (its data, its disabled flag), and one that did not gets
+    // the minimal entry a drag needs.
+    const unregister = space.hasDraggable(node.id) ? undefined : space.registerDraggable(node);
     attachments.set(attachment, { tracker, stop, unregister });
     // Deliberately measured later, not here: a row that just mounted may not have been laid out
     // yet, so a measurement now would cache the zero box and the next host that asks for the

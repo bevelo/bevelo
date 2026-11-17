@@ -129,6 +129,10 @@ export function createDragSpace(document?: Document): DragSpace {
       return draggableList;
     },
 
+    hasDraggable(id: string): boolean {
+      return slots.get(id)?.draggable !== undefined;
+    },
+
     droppables(): readonly DroppableNode[] {
       return droppableList;
     },

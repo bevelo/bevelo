@@ -88,6 +88,7 @@ function createFakeSpace(): FakeSpace {
       };
     },
     draggables: () => [...draggables.values()],
+    hasDraggable: (id) => draggables.has(id),
     droppables: () => [...droppables.values()],
     cache: () => cacheStub,
     rectOf: (id) => rects.get(id),

@@ -33,7 +33,7 @@ exports is reachable from the root barrel.
 | `text-match` | `@ui-kit/react/text-match` | 1:1 | The filters the four searching surfaces share: `defaultAutocompleteFilter`, `defaultOptionFilter`, `defaultCommandFilter`, `filterOptions`, `filterCommandGroups`, `filterSuggestions`, and their types. |
 | `agent` | `@ui-kit/react/agent` | 1:1 | `snapshot`, `query`, `act`, `agentTools`, `registerAgentComponent`, `unregisterAgentComponent`, `resetAgentRefs`. |
 | `observe` | `@ui-kit/react/observe` | partial | `observeRects` and `measureRects`: fresh element rects on resize or scroll, with `ResizeObserver` read at call time and skipped where absent (jsdom, SSR). A measurement observer, not a generic signal observer. |
-| `history` | - | missing | Nothing in the kit records undo/redo history, so the subpath is omitted rather than stubbed. |
+| `history` | `@ui-kit/react` (`useInputHistory`) | partial | The reference's field recall — ArrowUp/ArrowDown through what was sent, draft preserved, edits to a recalled entry remembered — over the engine's `createInputHistory`. It is recall, not undo/redo: a past/future stack over document edits is still the host's. |
 | `primitive` | `@ui-kit/react/primitive` | ported separately | The hook-based primitive layer - instance lifetime, parts, render replacement, prop and ref merging - is its own contract with its own names (`docs/specs/react-parity.md`). It is not a re-export of anything that existed before, and its names are ours rather than the reference's where ours read better. |
 
 ## Where a component import changes shape
@@ -195,9 +195,11 @@ places the parts in order.
 
 ## What is missing, and why
 
-- **history**: no module records a past/future stack, so no subpath is published.
-  A host that wants undo owns the stack; the components report every change
-  through their callbacks, which is what an undo stack is built from.
+- **undo/redo**: `useInputHistory` covers field *recall* (the arrow keys through
+  what was sent, with the draft and per-entry edits preserved). A past/future
+  stack over document edits is not here: the components report every change
+  through their callbacks, which is what such a stack is built from, and the
+  engine's CRDT is the thing that would own the merge rules.
 - **an async options hook**: the option model is here, the fetch is not. The kit
   does not own a request lifecycle, and `useAsyncOptions` would put cancellation,
   caching and auth inside the adapter.

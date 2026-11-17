@@ -137,9 +137,8 @@
 //  8. initial IS ONE TARGET, NOT PER-KEY HISTORY. It fires on mount only; a later
 //     animate change re-segments from continuity, never from a per-key from-value.
 //
-//  9. THE REMAINING PROP REFUSALS: dragMomentum, dragListener, dragSnapToOrigin,
-//     dragControls, whileDrag, whileFocus, onViewportEnter, onViewportLeave, custom,
-//     inherit, transformTemplate, transitionEnd, onUpdate.
+//  9. THE REMAINING PROP REFUSALS: dragListener, whileFocus, onViewportEnter,
+//     onViewportLeave, custom, inherit, transformTemplate, transitionEnd, onUpdate.
 //
 //     `drag` IS IMPLEMENTED (drag | "x" | "y", with dragConstraints as a number or an
 //     object of bounds, dragElastic easing the overshoot, and the three callbacks). The
@@ -164,17 +163,25 @@
 //     no programmatic seam for one (GAPS.28); a host that needs it dispatches a synthetic
 //     pointerdown, which takes the same path a user's press does.
 //
-//     `dragSnapToOrigin` REMAINS REFUSED: a snap-back is a policy the host composes from
-//     dragConstraints plus its own spring, and a prop that hid that choice would be the
-//     reference's opinion, not this kit's.
+//     `dragSnapToOrigin` IS IMPLEMENTED: a release or a cancel springs the element home on
+//     the engine's default spring, from the constrained travel rather than the raw pointer
+//     delta (an element held past a `dragConstraints` edge springs from that edge). It beats
+//     `dragMomentum` when a host writes both, because both write the transform and a throw
+//     that carried the element away would contradict the prop.
 //
 //     `layout` AND `layoutId` ARE IMPLEMENTED. `layout` is a single-element FLIP against
 //     the previous commit (useLayoutFlip). `layoutId` bridges two commits through a
 //     module-level registry of the last box each name was seen at: the arriving element
 //     inverts from its predecessor's box, which is the same inversion the scene performs
-//     inside one commit. What it does not do is cross-fade (GAPS.27), and
-//     `layoutDependency`/`layoutScroll` stay refused because both only tune the reference's
-//     own layout system, which this is not.
+//     inside one commit. What it does not do is cross-fade (GAPS.27).
+//
+//     `layoutDependency` IS IMPLEMENTED: a commit whose dependency is unchanged records the
+//     new box and does not invert, which is what stops a parent re-rendering for an unrelated
+//     reason from sliding its children. Recording while skipping is the part that matters —
+//     otherwise the next real change would animate from the box before the skipped commit.
+//     `layoutScroll` stays refused: it tells the reference's layout system to ignore a
+//     scroll-induced offset, and this implementation measures per commit with no scroll
+//     tracking to opt out of.
 //
 // 10. ANIMATEPRESENCE: mode="popLayout" throws (the engine's keep/sync/wait are its
 //     three ordering policies; popLayout is the absolute-positioning hack that the
@@ -373,7 +380,7 @@ import type {
 import { createPortal } from "react-dom";
 import { createFrameLoop } from "@ui-kit/runtime";
 import type { ActivationOptions, FrameLoop, Rect } from "@ui-kit/runtime";
-import { DEFAULT_TWEEN_MS, animate, createGestureState, createInView, createPresenceList, createScheduler, createScrollSource, cubicBezier, easeOut, easeOutCubic, inertiaSegment, keyframesSegment } from "@ui-kit/motion";
+import { DEFAULT_TWEEN_MS, animate, createGestureState, createInView, createPresenceList, createScheduler, createScrollSource, cubicBezier, easeOut, easeOutCubic, inertiaSegment, keyframesSegment, springSegment } from "@ui-kit/motion";
 import type { Animation } from "@ui-kit/motion";
 import type { Driver, Easing } from "@ui-kit/motion";
 import type {
@@ -760,6 +767,15 @@ export interface MotionSharedProps {
    */
   readonly layoutId?: string;
   /**
+   * Re-measure only when this value changes.
+   *
+   * Without it every commit that re-renders the element animates its box, which is what a
+   * host wants for a list that reorders. With it, a commit whose dependency is unchanged
+   * records the new box without animating — the reference's rule, and the reason it exists:
+   * a parent re-rendering for an unrelated reason should not make its children slide.
+   */
+  readonly layoutDependency?: unknown;
+  /**
    * Drag this element.
    *
    * `true` drags on both axes, `"x"` and `"y"` on one. The engine's controller does the
@@ -779,6 +795,18 @@ export interface MotionSharedProps {
    * engine's inertia segment, bounded by the same `dragConstraints`.
    */
   readonly dragMomentum?: boolean | number;
+  /**
+   * Return the element to where the drag started, on the engine's spring.
+   *
+   * True for the reference's behaviour: a release (or a cancel) springs the element home
+   * instead of leaving it where the pointer let go. It takes precedence over
+   * {@link dragMomentum}, because a throw that carried the element away would contradict the
+   * prop — both write the transform, so only one can own it.
+   *
+   * The spring starts from the *constrained* travel, so an element dragged past a
+   * `dragConstraints` edge springs from that edge, not from where the pointer was.
+   */
+  readonly dragSnapToOrigin?: boolean;
   /**
    * An imperative handle on this element's drag.
    *
@@ -825,7 +853,6 @@ export type MotionProps<Tag extends StageTag = "div"> = Omit<
  */
 const UNSUPPORTED_MOTION_PROPS: readonly string[] = [
   "dragListener",
-  "dragSnapToOrigin",
   "whileFocus",
   "custom",
   "inherit",
@@ -1064,9 +1091,15 @@ function useLayoutFlip(
   enabled: boolean,
   mode: "position" | "size" | "both",
   sharedName?: string,
+  dependency?: unknown,
 ): void {
   const previous = useRef<LayoutSnapshot | null>(null);
   const first = useRef(true);
+  // The reference's `layoutDependency`: when it is provided, a commit whose dependency did
+  // not change does not animate — the box is recorded and nothing is inverted. The effect
+  // below already runs per commit, so the whole feature is this comparison and the `undefined`
+  // case (no prop) meaning "animate every commit", which is the reference's rule too.
+  const lastDependency = useRef<{ readonly value: unknown } | undefined>(undefined);
 
   // Before paint, so the inverted transform is on the element the frame paints.
   useIsomorphicLayoutEffect(() => {
@@ -1077,6 +1110,16 @@ function useLayoutFlip(
       return;
     }
     const next = measure(element);
+    // A dependency that has not changed means "the thing this layout belongs to did not
+    // change", so the box is recorded and no inversion happens. Recording it is essential:
+    // skipping the write as well would make the *next* real change measure against a stale
+    // box and animate from the wrong place.
+    if (dependency !== undefined && lastDependency.current?.value === dependency) {
+      previous.current = next;
+      if (sharedName !== undefined) layoutRegistry.set(sharedName, next);
+      return;
+    }
+    lastDependency.current = { value: dependency };
     // A named element inverts from the box its predecessor left, not from its own previous
     // commit: that is what makes the transition look shared across the two mounts.
     const inherited = sharedName === undefined ? undefined : layoutRegistry.get(sharedName);
@@ -1168,10 +1211,12 @@ function useCompatMotion<Tag extends StageTag>(
     transition,
     layout,
     layoutId,
+    layoutDependency,
     drag,
     dragConstraints,
     dragElastic,
     dragMomentum,
+    dragSnapToOrigin,
     dragControls,
     whileInView,
     whileDrag,
@@ -1316,6 +1361,7 @@ function useCompatMotion<Tag extends StageTag>(
     (layout !== undefined && layout !== false) || layoutId !== undefined,
     layoutMode,
     layoutId,
+    layoutDependency,
   );
 
   // whileInView: one observer per element, torn down with it. The state lives in a ref
@@ -1358,6 +1404,7 @@ function useCompatMotion<Tag extends StageTag>(
       constraints: dragConstraints,
       elastic: dragElastic,
       momentum: dragMomentum,
+      snapToOrigin: dragSnapToOrigin,
       controls: dragControls,
       onStart: onDragStart,
       onDrag,
@@ -1689,6 +1736,7 @@ interface DragHookOptions {
   readonly constraints?: number | { readonly left?: number; readonly right?: number; readonly top?: number; readonly bottom?: number } | undefined;
   readonly elastic?: number | undefined;
   readonly momentum?: boolean | number | undefined;
+  readonly snapToOrigin?: boolean | undefined;
   readonly controls?: { stop?: () => void; cancel?: (reason?: string) => void } | undefined;
   readonly onStart?: (() => void) | undefined;
   readonly onDrag?: (() => void) | undefined;
@@ -1785,11 +1833,16 @@ function useDragProp(
       if (event.type === "end" || event.type === "cancel") {
         dragging.current = false;
         onPhaseChange();
-        // The element stays where it was dragged: a host that wants it to return passes
-        // constraints and its own spring, because a snap-back is a policy choice.
         const momentum = latest.current.momentum;
-        const started =
-          event.type === "end" && momentum !== undefined && momentum !== false
+        // A snap-back beats momentum. The reference's `dragSnapToOrigin` means the element
+        // returns to where it started, so a throw that carried it away would contradict the
+        // prop; both write the same transform, so only one can own it. A cancel snaps back
+        // too — the gesture was abandoned, and leaving the element where the pointer left it
+        // is the bug the prop exists to prevent.
+        const snapBack = latest.current.snapToOrigin === true;
+        const started = snapBack
+          ? startSnapBack(node, travel)
+          : event.type === "end" && momentum !== undefined && momentum !== false
             ? startMomentum(node, travel, velocity, momentum === true ? 0.8 : momentum, latest.current.constraints, () => travel)
             : false;
         if (!started) {
@@ -1830,6 +1883,51 @@ function useDragProp(
       node.style.transition = restore.transition;
     };
   }, [nodeRef, enabled, loop, outer]);
+}
+
+
+/**
+ * Snap the element back to where the drag started, on the engine's spring.
+ *
+ * The reference's `dragSnapToOrigin` is one line of policy — "return" — and the interesting
+ * part is what it returns *on*: a spring, not a tween, because a snap-back that eases out on a
+ * fixed duration reads as a UI transition while a spring reads as the element being pulled
+ * home. The engine's default spring is the same one every other settle here uses.
+ *
+ * Both axes are animated from the travel the drag ended at, which is the constrained travel
+ * rather than the raw pointer delta: an element dragged past a constraint and released must
+ * spring from the edge it was held at, not from where the pointer was.
+ *
+ * Returns false when there is nothing to animate, so the caller can fall back to a plain write.
+ */
+function startSnapBack(node: HTMLElement, from: { x: number; y: number }): boolean {
+  // Already home: no frame is needed, and animating a zero distance would keep the element's
+  // transition attribute busy for a settle that has nothing to settle.
+  if (from.x === 0 && from.y === 0) return false;
+  const driver = createBrowserDriver();
+  const start = driver.scheduler.now();
+  // Velocity is zero, not the release velocity: a snap-back is "the element was let go and
+  // returns", so carrying the throw's speed into it would make the same gesture mean two
+  // things at once. The reference has the same rule — snap-to-origin wins over momentum.
+  const x = springSegment({ type: "spring" }, { from: from.x, to: 0, velocity: 0 });
+  const y = springSegment({ type: "spring" }, { from: from.y, to: 0, velocity: 0 });
+  node.style.transition = "none";
+
+  const tick = (): void => {
+    const elapsed = driver.scheduler.now() - start;
+    const px = x.at(elapsed).value;
+    const py = y.at(elapsed).value;
+    node.style.transform = "translate3d(" + String(px) + "px, " + String(py) + "px, 0)";
+    if (x.done(elapsed) && y.done(elapsed)) {
+      // End on an exact zero: a spring's asymptote reports "close enough", and leaving a
+      // fraction of a pixel on the element would make the next drag start from an offset.
+      node.style.transform = "translate3d(0px, 0px, 0)";
+      return;
+    }
+    driver.scheduler.request(tick);
+  };
+  driver.scheduler.request(tick);
+  return true;
 }
 
 

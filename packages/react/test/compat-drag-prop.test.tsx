@@ -40,7 +40,14 @@ describe("drag prop", () => {
     expect(() => mount(createElement(motion.div as never, { drag: true, dragMomentum: 0.5 } as never))).not.toThrow();
   });
 
-  it("still refuses dragSnapToOrigin, which is a policy the host composes", () => {
-    expect(() => mount(createElement(motion.div as never, { dragSnapToOrigin: true } as never))).toThrow(/not implemented/u);
+  it("accepts dragSnapToOrigin, which springs the element home on the engine's spring", () => {
+    // It used to be refused as "a policy the host composes". It is the reference's prop, the
+    // engine's spring is the right curve for it, and the behaviour is pinned in
+    // compat-snap-to-origin.test.tsx.
+    expect(() => mount(createElement(motion.div as never, { drag: true, dragSnapToOrigin: true } as never))).not.toThrow();
+  });
+
+  it("still refuses dragListener, which this bridge replaces with its own pipeline", () => {
+    expect(() => mount(createElement(motion.div as never, { drag: true, dragListener: false } as never))).toThrow(/not implemented/u);
   });
 });

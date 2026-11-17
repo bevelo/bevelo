@@ -425,13 +425,13 @@
       },
       {
         "id": "virtual.framework-bindings",
-        "status": "adapted",
-        "summary": "Ready-made bindings are the two adapters: any component instance, including the virtual list, is wrapped by @ui-kit/react and @ui-kit/web.",
+        "status": "owned",
+        "summary": "A binding is the instance contract plus one call. @ui-kit/virtual owns the contract (createVirtualizer, computeRange) and @ui-kit/react publishes useVirtualizer and useWindowVirtualizer over it; @ui-kit/web wraps any component instance for custom elements.",
         "exports": [
-          "createReactComponent",
-          "defineElement"
-        ],
-        "note": "Adapted rather than owned: there is no framework-specific virtualizer hook. Both adapters wrap the instance contract, so a binding for any framework is the same 40 lines; a per-framework hook would duplicate the windowing logic adapters do not have."
+          "createVirtualizer",
+          "computeRange",
+          "toRangeIndex"
+        ]
       },
       {
         "id": "virtual.headers",

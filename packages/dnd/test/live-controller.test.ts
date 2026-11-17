@@ -90,6 +90,7 @@ function createFakeSpace(): FakeSpace {
       };
     },
     draggables: () => [...draggables.values()],
+    hasDraggable: (id) => draggables.has(id),
     droppables: () => [...droppables.values()],
     // The fake owns no cache: rects are a map here, which is the point of faking the space
     // rather than building one over the DOM.
@@ -935,5 +936,72 @@ describe("the order an idle controller reports", () => {
     drag.releaseTo(50, 120);
     drag.controller.settle();
     expect(drag.controller.snapshot.order).toEqual(["c", "b", "a"]);
+  });
+});
+
+describe("attach on a space the controller did not build", () => {
+  it("registers a node it was handed, so the drag can start", () => {
+    // The bug this pins: `attach` used to register only when the controller had created its
+    // own space (`ownsSpace`). A controller handed a space — which is what a `motion.div drag`
+    // outside a DndContext does, and what a host does when two controllers share one space —
+    // registered nothing, so `beginDrag` found no rect and dropped the press. The drag never
+    // started: no start event, no move, no transform. Every existing test registered its nodes
+    // by hand, which is why none of them caught it.
+    const space = createFakeSpace();
+    const cache = createFakeCache();
+    const loop = createManualFrameLoop();
+    loops.push(loop);
+    const events: DragLifecycleEvent[] = [];
+    const controller = createDragController({
+      space,
+      cache,
+      frame: loop,
+      document,
+      collision: () => undefined,
+      onEvent: (event) => {
+        events.push(event as unknown as DragLifecycleEvent);
+      },
+    });
+    controllers.push(controller);
+
+    // The node is *not* registered: the controller is expected to do it.
+    const element = mount();
+    const node: DraggableNode = { id: "solo", element };
+    space.place("solo", { x: 0, y: 0, width: 100, height: 100 });
+    controller.attach(node);
+
+    element.dispatchEvent(pointerEvent("pointerdown", { clientX: 50, clientY: 50 }));
+    document.dispatchEvent(pointerEvent("pointermove", { clientX: 80, clientY: 50, timeStamp: 1010 }));
+
+    // `start` is the assertion: before the fix there was no event at all, because the press
+    // was dropped for want of a rect. The travel of this first move is consumed by activation
+    // (the origin is seeded at the press point), which is the same protocol the compat suite
+    // documents — so the drag is confirmed started, not by a following `move`.
+    expect(events.map((event) => event.type)).toEqual(["start"]);
+  });
+
+  it("leaves a node another controller already registered alone", () => {
+    // The other half: registering unconditionally would put one element in the space twice,
+    // and `draggables()` would report it twice. The registration that exists is kept.
+    const space = createFakeSpace();
+    const cache = createFakeCache();
+    const loop = createManualFrameLoop();
+    loops.push(loop);
+    const controller = createDragController({ space, cache, frame: loop, document, collision: () => undefined });
+    controllers.push(controller);
+
+    const element = mount();
+    const node: DraggableNode = { id: "shared", element };
+    const unregister = space.registerDraggable(node);
+    expect(space.draggables()).toHaveLength(1);
+
+    const detach = controller.attach(node);
+    // Attaching did not register a second copy.
+    expect(space.draggables()).toHaveLength(1);
+
+    detach();
+    // And detaching did not unregister the host's own entry either.
+    expect(space.draggables()).toHaveLength(1);
+    unregister();
   });
 });

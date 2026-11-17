@@ -65,6 +65,17 @@ export type DragLifecycleEvent =
 export interface DragSpace {
   /** Registers a draggable. Returns the unregister; calling it twice is safe. */
   registerDraggable(node: DraggableNode): () => void;
+  /**
+   * Whether an id is already registered as a draggable.
+   *
+   * A controller attaches to a node it may not own — a `motion.div drag` outside a
+   * DndContext, or one controller per list sharing one space. Registering unconditionally
+   * would put one element in the space twice (its rect measured twice, its entry in
+   * `draggables()` doubled), and registering never leaves the drag with no rect to start
+   * from. The registration is what makes `rectOf` answer, and `beginDrag` drops a drag it
+   * cannot measure.
+   */
+  hasDraggable(id: string): boolean;
   /** Registers a droppable. Returns the unregister; calling it twice is safe. */
   registerDroppable(node: DroppableNode): () => void;
   /** The registered draggables, in registration order. */

@@ -35,3 +35,99 @@ describe("motion layout", () => {
     expect(() => mount(createElement(motion.div as never, { drag: "x" } as never))).not.toThrow();
   });
 });
+
+describe("layoutDependency", () => {
+  /**
+   * Mounts a `layout` element whose box the test controls, and returns a way to move it.
+   *
+   * jsdom has no layout, so the box comes from a property the test writes before re-rendering.
+   */
+  function boxed(): { element: () => HTMLElement; move: (x: number) => void; rerender: (dependency: unknown) => void } {
+    const box = { x: 0, y: 0, width: 100, height: 50 };
+    const make = (dependency: unknown): React.ReactElement =>
+      createElement(motion.div as never, { "data-box": "", layout: true, layoutDependency: dependency } as never);
+
+    const host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    act(() => {
+      root?.render(make(1));
+    });
+    const element = (): HTMLElement => {
+      const found = document.querySelector("[data-box]");
+      if (!(found instanceof HTMLElement)) throw new Error("the box was not rendered");
+      Object.defineProperty(found, "getBoundingClientRect", {
+        configurable: true,
+        value: () => ({ ...box, top: box.y, left: box.x, right: box.x + box.width, bottom: box.y + box.height }),
+      });
+      return found;
+    };
+    // The first render measured the box, which is what the second commit inverts from.
+    element();
+    return {
+      element,
+      move: (x: number) => {
+        box.x = x;
+      },
+      rerender: (dependency: unknown) => {
+        act(() => {
+          root?.render(make(dependency));
+        });
+      },
+    };
+  }
+
+  it("animates when the dependency changes", () => {
+    const harness = boxed();
+    harness.move(80);
+    harness.rerender(2);
+    const element = harness.element();
+    // The inversion is written before paint, so it is on the element React just committed.
+    expect(element.style.transform).toContain("translate(");
+  });
+
+  it("records the new box without animating when the dependency is unchanged", () => {
+    const harness = boxed();
+    harness.move(80);
+    // Same dependency: the element moved, but this commit is not about the layout.
+    harness.rerender(1);
+    const element = harness.element();
+    expect(element.style.transform).toBe("");
+  });
+
+  it("still animates the next real change after a skipped one", () => {
+    // Recording the box while skipping is the part that is easy to get wrong: without it the
+    // next change would invert from the box before the skipped commit and animate the wrong
+    // distance.
+    const harness = boxed();
+    harness.move(80);
+    harness.rerender(1);
+    expect(harness.element().style.transform).toBe("");
+
+    harness.move(160);
+    harness.rerender(2);
+    expect(harness.element().style.transform).toContain("translate(");
+  });
+
+  it("without the prop every commit animates, as before", () => {
+    const box = { x: 0, y: 0, width: 100, height: 50 };
+    const make = (): React.ReactElement => createElement(motion.div as never, { "data-box": "", layout: true } as never);
+    const host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    act(() => {
+      root?.render(make());
+    });
+    const element = document.querySelector("[data-box]");
+    if (!(element instanceof HTMLElement)) throw new Error("the box was not rendered");
+    Object.defineProperty(element, "getBoundingClientRect", {
+      configurable: true,
+      value: () => ({ ...box, top: box.y, left: box.x, right: box.x + box.width, bottom: box.y + box.height }),
+    });
+    box.x = 80;
+    act(() => {
+      root?.render(make());
+    });
+    expect(element.style.transform).toContain("translate(");
+  });
+});

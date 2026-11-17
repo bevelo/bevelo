@@ -106,7 +106,7 @@
       "description": "Drag and drop: pure drag session machine, sensors, collision, sorting.",
       "entryPoints": 2,
       "modules": 21,
-      "lines": 4393,
+      "lines": 4415,
       "dependsOn": [
         "@ui-kit/runtime"
       ]
@@ -142,8 +142,8 @@
       "path": "packages/react",
       "description": null,
       "entryPoints": 98,
-      "modules": 182,
-      "lines": 19578,
+      "modules": 183,
+      "lines": 19826,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/date",
