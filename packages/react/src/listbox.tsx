@@ -16,3 +16,9 @@ export const Listbox = createReactComponent(listbox);
 
 /** Props for `Listbox`, including the alias prop. */
 export type ListboxProps = PropsOfComponent<typeof Listbox>;
+
+export {
+  ListboxIcon,
+  ListboxIndicator,
+} from "./listbox-parts";
+export type { ListboxRootProps } from "./listbox-parts";

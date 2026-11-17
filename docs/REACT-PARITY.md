@@ -481,3 +481,51 @@ Two rules the implementation has to keep, both learned here:
 same pattern. They have not been converted: each needs its own decision about
 which children become descriptions and which stay JSX, and a component that is
 already usable on the container path is not a defect.
+
+### Composition: every component that exposes parts
+
+ui-sdk's advantage over this kit was never the primitive model — `usePrimitive` and
+`usePart` were here from the start, and `createParts` too. It was *coverage*: every
+one of its 51 components had a hand-written React surface, so every part could be
+placed by a host. Here only seven did.
+
+That is now 29 components, and 23 of them are generated:
+
+```sh
+pnpm parts          # rewrite the surfaces
+pnpm check:parts    # fail when one is stale (it is in verify)
+```
+
+`scripts/generate-parts.mjs` reads each component's `data-part` attributes and emits
+`<name>-parts.tsx`: a `<Name>Root` that publishes the instance through `presentIn`,
+and one component per part. The parts are a fact about the component, so generating
+them removes the chance of mistyping a name the core already spells — and a part
+named `caps-lock` is quoted, because it is a valid attribute value and not a valid
+identifier.
+
+What a host gets, for any of the 29:
+
+```tsx
+<CarouselRoot items={items}>
+  <CarouselViewport>
+    <CarouselTrack>{/* … */}</CarouselTrack>
+  </CarouselViewport>
+  <CarouselPrevious /><CarouselNext />
+</CarouselRoot>
+```
+
+Two names a part cannot take, both learned from a compile error rather than a
+design decision:
+
+- **`root`** — the composition root already renders that element; a part with that
+  name exports `XRoot` twice.
+- **the component's own name** — `skeleton` has a part called `skeleton`, which
+  would produce `SkeletonSkeleton`, the component's own element and already
+  reachable as the whole component.
+
+The six hand-written surfaces stay hand-written: `avatar`, `slider`, `tabs`,
+`field`, `color-picker` and `badge` compose in ways a part list cannot express
+(authoring `items` from the parts, bridging an instance element, the inline surface
+of `InlineBadge`). `createParts` is what the generated files use, and it is the same
+primitive ui-sdk exposes — the difference is that here the part's tag comes from the
+component's description instead of being hard-coded per part.

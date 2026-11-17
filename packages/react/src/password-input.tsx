@@ -16,3 +16,9 @@ export const PasswordInput = createReactComponent(passwordInput);
 
 /** Props for `PasswordInput`, including the alias prop. */
 export type PasswordInputProps = PropsOfComponent<typeof PasswordInput>;
+
+export {
+  PasswordInputCapsLock,
+  PasswordInputStrength,
+} from "./password-input-parts";
+export type { PasswordInputRootProps } from "./password-input-parts";

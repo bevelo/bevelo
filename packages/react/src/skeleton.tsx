@@ -17,3 +17,8 @@ export const Skeleton = createReactComponent(skeleton, { element: "direct", chan
 
 /** Props for `Skeleton`. */
 export type SkeletonProps = PropsOfComponent<typeof Skeleton>;
+
+export {
+  SkeletonLine,
+} from "./skeleton-parts";
+export type { SkeletonRootProps } from "./skeleton-parts";

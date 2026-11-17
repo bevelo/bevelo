@@ -16,3 +16,8 @@ export const Rating = createReactComponent(rating);
 
 /** Props for `Rating`, including the alias prop. */
 export type RatingProps = PropsOfComponent<typeof Rating>;
+
+export {
+  RatingStar,
+} from "./rating-parts";
+export type { RatingRootProps } from "./rating-parts";

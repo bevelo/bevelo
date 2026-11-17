@@ -15,3 +15,11 @@ export const Breadcrumb = createReactComponent(breadcrumb, { channels: true });
 
 /** Props for `Breadcrumb`. */
 export type BreadcrumbProps = PropsOfComponent<typeof Breadcrumb>;
+
+export {
+  BreadcrumbEllipsis,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbSeparator,
+} from "./breadcrumb-parts";
+export type { BreadcrumbRootProps } from "./breadcrumb-parts";

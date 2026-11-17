@@ -142,8 +142,8 @@
       "path": "packages/react",
       "description": null,
       "entryPoints": 98,
-      "modules": 111,
-      "lines": 12898,
+      "modules": 134,
+      "lines": 14540,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/date",

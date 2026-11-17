@@ -41,3 +41,9 @@ export {
   scaleBy,
 } from "@ui-kit/core/foundation/image";
 export type { CropRect, Offset, Size } from "@ui-kit/core/foundation/image";
+
+export {
+  ImageFallback,
+  ImageFrame,
+} from "./image-parts";
+export type { ImageRootProps } from "./image-parts";

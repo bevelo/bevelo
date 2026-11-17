@@ -16,3 +16,9 @@ export const NumberInput = createReactComponent(numberInput);
 
 /** Props for `NumberInput`, including the alias prop. */
 export type NumberInputProps = PropsOfComponent<typeof NumberInput>;
+
+export {
+  NumberInputGroup,
+  NumberInputInput,
+} from "./number-input-parts";
+export type { NumberInputRootProps } from "./number-input-parts";

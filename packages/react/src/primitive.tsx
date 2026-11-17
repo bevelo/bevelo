@@ -224,6 +224,15 @@ export interface PartContext<Handle extends PrimitiveHandle = PrimitiveHandle> {
   readonly api: Handle["api"];
   /** The part's name, as declared in createParts. */
   readonly name: string;
+  /**
+   * The tag the component renders for this part.
+   *
+   * A part's element is the component's choice, not the host's: a progress track
+   * is a div and a slider thumb is a span. A renderer that hard-coded the tag
+   * would be a second declaration of the same fact, and the two would drift the
+   * first time a component changed its markup.
+   */
+  readonly tag: string;
 }
 
 /** A renderer for one part, as createParts takes it. */
@@ -1693,6 +1702,7 @@ export function createParts<Renderers extends Record<string, LoosePartRenderer>>
         state: view?.state ?? handle.state,
         api: handle.api,
         name,
+        tag: view?.tag ?? "div",
       });
     };
     Part.displayName = name;

@@ -16,3 +16,9 @@ export const Loader = createReactComponent(loader, { channels: true });
 
 /** Props for `Loader`. */
 export type LoaderProps = PropsOfComponent<typeof Loader>;
+
+export {
+  LoaderLabel,
+  LoaderStatus,
+} from "./loader-parts";
+export type { LoaderRootProps } from "./loader-parts";

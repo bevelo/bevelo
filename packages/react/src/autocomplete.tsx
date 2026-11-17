@@ -16,3 +16,6 @@ export const Autocomplete = createReactComponent(autocomplete);
 
 /** Props for `Autocomplete`, including the alias prop. */
 export type AutocompleteProps = PropsOfComponent<typeof Autocomplete>;
+
+export {
+} from "./autocomplete-parts";

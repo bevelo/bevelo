@@ -9,3 +9,10 @@ export const Calendar = createReactComponent(calendar);
 
 /** Props for `Calendar`. */
 export type CalendarProps = PropsOfComponent<typeof Calendar>;
+
+export {
+  CalendarHeading,
+  CalendarMonth,
+  CalendarYear,
+} from "./calendar-parts";
+export type { CalendarRootProps } from "./calendar-parts";

@@ -12,3 +12,10 @@ export const Meter = createReactComponent(meter, { element: "direct" });
 
 /** Props for `Meter`. */
 export type MeterProps = PropsOfComponent<typeof Meter>;
+
+export {
+  MeterBar,
+  MeterLabel,
+  MeterTrack,
+} from "./meter-parts";
+export type { MeterRootProps } from "./meter-parts";

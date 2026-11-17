@@ -15,3 +15,12 @@ export const Steps = createReactComponent(steps, { channels: true });
 
 /** Props for `Steps`. */
 export type StepsProps = PropsOfComponent<typeof Steps>;
+
+export {
+  StepsDescription,
+  StepsIndicator,
+  StepsLabel,
+  StepsLabels,
+  StepsStep,
+} from "./steps-parts";
+export type { StepsRootProps } from "./steps-parts";

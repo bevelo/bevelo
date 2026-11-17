@@ -564,3 +564,51 @@ export type {
   Strategy,
   UniqueIdentifier,
 } from "./compat";
+// Composition surfaces: a root plus one component per part, generated from the
+// components own data-part attributes by scripts/generate-parts.mjs.
+export { AutocompleteRoot, AutocompleteLoading, AutocompleteEmpty, AutocompleteOption, AutocompleteIcon, AutocompleteLabel, AutocompleteInput, AutocompleteTrigger, AutocompleteClear, AutocompletePopup } from "./autocomplete-parts";
+export type { AutocompleteRootProps } from "./autocomplete-parts";
+export { BreadcrumbRoot, BreadcrumbEllipsis, BreadcrumbLink, BreadcrumbItem, BreadcrumbSeparator } from "./breadcrumb-parts";
+export type { BreadcrumbRootProps } from "./breadcrumb-parts";
+export { CalendarRoot, CalendarHeading, CalendarMonth, CalendarYear } from "./calendar-parts";
+export type { CalendarRootProps } from "./calendar-parts";
+export { CarouselRoot, CarouselSlide, CarouselTile, CarouselDot, CarouselRegion, CarouselViewport, CarouselTrack, CarouselPrevious, CarouselNext, CarouselAutoplay, CarouselDots, CarouselProgress } from "./carousel-parts";
+export type { CarouselRootProps } from "./carousel-parts";
+export { ImageCropperRoot, ImageCropperGrid, ImageCropperHandle, ImageCropperPreview } from "./image-cropper-parts";
+export type { ImageCropperRootProps } from "./image-cropper-parts";
+export { ImageRoot, ImageFallback, ImageFrame } from "./image-parts";
+export type { ImageRootProps } from "./image-parts";
+export { ListboxRoot, ListboxIndicator, ListboxIcon } from "./listbox-parts";
+export type { ListboxRootProps } from "./listbox-parts";
+export { LoaderRoot, LoaderStatus, LoaderLabel } from "./loader-parts";
+export type { LoaderRootProps } from "./loader-parts";
+export { MeterRoot, MeterLabel, MeterTrack, MeterBar } from "./meter-parts";
+export type { MeterRootProps } from "./meter-parts";
+export { NumberInputRoot, NumberInputGroup, NumberInputInput } from "./number-input-parts";
+export type { NumberInputRootProps } from "./number-input-parts";
+export { OtpInputRoot, OtpInputSeparator, OtpInputGroup } from "./otp-input-parts";
+export type { OtpInputRootProps } from "./otp-input-parts";
+export { PaginationRoot, PaginationPrevious, PaginationNext, PaginationFirst, PaginationLast } from "./pagination-parts";
+export type { PaginationRootProps } from "./pagination-parts";
+export { PasswordInputRoot, PasswordInputCapsLock, PasswordInputStrength } from "./password-input-parts";
+export type { PasswordInputRootProps } from "./password-input-parts";
+export { ProgressRoot, ProgressLabel, ProgressTrack, ProgressBar, ProgressValue } from "./progress-parts";
+export type { ProgressRootProps } from "./progress-parts";
+export { RatingRoot, RatingStar } from "./rating-parts";
+export type { RatingRootProps } from "./rating-parts";
+export { ScrollAreaRoot, ScrollAreaContent, ScrollAreaCorner } from "./scroll-area-parts";
+export type { ScrollAreaRootProps } from "./scroll-area-parts";
+export { SkeletonRoot, SkeletonLine } from "./skeleton-parts";
+export type { SkeletonRootProps } from "./skeleton-parts";
+export { StepsRoot, StepsIndicator, StepsLabels, StepsLabel, StepsDescription, StepsStep } from "./steps-parts";
+export type { StepsRootProps } from "./steps-parts";
+export { TimelineRoot, TimelineIcon, TimelineConnector, TimelineTitle, TimelineStatus, TimelineDescription, TimelineTime, TimelineItem } from "./timeline-parts";
+export type { TimelineRootProps } from "./timeline-parts";
+export { ToolbarRoot, ToolbarSeparator, ToolbarGroup, ToolbarInput, ToolbarLink, ToolbarButton } from "./toolbar-parts";
+export type { ToolbarRootProps } from "./toolbar-parts";
+export { TreeRoot, TreeIndicator, TreeLabel } from "./tree-parts";
+export type { TreeRootProps } from "./tree-parts";
+export { WaterfallChartRoot, WaterfallChartMark, WaterfallChartAxis, WaterfallChartTick, WaterfallChartHeaderRow, WaterfallChartColumnHeader, WaterfallChartRow, WaterfallChartRowHeader, WaterfallChartIndicator, WaterfallChartLabel, WaterfallChartCell, WaterfallChartBar, WaterfallChartEmpty } from "./waterfall-chart-parts";
+export type { WaterfallChartRootProps } from "./waterfall-chart-parts";
+export { WaterfallRoot, WaterfallItem, WaterfallSpacer, WaterfallContainer } from "./waterfall-parts";
+export type { WaterfallRootProps } from "./waterfall-parts";

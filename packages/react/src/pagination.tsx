@@ -9,3 +9,11 @@ export const Pagination = createReactComponent(pagination);
 
 /** Props for `Pagination`. */
 export type PaginationProps = PropsOfComponent<typeof Pagination>;
+
+export {
+  PaginationFirst,
+  PaginationLast,
+  PaginationNext,
+  PaginationPrevious,
+} from "./pagination-parts";
+export type { PaginationRootProps } from "./pagination-parts";

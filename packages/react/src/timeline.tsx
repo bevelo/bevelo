@@ -14,3 +14,14 @@ export const Timeline = createReactComponent(timeline, { element: "direct" });
 
 /** Props for `Timeline`. */
 export type TimelineProps = PropsOfComponent<typeof Timeline>;
+
+export {
+  TimelineConnector,
+  TimelineDescription,
+  TimelineIcon,
+  TimelineItem,
+  TimelineStatus,
+  TimelineTime,
+  TimelineTitle,
+} from "./timeline-parts";
+export type { TimelineRootProps } from "./timeline-parts";

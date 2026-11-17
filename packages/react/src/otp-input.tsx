@@ -16,3 +16,9 @@ export const OtpInput = createReactComponent(otpInput);
 
 /** Props for `OtpInput`, including the alias prop. */
 export type OtpInputProps = PropsOfComponent<typeof OtpInput>;
+
+export {
+  OtpInputGroup,
+  OtpInputSeparator,
+} from "./otp-input-parts";
+export type { OtpInputRootProps } from "./otp-input-parts";

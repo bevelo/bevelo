@@ -10,3 +10,9 @@ export const ImageCropper = createReactComponent(imageCropper);
 /** Props for `ImageCropper`. */
 export type ImageCropperProps = PropsOfComponent<typeof ImageCropper>;
 
+export {
+  ImageCropperGrid,
+  ImageCropperHandle,
+  ImageCropperPreview,
+} from "./image-cropper-parts";
+export type { ImageCropperRootProps } from "./image-cropper-parts";
