@@ -70,6 +70,8 @@ export interface ReactVirtualizer {
   scrollToIndex(index: number, align?: VirtualizerAlign): void;
   /** Re-measures after the data changed size without a scroll. */
   measure(): void;
+  /** Drops one item's measured height, for content that changed in place. */
+  forget(key: string | number): void;
 }
 
 /** A virtualised list for React. */
@@ -107,6 +109,9 @@ export function useVirtualizer(options: UseVirtualizerOptions): ReactVirtualizer
       scheduler: createScheduler(),
       ...(overscan === undefined ? {} : { overscan }),
       ...(lanes === undefined ? {} : { lanes }),
+      // The engine keys measurements by this, so a reorder keeps every height. Without it a
+      // row's size would describe whatever index it used to occupy.
+      ...(getItemKey === undefined ? {} : { getItemKey }),
     });
     virtualizerRef.current = virtualizer;
     // The first window is the caller's decision, per the engine's contract.
@@ -115,7 +120,7 @@ export function useVirtualizer(options: UseVirtualizerOptions): ReactVirtualizer
       virtualizer.destroy();
       virtualizerRef.current = null;
     };
-  }, [overscan, lanes]);
+  }, [overscan, lanes, getItemKey]);
 
   const items = useMemo<readonly VirtualItem[]>(() => {
     const laneCount = lanes === undefined || lanes < 1 ? 1 : Math.floor(lanes);
@@ -146,6 +151,10 @@ export function useVirtualizer(options: UseVirtualizerOptions): ReactVirtualizer
     measureElement,
     scrollToIndex: (index, align) => virtualizerRef.current?.scrollToIndex(index, align),
     measure: () => virtualizerRef.current?.update(),
+    forget: (key) => {
+      virtualizerRef.current?.forget(key);
+      bump((value) => value + 1);
+    },
   };
 }
 

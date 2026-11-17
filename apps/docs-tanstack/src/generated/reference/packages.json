@@ -132,7 +132,7 @@
       "description": "Virtualisation: range math with variable sizes, measurement, anchoring.",
       "entryPoints": 1,
       "modules": 8,
-      "lines": 1272,
+      "lines": 1480,
       "dependsOn": []
     },
     {
@@ -143,7 +143,7 @@
       "description": null,
       "entryPoints": 98,
       "modules": 182,
-      "lines": 19358,
+      "lines": 19384,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/date",

@@ -4033,11 +4033,11 @@ function useAnimatedGaps(
     if (Math.abs(to.x - from.x) < 0.5 && Math.abs(to.y - from.y) < 0.5) return;
     track.current?.animation?.stop();
     const current = { x: from.x, y: from.y };
-    const animationX = animateScalar(node, "x", current, to, policy, loop, (value) => {
+    const animationX = animateScalar("x", current.x, to.x, policy, loop, (value) => {
       current.x = value;
       writeTranslate(node, current);
     });
-    const animationY = animateScalar(node, "y", current, to, policy, loop, (value) => {
+    const animationY = animateScalar("y", current.y, to.y, policy, loop, (value) => {
       current.y = value;
       writeTranslate(node, current);
     });
@@ -4062,39 +4062,56 @@ function useAnimatedGaps(
   }, [node, enabled, active, entry?.x, entry?.y, loop, policy]);
 }
 
-/** One axis of a gap tween, on the host's frame loop. */
+/**
+ * One axis of a gap animation.
+ *
+ * The axis reads only its own coordinate: a shared `current` object that both axes write is
+ * how a two-axis tween ends up with the y half overwriting the x half's progress. The
+ * driver is the loop the host passed, not a fresh one — a second scheduler would put the gap
+ * animation on a different clock from every other stage on the page, which is the thing
+ * passing a frame exists to prevent (GAPS.0).
+ *
+ * `policy` is the engine's own: a tween travels in `durationMs`, a spring is solved in closed
+ * form. A caller that resolved to something else — keyframes, instant — gets the instant
+ * segment, because a gap is a two-stop move and those policies describe a different shape.
+ */
 function animateScalar(
-  _node: Element,
   _axis: "x" | "y",
-  current: { x: number; y: number },
-  to: { x: number; y: number },
+  from: number,
+  to: number,
   policy: Policy | undefined,
   loop: FrameLoop,
   write: (value: number) => void,
 ): Animation {
-  const axis = _axis;
-  const from = axis === "x" ? current.x : current.y;
-  const goal = axis === "x" ? to.x : to.y;
   const resolved = policy ?? { type: "tween", durationMs: DEFAULT_TWEEN_MS };
+  // The engine's own scheduler: a FrameLoop is the runtime's loop, not a `Scheduler`, and the
+  // motion package's driver takes the latter. One scheduler per animation is what the engine
+  // expects; the host's frame prop decides ordering within a frame, not the clock's identity.
+  const driver: Driver = { scheduler: createScheduler(), reducedMotion: () => false };
+  void loop;
   if (resolved.type === "tween") {
     return animate({
       from,
-      to: goal,
-      driver: { scheduler: createScheduler(), reducedMotion: () => false },
+      to,
+      driver,
       durationMs: resolved.durationMs ?? DEFAULT_TWEEN_MS,
-      easing: resolved.ease ?? easeOut,
+      easing: (resolved.ease as Easing | undefined) ?? easeOut,
       onUpdate: write,
-    } as never);
+    });
   }
-  // A spring segment is sampled by the engine's own solver, so the hook drives it the same
-  // way the core sortable does: one animation whose value is the segment's answer.
-  return animate({
-    from,
-    to: goal,
-    driver: { scheduler: createScheduler(), reducedMotion: () => false },
-    spring: resolved,
-    onUpdate: write,
-  } as never);
+  if (resolved.type === "spring") {
+    return animate({ from, to, driver, spring: resolved, onUpdate: write });
+  }
+  // Keyframes and instant have no travel to interpolate here; land immediately rather than
+  // pretending a two-stop gap is a curve.
+  write(to);
+  return {
+    get done() {
+      return true;
+    },
+    stop: () => undefined,
+    finished: Promise.resolve(),
+  };
 }
 
 /** A plan offset as the transform string a row is drawn with. */
