@@ -50,7 +50,7 @@
 
 import { contentSlot, defineComponent, panelSlot, prop } from "../component";
 import type { ResolvedProps, SetupContext, SetupResult, Slots } from "../component";
-import type { AttrValue, Child } from "../render";
+import type { AttrValue, Child, Description } from "../render";
 import { instanceIdFor, lazyInstanceId } from "../id";
 import {
   bindDismissals,
@@ -172,11 +172,39 @@ export interface DialogSetupOptions<S extends DialogSchema> {
   /** Extra children rendered before the body, inside the panel (the drawer's
    * grabber). */
   leading?(props: ResolvedProps<S>, controls: DialogControls): readonly Child[];
+  /**
+   * The panel's body region, when the configuration's body is an element of its
+   * own rather than the panel itself.
+   *
+   * Omitted (every configuration but the sheet), the content slot and the host's
+   * children are siblings of the panel's generated chrome: the slot first, the
+   * children after the title and the description. A configuration whose body
+   * scrolls (the sheet) has to own that region - the hand-off reads the element
+   * a pull scrolls before the panel moves - so it returns the region here with
+   * the adapter's content slot and the host's children inside it. The family
+   * still renders the panel slot, the title, the description and the actions
+   * around it, so nothing else about the panel changes.
+   */
+  body?(
+    props: ResolvedProps<S>,
+    content: Description,
+    children: readonly Child[],
+  ): readonly Child[];
   /** Extra children appended after the body, inside the panel. */
   actions?(props: ResolvedProps<S>, controls: DialogControls): readonly Child[];
   /** Called when a dismissal (Escape, outside press, close-press) proceeded,
    * not when a configuration's own button called `controls.close`. */
   onDismissReason?(reason: DialogDismissReason, props: ResolvedProps<S>): void;
+  /**
+   * Called for every request the family reports, after `onOpenChange` and with
+   * the same pair: a change of state, a configuration's own button and an api
+   * call all arrive here exactly once.
+   *
+   * The sheet uses it to name its own dismiss report (`onDismiss`): the reason
+   * belongs to every close path, so the hook is the reporting seam rather than a
+   * second close path a configuration would have to wrap the api to observe.
+   */
+  onReport?(open: boolean, reason: DialogDismissReason, props: ResolvedProps<S>): void;
   /**
    * The reduced-motion answer for the layer's own entry and exit. Omitted, the
    * document's media query decides; a configuration with its own prop (drawer)
@@ -263,7 +291,9 @@ export function setupDialog<S extends DialogSchema>(
   });
 
   function report(open: boolean, reason: DialogDismissReason): void {
-    props.peek().onOpenChange?.(open, reason);
+    const current = props.peek();
+    current.onOpenChange?.(open, reason);
+    options.onReport?.(open, reason, current);
   }
 
   // The uncontrolled state is the machine's; the controlled state is the prop.
@@ -280,9 +310,10 @@ export function setupDialog<S extends DialogSchema>(
 
   /** Reports a request without touching machine state when controlled. */
   const request = (target: boolean, reason: DialogDismissReason): void => {
-    const current = props.peek();
-    if (current.open !== undefined) {
-      current.onOpenChange?.(target, reason);
+    if (props.peek().open !== undefined) {
+      // The controlled path reports the same way the machine's effect does, so
+      // `onReport` sees one call per request whichever side owns the value.
+      report(target, reason);
       return;
     }
     m.send(target ? "open" : "close", { reason });
@@ -546,9 +577,18 @@ export function setupDialog<S extends DialogSchema>(
       // adapters and slots.test.ts read it from there. A configuration that needs
       // something above the slots (drawer's grabber) supplies it through
       // `leading`, which is the one position the slots cannot give up.
+      const content = contentSlot(slots, "content", "div");
+      // A configuration with a body of its own (the sheet's scroll region)
+      // arranges the content slot and the host's children there; every other
+      // configuration gets the family's arrangement, where the slot is the
+      // panel's first child and the children follow the generated chrome.
+      const arranged =
+        options.body !== undefined
+          ? options.body(current, content, current.children)
+          : undefined;
       const body: Child[] = [
         ...(options.leading?.(current, controls) ?? []),
-        contentSlot(slots, "content", "div"),
+        ...(arranged ?? [content]),
         panelSlot(slots, "div"),
       ];
       if (titled) {
@@ -573,7 +613,9 @@ export function setupDialog<S extends DialogSchema>(
           children: [current.description],
         });
       }
-      body.push(...current.children);
+      if (arranged === undefined) {
+        body.push(...current.children);
+      }
       if (options.actions) {
         body.push(...options.actions(current, controls));
       }

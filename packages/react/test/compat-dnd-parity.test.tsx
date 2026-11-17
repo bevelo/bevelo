@@ -14,31 +14,57 @@ import type { ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { act } from "react";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, expectTypeOf, it, vi } from "vite-plus/test";
 import { createManualFrameLoop } from "@ui-kit/runtime";
-import type { ManualFrameLoop } from "@ui-kit/runtime";
+import type { ManualFrameLoop, Rect } from "@ui-kit/runtime";
 // The commit a migrating host writes names the engine's `arrayMove`; this suite uses the
 // permutation it is an alias of, so the bridge's own tests do not depend on the barrel that
 // publishes the alias (the dnd package's suite covers `arrayMove` itself).
 import { reorder } from "@ui-kit/dnd";
 import type {
-  DndMonitorEvent,
+  AnimateLayoutChanges,
+  ClientRect,
+  Collision,
+  CollisionInput,
+  DndDisabled,
   DndDragEvent,
+  DndMonitorEvent,
+  DraggableAttributes,
+  DraggableSyntheticListeners,
+  DragCancelEvent,
   DragEndEvent,
   DragMoveEvent,
+  DragOverEvent,
+  DragOverlayProps,
   DragStartEvent,
-  DraggableAttributes,
+  DropAnimation,
+  Over,
+  SensorBag,
   SensorDescriptor,
   SensorOptions,
+  SortableState,
+  Strategy,
+  UniqueIdentifier,
+  UseDraggableOptions,
 } from "../src/compat";
 import {
+  closestCenter,
+  closestCorners,
+  defaultAnimateLayoutChanges,
   DndContext,
+  DragOverlay,
+  horizontalListSortingStrategy,
   KeyboardSensor,
-  SortableContext,
+  pointerWithin,
+  rectIntersection,
   rectSortingStrategy,
+  SortableContext,
   sortableKeyboardCoordinates,
   useDndMonitor,
   useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
   useSortable,
   verticalListSortingStrategy,
 } from "../src/compat";
@@ -713,5 +739,291 @@ describe("useDndMonitor", () => {
     expect(first.map((event) => event.type)).toEqual(["start", "move", "end"]);
     expect(second).toEqual([]);
     mounted.unmount();
+  });
+});
+// ---------------------------------------------------------------------------
+// The migration surface: the names and shapes a dnd-kit host already writes
+// ---------------------------------------------------------------------------
+
+// Compile-level fixtures. A host migrating to this bridge keeps annotations like these;
+// they are read at the bottom of the section, so a shape change breaks typecheck here
+// rather than in every host.
+const migrationClientRect: ClientRect = { x: 0, y: 0, width: 100, height: 40 };
+const migrationId: UniqueIdentifier = "row-1";
+const migrationOver: Over = { id: migrationId, data: { current: { type: "row" } } };
+const migrationCollision: Strategy = (input: CollisionInput): Collision | undefined => {
+  const first = input.candidates[0];
+  return first === undefined ? undefined : { id: first.id, score: 1 };
+};
+const migrationLayoutAnswer: AnimateLayoutChanges = (args) => !args.isSorting && args.wasDragging;
+const migrationDropAnimation: DropAnimation = { duration: 180, easing: "cubic-bezier(0.2, 0, 0, 1)" };
+const migrationListeners: DraggableSyntheticListeners = {
+  onPointerDown: (event: Event) => {
+    event.preventDefault();
+  },
+};
+const migrationDisabled: DndDisabled = { draggable: true, droppable: false };
+const migrationDragOver: DragOverEvent = {
+  active: { id: "a", data: { type: "row" } },
+  over: { id: "b", data: {} },
+  delta: { x: 0, y: 0 },
+};
+const migrationDragCancel: DragCancelEvent = migrationDragOver;
+
+describe("the migration surface a dnd-kit host imports", () => {
+  it("exports the collision strategies and the strategy tokens as values", () => {
+    const values: readonly unknown[] = [
+      closestCenter,
+      closestCorners,
+      pointerWithin,
+      rectIntersection,
+      useSensor,
+      useSensors,
+      defaultAnimateLayoutChanges,
+      horizontalListSortingStrategy,
+    ];
+    for (const value of values) expect(value).toBeDefined();
+    expect(typeof closestCenter).toBe("function");
+    expect(typeof closestCorners).toBe("function");
+    expect(typeof rectIntersection).toBe("function");
+    // pointerWithin is the engine's factory: a point becomes a strategy (GAPS.26).
+    expect(typeof pointerWithin({ x: 0, y: 0 })).toBe("function");
+    // The engine's own strategy answers over the engine's own input shape.
+    expect(closestCenter({ active: { id: "a", rect: migrationClientRect }, candidates: [] })).toBeUndefined();
+    expect(horizontalListSortingStrategy.sorting).toBe("horizontal");
+  });
+
+  it("builds a descriptor useSensor and useSensors hand DndContext, and keeps the refusal", () => {
+    const frames = loop();
+    const built: SensorBag[] = [];
+    function KeyboardHost(): ReactElement {
+      const sensors = useSensors(useSensor(KeyboardSensor));
+      built.push(...sensors);
+      return (
+        <DndContext frame={frames} sensors={sensors}>
+          <span data-sensor-host="" />
+        </DndContext>
+      );
+    }
+    const mounted = mount(<KeyboardHost />);
+    expect(built[0]).toEqual({ sensor: KeyboardSensor });
+    // The provider really took the descriptor: the keyboard path exists.
+    expect(document.querySelector("[data-drag-announcements]")).not.toBeNull();
+    mounted.unmount();
+
+    class HostPointerSensor {}
+    function PointerHost(): ReactElement {
+      const sensors = useSensors(useSensor(HostPointerSensor, { activationConstraint: { distance: 6 } }));
+      return (
+        <DndContext frame={frames} sensors={sensors}>
+          <span />
+        </DndContext>
+      );
+    }
+    // The honest option: the shape compiles and the refusal is still the one sentence that
+    // names the replacement (GAPS.14, GAPS.26).
+    const message = refusalOf(<PointerHost />);
+    expect(message).toContain("sensors is not expressible");
+    expect(message).toContain("activation={distance, delayMs, tolerance}");
+  });
+
+  it("registers the activator node, so the press has to land on the handle", () => {
+    const frames = loop();
+    const probe = { dragging: false };
+    function Row(): ReactElement {
+      const state = useSortable({ id: "a" });
+      probe.dragging = state.isDragging;
+      return (
+        <div ref={state.setNodeRef} data-row="">
+          <span data-body="" />
+          <button ref={state.setActivatorNodeRef} data-handle="" type="button" />
+        </div>
+      );
+    }
+    const mounted = mount(
+      <DndContext frame={frames}>
+        <SortableContext items={["a"]}>
+          <Row />
+        </SortableContext>
+      </DndContext>,
+    );
+    const row = mustElement(mounted.container, "[data-row]");
+    const body = mustElement(mounted.container, "[data-body]");
+    const handle = mustElement(mounted.container, "[data-handle]");
+    stubRect(row, 0);
+
+    // A press on the row itself never starts this drag: the handle is the activator.
+    act(() => {
+      body.dispatchEvent(pointerEvent("pointerdown", { clientX: 20, clientY: 20 }));
+    });
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: 20, clientY: 30, timeStamp: 1010 }));
+    });
+    expect(probe.dragging).toBe(false);
+
+    act(() => {
+      handle.dispatchEvent(pointerEvent("pointerdown", { clientX: 20, clientY: 20 }));
+    });
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: 20, clientY: 22, timeStamp: 1020 }));
+    });
+    expect(probe.dragging).toBe(true);
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointerup", { clientX: 20, clientY: 22, timeStamp: 1030 }));
+    });
+    mounted.unmount();
+  });
+
+  it("accepts the widened hook options, and each disabled role means what it says", () => {
+    const frames = loop();
+    const probe = { aDragging: false, over: null as string | null };
+    function SortableRow(): ReactElement {
+      const state = useSortable({
+        id: "a",
+        disabled: { draggable: true },
+        animateLayoutChanges: migrationLayoutAnswer,
+      });
+      probe.aDragging = state.isDragging;
+      return <div ref={state.setNodeRef} data-sort="a" />;
+    }
+    function DraggableRow(): ReactElement {
+      const state = useDraggable({ id: "drag" });
+      probe.over = state.over?.id ?? null;
+      return <div ref={state.setNodeRef} data-drag="" />;
+    }
+    function Bin(): ReactElement {
+      // {droppable: true} means "not a target": no registration at all.
+      const state = useDroppable({ id: "bin", disabled: { droppable: true } });
+      return <div ref={state.setNodeRef} data-bin="" />;
+    }
+    const mounted = mount(
+      <DndContext frame={frames} measuring={{ droppable: { strategy: "always" } }}>
+        <SortableContext items={["a"]}>
+          <SortableRow />
+        </SortableContext>
+        <DraggableRow />
+        <Bin />
+      </DndContext>,
+    );
+    const row = mustElement(mounted.container, "[data-sort='a']");
+    const drag = mustElement(mounted.container, "[data-drag]");
+    const bin = mustElement(mounted.container, "[data-bin]");
+    stubRect(row, 0);
+    stubRect(drag, 100);
+    stubRect(bin, 200);
+
+    // The draggable half is disabled: the row cannot be lifted.
+    act(() => {
+      row.dispatchEvent(pointerEvent("pointerdown", { clientX: 20, clientY: 20 }));
+    });
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: 20, clientY: 30, timeStamp: 1010 }));
+    });
+    expect(probe.aDragging).toBe(false);
+
+    // The droppable half was never registered, so the bin can never be the answer.
+    act(() => {
+      drag.dispatchEvent(pointerEvent("pointerdown", { clientX: 20, clientY: 120 }));
+    });
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: 20, clientY: 122, timeStamp: 1020 }));
+    });
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: 20, clientY: 220, timeStamp: 1030 }));
+    });
+    expect(probe.over).not.toBe("bin");
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointerup", { clientX: 20, clientY: 220, timeStamp: 1040 }));
+    });
+    mounted.unmount();
+  });
+
+  it("applies className to the portalled overlay and types dropAnimation honestly", () => {
+    const frames = loop();
+    const probe = { dragging: false };
+    function Row(): ReactElement {
+      const state = useDraggable({ id: "a" });
+      probe.dragging = state.isDragging;
+      return <div ref={state.setNodeRef} data-overlay-row="" />;
+    }
+    const mounted = mount(
+      <DndContext frame={frames}>
+        <Row />
+        <DragOverlay className="migration-overlay" dropAnimation={null}>
+          <span data-overlay-child="" />
+        </DragOverlay>
+      </DndContext>,
+    );
+    const row = mustElement(mounted.container, "[data-overlay-row]");
+    stubRect(row, 0);
+    act(() => {
+      row.dispatchEvent(pointerEvent("pointerdown", { clientX: 20, clientY: 20 }));
+    });
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: 20, clientY: 22, timeStamp: 1010 }));
+    });
+    const overlay = document.querySelector("[data-drag-overlay]");
+    expect(overlay).not.toBeNull();
+    expect(overlay?.classList.contains("migration-overlay")).toBe(true);
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointerup", { clientX: 20, clientY: 22, timeStamp: 1020 }));
+    });
+    mounted.unmount();
+
+    // The type exists, the value is still refused with the sentence that names the gap.
+    const message = refusalOf(
+      <DndContext frame={frames}>
+        <DragOverlay dropAnimation={migrationDropAnimation}>
+          <span />
+        </DragOverlay>
+      </DndContext>,
+    );
+    expect(message).toContain("dropAnimation is not expressible");
+    expect(message).toContain("GAPS.20");
+  });
+
+  it("refuses a non-string id with the reason", () => {
+    function Host(): ReactElement {
+      useDraggable({ id: 7 as unknown as string });
+      return <span />;
+    }
+    const message = refusalOf(
+      <DndContext>
+        <Host />
+      </DndContext>,
+    );
+    expect(message).toContain("id must be a string");
+    expect(message).toContain("GAPS.26");
+  });
+
+  it("has the compile-level shapes a dnd-kit host annotates", () => {
+    expectTypeOf<ClientRect>().toEqualTypeOf<Rect>();
+    expectTypeOf<UniqueIdentifier>().toEqualTypeOf<string>();
+    expectTypeOf<Over["data"]>().toEqualTypeOf<Record<string, unknown>>();
+    expectTypeOf<DragOverEvent>().toEqualTypeOf<DndDragEvent>();
+    expectTypeOf<DragCancelEvent>().toEqualTypeOf<DndDragEvent>();
+    expectTypeOf<SensorBag["sensor"]>().toEqualTypeOf<unknown>();
+    expectTypeOf<typeof useSensor>().returns.toEqualTypeOf<SensorBag>();
+    expectTypeOf<SortableState["setActivatorNodeRef"]>().toEqualTypeOf<(node: Element | null) => void>();
+    expectTypeOf<SortableState["listeners"]>().toEqualTypeOf<DraggableSyntheticListeners>();
+    expectTypeOf<UseDraggableOptions["disabled"]>().toEqualTypeOf<DndDisabled | undefined>();
+    expectTypeOf<DragOverlayProps["className"]>().toEqualTypeOf<string | undefined>();
+    expectTypeOf<DragOverlayProps["dropAnimation"]>().toEqualTypeOf<DropAnimation | null | undefined>();
+    expectTypeOf<Parameters<Strategy>[0]>().toEqualTypeOf<CollisionInput>();
+    expectTypeOf(defaultAnimateLayoutChanges).toEqualTypeOf<AnimateLayoutChanges>();
+    expectTypeOf(migrationCollision).toEqualTypeOf<Strategy>();
+    // Every compile-level fixture is read, so "it typechecks" is not the only assertion.
+    expect([
+      migrationClientRect.width,
+      migrationId,
+      migrationOver.id,
+      migrationOver.data["current"],
+      migrationLayoutAnswer({ isSorting: true, wasDragging: false }),
+      migrationDropAnimation.duration,
+      Object.keys(migrationListeners).length,
+      typeof migrationDisabled === "object" && migrationDisabled.droppable,
+      migrationDragOver.delta.x,
+      migrationDragCancel.active.id,
+    ]).toEqual([100, "row-1", "row-1", { type: "row" }, false, 180, 1, false, 0, "a"]);
   });
 });

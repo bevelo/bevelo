@@ -62,7 +62,10 @@ export const iconButton = defineComponent({
       } else {
         element.setAttribute("aria-label", p.label);
       }
-      element.setAttribute("data-slot", "icon-button");
+      // Deliberately not a data-slot: the hosted button already wrote "button" there, and
+      // overwriting it would take away the button's own styles — an icon button would lose the
+      // thing it is a variant of. The wrapper marks the variant instead (data-icon-button), and
+      // the button keeps its own slot, size and variant.
       element.setAttribute("data-size", p.size);
       element.setAttribute("data-variant", p.variant);
       if (p.active) {
@@ -125,6 +128,7 @@ export const iconButton = defineComponent({
           tag: "div",
           attrs: {
             "data-slot": "icon-button-wrapper",
+            "data-icon-button": "",
             "data-size": p.size,
             "data-variant": p.variant,
             "data-disabled": p.disabled ? "" : undefined,

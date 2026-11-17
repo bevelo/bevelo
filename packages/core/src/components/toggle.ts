@@ -17,7 +17,8 @@
 //
 // @stable — follows semver.
 
-import { defineComponent, prop } from "../component";
+import { defineComponent, prop, propSlot } from "../component";
+import type { Slots } from "../component";
 import type { Child } from "../render";
 
 /** The states of the button. */
@@ -55,6 +56,9 @@ export const toggle = defineComponent({
     onChange: prop.fn<(pressed: boolean) => void>().aliasedAs("onPressedChange"),
   },
   setup({ props, scope, machine }) {
+    // The icon part is the `icon` slot's node, so an adapter that owns React
+    // nodes mounts them there rather than converting them.
+    const slots: Slots = {};
     const m = machine<ToggleStates, NoContext, ToggleEvents>({
       initial: props.peek().defaultPressed ? "on" : "off",
       create: () => ({}),
@@ -109,6 +113,7 @@ export const toggle = defineComponent({
     };
 
     return {
+      slots,
       api: {
         /** Whether the button is pressed right now. */
         get pressed(): boolean {
@@ -145,7 +150,7 @@ export const toggle = defineComponent({
           },
           children: [
             current.icon.length > 0
-              ? {
+              ? propSlot(slots, "icon", {
                   tag: "span",
                   attrs: {
                     "data-icon": "",
@@ -156,7 +161,7 @@ export const toggle = defineComponent({
                         : undefined,
                   },
                   children: [...current.icon],
-                }
+                })
               : undefined,
             current.label,
           ],

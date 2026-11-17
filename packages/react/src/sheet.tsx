@@ -3,11 +3,11 @@
  * was given, follows a finger, and hands a pull to its scroll body before
  * taking it.
  *
- * `children` is React content: the core definition is the dialog family's, so
- * the host's nodes are portalled into the sheet's body slot and a kit
- * component can live there. The definition itself is in ./sheet-component, and
- * it is core's dialog family plus the popups foundation's sheet maths - this
- * module only places it.
+ * `children` is React content: the definition is @ui-kit/core's sheet, and the
+ * adapter portals the host's nodes into the content slot inside the sheet's
+ * body scroll region, so a kit component can live there and still be the
+ * element the scroll hand-off reads. ./sheet-component re-exports the core
+ * definition; this module only names it for React.
  *
  * @experimental - the core foundation behind it is new; the shape may change in
  * any minor release.

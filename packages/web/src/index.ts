@@ -35,6 +35,7 @@ export {
   UiToastElement,
   UiFieldElement,
   UiSeparatorElement,
+  UiSheetElement,
 } from "./elements";
 export {
   attributeNameFor,

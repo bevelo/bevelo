@@ -117,3 +117,57 @@ prop instead of a class:
 The codemod deliberately does not touch test files: a test that asserts a dnd-kit strategy ran is asserting the
 thing being deleted, and it should be rewritten by hand with the plan API it now observes.
 
+
+## The migration, proven (not promised)
+
+A migration proof was run against a throwaway copy of verdeln in `/tmp`: copy the packages and apps, mirror
+node_modules, run `scripts/codemod-dnd-kit.mjs`, then typecheck the rewritten files against this kit's real
+types with a tsconfig whose `paths` point at the kit's sources. Baseline: the same file list from an
+unmodified copy, which produced **zero** pre-existing errors, so every error was the migration's.
+
+| | first run | after the bridge and codemod fixes |
+|---|---|---|
+| files the codemod rewrites | 40 | **57** |
+| rewritten files that typecheck clean | 4 / 40 | **33 / 57** |
+| errors inside the rewritten files | **168** | **91** |
+| errors whose cause was a missing kit symbol | 100 | **0** |
+
+The classes that closed, with the fix each needed:
+
+| class | errors | fix |
+|---|---|---|
+| `transformCss` unresolved | 16 | the codemod rewrote the call but never emitted the import |
+| `setActivatorNodeRef` missing | 20 | the bridge registers the handle as the engine's `DraggableNode.handle` |
+| collision exports missing (`closestCenter`, `closestCorners`, `rectIntersection`, `pointerWithin`) | 21 | re-exported from the bridge |
+| `DragOverEvent` / `DragCancelEvent` | 8 | aliases of the one event shape |
+| `useSensor` / `useSensors` | 4 | identity helpers that compile and still refuse a pointer sensor at `DndContext` |
+| `disabled: { draggable, droppable }` | 2 | per-role disabled, honoured by the pointer guard |
+| `animateLayoutChanges`, `measuring`, `defaultAnimateLayoutChanges` | 5 | accepted and ignored — the plan and the per-frame measurement replace them |
+| `UniqueIdentifier`, `DropAnimation`, `Overlay className`, `Over`, `Collision`, `ClientRect` | 8 | types added, non-string ids refused by name |
+| strategy tokens still referenced | 4 | routed to the bridge's no-ops instead of being deleted |
+
+**What is left is irreducible, and it is 91 errors in two groups:**
+
+1. **45 in `packages/drag-core/src/collision.ts`** — a custom `CollisionDetection` written against dnd-kit's
+   `droppableContainers`/`droppableRects` arrays. The engine's `Strategy` takes a `CollisionInput` and returns
+   one answer; there is no bridge for a function that reads the library's internal containers. **That package is
+   deleted in the migration plan**, so this is the work it is deleted to avoid.
+2. **46 documented holes** in event payloads: `active.data.current` (read `active.data`), `activatorEvent` and
+   `collisions` (not modelled), `over.rect` (use `useDroppable().rect`), synthetic-vs-DOM `listeners` types. Each
+   is a two-line edit at the call site, and each is listed in the codemod's report rather than silently dropped.
+
+The codemod now also has `--verify`: it fails if it emits an identifier without its import, or drops an import
+that is still referenced — the two bugs the proof found.
+
+### The hand edits, per file
+
+| file | the edit |
+|---|---|
+| `packages/drag-core/src/collision.ts` | rewrite as a `Strategy` over `CollisionInput`, or delete the package |
+| `packages/drag-core/src/sensors.ts` | a `PointerSensor` subclass that gates on the event target has no counterpart: replace with `activation={{ distance, delayMs, tolerance }}` and gate on the row or handle |
+| `apps/web/src/pages/tasks/TasksBoardView.tsx` | `sensors={[KeyboardSensor]}`, `activation`, `over.rect` → the droppable's rect |
+| `apps/web/src/editor/…/useRuntimeDocumentSessionDnd.ts` | `sensors={[KeyboardSensor]}` |
+| `apps/web/src/collections/CollectionMultiTagSelect.tsx` | delete the `measuring` block |
+| `packages/collection-view/src/context/boardCardSessionDragOverlayContext.tsx` | `useDndMonitor` from the bridge; delete `measuring` |
+| `packages/collection-view/src/views/property/CollectionStatusGroupsEditor.tsx` | delete `measuring`, `PointerSensor` → `activation` |
+| `packages/drag-core/src/kanban/useKanbanDndKernel.ts`, `packages/ui/src/components/kanban/kanban.tsx` | `useDndMonitor` from the bridge; the kanban also needs `DragOverlay className` |

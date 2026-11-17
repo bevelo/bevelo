@@ -233,25 +233,39 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 
 | Component | Parts |
 | --- | --- |
+| `alert` | `close`, `description`, `icon`, `title` |
 | `alert-dialog` | `actions`, `cancel`, `confirm` |
+| `aspect-ratio` | `frame` |
 | `autocomplete` | `clear`, `empty`, `icon`, `input`, `label`, `loading`, `option`, `popup`, `root`, `trigger` |
 | `avatar` | `avatar`, `image`, `initials` |
+| `badge` | `dot` |
+| `breadcrumb` | `ellipsis`, `item`, `link`, `separator` |
 | `calendar` | `heading`, `month`, `year` |
+| `card` | `action`, `content`, `description`, `footer`, `title` |
 | `carousel` | `autoplay`, `dot`, `dots`, `next`, `previous`, `progress`, `region`, `slide`, `tile`, `track`, `viewport` |
 | `checkbox` | `indicator` |
 | `color-picker` | `area`, `area-canvas`, `area-thumb`, `channel-input`, `input`, `slider`, `slider-thumb`, `swatch`, `swatch-item`, `swatches` |
 | `combobox` | `clear`, `create`, `icon`, `indicator`, `label`, `status`, `trigger` |
 | `command` | `empty`, `group-label`, `input`, `item-icon`, `list`, `option`, `option-label`, `option-shortcut`, `panel`, `status` |
+| `context-menu` | `anchor` |
 | `date-picker` | `clear`, `hint`, `preset` |
 | `dialog` | `description`, `title` |
 | `drawer` | `close`, `handle` |
+| `empty-state` | `action`, `description`, `empty`, `icon`, `title` |
+| `error-state` | `error`, `retry` |
 | `field` | `description`, `error`, `group`, `legend`, `set` |
+| `image` | `fallback`, `frame`, `image` |
 | `image-cropper` | `grid`, `handle`, `preview` |
 | `input` | `input-wrapper` |
+| `input-group` | `addon-end`, `addon-start`, `button`, `control` |
+| `item` | `content`, `description`, `leading`, `meta`, `title`, `trailing` |
+| `kbd` | `key` |
 | `listbox` | `icon`, `indicator` |
+| `loader` | `label`, `status` |
 | `mention-menu` | `empty`, `group`, `group-label`, `hint`, `icon`, `input`, `item`, `label`, `list`, `panel`, `root`, `separator`, `status` |
 | `menu` | `arrow`, `icon`, `indicator`, `item`, `label` |
 | `meter` | `bar`, `label`, `track` |
+| `native-select` | `icon` |
 | `navigation-menu` | `indicator`, `item`, `viewport` |
 | `number-input` | `group`, `input` |
 | `otp-input` | `group`, `separator` |
@@ -261,9 +275,13 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 | `rating` | `rating`, `star` |
 | `scroll-area` | `content`, `corner` |
 | `select` | `all`, `button`, `icon`, `indicator`, `input`, `label`, `listbox`, `option`, `status` |
+| `sheet` | `body`, `close`, `handle` |
+| `skeleton` | `line`, `skeleton` |
 | `slider` | `fill`, `thumb`, `track` |
 | `sortable` | `instructions` |
 | `sortable-engine` | `handle`, `instructions` |
+| `spinner` | `ring` |
+| `steps` | `description`, `indicator`, `label`, `labels`, `step` |
 | `switch` | `thumb` |
 | `tabs` | `icon`, `indicator`, `list`, `panel`, `tab` |
 | `textarea` | `textarea-wrapper` |

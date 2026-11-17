@@ -10,7 +10,7 @@
 // until after the render, and doing DOM work during render is what makes
 // StrictMode double-renders observable.
 //
-// Two prop channels are translated, and only two, because a translation the
+// Three prop channels are translated, and only three, because a translation the
 // schema cannot describe would be a guess:
 //
 //   children  components that take their content as a description list declare
@@ -30,6 +30,17 @@
 //             shape: text, numbers and `{ tag }` descriptions are descriptions,
 //             anything else (a React element, a fragment, an array of them) is React
 //             content.
+//
+//   slots     a component whose schema declares list props other than `children`
+//             (a card's `action`, an item's `leading`) can name them in `slots`
+//             and have them filled by React nodes instead of converted text. The
+//             core component renders the part and records its element on
+//             `instance.slots[<prop>]` (`propSlot`), and the adapter portals the
+//             host's nodes into it: a slot is a node the description hands over,
+//             while `children` is a tree the renderer patches, which is why an
+//             element a slot accepts is still refused as content (./children).
+//             Without the declaration the prop keeps its description-only type
+//             and its conversion.
 //
 //   events    the schema names its events the way the DOM does (`onClick`,
 //             `onChange`, `onInput`), so there is usually nothing to translate:
@@ -70,6 +81,8 @@ import type { ComponentFactory } from "./use-component";
 import { useComponent, useIsClient, useIsomorphicLayoutEffect } from "./use-component";
 import { toChildren } from "./children";
 import { descriptionNode } from "./describe";
+import { SLOT_MARKER, slotChannel, useSlotPortals } from "./slot";
+import type { SlotContent } from "./slot";
 import { usePrimitivePart } from "./primitive";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 
@@ -255,6 +268,27 @@ type ReactPropsOf<Schema_ extends Schema> = Schema_ extends {
   : PropsOf<Schema_>;
 
 /**
+ * What a named slot prop accepts: React nodes to portal into the slot's element,
+ * or the description children the prop took before slots existed.
+ *
+ * Both are one value because the prop is one prop; which it is decides the
+ * channel, and a value that is both is refused (./slot's `slotChannel`).
+ */
+export type SlotValue = ReactNode | readonly Child[];
+
+/**
+ * The props a component's named slots widen.
+ *
+ * A slot prop's schema type is a description list; a React host writes JSX there
+ * and the adapter portals it, so the declared names widen to `SlotValue`. Every
+ * other prop keeps its schema type, and a component that names no slots widens
+ * nothing.
+ */
+type SlotPropsOf<Schema_ extends Schema, SlotNames extends readonly string[]> = {
+  [K in SlotNames[number] & keyof Schema_]?: SlotValue | undefined;
+};
+
+/**
  * The props for a component that offers a content-returning callback.
  *
  * A renderRow-style prop is typed in the schema as a function returning Child[];
@@ -314,8 +348,10 @@ type PublicPropsOf<
   Schema_ extends Schema,
   Events extends EventMap,
   Widened extends string,
-> = Omit<ReactPropsOf<Schema_>, Widened> &
+  SlotNames extends readonly string[] = readonly [],
+> = Omit<ReactPropsOf<Schema_>, Widened | (SlotNames[number] & string)> &
   WidenedRenderProps<Widened> &
+  SlotPropsOf<Schema_, SlotNames> &
   EventAliases<Schema_, Events> &
   RenderableProps;
 
@@ -325,7 +361,8 @@ export type ComponentPropsOf<
   Events extends EventMap,
   Widened extends string,
   Ref,
-> = PublicPropsOf<Schema_, Events, Widened> & { ref?: RefProp<Ref> };
+  SlotNames extends readonly string[] = readonly [],
+> = PublicPropsOf<Schema_, Events, Widened, SlotNames> & { ref?: RefProp<Ref> };
 
 /**
  * What `createReactComponent` returns: a function component whose props a host
@@ -454,6 +491,7 @@ export function createReactComponent<
   Ref = unknown,
   Widened extends string = never,
   const Channels extends boolean = false,
+  const SlotNames extends readonly string[] = readonly [],
 >(
   factory: ComponentFactory<Schema_, Api>,
   options: ReactComponentOptions & {
@@ -466,8 +504,21 @@ export function createReactComponent<
     renderProps?: { [K in Widened]: (value: unknown) => unknown } | undefined;
     refValue?: ((instance: { api: Api; element: HTMLElement }) => Ref) | undefined;
     channels?: Channels | undefined;
+    /**
+     * The list props that are named slots: a card's `action` and `footer`, an
+     * item's `leading` and `trailing`. Each must be a description-list prop the
+     * core component records on `instance.slots` (see @ui-kit/core's `propSlot`).
+     *
+     * A named slot accepts React elements, which the adapter portals into the
+     * element the component rendered, as well as the description children it took
+     * before. `children` is not a slot: it is converted (or portalled into the
+     * content slot) and needs no declaration.
+     */
+    slots?: SlotNames | undefined;
   } = {},
-): ReactComponent<ComponentPropsOf<Schema_, Events, Widened, Ref> & ChannelsOf<Channels>> {
+): ReactComponent<
+  ComponentPropsOf<Schema_, Events, Widened, Ref, SlotNames> & ChannelsOf<Channels>
+> {
   const container = options.container ?? "div";
   const refValue = options.refValue;
   const renderProps = (options.renderProps ?? {}) as Record<string, (value: unknown) => unknown>;
@@ -488,8 +539,28 @@ export function createReactComponent<
   }
   events.push(...(Object.entries(derived) as [string, string][]));
   const convertsChildren = schema["children"]?.kind === "list";
+  // The named slots this wrapper declared, validated once at definition time: a
+  // name that is not a list prop could never reach a node, and `children` is the
+  // content channel rather than a slot.
+  const slotNames: readonly string[] = options.slots ?? [];
+  for (const name of slotNames) {
+    const spec = schema[name];
+    if (spec === undefined) {
+      throw new Error(`${factory.name}: "${name}" is not a prop, so it cannot be a named slot.`);
+    }
+    if (name === "children") {
+      throw new Error(
+        `${factory.name}: "children" is the content channel, not a named slot: React nodes there are portalled into the content slot (or converted), and need no declaration.`,
+      );
+    }
+    if (spec.kind !== "list") {
+      throw new Error(
+        `${factory.name}: the "${name}" prop is a ${spec.kind}, not a description list, so it has no slot element to fill.`,
+      );
+    }
+  }
 
-  type PublicProps = ComponentPropsOf<Schema_, Events, Widened, Ref>;
+  type PublicProps = ComponentPropsOf<Schema_, Events, Widened, Ref, SlotNames>;
 
   /** What a public props object becomes for the instance. */
   interface TranslatedProps {
@@ -497,6 +568,8 @@ export function createReactComponent<
     readonly content: unknown;
     readonly descriptionChannel: boolean;
     readonly instanceProps: PropsOf<Schema_>;
+    /** The React nodes to portal into named slots, one entry per filled slot. */
+    readonly slotContent: readonly SlotContent[];
   }
 
   /**
@@ -522,6 +595,25 @@ export function createReactComponent<
         ...given,
         children: descriptionChannel ? toChildren(content as ReactNode) : [],
       };
+    }
+    // A declared named slot: React elements are withheld here and portalled into
+    // the part's element (below), description children convert exactly as they
+    // always did, and a value that is both is refused by `slotChannel`.
+    const slotContent: SlotContent[] = [];
+    for (const name of slotNames) {
+      const value = given[name];
+      if (value === undefined || value === null) {
+        continue;
+      }
+      const current = translated ?? given;
+      if (slotChannel(name, value) === "react") {
+        slotContent.push({ name, content: value as ReactNode });
+        // An empty child is what keeps the component rendering the part the
+        // portal lives in; the nodes themselves are mounted by React.
+        translated = { ...current, [name]: [SLOT_MARKER] };
+      } else {
+        translated = { ...current, [name]: toChildren(value as ReactNode) };
+      }
     }
     for (const [name, convert] of Object.entries(renderProps)) {
       const value = (translated ?? given)[name];
@@ -557,6 +649,7 @@ export function createReactComponent<
       content,
       descriptionChannel,
       instanceProps: (translated ?? given) as unknown as PropsOf<Schema_>,
+      slotContent,
     };
   }
 
@@ -593,7 +686,7 @@ export function createReactComponent<
     // makes this instance's generated ids unique in the document and identical in
     // the server render and the hydration pass.
     const idSeed = useIdSeed();
-    const { ref, content, descriptionChannel, instanceProps } = translate(props);
+    const { ref, content, descriptionChannel, instanceProps, slotContent } = translate(props);
     const seeded = factoryWithIdSeed(factory as SeededFactory<Schema_, Api>, idSeed);
     const instance = useComponent(seeded, instanceProps);
     // False during a server render and during hydration's first pass. Nothing of
@@ -633,8 +726,15 @@ export function createReactComponent<
     const slot = instance?.slots?.content ?? instance?.slots?.panel;
     const portalled =
       isClient && convertsChildren && !descriptionChannel && content !== undefined && slot !== undefined
-        ? createPortal(content as ReactNode, slot)
+        ? createPortal(content as ReactNode, slot, "content")
         : undefined;
+
+    // A named slot is the element the component rendered for one of its own list
+    // props (propSlot in @ui-kit/core); the host's React nodes are portalled into
+    // it, so a slot holds a mounted component rather than a hole. The nodes are
+    // owned by React exactly as the content slot's are, and the portal goes when
+    // the prop stops carrying React content, which is what keeps no orphan behind.
+    const slotPortals = useSlotPortals(instance, slotContent, isClient);
 
     // A component with no slot keeps today's behaviour: React content is
     // converted to descriptions. That decision needs the instance (the slot is
@@ -684,7 +784,11 @@ export function createReactComponent<
       }
     }
 
-    return reactCreateElement(container, { ref: host }, isClient ? portalled : described);
+    return reactCreateElement(
+      container,
+      { ref: host },
+      isClient ? [portalled, ...slotPortals] : described,
+    );
   }
 
   /**
@@ -707,7 +811,18 @@ export function createReactComponent<
     // from the described pass on a server and from the live instance afterwards,
     // and both have to name the same ids.
     const idSeed = useIdSeed();
-    const { ref, content, descriptionChannel, instanceProps } = translate(props);
+    const { ref, content, descriptionChannel, instanceProps, slotContent } = translate(props);
+    // There is no slot node on this path: the component's own element is never
+    // inserted, so a React element in a named slot would have nowhere to go.
+    // Refusing it here names the prop; converting instead would drop it silently.
+    if (slotContent.length > 0) {
+      const names = slotContent.map((entry) => '"' + entry.name + '"').join(", ");
+      throw new Error(
+        `${factory.name}: the render escape hatch owns the element, so the ` +
+          names +
+          " slot has no node to fill. Pass that slot its description children (toChildren), or render the component without its render prop.",
+      );
+    }
     const seeded = factoryWithIdSeed(factory as SeededFactory<Schema_, Api>, idSeed);
     const instance = useComponent(seeded, instanceProps);
     const hostChildren =

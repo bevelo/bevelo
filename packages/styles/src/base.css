@@ -2028,7 +2028,7 @@ div:has(> [data-picker-toggle]) > input {
   display: contents;
 }
 
-:is([data-icon-button-host] > button, button[data-slot="icon-button"]) {
+:is([data-icon-button-host] > button, [data-icon-button] button) {
   display: inline-flex;
   align-items: center;
   justify-content: center;

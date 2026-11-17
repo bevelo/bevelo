@@ -94,6 +94,7 @@
     "./segmented-control": "./src/components/segmented-control.ts",
     "./select": "./src/components/select.ts",
     "./separator": "./src/components/separator.ts",
+    "./sheet": "./src/components/sheet.ts",
     "./sidebar": "./src/components/sidebar.ts",
     "./signal": "./src/signal.ts",
     "./skeleton": "./src/components/skeleton.ts",

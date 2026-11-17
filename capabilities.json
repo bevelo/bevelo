@@ -704,6 +704,15 @@
         "package": "@ui-kit/core"
       },
       {
+        "id": "core.sheet",
+        "status": "owned",
+        "summary": "The sheet as a component: a dialog-family panel anchored to an edge that rests on the detents it was given, rubber-bands past them, hands a pull to its own scroll body before taking it, and reports every close with its reason. The element is portalled, the body is a scroll region, and the geometry is the popups foundation's sheet modules (resolveDetents, sheetExtent, decideSheetRelease, handoffScroll).",
+        "exports": [
+          "sheet"
+        ],
+        "package": "@ui-kit/core"
+      },
+      {
         "id": "core.foundation.focus",
         "status": "owned",
         "summary": "The focus foundation domain: the maths and models the components share, as pure code with the DOM at the edge.",

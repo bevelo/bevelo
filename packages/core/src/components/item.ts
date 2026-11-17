@@ -13,7 +13,7 @@
 // @experimental — new block; the shape may change in any minor release; it
 // becomes @stable when a component ships on it.
 
-import { contentSlot, defineComponent, prop } from "../component";
+import { contentSlot, defineComponent, prop, propSlot } from "../component";
 import type { Slots } from "../component";
 import type { Child, Description } from "../render";
 
@@ -44,14 +44,16 @@ export const item = defineComponent({
       slots,
       view() {
         const p = props();
+        // The two side regions are their slots' nodes; propSlot records each
+        // element on instance.slots and leaves the description untouched.
         const leading: Description | null =
           p.leading.length === 0
             ? null
-            : {
+            : propSlot(slots, "leading", {
                 tag: "div",
                 attrs: { "data-slot": "item-leading", "data-part": "leading" },
                 children: [...p.leading],
-              };
+              });
         const content: Description = {
           tag: "div",
           attrs: { "data-slot": "item-content", "data-part": "content" },
@@ -77,7 +79,7 @@ export const item = defineComponent({
         const trailing: Description | null =
           p.meta === "" && p.trailing.length === 0
             ? null
-            : {
+            : propSlot(slots, "trailing", {
                 tag: "div",
                 attrs: { "data-slot": "item-trailing", "data-part": "trailing" },
                 children: [
@@ -90,7 +92,7 @@ export const item = defineComponent({
                       },
                   ...p.trailing,
                 ],
-              };
+              });
 
         return {
           tag: "div",

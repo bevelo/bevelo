@@ -18,6 +18,7 @@ export type {
   PropsOfComponent,
   ReactComponent,
   ReactComponentOptions,
+  SlotValue,
 } from "./component";
 export { hasUnsupportedContent, toChildren } from "./children";
 export { Icon } from "./icon";
@@ -521,23 +522,45 @@ export type {
 
 // The dnd-kit parity surface: the symbols a host imports that the bridge now answers.
 export {
+  closestCenter,
+  closestCorners,
+  defaultAnimateLayoutChanges,
+  horizontalListSortingStrategy,
   KeyboardSensor,
-  sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
+  pointerWithin,
+  rectIntersection,
   rectSortingStrategy,
+  sortableKeyboardCoordinates,
   useDndMonitor,
+  useSensor,
+  useSensors,
+  verticalListSortingStrategy,
 } from "./compat";
 export type {
+  AnimateLayoutChanges,
+  AnimateLayoutChangesArgs,
+  ClientRect,
+  Collision,
+  CollisionInput,
+  DndDisabled,
   DndMonitorEvent,
   DndMonitorEventType,
   DndMonitorHandlers,
   DraggableAttributes,
+  DraggableSyntheticListeners,
+  DragCancelEvent,
   DragEndEvent,
   DragMoveEvent,
+  DragOverEvent,
   DragStartEvent,
+  DropAnimation,
   KeyboardCoordinateMark,
   KeyboardSensorToken,
+  Over,
+  SensorBag,
   SensorDescriptor,
   SensorOptions,
   SortingStrategyToken,
+  Strategy,
+  UniqueIdentifier,
 } from "./compat";

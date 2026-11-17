@@ -22,7 +22,7 @@ describe("server safety", () => {
   });
 
   it("kept every element and the runtime importable anyway", () => {
-    expect(Object.keys(elements)).toHaveLength(20);
+    expect(Object.keys(elements)).toHaveLength(21);
     expect(runtime.hasElementRegistry()).toBe(false);
     expect(typeof runtime.renderElementMarkup).toBe("function");
   });

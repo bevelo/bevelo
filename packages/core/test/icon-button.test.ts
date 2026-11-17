@@ -39,7 +39,11 @@ describe("icon-button", () => {
     const instance = mount({ label: "Close", size: "lg", variant: "outline" });
     const button = hosted(instance.element);
     expect(button.getAttribute("aria-label")).toBe("Close");
-    expect(button.getAttribute("data-slot")).toBe("icon-button");
+    // The hosted button keeps its own slot: the icon variant is the wrapper's attribute, because
+    // overwriting data-slot here would strip the button's own styles from the thing it styles.
+    expect(button.getAttribute("data-slot")).toBe("button");
+    // The wrapper is the instance's own element, so the marker is on it rather than inside it.
+    expect(instance.element.hasAttribute("data-icon-button")).toBe(true);
     expect(button.getAttribute("data-size")).toBe("lg");
     expect(button.getAttribute("data-variant")).toBe("outline");
   });

@@ -14,7 +14,7 @@
 // @experimental — new block; the shape may change in any minor release; it
 // becomes @stable when a component ships on it.
 
-import { contentSlot, defineComponent, prop } from "../component";
+import { contentSlot, defineComponent, prop, propSlot } from "../component";
 import type { Slots } from "../component";
 import type { Child, Description } from "../render";
 
@@ -42,6 +42,16 @@ export interface StatusScreenOptions {
   readonly children: readonly Child[];
   /** The slot element the adapter fills; omitted by a component with no slot. */
   readonly slot?: Description;
+  /** The setup's slot map: with it, the icon and the actions are named slots
+   * (`slots.icon`, `slots.action`) an adapter can mount React nodes in. */
+  readonly slots?: Slots;
+}
+
+/** The icon and action parts are named slots when the caller passes its slot map,
+ * so an adapter can mount React nodes in them; without one the description is
+ * returned exactly as written. */
+function withSlot(slots: Slots | undefined, name: string, description: Description): Description {
+  return slots === undefined ? description : propSlot(slots, name, description);
 }
 
 /** The children a status screen renders, in reading order. Shared so empty-state
@@ -51,11 +61,11 @@ export function statusScreen(options: StatusScreenOptions): Child[] {
   const icon: Description | null =
     options.icon.length === 0
       ? null
-      : {
+      : withSlot(options.slots, "icon", {
           tag: "div",
           attrs: { "data-slot": prefix + "-icon", "data-part": "icon", "aria-hidden": "true" },
           children: [...options.icon],
-        };
+        });
   const title: Description | null =
     options.title === ""
       ? null
@@ -75,11 +85,11 @@ export function statusScreen(options: StatusScreenOptions): Child[] {
   const action: Description | null =
     options.action.length === 0
       ? null
-      : {
+      : withSlot(options.slots, "action", {
           tag: "div",
           attrs: { "data-slot": prefix + "-action", "data-part": "action" },
           children: [...options.action],
-        };
+        });
   return [
     icon,
     title,
@@ -119,6 +129,7 @@ export const emptyState = defineComponent({
             action: p.action,
             children: p.children,
             slot: contentSlot(slots, "content", "div"),
+            slots,
           }),
         };
       },

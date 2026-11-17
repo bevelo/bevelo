@@ -6,10 +6,15 @@
 // unchanged - it reads no DOM - and the component is core's, placed by the
 // adapter like every other one.
 //
-// `fallback` is a description list (write it with `toChildren`), because the
-// fallback is painted where the picture would have been. `onStatusChange` is the
-// schema's own name; the load lifecycle itself is the browser's, so the component
-// reports it rather than owning it.
+// `fallback` is a named slot: the core component renders the fallback's element
+// when the picture fails (or has no source) and records it, so a host writes
+// `fallback={<Icon name="image" />}` and React mounts the icon where the picture
+// would have been; a description list or a string still converts. The slot only
+// exists while the fallback is showing, so a host that needs the React fallback
+// to appear on a load error it cannot predict should control the status
+// (`status="error"`). `onStatusChange` is the schema's own name; the load
+// lifecycle itself is the browser's, so the component reports it rather than
+// owning it.
 //
 // @experimental — the core primitive is new; the shape may change in any minor
 // release.
@@ -18,7 +23,7 @@ import { image } from "@ui-kit/core";
 import { createReactComponent } from "./component";
 import type { PropsOfComponent } from "./component";
 
-export const Image = createReactComponent(image, { channels: true });
+export const Image = createReactComponent(image, { channels: true, slots: ["fallback"] });
 
 /** Props for `Image`. */
 export type ImageProps = PropsOfComponent<typeof Image>;

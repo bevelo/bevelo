@@ -439,6 +439,33 @@ export function panelSlot(slots: Slots, tag = "div", key?: string): Description 
   return description;
 }
 
+/**
+ * Records a part the component already renders as the node a named slot prop
+ * fills, and returns it unchanged otherwise.
+ *
+ * Why this is not another `contentSlot`. A content slot is an element the
+ * component inserts for the host and never puts content of its own in. A named
+ * slot is a part the component renders for its own description children - a
+ * card's action row, an item's trailing region, an image's fallback - and the
+ * element exists because the host passed children for it. The description stays
+ * exactly as the component wrote it (same tag, same attributes, no wrapper
+ * element, so layout and the stylesheet are untouched); the ref is the only
+ * addition, and it is what puts the element on `instance.slots[<prop>]`.
+ *
+ * An adapter that owns React nodes reads that element and mounts them inside it
+ * instead of asking the description channel to convert them; a host that fills
+ * the slot by light DOM does the same. Core never learns which, and the
+ * description children the element already holds keep working - a host whose
+ * adapter does not know about slots sees exactly what it saw before, because a
+ * ref changes no markup.
+ *
+ * The name is the schema prop it serves: a card's `action` is slots.action, and
+ * an adapter that portals into a slot reads `instance.slots.action`.
+ */
+export function propSlot(slots: Slots, name: string, description: Description): Description {
+  return { ...description, ref: refFor(slots, name) };
+}
+
 export interface ComponentInstance<Schema_ extends Schema, Api> {
   /** The rendered root. Adapters insert it; its identity is stable unless the
    * view changes the root tag (which is an error, not a rename). */

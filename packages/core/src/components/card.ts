@@ -16,7 +16,7 @@
 // @experimental — new block; the shape may change in any minor release; it
 // becomes @stable when a component ships on it.
 
-import { contentSlot, defineComponent, prop } from "../component";
+import { contentSlot, defineComponent, prop, propSlot } from "../component";
 import type { Slots } from "../component";
 import { lazyInstanceId } from "../id";
 import type { Child, Description } from "../render";
@@ -48,6 +48,17 @@ export const card = defineComponent({
         const p = props();
         const headingId = p.title === "" ? undefined : autoId();
         const named = headingId !== undefined || p.action.length > 0;
+        // The action row and the footer are the nodes their slots fill, so the
+        // adapter that owns React nodes can mount them there; propSlot records
+        // each element on instance.slots and changes nothing else about it.
+        const action: Description | null =
+          p.action.length === 0
+            ? null
+            : propSlot(slots, "action", {
+                tag: "div",
+                attrs: { "data-slot": "card-action", "data-part": "action" },
+                children: [...p.action],
+              });
 
         const header: Description | null = named
           ? {
@@ -72,13 +83,7 @@ export const card = defineComponent({
                       attrs: { "data-slot": "card-description", "data-part": "description" },
                       children: [p.description],
                     },
-                p.action.length === 0
-                  ? null
-                  : {
-                      tag: "div",
-                      attrs: { "data-slot": "card-action", "data-part": "action" },
-                      children: [...p.action],
-                    },
+                action,
               ],
             }
           : null;
@@ -86,11 +91,11 @@ export const card = defineComponent({
         const footer: Description | null =
           p.footer.length === 0
             ? null
-            : {
+            : propSlot(slots, "footer", {
                 tag: "div",
                 attrs: { "data-slot": "card-footer", "data-part": "footer" },
                 children: [...p.footer],
-              };
+              });
 
         return {
           tag: "div",

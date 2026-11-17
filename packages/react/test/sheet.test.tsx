@@ -11,6 +11,7 @@ import { act, createRef } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { Button } from "../src/button";
 import { SheetDrawer } from "../src/drawer";
 import { Sheet } from "../src/sheet";
 
@@ -278,6 +279,27 @@ describe("sheet", () => {
     // Past the top there is nothing left to scroll, so the pull is the sheet's.
     await drag(body, [400], { startY: 340 });
     expect(root.style.height).toBe(String(window.innerHeight - 60) + "px");
+    view.unmount();
+  });
+
+  it("portals a kit component into the content slot inside the body region", () => {
+    // React content that is not description-shaped goes through the adapter's
+    // portal, into the core definition's content slot - which the sheet renders
+    // inside its body, so the frame that owns the scroll is also the frame a kit
+    // component lives in.
+    const view = render(
+      <Sheet open label="Filters">
+        <Button label="Apply" />
+      </Sheet>,
+    );
+    const root = panel();
+    const body = root.querySelector<HTMLElement>('[data-part="body"]');
+    if (body === null) {
+      throw new Error("no body");
+    }
+    const slot = body.querySelector<HTMLElement>('[data-slot="content"]');
+    expect(slot).not.toBeNull();
+    expect(slot?.querySelector("button")?.textContent).toContain("Apply");
     view.unmount();
   });
 

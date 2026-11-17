@@ -11,8 +11,10 @@
 //
 //   - the factory, from "export const <name> = defineComponent({ ... })";
 //   - the component name, from the "name: ..." field (the tag is "ui-" + name);
-//   - the prop schema, from the props: object — inline, or the "const <x> = {...}"
-//     a component declares once and passes by name;
+//   - the prop schema, from the props: object — inline, the "const <x> = {...}" a
+//     component declares once and passes by name, or a spread of one (the dialog
+//     family's configurations inherit its props), resolved from the same file or
+//     from a relative module the file imports the schema from;
 //   - each prop's kind from prop.<kind>(...), and the type argument of a data
 //     prop, which is the only place a value that has a number form is
 //     distinguishable from one that does not (types are erased at runtime);
@@ -56,8 +58,11 @@ const outDir = path.join(packageDir, "src", "elements");
  * publishes no "badge" or "card" subpath, and a generated element imports its
  * component through a subpath so a host's bundler can drop the ones it does not
  * use. "toggle" and "textarea" stand in their place so the count is the twenty
- * the distribution promises; when the subpaths exist, swapping them in is two
- * lines here plus a regeneration, which is the whole point of the generator.
+ * the distribution promised; "sheet" is the twenty-first, added when the sheet
+ * moved out of the React package and into core, which is what gave it the
+ * subpath this generator imports. When badge's and card's subpaths exist,
+ * swapping them in is two lines here plus a regeneration, which is the whole
+ * point of the generator.
  */
 const COMPONENTS = [
   "button",
@@ -80,6 +85,7 @@ const COMPONENTS = [
   "toast",
   "field",
   "separator",
+  "sheet",
 ];
 
 /**
@@ -199,8 +205,19 @@ function readObjectEntries(text, index) {
       cursor += 1;
       continue;
     }
-    if (text[cursor] === "." && text[cursor + 1] === ".") {
-      throw new Error("a spread in props is not generated: list the props explicitly");
+    if (text[cursor] === "." && text[cursor + 1] === "." && text[cursor + 2] === ".") {
+      // A spread of another schema is expanded before it is read (see
+      // expandSpreads): the dialog family declares its props once and each
+      // configuration spreads them, and that is a property the element should
+      // inherit rather than a reason for the component to copy the list.
+      cursor += 3;
+      const name = /^[A-Za-z_$][\w$]*/.exec(text.slice(cursor));
+      if (name === null) {
+        throw new Error("cannot read a spread at: " + text.slice(cursor, cursor + 40));
+      }
+      entries.push({ spread: name[0] });
+      cursor += name[0].length;
+      continue;
     }
     let key;
     if (text[cursor] === "\"" || text[cursor] === "'") {
@@ -361,11 +378,100 @@ function eventNameFor(propName) {
   return "ui-" + kebab(propName.replace(/^on/, ""));
 }
 
+/** The object literal a named schema is declared as in `source`, or undefined. */
+function schemaIn(source, name) {
+  const declaration = new RegExp("(?:export\\s+)?const\\s+" + name + "\\s*=\\s*\\{", "u").exec(
+    source,
+  );
+  if (declaration === null) {
+    return undefined;
+  }
+  return readObjectEntries(source, declaration.index + declaration[0].length - 1);
+}
+
+/** The module a named import in `source` comes from, or undefined. */
+function importSourceOf(source, name) {
+  const pattern = /import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+["']([^"']+)["']/gu;
+  for (const match of source.matchAll(pattern)) {
+    const names = match[1].split(",").map(function (part) {
+      return part.trim().replace(/^type\s+/u, "").split(/\s+as\s+/u)[0];
+    });
+    if (names.includes(name)) {
+      return match[2];
+    }
+  }
+  return undefined;
+}
+
+/** The file a relative specifier names, allowing the extension TypeScript omits. */
+function fileFor(fromFile, specifier) {
+  if (!specifier.startsWith(".")) {
+    return undefined;
+  }
+  const base = path.resolve(path.dirname(fromFile), specifier);
+  for (const candidate of [base + ".ts", path.join(base, "index.ts"), base]) {
+    if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+      return candidate;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Expands a `...schema` entry into the entries that schema declares, with the
+ * rule an object literal has: a later entry for the same name wins, and it keeps
+ * the position of the first.
+ *
+ * The schema is read from the same file's const, or from a const in a relative
+ * module the file imports it from. Both are the shape core's component family
+ * uses: alert-dialog and drawer spread dialogProps, so the family's props are
+ * declared once and every configuration inherits them; the sheet does the same.
+ * Reading the spread is what keeps that rule available to a component that is
+ * generated, instead of forcing the component to copy a list that would drift.
+ */
+function expandSpreads(entries, source, filePath, depth) {
+  const merged = new Map();
+  for (const entry of entries) {
+    if (entry.spread === undefined) {
+      merged.set(entry.key, entry);
+      continue;
+    }
+    if (depth >= 3) {
+      throw new Error("spreads nested more than three deep are not generated: " + filePath);
+    }
+    const local = schemaIn(source, entry.spread);
+    if (local !== undefined) {
+      for (const inner of expandSpreads(local, source, filePath, depth + 1)) {
+        merged.set(inner.key, inner);
+      }
+      continue;
+    }
+    const specifier = importSourceOf(source, entry.spread);
+    const file = specifier === undefined ? undefined : fileFor(filePath, specifier);
+    if (file === undefined) {
+      throw new Error(
+        "props spreads " + entry.spread + ", which is neither a const in this file nor a schema imported from a relative module: " + filePath,
+      );
+    }
+    const innerSource = fs.readFileSync(file, "utf8");
+    const schema = schemaIn(innerSource, entry.spread);
+    if (schema === undefined) {
+      throw new Error(
+        "props spreads " + entry.spread + ", which " + file + " does not declare as a const object",
+      );
+    }
+    for (const inner of expandSpreads(schema, innerSource, file, depth + 1)) {
+      merged.set(inner.key, inner);
+    }
+  }
+  return [...merged.values()];
+}
+
 /** The schema a props: declaration names, read from its absolute index. */
-function readSchema(source, start) {
+function readSchema(source, start, filePath) {
   const cursor = skipTrivia(source, start);
   if (source[cursor] === "{") {
-    return readObjectEntries(source, cursor);
+    return expandSpreads(readObjectEntries(source, cursor), source, filePath, 0);
   }
   const reference = /^([A-Za-z_$][\w$]*)/.exec(source.slice(cursor));
   if (reference === null) {
@@ -380,7 +486,12 @@ function readSchema(source, start) {
       "props names " + reference[1] + ", which this file does not declare as an object",
     );
   }
-  return readObjectEntries(source, declaration.index + declaration[0].length - 1);
+  return expandSpreads(
+    readObjectEntries(source, declaration.index + declaration[0].length - 1),
+    source,
+    filePath,
+    0,
+  );
 }
 
 /**
@@ -424,7 +535,7 @@ function describeComponent(fileName) {
     throw new Error(fileName + ": the definition declares no props");
   }
   const propsAt = factoryMatch.index + propsMatch.index + propsMatch[0].length;
-  const props = readSchema(source, propsAt).map(readProp);
+  const props = readSchema(source, propsAt, file).map(readProp);
 
   const bindings = [];
   const events = [];

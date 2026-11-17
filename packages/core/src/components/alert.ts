@@ -14,7 +14,7 @@
 // @experimental — new block; the shape may change in any minor release; it
 // becomes @stable when a component ships on it.
 
-import { contentSlot, defineComponent, prop } from "../component";
+import { contentSlot, defineComponent, prop, propSlot } from "../component";
 import type { Slots } from "../component";
 import type { Child, Description } from "../render";
 
@@ -131,9 +131,12 @@ export const alert = defineComponent({
             hidden: dismissed ? true : undefined,
           },
           children: [
+            // The leading region is the node the leading slot fills: propSlot
+            // records it on instance.slots so an adapter can mount React nodes
+            // in it, and writes nothing else into the description.
             p.leading.length === 0
               ? null
-              : {
+              : propSlot(slots, "leading", {
                   tag: "div",
                   attrs: {
                     "data-slot": "alert-icon",
@@ -141,7 +144,7 @@ export const alert = defineComponent({
                     "aria-hidden": "true",
                   },
                   children: [...p.leading],
-                },
+                }),
             contentSlot(slots, "content", "div"),
             ...p.children,
             title,

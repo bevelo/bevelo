@@ -28,3 +28,4 @@ export { UiTextareaElement } from "./elements/textarea";
 export { UiToastElement } from "./elements/toast";
 export { UiFieldElement } from "./elements/field";
 export { UiSeparatorElement } from "./elements/separator";
+export { UiSheetElement } from "./elements/sheet";

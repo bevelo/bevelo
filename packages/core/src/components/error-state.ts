@@ -74,6 +74,7 @@ export const errorState = defineComponent({
             action: retry,
             children: p.children,
             slot: contentSlot(slots, "content", "div"),
+            slots,
           }),
         };
       },

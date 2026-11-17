@@ -1,7 +1,7 @@
 {
   "expected": 433,
-  "emitted": 289,
-  "missing": 134,
+  "emitted": 357,
+  "missing": 133,
   "byComponent": {
     "base": [
       "alert-dialog-backdrop",
@@ -53,7 +53,6 @@
       "kanban-card",
       "kanban-redo",
       "kanban-undo",
-      "kbd",
       "keypad-digit",
       "ledger-grid-shortcut",
       "listbox-group-label",
@@ -182,5 +181,5 @@
       "segmented-control-indicator"
     ]
   },
-  "extra": 17
+  "extra": 81
 }

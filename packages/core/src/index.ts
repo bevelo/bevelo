@@ -339,6 +339,12 @@ export { alertDialog } from "./components/alert-dialog";
 export { drawer } from "./components/drawer";
 export type { DrawerSide } from "./components/drawer";
 
+// The sheet is the family's third configuration: the drawer's edge and drag,
+// with detents, a rubber band and a scroll body of its own. The maths it is
+// wired to is ./foundation/popups' sheet modules, exported further below.
+export { sheet } from "./components/sheet";
+export type { SheetDismissReason } from "./components/sheet";
+
 export { toast } from "./components/toast";
 export type {
   ToastApi,
@@ -636,7 +642,7 @@ export type {
 // Slots: elements a component renders for the host's own content. An adapter
 // fills them (React portals children into one; the web adapter adopts light DOM),
 // which is what lets a React component live inside a kit component.
-export { contentSlot } from "./component";
+export { contentSlot, propSlot } from "./component";
 export type { Slots } from "./component";
 
 

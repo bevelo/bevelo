@@ -15,7 +15,8 @@
 // @experimental — new block; the shape may change in any minor release; it
 // becomes @stable when a component ships on it.
 
-import { defineComponent, prop } from "../component";
+import { defineComponent, prop, propSlot } from "../component";
+import type { Slots } from "../component";
 import type { Child, Description } from "../render";
 
 export type ImageStatus = "loading" | "loaded" | "error";
@@ -45,6 +46,9 @@ export const image = defineComponent({
   setup({ props, scope, signal }) {
     const start = props.peek();
     const status = signal<ImageStatus>(start.status ?? (start.src === "" ? "error" : "loading"));
+    // The fallback part is the `fallback` slot's node: an adapter that owns React
+    // nodes mounts them there once the frame is showing the fallback.
+    const slots: Slots = {};
     let lastSrc = start.src;
     let lastDeclared = start.status;
     let element: HTMLImageElement | undefined;
@@ -106,6 +110,7 @@ export const image = defineComponent({
     });
 
     return {
+      slots,
       api: {
         get status(): ImageStatus {
           return status();
@@ -153,17 +158,19 @@ export const image = defineComponent({
         } else {
           const fallbackContent: readonly Child[] =
             p.fallback.length > 0 ? p.fallback : p.alt === "" ? [] : [p.alt];
-          children.push({
-            tag: "span",
-            attrs: {
-              "data-slot": "image-fallback",
-              "data-part": "fallback",
-              // The alternative is the root's name in this state, so the visible
-              // copy would repeat it.
-              "aria-hidden": "true",
-            },
-            children: [...fallbackContent],
-          });
+          children.push(
+            propSlot(slots, "fallback", {
+              tag: "span",
+              attrs: {
+                "data-slot": "image-fallback",
+                "data-part": "fallback",
+                // The alternative is the root's name in this state, so the visible
+                // copy would repeat it.
+                "aria-hidden": "true",
+              },
+              children: [...fallbackContent],
+            }),
+          );
         }
         return {
           tag: "div",

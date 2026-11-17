@@ -1,6 +1,6 @@
 // The generated distribution, end to end.
 //
-// Two kinds of test live here. The first is the table: all twenty tags register,
+// Two kinds of test live here. The first is the table: all twenty-one tags register,
 // the observed attributes are the ones the schema declares, and the events are
 // the ones the callbacks report — the generated files are data, so that data is
 // what is asserted. The second is behaviour: six components are driven through
@@ -25,6 +25,7 @@ import {
   UiProgressElement,
   UiSelectElement,
   UiSeparatorElement,
+  UiSheetElement,
   UiSliderElement,
   UiSwitchElement,
   UiTabsElement,
@@ -48,6 +49,7 @@ const ELEMENTS = [
   UiProgressElement,
   UiSelectElement,
   UiSeparatorElement,
+  UiSheetElement,
   UiSliderElement,
   UiSwitchElement,
   UiTabsElement,
@@ -94,8 +96,8 @@ afterEach(() => {
 });
 
 describe("the generated table", () => {
-  it("registers twenty tags, one class each", () => {
-    expect(ELEMENTS).toHaveLength(20);
+  it("registers twenty-one tags, one class each", () => {
+    expect(ELEMENTS).toHaveLength(21);
     for (const definition of ELEMENTS) {
       expect(definition.tag.startsWith("ui-")).toBe(true);
       expect(customElements.get(definition.tag)).toBe(definition);
@@ -384,6 +386,68 @@ describe("dialog: a report with two arguments", () => {
     const args = details[0] as [boolean, string];
     expect(args[0]).toBe(true);
     expect(typeof args[1]).toBe("string");
+  });
+});
+
+describe("sheet: the portalled panel and its scroll body", () => {
+  it("defines ui-sheet with the family's attributes and the sheet's own", () => {
+    expect(UiSheetElement.tag).toBe("ui-sheet");
+    // The spread from the dialog family is resolved, so the family's props are
+    // attributes here too, and the body content is the property-only list.
+    expect([...UiSheetElement.observedAttributes]).toContain("open");
+    expect([...UiSheetElement.observedAttributes]).toContain("dismissible");
+    expect([...UiSheetElement.observedAttributes]).toContain("default-detent");
+    expect([...UiSheetElement.observedAttributes]).not.toContain("detents");
+    expect([...UiSheetElement.observedAttributes]).not.toContain("children");
+    expect(UiSheetElement.events).toEqual({
+      onOpenChange: "ui-open-change",
+      onDetentChange: "ui-detent-change",
+      onDismiss: "ui-dismiss",
+    });
+  });
+
+  it("adopts authored children into the body scroll region, inside the portalled panel", () => {
+    const element = document.createElement("ui-sheet") as InstanceType<typeof UiSheetElement>;
+    element.setAttribute("open", "");
+    element.setAttribute("label", "Filters");
+    element.append("Body copy");
+    document.body.append(element);
+    flush();
+
+    const panel = query(document, '[data-slot="sheet-content"]', HTMLElement);
+    expect(panel.getAttribute("role")).toBe("dialog");
+    expect(panel.getAttribute("data-side")).toBe("bottom");
+    expect(panel.querySelector('[data-slot="sheet-title"]')?.textContent).toBe("Filters");
+    // The slot the adapter adopts into is inside the region the hand-off reads,
+    // so a pull over the host's markup scrolls the body before the sheet moves.
+    const region = query(panel, '[data-part="body"]', HTMLElement);
+    expect(query(region, "[data-slot=content]", HTMLElement).textContent).toBe("Body copy");
+    expect(element.childNodes).toHaveLength(0);
+
+    element.remove();
+    expect(element.textContent).toBe("Body copy");
+  });
+
+  it("reports the reason a sheet closed as a ui-dismiss", () => {
+    // Uncontrolled: no `open` attribute, so the api owns the state and the close
+    // actually moves the machine. A controlled `open` would only be reported.
+    const element = mount("ui-sheet", { label: "Filters" }) as InstanceType<typeof UiSheetElement>;
+    const changes = detailsOf(element, "ui-open-change");
+    const dismissals = detailsOf(element, "ui-dismiss");
+    element.api.open();
+    flush();
+    const panel = query(document, '[data-slot="sheet-content"]', HTMLElement);
+    expect(panel.getAttribute("data-state")).toBe("open");
+    query(panel, '[data-slot="sheet-close"]', HTMLElement).dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true }),
+    );
+    flush();
+    expect(panel.getAttribute("data-state")).toBe("closed");
+    expect(changes).toEqual([
+      [true, "imperative"],
+      [false, "close-press"],
+    ]);
+    expect(dismissals).toEqual(["close-press"]);
   });
 });
 

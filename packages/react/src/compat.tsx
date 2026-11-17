@@ -155,7 +155,9 @@
 //
 // 14. SENSORS: THE KEYBOARD ONE IS SUPPORTED WITH THESE LIMITS, EVERY OTHER IS REFUSED.
 //     sensors accepts the KeyboardSensor this file exports, alone or inside a descriptor
-//     shaped {sensor, options}, and a descriptor's sortableKeyboardCoordinates is accepted
+//     shaped {sensor, options} (useSensor builds that descriptor and useSensors collects
+//     them; both are identity helpers, and the refusal below is still the gate), and a
+//     descriptor's sortableKeyboardCoordinates is accepted
 //     and ignored: the insertion point is the plan's answer, not a coordinate getter's.
 //     The keyboard path is the engine's own - createKeyboardSensor, moveWithin, reorder
 //     and announceDrag - driven by the same controller lifecycle: Space or Enter on a
@@ -178,7 +180,9 @@
 //     dnd-kit's: a foreign strategy would be called with a different argument shape
 //     and answer nonsense. Three strategy names are accepted and resolved here;
 //     pointerWithin is refused by name because the engine's is a factory that needs the
-//     pointer, which the controller does not hand a strategy. The two sortable ones
+//     pointer, which the controller does not hand a strategy (the factory is exported, so a
+//     host's import resolves; a dnd-kit call site pointerWithin(args) is a hand edit -
+//     GAPS.26). The two sortable ones
 //     (verticalListSortingStrategy, rectSortingStrategy) are accepted here and on
 //     SortableContext and do nothing: each is a function over dnd-kit's item list, and
 //     this engine's plan comes from measured slots, so the controller's own sortable
@@ -187,8 +191,10 @@
 //
 // 16. listeners IS EMPTY BY DESIGN; attributes IS NOT. The controller installs its own
 //     pointerdown listener inside setNodeRef, so spreading listeners is a correct
-//     no-op. attributes is {} while no keyboard sensor is passed (there is no keyboard
-//     path to advertise) and, with one, is {role: "button", tabIndex: 0,
+//     no-op. Its type is Readonly<Record<string, (event: Event) => void>> (GAPS.26), so an
+//     empty bag and a host's own spread both compile. attributes is {} while no keyboard
+//     sensor is passed (there is no keyboard path to advertise) and, with one, is
+//     {role: "button", tabIndex: 0,
 //     aria-roledescription: "draggable", aria-describedby: <the instructions element's
 //     id>}: the host spreads it as it always did, and the row becomes focusable, which is
 //     what the keyboard path needs. The provider renders two hidden elements with the
@@ -215,9 +221,10 @@
 //     planned as one list, and a dnd-kit sorting strategy has no seam here.
 //
 // 20. DragOverlay IS A PORTAL, NOT A CLONE. The host supplies the children (dnd-kit
-//     requires the same), and dropAnimation accepts only null: a drop animation is a
-//     settle that needs a stage, and this component owns none. The overlay disappears
-//     on release, not after an animation.
+//     requires the same), className is applied to the portalled box, and dropAnimation's
+//     type (DropAnimation) exists so an import resolves while the value still accepts only
+//     null: a drop animation is a settle that needs a stage, and this component owns none.
+//     The overlay disappears on release, not after an animation.
 //
 // 21. DNDCONTEXT READS ITS OPTIONS WHEN THE CONTROLLER IS CREATED (collision,
 //     modifiers, activation, frame, and whether there is a keyboard path): changing them
@@ -230,8 +237,10 @@
 //     honestly: dnd-kit's activatorEvent, collisions and rect/transform payloads are
 //     absent (the engine measures through its own rect cache, not dnd-kit's rect
 //     adapters), and active.data/over.data are the values the host registered, not
-//     dnd-kit's {current} wrapper. useDndMonitor hands the same fields plus the engine's
-//     snapshot, because a monitor is the same stream with a different lifetime.
+//     dnd-kit's {current} wrapper (they are TYPED as a bag, Record<string, unknown>, because
+//     that is the shape a dnd-kit host writes - the value is not reshaped, GAPS.26).
+//     useDndMonitor hands the same fields plus the engine's snapshot, because a monitor is
+//     the same stream with a different lifetime.
 //
 // 23. RECT SHAPE: the engine's Rect is {x, y, width, height}; dnd-kit's is
 //     {width, height, top, left}. useDroppable().rect reads the space's cached table
@@ -257,6 +266,45 @@
 //     last delta. A host that wants a drop animation has to own the stage that animates
 //     it, which is exactly the code this file will not write for it.
 //
+// 26. THE MIGRATION SURFACE, AND WHAT IS ACCEPTED-AND-IGNORED. A dnd-kit host imports a
+//     wider vocabulary than the three strategies this file used to take, so the names are
+//     exported and each one states which of the three answers it gets:
+//
+//       exported as values     closestCenter, closestCorners, rectIntersection (the engine's
+//                              own functions, re-exported) and pointerWithin (the engine's
+//                              FACTORY: pointerWithin(point) is a strategy, not a strategy
+//                              itself, so a dnd-kit call site pointerWithin(args) is a hand
+//                              edit - a name cannot carry two signatures, and the engine's
+//                              strategies take CollisionInput, not dnd-kit's args)
+//       exported as types      Collision, CollisionInput, Strategy (the engine's own),
+//                              ClientRect (= the engine's Rect: x/y/width/height, no
+//                              top/left/right/bottom - GAPS.23 is the same difference),
+//                              Over ({id, data}), UniqueIdentifier (= string: dnd-kit admits
+//                              a number id, this engine keys every drag by string, so a
+//                              number is refused by type here and by assertId at runtime),
+//                              DropAnimation, AnimateLayoutChanges, DraggableSyntheticListeners
+//       aliases                DragOverEvent and DragCancelEvent, exactly as DragStartEvent/
+//                              DragMoveEvent/DragEndEvent already were
+//       accepted-and-ignored   useSensor/useSensors (identity helpers building the
+//                              {sensor, options} descriptor assertSensors validates, so the
+//                              shape compiles and the existing refusal still names the gap),
+//                              animateLayoutChanges (a per-key layout animation is the plan's
+//                              job here, and the plan is measured slots - GAPS.18),
+//                              defaultAnimateLayoutChanges (same reason; it answers false),
+//                              measuring on DndContext (the engine measures per frame, so a
+//                              measuring strategy has nothing left to decide - the prop is
+//                              no longer in the refused list), and a DndDisabled bag
+//                              ({draggable, droppable}) which IS honoured per role: the
+//                              draggable half reaches the pointer guard, the droppable half
+//                              skips its registration (the engine has no per-drop-target
+//                              disabled filter)
+//       honoured               setActivatorNodeRef: the second registration the engine
+//                              already has. DraggableNode.handle is "where the press has to
+//                              land, when the whole element must stay clickable", and the
+//                              runtime pointer tracker attaches to it, so the element keeps
+//                              its rect and moves while the press must land on the handle.
+//                              The keyboard listener goes on both nodes, because a handle is
+//                              a second place a key can land. No alias was needed.
 //
 // @stable — follows semver.
 import {
@@ -305,11 +353,14 @@ import {
   createDragSpace,
   createKeyboardSensor,
   moveWithin,
+  pointerWithin,
   rectIntersection,
   reorder,
   systemClock,
 } from "@ui-kit/dnd";
 import type {
+  Collision,
+  CollisionInput,
   DragController,
   DragLifecycleEvent,
   DragSnapshot,
@@ -1365,7 +1416,7 @@ export const sortableKeyboardCoordinates: KeyboardCoordinateMark = Object.freeze
  * one is accepted and does nothing, and the plan still runs (GAPS.15, GAPS.19).
  */
 export interface SortingStrategyToken {
-  readonly sorting: "vertical" | "grid";
+  readonly sorting: "vertical" | "horizontal" | "grid";
 }
 
 /** verticalListSortingStrategy, as a token this bridge accepts and ignores. */
@@ -1373,6 +1424,15 @@ export const verticalListSortingStrategy: SortingStrategyToken = Object.freeze({
 
 /** rectSortingStrategy, as a token this bridge accepts and ignores. */
 export const rectSortingStrategy: SortingStrategyToken = Object.freeze({ sorting: "grid" });
+
+/**
+ * horizontalListSortingStrategy, as a token this bridge accepts and ignores.
+ *
+ * The third strategy name a dnd-kit host imports (the codemod routes every one of them to
+ * this file rather than deleting the import, because a host may still reference the token
+ * as a default parameter - GAPS.19). It changes nothing, like its two siblings.
+ */
+export const horizontalListSortingStrategy: SortingStrategyToken = Object.freeze({ sorting: "horizontal" });
 
 /**
  * dnd-kit's SensorOptions, refused by type.
@@ -1417,6 +1477,139 @@ export interface DraggableAttributes {
 
 export type CollisionName = "closestCenter" | "closestCorners" | "rectIntersection" | "pointerWithin";
 
+// ---------------------------------------------------------------------------
+// The collision vocabulary a dnd-kit host imports
+// ---------------------------------------------------------------------------
+
+// The three functions are re-exported exactly as @ui-kit/dnd publishes them, because the
+// bridge already accepts them as collisionDetection by name and resolveCollision already
+// maps the names onto them: exporting them means a host's existing import line resolves
+// instead of becoming an unresolved identifier.
+//
+// pointerWithin is the engine's FACTORY (a Point becomes a Strategy), which is why it is
+// exported here but refused as a collisionDetection string: a name the controller could
+// call with a rect is not the same function. Its dnd-kit call shape - pointerWithin(args) -
+// is a hand edit, and GAPS.26 says so.
+export { closestCenter, closestCorners, pointerWithin, rectIntersection };
+
+/** The engine's collision result: the winning id and its score. See CollisionInput. */
+export type { Collision, CollisionInput };
+/** The engine's strategy signature: one CollisionInput in, one Collision (or nothing) out. */
+export type { Strategy };
+
+/**
+ * dnd-kit's ClientRect, as this engine has it: a measured box with x/y/width/height.
+ *
+ * Deliberately the engine's Rect, not dnd-kit's {width, height, top, left, right, bottom}:
+ * the boxes this bridge hands out (useDroppable().rect) are measured through the runtime's
+ * rect cache, which keeps x/y/width/height and no edges (GAPS.23). A host that reads
+ * rect.left gets the compile error that names the difference rather than a silent undefined.
+ */
+export type ClientRect = Rect;
+
+/**
+ * dnd-kit's id type. A string here, and refusal rather than coercion for anything else.
+ *
+ * dnd-kit's UniqueIdentifier is string | number. This engine keys every drag by the string
+ * the host registered, so a number would need a coercion at every registry lookup; the type
+ * says string and assertId refuses a non-string that reaches a hook from JavaScript, naming
+ * the reason (GAPS.26).
+ */
+export type UniqueIdentifier = string;
+
+/**
+ * The listeners bag a draggable returns, in dnd-kit's shape: event name to handler.
+ *
+ * Empty in this bridge (GAPS.16), and typed as an open record so an empty bag and a host's
+ * own spread both compile. dnd-kit's own name for the type, so a host's annotation resolves.
+ */
+export type DraggableSyntheticListeners = Readonly<Record<string, (event: Event) => void>>;
+
+/**
+ * A dnd-kit sensor descriptor, as useSensor builds it.
+ *
+ * Not SensorDescriptor, which stays never on purpose (above): that type is dnd-kit's
+ * class-shaped descriptor and this file refuses the class surface. This is the VALUE shape
+ * useSensor returns and assertSensors validates - {sensor, options} - with the sensor left
+ * unknown because any class (the keyboard token, a pointer sensor class a host still
+ * imports) is a value this bridge can only refuse by identity at the provider (GAPS.26).
+ */
+export interface SensorBag {
+  readonly sensor: unknown;
+  readonly options?: Readonly<Record<string, unknown>>;
+}
+
+/**
+ * dnd-kit's useSensor: identity, so the descriptor is the one the host asked for.
+ *
+ * The honest option, stated here because the spec for this bridge allowed either: this
+ * COMPILES and the refusal happens at DndContext with the existing GAPS.14 message naming
+ * activation={distance, delayMs, tolerance}. The alternative - make useSensor return never -
+ * would be a type that lies about a value the function really builds, and the sensors prop
+ * is readonly unknown[] anyway, so the provider is already the one gate.
+ */
+export function useSensor(sensor: unknown, options?: Readonly<Record<string, unknown>>): SensorBag {
+  return useMemo(
+    () => (options === undefined ? Object.freeze({ sensor }) : Object.freeze({ sensor, options })),
+    [sensor, options],
+  );
+}
+
+/** dnd-kit's useSensors: the descriptor list, unchanged. Validated by DndContext. */
+export function useSensors(...sensors: readonly SensorBag[]): readonly SensorBag[] {
+  return sensors;
+}
+
+/**
+ * The layout-change question dnd-kit's AnimateLayoutChanges asks, accepted and ignored.
+ *
+ * A per-key layout animation is the plan's job here and the plan is measured slots, so the
+ * bridge never calls this function. The argument shape is the one a dnd-kit host's function
+ * reads (isSorting and wasDragging are the two fields a host's own composition touches),
+ * with an open record for the rest: a host keeps its code, loses nothing, and the plan runs.
+ */
+export interface AnimateLayoutChangesArgs {
+  readonly isSorting: boolean;
+  readonly wasDragging: boolean;
+  readonly [field: string]: unknown;
+}
+
+/** The function a host passes as animateLayoutChanges. Accepted, never called (GAPS.26). */
+export type AnimateLayoutChanges = (args: AnimateLayoutChangesArgs) => boolean;
+
+/**
+ * dnd-kit's defaultAnimateLayoutChanges, accepted and ignored.
+ *
+ * It answers false - "do not animate a layout change" - because this bridge does no layout
+ * animation to gate; a host that composes it with its own condition keeps compiling and the
+ * answer changes nothing (GAPS.26).
+ */
+export const defaultAnimateLayoutChanges: AnimateLayoutChanges = () => false;
+
+/**
+ * dnd-kit's DropAnimation, accepted as a type and still refused as a value by DragOverlay.
+ *
+ * It exists so a host's annotation resolves; passing one to DragOverlay throws the GAPS.20
+ * refusal, because a settle needs a stage this component does not own. The fields are typed
+ * permissively for the same reason: the failure must be the one sentence that explains it,
+ * not a shape complaint.
+ */
+export interface DropAnimation {
+  readonly duration?: number;
+  readonly easing?: string;
+  readonly sideEffects?: unknown;
+  readonly keyframes?: unknown;
+}
+
+/**
+ * The per-role disabled bag dnd-kit's hooks accept.
+ *
+ * A boolean disables both roles; the object disables each role separately, which this
+ * bridge DOES honour: useSortable is a draggable and a droppable on one element, so a host
+ * that disables only one of them means exactly what it says (GAPS.26).
+ */
+export type DndDisabled = boolean | { readonly draggable?: boolean; readonly droppable?: boolean };
+
 /**
  * What one DndContext owns: one space, one controller, and the keyboard path over them.
  *
@@ -1456,10 +1649,23 @@ interface DragContextValue {
  */
 const DragContext = createContext<DragContextValue | null>(null);
 
+/**
+ * One end of a drag, in dnd-kit's shape: the id, and the value the host registered.
+ *
+ * data is TYPED as a bag (Record<string, unknown>) because that is what a dnd-kit host
+ * writes and reads - a plain {type: "row"} bag and a host's {current} wrapper both index
+ * through it. The bridge does not reshape the value: it publishes exactly what the host
+ * registered (GAPS.22, GAPS.26).
+ */
+export interface Over {
+  readonly id: string;
+  readonly data: Record<string, unknown>;
+}
+
 /** dnd-kit's event, reduced to what the engine's snapshot and registry can honestly say. */
 export interface DndDragEvent {
-  readonly active: { readonly id: string; readonly data: unknown };
-  readonly over: { readonly id: string; readonly data: unknown } | null;
+  readonly active: { readonly id: string; readonly data: Record<string, unknown> };
+  readonly over: Over | null;
   readonly delta: { readonly x: number; readonly y: number };
 }
 
@@ -1492,6 +1698,12 @@ export type DragMoveEvent = DndDragEvent;
 
 /** dnd-kit's DragEndEvent: the same shape, produced once the drag is over. See DragStartEvent. */
 export type DragEndEvent = DndDragEvent;
+
+/** dnd-kit's DragOverEvent: the same shape, produced when the target under the drag changes. */
+export type DragOverEvent = DndDragEvent;
+
+/** dnd-kit's DragCancelEvent: the same shape, produced when Escape (or a lost pointer) ends it. */
+export type DragCancelEvent = DndDragEvent;
 
 /** The five moments a monitor is told about. */
 export type DndMonitorEventType = "start" | "move" | "over" | "end" | "cancel";
@@ -1543,16 +1755,26 @@ export interface DndContextProps {
   readonly onDragCancel?: (event: DndDragEvent) => void;
   /** The loop the drag measures and re-resolves over on. See GAPS.0. */
   readonly frame?: FrameLoop;
+  /**
+   * dnd-kit's measuring strategy, accepted and ignored (GAPS.26).
+   *
+   * The engine measures every registered node per frame from its own rect cache (the
+   * controller's read beat), so there is no measuring schedule left for a host to choose:
+   * the plan is measured slots. The alternative - refusing the prop - would turn a real
+   * migration file into a compile error about a difference that changes nothing observable,
+   * which is the class of complaint this bridge avoids; the comment says so instead.
+   */
+  readonly measuring?: unknown;
   /** A name for diagnostics only. */
   readonly id?: string;
 }
 
 /**
  * dnd-kit props this bridge refuses: each one is a mechanism the engine either has under
- * another name or deliberately does not have.
+ * another name or deliberately does not have. measuring is NOT here any more: it is
+ * accepted and ignored (GAPS.26) because the engine measures per frame.
  */
 const UNSUPPORTED_DND_PROPS: readonly string[] = [
-  "measuring",
   "cancelDrop",
   "autoScroll",
   "accessibility",
@@ -1564,7 +1786,7 @@ const UNSUPPORTED_DND_PROPS: readonly string[] = [
 function isSortingStrategy(value: unknown): value is SortingStrategyToken {
   if (typeof value !== "object" || value === null) return false;
   const sorting = (value as { readonly sorting?: unknown }).sorting;
-  return sorting === "vertical" || sorting === "grid";
+  return sorting === "vertical" || sorting === "horizontal" || sorting === "grid";
 }
 
 /**
@@ -1694,6 +1916,18 @@ function droppableData(space: DragSpace, id: string | undefined): unknown {
   if (id === undefined) return undefined;
   for (const node of space.droppables()) if (node.id === id) return node.data;
   return undefined;
+}
+
+/**
+ * The registered value, published under the event's bag type.
+ *
+ * A cast, not a reshape: the engine stores whatever the host passed as data (unknown), and
+ * dnd-kit's event types call it a bag because that is how a host reads it. The bridge does
+ * not wrap it in {current} and does not copy it, so the assertion is about the surface a
+ * host writes (GAPS.22, GAPS.26).
+ */
+function asDragData(value: unknown): Record<string, unknown> {
+  return value as Record<string, unknown>;
 }
 
 // ---------------------------------------------------------------------------
@@ -2198,8 +2432,11 @@ export function DndContext(props: DndContextProps): ReactElement {
       const detail: DndDragEvent = {
         // The active id can be absent only for an event the engine published before a drag
         // existed; the type needs a name, and the empty one is the honest one.
-        active: { id: activeId ?? "", data: draggableData(space, activeId) },
-        over: overId === undefined ? null : { id: overId, data: droppableData(space, overId) },
+        active: { id: activeId ?? "", data: asDragData(draggableData(space, activeId)) },
+        over:
+          overId === undefined
+            ? null
+            : { id: overId, data: asDragData(droppableData(space, overId)) },
         delta: snapshot.delta,
       };
       const current = callbacks.current;
@@ -2438,18 +2675,63 @@ export interface DndTransform {
   readonly scaleY: number;
 }
 
+/**
+ * Whether a hook's disabled bag disables one role.
+ *
+ * dnd-kit's Disabled is boolean | {draggable, droppable}; this bridge honours both forms,
+ * because useSortable really is two registrations on one element, so "dock the draggable
+ * but keep the droppable" is a sentence it can keep (GAPS.26).
+ */
+function roleDisabled(disabled: DndDisabled | undefined, role: "draggable" | "droppable"): boolean {
+  if (disabled === undefined) return false;
+  if (typeof disabled === "boolean") return disabled;
+  return disabled[role] === true;
+}
+
+/**
+ * Refuse an id that is not a string, naming why.
+ *
+ * The type says string, so only JavaScript can reach this; dnd-kit accepts a number id and
+ * the registry here would have to coerce it at every lookup, which is why the answer is a
+ * refusal rather than a silent String(id) (GAPS.26).
+ */
+function assertId(id: unknown): void {
+  if (typeof id !== "string") {
+    refuse(
+      "id must be a string: this engine keys every drag by string, and a non-string dnd-kit id is refused rather than coerced (GAPS.26)",
+    );
+  }
+}
+
 /** What useDraggable and useSortable accept. */
 export interface UseDraggableOptions {
   readonly id: string;
   readonly data?: unknown;
-  readonly disabled?: boolean;
+  /** A boolean, or the per-role bag dnd-kit's hooks take (GAPS.26). */
+  readonly disabled?: DndDisabled;
+  /**
+   * Accepted and ignored (GAPS.26): dnd-kit asks whether a layout change should animate,
+   * and this bridge has no per-key layout animation to gate - the plan's measured offsets
+   * are the only movement, and they are applied as a transform (GAPS.18).
+   */
+  readonly animateLayoutChanges?: AnimateLayoutChanges;
 }
 
 /** What useDraggable returns. */
 export interface DraggableState {
   readonly setNodeRef: (node: Element | null) => void;
+  /**
+   * dnd-kit's drag-handle registration: the press has to land on this node (GAPS.26).
+   *
+   * Not an alias of setNodeRef: the engine already has the second registration -
+   * DraggableNode.handle is "where the press has to land, when the whole element must stay
+   * clickable", and the runtime pointer tracker attaches to it while the node stays the
+   * element whose rect collides and moves. So a row with a handle really is a row that
+   * drags from its handle and nowhere else.
+   */
+  readonly setActivatorNodeRef: (node: Element | null) => void;
   /** Empty by design: the controller installs its own pointer listener in setNodeRef (GAPS.16). */
-  readonly listeners: Readonly<Record<string, never>>;
+  readonly listeners: DraggableSyntheticListeners;
   /**
    * What the element must carry to be lifted by the keyboard: empty when the context has no
    * keyboard sensor, the role/tabIndex/description bag when it has one (GAPS.16).
@@ -2458,7 +2740,7 @@ export interface DraggableState {
   /** The pointer's travel for the active item, or a lift's plan offset; null otherwise. */
   readonly transform: DndTransform | null;
   readonly isDragging: boolean;
-  readonly over: { readonly id: string; readonly data: unknown } | null;
+  readonly over: Over | null;
 }
 
 /**
@@ -2471,14 +2753,26 @@ export interface DraggableState {
  */
 export function useDraggable(options: UseDraggableOptions): DraggableState {
   const { engine } = useDragContext();
-  const { id, data, disabled } = options;
+  const { id, data } = options;
+  assertId(id);
   const dataRef = useRef(data);
   dataRef.current = data;
+  // A per-role bag is resolved here, so the draggable half of a sortable row obeys
+  // {draggable} and the droppable half obeys {droppable} (GAPS.26).
+  const disabled = roleDisabled(options.disabled, "draggable");
   const disabledRef = useRef(disabled);
   disabledRef.current = disabled;
   const [node, setNode] = useState<Element | null>(null);
   const setNodeRef = useCallback((value: Element | null): void => {
     setNode(value);
+  }, []);
+  // dnd-kit's activator node: the element a press has to land on, when the whole row must
+  // stay clickable (GAPS.26). State rather than a ref for the same reason setNodeRef is:
+  // the registration is an effect, and a ref callback would register twice under
+  // StrictMode with two different teardown pairs.
+  const [handle, setHandle] = useState<Element | null>(null);
+  const setActivatorNodeRef = useCallback((value: Element | null): void => {
+    setHandle(value);
   }, []);
 
   useIsomorphicLayoutEffect(() => {
@@ -2486,6 +2780,9 @@ export function useDraggable(options: UseDraggableOptions): DraggableState {
     const spec: DraggableNode = {
       id,
       element: node,
+      // The engine's own second registration: the press lands on handle, while element
+      // stays the box that moves and collides (DraggableNode.handle).
+      ...(handle === null ? {} : { handle }),
       get data() {
         return dataRef.current;
       },
@@ -2506,15 +2803,18 @@ export function useDraggable(options: UseDraggableOptions): DraggableState {
         : (event: Event): void => {
             // A keydown reaching an element is a KeyboardEvent; the Event signature is what
             // Element.addEventListener declares for a string event name.
-            keyboard.handleKey(event as KeyboardEvent, id, disabledRef.current === true);
+            keyboard.handleKey(event as KeyboardEvent, id, disabledRef.current);
           };
-    if (onKeyDown !== null) node.addEventListener("keydown", onKeyDown);
+    // A handle is a second place a key can land: dnd-kit's keyboard sensor listens on the
+    // activator, so both elements get the listener when they are different nodes.
+    const keyTargets = handle === null || handle === node ? [node] : [node, handle];
+    if (onKeyDown !== null) for (const target of keyTargets) target.addEventListener("keydown", onKeyDown);
     return () => {
-      if (onKeyDown !== null) node.removeEventListener("keydown", onKeyDown);
+      if (onKeyDown !== null) for (const target of keyTargets) target.removeEventListener("keydown", onKeyDown);
       detach();
       unregister();
     };
-  }, [engine, node, id]);
+  }, [engine, node, handle, id]);
 
   const view = useDragView();
   const { snapshot } = view;
@@ -2523,10 +2823,10 @@ export function useDraggable(options: UseDraggableOptions): DraggableState {
     () => (active ? { x: snapshot.delta.x, y: snapshot.delta.y, scaleX: 1, scaleY: 1 } : null),
     [active, snapshot],
   );
-  const over = useMemo(() => {
+  const over = useMemo<Over | null>(() => {
     const overId = snapshot.overId;
     if (engine === null || overId === undefined) return null;
-    return { id: overId, data: droppableData(engine.space, overId) };
+    return { id: overId, data: asDragData(droppableData(engine.space, overId)) };
   }, [engine, snapshot.overId]);
   const attributes = useMemo<DraggableAttributes>(() => {
     if (engine === null || engine.keyboard === null) return NO_ATTRIBUTES;
@@ -2542,6 +2842,7 @@ export function useDraggable(options: UseDraggableOptions): DraggableState {
 
   return {
     setNodeRef,
+    setActivatorNodeRef,
     listeners: NO_HANDLERS,
     attributes,
     transform,
@@ -2554,7 +2855,8 @@ export function useDraggable(options: UseDraggableOptions): DraggableState {
 export interface UseDroppableOptions {
   readonly id: string;
   readonly data?: unknown;
-  readonly disabled?: boolean;
+  /** A boolean, or the per-role bag dnd-kit's hooks take (GAPS.26). */
+  readonly disabled?: DndDisabled;
 }
 
 /** What useDroppable returns. */
@@ -2572,9 +2874,11 @@ export interface DroppableState {
 /** One drop target. The registry measures it; the controller decides when it is over. */
 export function useDroppable(options: UseDroppableOptions): DroppableState {
   const { engine } = useDragContext();
-  const { id, data, disabled } = options;
+  const { id, data } = options;
+  assertId(id);
   const dataRef = useRef(data);
   dataRef.current = data;
+  const disabled = roleDisabled(options.disabled, "droppable");
   const disabledRef = useRef(disabled);
   disabledRef.current = disabled;
   const [node, setNode] = useState<Element | null>(null);
@@ -2583,7 +2887,11 @@ export function useDroppable(options: UseDroppableOptions): DroppableState {
   }, []);
 
   useIsomorphicLayoutEffect(() => {
-    if (engine === null || node === null) return undefined;
+    // {droppable: true} means what it says: no registration, so the node is not a target at
+    // all. The engine has no per-droppable disabled filter in collision (a disabled flag on
+    // a DroppableNode is not consulted there), which is why this role is honoured by not
+    // registering rather than by a live getter (GAPS.26).
+    if (engine === null || node === null || disabled) return undefined;
     const unregister = engine.space.registerDroppable({
       id,
       element: node,
@@ -2595,7 +2903,7 @@ export function useDroppable(options: UseDroppableOptions): DroppableState {
       },
     });
     return unregister;
-  }, [engine, node, id]);
+  }, [engine, node, id, disabled]);
 
   const view = useDragView();
   const isOver = view.snapshot.overId === id;
@@ -2619,8 +2927,16 @@ export function useDroppable(options: UseDroppableOptions): DroppableState {
 /** What useSortable returns. */
 export interface SortableState {
   readonly setNodeRef: (node: Element | null) => void;
+  /**
+   * dnd-kit's drag-handle registration: the press has to land on this node (GAPS.26).
+   *
+   * The draggable's own handle registration, so a sortable row keeps the same two-node
+   * shape dnd-kit gives it: the row is what moves and collides, the handle is what the press
+   * must hit.
+   */
+  readonly setActivatorNodeRef: (node: Element | null) => void;
   /** Empty by design, as useDraggable's (GAPS.16). */
-  readonly listeners: Readonly<Record<string, never>>;
+  readonly listeners: DraggableSyntheticListeners;
   /** The draggable's bag: empty, or a focusable row described by the announcer (GAPS.16). */
   readonly attributes: DraggableAttributes;
   /** The plan's offset for a displaced row; null for the active row of a pointer drag (GAPS.17). */
@@ -2672,6 +2988,10 @@ export function useSortable(options: UseDraggableOptions): SortableState {
   );
   return {
     setNodeRef,
+    // The handle is the draggable half's registration, not the row's merged refs: the row
+    // stays the element that moves and collides, and this is the node the press must land on
+    // (GAPS.26).
+    setActivatorNodeRef: draggable.setActivatorNodeRef,
     listeners: NO_HANDLERS,
     // The draggable's bag: with a keyboard sensor the row is focusable and described by the
     // announcer, which is what makes the keyboard path reachable at all (GAPS.16).
@@ -2718,11 +3038,14 @@ export function SortableContext(props: SortableContextProps): ReactElement {
 export interface DragOverlayProps {
   readonly children?: ReactNode;
   readonly style?: CSSProperties;
+  /** Applied to the portalled box, where dnd-kit applies it (GAPS.20). */
+  readonly className?: string;
   /**
-   * The reference's drop animation. Only null is accepted: the engine's settle needs a
-   * stage this component does not own (GAPS.20).
+   * The reference's drop animation. Typed so an import and an annotation resolve; the
+   * VALUE still accepts only null, because the engine's settle needs a stage this
+   * component does not own (GAPS.20).
    */
-  readonly dropAnimation?: unknown;
+  readonly dropAnimation?: DropAnimation | null;
 }
 
 /**
@@ -2733,7 +3056,7 @@ export interface DragOverlayProps {
  * that is a stage, and the host owns the DOM the drag came from.
  */
 export function DragOverlay(props: DragOverlayProps): ReactElement | null {
-  const { children, style, dropAnimation } = props;
+  const { children, style, className, dropAnimation } = props;
   if (dropAnimation !== undefined && dropAnimation !== null) {
     refuse(
       "DragOverlay dropAnimation is not expressible: a drop animation is a settle that needs a stage, and this component owns none. Pass dropAnimation={null} (GAPS.20)",
@@ -2756,7 +3079,13 @@ export function DragOverlay(props: DragOverlayProps): ReactElement | null {
     ...style,
   };
   return createPortal(
-    createElement("div", { style: placement, "data-drag-overlay": "" }, children),
+    createElement(
+      "div",
+      className === undefined
+        ? { style: placement, "data-drag-overlay": "" }
+        : { className, style: placement, "data-drag-overlay": "" },
+      children,
+    ),
     document.body,
   );
 }

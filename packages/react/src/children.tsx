@@ -33,6 +33,13 @@
 //    the prop and the fix, and `hasUnsupportedContent` returns the short reason
 //    without throwing, so a host rendering user-provided content can check
 //    before it renders.
+// 6. A named slot prop is a different channel, not an exception to this one: a
+//    slot (`action`, `footer`, `leading`, `icon`, ...) is a node the component's
+//    description hands over, so the adapter can mount React into it (./slot), while
+//    `children` is a tree the renderer builds and patches itself and a React
+//    element there has nowhere to live. Completing the converter to accept
+//    components would not make the slot work - it would hide the failure of the
+//    content channel by rendering the component's JSX nowhere.
 //
 // @stable — follows semver.
 
