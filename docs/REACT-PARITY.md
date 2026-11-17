@@ -399,9 +399,10 @@ so has no root to render; `sortable` is the other non-`ok` line only because it 
 it renders that same root either way. Every component the static scan calls ready can
 use the option today.
 
-Six wrappers take it — `Kbd`, `Spinner`, `Skeleton`, `Separator`, `Progress`, `Meter` —
-and each states why. All six are placed inline or in a compact row, where a
-container would add a block-level node, and none has an interaction of its own.
+Seven wrappers take it — `Kbd`, `Spinner`, `Skeleton`, `Separator`, `Progress`,
+`Meter`, `Timeline` — and each states why. All seven are placed inline or in a
+compact row, where a container would add a block-level node, and none has an
+interaction, a `mount` or any state of its own.
 
 That last clause is a third blocker, found by trying rather than by reading. Two
 candidates passed the slot and portal checks and broke on the switch:
@@ -416,10 +417,21 @@ candidates passed the slot and portal checks and broke on the switch:
   element.
 
 Both were reverted. `IconButton` was reverted too: it publishes a content slot
-through the hosted button, which the probe's static read did not see. The rule
-that came out of it is in `scripts/report-direct-candidates.mjs`: a component with
-a machine or an element listener is not a direct candidate, whatever else it
-satisfies.
+through the hosted button, which the probe's static read did not see.
+
+A fourth blocker came from the last round of candidates. `mount(element)` attaches
+to the instance's own element — an image listener, a scroll listener, a
+virtualiser's binding — so on the direct path it would sit on a node nobody sees.
+That is why `avatar`, `image`, `virtual-list` and `waterfall` stay on the container
+despite passing every other check. `field` failed for the same reason in a
+different shape: its children are converted and handed to the instance, and the
+committed element was rendered before that update landed, so a control passed as
+JSX arrived empty.
+
+The rules now in `scripts/report-direct-candidates.mjs`, each learned from a
+switch that broke: no content slot, no portalled root, no machine or element
+listener, no `mount`. What survives all four is the presentational set — nine
+components, seven of which take the option today.
 
 The twelve components blocked by a slot are therefore *not* direct candidates no
 matter how inline they are: `alert`, `aspect-ratio`, `badge`, `button`, `card`,

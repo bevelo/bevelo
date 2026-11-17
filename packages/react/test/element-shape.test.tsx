@@ -13,6 +13,7 @@ import { Progress } from "../src/progress";
 import { Separator } from "../src/separator";
 import { Skeleton } from "../src/skeleton";
 import { Spinner } from "../src/spinner";
+import { Timeline } from "../src/timeline";
 
 let root: Root | undefined;
 
@@ -64,6 +65,7 @@ describe("the element each wrapper renders", () => {
     ["Separator", () => createElement(Separator, {}), "div"],
     ["Progress", () => createElement(Progress, { value: 40, label: "Done" }), "div"],
     ["Meter", () => createElement(Meter, { value: 40, label: "Usage" }), "div"],
+    ["Timeline", () => createElement(Timeline, { items: [{ id: "a", title: "Deployed" }] }), "ol"],
   ];
 
   for (const [name, make, tag] of DIRECT) {

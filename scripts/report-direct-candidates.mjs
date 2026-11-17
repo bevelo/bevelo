@@ -62,7 +62,13 @@ for (const name of names) {
   // detached one. `rating` passed both static checks and lost its click handler
   // when switched. A definition with a machine is the same hazard in a different
   // shape — its state legitimately outgrows the props a render reads.
-  const interactive = /\bmachine\s*\(/u.test(source) || /on:\s*\{/u.test(source);
+  // A fourth blocker: `mount(element)` attaches to the instance's own element —
+  // an image listener, a scroll listener, a virtualiser's binding. On the direct
+  // path React commits a different element, so a mount-time listener would sit on
+  // a node no one sees. This is why avatar, image, virtual-list and waterfall stay
+  // on the container despite passing every other check.
+  const interactive =
+    /\bmachine\s*\(/u.test(source) || /on:\s*\{/u.test(source) || /\bmount\s*\(/u.test(source);
   if (slot && portal) both.push(name);
   else if (slot) hasSlot.push(name);
   else if (portal) hasPortal.push(name);
