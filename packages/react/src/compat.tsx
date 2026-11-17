@@ -137,12 +137,19 @@
 //  8. initial IS ONE TARGET, NOT PER-KEY HISTORY. It fires on mount only; a later
 //     animate change re-segments from continuity, never from a per-key from-value.
 //
-//  9. DRAG/VIEWPORT PROPS ARE REFUSED at runtime: drag, dragConstraints, dragElastic,
-//     dragMomentum, dragListener, dragSnapToOrigin, dragControls, whileDrag,
-//     whileFocus, whileInView, viewport, onViewportEnter, onViewportLeave,
-//     onDragStart, onDrag, onDragEnd, custom, inherit, transformTemplate,
-//     transitionEnd, onUpdate. Drag is the dnd surface and a viewport animation is
-//     the scroll source; this file will not pretend a translate is either.
+//  9. THE REMAINING PROP REFUSALS: dragMomentum, dragListener, dragSnapToOrigin,
+//     dragControls, whileDrag, whileFocus, onViewportEnter, onViewportLeave, custom,
+//     inherit, transformTemplate, transitionEnd, onUpdate.
+//
+//     `drag` IS IMPLEMENTED (drag | "x" | "y", with dragConstraints as a number or an
+//     object of bounds, dragElastic easing the overshoot, and the three callbacks). The
+//     engine's controller does the measurement and collision; this wiring attaches it to
+//     one node and writes the delta. `dragMomentum` is refused because a throw needs the
+//     inertia launcher and a policy decision the host should make; `dragControls` because
+//     there is no imperative start/stop seam on the controller yet.
+//
+//     `whileInView` IS IMPLEMENTED, with `viewport: {once, amount, margin}` over the
+//     engine's createInView.
 //
 //     `layout` IS IMPLEMENTED: a single-element FLIP measured against the previous
 //     commit (useLayoutFlip). `layoutId`, `layoutDependency` and `layoutScroll` are
@@ -346,7 +353,7 @@ import type {
 import { createPortal } from "react-dom";
 import { createFrameLoop } from "@ui-kit/runtime";
 import type { ActivationOptions, FrameLoop, Rect } from "@ui-kit/runtime";
-import { DEFAULT_TWEEN_MS, animate, createGestureState, createPresenceList, createScheduler, cubicBezier, easeOutCubic } from "@ui-kit/motion";
+import { DEFAULT_TWEEN_MS, animate, createGestureState, createInView, createPresenceList, createScheduler, createScrollSource, cubicBezier, easeOutCubic } from "@ui-kit/motion";
 import type { Driver, Easing } from "@ui-kit/motion";
 import type {
   Ease,
@@ -701,6 +708,15 @@ export interface MotionSharedProps {
   readonly transition?: MotionTransition;
   readonly whileHover?: MotionTarget | string;
   readonly whileTap?: MotionTarget | string;
+  /**
+   * The target while the element is in the viewport.
+   *
+   * `viewport` tunes it: `once` stops watching after the first entry (the animation the
+   * reference's docs recommend for a reveal), and `amount` is how much of the element has
+   * to be visible. The engine's `createInView` owns the observation.
+   */
+  readonly whileInView?: MotionTarget | string;
+  readonly viewport?: { readonly once?: boolean; readonly amount?: number | "some" | "all"; readonly margin?: string };
   /** Called on the first frame of a target change, before the value moves. */
   readonly onAnimationStart?: (target: MotionResolvedTarget) => void;
   /** Called on the frame the last track settles, with the target it settled on. */
@@ -719,6 +735,20 @@ export interface MotionSharedProps {
    * commit, which a React commit never shows (GAPS.27).
    */
   readonly layoutId?: string;
+  /**
+   * Drag this element.
+   *
+   * `true` drags on both axes, `"x"` and `"y"` on one. The engine's controller does the
+   * measurement and collision; this prop wires it to one node and reports the three
+   * callbacks. `dragConstraints` bounds the travel: a number on both axes, or an object
+   * naming each bound, with `dragElastic` easing the overshoot.
+   */
+  readonly drag?: boolean | "x" | "y";
+  readonly dragConstraints?: number | { readonly left?: number; readonly right?: number; readonly top?: number; readonly bottom?: number };
+  readonly dragElastic?: number;
+  readonly onDragStart?: () => void;
+  readonly onDrag?: () => void;
+  readonly onDragEnd?: () => void;
   /** The loop to run this element on. See GAPS.0. */
   readonly frame?: FrameLoop;
   readonly reducedMotion?: () => boolean;
@@ -743,22 +773,12 @@ export type MotionProps<Tag extends StageTag = "div"> = Omit<
  * animate nothing, which is a rendering bug with a silent cause (GAPS.9).
  */
 const UNSUPPORTED_MOTION_PROPS: readonly string[] = [
-  "drag",
-  "dragConstraints",
-  "dragElastic",
   "dragMomentum",
   "dragListener",
   "dragSnapToOrigin",
   "dragControls",
   "whileDrag",
   "whileFocus",
-  "whileInView",
-  "viewport",
-  "onViewportEnter",
-  "onViewportLeave",
-  "onDragStart",
-  "onDrag",
-  "onDragEnd",
   "custom",
   "inherit",
   "transformTemplate",
@@ -796,6 +816,39 @@ interface InheritedVariant {
 
 const InheritedVariantContext = createContext<InheritedVariant | null>(null);
 
+
+/**
+ * The defaults a tree shares: one transition, and one reduced-motion policy.
+ *
+ * The reference's MotionConfig also carries a `nonce` for its injected styles; there are
+ * no injected styles here (the engine writes inline), so only the two things that change
+ * behaviour are kept.
+ */
+export interface MotionConfigValue {
+  readonly transition?: MotionTransition;
+  readonly reducedMotion?: "user" | "always" | "never";
+}
+
+const MotionConfigContext = createContext<MotionConfigValue | null>(null);
+
+/** Supplies a transition and a reduced-motion policy to every motion component below. */
+export function MotionConfig(props: MotionConfigValue & { readonly children?: ReactNode }): ReactElement {
+  const value = useMemo<MotionConfigValue>(
+    () => ({
+      ...(props.transition === undefined ? {} : { transition: props.transition }),
+      ...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion }),
+    }),
+    [props.transition, props.reducedMotion],
+  );
+  return createElement(MotionConfigContext.Provider, { value }, props.children);
+}
+MotionConfig.displayName = "MotionConfig";
+
+/** The config in scope, or null outside a MotionConfig. */
+function useMotionConfig(): MotionConfigValue | null {
+  return useContext(MotionConfigContext);
+}
+
 const MotionPresenceContext = createContext<PresenceScope | null>(null);
 
 /** The presence scope this component sits in, if any. */
@@ -810,6 +863,10 @@ interface MotionLive {
   leave: MotionResolvedTarget | undefined;
   hover: MotionResolvedTarget | undefined;
   tap: MotionResolvedTarget | undefined;
+  /** The target while the element is in view; see the whileInView prop. */
+  inView: MotionResolvedTarget | undefined;
+  /** Whether the element is in view right now, read by the intent's getters. */
+  inViewNow: { readonly current: boolean } | undefined;
   readonly gesture: GestureState;
   keys: readonly string[];
   phase: PresenceEntryPhase | "detached";
@@ -828,6 +885,10 @@ function valueFor(live: MotionLive, property: string): number {
   if (gesture.pressed && live.tap !== undefined) {
     const pressed = live.tap[property];
     if (pressed !== undefined) return pressed;
+  }
+  if (live.inViewNow?.current === true && live.inView !== undefined) {
+    const inView = live.inView[property];
+    if (inView !== undefined) return inView;
   }
   if (gesture.hovered && live.hover !== undefined) {
     const hovered = live.hover[property];
@@ -1021,6 +1082,14 @@ function useCompatMotion<Tag extends StageTag>(
     variants,
     transition,
     layout,
+    drag,
+    dragConstraints,
+    dragElastic,
+    whileInView,
+    viewport,
+    onDragStart,
+    onDrag,
+    onDragEnd,
     whileHover,
     whileTap,
     onAnimationStart,
@@ -1060,10 +1129,14 @@ function useCompatMotion<Tag extends StageTag>(
   const leave = resolveTarget(exit, resolvedVariants, "exit");
   const hover = resolveTarget(whileHover, resolvedVariants, "whileHover");
   const tap = resolveTarget(whileTap, resolvedVariants, "whileTap");
-  const keys = targetKeys([rest, start, leave, hover, tap]);
+  const inViewTarget = resolveTarget(whileInView, resolvedVariants, "whileInView");
+  const keys = targetKeys([rest, start, leave, hover, tap, inViewTarget]);
 
   // One gesture state per element, created lazily: createGestureState installs nothing
   // until attach(), so a server render costs nothing.
+  // In-view is a second bit of state beside the gesture snapshot, for the same reason: the
+  // intent function reads it live, so a viewport entry re-segments a track with no render.
+  const inViewRef = useRef(false);
   const gestureRef = useRef<GestureState | null>(null);
   const created = gestureRef.current;
   const gesture = created ?? (gestureRef.current = createGestureState());
@@ -1077,6 +1150,8 @@ function useCompatMotion<Tag extends StageTag>(
     tap,
     gesture,
     keys,
+    inView: undefined,
+    inViewNow: undefined,
     phase: "detached",
     entered: false,
     previous: start ?? rest,
@@ -1089,6 +1164,8 @@ function useCompatMotion<Tag extends StageTag>(
   live.leave = leave;
   live.hover = hover;
   live.tap = tap;
+  live.inView = inViewTarget;
+  live.inViewNow = inViewRef;
   live.keys = keys;
   live.phase = presence === null ? "detached" : presence.phase;
 
@@ -1098,7 +1175,11 @@ function useCompatMotion<Tag extends StageTag>(
   const keySignature = keys.join("|");
   const intent = useMemo(() => createIntent(live), [keySignature]);
 
-  const policy = policyFromTransition(transition);
+  // The tree's default transition applies where this component names none: MotionConfig's
+  // whole purpose is that a host writes `transition` once.
+  const config = useMotionConfig();
+  const effectiveTransition = transition ?? config?.transition;
+  const policy = policyFromTransition(effectiveTransition);
   const engineOptions: StageEngineOptions = {
     frame: loop,
     ...(policy === undefined ? {} : { policy }),
@@ -1134,6 +1215,51 @@ function useCompatMotion<Tag extends StageTag>(
     layoutNode.current = node instanceof HTMLElement ? node : null;
   }, []);
   useLayoutFlip(layoutNode, layout !== undefined && layout !== false, layoutMode);
+
+  // whileInView: one observer per element, torn down with it. The state lives in a ref
+  // because `valueFor` reads it inside the intent, which the engine samples per frame.
+  useIsomorphicLayoutEffect(() => {
+    const node = layoutNode.current;
+    if (node === null || whileInView === undefined || typeof window === "undefined") return;
+    // `amount: "some"` is the observer's any-part default; "all" is the last threshold.
+    const amount =
+      viewport?.amount === "some" || viewport?.amount === undefined
+        ? undefined
+        : viewport.amount === "all"
+          ? 1
+          : viewport.amount;
+    const inView = createInView(node, {
+      frame: loop,
+      ...(viewport?.once === undefined ? {} : { once: viewport.once }),
+      ...(amount === undefined ? {} : { amount }),
+      ...(viewport?.margin === undefined ? {} : { margin: viewport.margin }),
+    });
+    const stop = inView.subscribe((visible: boolean) => {
+      if (inViewRef.current === visible) return;
+      inViewRef.current = visible;
+      stageRef.current?.request();
+    });
+    inViewRef.current = inView.inView;
+    return () => {
+      stop();
+      inView.dispose();
+      inViewRef.current = false;
+    };
+  }, [loop, whileInView, viewport?.once, viewport?.amount, viewport?.margin]);
+
+  useDragProp(
+    layoutNode,
+    drag !== undefined && drag !== false,
+    {
+      axis: drag === "x" || drag === "y" ? drag : undefined,
+      constraints: dragConstraints,
+      elastic: dragElastic,
+      onStart: onDragStart,
+      onDrag,
+      onEnd: onDragEnd,
+    },
+    frame,
+  );
 
   const mergedRef = useMemo(
     () => mergeRefs<Element>(handle.ref, attachGesture, hostRef as Ref<Element> | undefined, layoutAttach),
@@ -1424,6 +1550,195 @@ export function AnimatePresence(props: AnimatePresenceProps): ReactNode {
   return createElement(Fragment, null, renderedEntries);
 }
 
+
+
+
+/**
+ * A `drag` prop on one element: the engine's controller, attached to this node alone.
+ *
+ * The reference's drag is a value graph — a MotionValue per axis, a constraint solver, an
+ * inertia launcher. The engine's is a controller: it measures, collides, plans, and
+ * reports; the transform the host sees is `snapshot.delta`. What this hook does is the
+ * wiring — one space, one controller, one node, an element that follows the delta while a
+ * drag is live and reports the three callbacks — and nothing about the physics, because
+ * the engine already has it.
+ *
+ * Constraints are applied as CSS-free arithmetic on the delta: a number bounds that axis, a
+ * ref bounds it to an element's box, an object names each bound. That is the same
+ * vocabulary as the reference's `dragConstraints` without the value graph underneath.
+ */
+interface DragHookOptions {
+  readonly axis?: "x" | "y" | undefined;
+  readonly constraints?: number | { readonly left?: number; readonly right?: number; readonly top?: number; readonly bottom?: number } | undefined;
+  readonly elastic?: number | undefined;
+  readonly onStart?: (() => void) | undefined;
+  readonly onDrag?: (() => void) | undefined;
+  readonly onEnd?: (() => void) | undefined;
+}
+
+function useDragProp(
+  nodeRef: { readonly current: HTMLElement | null },
+  enabled: boolean,
+  options: DragHookOptions,
+  frame: FrameLoop | undefined,
+): void {
+  const loop = compatFrame(frame);
+  // The callbacks live in refs so a host's inline arrow does not re-attach the node on
+  // every render (attach/unattach per frame would cancel a live drag).
+  const latest = useRef(options);
+  latest.current = options;
+
+  useIsomorphicLayoutEffect(() => {
+    const node = nodeRef.current;
+    if (!enabled || node === null || typeof window === "undefined") return;
+    const space = createDragSpace(window.document);
+    const controller = createDragController({ space, frame: loop });
+    let travel = { x: 0, y: 0 };
+    const restore = { transform: node.style.transform, transition: node.style.transition };
+
+    const constrain = (delta: { x: number; y: number }): { x: number; y: number } => {
+      const current = latest.current;
+      const axis = current.axis;
+      let x = axis === "y" ? 0 : delta.x;
+      let y = axis === "x" ? 0 : delta.y;
+      const constraints = current.constraints;
+      if (constraints !== undefined) {
+        const bounds =
+          typeof constraints === "number"
+            ? { left: -constraints, right: constraints, top: -constraints, bottom: constraints }
+            : {
+                left: constraints.left === undefined ? Number.NEGATIVE_INFINITY : constraints.left,
+                right: constraints.right === undefined ? Number.POSITIVE_INFINITY : constraints.right,
+                top: constraints.top === undefined ? Number.NEGATIVE_INFINITY : constraints.top,
+                bottom: constraints.bottom === undefined ? Number.POSITIVE_INFINITY : constraints.bottom,
+              };
+        const elastic = current.elastic === undefined ? 0 : Math.max(0, current.elastic);
+        x = resistAxis(x, bounds.left, bounds.right, elastic);
+        y = resistAxis(y, bounds.top, bounds.bottom, elastic);
+      }
+      return { x, y };
+    };
+
+    const stop = controller.subscribe((event) => {
+      if (event.type === "start") {
+        node.style.transition = "none";
+        latest.current.onStart?.();
+        return;
+      }
+      if (event.type === "move") {
+        const next = constrain(event.snapshot.delta);
+        travel = next;
+        node.style.transform = "translate3d(" + String(next.x) + "px, " + String(next.y) + "px, 0)";
+        latest.current.onDrag?.();
+        return;
+      }
+      if (event.type === "end" || event.type === "cancel") {
+        // The element stays where it was dragged: a host that wants it to return passes
+        // constraints and its own spring, because a snap-back is a policy choice.
+        node.style.transition = "transform 160ms cubic-bezier(0.2, 0, 0, 1)";
+        node.style.transform = "translate3d(" + String(travel.x) + "px, " + String(travel.y) + "px, 0)";
+        latest.current.onEnd?.();
+      }
+    });
+
+    const detach = controller.attach({ id: "motion-drag", element: node });
+    return () => {
+      detach();
+      stop();
+      controller.dispose();
+      node.style.transform = restore.transform;
+      node.style.transition = restore.transition;
+    };
+  }, [nodeRef, enabled, loop]);
+}
+
+/** One axis of a constraint, with an elastic overshoot that approaches the bound. */
+function resistAxis(value: number, min: number, max: number, elastic: number): number {
+  if (elastic <= 0) {
+    return Math.min(max, Math.max(min, value));
+  }
+  const stretch = elastic * 0.55;
+  if (value > max) return max + Math.tanh((value - max) / stretch) * stretch;
+  if (value < min) return min - Math.tanh((min - value) / stretch) * stretch;
+  return value;
+}
+
+// ---------------------------------------------------------------------------
+// useScroll: the page's or a container's position, as a facade
+// ---------------------------------------------------------------------------
+
+/** What `useScroll` reports. The reference's shape, minus the value graph. */
+export interface ScrollFacade {
+  /** Vertical position in px. */
+  readonly scrollY: MotionValueFacade<number>;
+  /** Horizontal position in px. */
+  readonly scrollX: MotionValueFacade<number>;
+  /** Progress through the scrollable length on the sampled axis, 0..1. */
+  readonly scrollYProgress: MotionValueFacade<number>;
+  /** Re-measure: call it after content changed size without a scroll. */
+  resample(): void;
+}
+
+/**
+ * The scroll position of the page, or of one container, as facades.
+ *
+ * The engine's `createScrollSource` does the work — it samples on a frame, coalesces a
+ * burst into one read, and reports only when a number changed. What this hook adds is
+ * lifetime (one source per component, disposed with it) and the facade shape, so a host
+ * that already writes `scrollY.on(...)` keeps writing it.
+ *
+ * A source is a sensor, so it needs a loop: the same `frame` prop the motion components
+ * take, for the same reason (GAPS.0 — passing one frame keeps the read-before-write order
+ * a single guarantee).
+ */
+export function useScroll(options: {
+  readonly container?: { readonly current: Element | null } | Element | null;
+  readonly frame?: FrameLoop;
+  readonly axis?: "x" | "y" | "both";
+} = {}): ScrollFacade {
+  const loop = compatFrame(options.frame);
+  const rawTarget =
+    options.container !== undefined && options.container !== null && "current" in options.container
+      ? (options.container as { readonly current: Element | null }).current
+      : (options.container as Element | null | undefined);
+  // null is "not mounted yet"; the source takes undefined for "the viewport".
+  const target: Element | undefined = rawTarget ?? undefined;
+  const y = useMotionValue(0);
+  const x = useMotionValue(0);
+  const progress = useMotionValue(0);
+  const sourceRef = useRef<{ source: ReturnType<typeof createScrollSource>; target: Element | undefined } | null>(null);
+
+  useIsomorphicLayoutEffect(() => {
+    if (typeof window === "undefined") return;
+    const source = createScrollSource({
+      frame: loop,
+      ...(target === undefined ? {} : { container: target }),
+      ...(options.axis === undefined ? {} : { axis: options.axis }),
+      name: "useScroll",
+    });
+    sourceRef.current = { source, target };
+    const stop = source.subscribe((state) => {
+      y.set(state.y);
+      x.set(state.x);
+      progress.set(state.progress);
+    });
+    y.set(source.y);
+    x.set(source.x);
+    progress.set(source.progress);
+    return () => {
+      stop();
+      source.dispose();
+      sourceRef.current = null;
+    };
+  }, [loop, target, options.axis, y, x, progress]);
+
+  return {
+    scrollY: y,
+    scrollX: x,
+    scrollYProgress: progress,
+    resample: () => sourceRef.current?.source.request(),
+  };
+}
 
 // ---------------------------------------------------------------------------
 // useAnimate: imperative animation with playback

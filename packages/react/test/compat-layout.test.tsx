@@ -31,7 +31,7 @@ describe("motion layout", () => {
     expect(() => mount(createElement(motion.div, { layoutId: "shared" }))).toThrow(/GAPS\.27|scene/u);
   });
 
-  it("still refuses drag", () => {
-    expect(() => mount(createElement(motion.div as never, { drag: "x" } as never))).toThrow(/not implemented/u);
+  it("accepts drag, which was refused until the controller was wired", () => {
+    expect(() => mount(createElement(motion.div as never, { drag: "x" } as never))).not.toThrow();
   });
 });
