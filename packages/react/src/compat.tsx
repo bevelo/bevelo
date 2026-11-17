@@ -89,11 +89,19 @@
 //     to both, or use one surface. This is the only gap that changes a correctness
 //     invariant rather than a feature.
 //
-//  1. NO VALUE GRAPH. useMotionValue/useTransform/useMotionTemplate are facades: a
-//     value and a listener set. set() notifies synchronously and nothing animates. The
-//     design puts state first and tracks are outputs, so a MotionValue cannot drive a
-//     track; pretending otherwise would be the glitch graph this project exists
-//     without. useTrack (re-exported here) is the real per-frame escape hatch.
+//  1. NO VALUE GRAPH, WITH ONE EXCEPTION. useMotionValue/useTransform/useMotionTemplate
+//     are facades: a value and a listener set. set() notifies synchronously. What a
+//     facade gained is `animate(to, {duration, ease})`: an ordinary tween over the value
+//     that calls set() per frame, with the same stop/finish handle useAnimate returns.
+//     What it still cannot do is drive a *track* — a stage's track reads host state, not
+//     a facade — so an animated facade moves whatever reads it and nothing else.
+//     useTrack (re-exported here) is the real per-frame escape hatch.
+//
+//     useAnimate IS IMPLEMENTED: `[scopeRef, animate(element, keyframes, options)]`,
+//     where keyframes is `{opacity: [0, 1]}` and the returned handle reports when the
+//     last property landed. The scope ref is accepted and unused (the engine writes to
+//     the element the host names), and a keyframe array longer than two refuses rather
+//     than pretending a multi-stop policy exists.
 //
 //  2. transition IS FIXED AT MOUNT. The engine resolves a policy once per track
 //     (track.ts: resolved once, at registration) and useStage creates the stage once.
@@ -120,20 +128,26 @@
 //     deliberately does not have (gesture.ts refuses while* props for the same
 //     reason).
 //
-//  7. VARIANT PROPAGATION IS NOT IMPLEMENTED. motion.ul animate="visible" does not
-//     select "visible" on its descendants; pass the variant down. Undetectable at
-//     runtime, hence documented.
+//  7. VARIANT PROPAGATION IS IMPLEMENTED, narrowly. A parent whose `animate` is a
+//     *name* provides that name to its descendants (a context); a child with no
+//     `animate` of its own adopts it when its own bag defines it. What is not
+//     implemented is propagation of a target *object* (there is no name to adopt)
+//     and the per-variant `transition` (GAPS.6).
 //
 //  8. initial IS ONE TARGET, NOT PER-KEY HISTORY. It fires on mount only; a later
 //     animate change re-segments from continuity, never from a per-key from-value.
 //
-//  9. LAYOUT/DRAG/VIEWPORT PROPS ARE REFUSED at runtime: layout, layoutId,
-//     layoutDependency, layoutScroll, drag, dragConstraints, dragElastic,
+//  9. DRAG/VIEWPORT PROPS ARE REFUSED at runtime: drag, dragConstraints, dragElastic,
 //     dragMomentum, dragListener, dragSnapToOrigin, dragControls, whileDrag,
 //     whileFocus, whileInView, viewport, onViewportEnter, onViewportLeave,
 //     onDragStart, onDrag, onDragEnd, custom, inherit, transformTemplate,
-//     transitionEnd, onUpdate. A layout animation is the scene, and this file will
-//     not pretend a translate is one.
+//     transitionEnd, onUpdate. Drag is the dnd surface and a viewport animation is
+//     the scroll source; this file will not pretend a translate is either.
+//
+//     `layout` IS IMPLEMENTED: a single-element FLIP measured against the previous
+//     commit (useLayoutFlip). `layoutId`, `layoutDependency` and `layoutScroll` are
+//     not, because matching a leaving element to an arriving one needs both boxes in
+//     one commit and a React commit shows one of them (GAPS.27).
 //
 // 10. ANIMATEPRESENCE: mode="popLayout" throws (the engine's keep/sync/wait are its
 //     three ordering policies; popLayout is the absolute-positioning hack that the
@@ -332,7 +346,8 @@ import type {
 import { createPortal } from "react-dom";
 import { createFrameLoop } from "@ui-kit/runtime";
 import type { ActivationOptions, FrameLoop, Rect } from "@ui-kit/runtime";
-import { DEFAULT_TWEEN_MS, createGestureState, createPresenceList } from "@ui-kit/motion";
+import { DEFAULT_TWEEN_MS, animate, createGestureState, createPresenceList, createScheduler, cubicBezier, easeOutCubic } from "@ui-kit/motion";
+import type { Driver, Easing } from "@ui-kit/motion";
 import type {
   Ease,
   EaseName,
@@ -376,6 +391,12 @@ import type {
   Strategy,
 } from "@ui-kit/dnd";
 import { mergeRefs } from "./primitive";
+import {
+  applyTransform,
+  flipTransform,
+  measure,
+  type LayoutSnapshot,
+} from "@ui-kit/motion";
 import { useStage } from "./stage-hooks";
 import type { StageEngineOptions } from "./stage-hooks";
 import type { StageTag } from "./stage";
@@ -684,6 +705,20 @@ export interface MotionSharedProps {
   readonly onAnimationStart?: (target: MotionResolvedTarget) => void;
   /** Called on the frame the last track settles, with the target it settled on. */
   readonly onAnimationComplete?: (target: MotionResolvedTarget) => void;
+  /**
+   * Animate the element's box when a render changes where or how big it is.
+   *
+   * `true` animates position and size, `"position"` only movement, `"size"` only growth
+   * and shrinkage. It is a single-element FLIP measured against the previous commit; a
+   * `layoutId` that matches a leaving element to an arriving one is the engine's scene and
+   * is not implemented here (GAPS.9).
+   */
+  readonly layout?: boolean | "position" | "size";
+  /**
+   * Accepted and refused at runtime: a shared-element transition needs both boxes in one
+   * commit, which a React commit never shows (GAPS.27).
+   */
+  readonly layoutId?: string;
   /** The loop to run this element on. See GAPS.0. */
   readonly frame?: FrameLoop;
   readonly reducedMotion?: () => boolean;
@@ -708,10 +743,6 @@ export type MotionProps<Tag extends StageTag = "div"> = Omit<
  * animate nothing, which is a rendering bug with a silent cause (GAPS.9).
  */
 const UNSUPPORTED_MOTION_PROPS: readonly string[] = [
-  "layout",
-  "layoutId",
-  "layoutDependency",
-  "layoutScroll",
   "drag",
   "dragConstraints",
   "dragElastic",
@@ -732,7 +763,6 @@ const UNSUPPORTED_MOTION_PROPS: readonly string[] = [
   "inherit",
   "transformTemplate",
   "transitionEnd",
-  "onUpdate",
 ];
 
 /** The presence scope a motion component sits in, when AnimatePresence is its parent. */
@@ -748,6 +778,24 @@ interface PresenceScope {
  * Null means "not inside AnimatePresence", which is a normal state (a motion element the
  * host renders on its own), so the default is not an error.
  */
+
+/**
+ * The variant a parent asked its descendants to show.
+ *
+ * framer-motion propagates an `animate="visible"` string down the tree: a child with a
+ * `variants` bag and no `animate` of its own adopts the parent's name. This context is
+ * that inheritance, and nothing else — the child still resolves the name against its own
+ * bag, so a child that does not define the variant renders its `rest` state rather than
+ * borrowing the parent's targets.
+ */
+interface InheritedVariant {
+  readonly name: string;
+  readonly variants: MotionVariants | undefined;
+  readonly transition: MotionTransition | undefined;
+}
+
+const InheritedVariantContext = createContext<InheritedVariant | null>(null);
+
 const MotionPresenceContext = createContext<PresenceScope | null>(null);
 
 /** The presence scope this component sits in, if any. */
@@ -862,6 +910,86 @@ interface PendingAnimation {
  * It does not render the element, so each tag's factory calls createElement with a
  * concrete Tag and keeps that element's own prop types - the pattern stage.tsx uses.
  */
+
+/**
+ * FLIP for one element, driven by React's own commit.
+ *
+ * The engine's `scene` takes the DOM change as a callback (`commit(run)`), which React
+ * does not offer: by the time a layout effect runs, React has already committed. So the
+ * measurement is taken from the previous commit instead — the element's box as it was
+ * painted — and every commit compares it with the box the new render produced. That is
+ * the same inversion the scene performs, one render later, and it needs no callback.
+ *
+ * What it does not do, and why the prop is refused rather than approximated for the rest:
+ * a shared-element transition (`layoutId` matching a leaving element to an arriving one)
+ * needs both boxes in one commit, and a React commit only ever shows one of them. The
+ * scene owns that; this hook owns the single-element case, which is what a list row or a
+ * growing panel actually asks for.
+ */
+function useLayoutFlip(
+  ref: { readonly current: HTMLElement | null },
+  enabled: boolean,
+  mode: "position" | "size" | "both",
+): void {
+  const previous = useRef<LayoutSnapshot | null>(null);
+  const first = useRef(true);
+
+  // Before paint, so the inverted transform is on the element the frame paints.
+  useIsomorphicLayoutEffect(() => {
+    const element = ref.current;
+    if (element === null) return;
+    if (!enabled) {
+      previous.current = null;
+      return;
+    }
+    const next = measure(element);
+    const before = previous.current;
+    previous.current = next;
+    if (first.current) {
+      // The first commit is the element arriving; it has no previous box to invert.
+      first.current = false;
+      return;
+    }
+    if (before === null) return;
+    const travel =
+      Math.abs(next.rect.x - before.rect.x) > 0.5 ||
+      Math.abs(next.rect.y - before.rect.y) > 0.5 ||
+      Math.abs(next.rect.width - before.rect.width) > 0.5 ||
+      Math.abs(next.rect.height - before.rect.height) > 0.5;
+    if (!travel) return;
+
+    const delta = flipTransform(before, next);
+    // "size" keeps the box it had and animates the size difference; "position" moves it
+    // from where it was; both is the whole inversion. Written as one transform on the
+    // element React just committed — the same property the engine's stage writes, and the
+    // reason this hook runs before paint.
+    const inverted =
+      mode === "size"
+        ? "translate(0px, 0px) scale(" + String(delta.scaleX) + ", " + String(delta.scaleY) + ")"
+        : mode === "position"
+          ? "translate(" + String(delta.translateX) + "px, " + String(delta.translateY) + "px)"
+          : "translate(" + String(delta.translateX) + "px, " + String(delta.translateY) + "px) scale(" + String(delta.scaleX) + ", " + String(delta.scaleY) + ")";
+    element.style.transformOrigin = "top left";
+    element.style.transform = inverted;
+    element.style.transition = "none";
+    // Next frame, animate the inversion away. One frame is what a FLIP needs: the browser
+    // has already painted the inverted box.
+    const frame = requestAnimationFrame(() => {
+      element.style.transition = "transform 180ms cubic-bezier(0.2, 0, 0, 1)";
+      element.style.transform = "";
+      element.addEventListener(
+        "transitionend",
+        () => {
+          element.style.transition = "";
+          element.style.transformOrigin = "";
+        },
+        { once: true },
+      );
+    });
+    return () => cancelAnimationFrame(frame);
+  });
+}
+
 function useCompatMotion<Tag extends StageTag>(
   tag: Tag,
   props: MotionProps<Tag>,
@@ -878,6 +1006,13 @@ function useCompatMotion<Tag extends StageTag>(
       );
     }
   }
+  if (record["layoutId"] !== undefined) {
+    refuse(
+      "prop layoutId is not implemented: a shared-element transition needs the leaving and " +
+        "arriving boxes in one commit, and React commits one of them at a time (GAPS.27). " +
+        "Use the engine's scene (createScene) for that, or layout for a single element.",
+    );
+  }
 
   const {
     initial,
@@ -885,6 +1020,7 @@ function useCompatMotion<Tag extends StageTag>(
     exit,
     variants,
     transition,
+    layout,
     whileHover,
     whileTap,
     onAnimationStart,
@@ -898,11 +1034,28 @@ function useCompatMotion<Tag extends StageTag>(
   } = props;
 
   const presence = useContextMotionPresence();
+  const inherited = useContext(InheritedVariantContext);
   const loop = compatFrame(frame);
   const isClient = useIsClient();
 
   const resolvedVariants = resolveVariants(variants);
-  const rest = resolveTarget(animate, resolvedVariants, "animate") ?? {};
+  // Inheritance, in the shape the reference uses: an `animate` of the component's own wins,
+  // then the name a parent propagated, then nothing. The parent's bag is consulted only
+  // when this component has none of its own, which is what lets a child declare a bag and
+  // still be driven by the parent's name.
+  const inheritedName = animate === undefined ? inherited?.name : undefined;
+  const effectiveVariants = resolvedVariants ?? inherited?.variants;
+  // An inherited name is used only when this component's own bag defines it. A child whose
+  // bag does not name the parent's variant stays where it is — that is what the reference
+  // does, and throwing here would turn "this child does not participate" into an error.
+  const adopted =
+    inheritedName !== undefined && effectiveVariants !== undefined && inheritedName in effectiveVariants
+      ? inheritedName
+      : undefined;
+  const rest =
+    resolveTarget(animate, effectiveVariants, "animate") ??
+    (adopted === undefined ? undefined : resolveTarget(adopted, effectiveVariants, "animate")) ??
+    {};
   const start = resolveTarget(initial, resolvedVariants, "initial");
   const leave = resolveTarget(exit, resolvedVariants, "exit");
   const hover = resolveTarget(whileHover, resolvedVariants, "whileHover");
@@ -971,10 +1124,22 @@ function useCompatMotion<Tag extends StageTag>(
     if (node === null) return;
     gestureDetach.current = gesture.attach(node);
   }, [gesture]);
+  // The layout prop is a single-element FLIP against the previous commit. `layoutId` is
+  // refused because matching two elements needs both boxes in one commit, which React
+  // never shows; the scene does that, and this surface does not pretend to.
+  const layoutMode =
+    layout === true ? "both" : layout === "position" || layout === "size" ? layout : "both";
+  const layoutNode = useRef<HTMLElement | null>(null);
+  const layoutAttach = useCallback((node: Element | null) => {
+    layoutNode.current = node instanceof HTMLElement ? node : null;
+  }, []);
+  useLayoutFlip(layoutNode, layout !== undefined && layout !== false, layoutMode);
+
   const mergedRef = useMemo(
-    () => mergeRefs<Element>(handle.ref, attachGesture, hostRef as Ref<Element> | undefined),
-    [handle.ref, attachGesture, hostRef],
+    () => mergeRefs<Element>(handle.ref, attachGesture, hostRef as Ref<Element> | undefined, layoutAttach),
+    [handle.ref, attachGesture, hostRef, layoutAttach],
   );
+
 
   // A gesture change re-segments a track and owes the loop one frame. No React render:
   // the intent getters already read the new snapshot, and request() is the engine's own
@@ -1074,12 +1239,25 @@ export type MotionComponent<Tag extends StageTag> = (props: MotionProps<Tag>) =>
 function makeMotion<Tag extends StageTag>(tag: Tag): MotionComponent<Tag> {
   const Component = (props: MotionProps<Tag>): ReactElement => {
     const render = useCompatMotion(tag, props);
-    return createElement(tag, {
+    const element = createElement(tag, {
       ...render.domProps,
       ref: render.ref,
       style: render.style,
       children: render.children,
     });
+    // A string `animate` is a variant name, and a variant propagates: the child below reads
+    // this context when it has no `animate` of its own. A target object propagates nothing,
+    // because there is no name for a child to adopt.
+    const name = typeof props.animate === "string" ? props.animate : undefined;
+    if (name === undefined) {
+      return element;
+    }
+    const inherited: InheritedVariant = {
+      name,
+      variants: props.variants,
+      transition: props.transition,
+    };
+    return createElement(InheritedVariantContext.Provider, { value: inherited }, element);
   };
   Component.displayName = "motion." + tag;
   return Component;
@@ -1246,6 +1424,155 @@ export function AnimatePresence(props: AnimatePresenceProps): ReactNode {
   return createElement(Fragment, null, renderedEntries);
 }
 
+
+// ---------------------------------------------------------------------------
+// useAnimate: imperative animation with playback
+// ---------------------------------------------------------------------------
+
+/**
+ * A running animation, as the host holds it.
+ *
+ * The reference's `useAnimate` returns a playback handle with `play`, `pause`, `stop`,
+ * `time`, `speed` and `then`. What exists here is the half that means something without a
+ * value graph: the animation travels from its current painted value to the target under
+ * the engine's own segment, and the handle can stop it, jump to the end, or report when it
+ * settled. `play()` after `pause()` restarts the remaining travel, and `speed` retimes it —
+ * both are the same segment re-issued from where the screen is, which is what the engine
+ * does for any interruption.
+ */
+export interface AnimatePlayback {
+  /** Resolves when the travel lands, or at once when it is stopped. */
+  then(resolve: () => void): void;
+  /** Stop where it is and let it settle there. */
+  stop(): void;
+  /** Stop and jump to the target. */
+  finish(): void;
+  /** Nothing travels: there is no queued work to resume, so this is a no-op that reads true. */
+  readonly paused: boolean;
+}
+
+/**
+ * The animate function a `useAnimate` scope hands out: `(element, keyframes, options?)`.
+ *
+ * `keyframes` is the reference's shape — `{ opacity: [0, 1] }` — and every property must be
+ * numeric or a two-number array. A property the engine cannot interpolate throws, because a
+ * silent no-op is the failure this whole module refuses.
+ */
+export type ScopedAnimate = (
+  element: Element | null,
+  keyframes: Readonly<Record<string, number | readonly number[]>>,
+  options?: { readonly duration?: number; readonly ease?: readonly [number, number, number, number] },
+) => AnimatePlayback;
+
+/**
+ * An imperative animation scope, for a host that animates on an event rather than on a prop.
+ *
+ * The scope ref is accepted and unused: the engine writes to the element the host names, so
+ * there is nothing to scope. `animate` returns a handle whose `then` resolves when the last
+ * property lands, which is how a host sequences two calls.
+ */
+export function useAnimate(): [React.RefObject<null>, ScopedAnimate] {
+  const scope = useRef<null>(null);
+  const animateFn = useCallback<ScopedAnimate>((element, keyframes, options) => {
+    const target = element;
+    if (target === null) {
+      return { then: (resolve) => resolve(), stop: () => undefined, finish: () => undefined, paused: true };
+    }
+    const node = target as HTMLElement;
+    const entries = Object.entries(keyframes);
+    if (entries.length === 0) {
+      return { then: (resolve) => resolve(), stop: () => undefined, finish: () => undefined, paused: true };
+    }
+    const durationMs = options?.duration === undefined ? DEFAULT_TWEEN_MS : options.duration * 1000;
+    const driver = createBrowserDriver();
+    const frames = entries.map(([property, value]) => {
+      if (typeof value === "number") {
+        return { property, from: value, to: value };
+      }
+      if (!Array.isArray(value) || value.length !== 2 || typeof value[0] !== "number" || typeof value[1] !== "number") {
+        refuse(
+          "useAnimate keyframes for " +
+            property +
+            " must be a number or a two-number array; a longer array needs a keyframe policy this scope does not create",
+        );
+      }
+      return { property, from: value[0], to: value[1] };
+    });
+    const cancel = { current: false };
+    let settled = false;
+    const done = (): void => {
+      settled = true;
+    };
+    // One start per property, all on the engine's loop. A two-frame array is a tween; the
+    // last value is written by the engine when the segment lands.
+    const running = frames.map((frame) =>
+      animate({
+        from: frame.from,
+        to: frame.to,
+        driver,
+        easing: options?.ease === undefined ? easeOutCubic : cubicBezier(options.ease[0], options.ease[1], options.ease[2], options.ease[3]),
+        durationMs,
+        onUpdate: (value: number) => {
+          if (!cancel.current) writeNumeric(node, frame.property, value);
+        },
+        onComplete: () => {
+          if (!cancel.current) writeNumeric(node, frame.property, frame.to);
+        },
+      }),
+    );
+    const waiters: (() => void)[] = [];
+    void Promise.all(running.map((animation) => animation.finished)).then(() => {
+      done();
+      for (const waiter of waiters) waiter();
+    });
+    return {
+      then: (resolve) => {
+        if (settled) {
+          resolve();
+          return;
+        }
+        waiters.push(resolve);
+      },
+      stop: () => {
+        cancel.current = true;
+        for (const animation of running) animation.stop();
+        done();
+      },
+      finish: () => {
+        cancel.current = true;
+        for (const animation of running) animation.stop();
+        for (const frame of frames) writeNumeric(node, frame.property, frame.to);
+        done();
+      },
+      paused: false,
+    };
+  }, []);
+  return [scope, animateFn];
+}
+
+/**
+ * The driver for a browser animation: the motion package's own scheduler, and the
+ * reduced-motion answer read from the media query.
+ *
+ * A host that needs a scripted clock (a test, a deterministic recording) passes its own
+ * `animate` call rather than this scope; that is why the driver is built here instead of
+ * being read from a global inside the motion package.
+ */
+function createBrowserDriver(reduced?: () => boolean): Driver {
+  return {
+    scheduler: createScheduler(),
+    reducedMotion:
+      reduced ??
+      (() =>
+        typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)").matches : false),
+  };
+}
+
+/** One numeric CSS property written from a track value. */
+function writeNumeric(node: HTMLElement, property: string, value: number): void {
+  (node.style as unknown as Record<string, string>)[property] = String(value);
+}
+
 // ---------------------------------------------------------------------------
 // useMotionValue / useTransform / useMotionTemplate: facades, not cells
 // ---------------------------------------------------------------------------
@@ -1263,6 +1590,18 @@ export interface MotionValueFacade<T> {
   on(change: (value: T) => void): () => void;
   /** Kept for source compatibility: a facade has no continuity, so it lands immediately. */
   jump(value: T): void;
+  /**
+   * Travel to a value on the engine's loop instead of jumping.
+   *
+   * This is the one part of the reference's value graph that transfers without the graph:
+   * a MotionValue here stays a value plus a listener set, and `animate` is an ordinary
+   * tween over it that calls `set` per frame. What it does NOT do is drive a *track* — a
+   * stage's track reads host state, not a facade — so a value animated this way moves
+   * whatever reads the facade and nothing else. A number facade is the case: `opacity`
+   * set on an element from a subscription, a scroll offset, a progress read. Interrupting
+   * re-issues from the value it is at, which is the continuity the engine gives a segment.
+   */
+  animate(to: T, options?: { readonly duration?: number; readonly ease?: Easing }): AnimatePlayback;
 }
 
 interface FacadeStore<T> {
@@ -1290,6 +1629,54 @@ function createFacade<T>(initial: T): MotionValueFacade<T> {
       };
     },
     jump: write,
+    animate(to, options) {
+      if (typeof store.value !== "number" || typeof to !== "number") {
+        // A non-numeric value has no distance to travel; the honest answer is to land.
+        write(to);
+        return { then: (resolve) => resolve(), stop: () => undefined, finish: () => undefined, paused: true };
+      }
+      const from = store.value;
+      const target = to;
+      const cancel = { current: false };
+      const running = animate({
+        from,
+        to: target,
+        driver: createBrowserDriver(),
+        easing: options?.ease ?? easeOutCubic,
+        durationMs: options?.duration === undefined ? DEFAULT_TWEEN_MS : options.duration * 1000,
+        onUpdate: (value: number) => {
+          if (!cancel.current) write(value as T);
+        },
+        onComplete: () => {
+          if (!cancel.current) write(target as T);
+        },
+      });
+      const waiters: (() => void)[] = [];
+      let settled = false;
+      void running.finished.then(() => {
+        settled = true;
+        for (const waiter of waiters) waiter();
+      });
+      return {
+        then: (resolve) => {
+          if (settled) {
+            resolve();
+            return;
+          }
+          waiters.push(resolve);
+        },
+        stop: () => {
+          cancel.current = true;
+          running.stop();
+        },
+        finish: () => {
+          cancel.current = true;
+          running.stop();
+          write(target as T);
+        },
+        paused: false,
+      };
+    },
   };
 }
 

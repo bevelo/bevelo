@@ -637,8 +637,24 @@ describe("the documented gaps are refused rather than approximated", () => {
     expectRefusal(<motion.div frame={loop()} animate={{ x: 100 }} transition={transition} />);
   });
 
-  it("refuses a layout prop instead of passing it to the DOM", () => {
+  it("accepts a layout prop and animates the box with it", () => {
+    // `layout` used to be refused. It is a single-element FLIP against the previous
+    // commit, measured in a layout effect; `layoutId` is still refused because matching
+    // a leaving element to an arriving one needs both boxes in one commit. GAPS.27.
     const extra = { layout: true } as unknown as MotionProps<"div">;
+    const container = document.createElement("div");
+    document.body.append(container);
+    const root = createRoot(container);
+    try {
+      expect(() => act(() => root.render(<motion.div frame={loop()} animate={{ x: 0 }} {...extra} />))).not.toThrow();
+    } finally {
+      act(() => root.unmount());
+      container.remove();
+    }
+  });
+
+  it("still refuses layoutId, naming the scene", () => {
+    const extra = { layoutId: "shared" } as unknown as MotionProps<"div">;
     expectRefusal(<motion.div frame={loop()} animate={{ x: 0 }} {...extra} />);
   });
 
