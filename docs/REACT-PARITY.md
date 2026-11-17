@@ -399,11 +399,27 @@ so has no root to render; `sortable` is the other non-`ok` line only because it 
 it renders that same root either way. Every component the static scan calls ready can
 use the option today.
 
-Only `Kbd` takes it. `Badge` was the second candidate and was reverted: it is inline
-by nature and has a slot, so the slot refusal applies. The rest keep the container
-because a container is not a defect — it is what lets React own content a slot
-receives — and each wrapper that switches should switch for a stated reason, the way
-`Kbd` did (it is placed inside sentences, where a `div` is invalid HTML).
+Six wrappers take it — `Kbd`, `Spinner`, `Skeleton`, `Separator`, `Progress`, `Meter` —
+and each states why. All six are placed inline or in a compact row, where a
+container would add a block-level node, and none has an interaction of its own.
+
+That last clause is a third blocker, found by trying rather than by reading. Two
+candidates passed the slot and portal checks and broke on the switch:
+
+- `Rating` renders buttons and dispatches presses through its own element. React
+  commits a different element on the direct path, so the click handler the
+  instance attached never fires — `rating onChange reports the clicked value`
+  caught it.
+- `Label` carries a `click` handler that stops a disabled label from activating
+  its control. No test covered that branch, so it failed silently; the handler is
+  in the description, and the instruction that would fire it lives on the detached
+  element.
+
+Both were reverted. `IconButton` was reverted too: it publishes a content slot
+through the hosted button, which the probe's static read did not see. The rule
+that came out of it is in `scripts/report-direct-candidates.mjs`: a component with
+a machine or an element listener is not a direct candidate, whatever else it
+satisfies.
 
 The twelve components blocked by a slot are therefore *not* direct candidates no
 matter how inline they are: `alert`, `aspect-ratio`, `badge`, `button`, `card`,

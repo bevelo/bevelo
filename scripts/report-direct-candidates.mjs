@@ -41,6 +41,7 @@ const ready = [];
 const hasSlot = [];
 const hasPortal = [];
 const both = [];
+const interactiveOnly = [];
 
 for (const name of names) {
   const source = readFileSync(join(components, name + ".ts"), "utf8");
@@ -55,9 +56,17 @@ for (const name of names) {
     /portal:\s*true/u.test(source) ||
     /\bsetupDialog\s*\(/u.test(source) ||
     /\bmenu\s*\(/u.test(source);
+  // A third blocker, found by trying: a component that reads its own event
+  // handlers off `instance.element` breaks on the direct path, because React
+  // commits a different element and the handler the instance attached is on the
+  // detached one. `rating` passed both static checks and lost its click handler
+  // when switched. A definition with a machine is the same hazard in a different
+  // shape — its state legitimately outgrows the props a render reads.
+  const interactive = /\bmachine\s*\(/u.test(source) || /on:\s*\{/u.test(source);
   if (slot && portal) both.push(name);
   else if (slot) hasSlot.push(name);
   else if (portal) hasPortal.push(name);
+  else if (interactive) interactiveOnly.push(name);
   else ready.push(name);
 }
 
@@ -81,6 +90,8 @@ console.log("ready now — no slot, no portal root (" + String(ready.length) + "
 console.log(wrap(ready));
 console.log("\nblocked by a content slot (" + String(hasSlot.length) + ")");
 console.log(wrap(hasSlot));
+console.log("\nblocked by an interaction of its own (" + String(interactiveOnly.length) + ")");
+console.log(wrap(interactiveOnly));
 console.log("\nblocked by a portalled root (" + String(hasPortal.length) + ")");
 console.log(wrap(hasPortal));
 if (both.length > 0) {
