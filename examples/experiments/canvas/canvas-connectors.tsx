@@ -14,8 +14,8 @@ import { useBoardSession, type BoardSession } from "./support/use-board-session"
 // rewritten whenever an endpoint moves. The Route and Arrow buttons write the connector's own fields; the
 // bounds follow in the same batch, because the follower sees the write.
 //
-// The board opens blank, with one connected pair at the lower left. The space above it is left for the
-// tool, so the connector can be drawn without first moving anything.
+// The board opens with two rectangles and one straight connector between them. The space below is left
+// for the tool, so a second connector can be drawn without first moving anything.
 
 /** The arrowheads the Arrow button cycles through, in order, on the selected connector. */
 const ARROW_CYCLE: readonly ConnectorArrow[] = ["end", "both", "start", "none"];

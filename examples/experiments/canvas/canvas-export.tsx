@@ -169,6 +169,8 @@ export const experiment: Experiment = {
     "Drag the opacity slider: the card fades, and the readout's paint cost follows.",
     "Press Export PNG: the picture is the document, with no selection outline, and it downloads as canvas-export.png.",
   ],
-  uses: ["renderToBitmap", "drawRect", "createCanvasSession", "memoryDocument"],
+  // The file imports `renderToBitmap`; the rest come through `useBoardSession`, which is what a
+  // reader should follow for the session itself.
+  uses: ["renderToBitmap", "useBoardSession"],
   Component: ExportExperiment,
 };

@@ -981,5 +981,5 @@ if (failures.length > 0) {
   for (const failure of failures) console.error("  - " + failure);
   process.exit(1);
 }
-console.log("examples: the gallery, a kanban drag between columns, a handle-only drag, a layout morph, a sortable reorder, a launch throw, a cancelled layout pass, the canvas camera, the two-axis sheet the canvas board, its connectors, text, export and picture pages all work in Chrome");
+console.log("examples: the gallery, a kanban drag between columns, a handle-only drag, a layout morph, a sortable reorder, a launch throw, a cancelled layout pass, the canvas camera, the two-axis sheet, the canvas board, and its connectors, text, export and picture pages all work in Chrome");
 console.log("screenshots: test-results/engine-examples/");

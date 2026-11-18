@@ -148,16 +148,8 @@ export const experiment: Experiment = {
     "Press S or click Sticky to drop a card — it is selected at once, so its handles are already there.",
     "Scroll to pan and Ctrl+wheel to zoom: the camera is the gesture foundation's answer, not the engine's.",
   ],
-  uses: [
-    "createCanvasSession",
-    "memoryDocument",
-    "drawRect",
-    "drawStroke",
-    "encodeStroke",
-    "strokeBounds",
-    "createTextEditor",
-    "followConnectors",
-    "drawTextBlock",
-  ],
+  // What this file itself imports, not what the shared hook brings in: a reader who follows an
+  // entry here should land on a call in this file. The hook's own surface is `useBoardSession`.
+  uses: ["encodeStroke", "strokeBounds", "useBoardSession"],
   Component: BoardExperiment,
 };
