@@ -148,6 +148,27 @@ export function createTextEditor<T extends CanvasElement>(options: CanvasTextEdi
     style.minHeight = `${height * scale}px`;
     style.fontSize = `${TEXT_FONT_SIZE * scale}px`;
     style.lineHeight = String(TEXT_LINE_HEIGHT);
+    // The paint path draws from `bounds.y` with `textBaseline: "top"` (draw.ts), so the
+    // textarea's first line has to start at its own top edge. A textarea's default padding
+    // and border push the text down by a few pixels, and its default `box-sizing` adds the
+    // border to the width — both would leave the edited text sitting lower and wider than
+    // what the canvas paints when the edit commits. Zeroing them is what makes the two
+    // renderings agree; without it the text jumps on commit.
+    style.padding = "0";
+    style.border = "0";
+    style.margin = "0";
+    style.boxSizing = "border-box";
+    // No scrollbars: the box is refitted to the text on every commit, and a scrollbar would
+    // change the wrap width between editing and painting.
+    style.overflow = "hidden";
+    style.resize = "none";
+    // Wrap only at spaces, like the paint path's `wrapText` (draw.ts). The platform default
+    // would break a word wider than the box, and the canvas does not — so the edited text
+    // would wrap differently from what commits. `pre-wrap` keeps newlines and spaces while
+    // leaving a long word unbroken, which is the same rule the painter applies.
+    style.whiteSpace = "pre-wrap";
+    style.overflowWrap = "normal";
+    style.wordBreak = "normal";
     if (options.styleOf !== undefined) {
       const painted = options.styleOf(element);
       style.color = painted.colour;
