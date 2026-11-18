@@ -7,6 +7,14 @@
 // canvas needs — and nothing else. A shape, a colour, a text run: those belong to the
 // host, travel with the element the adapter returns, and reach the renderer untouched.
 //
+// One deliberate exception to that line: a connector's `bounds` is derived data, stored in the
+// document. A connector's box is a function of its two endpoints' boxes, and the engine culls, dirties
+// and hit-tests by `bounds` alone, so the box has to be in the document for the engine to see it. The
+// host's `followConnectors` (connector-follow.ts) writes it, and it syncs like any other field. The
+// alternative, the engine reading `fromId` and `toId` itself, would teach the engine about connectors,
+// which this file refuses. The decision and its rejected alternatives are recorded in the connector
+// design, outside this repository.
+//
 // Two constraints on `bounds` are load-bearing rather than advisory, and both are
 // conformance cases:
 //

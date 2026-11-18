@@ -42,6 +42,33 @@ export type {
 export { canvasTools } from "./tools";
 export type { DefaultToolRegistration } from "./tools";
 
+export { connectorTool } from "./tools/connector";
+
+export {
+  ARROW_HALF_WIDTH_FACTOR,
+  ARROW_LENGTH_FACTOR,
+  CONNECTOR_REACH_FACTOR,
+  arrowTriangles,
+  connectorBounds,
+  connectorRoute,
+  elbowRoute,
+  exitPoint,
+  overlaps,
+  straightRoute,
+} from "./connector";
+export type {
+  CanvasConnectorFields,
+  ConnectorArrow,
+  ConnectorPredicate,
+  ConnectorRouting,
+} from "./connector";
+
+export { followConnectors } from "./connector-follow";
+export type { FollowConnectorsOptions } from "./connector-follow";
+
+export { createTextEditor } from "./text-edit";
+export type { CanvasTextEditor, CanvasTextEditorOptions } from "./text-edit";
+
 export type { CanvasToolRegistry } from "./registry";
 
 export type {
@@ -49,6 +76,7 @@ export type {
   CanvasPointerEvent,
   CanvasTool,
   CanvasToolCore,
+  ElementTraits,
   SelectionView,
   ToolContext,
   ToolEngine,
@@ -68,7 +96,12 @@ export type { BitmapCanvasFactory, RenderToBitmapOptions, RenderedBitmap } from 
 
 export {
   decodeStroke,
+  drawConnector,
   drawEllipse,
+  drawTextBlock,
+  TEXT_FONT_FAMILY,
+  TEXT_FONT_SIZE,
+  TEXT_LINE_HEIGHT,
   drawLine,
   drawRect,
   drawRoundedRect,

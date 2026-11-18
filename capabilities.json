@@ -476,7 +476,9 @@
           "encodeStroke",
           "decodeStroke",
           "strokeBounds",
-          "INK_PRECISION"
+          "INK_PRECISION",
+          "drawConnector",
+          "drawTextBlock"
         ]
       },
       {
@@ -490,7 +492,7 @@
       {
         "id": "canvas.session",
         "status": "owned",
-        "summary": "The tool layer's entry point: a session over the engine that converts pointer coordinates, dispatches events and keys to the active tool, keeps the selection out of the document, and composes the host overlay with the selection outline and the tool overlay. It attaches no DOM listener; the host attaches them.",
+        "summary": "The tool layer's entry point: a session over the engine that converts pointer coordinates, dispatches events and keys to the active tool, keeps the selection out of the document, and composes the host overlay with the selection outline and the tool overlay. The host's traits, isConnector and editor policies are read here: linkable is derived, so a connector is never an endpoint; a connector intent is checked against the same predicate the follower uses; an element under text edit is locked and not hit, and a press commits the edit first. It attaches no DOM listener; the host attaches them.",
         "exports": [
           "createCanvasSession"
         ]
@@ -506,9 +508,42 @@
       {
         "id": "canvas.tools",
         "status": "owned",
-        "summary": "The nine default canvas tools (select, pen, rectangle, ellipse, line, pan, eraser, text, sticky) with their shortcut keys, each a pure state machine over the tool contract: a drag writes through the document, a cancel drops its uncommitted state, and an overlay always comes with its area. A lone selection gets corner handles (screen-constant size and hit radius): a press inside the radius resizes — one bounds write per move, each moving edge clamped to a screen-px minimum instead of flipping — and takes priority over the element beneath it; a group gets an outline and no handles.",
+        "summary": "The ten default canvas tools (select, pen, rectangle, ellipse, line, pan, eraser, text, sticky, connector) with their shortcut keys, each a pure state machine over the tool contract. The connector tool joins two linkable elements with a straight connector by a drag. Each tool's drag writes through the document, a cancel drops its uncommitted state, and an overlay always comes with its area. A lone selection gets corner handles (screen-constant size and hit radius): a press inside the radius resizes — one bounds write per move, each moving edge clamped to a screen-px minimum instead of flipping — and takes priority over the element beneath it; a group gets an outline and no handles.",
         "exports": [
           "canvasTools"
+        ]
+      },
+      {
+        "id": "canvas.connector",
+        "status": "owned",
+        "summary": "Connector geometry as pure functions over boxes: straight and elbow routes between two boxes (undefined when the boxes overlap or one sits inside the other, and for any non-finite box), the box a route paints in (grown by six stroke widths, which covers the stroke and the arrowheads), and the arrowhead triangles of a route. Nothing here touches the DOM or the camera; a connector stores its endpoints and style, never its route.",
+        "exports": [
+          "overlaps",
+          "exitPoint",
+          "straightRoute",
+          "elbowRoute",
+          "connectorRoute",
+          "connectorBounds",
+          "arrowTriangles",
+          "CONNECTOR_REACH_FACTOR",
+          "ARROW_LENGTH_FACTOR",
+          "ARROW_HALF_WIDTH_FACTOR"
+        ]
+      },
+      {
+        "id": "canvas.connector.follow",
+        "status": "owned",
+        "summary": "followConnectors keeps every connector's stored bounds in step with its endpoints, writing field by field and only on a change, removing a connector whose endpoint is removed, and leaving a dangling connector's bounds alone. The host passes the same connector predicate it gave the session. Stored bounds are the one deliberate case of derived data in the document; the cost is that a remote replica may show a stale box for one change delivery.",
+        "exports": [
+          "followConnectors"
+        ]
+      },
+      {
+        "id": "canvas.text-edit",
+        "status": "owned",
+        "summary": "A text editor over one element: the host's textarea laid over the element where it paints, at the camera's scale, and committed as one write per field (the text, then the box height fitted to the text, never below the minimum). The host's renderer skips the element while editor.editing() names it, and the textarea paints it in its place. Ctrl or Cmd+Enter and blur commit, Escape cancels, and an empty commit deletes the element. A remote move re-places the textarea and a remote removal ends the edit silently. The editor reads the document and the window only inside function bodies, and the host supplies the textarea, so importing the module in Node is safe.",
+        "exports": [
+          "createTextEditor"
         ]
       }
     ],

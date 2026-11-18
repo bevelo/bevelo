@@ -1,9 +1,8 @@
-// The text tool: places a text element where it is clicked and selects it.
+// The text tool: places a text element where it is clicked, selects it, and opens the text editor on it.
 //
-// Editing the text is not in this package's first batch. The tool only creates the element, with a
-// fixed 160 × 32 world-unit box whose top-left corner is the click, and leaves it selected so the
-// host can open its own editor on it. It stays active after placing, so a user can drop several in
-// a row.
+// The tool creates the element with a fixed 160 × 32 world-unit box whose top-left corner is the click.
+// It then asks the session to edit it, so a new box takes text at once; with no editor the box is just
+// placed. It stays active after placing, so a user can drop several in a row.
 //
 // @experimental — the box size is the spec's first value. The intent carries it, so a host that
 // wants a measured box can change it when the tool learns to ask for one.
@@ -30,6 +29,9 @@ export function textTool<T extends CanvasElement>(): CanvasTool<T> {
         bounds: { x: at.x, y: at.y, width: TEXT_BOX.width, height: TEXT_BOX.height },
       });
       ctx.select([id], "replace");
+      // The box is new and empty, so the host's editor opens on it at once. Without an editor the
+      // call returns false and the box is simply placed.
+      ctx.edit(id);
     },
   };
 }

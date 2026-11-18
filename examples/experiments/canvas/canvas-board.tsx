@@ -11,22 +11,32 @@ import {
 } from "@ui-kit/core";
 import type { Camera, Point, Rect } from "@ui-kit/core";
 import {
+  connectorRoute,
   createCanvasSession,
+  createTextEditor,
   decodeStroke,
+  drawConnector,
   drawEllipse,
   drawLine,
   drawRect,
   drawStroke,
   drawText,
+  drawTextBlock,
   encodeStroke,
+  followConnectors,
   memoryDocument,
   placedGeometry,
   renderToBitmap,
   strokeBounds,
 } from "@ui-kit/canvas";
 import type {
+  CanvasConnectorFields,
   CanvasRenderer,
   CanvasSession,
+  CanvasTextEditor,
+  ConnectorArrow,
+  ConnectorRouting,
+  ElementTraits,
   InkPoint,
   MemoryDocument,
   MemoryElement,
@@ -59,7 +69,16 @@ import type { Experiment } from "../types";
 // pen, Escape to cancel a gesture or clear the selection, scroll to pan, Ctrl+wheel to zoom.
 
 /** The kinds this board's elements come in. The engine never reads this; only the renderer does. */
-type BoardKind = "rect" | "ellipse" | "line" | "ink" | "text" | "sticky";
+type BoardKind = "rect" | "ellipse" | "line" | "ink" | "text" | "sticky" | "connector";
+
+/** The colour of a connector's line and arrowheads: neutral, so it reads on the board whatever its endpoints are. */
+const CONNECTOR_COLOUR = "rgba(230, 232, 240, 0.9)";
+
+/** The colour of a text element's words, and of the textarea that edits them. */
+const TEXT_COLOUR = "rgba(255, 255, 255, 0.92)";
+
+/** The arrowheads the Arrow button cycles through, in order, on the selected connector. */
+const ARROW_CYCLE: readonly ConnectorArrow[] = ["end", "both", "start", "none"];
 
 /** The demo's drop shadow, in world units: a sticky's offset 6, blur 8. */
 const BOARD_SHADOW = { colour: "rgba(15, 18, 26, 0.4)", offsetX: 6, offsetY: 6, blur: 8 } as const;
@@ -107,10 +126,49 @@ interface BoardElement extends MemoryElement {
   readonly opacity?: number;
   /** Whether the demo's shadow is on — the shape kinds only (see SHADOW_KINDS). On means `bounds` includes the shadow's spill (see SHADOW_SPILL). */
   readonly shadow?: boolean;
+  /** Connector only: the two endpoint ids, the routing and the arrowheads. `bounds` is derived from them by followConnectors. */
+  readonly fromId?: string;
+  readonly toId?: string;
+  readonly routing?: ConnectorRouting;
+  readonly arrow?: ConnectorArrow;
+}
+
+/**
+ * Whether a board element is a connector: the predicate the session and the follower share.
+ *
+ * The check covers the kind and every field a connector carries, so the type guard holds at runtime
+ * as well as in the type. An element that fails it is an endpoint like any other.
+ */
+function isConnectorElement(element: BoardElement): element is BoardElement & CanvasConnectorFields {
+  return (
+    element.kind === "connector" &&
+    element.fromId !== undefined &&
+    element.toId !== undefined &&
+    element.routing !== undefined &&
+    element.arrow !== undefined &&
+    element.strokeWidth !== undefined
+  );
+}
+
+/**
+ * The traits the host gives each element. Only text takes an edit here; sticky notes keep their label.
+ *
+ * Every other element is linkable. The session forces connectors to not linkable, whatever this says.
+ */
+function traitsOf(element: BoardElement): ElementTraits {
+  return { locked: false, editable: element.kind === "text", linkable: true };
 }
 
 /** The hue a new element of each kind gets: fixed, so a new shape reads as the tool that made it. */
-const KIND_HUE: Readonly<Record<BoardKind, number>> = { rect: 210, ellipse: 335, line: 30, ink: 30, text: 0, sticky: 50 };
+const KIND_HUE: Readonly<Record<BoardKind, number>> = {
+  rect: 210,
+  ellipse: 335,
+  line: 30,
+  ink: 30,
+  text: 0,
+  sticky: 50,
+  connector: 0,
+};
 
 /** The words each registered tool wears. The registry knows the ids; the words are the host's. */
 const TOOL_LABELS: Readonly<Record<string, string>> = {
@@ -123,6 +181,7 @@ const TOOL_LABELS: Readonly<Record<string, string>> = {
   eraser: "Eraser",
   text: "Text",
   sticky: "Sticky",
+  connector: "Connector",
 };
 
 /** A few shapes and one stroke to open with, so the board is not empty. */
@@ -194,10 +253,41 @@ function shapeFor(intent: ToolIntent, id: string, order: string): BoardElement {
         bounds: intent.bounds,
       };
     case "text":
-      return { id, order, kind: "text", hue: KIND_HUE.text, text: "Text", bounds: intent.bounds };
+      // The text starts empty: the editor opens on it at once, and an edit that ends with no text removes it.
+      return { id, order, kind: "text", hue: KIND_HUE.text, text: "", bounds: intent.bounds };
     case "sticky":
       return { id, order, kind: "sticky", hue: KIND_HUE.sticky, text: "Sticky", bounds: intent.bounds };
+    case "connector":
+      // The session checks the authored fields against the intent, so each one is copied across as it is.
+      return {
+        id,
+        order,
+        kind: "connector",
+        hue: KIND_HUE.connector,
+        fromId: intent.fromId,
+        toId: intent.toId,
+        routing: intent.routing,
+        arrow: intent.arrow,
+        strokeWidth: intent.strokeWidth,
+        bounds: intent.bounds,
+      };
   }
+}
+
+/**
+ * The route a connector draws along, from its two endpoints as they are now.
+ *
+ * `undefined` for every case the model leaves undrawn: a missing or connector endpoint, or endpoints
+ * that overlap, where the route has no line. followConnectors stores the same route's bounds, so the
+ * paint and the box the engine culls by agree.
+ */
+function routeOf(board: MemoryDocument<BoardElement>, element: BoardElement): readonly Point[] | undefined {
+  if (!isConnectorElement(element)) return undefined;
+  const from = board.get(element.fromId);
+  const to = board.get(element.toId);
+  if (from === undefined || to === undefined) return undefined;
+  if (isConnectorElement(from) || isConnectorElement(to)) return undefined;
+  return connectorRoute(element.routing, from.bounds, to.bounds);
 }
 
 function colour(hue: number, lightness: number, alpha = 1): string {
@@ -208,6 +298,10 @@ export function BoardExperiment(): JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   /** The session, while the canvas is mounted and can be drawn into. Null otherwise. */
   const sessionRef = useRef<CanvasSession<BoardElement> | null>(null);
+  /** The text editor's textarea, laid over the canvas by the editor while an edit is open. */
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  /** The text editor, while the canvas is mounted. The renderer asks it which element is under edit. */
+  const editorRef = useRef<CanvasTextEditor | null>(null);
   /** The board's elements. Made once: the document is the board's state, and a session is only its tools. */
   const [boardDocument] = useState<MemoryDocument<BoardElement>>(() =>
     memoryDocument<BoardElement>({ elements: opening() }),
@@ -236,6 +330,8 @@ export function BoardExperiment(): JSX.Element {
   const firstSelected = firstSelectedId === undefined ? undefined : boardDocument.get(firstSelectedId);
   /** Whether the shadow toggle applies to the selection: a stroke or a label has no spill to carry. */
   const shadowSupported = firstSelected !== undefined && SHADOW_KINDS.has(firstSelected.kind);
+  /** The first selected element when it is a connector: the routing and arrow buttons target it. */
+  const selectedConnector = firstSelected !== undefined && isConnectorElement(firstSelected) ? firstSelected : undefined;
 
   /**
    * The renderer: one `switch` over the board's own kinds.
@@ -245,6 +341,8 @@ export function BoardExperiment(): JSX.Element {
    */
   const renderer = useRef<CanvasRenderer<BoardElement>>({
     draw(ctx, element, camera) {
+      // The element under edit is painted by the textarea, not here: the editor owns its pixels until the edit ends.
+      if (editorRef.current?.editing() === element.id) return;
       const width = element.strokeWidth ?? 2;
       // The shadow rides the style in world units; the bounds that cover it were written when
       // the toggle flipped (SHADOW_SPILL outset), so the inset below grows by the same spill and
@@ -304,10 +402,35 @@ export function BoardExperiment(): JSX.Element {
           }
           break;
         case "text":
-          // A text element paints only its label, below.
+          // Words run from the box's top-left and wrap inside it, at the same size the textarea uses.
+          drawTextBlock(
+            ctx,
+            element.bounds,
+            element.text ?? "",
+            { fill: TEXT_COLOUR, ...(element.opacity === undefined ? {} : { opacity: element.opacity }) },
+            (value, font) => {
+              ctx.font = font ?? "14px sans-serif";
+              return ctx.measureText(value).width;
+            },
+          );
           break;
+        case "connector": {
+          // The route is recomputed from the endpoints, and followConnectors stores its bounds: the same route.
+          const route = routeOf(boardDocument, element);
+          if (route !== undefined) {
+            drawConnector(ctx, route, element.arrow ?? "none", {
+              stroke: CONNECTOR_COLOUR,
+              strokeWidth: width,
+              ...(element.opacity === undefined ? {} : { opacity: element.opacity }),
+            });
+          }
+          break;
+        }
       }
-      if (element.text !== undefined) drawLabel(ctx, element.bounds, element.text, camera.scale, element.opacity);
+      // A text element is laid out by drawTextBlock above, not centred like a label.
+      if (element.kind !== "text" && element.text !== undefined) {
+        drawLabel(ctx, element.bounds, element.text, camera.scale, element.opacity);
+      }
     },
   });
 
@@ -356,6 +479,23 @@ export function BoardExperiment(): JSX.Element {
     };
     sizing();
 
+    // The text editor lays a textarea over the element under edit. The textarea is the host's, and
+    // its container is the stage, which shares the canvas's origin (see canvas.css).
+    const textarea = textareaRef.current;
+    if (textarea === null) return undefined;
+    const editor = createTextEditor<BoardElement>({
+      document: boardDocument,
+      textarea,
+      // The textarea takes the look of the painted text, so the words stay put when the edit opens.
+      styleOf: () => ({ colour: TEXT_COLOUR, background: null }),
+      // The edit has ended, by commit, cancel or removal: the element is repainted from the document.
+      onEnd: () => {
+        sessionRef.current?.engine.invalidate();
+        sync();
+      },
+    });
+    editorRef.current = editor;
+
     const session = createCanvasSession<BoardElement>({
       document: boardDocument,
       renderer: renderer.current,
@@ -368,9 +508,18 @@ export function BoardExperiment(): JSX.Element {
       // Host policy: the intent becomes this board's element. The order key is left to the session,
       // which picks the one after the last element on the board.
       shape: shapeFor,
+      // Host policy: which elements take text, and what counts as a connector. The same predicate
+      // goes to followConnectors below, so the session and the follower agree.
+      traits: traitsOf,
+      isConnector: isConnectorElement,
+      editor,
     });
     sessionRef.current = session;
     setTools(session.tools.ids());
+
+    // Connectors follow their endpoints: the bounds are rewritten when an endpoint moves, and a
+    // connector whose endpoint is removed is removed with it.
+    const stopFollowing = followConnectors<BoardElement>({ document: boardDocument, isConnector: isConnectorElement });
 
     // The host's own reaction to document changes: the ink cache follows removes, and a committed
     // stroke is reported in the readout. A stroke is reported on its add, not on the pointer-up,
@@ -401,6 +550,10 @@ export function BoardExperiment(): JSX.Element {
 
     return () => {
       observer.disconnect();
+      // The editor goes first: its commit is a document write, and the follower and session should hear it.
+      editor.destroy();
+      editorRef.current = null;
+      stopFollowing();
       unlisten();
       session.destroy();
       sessionRef.current = null;
@@ -417,6 +570,8 @@ export function BoardExperiment(): JSX.Element {
   const applyCamera = useCallback(
     (next: Camera) => {
       sessionRef.current?.engine.setCamera(next);
+      // An open text edit is laid over the element, so it moves with the camera.
+      editorRef.current?.reposition(next);
       sync();
     },
     [sync],
@@ -603,6 +758,41 @@ export function BoardExperiment(): JSX.Element {
   };
 
   /**
+   * Flips the selected connector between straight and elbow routing.
+   *
+   * The tool never chooses a routing. The host writes the field, and followConnectors sees the change
+   * on the connector and recomputes its bounds from the same two endpoints.
+   */
+  const toggleRouting = (): void => {
+    const session = sessionRef.current;
+    const id = session?.selection.ids()[0];
+    const element = id === undefined ? undefined : boardDocument.get(id);
+    if (session === null || id === undefined || element === undefined || !isConnectorElement(element)) {
+      setLog("select a connector to change its routing");
+      return;
+    }
+    const routing: ConnectorRouting = element.routing === "straight" ? "elbow" : "straight";
+    boardDocument.set(id, "routing", routing);
+    setLog("routing " + routing + " for " + id + " — its bounds follow the route");
+    sync();
+  };
+
+  /** Steps the selected connector's arrowheads through ARROW_CYCLE. The bounds follow in the same way as the routing. */
+  const cycleArrow = (): void => {
+    const session = sessionRef.current;
+    const id = session?.selection.ids()[0];
+    const element = id === undefined ? undefined : boardDocument.get(id);
+    if (session === null || id === undefined || element === undefined || !isConnectorElement(element)) {
+      setLog("select a connector to change its arrowheads");
+      return;
+    }
+    const arrow = ARROW_CYCLE[(ARROW_CYCLE.indexOf(element.arrow) + 1) % ARROW_CYCLE.length] ?? "end";
+    boardDocument.set(id, "arrow", arrow);
+    setLog("arrow " + arrow + " for " + id);
+    sync();
+  };
+
+  /**
    * Renders the whole board to a standalone PNG, then hands it to the browser as a download.
    *
    * The preview below the board is the export a reader can see without leaving the page; the
@@ -611,6 +801,8 @@ export function BoardExperiment(): JSX.Element {
    */
   const exportPng = (): void => {
     try {
+      // An open edit is written first, so the bitmap has the text being typed and the element is not missing.
+      editorRef.current?.commit();
       const rendered = renderToBitmap({
         document: boardDocument,
         renderer: renderer.current,
@@ -669,6 +861,24 @@ export function BoardExperiment(): JSX.Element {
           >
             Shadow
           </button>
+          <button
+            type="button"
+            className="board-tool"
+            title="Elbow or straight routing for the selected connector"
+            disabled={selectedConnector === undefined}
+            onClick={toggleRouting}
+          >
+            Route: {selectedConnector?.routing ?? "straight"}
+          </button>
+          <button
+            type="button"
+            className="board-tool"
+            title="Which ends of the selected connector carry an arrowhead"
+            disabled={selectedConnector === undefined}
+            onClick={cycleArrow}
+          >
+            Arrow: {selectedConnector?.arrow ?? "end"}
+          </button>
           <label className="board-tool">
             Opacity
             <input
@@ -702,6 +912,14 @@ export function BoardExperiment(): JSX.Element {
           onPointerUp={(event) => forward("up", event)}
           onPointerCancel={(event) => forward("cancel", event)}
         />
+        {/* The text editor's textarea. The editor places and shows it; it stays hidden between edits. */}
+        <textarea
+          ref={textareaRef}
+          className="board-text-editor"
+          data-example="board-text-editor"
+          aria-label="Edit the text of the selected element"
+          spellCheck={false}
+        />
       </div>
 
       <div className="board-readout" data-example="canvas-board-readout">
@@ -720,7 +938,8 @@ export function BoardExperiment(): JSX.Element {
       )}
       <p className="board-hint">
         Click the board, then V select · P pen · R rectangle · O ellipse · L line · H pan · E eraser · T text
-        · S sticky · Escape cancels or clears · Delete removes the selection · a lone selection grows
+        · S sticky · C connector (drag from one shape to another) · Enter edits a selected text, Ctrl/⌘+Enter
+        ends the edit · Escape cancels or clears · Delete removes the selection · a lone selection grows
         corner handles to resize · scroll to pan · Ctrl/⌘+wheel to zoom
       </p>
     </div>
@@ -821,7 +1040,22 @@ export const experiment: Experiment = {
     "Toggle Shadow on a selected shape: the bounds grow by the shadow's spill so the engine never clips it.",
     "Drag the opacity slider, then Export PNG: the export renders the document, not the selection.",
     "Scroll to pan and Ctrl+wheel to zoom: the camera is the gesture foundation's answer, not the engine's.",
+    "Press C and drag from one shape to another: a connector joins them, and dragging an end moves the line with it.",
+    "Click Text and then the board: type, then Ctrl/⌘+Enter commits the words; Escape cancels and leaves nothing behind.",
   ],
-  uses: ["createCanvasSession", "memoryDocument", "drawRect", "drawStroke", "encodeStroke", "strokeBounds", "renderToBitmap"],
+  uses: [
+    "createCanvasSession",
+    "memoryDocument",
+    "drawRect",
+    "drawStroke",
+    "encodeStroke",
+    "strokeBounds",
+    "renderToBitmap",
+    "createTextEditor",
+    "followConnectors",
+    "connectorRoute",
+    "drawConnector",
+    "drawTextBlock",
+  ],
   Component: BoardExperiment,
 };

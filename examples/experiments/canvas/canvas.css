@@ -332,8 +332,13 @@
     outline-offset: 2px;
   }
 
+  /* The stage carries the border, and the canvas sits inside it with no border of its own. The text
+     editor's textarea is placed in this container, so the container's padding box must share its
+     origin with the canvas's: a border on the canvas would push every edit a pixel off the text. */
   .board-stage {
     position: relative;
+    border: 1px solid var(--border, #2a2a2f);
+    border-radius: 10px;
   }
 
   /* The canvas fills its box; the backing store is sized in script so a retina display is
@@ -342,8 +347,7 @@
     display: block;
     width: 100%;
     height: 420px;
-    border: 1px solid var(--border, #2a2a2f);
-    border-radius: 10px;
+    border-radius: 9px;
     background:
       radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.06) 1px, transparent 0) 0 0 / 24px 24px,
       var(--background, #141416);
@@ -356,9 +360,21 @@
     cursor: crosshair;
   }
 
-  .board-canvas:focus-visible {
+  .board-stage:has(.board-canvas:focus-visible) {
     border-color: var(--ring, #93b4ff);
     box-shadow: 0 0 0 2px rgb(147 180 255 / 0.35);
+  }
+
+  /* The text editor's textarea: transparent, chrome-free, and placed by the editor in world units
+     times the camera. The editor sets its position, size and font; this sets what it leaves alone.
+     It is hidden until an edit opens, and a hidden textarea takes no pointer events. */
+  .board-text-editor {
+    z-index: 1;
+    background: transparent;
+    color: inherit;
+    caret-color: var(--foreground, #ededf0);
+    outline: none;
+    font-family: ui-sans-serif, system-ui, sans-serif;
   }
 
   .board-readout {

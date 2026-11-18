@@ -62,6 +62,15 @@ export interface CanvasEngineOptions<T extends CanvasElement> {
    * elements wants a higher number; one with expensive ones (text, images) wants lower.
    */
   readonly maxDirtyRects?: number;
+  /**
+   * Whether a point, in world units, really is on an element, beyond its box.
+   *
+   * Asked only for the elements whose boxes contain the point, and only by hit testing. An element
+   * the answer rejects is skipped, so an element behind it can be hit. Absent, every element is hit
+   * by its box, which is the rule before this option existed. A connector uses it: its box has a
+   * margin the line does not cover.
+   */
+  readonly hits?: (element: T, point: Point) => boolean;
 }
 
 /** One frame's account, so a host can show what it cost. */
@@ -248,20 +257,26 @@ export function createCanvasEngine<T extends CanvasElement>(
   const toTargets = (elements: readonly T[]): readonly HitTarget[] =>
     elements.map((element) => ({ key: element.id, bounds: element.bounds }));
 
+  // The elements a point may hit, in paint order. A 1×1 world rect at the point: `list` is the only
+  // thing that knows what is near it, and asking for a point is asking for the smallest rect that
+  // contains one. The host's `hits` then removes the ones whose box holds the point but whose
+  // painted shape does not, so the element behind them is found.
+  const hitCandidates = (world: Point): readonly T[] => {
+    const near = document.list({ x: world.x, y: world.y, width: 1, height: 1 });
+    const hits = options.hits;
+    return hits === undefined ? near : near.filter((element) => hits(element, world));
+  };
+
   const hitAt = (screenPoint: Point): string | undefined => {
     const world = screenToWorld(camera, screenPoint);
-    // A 1×1 world rect at the point: `list` is the only thing that knows what is near it,
-    // and asking for a point is asking for the smallest rect that contains one.
-    const candidates = document.list({ x: world.x, y: world.y, width: 1, height: 1 });
     // `list` is ascending by `order` and `hitTest` scans from the end, so the topmost
     // element wins without this code knowing anything about keys.
-    return hitTest(world, toTargets(candidates))?.key;
+    return hitTest(world, toTargets(hitCandidates(world)))?.key;
   };
 
   const hitTargetAt = (screenPoint: Point): HitTarget | undefined => {
     const world = screenToWorld(camera, screenPoint);
-    const candidates = document.list({ x: world.x, y: world.y, width: 1, height: 1 });
-    return hitTest(world, toTargets(candidates));
+    return hitTest(world, toTargets(hitCandidates(world)));
   };
 
   const paint = (): CanvasFrame => {

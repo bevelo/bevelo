@@ -34,7 +34,7 @@ import {
 } from "../compose";
 import type { HandleCorner } from "../compose";
 import { NO_AREA, boxBetween, outset } from "../geometry";
-import type { CanvasTool, CanvasPointerEvent, ToolContext, ToolView } from "../tool";
+import type { CanvasKeyEvent, CanvasTool, CanvasPointerEvent, ToolContext, ToolView } from "../tool";
 import type { CanvasElement } from "../types";
 
 /** The dashed marquee is 2 / scale wide, so its outline reaches 1 / scale outside its box. */
@@ -130,7 +130,8 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
       if (ids.length === 1) {
         const first = ids[0];
         const selected = first === undefined ? undefined : ctx.document.get(first);
-        if (selected !== undefined) {
+        // A locked element has no handles, so a press on its corner is a press on the element beneath.
+        if (selected !== undefined && !ctx.traits(selected).locked) {
           const corner = handleAt(selected.bounds, event.world, HANDLE_HIT_PX / ctx.camera.scale);
           if (corner !== undefined) {
             resize = { handle: corner, origin: selected.bounds, id: selected.id };
@@ -148,11 +149,13 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
         else if (!ctx.selection.has(hit)) ctx.select([hit], "replace");
         // A shift-press that removed the element leaves nothing to drag.
         if (!ctx.selection.has(hit)) return;
+        // A locked element is selected but does not move: it stays out of the drag's origins.
         const origins = new Map<string, Rect>();
         for (const id of ctx.selection.ids()) {
           const element = ctx.document.get(id);
-          if (element !== undefined) origins.set(id, element.bounds);
+          if (element !== undefined && !ctx.traits(element).locked) origins.set(id, element.bounds);
         }
+        if (origins.size === 0) return;
         drag = { start: event.world, origins };
         return;
       }
@@ -207,6 +210,19 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
         .filter((element) => intersectRects(element.bounds, box) !== undefined)
         .map((element) => element.id);
       ctx.select(found, "replace");
+    },
+
+    onKeyDown(ctx: ToolContext<T>, event: CanvasKeyEvent): boolean {
+      // Enter opens the text editor on a lone selection that can take text, and consumes the key.
+      if (event.key !== "Enter") return false;
+      const ids = ctx.selection.ids();
+      if (ids.length !== 1) return false;
+      const only = ids[0];
+      if (only === undefined) return false;
+      const element = ctx.document.get(only);
+      if (element === undefined || !ctx.traits(element).editable) return false;
+      ctx.edit(only);
+      return true;
     },
 
     cancel(ctx: ToolContext<T>): boolean {

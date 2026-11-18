@@ -22,6 +22,7 @@ import type { Point, Rect } from "@ui-kit/core";
 import type { CanvasCamera, CanvasDocument, CanvasEditableDocument, CanvasElement } from "./types";
 import type { CanvasEngine } from "./engine";
 import type { InkPoint } from "./draw";
+import type { ConnectorArrow, ConnectorRouting } from "./connector";
 
 /**
  * Pointer input. `world` is derived by the session from the camera at the moment of the event.
@@ -63,7 +64,21 @@ export type ToolIntent =
   | { readonly kind: "line"; readonly from: Point; readonly to: Point; readonly strokeWidth: number; readonly bounds: Rect }
   | { readonly kind: "ink"; readonly points: readonly InkPoint[]; readonly strokeWidth: number; readonly bounds: Rect }
   | { readonly kind: "text"; readonly at: Point; readonly bounds: Rect }
-  | { readonly kind: "sticky"; readonly at: Point; readonly bounds: Rect };
+  | { readonly kind: "sticky"; readonly at: Point; readonly bounds: Rect }
+  /**
+   * A connector between two existing elements. The endpoints, routing, arrow and stroke width are
+   * the connector's authored fields; `bounds` is the box of the straight route, the value
+   * followConnectors would compute for it. The session checks the host's element against all six.
+   */
+  | {
+      readonly kind: "connector";
+      readonly fromId: string;
+      readonly toId: string;
+      readonly routing: ConnectorRouting;
+      readonly arrow: ConnectorArrow;
+      readonly strokeWidth: number;
+      readonly bounds: Rect;
+    };
 
 /** The selection as readers see it. Ids that no longer resolve are never returned. */
 export interface SelectionView {
@@ -72,11 +87,27 @@ export interface SelectionView {
   has(id: string): boolean;
 }
 
+/**
+ * What the host says an element may do, as the tool layer reads it.
+ *
+ * Three answers, each about the element and not about the gesture: `locked` elements are not moved,
+ * resized or selected by handle; `editable` elements take a text edit; `linkable` elements may be a
+ * connector endpoint. The session derives `linkable` itself, so a connector is never linkable
+ * whatever the host returns for it.
+ */
+export interface ElementTraits {
+  readonly locked: boolean;
+  readonly editable: boolean;
+  readonly linkable: boolean;
+}
+
 /** What overlays and tools may read. The document is read-only here. */
 export interface ToolView<T extends CanvasElement = CanvasElement> {
   readonly document: CanvasDocument<T>;
   readonly camera: CanvasCamera;
   readonly selection: SelectionView;
+  /** The traits of an element, as the session resolves them: the host's answer, with `linkable` false for connectors. */
+  traits(element: T): ElementTraits;
 }
 
 /** Narrowed engine handle: tools can hit-test and move the camera, but cannot paint or destroy. */
@@ -93,6 +124,11 @@ export interface ToolContext<T extends CanvasElement = CanvasElement> extends To
   create(intent: ToolIntent): string;
   /** Replaces the selection, or toggles one id in it. Ids that do not resolve are dropped. */
   select(ids: readonly string[], mode: "replace" | "toggle"): void;
+  /**
+   * Opens the host's text editor on an element. Returns false when there is no editor, the element
+   * is gone, or it is not editable, so a tool can fall back to doing nothing.
+   */
+  edit(id: string): boolean;
 }
 
 /** The members every tool has, whether or not it paints an overlay. */

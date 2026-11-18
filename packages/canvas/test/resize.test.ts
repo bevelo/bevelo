@@ -77,6 +77,8 @@ function unitHarness(options: {
     document,
     camera,
     selection,
+    traits: () => ({ locked: false, editable: false, linkable: true }),
+    edit: () => false,
     engine,
     create: () => {
       throw new Error("the resize contract never creates an element");
@@ -365,6 +367,8 @@ describe("canvas: resize, a sticky selection the tool built", () => {
       document,
       camera: { scale: 1, offset: { x: 0, y: 0 } },
       selection: { ids: () => [...selected.ids], has: (id) => selected.ids.includes(id) },
+      traits: () => ({ locked: false, editable: false, linkable: true }),
+      edit: () => false,
       engine: { hitAt: vi.fn(), hitTargetAt: vi.fn(), camera: () => ({ scale: 1, offset: { x: 0, y: 0 } }), setCamera: vi.fn(), invalidateRect: vi.fn() },
       create: (intent) => {
         // The session picks the id; the stub picks a fixed order, which no assertion reads.

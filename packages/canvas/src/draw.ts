@@ -21,7 +21,9 @@
 //
 // @experimental — follows the engine it draws for.
 
-import type { Rect } from "@ui-kit/core";
+import type { Point, Rect } from "@ui-kit/core";
+import { arrowTriangles } from "./connector";
+import type { ConnectorArrow } from "./connector";
 
 /** A drop shadow, in world units throughout. */
 export interface CanvasShadow {
@@ -277,6 +279,49 @@ export function drawLine(
 }
 
 /**
+ * Draws a connector's route and its arrowheads, in world units.
+ *
+ * `points` is what {@link connectorRoute} returned for the two endpoint boxes. A caller that got
+ * `undefined` has nothing to draw and should not call this. The route is stroked, then each arrowhead
+ * is filled in the same colour, which is the stroke colour falling back to the fill colour as a path
+ * does.
+ *
+ * `style.strokeWidth` must be the connector's own stroke width. Arrowheads are sized from it, and
+ * the stored bounds were computed from that same number, so a different value here would paint
+ * outside the box the engine culls by.
+ */
+export function drawConnector(
+  ctx: CanvasRenderingContext2D,
+  points: readonly Point[],
+  arrow: ConnectorArrow,
+  style: CanvasStyle,
+): void {
+  applyStyle(ctx, style);
+  if (!hasOutline(style) || points.length < 2) return;
+  const first = points[0];
+  if (first === undefined) return;
+  ctx.beginPath();
+  ctx.moveTo(first.x, first.y);
+  for (let index = 1; index < points.length; index += 1) {
+    const point = points[index];
+    if (point !== undefined) ctx.lineTo(point.x, point.y);
+  }
+  ctx.stroke();
+
+  const triangles = arrowTriangles(points, arrow, strokeWidthOf(style));
+  if (triangles.length === 0) return;
+  ctx.fillStyle = outlineColour(style) ?? "transparent";
+  for (const [tip, left, right] of triangles) {
+    ctx.beginPath();
+    ctx.moveTo(tip.x, tip.y);
+    ctx.lineTo(left.x, left.y);
+    ctx.lineTo(right.x, right.y);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+/**
  * Draws one line of text in world units.
  *
  * The `measure` callback is optional: with it the run is centred or right-aligned inside
@@ -311,6 +356,81 @@ export function drawText(
 
   if (hasFill(style)) ctx.fillText(style.text, x, y);
   if (hasStroke(style)) ctx.strokeText(style.text, x, y);
+}
+
+/** The font size of a text block, in world units. */
+export const TEXT_FONT_SIZE = 14;
+
+/**
+ * The distance from one line of a text block to the next, as a multiple of the font size.
+ *
+ * A multiple rather than a length so the drawn lines and the editor's textarea agree at every size:
+ * the editor sets `line-height` to this same number, and a block of N lines is N × size × this tall.
+ */
+export const TEXT_LINE_HEIGHT = 1.2;
+
+/** The font family of a text block, and of the editor's textarea, which must match it. */
+export const TEXT_FONT_FAMILY = "ui-sans-serif, system-ui, sans-serif";
+
+/**
+ * Greedy word wrap: the lines `text` takes to fit `width`, by the host's measure.
+ *
+ * Paragraphs break at newlines. Within one, a line takes words while the next one still fits, and a
+ * new line starts when it would not. A single word wider than the box gets a line of its own and is
+ * clipped by the caller, not broken mid-word, so the wrap is the same for any measure.
+ */
+function wrapText(text: string, width: number, measure: MeasureText, font: string): string[] {
+  const lines: string[] = [];
+  for (const paragraph of text.split("\n")) {
+    let line = "";
+    for (const word of paragraph.split(" ")) {
+      const candidate = line === "" ? word : `${line} ${word}`;
+      if (line !== "" && measure(candidate, font) > width) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = candidate;
+      }
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
+/**
+ * Draws a block of wrapped text, top-left aligned, clipped to `rect`.
+ *
+ * The text takes the style's fill colour, or its stroke colour when it has no fill. A style with
+ * neither draws nothing. The clip and the context state are saved and restored around the whole block,
+ * so a block never leaks its font or its clip into the next element.
+ */
+export function drawTextBlock(
+  ctx: CanvasRenderingContext2D,
+  rect: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
+  text: string,
+  style: CanvasStyle,
+  measure: MeasureText,
+): void {
+  const colour = style.fill ?? style.stroke;
+  if (colour === undefined || colour === null || text === "") return;
+  const font = `${TEXT_FONT_SIZE}px ${TEXT_FONT_FAMILY}`;
+  ctx.save();
+  try {
+    applyStyle(ctx, style);
+    ctx.beginPath();
+    ctx.rect(rect.x, rect.y, rect.width, rect.height);
+    ctx.clip();
+    ctx.font = font;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = colour;
+    const lines = wrapText(text, rect.width, measure, font);
+    for (let index = 0; index < lines.length; index += 1) {
+      ctx.fillText(lines[index] ?? "", rect.x, rect.y + index * TEXT_FONT_SIZE * TEXT_LINE_HEIGHT);
+    }
+  } finally {
+    ctx.restore();
+  }
 }
 
 /** One point of an ink stroke, in world units. */

@@ -9,7 +9,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { composeRenderer, unionPainted, SELECTION_COLOUR, HANDLE_SIZE_PX } from "../src/compose";
 import { memoryDocument } from "../src/memory";
 import type { MemoryElement } from "../src/memory";
-import type { CanvasTool, ToolView } from "../src/tool";
+import type { CanvasTool, ElementTraits, ToolView } from "../src/tool";
 import type { CanvasRenderer } from "../src/types";
 import { recordingContext } from "./support/recorder";
 import type { Recorded } from "./support/recorder";
@@ -35,8 +35,11 @@ function overlayTool(area: () => Rect | undefined, paint?: (ctx: CanvasRendering
 
 const host: CanvasRenderer<MemoryElement> = { draw() {} };
 
+/** Traits for a view that only paints: nothing locked or editable, everything linkable. */
+const ALL_TRAITS = (): ElementTraits => ({ locked: false, editable: false, linkable: true });
+
 function viewOf(elements: readonly MemoryElement[], ids: readonly string[]): ToolView<MemoryElement> {
-  return { document: memoryDocument<MemoryElement>({ elements }), camera: CAMERA, selection: selectionOf(ids) };
+  return { document: memoryDocument<MemoryElement>({ elements }), camera: CAMERA, selection: selectionOf(ids), traits: ALL_TRAITS };
 }
 
 const zeroAt = (x: number, y: number): Rect => ({ x, y, width: 0, height: 0 });

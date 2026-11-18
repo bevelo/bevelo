@@ -18,7 +18,7 @@
 // @experimental — the session is the tool layer's entry point; its options may grow with the tools.
 
 import { screenToWorld } from "@ui-kit/core";
-import type { Camera, Rect } from "@ui-kit/core";
+import type { Camera, Point, Rect } from "@ui-kit/core";
 import { createCanvasEngine } from "./engine";
 import type { CanvasEngine } from "./engine";
 import { composeRenderer, unionPainted } from "./compose";
@@ -26,9 +26,12 @@ import { createToolRegistry, SELECT_TOOL_ID } from "./registry";
 import type { CanvasToolRegistry } from "./registry";
 import { orderAfter } from "./order";
 import { canvasTools } from "./tools";
-import type { CanvasKeyEvent, CanvasPointerEvent, ToolContext, ToolEngine, ToolFactory, ToolIntent, ToolView } from "./tool";
+import type { CanvasKeyEvent, CanvasPointerEvent, ElementTraits, ToolContext, ToolEngine, ToolFactory, ToolIntent, ToolView } from "./tool";
 import type { SelectionView } from "./tool";
 import type { CanvasDocument, CanvasEditableDocument, CanvasElement, CanvasRenderer } from "./types";
+import { connectorHit, connectorRoute } from "./connector";
+import type { ConnectorPredicate } from "./connector";
+import type { CanvasTextEditor } from "./text-edit";
 
 /** The DOM pointer fields a session reads. Structural, so a test can pass a plain object. */
 export interface PointerLike {
@@ -73,6 +76,21 @@ export interface CanvasSessionOptions<T extends CanvasElement = CanvasElement> {
   readonly nextOrder?: (document: CanvasDocument<T>) => string;
   /** Defaults to canvasTools with its default keys. */
   readonly tools?: readonly ToolRegistration<T>[];
+  /**
+   * Host policy: the traits of an element. Defaults to every element being linkable and neither
+   * locked nor editable. The session forces `linkable` to false for connectors, whatever this says.
+   */
+  readonly traits?: (element: T) => ElementTraits;
+  /**
+   * The host's connector predicate. Pass the same instance given to `followConnectors`. Without it
+   * no element is a connector, so a connector intent is refused.
+   */
+  readonly isConnector?: ConnectorPredicate<T>;
+  /**
+   * The host's text editor. Without one, `beginEdit` refuses and nothing is ever under edit. The
+   * session commits it before every pointer press, so a click elsewhere ends an edit.
+   */
+  readonly editor?: CanvasTextEditor;
 }
 
 /** A session: the engine and tool registry a host drives, and the event entry points. */
@@ -80,6 +98,13 @@ export interface CanvasSession<T extends CanvasElement = CanvasElement> {
   readonly engine: CanvasEngine<T>;
   readonly tools: CanvasToolRegistry<T>;
   readonly selection: SelectionView;
+  /** The id of the element under edit, or `undefined` when no edit is in progress. */
+  editing(): string | undefined;
+  /**
+   * Opens the text editor on an element. False when there is no editor, the element is gone, or it
+   * is not editable. An element under edit is locked, so it cannot be dragged while its text is open.
+   */
+  beginEdit(id: string): boolean;
   /** Converts a DOM-like pointer to world and screen coordinates (subtracting the surface box and its border), then dispatches it to the active tool. */
   pointer(phase: "down" | "move" | "up" | "cancel", event: PointerLike, surface: SurfaceBox): void;
   /**
@@ -94,6 +119,9 @@ export interface CanvasSession<T extends CanvasElement = CanvasElement> {
 
 /** The world window the default order reads its last key over: the window canvas-board used. */
 const WORLD: Rect = { x: -1e9, y: -1e9, width: 2e9, height: 2e9 };
+
+/** The traits an element has when the host gives no policy: linkable, not locked, not editable. */
+const DEFAULT_TRAITS: ElementTraits = { locked: false, editable: false, linkable: true };
 
 /** Whether two boxes are the same numbers, field for field. The shape check uses exact equality. */
 function sameRect(a: Rect, b: Rect): boolean {
@@ -125,26 +153,65 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     selected = liveSelection();
   });
 
+  // The traits a tool sees. `linkable` is derived here, never taken from the host alone: a connector
+  // is not an endpoint, so the host's answer is ANDed with "not a connector" under the same predicate
+  // the follower uses.
+  const editing = (): string | undefined => options.editor?.editing();
+
+  // An element under edit is locked for as long as its text is open: a drag would move the box the
+  // textarea is laid over, and the two would disagree until the edit ended.
+  const traitsOf = (element: T): ElementTraits => {
+    const host = options.traits?.(element) ?? DEFAULT_TRAITS;
+    const connector = options.isConnector?.(element) === true;
+    return {
+      locked: host.locked || editing() === element.id,
+      editable: host.editable,
+      linkable: host.linkable && !connector,
+    };
+  };
+
   // The overlay is composed over the host's renderer. Its view and active tool are read at paint
   // time, through closures that reach `engine` and `registry` once both exist.
   const overlay = composeRenderer<T>(
     options.renderer,
-    (): ToolView<T> => ({ document, camera: engine.camera(), selection }),
+    (): ToolView<T> => ({ document, camera: engine.camera(), selection, traits: traitsOf }),
     () => registry.activeTool(),
   );
+
+  // A connector is hit by its line, not by the box it paints in. That box has a margin of stroke widths
+  // the line does not cover, and an element behind the margin has to stay reachable. A connector whose
+  // endpoints give it no route paints nothing, so it is never hit. Anything else is hit by its box.
+  const hitsElement = (element: T, point: Point): boolean => {
+    const isConnector = options.isConnector;
+    if (isConnector === undefined || !isConnector(element)) return true;
+    const from = document.get(element.fromId);
+    const to = document.get(element.toId);
+    if (from === undefined || to === undefined) return false;
+    const route = connectorRoute(element.routing, from.bounds, to.bounds);
+    return route !== undefined && connectorHit(route, element.strokeWidth, point);
+  };
 
   const engine = createCanvasEngine<T>({
     document,
     renderer: overlay.renderer,
     canvas,
+    hits: hitsElement,
     ...(options.camera === undefined ? {} : { camera: options.camera }),
     ...(options.maxDirtyRects === undefined ? {} : { maxDirtyRects: options.maxDirtyRects }),
   });
 
   // The engine's read-side members a tool may use: the five the tool layer's type names.
+  // The element under edit is not hit: its box is the textarea's, and a press on it belongs to the
+  // textarea, not to a tool. A press on it is therefore empty space to every tool.
   const toolEngine: ToolEngine<T> = {
-    hitAt: engine.hitAt,
-    hitTargetAt: engine.hitTargetAt,
+    hitAt: (point) => {
+      const hit = engine.hitAt(point);
+      return hit !== undefined && hit === editing() ? undefined : hit;
+    },
+    hitTargetAt: (point) => {
+      const target = engine.hitTargetAt(point);
+      return target !== undefined && target.key === editing() ? undefined : target;
+    },
     camera: engine.camera,
     setCamera: engine.setCamera,
     invalidateRect: engine.invalidateRect,
@@ -169,6 +236,22 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     if (!sameRect(element.bounds, intent.bounds)) {
       throw new Error(`createCanvasSession: shape returned bounds that differ from the ${intent.kind} intent's bounds`);
     }
+    if (intent.kind === "connector") {
+      // The predicate decides identity: the element must be one the host's own predicate accepts,
+      // and it must carry exactly the connector fields the intent asked for.
+      if (options.isConnector === undefined || !options.isConnector(element)) {
+        throw new Error("createCanvasSession: a connector intent must return an element that isConnector accepts");
+      }
+      if (
+        element.fromId !== intent.fromId ||
+        element.toId !== intent.toId ||
+        element.routing !== intent.routing ||
+        element.arrow !== intent.arrow ||
+        element.strokeWidth !== intent.strokeWidth
+      ) {
+        throw new Error("createCanvasSession: shape returned connector fields that differ from the connector intent's");
+      }
+    }
     document.insert(element);
     return id;
   };
@@ -184,14 +267,30 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     }
   };
 
+  /** Opens the editor on an element, if the host has one and the element can take text. */
+  const beginEdit = (id: string): boolean => {
+    if (destroyed || options.editor === undefined) return false;
+    const element = document.get(id);
+    if (element === undefined || !traitsOf(element).editable) return false;
+    // One edit at a time: the open one is committed before the new one is placed.
+    options.editor.commit();
+    if (!options.editor.begin(id, engine.camera())) return false;
+    // The host's renderer skips the element while it is open, so its box is repainted now, which
+    // erases the pixels it left behind.
+    engine.invalidateRect(element.bounds);
+    return true;
+  };
+
   /** A fresh context for one moment. Tools may not keep it, so every call builds a new one. */
   const contextFor = (): ToolContext<T> => ({
     document,
     camera: engine.camera(),
     selection,
+    traits: traitsOf,
     engine: toolEngine,
     create,
     select,
+    edit: beginEdit,
   });
 
   /**
@@ -226,6 +325,9 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
 
   const pointer = (phase: "down" | "move" | "up" | "cancel", event: PointerLike, surface: SurfaceBox): void => {
     if (destroyed) return;
+    // A press ends any text edit first. The commit is a write, so it lands before the tool sees the
+    // press and before the press can hit anything.
+    if (phase === "down") options.editor?.commit();
     const screen = {
       x: event.clientX - surface.left - surface.borderLeft,
       y: event.clientY - surface.top - surface.borderTop,
@@ -302,6 +404,8 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
       ids: () => registry.ids(),
     },
     selection,
+    editing,
+    beginEdit,
     pointer,
     keyDown,
     destroy,

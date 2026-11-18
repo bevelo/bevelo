@@ -547,7 +547,8 @@ try {
     // The toolbar is the tool registry: one button per registered tool, and the pressed one is the active tool.
     const toolButtons = page.locator('[data-example="canvas-board"] [role="group"][aria-label="Tool"] .board-tool');
     const toolCount = await toolButtons.count();
-    check("the toolbar has one button per registered tool", toolCount === 9, String(toolCount));
+    // Ten tools: the default set has the connector on top of the nine the board had before.
+    check("the toolbar has one button per registered tool", toolCount === 10, String(toolCount));
     const penPressed = await page
       .locator('[data-example="canvas-board"] .board-tool', { hasText: "Pen" })
       .getAttribute("aria-pressed");
@@ -678,6 +679,72 @@ try {
       cardAfter < cardBefore,
       String(cardBefore) + " -> " + String(cardAfter),
     );
+
+    // Connector: two rectangles drawn in clear space at the top of the board, joined by the connector
+    // tool, then one of them dragged down. The line is a document element whose bounds the follower
+    // rewrites, so its pixels must move with the endpoint. Everything is measured with opaqueIn.
+    const drawRect = async (from, to) => {
+      await page.locator('[data-example="canvas-board"] .board-tool', { hasText: "Rectangle" }).click();
+      await page.mouse.move(boardBox.x + from[0], boardBox.y + from[1]);
+      await page.mouse.down();
+      await page.mouse.move(boardBox.x + to[0], boardBox.y + to[1], { steps: 6 });
+      await page.mouse.up();
+      await page.waitForTimeout(120);
+    };
+    await drawRect([330, 20], [410, 70]);
+    await drawRect([460, 20], [520, 70]);
+    await page.locator('[data-example="canvas-board"] .board-tool', { hasText: "Connector" }).click();
+    await page.mouse.move(boardBox.x + 370, boardBox.y + 45);
+    await page.mouse.down();
+    await page.mouse.move(boardBox.x + 490, boardBox.y + 45, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(120);
+    // The straight line runs between the two boxes at y 45, in the gap x 412–458.
+    const linkBefore = await opaqueIn(412, 40, 46, 10);
+    check("the connector tool joins two shapes with a line", linkBefore > 0, String(linkBefore));
+    // The body of the diagonal the line will take. It is sampled between the two shapes, clear of the
+    // arrowhead at the moved end, so only the line's own pixels can satisfy it. Empty until the drag.
+    const linkNewBefore = await opaqueIn(410, 92, 30, 30);
+
+    // Drag the right-hand shape down. Its connector's route bends to the new end, so the old gap
+    // empties and the line appears in the region below it.
+    await board.focus();
+    await page.keyboard.press("v");
+    await page.mouse.move(boardBox.x + 490, boardBox.y + 45);
+    await page.mouse.down();
+    await page.mouse.move(boardBox.x + 490, boardBox.y + 180, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(120);
+    const linkOldAfter = await opaqueIn(412, 40, 46, 10);
+    const linkNewAfter = await opaqueIn(410, 92, 30, 30);
+    check(
+      "dragging an endpoint moves the connector's pixels with it",
+      linkOldAfter < linkBefore && linkNewAfter > linkNewBefore,
+      "old " + String(linkBefore) + "->" + String(linkOldAfter) + ", new " + String(linkNewBefore) + "->" + String(linkNewAfter),
+    );
+
+    // Text: the Text tool opens the editor on the box it makes. Words typed into it paint at the box's
+    // top-left once committed with Ctrl+Enter. An edit that is cancelled with Escape paints nothing and
+    // leaves no element behind. Both presses land in the board's top-left corner: clear of every shape
+    // placed above, and high enough on the canvas to stay inside the 900px viewport the gate uses.
+    const textAt = { x: 10, y: 10 };
+    await page.locator('[data-example="canvas-board"] .board-tool', { hasText: "Text" }).click();
+    await page.mouse.click(boardBox.x + textAt.x, boardBox.y + textAt.y);
+    await page.waitForTimeout(120);
+    await page.keyboard.type("Nope");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(120);
+    const cancelled = await opaqueIn(textAt.x, textAt.y, 160, 32);
+    check("cancelling a text edit paints nothing", cancelled === 0, String(cancelled));
+
+    await page.locator('[data-example="canvas-board"] .board-tool', { hasText: "Text" }).click();
+    await page.mouse.click(boardBox.x + textAt.x, boardBox.y + textAt.y);
+    await page.waitForTimeout(120);
+    await page.keyboard.type("Hello board");
+    await page.keyboard.press("Control+Enter");
+    await page.waitForTimeout(120);
+    const committed = await opaqueIn(textAt.x, textAt.y, 160, 32);
+    check("committing a text edit paints its words", committed > 0, String(committed));
 
     // The export: renderToBitmap draws the document (never the overlay) into a standalone PNG,
     // and the readout shows the data URL in an <img> — which only counts as export if it decodes.

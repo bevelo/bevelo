@@ -263,6 +263,8 @@ function drawSelection<T extends CanvasElement>(ctx: CanvasRenderingContext2D, c
   const first = ids[0];
   const only = first === undefined ? undefined : view.document.get(first);
   if (only === undefined) return;
+  // A locked element is outlined but has no handles: its box is not the tool's to change.
+  if (view.traits(only).locked) return;
   drawHandles(ctx, scale, only.bounds);
 }
 
