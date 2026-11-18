@@ -465,7 +465,7 @@
       {
         "id": "canvas.draw",
         "status": "owned",
-        "summary": "The primitive draws a host's renderer calls, and the ink codec behind one of them: quantised, delta, varint at 3.4 bytes per point. A style may carry a world-unit shadow (offset and blur are world units, converted to bitmap coordinates from the context's own transform, since canvas measures shadows outside the transform). A shadow paints outside the shape's geometric box, so the host folds the spill (|offset| + blur per axis) into the element's bounds when it turns one on — paint stays covered by bounds; ink/line shadows are not supported yet, because placedGeometry maps only the pen-width spill.",
+        "summary": "The primitive draws a host's renderer calls, and the ink codec behind one of them: quantised, delta, varint at 3.4 bytes per point. A style may carry a world-unit shadow (offset and blur are world units, converted to bitmap coordinates from the context's own transform, since canvas measures shadows outside the transform). A shadow paints outside the shape's geometric box, so the host folds the spill (|offset| + blur per axis) into the element's bounds when it turns one on — paint stays covered by bounds; ink/line shadows are not supported yet, because placedGeometry maps only the pen-width spill. An image is painted by drawImage from a source already decoded: stretch, or contain-fitted and centred in its rect, with the same opacity and shadow as a shape and no fill or stroke.",
         "exports": [
           "drawRect",
           "drawRoundedRect",
@@ -478,7 +478,16 @@
           "strokeBounds",
           "INK_PRECISION",
           "drawConnector",
-          "drawTextBlock"
+          "drawTextBlock",
+          "drawImage"
+        ]
+      },
+      {
+        "id": "canvas.image",
+        "status": "owned",
+        "summary": "loadImageBitmap decodes an image URL into an ImageBitmap for drawImage and the bitmap export, with the CORS mode anonymous by default. A source without CORS headers, or any failure, resolves undefined rather than rejecting, so the host's placeholder stays and an export never taints the canvas; the host owns the cache and closes the bitmap when its element goes. It touches the DOM only when called, so the module imports in a DOM-less Node process.",
+        "exports": [
+          "loadImageBitmap"
         ]
       },
       {

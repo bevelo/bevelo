@@ -448,20 +448,28 @@ try {
     await page.screenshot({ path: join(out, "grid-sheet.png") });
   }
 
-  // The canvas board: the engine end to end in a real browser. jsdom can assert the sequence
-  // of context calls; only a browser can say the canvas has pixels, that a drag moved what it
-  // drew, and that a stroke committed at the size the codec promised.
-  await page.goto(origin + "/?experiments&experiment=canvas-board", { waitUntil: "networkidle" });
-  await page.waitForSelector('[data-example="canvas-board"] .board-canvas');
-  const board = page.locator('[data-example="canvas-board"] .board-canvas');
-  const boardBox = await board.boundingBox();
-  if (boardBox === null) {
-    check("the board is rendered", false);
-  } else {
+  // The canvas boards: the engine end to end in a real browser. jsdom can assert the sequence of context
+  // calls; only a browser can say the canvas has pixels, that a drag moved what it drew, and that a stroke
+  // committed at the size the codec promised. Each board is its own example at its own ?experiment= URL,
+  // so every page reads its canvas through the same helpers, keyed by the example's id.
+
+  /** Opens one board example, and returns the sampling helpers every board page shares. */
+  async function openBoard(experimentId) {
+    await page.goto(origin + "/?experiments&experiment=" + experimentId, { waitUntil: "networkidle" });
+    await page.waitForSelector(`[data-example="${experimentId}"] .board-canvas`);
+    const board = page.locator(`[data-example="${experimentId}"] .board-canvas`);
+    const boardBox = await board.boundingBox();
+    /** A locator inside this board, for its own controls. */
+    const within = (selector) => page.locator(`[data-example="${experimentId}"] ` + selector);
+    /** A toolbar button of this board, by its words. */
+    const tool = (label) => page.locator(`[data-example="${experimentId}"] .board-tool`, { hasText: label });
+    /** The readout's text, by a selector inside the readout. */
+    const readout = (selector) => within(".board-readout " + selector).first().textContent();
+
     /** The canvas has any non-transparent pixel — the thing jsdom cannot answer. */
     const painted = () =>
-      page.evaluate(() => {
-        const canvas = document.querySelector('[data-example="canvas-board"] .board-canvas');
+      page.evaluate((id) => {
+        const canvas = document.querySelector(`[data-example="${id}"] .board-canvas`);
         if (!(canvas instanceof HTMLCanvasElement)) return null;
         const ctx = canvas.getContext("2d");
         if (ctx === null) return null;
@@ -471,47 +479,14 @@ try {
           if ((data[index] ?? 0) > 0) opaque += 1;
         }
         return { opaque, width: canvas.width, height: canvas.height };
-      });
+      }, experimentId);
 
-    const before = await painted();
-    check("the engine painted the opening board", before !== null && before.opaque > 0, JSON.stringify(before));
-
-    // A canvas element is sized to its CSS box at the device pixel ratio: a canvas that is
-    // 1:1 on a retina display is visibly blurry, and this is the check that catches it.
-    check(
-      "the backing store follows the CSS box",
-      before !== null && before.width > 0 && boardBox.width > 0,
-      before === null ? "no canvas" : String(before.width) + " vs css " + String(Math.round(boardBox.width)),
-    );
-
-    // Drag a shape by its middle: the readout reports the dirty rects, and the pixels move.
-    const readout = (selector) =>
-      page.locator('[data-example="canvas-board"] .board-readout ' + selector).first().textContent();
-    await page.mouse.move(boardBox.x + 140, boardBox.y + 105);
-    await page.mouse.down();
-    await page.mouse.move(boardBox.x + 200, boardBox.y + 165, { steps: 6 });
-    await page.mouse.up();
-    await page.waitForTimeout(120);
-
-    const selected = await readout("[data-example=\"board-log\"]");
-    check(
-      "a pointer down on a shape selects it through the engine's hit test",
-      String(selected).includes("dragging") || String(selected).includes("s1"),
-      String(selected),
-    );
-
-    // The frame after a drag repaints only the rects that changed: the readout says how many.
-    const rects = Number(await readout("[data-example=\"board-rects\"]"));
-    check("a drag repaints a handful of rects, not the surface", rects > 0 && rects <= 4, String(rects));
-
-    // The shape really moved, measured in pixels rather than read from a log. Sampling is in
-    // backing-store pixels — the canvas is sized at the device pixel ratio — and this is the
-    // check that caught the engine drawing in CSS units into a 2× buffer, which put the whole
-    // board in the top-left quarter at half size.
+    // Sampling is in backing-store pixels — the canvas is sized at the device pixel ratio — so a CSS box
+    // is scaled by the canvas's own ratio before it is read.
     const opaqueIn = (x, y, w, h) =>
       page.evaluate(
-        ({ x: left, y: top, w: width, h: height }) => {
-          const canvas = document.querySelector('[data-example="canvas-board"] .board-canvas');
+        ({ id, x: left, y: top, w: width, h: height }) => {
+          const canvas = document.querySelector(`[data-example="${id}"] .board-canvas`);
           if (!(canvas instanceof HTMLCanvasElement)) return -1;
           const ctx = canvas.getContext("2d");
           if (ctx === null) return -1;
@@ -529,9 +504,107 @@ try {
           }
           return opaque;
         },
-        { x, y, w, h },
+        { id: experimentId, x, y, w, h },
       );
 
+    // The count of strongly opaque pixels (alpha over the bar) in a box: a fade shows as a lower count.
+    const countAbove = (x, y, w, h, threshold) =>
+      page.evaluate(
+        ({ id, x: left, y: top, w: width, h: height, bar }) => {
+          const canvas = document.querySelector(`[data-example="${id}"] .board-canvas`);
+          if (!(canvas instanceof HTMLCanvasElement)) return -1;
+          const ctx = canvas.getContext("2d");
+          if (ctx === null) return -1;
+          const rect = canvas.getBoundingClientRect();
+          const ratio = canvas.width / rect.width;
+          const data = ctx.getImageData(
+            Math.round(left * ratio),
+            Math.round(top * ratio),
+            Math.round(width * ratio),
+            Math.round(height * ratio),
+          ).data;
+          let count = 0;
+          for (let index = 3; index < data.length; index += 4) {
+            if ((data[index] ?? 0) > bar) count += 1;
+          }
+          return count;
+        },
+        { id: experimentId, x, y, w, h, bar: threshold },
+      );
+
+    // The pixels of one colour family in a box, with the same scaling: a picture's red or a placeholder's blue.
+    const colourIn = (x, y, w, h, want) =>
+      page.evaluate(
+        ({ id, x: left, y: top, w: width, h: height, want: family }) => {
+          const canvas = document.querySelector(`[data-example="${id}"] .board-canvas`);
+          if (!(canvas instanceof HTMLCanvasElement)) return -1;
+          const ctx = canvas.getContext("2d");
+          if (ctx === null) return -1;
+          const rect = canvas.getBoundingClientRect();
+          const ratio = canvas.width / rect.width;
+          const data = ctx.getImageData(
+            Math.round(left * ratio),
+            Math.round(top * ratio),
+            Math.round(width * ratio),
+            Math.round(height * ratio),
+          ).data;
+          let count = 0;
+          for (let index = 0; index < data.length; index += 4) {
+            const r = data[index] ?? 0;
+            const g = data[index + 1] ?? 0;
+            const b = data[index + 2] ?? 0;
+            const a = data[index + 3] ?? 0;
+            if (a <= 8) continue;
+            if (family === "red" && r > 150 && g < 90 && b < 90) count += 1;
+            if (family === "blue" && b > 150 && r < 90) count += 1;
+          }
+          return count;
+        },
+        { id: experimentId, x, y, w, h, want },
+      );
+
+    return { id: experimentId, board, boardBox, within, tool, readout, painted, opaqueIn, countAbove, colourIn };
+  }
+
+  // The canvas board: the engine end to end. Its own tools, drag, ink, sticky and resize are here; the
+  // shadow, the opacity and the export are on canvas-export, the connectors and the text on their own boards.
+  const boardPage = await openBoard("canvas-board");
+  const { boardBox, board } = boardPage;
+  if (boardBox === null) {
+    check("the board is rendered", false);
+  } else {
+    const { painted, opaqueIn, countAbove, readout, tool, within } = boardPage;
+
+    const before = await painted();
+    check("the engine painted the opening board", before !== null && before.opaque > 0, JSON.stringify(before));
+
+    // A canvas element is sized to its CSS box at the device pixel ratio: a canvas that is
+    // 1:1 on a retina display is visibly blurry, and this is the check that catches it.
+    check(
+      "the backing store follows the CSS box",
+      before !== null && before.width > 0 && boardBox.width > 0,
+      before === null ? "no canvas" : String(before.width) + " vs css " + String(Math.round(boardBox.width)),
+    );
+
+    // Drag a shape by its middle: the readout reports the dirty rects, and the pixels move.
+    await page.mouse.move(boardBox.x + 140, boardBox.y + 105);
+    await page.mouse.down();
+    await page.mouse.move(boardBox.x + 200, boardBox.y + 165, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(120);
+
+    const selected = await readout('[data-example="board-log"]');
+    check(
+      "a pointer down on a shape selects it through the engine's hit test",
+      String(selected).includes("dragging") || String(selected).includes("s1"),
+      String(selected),
+    );
+
+    // The frame after a drag repaints only the rects that changed: the readout says how many.
+    const rects = Number(await readout('[data-example="board-rects"]'));
+    check("a drag repaints a handful of rects, not the surface", rects > 0 && rects <= 4, String(rects));
+
+    // The shape really moved, measured in pixels rather than read from a log.
     const oldSpot = await opaqueIn(60, 60, 160, 90);
     const newSpot = await opaqueIn(140, 120, 160, 90);
     const untouchedSpot = await opaqueIn(440, 190, 140, 120);
@@ -543,15 +616,13 @@ try {
     check("the ink was not disturbed by the drag", untouchedSpot > 0, String(untouchedSpot));
 
     // Draw a stroke with the pen, which commits encoded bytes.
-    await page.locator('[data-example="canvas-board"] .board-tool', { hasText: "Pen" }).click();
+    await tool("Pen").click();
     // The toolbar is the tool registry: one button per registered tool, and the pressed one is the active tool.
-    const toolButtons = page.locator('[data-example="canvas-board"] [role="group"][aria-label="Tool"] .board-tool');
+    const toolButtons = within('[role="group"][aria-label="Tool"] .board-tool');
     const toolCount = await toolButtons.count();
     // Ten tools: the default set has the connector on top of the nine the board had before.
     check("the toolbar has one button per registered tool", toolCount === 10, String(toolCount));
-    const penPressed = await page
-      .locator('[data-example="canvas-board"] .board-tool', { hasText: "Pen" })
-      .getAttribute("aria-pressed");
+    const penPressed = await tool("Pen").getAttribute("aria-pressed");
     check("the Pen button is pressed after a click", penPressed === "true", String(penPressed));
     await page.mouse.move(boardBox.x + 80, boardBox.y + 320);
     await page.mouse.down();
@@ -570,15 +641,11 @@ try {
     // A shortcut key goes through the registry: V switches to Select, and the pressed button follows.
     await board.focus();
     await page.keyboard.press("v");
-    const selectPressed = await page
-      .locator('[data-example="canvas-board"] .board-tool', { hasText: "Select" })
-      .getAttribute("aria-pressed");
+    const selectPressed = await tool("Select").getAttribute("aria-pressed");
     check("the V shortcut switches to Select through the registry", selectPressed === "true", String(selectPressed));
 
     // The bounds-as-position rule, end to end: select the stroke the pen just drew, drag it, and
-    // assert its pixels moved. This is the check that catches a host drawing ink from its stored
-    // points without translating them onto the moved element's bounds — the select tool writes
-    // `bounds`, and a host that ignored `bounds` would leave the paint where it was while the
+    // assert its pixels moved. A host that ignored `bounds` would leave the paint where it was while the
     // engine culled and hit-tested at the new box.
     await page.waitForTimeout(120);
     const inkOldBefore = await opaqueIn(70, 285, 240, 65);
@@ -598,23 +665,19 @@ try {
 
     // Sticky: the ninth tool places a fixed-size card where it is clicked and leaves it the lone
     // selection — so the corner handles are on it before any second click. The card's position is
-    // measured inward from the canvas's right edge, so the card, its resize and its shadow's spill
-    // all stay on the bitmap whatever width the playground's layout gives the canvas (at viewport
-    // 1200 the canvas is 854 css px — a fixed x past 860 is off it). Every coordinate below still
-    // assumes the camera is at scale 1 (the zoom check moved after this block for that reason).
+    // measured inward from the canvas's right edge, so the card and its resize stay on the bitmap whatever
+    // width the playground's layout gives the canvas. Every coordinate below assumes the camera is at scale 1.
     const placeX = Math.floor(boardBox.width) - 320;
-    await page.locator('[data-example="canvas-board"] .board-tool', { hasText: "Sticky" }).click();
+    await tool("Sticky").click();
     await page.mouse.click(boardBox.x + placeX, boardBox.y + 100);
     await page.waitForTimeout(120);
     const stickyBefore = await opaqueIn(placeX, 100, 160, 160);
     check("the sticky tool places a card that paints", stickyBefore > 0, String(stickyBefore));
 
-    // The resize handle: the placed card spans (placeX,100)-(placeX+160,260), so its se corner is
-    // at (placeX+160,260). A press there is within the 6 px handle radius, and it resizes rather
-    // than selecting what is beneath. The card grows to (placeX,100)-(placeX+240,340); the area it
-    // newly covers went from empty to painted — measured in pixels, before and after. The sample
-    // sits clear of the se handle's own 10 px square at the old corner, which paints while the
-    // card is still selected.
+    // The resize handle: the placed card spans (placeX,100)-(placeX+160,260), so its se corner is at
+    // (placeX+160,260). A press there is within the 6 px handle radius, and it resizes rather than selecting
+    // what is beneath. The card grows to (placeX,100)-(placeX+240,340); the area it newly covers went from
+    // empty to painted — measured in pixels, before and after.
     await page.keyboard.press("v");
     const grownBefore = await opaqueIn(placeX + 170, 270, 60, 60);
     await page.mouse.move(boardBox.x + placeX + 160, boardBox.y + 260);
@@ -624,151 +687,6 @@ try {
     await page.waitForTimeout(120);
     const grownAfter = await opaqueIn(placeX + 170, 270, 60, 60);
     check("dragging a corner handle grows the card's bounds", grownBefore <= 0 && grownAfter > 0, String(grownBefore) + " -> " + String(grownAfter));
-
-    // The shadow toggle is two single-field writes: the flag, then the bounds that carry the
-    // shadow's spill (14 world units here). The sample is the ring right of the grown card's
-    // right edge R, where the +x offset throws the shadow. The dashed outline paints [R+3, R+5],
-    // so the band starts at R+6 — clear of it before the toggle — and sits where the blurred
-    // shadow (offset edge R+6, faded out by R+14) is still above the alpha bar, while the outset
-    // bounds' own outline ([R+17, R+19]) and handles stay beyond it.
-    const cardEdge = placeX + 240;
-    const bandBefore = await opaqueIn(cardEdge + 6, 150, 4, 80);
-    await page.locator('[data-example="canvas-board"] .board-tool', { hasText: "Shadow" }).click();
-    await page.waitForTimeout(120);
-    const bandAfter = await opaqueIn(cardEdge + 6, 150, 4, 80);
-    check(
-      "the shadow's spill paints in the ring the outset bounds cover",
-      bandBefore <= 0 && bandAfter > 0,
-      String(bandBefore) + " -> " + String(bandAfter),
-    );
-
-    // The opacity slider is a plain element-field write; lowering it lowers the card's alpha.
-    // The count is of strongly opaque pixels (alpha over 160/255) inside the grown card's
-    // interior — the fill is hsla at 0.9, so 0.25 drops every pixel under the bar, whether or
-    // not the shadow (toggled above) is behind it, whose composite would otherwise keep weak
-    // pixels above the low bar.
-    const countAbove = (x, y, w, h, threshold) =>
-      page.evaluate(
-        ({ x: left, y: top, w: width, h: height, bar }) => {
-          const canvas = document.querySelector('[data-example="canvas-board"] .board-canvas');
-          if (!(canvas instanceof HTMLCanvasElement)) return -1;
-          const ctx = canvas.getContext("2d");
-          if (ctx === null) return -1;
-          const rect = canvas.getBoundingClientRect();
-          const ratio = canvas.width / rect.width;
-          const data = ctx.getImageData(
-            Math.round(left * ratio),
-            Math.round(top * ratio),
-            Math.round(width * ratio),
-            Math.round(height * ratio),
-          ).data;
-          let count = 0;
-          for (let index = 3; index < data.length; index += 4) {
-            if ((data[index] ?? 0) > bar) count += 1;
-          }
-          return count;
-        },
-        { x, y, w, h, bar: threshold },
-      );
-    const cardBefore = await countAbove(placeX + 20, 120, 80, 80, 160);
-    await page.locator('[data-example="board-opacity"]').fill("0.25");
-    await page.waitForTimeout(120);
-    const cardAfter = await countAbove(placeX + 20, 120, 80, 80, 160);
-    check(
-      "the opacity slider lowers the selected element's paint",
-      cardAfter < cardBefore,
-      String(cardBefore) + " -> " + String(cardAfter),
-    );
-
-    // Connector: two rectangles drawn in clear space at the top of the board, joined by the connector
-    // tool, then one of them dragged down. The line is a document element whose bounds the follower
-    // rewrites, so its pixels must move with the endpoint. Everything is measured with opaqueIn.
-    const drawRect = async (from, to) => {
-      await page.locator('[data-example="canvas-board"] .board-tool', { hasText: "Rectangle" }).click();
-      await page.mouse.move(boardBox.x + from[0], boardBox.y + from[1]);
-      await page.mouse.down();
-      await page.mouse.move(boardBox.x + to[0], boardBox.y + to[1], { steps: 6 });
-      await page.mouse.up();
-      await page.waitForTimeout(120);
-    };
-    await drawRect([330, 20], [410, 70]);
-    await drawRect([460, 20], [520, 70]);
-    await page.locator('[data-example="canvas-board"] .board-tool', { hasText: "Connector" }).click();
-    await page.mouse.move(boardBox.x + 370, boardBox.y + 45);
-    await page.mouse.down();
-    await page.mouse.move(boardBox.x + 490, boardBox.y + 45, { steps: 8 });
-    await page.mouse.up();
-    await page.waitForTimeout(120);
-    // The straight line runs between the two boxes at y 45, in the gap x 412–458.
-    const linkBefore = await opaqueIn(412, 40, 46, 10);
-    check("the connector tool joins two shapes with a line", linkBefore > 0, String(linkBefore));
-    // The body of the diagonal the line will take. It is sampled between the two shapes, clear of the
-    // arrowhead at the moved end, so only the line's own pixels can satisfy it. Empty until the drag.
-    const linkNewBefore = await opaqueIn(410, 92, 30, 30);
-
-    // Drag the right-hand shape down. Its connector's route bends to the new end, so the old gap
-    // empties and the line appears in the region below it.
-    await board.focus();
-    await page.keyboard.press("v");
-    await page.mouse.move(boardBox.x + 490, boardBox.y + 45);
-    await page.mouse.down();
-    await page.mouse.move(boardBox.x + 490, boardBox.y + 180, { steps: 8 });
-    await page.mouse.up();
-    await page.waitForTimeout(120);
-    const linkOldAfter = await opaqueIn(412, 40, 46, 10);
-    const linkNewAfter = await opaqueIn(410, 92, 30, 30);
-    check(
-      "dragging an endpoint moves the connector's pixels with it",
-      linkOldAfter < linkBefore && linkNewAfter > linkNewBefore,
-      "old " + String(linkBefore) + "->" + String(linkOldAfter) + ", new " + String(linkNewBefore) + "->" + String(linkNewAfter),
-    );
-
-    // Text: the Text tool opens the editor on the box it makes. Words typed into it paint at the box's
-    // top-left once committed with Ctrl+Enter. An edit that is cancelled with Escape paints nothing and
-    // leaves no element behind. Both presses land in the board's top-left corner: clear of every shape
-    // placed above, and high enough on the canvas to stay inside the 900px viewport the gate uses.
-    const textAt = { x: 10, y: 10 };
-    await page.locator('[data-example="canvas-board"] .board-tool', { hasText: "Text" }).click();
-    await page.mouse.click(boardBox.x + textAt.x, boardBox.y + textAt.y);
-    await page.waitForTimeout(120);
-    await page.keyboard.type("Nope");
-    await page.keyboard.press("Escape");
-    await page.waitForTimeout(120);
-    const cancelled = await opaqueIn(textAt.x, textAt.y, 160, 32);
-    check("cancelling a text edit paints nothing", cancelled === 0, String(cancelled));
-
-    await page.locator('[data-example="canvas-board"] .board-tool', { hasText: "Text" }).click();
-    await page.mouse.click(boardBox.x + textAt.x, boardBox.y + textAt.y);
-    await page.waitForTimeout(120);
-    await page.keyboard.type("Hello board");
-    await page.keyboard.press("Control+Enter");
-    await page.waitForTimeout(120);
-    const committed = await opaqueIn(textAt.x, textAt.y, 160, 32);
-    check("committing a text edit paints its words", committed > 0, String(committed));
-
-    // The export: renderToBitmap draws the document (never the overlay) into a standalone PNG,
-    // and the readout shows the data URL in an <img> — which only counts as export if it decodes.
-    // The button also hands the same data URL to the browser as a download; the listen is
-    // registered before the click so the event cannot be missed, and a download that never
-    // arrives resolves null — a named failure below, not a timeout that hides the gallery run.
-    const downloadPromise = page.waitForEvent("download", { timeout: 5000 }).catch(() => null);
-    await page.locator('[data-example="canvas-board"] .board-tool', { hasText: "Export PNG" }).click();
-    await page.waitForSelector('[data-example="board-export"]');
-    await page.waitForFunction(() => {
-      const image = document.querySelector('[data-example="board-export"]');
-      return image instanceof HTMLImageElement && image.naturalWidth > 0;
-    });
-    const natural = await page.evaluate(() => {
-      const image = document.querySelector('[data-example="board-export"]');
-      return image instanceof HTMLImageElement ? image.naturalWidth : -1;
-    });
-    check("the exported PNG decodes to real pixels", natural > 0, String(natural));
-    const download = await downloadPromise;
-    check(
-      "the export button triggers a download",
-      download !== null && download.suggestedFilename() === "canvas-board.png",
-      download === null ? "no download event" : String(download.suggestedFilename()),
-    );
 
     // Ctrl+wheel zooms: the gesture reducer's answer reaches the readout. It runs last so the
     // fixed screen coordinates above are still world coordinates at scale 1.
@@ -784,6 +702,274 @@ try {
     await page.screenshot({ path: join(out, "canvas-board.png") });
   }
 
+  // The export board: a shadow, an opacity and a PNG of the document. The sticky is the opening card at
+  // (380,100), 240 square, so the shadow band and the opacity sample sit on its right edge and its interior.
+  const exportPage = await openBoard("canvas-export");
+  if (exportPage.boardBox === null) {
+    check("the export board is rendered", false);
+  } else {
+    const { boardBox, opaqueIn, countAbove, tool, within } = exportPage;
+    // The default tool is select: a click on the sticky's centre selects it, which Shadow and the slider act on.
+    await page.mouse.click(boardBox.x + 500, boardBox.y + 220);
+    await page.waitForTimeout(120);
+
+    // The shadow toggle is two single-field writes: the flag, then the bounds that carry the shadow's spill.
+    // The sample is the ring right of the card's right edge R (620), where the +x offset throws the shadow.
+    const cardEdge = 620;
+    const bandBefore = await opaqueIn(cardEdge + 6, 150, 4, 80);
+    await tool("Shadow").click();
+    await page.waitForTimeout(120);
+    const bandAfter = await opaqueIn(cardEdge + 6, 150, 4, 80);
+    check(
+      "the shadow's spill paints in the ring the outset bounds cover",
+      bandBefore <= 0 && bandAfter > 0,
+      String(bandBefore) + " -> " + String(bandAfter),
+    );
+
+    // The opacity slider is a plain element-field write; lowering it lowers the card's alpha.
+    // The count is of strongly opaque pixels inside the card's interior; 0.25 drops every pixel under the bar.
+    const cardBefore = await countAbove(400, 120, 80, 80, 160);
+    await within('[data-example="board-opacity"]').fill("0.25");
+    await page.waitForTimeout(120);
+    const cardAfter = await countAbove(400, 120, 80, 80, 160);
+    check(
+      "the opacity slider lowers the selected element's paint",
+      cardAfter < cardBefore,
+      String(cardBefore) + " -> " + String(cardAfter),
+    );
+
+    // The export: renderToBitmap draws the document (never the overlay) into a standalone PNG, and the
+    // readout shows the data URL in an <img> — which only counts as export if it decodes. The button also
+    // hands the same data URL to the browser as a download; the listener is registered before the click.
+    const downloadPromise = page.waitForEvent("download", { timeout: 5000 }).catch(() => null);
+    await tool("Export PNG").click();
+    await page.waitForSelector(`[data-example="canvas-export"] [data-example="board-export"]`);
+    await page.waitForFunction((id) => {
+      const image = document.querySelector(`[data-example="${id}"] [data-example="board-export"]`);
+      return image instanceof HTMLImageElement && image.naturalWidth > 0;
+    }, "canvas-export");
+    const natural = await page.evaluate((id) => {
+      const image = document.querySelector(`[data-example="${id}"] [data-example="board-export"]`);
+      return image instanceof HTMLImageElement ? image.naturalWidth : -1;
+    }, "canvas-export");
+    check("the exported PNG decodes to real pixels", natural > 0, String(natural));
+    const download = await downloadPromise;
+    check(
+      "the export button triggers a download",
+      download !== null && download.suggestedFilename() === "canvas-export.png",
+      download === null ? "no download event" : String(download.suggestedFilename()),
+    );
+  }
+
+  // The connectors board: two rectangles drawn in clear space at the top of the board, joined by the
+  // connector tool, then one of them dragged down. The line is a document element whose bounds the follower
+  // rewrites, so its pixels must move with the endpoint. The opening pair sits lower down, out of the way.
+  const connectorsPage = await openBoard("canvas-connectors");
+  if (connectorsPage.boardBox === null) {
+    check("the connectors board is rendered", false);
+  } else {
+    const { boardBox, board: connectorBoard, opaqueIn, tool } = connectorsPage;
+    const drawRect = async (from, to) => {
+      await tool("Rectangle").click();
+      await page.mouse.move(boardBox.x + from[0], boardBox.y + from[1]);
+      await page.mouse.down();
+      await page.mouse.move(boardBox.x + to[0], boardBox.y + to[1], { steps: 6 });
+      await page.mouse.up();
+      await page.waitForTimeout(120);
+    };
+    await drawRect([330, 20], [410, 70]);
+    await drawRect([460, 20], [520, 70]);
+    await tool("Connector").click();
+    await page.mouse.move(boardBox.x + 370, boardBox.y + 45);
+    await page.mouse.down();
+    await page.mouse.move(boardBox.x + 490, boardBox.y + 45, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(120);
+    // The straight line runs between the two boxes at y 45, in the gap x 412–458.
+    const linkBefore = await opaqueIn(412, 40, 46, 10);
+    check("the connector tool joins two shapes with a line", linkBefore > 0, String(linkBefore));
+    // The body of the diagonal the line will take, sampled between the two shapes: empty until the drag.
+    const linkNewBefore = await opaqueIn(410, 92, 30, 30);
+
+    // Drag the right-hand shape down. Its connector's route bends to the new end, so the old gap
+    // empties and the line appears in the region below it.
+    await connectorBoard.focus();
+    await page.keyboard.press("v");
+    await page.mouse.move(boardBox.x + 490, boardBox.y + 45);
+    await page.mouse.down();
+    await page.mouse.move(boardBox.x + 490, boardBox.y + 180, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(120);
+    const linkOldAfter = await opaqueIn(412, 40, 46, 10);
+    const linkNewAfter = await opaqueIn(410, 92, 30, 30);
+    check(
+      "dragging an endpoint moves the connector's pixels with it",
+      linkOldAfter < linkBefore && linkNewAfter > linkNewBefore,
+      "old " + String(linkBefore) + "->" + String(linkOldAfter) + ", new " + String(linkNewBefore) + "->" + String(linkNewAfter),
+    );
+  }
+
+  // The text board: the Text tool opens the editor on the box it makes. Words typed into it paint at the
+  // box's top-left once committed with Ctrl+Enter. An edit cancelled with Escape paints nothing and leaves
+  // no element behind. Both presses land in the board's top-left corner, which the opening text leaves free.
+  const textPage = await openBoard("canvas-text");
+  if (textPage.boardBox === null) {
+    check("the text board is rendered", false);
+  } else {
+    const { boardBox, opaqueIn, tool } = textPage;
+    const textAt = { x: 10, y: 10 };
+    await tool("Text").click();
+    await page.mouse.click(boardBox.x + textAt.x, boardBox.y + textAt.y);
+    await page.waitForTimeout(120);
+    await page.keyboard.type("Nope");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(120);
+    const cancelled = await opaqueIn(textAt.x, textAt.y, 160, 32);
+    check("cancelling a text edit paints nothing", cancelled === 0, String(cancelled));
+
+    await tool("Text").click();
+    await page.mouse.click(boardBox.x + textAt.x, boardBox.y + textAt.y);
+    await page.waitForTimeout(120);
+    await page.keyboard.type("Hello board");
+    await page.keyboard.press("Control+Enter");
+    await page.waitForTimeout(120);
+    const committed = await opaqueIn(textAt.x, textAt.y, 160, 32);
+    check("committing a text edit paints its words", committed > 0, String(committed));
+  }
+
+  // The picture board: the document holds a reference and the host decodes it. The opening picture loads
+  // with no input at all; an inserted one lands to the right; a dragged one moves its pixels; a missing one
+  // shows failed. The export carries the decoded pictures.
+  const imagePage = await openBoard("canvas-image");
+  if (imagePage.boardBox === null) {
+    check("the picture board is rendered", false);
+  } else {
+    const { boardBox, colourIn, tool, within } = imagePage;
+    // A wait that times out is a failed check, not a crash: the rest of the walk still runs and reports.
+    const statusReady = () =>
+      page
+        .waitForFunction(
+          (id) => document.querySelector(`[data-example="${id}"] [data-example="image-status"]`)?.textContent === "ready",
+          "canvas-image",
+          { timeout: 15000 },
+        )
+        .then(
+          () => true,
+          () => false,
+        );
+
+    // Mounted with no mouse or key event: the opening picture decodes and repaints on its own.
+    const openingReady = await statusReady();
+    check("the opening picture becomes ready with no input", openingReady);
+    await page.waitForTimeout(120);
+    const openingRed = await colourIn(120, 60, 240, 240, "red");
+    check("the opening picture paints once it is decoded", openingRed > 0, String(openingRed));
+
+    // Insert a picture by URL: a blue square, landing to the right of the opening one.
+    const blueUrl =
+      "data:image/svg+xml;charset=utf-8," +
+      encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20" fill="#1e5bff"/></svg>');
+    await within('[data-example="image-url"]').fill(blueUrl);
+    await within('[data-example="image-load"]').click();
+    await page.waitForTimeout(60);
+    await statusReady();
+    await page.waitForTimeout(120);
+    const inserted = await colourIn(400, 60, 240, 240, "blue");
+    check("an inserted picture paints in the area it lands", inserted > 0, String(inserted));
+
+    // Drag the opening picture down by 100: its top band empties and the band below it fills.
+    const redTopBefore = await colourIn(120, 60, 240, 80, "red");
+    const redLowerBefore = await colourIn(120, 320, 240, 60, "red");
+    await page.mouse.move(boardBox.x + 240, boardBox.y + 180);
+    await page.mouse.down();
+    await page.mouse.move(boardBox.x + 240, boardBox.y + 280, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(120);
+    const redTopAfter = await colourIn(120, 60, 240, 80, "red");
+    const redLowerAfter = await colourIn(120, 320, 240, 60, "red");
+    check(
+      "dragging a picture moves its pixels",
+      redTopBefore > 0 && redTopAfter === 0 && redLowerBefore === 0 && redLowerAfter > 0,
+      "top " + String(redTopBefore) + "->" + String(redTopAfter) + ", lower " + String(redLowerBefore) + "->" + String(redLowerAfter),
+    );
+
+    // The fit control: its label names the mode it switches to, so a press changes what it shows.
+    const fitBefore = await within('[data-example="image-fit"]').textContent();
+    await within('[data-example="image-fit"]').click();
+    await page.waitForTimeout(120);
+    const fitAfter = await within('[data-example="image-fit"]').textContent();
+    check(
+      "the fit control switches between stretch and contain",
+      String(fitBefore).includes("stretch") && String(fitAfter).includes("contain"),
+      String(fitBefore) + " -> " + String(fitAfter),
+    );
+
+    // The export: the PNG holds the decoded pictures, which the red count proves from the bitmap itself.
+    const downloadPromise = page.waitForEvent("download", { timeout: 5000 }).catch(() => null);
+    await tool("Export PNG").click();
+    await page.waitForSelector(`[data-example="canvas-image"] [data-example="board-export"]`);
+    await page.waitForFunction((id) => {
+      const image = document.querySelector(`[data-example="${id}"] [data-example="board-export"]`);
+      return image instanceof HTMLImageElement && image.naturalWidth > 0;
+    }, "canvas-image");
+    const natural = await page.evaluate((id) => {
+      const image = document.querySelector(`[data-example="${id}"] [data-example="board-export"]`);
+      return image instanceof HTMLImageElement ? image.naturalWidth : -1;
+    }, "canvas-image");
+    check("the exported picture decodes to real pixels", natural > 0, String(natural));
+    const exportedRed = await page.evaluate((id) => {
+      const image = document.querySelector(`[data-example="${id}"] [data-example="board-export"]`);
+      if (!(image instanceof HTMLImageElement)) return -1;
+      const scratch = document.createElement("canvas");
+      scratch.width = image.naturalWidth;
+      scratch.height = image.naturalHeight;
+      const ctx = scratch.getContext("2d");
+      if (ctx === null) return -1;
+      ctx.drawImage(image, 0, 0);
+      const data = ctx.getImageData(0, 0, scratch.width, scratch.height).data;
+      let count = 0;
+      for (let index = 0; index < data.length; index += 4) {
+        const r = data[index] ?? 0;
+        const g = data[index + 1] ?? 0;
+        const b = data[index + 2] ?? 0;
+        const a = data[index + 3] ?? 0;
+        if (a > 8 && r > 150 && g < 90 && b < 90) count += 1;
+      }
+      return count;
+    }, "canvas-image");
+    check("the exported PNG has the picture in it", exportedRed > 0, String(exportedRed));
+    const download = await downloadPromise;
+    check(
+      "the picture export triggers a download",
+      download !== null && download.suggestedFilename() === "canvas-image.png",
+      download === null ? "no download event" : String(download.suggestedFilename()),
+    );
+
+    // A missing picture: the request is refused, the status shows failed, and the one console error the
+    // refused request logs is the only error this step may add. Anything else is still a failure below.
+    const errorsBeforeMissing = errors.length;
+    await within('[data-example="image-url"]').fill("http://127.0.0.1:65530/missing-picture.png");
+    await within('[data-example="image-load"]').click();
+    const failedShown = await page
+      .waitForFunction(
+        (id) => document.querySelector(`[data-example="${id}"] [data-example="image-status"]`)?.textContent === "failed",
+        "canvas-image",
+        { timeout: 10000 },
+      )
+      .then(
+        () => true,
+        () => false,
+      );
+    check("a missing picture shows failed", failedShown);
+    await page.waitForTimeout(200);
+    const missingErrors = errors.splice(errorsBeforeMissing);
+    check(
+      "the failed load logs only the known resource error",
+      missingErrors.length === 1 && missingErrors[0].startsWith("Failed to load resource"),
+      JSON.stringify(missingErrors),
+    );
+  }
+
   check("no page errors in that walk", errors.length === 0, errors.slice(0, 3).join(" | "));
 } finally {
   await browser.close();
@@ -795,5 +981,5 @@ if (failures.length > 0) {
   for (const failure of failures) console.error("  - " + failure);
   process.exit(1);
 }
-console.log("examples: the gallery, a kanban drag between columns, a handle-only drag, a layout morph, a sortable reorder, a launch throw, a cancelled layout pass, the canvas camera, the two-axis sheet and the canvas board all work in Chrome");
+console.log("examples: the gallery, a kanban drag between columns, a handle-only drag, a layout morph, a sortable reorder, a launch throw, a cancelled layout pass, the canvas camera, the two-axis sheet the canvas board, its connectors, text, export and picture pages all work in Chrome");
 console.log("screenshots: test-results/engine-examples/");

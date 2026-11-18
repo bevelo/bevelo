@@ -501,6 +501,141 @@ export function drawStroke(
 }
 
 /**
+ * How an image fills its rect.
+ *
+ * `stretch` fills the rect whatever the image's aspect, so a picture is distorted to fit. `contain`
+ * keeps the aspect and centres the picture in the rect, leaving bands on the short axis.
+ */
+export type ImageFit = "stretch" | "contain";
+
+/**
+ * How one image is painted.
+ *
+ * Deliberately not a {@link CanvasStyle}: an image has no interior to fill and no outline to stroke,
+ * and a style that carried `fill` or `stroke` would suggest the picture is coloured or outlined. Only
+ * the opacity and the shadow apply, through the same path the shapes use; the other style fields are
+ * not read.
+ */
+export interface CanvasImageStyle {
+  /** How the image fills the rect. `stretch` by default. */
+  readonly fit?: ImageFit;
+  /** 0–1, as for {@link CanvasStyle.opacity}. */
+  readonly opacity?: number;
+  /** A drop shadow, as for {@link CanvasStyle.shadow}. */
+  readonly shadow?: CanvasShadow | null;
+}
+
+/** The pixel size an image source is stored at. */
+interface IntrinsicSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * The intrinsic size of an image source, or `undefined` when there is none to read.
+ *
+ * Each platform type names its size differently, so the first pair present is the one read: an
+ * image's decoded pixels (its natural size, not its layout box), a video's frame, a video frame's
+ * display size, and for bitmaps and canvases their own width and height. An SVG image's `width` is an
+ * SVGAnimatedLength object rather than a number, so it reads as unknown with no special case. A value
+ * that is not a positive finite number is unknown too, which is what a not-yet-loaded source reports.
+ */
+function intrinsicSizeOf(source: CanvasImageSource): IntrinsicSize | undefined {
+  const probe = source as unknown as Partial<Record<string, unknown>>;
+  let width: unknown;
+  let height: unknown;
+  if ("naturalWidth" in probe) {
+    width = probe.naturalWidth;
+    height = probe.naturalHeight;
+  } else if ("videoWidth" in probe) {
+    width = probe.videoWidth;
+    height = probe.videoHeight;
+  } else if ("displayWidth" in probe) {
+    width = probe.displayWidth;
+    height = probe.displayHeight;
+  } else {
+    width = probe.width;
+    height = probe.height;
+  }
+  if (typeof width !== "number" || typeof height !== "number") return undefined;
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return undefined;
+  return { width, height };
+}
+
+/**
+ * Draws an image source into a rect, in world units.
+ *
+ * This is a pure paint: it neither loads nor caches. The source must already be decoded, and the
+ * host keeps the decoded `ImageBitmap` (see `loadImageBitmap`). Any `CanvasImageSource` is accepted,
+ * because the platform union is the one a context draws from.
+ *
+ * `fit` decides the rect the picture lands in. `stretch` (the default) draws it into `rect` as given.
+ * `contain` takes the source's intrinsic size, scales it uniformly until it just fits, and centres it,
+ * so it never leaves `rect`. A source with no readable intrinsic size is stretched instead.
+ *
+ * Smoothing is written on every call, from this source's own size and not from the last call's state,
+ * for the same reason the shadow is: canvas state leaks into the elements after. `high` quality is
+ * used only when the picture is drawn larger than it is stored; a downscale, an equal size, an unknown
+ * size and a zero size all get `low`. That rule is not a claim about what the device can do; it is the
+ * choice the function makes.
+ *
+ * A rect with a non-finite field, or with a width or height of zero or less, returns before the context
+ * is touched: no state is written and `drawImage` is not called. A zero-size source is drawn as
+ * stretch, which the platform treats as a no-op, so the canvas is left as it was.
+ *
+ * Exceptions come from the platform, and this function does not catch them. Per the HTML standard, a
+ * broken `HTMLImageElement` (one that failed to load) throws `InvalidStateError`, while an incomplete one
+ * (still loading) draws nothing and throws nothing. The host never passes either, because it draws only
+ * the `ImageBitmap`s it decoded.
+ *
+ * Export needs no separate path. `renderToBitmap` calls the same host draw as a frame does, so a source
+ * the host has decoded paints into the export, and one it has not paints the host's placeholder.
+ */
+export function drawImage(
+  ctx: CanvasRenderingContext2D,
+  source: CanvasImageSource,
+  rect: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
+  style?: CanvasImageStyle,
+): void {
+  // Checked before the context is touched: a non-finite or empty rect has nothing to paint, and the
+  // state writes below would leak into the next element for no visible result.
+  if (
+    !Number.isFinite(rect.x) ||
+    !Number.isFinite(rect.y) ||
+    !Number.isFinite(rect.width) ||
+    !Number.isFinite(rect.height) ||
+    rect.width <= 0 ||
+    rect.height <= 0
+  ) {
+    return;
+  }
+
+  const size = intrinsicSizeOf(source);
+  let x = rect.x;
+  let y = rect.y;
+  let width = rect.width;
+  let height = rect.height;
+  if (style?.fit === "contain" && size !== undefined) {
+    const scale = Math.min(rect.width / size.width, rect.height / size.height);
+    width = size.width * scale;
+    height = size.height * scale;
+    x = rect.x + (rect.width - width) / 2;
+    y = rect.y + (rect.height - height) / 2;
+  }
+
+  // The shapes' own opacity and shadow path, given only those two fields: a stale fill, stroke or
+  // dash from the shape before must not reach a picture, and an image has none of its own.
+  applyStyle(ctx, {
+    ...(style?.opacity === undefined ? {} : { opacity: style.opacity }),
+    ...(style?.shadow === undefined ? {} : { shadow: style.shadow }),
+  });
+  ctx.imageSmoothingEnabled = true;
+  const enlarged = size !== undefined && (width > size.width || height > size.height);
+  ctx.imageSmoothingQuality = enlarged ? "high" : "low";
+  ctx.drawImage(source, x, y, width, height);
+}
+
+/**
  * The precision an encoded stroke keeps: 1/64 of a world unit.
  *
  * Fixed rather than adaptive because two replicas must decode the same stroke to the same

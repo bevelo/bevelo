@@ -98,6 +98,7 @@ export {
   decodeStroke,
   drawConnector,
   drawEllipse,
+  drawImage,
   drawTextBlock,
   TEXT_FONT_FAMILY,
   TEXT_FONT_SIZE,
@@ -113,10 +114,15 @@ export {
   strokeBounds,
 } from "./draw";
 export type {
+  CanvasImageStyle,
   CanvasShadow,
   CanvasStyle,
   CanvasTextStyle,
+  ImageFit,
   InkPoint,
   InkStyle,
   MeasureText,
 } from "./draw";
+
+export { loadImageBitmap } from "./image";
+export type { LoadImageOptions } from "./image";

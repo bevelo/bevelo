@@ -1,0 +1,173 @@
+// The board renderer: one `switch` over the board's element kinds, and the helpers it paints with.
+//
+// The engine calls `draw` once per element and never chooses between renderers, because choosing would
+// need a `type` field on the element. The selection outline is not here: the session paints it.
+
+import { connectorRoute, decodeStroke, drawConnector, drawEllipse, drawLine, drawRect, drawStroke, drawText, drawTextBlock, placedGeometry } from "@ui-kit/canvas";
+import type { CanvasRenderer, InkPoint, MemoryDocument } from "@ui-kit/canvas";
+import type { Point, Rect } from "@ui-kit/core";
+import type { BoardHost } from "./use-board-session";
+import { BOARD_SHADOW, inset, isConnectorElement, SHADOW_SPILL, type BoardElement } from "./board-model";
+
+/** The colour of a text element's words, and of the textarea that edits them (canvas.css repeats it). */
+export const TEXT_COLOUR = "rgba(255, 255, 255, 0.92)";
+
+/** The colour of a connector's line and arrowheads: neutral, so it reads on the board whatever its endpoints are. */
+export const CONNECTOR_COLOUR = "rgba(230, 232, 240, 0.9)";
+
+/** A fill or stroke colour from a hue, at the saturation and lightness the board uses for its kinds. */
+function colour(hue: number, lightness: number, alpha = 1): string {
+  return "hsla(" + String(hue) + ", 70%, " + String(lightness) + "%, " + String(alpha) + ")";
+}
+
+/**
+ * The points of a stroke, decoded once per stroke and kept.
+ *
+ * Keyed by the encoded bytes rather than the element id: the bytes are the element's own object, so
+ * an entry leaves with the element and no host has to forget it on remove. Decoding per frame would
+ * re-parse every visible stroke on every repaint.
+ */
+const decodedInk = new WeakMap<Uint8Array, readonly InkPoint[]>();
+
+/** The points of an encoded stroke, decoded once and kept for as long as the bytes live. */
+export function pointsOf(bytes: Uint8Array): readonly InkPoint[] {
+  const cached = decodedInk.get(bytes);
+  if (cached !== undefined) return cached;
+  const points = decodeStroke(bytes);
+  decodedInk.set(bytes, points);
+  return points;
+}
+
+/**
+ * The route a connector draws along, from its two endpoints as they are now.
+ *
+ * `undefined` for every case the model leaves undrawn: a missing or connector endpoint, or endpoints
+ * that overlap, where the route has no line. followConnectors stores the same route's bounds, so the
+ * paint and the box the engine culls by agree.
+ */
+export function routeOf(board: MemoryDocument<BoardElement>, element: BoardElement): readonly Point[] | undefined {
+  if (!isConnectorElement(element)) return undefined;
+  const from = board.get(element.fromId);
+  const to = board.get(element.toId);
+  if (from === undefined || to === undefined) return undefined;
+  if (isConnectorElement(from) || isConnectorElement(to)) return undefined;
+  return connectorRoute(element.routing, from.bounds, to.bounds);
+}
+
+/** A label centred in a box, at a constant size on screen: the font is divided by the camera scale. */
+export function drawLabel(ctx: CanvasRenderingContext2D, rect: Rect, text: string, scale: number, opacity: number | undefined): void {
+  drawText(
+    ctx,
+    rect,
+    {
+      text,
+      fill: "rgba(255, 255, 255, 0.92)",
+      font: String(Math.round(14 / scale)) + "px ui-sans-serif, system-ui, sans-serif",
+      align: "center",
+      ...(opacity === undefined ? {} : { opacity }),
+    },
+    (value, font) => {
+      ctx.font = font ?? "14px sans-serif";
+      return ctx.measureText(value).width;
+    },
+  );
+}
+
+/**
+ * The renderer for a board over a host: every kind the board's elements come in.
+ *
+ * The host supplies the document, for the connector's endpoints, and the edit state, which tells the
+ * renderer to skip the element a textarea is painting.
+ */
+export function boardRenderer(host: BoardHost<BoardElement>): CanvasRenderer<BoardElement> {
+  return {
+    draw(ctx, element, camera) {
+      // The element under edit is painted by the textarea, not here: the editor owns its pixels until the edit ends.
+      if (host.editing() === element.id) return;
+      const width = element.strokeWidth ?? 2;
+      // The shadow rides the style in world units; the bounds that cover it were written when the toggle
+      // flipped, so the inset below grows by the same spill and the geometric box keeps its size.
+      const shadow = element.shadow === true ? BOARD_SHADOW : undefined;
+      const spill = element.shadow === true ? SHADOW_SPILL : 0;
+      const paint = {
+        fill: colour(element.hue, 62, 0.9),
+        stroke: colour(element.hue, 88),
+        strokeWidth: width,
+        ...(element.opacity === undefined ? {} : { opacity: element.opacity }),
+        ...(shadow === undefined ? {} : { shadow }),
+      };
+      switch (element.kind) {
+        case "rect":
+          // The engine culls and dirties by `bounds`, which includes half the stroke (and the shadow's
+          // spill when one is on). The shape is drawn inside that same inset.
+          drawRect(ctx, inset(element.bounds, width / 2 + spill), paint);
+          break;
+        case "ellipse":
+          drawEllipse(ctx, inset(element.bounds, width / 2 + spill), paint);
+          break;
+        case "sticky":
+          drawRect(ctx, inset(element.bounds, spill), { ...paint, stroke: null });
+          break;
+        case "line": {
+          // Local consts so the undefined check narrows: the element's fields sit behind an index
+          // signature (MemoryElement), and a narrowed property access does not survive being placed into
+          // an array the compiler is inferring against `InkPoint[]`.
+          const from = element.from;
+          const to = element.to;
+          // `bounds` is the single source of position: the stored endpoints are translated onto the
+          // current box, so a moved line paints where the engine culled it.
+          const ends = from !== undefined && to !== undefined ? placedGeometry([from, to], element.bounds, width) : [];
+          // `noUncheckedIndexedAccess` types the destructured elements `T | undefined`, so the guard sits after the read.
+          const a = ends[0];
+          const b = ends[1];
+          if (a !== undefined && b !== undefined) {
+            drawLine(ctx, a, b, {
+              stroke: colour(element.hue, 70),
+              strokeWidth: width,
+              ...(element.opacity === undefined ? {} : { opacity: element.opacity }),
+            });
+          }
+          break;
+        }
+        case "ink":
+          if (element.ink !== undefined) {
+            drawStroke(ctx, placedGeometry(pointsOf(element.ink), element.bounds, width), {
+              stroke: colour(element.hue, 70),
+              strokeWidth: width,
+              ...(element.opacity === undefined ? {} : { opacity: element.opacity }),
+            });
+          }
+          break;
+        case "text":
+          // Words run from the box's top-left and wrap inside it, at the same size the textarea uses.
+          drawTextBlock(
+            ctx,
+            element.bounds,
+            element.text ?? "",
+            { fill: TEXT_COLOUR, ...(element.opacity === undefined ? {} : { opacity: element.opacity }) },
+            (value, font) => {
+              ctx.font = font ?? "14px sans-serif";
+              return ctx.measureText(value).width;
+            },
+          );
+          break;
+        case "connector": {
+          // The route is recomputed from the endpoints, and followConnectors stores its bounds: the same route.
+          const route = routeOf(host.document, element);
+          if (route !== undefined) {
+            drawConnector(ctx, route, element.arrow ?? "none", {
+              stroke: CONNECTOR_COLOUR,
+              strokeWidth: width,
+              ...(element.opacity === undefined ? {} : { opacity: element.opacity }),
+            });
+          }
+          break;
+        }
+      }
+      // A text element is laid out by drawTextBlock above, not centred like a label.
+      if (element.kind !== "text" && element.text !== undefined) {
+        drawLabel(ctx, element.bounds, element.text, camera.scale, element.opacity);
+      }
+    },
+  };
+}
