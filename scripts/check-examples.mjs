@@ -547,7 +547,7 @@ try {
     // The toolbar is the tool registry: one button per registered tool, and the pressed one is the active tool.
     const toolButtons = page.locator('[data-example="canvas-board"] [role="group"][aria-label="Tool"] .board-tool');
     const toolCount = await toolButtons.count();
-    check("the toolbar has one button per registered tool", toolCount === 8, String(toolCount));
+    check("the toolbar has one button per registered tool", toolCount === 9, String(toolCount));
     const penPressed = await page
       .locator('[data-example="canvas-board"] .board-tool', { hasText: "Pen" })
       .getAttribute("aria-pressed");
@@ -595,7 +595,116 @@ try {
       "old " + String(inkOldBefore) + "->" + String(inkOldAfter) + ", new " + String(inkNewBefore) + "->" + String(inkNewAfter),
     );
 
-    // Ctrl+wheel zooms: the gesture reducer's answer reaches the readout.
+    // Sticky: the ninth tool places a fixed-size card where it is clicked and leaves it the lone
+    // selection — so the corner handles are on it before any second click. The card's position is
+    // measured inward from the canvas's right edge, so the card, its resize and its shadow's spill
+    // all stay on the bitmap whatever width the playground's layout gives the canvas (at viewport
+    // 1200 the canvas is 854 css px — a fixed x past 860 is off it). Every coordinate below still
+    // assumes the camera is at scale 1 (the zoom check moved after this block for that reason).
+    const placeX = Math.floor(boardBox.width) - 320;
+    await page.locator('[data-example="canvas-board"] .board-tool', { hasText: "Sticky" }).click();
+    await page.mouse.click(boardBox.x + placeX, boardBox.y + 100);
+    await page.waitForTimeout(120);
+    const stickyBefore = await opaqueIn(placeX, 100, 160, 160);
+    check("the sticky tool places a card that paints", stickyBefore > 0, String(stickyBefore));
+
+    // The resize handle: the placed card spans (placeX,100)-(placeX+160,260), so its se corner is
+    // at (placeX+160,260). A press there is within the 6 px handle radius, and it resizes rather
+    // than selecting what is beneath. The card grows to (placeX,100)-(placeX+240,340); the area it
+    // newly covers went from empty to painted — measured in pixels, before and after. The sample
+    // sits clear of the se handle's own 10 px square at the old corner, which paints while the
+    // card is still selected.
+    await page.keyboard.press("v");
+    const grownBefore = await opaqueIn(placeX + 170, 270, 60, 60);
+    await page.mouse.move(boardBox.x + placeX + 160, boardBox.y + 260);
+    await page.mouse.down();
+    await page.mouse.move(boardBox.x + placeX + 240, boardBox.y + 340, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(120);
+    const grownAfter = await opaqueIn(placeX + 170, 270, 60, 60);
+    check("dragging a corner handle grows the card's bounds", grownBefore <= 0 && grownAfter > 0, String(grownBefore) + " -> " + String(grownAfter));
+
+    // The shadow toggle is two single-field writes: the flag, then the bounds that carry the
+    // shadow's spill (14 world units here). The sample is the ring right of the grown card's
+    // right edge R, where the +x offset throws the shadow. The dashed outline paints [R+3, R+5],
+    // so the band starts at R+6 — clear of it before the toggle — and sits where the blurred
+    // shadow (offset edge R+6, faded out by R+14) is still above the alpha bar, while the outset
+    // bounds' own outline ([R+17, R+19]) and handles stay beyond it.
+    const cardEdge = placeX + 240;
+    const bandBefore = await opaqueIn(cardEdge + 6, 150, 4, 80);
+    await page.locator('[data-example="canvas-board"] .board-tool', { hasText: "Shadow" }).click();
+    await page.waitForTimeout(120);
+    const bandAfter = await opaqueIn(cardEdge + 6, 150, 4, 80);
+    check(
+      "the shadow's spill paints in the ring the outset bounds cover",
+      bandBefore <= 0 && bandAfter > 0,
+      String(bandBefore) + " -> " + String(bandAfter),
+    );
+
+    // The opacity slider is a plain element-field write; lowering it lowers the card's alpha.
+    // The count is of strongly opaque pixels (alpha over 160/255) inside the grown card's
+    // interior — the fill is hsla at 0.9, so 0.25 drops every pixel under the bar, whether or
+    // not the shadow (toggled above) is behind it, whose composite would otherwise keep weak
+    // pixels above the low bar.
+    const countAbove = (x, y, w, h, threshold) =>
+      page.evaluate(
+        ({ x: left, y: top, w: width, h: height, bar }) => {
+          const canvas = document.querySelector('[data-example="canvas-board"] .board-canvas');
+          if (!(canvas instanceof HTMLCanvasElement)) return -1;
+          const ctx = canvas.getContext("2d");
+          if (ctx === null) return -1;
+          const rect = canvas.getBoundingClientRect();
+          const ratio = canvas.width / rect.width;
+          const data = ctx.getImageData(
+            Math.round(left * ratio),
+            Math.round(top * ratio),
+            Math.round(width * ratio),
+            Math.round(height * ratio),
+          ).data;
+          let count = 0;
+          for (let index = 3; index < data.length; index += 4) {
+            if ((data[index] ?? 0) > bar) count += 1;
+          }
+          return count;
+        },
+        { x, y, w, h, bar: threshold },
+      );
+    const cardBefore = await countAbove(placeX + 20, 120, 80, 80, 160);
+    await page.locator('[data-example="board-opacity"]').fill("0.25");
+    await page.waitForTimeout(120);
+    const cardAfter = await countAbove(placeX + 20, 120, 80, 80, 160);
+    check(
+      "the opacity slider lowers the selected element's paint",
+      cardAfter < cardBefore,
+      String(cardBefore) + " -> " + String(cardAfter),
+    );
+
+    // The export: renderToBitmap draws the document (never the overlay) into a standalone PNG,
+    // and the readout shows the data URL in an <img> — which only counts as export if it decodes.
+    // The button also hands the same data URL to the browser as a download; the listen is
+    // registered before the click so the event cannot be missed, and a download that never
+    // arrives resolves null — a named failure below, not a timeout that hides the gallery run.
+    const downloadPromise = page.waitForEvent("download", { timeout: 5000 }).catch(() => null);
+    await page.locator('[data-example="canvas-board"] .board-tool', { hasText: "Export PNG" }).click();
+    await page.waitForSelector('[data-example="board-export"]');
+    await page.waitForFunction(() => {
+      const image = document.querySelector('[data-example="board-export"]');
+      return image instanceof HTMLImageElement && image.naturalWidth > 0;
+    });
+    const natural = await page.evaluate(() => {
+      const image = document.querySelector('[data-example="board-export"]');
+      return image instanceof HTMLImageElement ? image.naturalWidth : -1;
+    });
+    check("the exported PNG decodes to real pixels", natural > 0, String(natural));
+    const download = await downloadPromise;
+    check(
+      "the export button triggers a download",
+      download !== null && download.suggestedFilename() === "canvas-board.png",
+      download === null ? "no download event" : String(download.suggestedFilename()),
+    );
+
+    // Ctrl+wheel zooms: the gesture reducer's answer reaches the readout. It runs last so the
+    // fixed screen coordinates above are still world coordinates at scale 1.
     const zoomBefore = await readout('[data-example="board-zoom"]');
     await page.keyboard.down("Control");
     await page.mouse.move(boardBox.x + boardBox.width / 2, boardBox.y + boardBox.height / 2);

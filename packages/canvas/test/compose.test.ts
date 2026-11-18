@@ -6,7 +6,7 @@
 // origin repaints clean pixels for nothing. Each case pins one way the claim is built.
 
 import { describe, expect, it } from "vite-plus/test";
-import { composeRenderer, unionPainted, SELECTION_COLOUR } from "../src/compose";
+import { composeRenderer, unionPainted, SELECTION_COLOUR, HANDLE_SIZE_PX } from "../src/compose";
 import { memoryDocument } from "../src/memory";
 import type { MemoryElement } from "../src/memory";
 import type { CanvasTool, ToolView } from "../src/tool";
@@ -146,7 +146,7 @@ describe("canvas: the selection outline's area", () => {
 });
 
 describe("canvas: the composed overlay's painting", () => {
-  it("paints the host, then the selection outline, then the tool, each inside its own save and restore", () => {
+  it("paints the host, then the selection outline and handles, then the tool, each inside its own save and restore", () => {
     const element: MemoryElement = { id: "a", order: "a", bounds: { x: 10, y: 10, width: 20, height: 20 } };
     const { ctx, calls } = recordingContext();
     const hostWithOverlay: CanvasRenderer<MemoryElement> = {
@@ -166,12 +166,19 @@ describe("canvas: the composed overlay's painting", () => {
     const names = calls.map((entry: Recorded) => entry.call);
     expect(names.filter((name) => name === "save")).toHaveLength(3);
     expect(names.filter((name) => name === "restore")).toHaveLength(3);
+    // A lone selection draws its four corner handles between the two fills: 8 px squares
+    // centred on the bounds corners (10,10)-(30,30), so each starts 4 px inside it.
     const fills = calls.filter((entry) => entry.call === "fillRect").map((entry) => entry.args);
     expect(fills).toEqual([
       [1, 1, 1, 1],
+      [6, 6, 8, 8],
+      [26, 6, 8, 8],
+      [6, 26, 8, 8],
+      [26, 26, 8, 8],
       [2, 2, 2, 2],
     ]);
-    // The outline is stroked between the two fills.
+    // The outline is stroked between the two fills — its first strokeRect is the outline's,
+    // which the host's fill precedes and the tool's fill follows.
     const stroke = names.indexOf("strokeRect");
     expect(stroke).toBeGreaterThan(names.indexOf("fillRect"));
     expect(stroke).toBeLessThan(names.lastIndexOf("fillRect"));
@@ -186,5 +193,120 @@ describe("canvas: the composed overlay's painting", () => {
     // Inset 4 / 2 = 2 on each side, so the rect starts at 8 and is 24 wide.
     expect(rect?.args).toEqual([8, 8, 24, 24]);
     expect(SELECTION_COLOUR).toBe("#93b4ff");
+  });
+});
+
+describe("canvas: the selection handles", () => {
+  const element: MemoryElement = { id: "a", order: "a", bounds: { x: 10, y: 10, width: 20, height: 20 } };
+
+  it("a lone selection draws a white square on each bounds corner, 8 / scale on a side", () => {
+    const { ctx, calls } = recordingContext();
+    const composed = composeRenderer(host, () => ({ ...viewOf([element], ["a"]), camera: { scale: 2, offset: { x: 0, y: 0 } } }), () => undefined);
+    composed.renderer.drawOverlay?.(ctx, { scale: 2, offset: { x: 0, y: 0 } });
+    // 8 px at scale 2 is 4 world units; each handle's centre is the corner itself, so it starts
+    // half a side out: (10,10) → (8,8), (30,30) → (28,28).
+    const size = HANDLE_SIZE_PX / 2;
+    const fills = calls.filter((entry) => entry.call === "fillRect").map((entry) => entry.args);
+    expect(fills).toEqual([
+      [10 - size / 2, 10 - size / 2, size, size],
+      [30 - size / 2, 10 - size / 2, size, size],
+      [10 - size / 2, 30 - size / 2, size, size],
+      [30 - size / 2, 30 - size / 2, size, size],
+    ]);
+    // Each square is stroked in the selection colour right after its fill: five strokeRects in
+    // total — the outline first, then one per handle.
+    const strokes = calls.filter((entry) => entry.call === "strokeRect").map((entry) => entry.args);
+    expect(strokes).toHaveLength(5);
+    expect(strokes.slice(1)).toEqual(fills);
+  });
+
+  it("several selected elements get the outline but no handles", () => {
+    const other: MemoryElement = { id: "b", order: "b", bounds: { x: 100, y: 100, width: 20, height: 20 } };
+    const { ctx, calls } = recordingContext();
+    const composed = composeRenderer(host, () => viewOf([element, other], ["a", "b"]), () => undefined);
+    composed.renderer.drawOverlay?.(ctx, CAMERA);
+    // Two dashed outlines and nothing else: a group resize needs a group anchor policy that is
+    // not decided, so a group never grows handles.
+    expect(calls.filter((entry) => entry.call === "fillRect")).toHaveLength(0);
+    expect(calls.filter((entry) => entry.call === "strokeRect")).toHaveLength(2);
+  });
+
+  it("a selected id that no longer resolves paints nothing, handles included", () => {
+    const { ctx, calls } = recordingContext();
+    const composed = composeRenderer(host, () => viewOf([], ["gone"]), () => undefined);
+    composed.renderer.drawOverlay?.(ctx, CAMERA);
+    expect(calls.filter((entry) => entry.call === "strokeRect" || entry.call === "fillRect")).toHaveLength(0);
+  });
+
+  it("clears the outline's dash before the handles, and leaves it cleared", () => {
+    const { ctx, calls } = recordingContext();
+    const composed = composeRenderer(host, () => viewOf([element], ["a"]), () => undefined);
+    composed.renderer.drawOverlay?.(ctx, CAMERA);
+    const dashes = calls.filter((entry) => entry.call === "setLineDash").map((entry) => entry.args[0]);
+    // The outline sets its dash; the handles are solid, so an empty pattern follows it — and a
+    // dash left set here would leak into whatever paints after this overlay.
+    expect(dashes).toEqual([[6, 4], []]);
+  });
+
+  it("the claim reaches over the handles, not just the outline", () => {
+    // The reach is max(outline reach, half a handle side + half its border) / scale — both are
+    // 5 px today, so the number is unchanged; the max is what keeps the claim a rule when one
+    // of the constants moves. A handle on (30,30) paints to 35, and 5 + 30 is exactly 35.
+    const view = { ...viewOf([element], ["a"]), camera: { scale: 1, offset: { x: 0, y: 0 } } };
+    const composed = composeRenderer(host, () => view, () => undefined);
+    expect(composed.current()).toEqual({ x: 5, y: 5, width: 30, height: 30 });
+  });
+});
+
+describe("canvas: each overlay layer starts with the shadow fields reset", () => {
+  const element: MemoryElement = { id: "a", order: "a", bounds: { x: 10, y: 10, width: 20, height: 20 } };
+
+  /** Wraps a context method so the value of one shadow field at call time is kept. */
+  function sampled(ctx: CanvasRenderingContext2D, name: string, read: () => unknown): { values: unknown[] } {
+    const record = ctx as unknown as Record<string, unknown>;
+    const inner = record[name] as (...args: unknown[]) => void;
+    const values: unknown[] = [];
+    record[name] = (...args: unknown[]): void => {
+      values.push(read());
+      inner(...args);
+    };
+    return { values };
+  }
+
+  it("the host layer, the selection layer and the tool layer each see a clean shadow", () => {
+    const { ctx } = recordingContext();
+    // An element pass left a shadow behind: the engine paints elements and the overlay on one
+    // context with nothing in between, and a restore rewinds a snapshot rather than clearing.
+    ctx.shadowColor = "rgb(20 20 20 / 0.4)";
+    ctx.shadowOffsetX = 9;
+    ctx.shadowOffsetY = 9;
+    ctx.shadowBlur = 7;
+    // Both the host and the tool paint a fillRect here; the fills are ordered host, then the
+    // four handles, then the tool (the painting test above pins that order), so the first and
+    // the last sample are the two layers.
+    const fills = sampled(ctx, "fillRect", () => ({ colour: ctx.shadowColor, blur: ctx.shadowBlur }));
+    const strokes = sampled(ctx, "strokeRect", () => ctx.shadowOffsetX);
+    const hostWithOverlay: CanvasRenderer<MemoryElement> = {
+      draw() {},
+      drawOverlay(c) {
+        c.fillRect(1, 1, 1, 1);
+      },
+      overlayBounds: () => zeroAt(0, 0),
+    };
+    const tool = overlayTool(() => ({ x: 0, y: 0, width: 50, height: 50 }), (c) => c.fillRect(2, 2, 2, 2));
+    const composed = composeRenderer(hostWithOverlay, () => viewOf([element], ["a"]), () => tool);
+    composed.renderer.drawOverlay?.(ctx, CAMERA);
+    // The recorder's restore is a no-op, so whatever the layer read is what the reset left.
+    expect(fills.values[0]).toEqual({ colour: "transparent", blur: 0 });
+    expect(fills.values[fills.values.length - 1]).toEqual({ colour: "transparent", blur: 0 });
+    // The selection layer strokes the outline once and the four handles after it: every one of
+    // the five saw a reset shadow offset.
+    expect(strokes.values).toHaveLength(5);
+    expect(strokes.values.every((value) => value === 0)).toBe(true);
+    // And the context is left clean for the next frame's first element.
+    expect(ctx.shadowColor).toBe("transparent");
+    expect(ctx.shadowOffsetX).toBe(0);
+    expect(ctx.shadowOffsetY).toBe(0);
+    expect(ctx.shadowBlur).toBe(0);
   });
 });

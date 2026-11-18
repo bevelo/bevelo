@@ -1,4 +1,5 @@
-// The select tool: pick elements, drag them, or sweep a marquee to select many.
+// The select tool: pick elements, drag them, resize a lone selection by its corner handles, or
+// sweep a marquee to select many.
 //
 // Pressing on an element outside the selection replaces it with that element; pressing on one
 // already in it keeps the group (shift toggles membership instead). Either way the press drags the
@@ -6,29 +7,114 @@
 // writes each selected element's `bounds` once per pointer move, so an undo or a remote observer
 // sees one write per element per move, and a cancel writes each origin back.
 //
+// A lone selection also gets corner handles, and they claim a press before anything beneath
+// them: within HANDLE_HIT_PX / scale of a bounds corner the press starts a resize — even a
+// shift-press, because a handle has no toggle semantics. The gesture is the drag's state
+// machine with one write per move; each moving edge keeps its direction (`newEdge = fixed ±
+// max(min, directed pointer − fixed)`), so a drag across the fixed anchor freezes that edge at
+// the screen-constant minimum instead of flipping the box. Whether ink should mirror when
+// flipped is a product decision that has not been made; clamping makes the gesture predictable
+// at every position instead.
+//
 // A marquee is answered by `list`, which may return more than intersects (types.ts). The tool
 // filters that answer with `intersectRects` before it selects anything; without the filter a
 // superset adapter would select elements the marquee never touched.
 //
-// @experimental — first cut of the selection gesture; the marquee and drag rules are the spec's.
+// @experimental — first cut of the selection gestures; the marquee, drag and corner-resize rules
+// are the spec's.
 
 import { intersectRects } from "@ui-kit/core";
 import type { Point, Rect } from "@ui-kit/core";
-import { SELECTION_COLOUR } from "../compose";
+import {
+  cornerPoint,
+  HANDLE_CORNERS,
+  HANDLE_HIT_PX,
+  MIN_SIZE_PX,
+  SELECTION_COLOUR,
+} from "../compose";
+import type { HandleCorner } from "../compose";
 import { NO_AREA, boxBetween, outset } from "../geometry";
-import type { CanvasTool, CanvasPointerEvent, ToolView } from "../tool";
+import type { CanvasTool, CanvasPointerEvent, ToolContext, ToolView } from "../tool";
 import type { CanvasElement } from "../types";
 
 /** The dashed marquee is 2 / scale wide, so its outline reaches 1 / scale outside its box. */
 const MARQUEE_HALF_WIDTH = 1;
 
-/** Creates a select tool. Each session gets its own, so two sessions never share a drag. */
+/**
+ * A resize in progress: the corner being dragged, the element's bounds when the gesture began,
+ * and the element's id.
+ *
+ * No "start point" field: the move handler computes the new box from the pointer's current
+ * world position against `origin`, so the press position would be written and never read.
+ */
+interface ResizeGesture {
+  readonly handle: HandleCorner;
+  readonly origin: Rect;
+  readonly id: string;
+}
+
+/** The corner whose handle a press lands on, or `undefined`. The closest corner wins a tie. */
+function handleAt(bounds: Rect, point: Point, radius: number): HandleCorner | undefined {
+  let best: HandleCorner | undefined;
+  let bestDistance = radius;
+  for (const corner of HANDLE_CORNERS) {
+    const anchor = cornerPoint(bounds, corner);
+    const distance = Math.hypot(point.x - anchor.x, point.y - anchor.y);
+    if (distance <= radius && (best === undefined || distance < bestDistance)) {
+      best = corner;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
+/**
+ * The bounds a resize gesture writes: the two fields of the fixed anchor corner stay put, and
+ * each moving edge is `fixed ± max(min, directed pointer − fixed)`.
+ *
+ * The `max` is the whole clamp. Directed toward the fixed edge, a pointer that crosses it goes
+ * negative, `max` picks the minimum, and the edge freezes there — no swap, no mirror. The
+ * minimum is world units (MIN_SIZE_PX / scale), measured on screen like every other
+ * screen-constant threshold, so the handle never ends up smaller than the square it is drawn
+ * on, whatever the zoom.
+ */
+function resizedBounds(handle: HandleCorner, origin: Rect, pointer: Point, min: number): Rect {
+  switch (handle) {
+    case "nw": {
+      const right = origin.x + origin.width;
+      const bottom = origin.y + origin.height;
+      const x = right - Math.max(min, right - pointer.x);
+      const y = bottom - Math.max(min, bottom - pointer.y);
+      return { x, y, width: right - x, height: bottom - y };
+    }
+    case "ne": {
+      const bottom = origin.y + origin.height;
+      const width = Math.max(min, pointer.x - origin.x);
+      const y = bottom - Math.max(min, bottom - pointer.y);
+      return { x: origin.x, y, width, height: bottom - y };
+    }
+    case "sw": {
+      const right = origin.x + origin.width;
+      const x = right - Math.max(min, right - pointer.x);
+      const height = Math.max(min, pointer.y - origin.y);
+      return { x, y: origin.y, width: right - x, height };
+    }
+    case "se": {
+      const width = Math.max(min, pointer.x - origin.x);
+      const height = Math.max(min, pointer.y - origin.y);
+      return { x: origin.x, y: origin.y, width, height };
+    }
+  }
+}
+
+/** Creates a select tool. Each session gets its own, so two sessions never share a gesture. */
 export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
   // The world point the drag started at, and each dragged element's bounds at that point.
   let drag: { readonly start: Point; readonly origins: ReadonlyMap<string, Rect> } | undefined;
   let marquee: { readonly start: Point; end: Point } | undefined;
   // Where the marquee painted last frame — the claim has to include it or a shrinking sweep
   // leaves its old outline outside the new claim (the same trail the shape tool had).
+  let resize: ResizeGesture | undefined;
 
   return {
     id: "select",
@@ -37,6 +123,22 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
 
     onPointerDown(ctx, event: CanvasPointerEvent): void {
       if (event.button !== 0) return;
+      // ① A lone selection's corner handles take the press first, before the element beneath
+      // them and before shift's toggle: a handle is not an element, and pressing one means
+      // "resize this", whatever else sits under the pointer.
+      const ids = ctx.selection.ids();
+      if (ids.length === 1) {
+        const first = ids[0];
+        const selected = first === undefined ? undefined : ctx.document.get(first);
+        if (selected !== undefined) {
+          const corner = handleAt(selected.bounds, event.world, HANDLE_HIT_PX / ctx.camera.scale);
+          if (corner !== undefined) {
+            resize = { handle: corner, origin: selected.bounds, id: selected.id };
+            return;
+          }
+        }
+      }
+      // ② The element beneath the press: select, then drag the whole selection.
       const hit = ctx.engine.hitAt(event.screen);
       if (hit !== undefined) {
         // Shift toggles the element in the selection. Without shift, a press on an element that is
@@ -54,11 +156,24 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
         drag = { start: event.world, origins };
         return;
       }
+      // ③ Empty space: clear the selection and sweep a marquee.
       ctx.select([], "replace");
       marquee = { start: event.world, end: event.world };
     },
 
     onPointerMove(ctx, event: CanvasPointerEvent): void {
+      if (resize !== undefined) {
+        // One write per move, like a drag. An element deleted mid-gesture is dropped silently:
+        // there is nothing left worth writing, and no origin to restore to a document that no
+        // longer holds it.
+        if (ctx.document.get(resize.id) === undefined) {
+          resize = undefined;
+          return;
+        }
+        const min = MIN_SIZE_PX / ctx.camera.scale;
+        ctx.document.set(resize.id, "bounds", resizedBounds(resize.handle, resize.origin, event.world, min));
+        return;
+      }
       if (drag !== undefined) {
         const dx = event.world.x - drag.start.x;
         const dy = event.world.y - drag.start.y;
@@ -72,6 +187,12 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
     },
 
     onPointerUp(ctx, event: CanvasPointerEvent): void {
+      if (resize !== undefined) {
+        // The release ends the gesture. The last move already wrote the final bounds, so an up
+        // is never a second write.
+        resize = undefined;
+        return;
+      }
       if (drag !== undefined) {
         drag = undefined;
         return;
@@ -88,7 +209,13 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
       ctx.select(found, "replace");
     },
 
-    cancel(ctx): boolean {
+    cancel(ctx: ToolContext<T>): boolean {
+      if (resize !== undefined) {
+        // A cancelled resize puts the element back at the bounds the press found it with.
+        ctx.document.set(resize.id, "bounds", resize.origin);
+        resize = undefined;
+        return true;
+      }
       if (drag !== undefined) {
         // A cancelled drag puts every element back where the press found it.
         for (const [id, origin] of drag.origins) ctx.document.set(id, "bounds", origin);
@@ -103,6 +230,11 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
     },
 
     deactivate(): void {
+      // Nothing to roll back here: a resize or drag that was in progress has already written
+      // its bounds through the document, and `registry.use` runs `cancel` before this — which
+      // is what restores the origins. By the time deactivate runs the state is settled, so
+      // dropping the gesture records is all that is left.
+      resize = undefined;
       drag = undefined;
       marquee = undefined;
     },

@@ -53,6 +53,15 @@ export function recordingContext(): { ctx: CanvasRenderingContext2D; calls: Reco
     lineCap: "butt",
     lineJoin: "miter",
     globalAlpha: 1,
+    // The shadow fields the style setter and the overlay composer write. They start clean, the
+    // way a context does, so an overlay layer that forgot to reset them would be visible.
+    shadowColor: "transparent",
+    shadowOffsetX: 0,
+    shadowOffsetY: 0,
+    shadowBlur: 0,
+    // The transform query, at the identity a fresh context carries. A test that wants the
+    // world→bitmap factors the shadow maths reads overrides this property directly.
+    getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
   };
   for (const name of CALLS) {
     ctx[name] = (...args: unknown[]): void => {

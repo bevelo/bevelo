@@ -308,6 +308,25 @@
     color: var(--foreground, #ededf0);
   }
 
+  /* A control the selection cannot use — the Shadow button over a stroke or a label — dims and
+     keeps the rest colour, so the hover affordance does not promise a click that will not come. */
+  .board-tool:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .board-tool:disabled:hover {
+    color: var(--muted-foreground, #a1a1aa);
+    border-color: var(--border, #2a2a2f);
+  }
+
+  /* The opacity slider is a plain range inside a .board-tool label. Its accent is the same
+     ring blue the buttons pick up on hover, so the one non-button control in the row does not
+     read as a stranger; the track's own look stays the browser's. */
+  .board-tool input[type="range"] {
+    accent-color: var(--ring, #93b4ff);
+  }
+
   .board-tool:focus-visible {
     outline: 2px solid var(--ring, #93b4ff);
     outline-offset: 2px;

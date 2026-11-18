@@ -115,6 +115,13 @@ describe("canvas: select, drag", () => {
   });
 
   it("a shift-press that deselects an element starts no drag", () => {
+    // This case rides on two constants from the resize contract: the press lands at (5,5), which
+    // is √50 ≈ 7.07 world units from element a's corners, and the handle hit radius is
+    // HANDLE_HIT_PX / camera.scale = 6 at the harness's scale 1 — so the press misses the
+    // handle and falls through to the element path. HANDLE_HIT_PX ≥ 8, or a harness camera
+    // scale ≤ 0.84 (6/7.07), would flip this press into a resize. The explicit contract — a
+    // press inside the radius resizes, a press outside it takes the element path — is pinned in
+    // resize.test.ts.
     const { session, document } = sessionHarness({ elements: twoElements() });
     session.tools.use("select");
     drag(session, [5, 5], [5, 5]);

@@ -24,7 +24,7 @@ import {
   placedGeometry,
   strokeBounds,
 } from "../src/draw";
-import type { InkPoint } from "../src/draw";
+import type { CanvasStyle, InkPoint } from "../src/draw";
 
 interface Recorder {
   readonly ctx: CanvasRenderingContext2D;
@@ -503,8 +503,158 @@ describe("placedGeometry", () => {
   it("keeps a one-point stroke placeable", () => {
     const dot: InkPoint[] = [{ x: 5, y: 5 }];
     const moved = placedGeometry(dot, { x: 105, y: 205, width: width + 0.5, height: width + 0.5 }, width);
-    // The dot's centre lands at bounds' centre: 105 + width/2.
+    // The axis is zero-span, so the coefficient is 1 and the point anchors at the pad-inset
+    // edge — 105 + width/2, the box's left inner edge, not its centre (107.25).
     expect(moved[0]?.x).toBeCloseTo(105 + width / 2, 5);
     expect(moved[0]?.y).toBeCloseTo(205 + width / 2, 5);
+  });
+
+  it("scales the points when the bounds share their origin but not their size", () => {
+    // The regression this pins: the old fast path compared only the origin, so a resize that
+    // kept it (a "se" handle dragged) was short-circuited into a no-op and the stroke painted
+    // outside its own new bounds.
+    const points: InkPoint[] = [{ x: 0, y: 0 }, { x: 10, y: 10 }];
+    const natural = strokeBounds(points, width); // (-2,-2) 14×14, pad 2
+    const grown = { x: natural.x, y: natural.y, width: natural.width * 2, height: natural.height * 2 };
+    const moved = placedGeometry(points, grown, width);
+    // The centre line fills the box inset by the pen's radius, and the pen's radius outside it
+    // is unchanged — so the placed stroke's painted box is exactly the new bounds.
+    expect(strokeBounds(moved, width)).toEqual(grown);
+    expect(moved[moved.length - 1]).toEqual({ x: 24, y: 24 });
+  });
+
+  it("a pure translation still lands on the old translate, whatever the pad", () => {
+    // bounds = natural + (dx, dy): padEff cancels, the coefficients are 1, and the result is
+    // the points plus the move — the invariant the select drag relies on.
+    const points: InkPoint[] = [{ x: 10, y: 20 }, { x: 30, y: 40 }];
+    const natural = strokeBounds(points, width);
+    const dx = 12.5;
+    const dy = -7.25;
+    const moved = placedGeometry(points, { x: natural.x + dx, y: natural.y + dy, width: natural.width, height: natural.height }, width);
+    expect(strokeBounds(moved, width)).toEqual({ x: natural.x + dx, y: natural.y + dy, width: natural.width, height: natural.height });
+  });
+
+  it("keeps the pen's radius: the centre line scales, the width does not grow with the box", () => {
+    // Doubling the box doubles the centre line, not the pen: the painted extent outside it is
+    // still width/2 on each side, which is what makes a resized stroke the same stroke.
+    const points: InkPoint[] = [{ x: 0, y: 0 }, { x: 10, y: 2 }, { x: 20, y: 10 }];
+    const natural = strokeBounds(points, width);
+    const grown = { x: natural.x + 5, y: natural.y + 5, width: natural.width * 3, height: natural.height * 3 };
+    const moved = placedGeometry(points, grown, width);
+    expect(strokeBounds(moved, width)).toEqual(grown);
+  });
+
+  it("a bounds thinner than the pen collapses that axis to the box's centre line", () => {
+    // padEff clamps to half the box, the coefficient falls to 0, and the points land on the
+    // centre line — the stroke then paints past bounds until it is dragged bigger again. That
+    // spill is the recorded cost of a screen-px minimum under a world-unit pen.
+    const points: InkPoint[] = [{ x: 0, y: 0 }, { x: 10, y: 0 }];
+    const moved = placedGeometry(points, { x: 100, y: 100, width: 2, height: 40 }, width);
+    // The x axis: padEff = min(2, 1) = 1, target width 0, sx = 0 → every x is 101.
+    // The y axis: zero-span, coefficient 1 → every y is 100 + padEffY = 102.
+    for (const point of moved) {
+      expect(point.x).toBeCloseTo(101, 5);
+      expect(point.y).toBeCloseTo(102, 5);
+    }
+  });
+});
+
+describe("the style's shadow", () => {
+  interface ShadowState {
+    shadowColor: string;
+    shadowOffsetX: number;
+    shadowOffsetY: number;
+    shadowBlur: number;
+  }
+
+  /** The recorder's context, narrowed to the shadow fields the assertions read. */
+  function shadowOf(ctx: CanvasRenderingContext2D): ShadowState {
+    return ctx as unknown as ShadowState;
+  }
+
+  it("writes the world values through the context's transform factors", () => {
+    const box = recorder();
+    (box.ctx as unknown as { getTransform: () => unknown }).getTransform = () => ({ a: 2, d: 2 });
+    drawRect(box.ctx, { x: 0, y: 0, width: 5, height: 5 }, {
+      fill: "#fff",
+      shadow: { colour: "rgb(0 0 0 / 0.4)", offsetX: 3, offsetY: 4, blur: 6 },
+    });
+    // The factors come from the context itself: canvas measures shadows in bitmap coordinates,
+    // outside the transform, so the world values are converted here. Blur is one scalar and
+    // takes the average of the two axes.
+    const shadow = shadowOf(box.ctx);
+    expect(shadow.shadowColor).toBe("rgb(0 0 0 / 0.4)");
+    expect(shadow.shadowOffsetX).toBe(6);
+    expect(shadow.shadowOffsetY).toBe(8);
+    expect(shadow.shadowBlur).toBe(12);
+  });
+
+  it("takes the factors per axis: a rounded backing store may differ by an axis", () => {
+    const box = recorder();
+    (box.ctx as unknown as { getTransform: () => unknown }).getTransform = () => ({ a: 2, d: 4 });
+    drawRect(box.ctx, { x: 0, y: 0, width: 5, height: 5 }, {
+      fill: "#fff",
+      shadow: { colour: "#000", offsetX: 3, offsetY: 4, blur: 6 },
+    });
+    const shadow = shadowOf(box.ctx);
+    expect(shadow.shadowOffsetX).toBe(6);
+    expect(shadow.shadowOffsetY).toBe(16);
+    expect(shadow.shadowBlur).toBe(18); // 6 × (2 + 4) / 2
+  });
+
+  it("undefined and null both reset to no shadow", () => {
+    // Canvas shadow state is persistent, so every draw states the whole answer: a shape with
+    // no shadow must clear the previous one, and null means the same as absent.
+    for (const shadow of [undefined, null] as const) {
+      const box = recorder();
+      const style: CanvasStyle = { fill: "#fff", ...(shadow === undefined ? {} : { shadow }) };
+      drawRect(box.ctx, { x: 0, y: 0, width: 5, height: 5 }, style);
+      const state = shadowOf(box.ctx);
+      expect(state.shadowColor).toBe("transparent");
+      expect(state.shadowOffsetX).toBe(0);
+      expect(state.shadowOffsetY).toBe(0);
+      expect(state.shadowBlur).toBe(0);
+    }
+  });
+
+  it("a non-finite offset or blur becomes zero, not NaN", () => {
+    // Canvas ignores a NaN assignment and keeps the previous element's shadow — the same leak
+    // a NaN lineWidth would cause.
+    const box = recorder();
+    drawRect(box.ctx, { x: 0, y: 0, width: 5, height: 5 }, {
+      fill: "#fff",
+      shadow: { colour: "#000", offsetX: Number.NaN, offsetY: Number.POSITIVE_INFINITY, blur: Number.NaN },
+    });
+    const state = shadowOf(box.ctx);
+    expect(state.shadowOffsetX).toBe(0);
+    expect(state.shadowOffsetY).toBe(0);
+    expect(state.shadowBlur).toBe(0);
+    expect(state.shadowColor).toBe("#000");
+  });
+
+  it("a context without getTransform reads as factor 1", () => {
+    const box = recorder();
+    delete (box.ctx as unknown as { getTransform?: unknown }).getTransform;
+    drawRect(box.ctx, { x: 0, y: 0, width: 5, height: 5 }, {
+      fill: "#fff",
+      shadow: { colour: "#000", offsetX: 3, offsetY: 4, blur: 6 },
+    });
+    const state = shadowOf(box.ctx);
+    expect(state.shadowOffsetX).toBe(3);
+    expect(state.shadowOffsetY).toBe(4);
+    expect(state.shadowBlur).toBe(6);
+  });
+
+  it("a non-positive or non-finite transform factor reads as 1", () => {
+    const box = recorder();
+    (box.ctx as unknown as { getTransform: () => unknown }).getTransform = () => ({ a: 0, d: Number.NaN });
+    drawRect(box.ctx, { x: 0, y: 0, width: 5, height: 5 }, {
+      fill: "#fff",
+      shadow: { colour: "#000", offsetX: 3, offsetY: 4, blur: 6 },
+    });
+    const state = shadowOf(box.ctx);
+    expect(state.shadowOffsetX).toBe(3);
+    expect(state.shadowOffsetY).toBe(4);
+    expect(state.shadowBlur).toBe(6);
   });
 });

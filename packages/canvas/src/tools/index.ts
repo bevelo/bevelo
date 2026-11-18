@@ -1,8 +1,8 @@
-// The default tool set: eight tools, each with one shortcut key.
+// The default tool set: nine tools, each with one shortcut key.
 //
 // A session registers these when the host does not name its own. The keys are the ones a
 // drawing tool conventionally uses (v select, p pen, r rectangle, o ellipse, l line, h pan, e
-// eraser, t text), so a host that adds a tool picks a key that is not already here.
+// eraser, t text, s sticky), so a host that adds a tool picks a key that is not already here.
 //
 // @experimental — the set and its keys may change with the tools themselves.
 
@@ -14,6 +14,7 @@ import { rectTool, ellipseTool, lineTool } from "./shape";
 import { panTool } from "./pan";
 import { eraserTool } from "./eraser";
 import { textTool } from "./text";
+import { stickyTool } from "./sticky";
 
 /** One default registration: a tool factory and the keys that select it. */
 export interface DefaultToolRegistration<T extends CanvasElement> {
@@ -22,7 +23,7 @@ export interface DefaultToolRegistration<T extends CanvasElement> {
 }
 
 /**
- * The eight default tools, as fresh registrations.
+ * The nine default tools, as fresh registrations.
  *
  * A function rather than a constant so every session gets its own list. The factories already
  * make a fresh tool per call; the list is the part that could otherwise be shared.
@@ -37,5 +38,6 @@ export function canvasTools<T extends CanvasElement>(): readonly DefaultToolRegi
     { factory: () => panTool<T>(), keys: ["h"] },
     { factory: () => eraserTool<T>(), keys: ["e"] },
     { factory: () => textTool<T>(), keys: ["t"] },
+    { factory: () => stickyTool<T>(), keys: ["s"] },
   ];
 }

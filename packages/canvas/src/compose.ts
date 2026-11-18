@@ -21,7 +21,7 @@
 // @experimental — follows the tool layer; the selection colour and margins are the first cut.
 
 import { unionRect } from "@ui-kit/core";
-import type { Rect } from "@ui-kit/core";
+import type { Point, Rect } from "@ui-kit/core";
 import type { CanvasCamera, CanvasElement, CanvasRenderer } from "./types";
 import type { CanvasTool, ToolView } from "./tool";
 import { NO_AREA } from "./geometry";
@@ -32,6 +32,50 @@ export const SELECTION_COLOUR = "#93b4ff";
 /** The outline is inset 4 / scale from each element's bounds; with its half-width that paints 5 / scale out. */
 const OUTLINE_INSET = 4;
 const OUTLINE_HALF_WIDTH = 1;
+
+/**
+ * The corner handles a lone selection gets, in screen pixels.
+ *
+ * Corners only, not eight-way: the "anchor is the opposite corner" rule holds for a corner
+ * handle, while an edge-midpoint handle anchors to a whole edge and would need its own
+ * per-axis minimum and clamp, for a payoff (rotation is not supported) that does not exist.
+ * The values are screen pixels, so each world size is the pixel count divided by the camera
+ * scale — the same conversion the outline's inset uses.
+ *
+ * - {@link HANDLE_SIZE_PX}: the handle square's side. Its centre sits **on the bounds corner**,
+ *   because the hit test and the resize gesture both anchor to that corner — a handle drawn on
+ *   an outset outline's corner would sit where the gesture does not act.
+ * - {@link HANDLE_HIT_PX}: the press radius around a corner. A half-side is 4 px, so this is
+ *   that plus 2 px of slack.
+ * - {@link HANDLE_BORDER_PX}: the border a handle strokes with. Half of it joins the half-side
+ *   in what the handle paints, which is why the claim below takes a `max` with the outline's
+ *   reach rather than trusting either alone.
+ * - {@link MIN_SIZE_PX}: the smallest a resized element may become, measured on screen — the
+ *   handle must never shrink smaller than the square it is painted on (the same screen
+ *   threshold rule shape.ts uses). World minimum = pixels / camera scale.
+ *
+ * The select tool reads these for its hit test, so the handle you see is the handle you press.
+ */
+export const HANDLE_SIZE_PX = 8;
+export const HANDLE_HIT_PX = 6;
+export const HANDLE_BORDER_PX = 1;
+export const MIN_SIZE_PX = 8;
+
+/** The white a handle is filled with, over the bounds it sits on. */
+const HANDLE_FILL = "#ffffff";
+
+/** The four corners of a bounds, named for the resize gesture and the draw to agree. */
+export type HandleCorner = "nw" | "ne" | "sw" | "se";
+
+/** The corner names in the order they are drawn and hit-tested. */
+export const HANDLE_CORNERS: readonly HandleCorner[] = ["nw", "ne", "sw", "se"];
+
+/** The world point of one bounds corner — the anchor the draw, the hit test and the gesture all share. */
+export function cornerPoint(bounds: Rect, corner: HandleCorner): Point {
+  const x = corner === "nw" || corner === "sw" ? bounds.x : bounds.x + bounds.width;
+  const y = corner === "nw" || corner === "ne" ? bounds.y : bounds.y + bounds.height;
+  return { x, y };
+}
 
 const EMPTY = NO_AREA;
 
@@ -92,7 +136,15 @@ export function composeRenderer<T extends CanvasElement>(
     }
     const union = unionPainted(boxes);
     if (union.width === 0) return EMPTY;
-    const reach = (OUTLINE_INSET + OUTLINE_HALF_WIDTH) / current.camera.scale;
+    // Whatever paints outside the bounds has to be inside the claim. The outline reaches
+    // (inset + half width) / scale; a lone selection's handles reach half a side plus half the
+    // border. Today both are 5 px, so the max is the same number — the point of the max is to
+    // make "the handles are inside the claim" a rule instead of a coincidence the day either
+    // constant moves. The composer unions the previous frame's area itself, so a claim that
+    // shrinks still erases what it painted before.
+    const reach =
+      Math.max(OUTLINE_INSET + OUTLINE_HALF_WIDTH, HANDLE_SIZE_PX / 2 + HANDLE_BORDER_PX) /
+      current.camera.scale;
     return {
       x: union.x - reach,
       y: union.y - reach,
@@ -125,13 +177,24 @@ export function composeRenderer<T extends CanvasElement>(
       const now = view();
       // Each layer is painted inside its own save/restore, so a layer that sets a dash or a
       // colour cannot leak it into the next one.
+      //
+      // The save/restore alone does not keep shadows out: the engine paints elements and this
+      // overlay on the *same* context with no state isolation between the passes, and a
+      // restore only rewinds to a snapshot — it never clears what the last element left. So
+      // each layer starts by resetting the four shadow fields itself: an overlay layer is
+      // clean unless it sets a shadow deliberately, the same invariant the element helpers
+      // follow ("the next draw supplies its own state"). This covers the marquee and the
+      // shape preview too — both paint in the tool layer — so the kit's own overlay never
+      // inherits an element's shadow.
       ctx.save();
+      resetShadow(ctx);
       try {
         host.drawOverlay?.(ctx, camera);
       } finally {
         ctx.restore();
       }
       ctx.save();
+      resetShadow(ctx);
       try {
         drawSelection(ctx, camera, now);
       } finally {
@@ -140,6 +203,7 @@ export function composeRenderer<T extends CanvasElement>(
       const active = tool();
       if (active?.drawOverlay !== undefined) {
         ctx.save();
+        resetShadow(ctx);
         try {
           active.drawOverlay(ctx, camera, now);
         } finally {
@@ -165,7 +229,18 @@ export function composeRenderer<T extends CanvasElement>(
   };
 }
 
-/** Strokes a dashed outline round each selected element. Works in world units, like every overlay. */
+/**
+ * Clears the four canvas shadow fields. Element draws set their own; an overlay layer that
+ * wanted a shadow would set one explicitly after this.
+ */
+function resetShadow(ctx: CanvasRenderingContext2D): void {
+  ctx.shadowColor = "transparent";
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 0;
+  ctx.shadowBlur = 0;
+}
+
+/** Strokes a dashed outline round each selected element, and a lone selection's corner handles. Works in world units, like every overlay. */
 function drawSelection<T extends CanvasElement>(ctx: CanvasRenderingContext2D, camera: CanvasCamera, view: ToolView<T>): void {
   const ids = view.selection.ids();
   if (ids.length === 0) return;
@@ -181,5 +256,37 @@ function drawSelection<T extends CanvasElement>(ctx: CanvasRenderingContext2D, c
     if (element === undefined) continue;
     const { x, y, width, height } = element.bounds;
     ctx.strokeRect(x - inset, y - inset, width + inset * 2, height + inset * 2);
+  }
+  // Handles belong to a lone selection only: multi-select resize needs a group anchor policy
+  // that is deliberately not decided yet, so a group gets an outline and no handles.
+  if (ids.length !== 1) return;
+  const first = ids[0];
+  const only = first === undefined ? undefined : view.document.get(first);
+  if (only === undefined) return;
+  drawHandles(ctx, scale, only.bounds);
+}
+
+/**
+ * A white square on each corner of the bounds, edged in the selection colour.
+ *
+ * The centres are the bounds corners, not an outset outline's corners: the select tool's hit
+ * test and its resize gesture both anchor to the bounds corner, and a handle drawn anywhere
+ * else would sit where the gesture does not act.
+ */
+function drawHandles(ctx: CanvasRenderingContext2D, scale: number, bounds: Rect): void {
+  const size = HANDLE_SIZE_PX / scale;
+  const half = size / 2;
+  // The outline set a dash above; a handle is solid, and a dash would survive into the next
+  // overlay that forgets to reset it.
+  ctx.setLineDash([]);
+  ctx.fillStyle = HANDLE_FILL;
+  ctx.strokeStyle = SELECTION_COLOUR;
+  ctx.lineWidth = (HANDLE_BORDER_PX * 2) / scale;
+  for (const corner of HANDLE_CORNERS) {
+    const anchor = cornerPoint(bounds, corner);
+    const x = anchor.x - half;
+    const y = anchor.y - half;
+    ctx.fillRect(x, y, size, size);
+    ctx.strokeRect(x, y, size, size);
   }
 }

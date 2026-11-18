@@ -21,6 +21,7 @@ import {
   encodeStroke,
   memoryDocument,
   placedGeometry,
+  renderToBitmap,
   strokeBounds,
 } from "@ui-kit/canvas";
 import type {
@@ -58,7 +59,31 @@ import type { Experiment } from "../types";
 // pen, Escape to cancel a gesture or clear the selection, scroll to pan, Ctrl+wheel to zoom.
 
 /** The kinds this board's elements come in. The engine never reads this; only the renderer does. */
-type BoardKind = "rect" | "ellipse" | "line" | "ink" | "text";
+type BoardKind = "rect" | "ellipse" | "line" | "ink" | "text" | "sticky";
+
+/** The demo's drop shadow, in world units: a sticky's offset 6, blur 8. */
+const BOARD_SHADOW = { colour: "rgba(15, 18, 26, 0.4)", offsetX: 6, offsetY: 6, blur: 8 } as const;
+
+/**
+ * The painted spill of that shadow, per axis: |offset| + blur. When a shadow is on, the host
+ * folds this into the element's `bounds` (outset on switch-on, inset back on switch-off) and
+ * insets the drawn geometry by the same amount — so the geometric box never changes size and
+ * everything the shadow paints stays covered by `bounds`, which is what cull and dirty read.
+ */
+// |offset| + blur plus two units: the reviewer measured Chrome painting a 6/8 shadow one unit
+// past that formula, so the bounds need a margin or the dirty rect clips a hard edge into the
+// shadow's soft falloff.
+const SHADOW_SPILL = Math.abs(BOARD_SHADOW.offsetX) + BOARD_SHADOW.blur + 2;
+
+/**
+ * The kinds the demo shadow is for: the three whose draw case insets the geometry by the spill
+ * and carries the shadow in its style. The other kinds cannot seat the toggle's outset: a line
+ * or a stroke paints through `placedGeometry`, which fills whatever box it is handed, so an
+ * outset `bounds` would stretch the paint instead of making room for a shadow, and a text
+ * element paints only its centred label, which no outset helps. The Shadow button is disabled
+ * over these kinds and `toggleShadow` refuses them for the same reason.
+ */
+const SHADOW_KINDS: ReadonlySet<BoardKind> = new Set<BoardKind>(["rect", "ellipse", "sticky"]);
 
 /**
  * What a board element carries beyond the engine's three fields.
@@ -78,10 +103,14 @@ interface BoardElement extends MemoryElement {
   readonly ink?: Uint8Array;
   /** A label painted in the middle of `bounds`. */
   readonly text?: string;
+  /** 0–1, from the readout's slider. The renderer passes it straight through as the style's opacity. */
+  readonly opacity?: number;
+  /** Whether the demo's shadow is on — the shape kinds only (see SHADOW_KINDS). On means `bounds` includes the shadow's spill (see SHADOW_SPILL). */
+  readonly shadow?: boolean;
 }
 
 /** The hue a new element of each kind gets: fixed, so a new shape reads as the tool that made it. */
-const KIND_HUE: Readonly<Record<BoardKind, number>> = { rect: 210, ellipse: 335, line: 30, ink: 30, text: 0 };
+const KIND_HUE: Readonly<Record<BoardKind, number>> = { rect: 210, ellipse: 335, line: 30, ink: 30, text: 0, sticky: 50 };
 
 /** The words each registered tool wears. The registry knows the ids; the words are the host's. */
 const TOOL_LABELS: Readonly<Record<string, string>> = {
@@ -93,6 +122,7 @@ const TOOL_LABELS: Readonly<Record<string, string>> = {
   pan: "Pan",
   eraser: "Eraser",
   text: "Text",
+  sticky: "Sticky",
 };
 
 /** A few shapes and one stroke to open with, so the board is not empty. */
@@ -165,6 +195,8 @@ function shapeFor(intent: ToolIntent, id: string, order: string): BoardElement {
       };
     case "text":
       return { id, order, kind: "text", hue: KIND_HUE.text, text: "Text", bounds: intent.bounds };
+    case "sticky":
+      return { id, order, kind: "sticky", hue: KIND_HUE.sticky, text: "Sticky", bounds: intent.bounds };
   }
 }
 
@@ -191,6 +223,19 @@ export function BoardExperiment(): JSX.Element {
   const [frame, setFrame] = useState({ rects: 0, drawn: 0 });
   const [selected, setSelected] = useState("");
   const [log, setLog] = useState("drag a shape, or pick a tool and draw");
+  /** The selected element's opacity, mirrored into the slider. */
+  const [opacity, setOpacity] = useState(1);
+  /** The exported PNG's data URL, when one has been rendered. */
+  const [exported, setExported] = useState<string | null>(null);
+  /**
+   * The first selected element, when there is one: the controls that target a selection read
+   * what they would actually write. `toggleShadow` writes only the first id, so the Shadow
+   * button gates on that element's kind (SHADOW_KINDS) rather than on the whole selection.
+   */
+  const firstSelectedId = selected === "" ? undefined : selected.split(", ")[0];
+  const firstSelected = firstSelectedId === undefined ? undefined : boardDocument.get(firstSelectedId);
+  /** Whether the shadow toggle applies to the selection: a stroke or a label has no spill to carry. */
+  const shadowSupported = firstSelected !== undefined && SHADOW_KINDS.has(firstSelected.kind);
 
   /**
    * The renderer: one `switch` over the board's own kinds.
@@ -201,22 +246,30 @@ export function BoardExperiment(): JSX.Element {
   const renderer = useRef<CanvasRenderer<BoardElement>>({
     draw(ctx, element, camera) {
       const width = element.strokeWidth ?? 2;
+      // The shadow rides the style in world units; the bounds that cover it were written when
+      // the toggle flipped (SHADOW_SPILL outset), so the inset below grows by the same spill and
+      // the geometric box keeps its size. A sticky has no stroke, so it insets by the spill alone.
+      const shadow = element.shadow === true ? BOARD_SHADOW : undefined;
+      const spill = element.shadow === true ? SHADOW_SPILL : 0;
+      const paint = {
+        fill: colour(element.hue, 62, 0.9),
+        stroke: colour(element.hue, 88),
+        strokeWidth: width,
+        ...(element.opacity === undefined ? {} : { opacity: element.opacity }),
+        ...(shadow === undefined ? {} : { shadow }),
+      };
       switch (element.kind) {
         case "rect":
-          // The engine culls and dirties by `bounds`, which includes half the stroke. The shape is
-          // drawn inside that same half, so the paint never spills past what the engine repaints.
-          drawRect(ctx, inset(element.bounds, width / 2), {
-            fill: colour(element.hue, 62, 0.9),
-            stroke: colour(element.hue, 88),
-            strokeWidth: width,
-          });
+          // The engine culls and dirties by `bounds`, which includes half the stroke (and the
+          // shadow's spill when one is on). The shape is drawn inside that same inset, so the
+          // paint never spills past what the engine repaints.
+          drawRect(ctx, inset(element.bounds, width / 2 + spill), paint);
           break;
         case "ellipse":
-          drawEllipse(ctx, inset(element.bounds, width / 2), {
-            fill: colour(element.hue, 62, 0.9),
-            stroke: colour(element.hue, 88),
-            strokeWidth: width,
-          });
+          drawEllipse(ctx, inset(element.bounds, width / 2 + spill), paint);
+          break;
+        case "sticky":
+          drawRect(ctx, inset(element.bounds, spill), { ...paint, stroke: null });
           break;
         case "line": {
           // Local consts so the undefined check narrows: the element's fields sit behind an
@@ -232,7 +285,11 @@ export function BoardExperiment(): JSX.Element {
           const a = ends[0];
           const b = ends[1];
           if (a !== undefined && b !== undefined) {
-            drawLine(ctx, a, b, { stroke: colour(element.hue, 70), strokeWidth: width });
+            drawLine(ctx, a, b, {
+              stroke: colour(element.hue, 70),
+              strokeWidth: width,
+              ...(element.opacity === undefined ? {} : { opacity: element.opacity }),
+            });
           }
           break;
         }
@@ -242,6 +299,7 @@ export function BoardExperiment(): JSX.Element {
             drawStroke(ctx, placedGeometry(decoded, element.bounds, width), {
               stroke: colour(element.hue, 70),
               strokeWidth: width,
+              ...(element.opacity === undefined ? {} : { opacity: element.opacity }),
             });
           }
           break;
@@ -249,7 +307,7 @@ export function BoardExperiment(): JSX.Element {
           // A text element paints only its label, below.
           break;
       }
-      if (element.text !== undefined) drawLabel(ctx, element.bounds, element.text, camera.scale);
+      if (element.text !== undefined) drawLabel(ctx, element.bounds, element.text, camera.scale, element.opacity);
     },
   });
 
@@ -264,10 +322,14 @@ export function BoardExperiment(): JSX.Element {
     if (session === null) return;
     setZoom(zoomPercent(session.engine.camera()));
     setTool(session.tools.current());
-    setSelected(session.selection.ids().join(", "));
+    const ids = session.selection.ids();
+    setSelected(ids.join(", "));
+    // The slider follows the selection: an unset opacity is the default 1.
+    const first = ids[0] === undefined ? undefined : boardDocument.get(ids[0]);
+    setOpacity(first?.opacity ?? 1);
     const result = session.engine.paint();
     if (result.rects > 0) setFrame({ rects: result.rects, drawn: result.drawn });
-  }, []);
+  }, [boardDocument]);
 
   // One session for the life of the canvas: the engine, the tools and the overlay are all made here,
   // over the board's document, and destroyed with the canvas.
@@ -495,6 +557,75 @@ export function BoardExperiment(): JSX.Element {
     );
   };
 
+  /**
+   * Flips the selected element's demo shadow, as two single-field writes.
+   *
+   * The flag goes first, then the bounds that must carry the shadow's spill — outset on the way
+   * up, inset back on the way down. The renderer's inset grows by the same spill, so the
+   * geometric box keeps its size across the toggle and everything painted stays inside `bounds`,
+   * which is what the engine's cull and dirty rects read.
+   *
+   * The toggle is for the shape kinds only (SHADOW_KINDS). A line or a stroke paints through
+   * `placedGeometry`, which fills whatever box it is handed — outsetting `bounds` for the spill
+   * would stretch the stroke by two spills per axis and still paint no shadow — and a text
+   * element paints only its centred label, which an outset does nothing for.
+   */
+  const toggleShadow = (): void => {
+    const session = sessionRef.current;
+    const id = session?.selection.ids()[0];
+    const element = id === undefined ? undefined : boardDocument.get(id);
+    if (session === null || id === undefined || element === undefined) {
+      setLog("select an element to toggle its shadow");
+      return;
+    }
+    if (!SHADOW_KINDS.has(element.kind)) {
+      setLog("the shadow paints on the shape kinds only — a " + element.kind + " has no spill to carry");
+      return;
+    }
+    const on = element.shadow !== true;
+    boardDocument.set(id, "shadow", on);
+    boardDocument.set(id, "bounds", on ? outset(element.bounds, SHADOW_SPILL) : inset(element.bounds, SHADOW_SPILL));
+    setLog("shadow " + (on ? "on" : "off") + " for " + id + " — bounds carry the spill");
+    sync();
+  };
+
+  /** Writes the selected element's opacity field; the slider reads it back through `sync`. */
+  const changeOpacity = (value: number): void => {
+    const session = sessionRef.current;
+    const id = session?.selection.ids()[0];
+    if (session === null || id === undefined) {
+      setLog("select an element to change its opacity");
+      return;
+    }
+    boardDocument.set(id, "opacity", value);
+    setOpacity(value);
+    sync();
+  };
+
+  /**
+   * Renders the whole board to a standalone PNG, then hands it to the browser as a download.
+   *
+   * The preview below the board is the export a reader can see without leaving the page; the
+   * anchor click is the part that makes it a file. A data URL needs no object URL and no
+   * revoke, and an empty board throws before either runs, so the readout names the failure.
+   */
+  const exportPng = (): void => {
+    try {
+      const rendered = renderToBitmap({
+        document: boardDocument,
+        renderer: renderer.current,
+        padding: 16,
+        background: "#141416",
+      });
+      setExported(rendered.dataUrl);
+      downloadDataUrl(rendered.dataUrl, "canvas-board.png");
+      setLog("exported " + String(rendered.width) + "×" + String(rendered.height) + " png of " + String(boardDocument.ids().length) + " elements");
+    } catch (error) {
+      // An empty board has no bounds to render; the message names it instead of throwing.
+      setLog("export failed: " + (error instanceof Error ? error.message : String(error)));
+    }
+  };
+
   return (
     <div data-example="canvas-board" className="canvas-board">
       <div className="board-toolbar">
@@ -528,6 +659,32 @@ export function BoardExperiment(): JSX.Element {
           <button type="button" className="board-tool" onClick={clear}>
             Clear
           </button>
+          <button
+            type="button"
+            className="board-tool"
+            aria-label="Toggle the selected element's shadow"
+            title={shadowSupported ? undefined : "the shadow paints on the shape kinds — a stroke or a label has no spill to carry"}
+            disabled={!shadowSupported}
+            onClick={toggleShadow}
+          >
+            Shadow
+          </button>
+          <label className="board-tool">
+            Opacity
+            <input
+              data-example="board-opacity"
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={opacity}
+              aria-label="Opacity of the selected element"
+              onChange={(event) => changeOpacity(Number(event.target.value))}
+            />
+          </label>
+          <button type="button" className="board-tool" onClick={exportPng}>
+            Export PNG
+          </button>
         </div>
       </div>
 
@@ -558,9 +715,13 @@ export function BoardExperiment(): JSX.Element {
         <span>{selected === "" ? "nothing selected" : "selected " + selected}</span>
         <span data-example="board-log">{log}</span>
       </div>
+      {exported !== null && (
+        <img data-example="board-export" src={exported} alt="The board exported as a PNG bitmap" width={220} />
+      )}
       <p className="board-hint">
         Click the board, then V select · P pen · R rectangle · O ellipse · L line · H pan · E eraser · T text
-        · Escape cancels or clears · Delete removes the selection · scroll to pan · Ctrl/⌘+wheel to zoom
+        · S sticky · Escape cancels or clears · Delete removes the selection · a lone selection grows
+        corner handles to resize · scroll to pan · Ctrl/⌘+wheel to zoom
       </p>
     </div>
   );
@@ -570,6 +731,23 @@ export function BoardExperiment(): JSX.Element {
 function surfaceOf(canvas: HTMLCanvasElement): SurfaceBox {
   const box = canvas.getBoundingClientRect();
   return { left: box.left, top: box.top, borderLeft: canvas.clientLeft, borderTop: canvas.clientTop };
+}
+
+/**
+ * Saves a data URL as a file: an anchor with the download attribute, clicked once.
+ *
+ * The anchor never has to stay in the document for Chrome's click to carry — but appending it
+ * keeps the behaviour the same in the engines that do want a node in the tree, and removing it
+ * right after leaves nothing to clean up. A data URL keeps the export self-contained: no object
+ * URL to revoke, and nothing that outlives the call.
+ */
+function downloadDataUrl(dataUrl: string, filename: string): void {
+  const anchor = document.createElement("a");
+  anchor.href = dataUrl;
+  anchor.download = filename;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
 }
 
 /**
@@ -587,7 +765,7 @@ function pointsOf(cache: Map<string, readonly InkPoint[]>, id: string, bytes: Ui
 }
 
 /** A label centred in a box, at a constant size on screen: the font is divided by the camera scale. */
-function drawLabel(ctx: CanvasRenderingContext2D, rect: Rect, text: string, scale: number): void {
+function drawLabel(ctx: CanvasRenderingContext2D, rect: Rect, text: string, scale: number, opacity: number | undefined): void {
   drawText(
     ctx,
     rect,
@@ -596,6 +774,7 @@ function drawLabel(ctx: CanvasRenderingContext2D, rect: Rect, text: string, scal
       fill: "rgba(255, 255, 255, 0.92)",
       font: String(Math.round(14 / scale)) + "px ui-sans-serif, system-ui, sans-serif",
       align: "center",
+      ...(opacity === undefined ? {} : { opacity }),
     },
     (value, font) => {
       ctx.font = font ?? "14px sans-serif";
@@ -637,9 +816,12 @@ export const experiment: Experiment = {
     "Drag a shape: the readout says how many dirty rects the move cost — the old box, the new one and the outline.",
     "Click the board, then press R and drag: the preview is the tool's overlay, and the rectangle commits on release.",
     "Switch to Pen and draw: the stroke commits as bytes, and the readout names the cost.",
+    "Select a single shape: corner handles appear; drag one to resize, and the edges clamp instead of flipping.",
+    "Press S or click Sticky to drop a card — it is selected at once, so its handles are already there.",
+    "Toggle Shadow on a selected shape: the bounds grow by the shadow's spill so the engine never clips it.",
+    "Drag the opacity slider, then Export PNG: the export renders the document, not the selection.",
     "Scroll to pan and Ctrl+wheel to zoom: the camera is the gesture foundation's answer, not the engine's.",
-    "Select a shape: the outline is painted by the session's overlay, above the host's renderer.",
   ],
-  uses: ["createCanvasSession", "memoryDocument", "drawRect", "drawStroke", "encodeStroke", "strokeBounds"],
+  uses: ["createCanvasSession", "memoryDocument", "drawRect", "drawStroke", "encodeStroke", "strokeBounds", "renderToBitmap"],
   Component: BoardExperiment,
 };

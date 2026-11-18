@@ -23,6 +23,18 @@
 
 import type { Rect } from "@ui-kit/core";
 
+/** A drop shadow, in world units throughout. */
+export interface CanvasShadow {
+  /** CSS colour of the shadow. */
+  readonly colour: string;
+  /** Horizontal offset in **world units**, like strokeWidth — not bitmap pixels. */
+  readonly offsetX: number;
+  /** Vertical offset in **world units**. */
+  readonly offsetY: number;
+  /** Blur radius in **world units**. */
+  readonly blur: number;
+}
+
 /** How one shape is coloured. */
 export interface CanvasStyle {
   /** CSS colour, or `null`/undefined for no fill. */
@@ -35,6 +47,14 @@ export interface CanvasStyle {
   readonly opacity?: number;
   /** A dash pattern in world units. */
   readonly dash?: readonly number[];
+  /**
+   * A drop shadow, or `null`/undefined for none. The offset and blur are world units and
+   * converted to bitmap coordinates on the way to the context, so a shadow does not change
+   * size with the camera — the same rule the dash follows. A shadow paints outside the
+   * shape's geometric box, so a host that turns one on folds the spill into `bounds`
+   * (the painted extent must stay covered; see types.ts).
+   */
+  readonly shadow?: CanvasShadow | null;
 }
 
 /** What a text box needs beyond its box: the string and how to measure it. */
@@ -83,6 +103,55 @@ function strokeWidthOf(style: CanvasStyle): number {
   return width > 0 ? width : 1;
 }
 
+/**
+ * The world→bitmap factor one transform axis carries.
+ *
+ * The platform rule this exists for: WHATWG (and MDN) define `shadowOffsetX`, `shadowOffsetY`
+ * and `shadowBlur` in **bitmap** coordinates — they are *not* affected by the current
+ * transform matrix, unlike everything else the helpers set. A world-unit shadow therefore has
+ * to be converted explicitly, and the factor is read from the context itself rather than
+ * passed in: the six draw helpers keep their signatures, and both the engine's own
+ * backing-store ratio and any transform the host stacked on top are already in the matrix.
+ * A missing `getTransform`, or a matrix whose scale is not a usable positive number, reads as
+ * factor 1 — drawing a shadow at the wrong size beats throwing out of a paint pass.
+ */
+function shadowFactorOf(value: number | undefined): number {
+  return value !== undefined && Number.isFinite(value) && value > 0 ? value : 1;
+}
+
+/** A shadow component that reaches the context must be finite: a broken one is 0, not NaN. Canvas ignores a NaN assignment and keeps the previous element's shadow — the same leak a NaN lineWidth would cause. */
+function shadowComponentOf(value: number): number {
+  return Number.isFinite(value) ? value : 0;
+}
+
+/**
+ * Sets the four `shadow*` fields, every call, for both answers.
+ *
+ * Canvas shadow state is persistent: writing it only when a shadow is wanted would leak the
+ * last shadowed element's shadow onto every later element — the reason `globalAlpha` and the
+ * dash are written unconditionally too. With no shadow the colour is `transparent` and the
+ * offsets and blur 0, which draws nothing rather than clearing state someone above may rely on.
+ */
+function applyShadow(ctx: CanvasRenderingContext2D, style: CanvasStyle): void {
+  const shadow = style.shadow;
+  if (shadow === undefined || shadow === null) {
+    ctx.shadowColor = "transparent";
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.shadowBlur = 0;
+    return;
+  }
+  // Per-axis factors, because the engine's backing-store ratio is rounded per axis and can
+  // differ by half a device pixel; the blur is one scalar and takes the average of the two.
+  const matrix = typeof ctx.getTransform === "function" ? ctx.getTransform() : undefined;
+  const fx = shadowFactorOf(matrix?.a);
+  const fy = shadowFactorOf(matrix?.d);
+  ctx.shadowColor = shadow.colour;
+  ctx.shadowOffsetX = shadowComponentOf(shadow.offsetX) * fx;
+  ctx.shadowOffsetY = shadowComponentOf(shadow.offsetY) * fy;
+  ctx.shadowBlur = shadowComponentOf(shadow.blur) * ((fx + fy) / 2);
+}
+
 /** Applies a style. Nothing to restore: the next draw sets what it needs. */
 function applyStyle(ctx: CanvasRenderingContext2D, style: CanvasStyle): void {
   ctx.lineWidth = strokeWidthOf(style);
@@ -97,6 +166,7 @@ function applyStyle(ctx: CanvasRenderingContext2D, style: CanvasStyle): void {
   } else {
     ctx.setLineDash(style.dash.map((length) => (Number.isFinite(length) && length > 0 ? length : 0)));
   }
+  applyShadow(ctx, style);
 }
 
 /** Whether a style asks for a fill at all — a stroke-only shape must not fill. */
@@ -446,17 +516,35 @@ export function strokeBounds(points: readonly InkPoint[], strokeWidth: number): 
 }
 
 /**
- * Translates stored geometry so it paints at the element's current `bounds`.
+ * Translates **and scales** stored geometry so it paints at the element's current `bounds`.
  *
- * The rule this exists for: **`bounds` is the single source of an element's position.** The
- * select tool moves an element by writing `bounds`; a host that drew ink or a line from its
- * stored points without translating would leave the paint where it was while the engine culled
- * and hit-tested at the new box — a shape you can select but not see.
+ * The rule this exists for: **`bounds` is the single source of an element's position and
+ * size.** The select tool moves an element by writing `bounds`, and its corner handles resize
+ * one the same way; a host that drew ink or a line from its stored points without mapping them
+ * onto the current box would leave the paint where it was while the engine culled and
+ * hit-tested at the new box — a shape you can select but not see.
  *
- * The natural box is what {@link strokeBounds} returns for the same points and width, so a
- * freshly created element (whose `bounds` was computed from the same call) translates by zero,
- * and a moved one translates by exactly the move. Points are translated, never mutated: two
- * elements sharing decoded bytes stay independent.
+ * The mapping anchors the pen's width, which does not scale: the centre line fills the box
+ * inset by the pen's radius (`padEff`), and the painted stroke outside it keeps the pen's own
+ * radius, so a resized stroke is the same stroke at a different size, not a fatter line.
+ * Concretely, with `natural` = {@link strokeBounds} of the same points and width:
+ *
+ * - `inner` = `natural` inset by `pad` (the centre line's own box; either axis may span zero),
+ * - `target` = `bounds` inset by `padEff` = `min(pad, bounds / 2)` per axis,
+ * - `x' = target.x + (p.x − inner.x) · sx`, with `sx = target.width / inner.width`, and a
+ *   **zero-span axis takes the coefficient 1** (there is no scale to apply, so every point of
+ *   that axis lands on the pad-inset edge — no centre special case; the coefficient rule is
+ *   the whole rule).
+ *
+ * Three invariants pin it: a bounds equal to `natural` on all four fields returns a copy of
+ * the points; a bounds equal to `natural` plus a translation returns exactly that translation
+ * (`padEff` cancels, `sx = sy = 1`, zero-span axes included); and a bounds *thinner* than the
+ * pen's width on an axis (`padEff` clamps, `sx` falls to 0) collapses that axis to the box's
+ * centre line — the stroke then paints past `bounds` until it is dragged bigger again. That
+ * last case is the recorded cost of "minimum size is screen pixels, pen width is world
+ * units": at a high zoom an 8-px-minimum box can be narrower than the pen.
+ *
+ * Points are mapped, never mutated: two elements sharing decoded bytes stay independent.
  *
  * @experimental — follows the bounds-as-position rule; see the design's §14.8.
  */
@@ -466,8 +554,39 @@ export function placedGeometry(
   width: number,
 ): InkPoint[] {
   const natural = strokeBounds(points, width);
-  const dx = bounds.x - natural.x;
-  const dy = bounds.y - natural.y;
-  if (dx === 0 && dy === 0) return [...points];
-  return points.map((point) => ({ x: point.x + dx, y: point.y + dy }));
+  // The fast path is a full four-field equality, not an origin-only test: a resize that
+  // happens to keep the origin (a "se" handle dragged, say) must scale, and an origin-only
+  // `dx === 0 && dy === 0` check would short-circuit it and paint outside the new bounds.
+  if (
+    bounds.x === natural.x &&
+    bounds.y === natural.y &&
+    bounds.width === natural.width &&
+    bounds.height === natural.height
+  ) {
+    return [...points];
+  }
+  const pad = Math.max(0, width) / 2;
+  const inner = {
+    x: natural.x + pad,
+    y: natural.y + pad,
+    width: natural.width - pad * 2,
+    height: natural.height - pad * 2,
+  };
+  // A bounds thinner than the pen on one axis still has to give a well-defined answer: the
+  // effective pad shrinks to half the box, the coefficient falls to 0 (or 1 on a zero-span
+  // axis), and the points collapse to the box's centre line.
+  const padEffX = Math.min(pad, bounds.width / 2);
+  const padEffY = Math.min(pad, bounds.height / 2);
+  const target = {
+    x: bounds.x + padEffX,
+    y: bounds.y + padEffY,
+    width: bounds.width - padEffX * 2,
+    height: bounds.height - padEffY * 2,
+  };
+  const sx = inner.width > 0 ? target.width / inner.width : 1;
+  const sy = inner.height > 0 ? target.height / inner.height : 1;
+  return points.map((point) => ({
+    x: target.x + (point.x - inner.x) * sx,
+    y: target.y + (point.y - inner.y) * sy,
+  }));
 }

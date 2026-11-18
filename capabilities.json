@@ -465,7 +465,7 @@
       {
         "id": "canvas.draw",
         "status": "owned",
-        "summary": "The primitive draws a host's renderer calls, and the ink codec behind one of them: quantised, delta, varint at 3.4 bytes per point.",
+        "summary": "The primitive draws a host's renderer calls, and the ink codec behind one of them: quantised, delta, varint at 3.4 bytes per point. A style may carry a world-unit shadow (offset and blur are world units, converted to bitmap coordinates from the context's own transform, since canvas measures shadows outside the transform). A shadow paints outside the shape's geometric box, so the host folds the spill (|offset| + blur per axis) into the element's bounds when it turns one on — paint stays covered by bounds; ink/line shadows are not supported yet, because placedGeometry maps only the pen-width spill.",
         "exports": [
           "drawRect",
           "drawRoundedRect",
@@ -477,6 +477,14 @@
           "decodeStroke",
           "strokeBounds",
           "INK_PRECISION"
+        ]
+      },
+      {
+        "id": "canvas.export",
+        "status": "owned",
+        "summary": "renderToBitmap: one render of a document into a standalone PNG bitmap through the host's own renderer — the document only, never the session overlay. The camera transform bakes the bounds' origin and padding into its offset (bitmap = scale · world + offset) and the same camera is declared to the renderer and returned. Bounds default to the union of every element; padding, scale and background are explicit; a side past core's MAX_BACKING_SIDE, an unusable padding or scale, and empty bounds without an explicit rect are named errors. The DOM is touched only inside the default canvas factory, so importing the module in DOM-less Node is safe; tests and workers inject their own factory.",
+        "exports": [
+          "renderToBitmap"
         ]
       },
       {
@@ -498,7 +506,7 @@
       {
         "id": "canvas.tools",
         "status": "owned",
-        "summary": "The eight default canvas tools (select, pen, rectangle, ellipse, line, pan, eraser, text) with their shortcut keys, each a pure state machine over the tool contract: a drag writes through the document, a cancel drops its uncommitted state, and an overlay always comes with its area.",
+        "summary": "The nine default canvas tools (select, pen, rectangle, ellipse, line, pan, eraser, text, sticky) with their shortcut keys, each a pure state machine over the tool contract: a drag writes through the document, a cancel drops its uncommitted state, and an overlay always comes with its area. A lone selection gets corner handles (screen-constant size and hit radius): a press inside the radius resizes — one bounds write per move, each moving edge clamped to a screen-px minimum instead of flipping — and takes priority over the element beneath it; a group gets an outline and no handles.",
         "exports": [
           "canvasTools"
         ]

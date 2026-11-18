@@ -55,13 +55,15 @@ export interface CanvasKeyEvent {
  * builder names the element. `bounds` is what the tool computed: it covers every painted pixel,
  * stroke included, and always has positive width and height. `box` is the geometric box a rect or
  * ellipse outlines, inset from `bounds` by strokeWidth/2 on each side, so the host can draw the
- * shape without recomputing it.
+ * shape without recomputing it. A sticky's `at` is its top-left corner: the card is fixed-size,
+ * so a press carries no drag geometry.
  */
 export type ToolIntent =
   | { readonly kind: "rect" | "ellipse"; readonly box: Rect; readonly strokeWidth: number; readonly bounds: Rect }
   | { readonly kind: "line"; readonly from: Point; readonly to: Point; readonly strokeWidth: number; readonly bounds: Rect }
   | { readonly kind: "ink"; readonly points: readonly InkPoint[]; readonly strokeWidth: number; readonly bounds: Rect }
-  | { readonly kind: "text"; readonly at: Point; readonly bounds: Rect };
+  | { readonly kind: "text"; readonly at: Point; readonly bounds: Rect }
+  | { readonly kind: "sticky"; readonly at: Point; readonly bounds: Rect };
 
 /** The selection as readers see it. Ids that no longer resolve are never returned. */
 export interface SelectionView {

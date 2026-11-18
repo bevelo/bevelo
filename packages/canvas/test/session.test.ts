@@ -212,10 +212,10 @@ describe("canvas: session creation policy", () => {
     ).toThrow(/must register "select"/);
   });
 
-  it("registers the eight default tools with their default keys", () => {
+  it("registers the nine default tools with their default keys", () => {
     const { session } = sessionHarness();
-    expect(session.tools.ids()).toEqual(["select", "pen", "rect", "ellipse", "line", "pan", "eraser", "text"]);
-    expect(canvasTools<MemoryElement>().map((entry) => entry.keys[0])).toEqual(["v", "p", "r", "o", "l", "h", "e", "t"]);
+    expect(session.tools.ids()).toEqual(["select", "pen", "rect", "ellipse", "line", "pan", "eraser", "text", "sticky"]);
+    expect(canvasTools<MemoryElement>().map((entry) => entry.keys[0])).toEqual(["v", "p", "r", "o", "l", "h", "e", "t", "s"]);
   });
 
   it("refuses a shape whose element carries a different id", () => {
