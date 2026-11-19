@@ -29,6 +29,9 @@ import CheckboxIndeterminate from "../../../examples/components/checkbox/vue/ind
 import CheckboxControlled from "../../../examples/components/checkbox/vue/controlled.vue";
 import CheckboxGroupBasic from "../../../examples/components/checkbox-group/vue/basic.vue";
 import CollapsibleBasic from "../../../examples/components/collapsible/vue/basic.vue";
+import CollapsibleDisabled from "../../../examples/components/collapsible/vue/disabled.vue";
+import CollapsibleControlled from "../../../examples/components/collapsible/vue/controlled.vue";
+import CollapsibleOpen from "../../../examples/components/collapsible/vue/open.vue";
 import ColorPickerBasic from "../../../examples/components/color-picker/vue/basic.vue";
 import ComboboxBasic from "../../../examples/components/combobox/vue/basic.vue";
 import CommandBasic from "../../../examples/components/command/vue/basic.vue";
@@ -168,6 +171,9 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["checkbox/controlled", CheckboxControlled],
   ["checkbox-group/basic", CheckboxGroupBasic],
   ["collapsible/basic", CollapsibleBasic],
+  ["collapsible/disabled", CollapsibleDisabled],
+  ["collapsible/controlled", CollapsibleControlled],
+  ["collapsible/open", CollapsibleOpen],
   ["color-picker/basic", ColorPickerBasic],
   ["combobox/basic", ComboboxBasic],
   ["command/basic", CommandBasic],
@@ -293,7 +299,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(137);
+    expect(EXAMPLES).toHaveLength(140);
   });
 
   for (const [name, Example] of EXAMPLES) {

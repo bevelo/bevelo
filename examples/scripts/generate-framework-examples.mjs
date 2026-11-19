@@ -82,6 +82,9 @@ const CURATED = [
   { component: "checkbox", variant: "custom-mark" },
   { component: "checkbox-group", variant: "basic" },
   { component: "collapsible", variant: "basic" },
+  { component: "collapsible", variant: "open" },
+  { component: "collapsible", variant: "controlled" },
+  { component: "collapsible", variant: "disabled" },
   { component: "color-picker", variant: "basic" },
   { component: "combobox", variant: "basic" },
   { component: "command", variant: "basic" },
@@ -4795,6 +4798,177 @@ export function Example() {
 </script>
 
 <Collapsible label="Shipping details" children={body} />
+`,
+};
+
+TEMPLATES["collapsible/open"] = {
+  // defaultOpen mounts the panel on the first render; the id prop fixes the
+  // trigger and panel ids instead of the instance counter.
+  vue: `<script setup lang="ts">
+  import { Collapsible } from "@ui-kit/vue";
+  import type { Child } from "@ui-kit/core";
+
+  const body: Child[] = [
+    "1.4: keyboard table for every disclosure.",
+    "1.3: ids are stable for the life of the instance.",
+  ];
+</script>
+
+<template>
+  <Collapsible id="release-notes" default-open label="Release notes" :children="body" />
+</template>
+`,
+  solid: `import { Collapsible } from "@ui-kit/solid";
+import type { Child } from "@ui-kit/core";
+
+const body: Child[] = [
+  "1.4: keyboard table for every disclosure.",
+  "1.3: ids are stable for the life of the instance.",
+];
+
+/** defaultOpen + id: the panel mounts at first render with stable ids. */
+export function Example() {
+  return <Collapsible id="release-notes" defaultOpen label="Release notes" children={body} />;
+}
+`,
+  svelte: `<script lang="ts">
+  import { Collapsible } from "@ui-kit/svelte";
+  import type { Child } from "@ui-kit/core";
+
+  const body: Child[] = [
+    "1.4: keyboard table for every disclosure.",
+    "1.3: ids are stable for the life of the instance.",
+  ];
+</script>
+
+<Collapsible id="release-notes" defaultOpen label="Release notes" children={body} />
+`,
+};
+
+TEMPLATES["collapsible/controlled"] = {
+  // Controlled: the host owns open and can toggle the same panel from a
+  // button outside the trigger.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Collapsible } from "@ui-kit/vue";
+  import type { Child } from "@ui-kit/core";
+
+  const open = ref(false);
+  const body: Child[] = ["Region, retry policy and timeout overrides."];
+
+  function changed(next: boolean): void {
+    open.value = next;
+  }
+
+  function flip(): void {
+    open.value = !open.value;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Collapsible
+      label="Advanced settings"
+      :open="open"
+      :children="body"
+      :on-open-change="changed"
+    />
+    <p class="muted" data-log>open: {{ open }}</p>
+    <button type="button" @click="flip">Toggle from the host</button>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Collapsible } from "@ui-kit/solid";
+import type { Child } from "@ui-kit/core";
+
+const body: Child[] = ["Region, retry policy and timeout overrides."];
+
+/** Controlled: a host button toggles the same panel from outside. */
+export function Example() {
+  const [open, setOpen] = createSignal(false);
+  return (
+    <div class="stack">
+      <Collapsible
+        label="Advanced settings"
+        open={open()}
+        children={body}
+        onOpenChange={setOpen}
+      />
+      <p class="muted" data-log>open: {String(open())}</p>
+      <button type="button" onClick={() => setOpen((current) => !current)}>
+        Toggle from the host
+      </button>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Collapsible } from "@ui-kit/svelte";
+  import type { Child } from "@ui-kit/core";
+
+  let open = $state(false);
+  const body: Child[] = ["Region, retry policy and timeout overrides."];
+
+  function changed(next: boolean): void {
+    open = next;
+  }
+</script>
+
+<div class="stack">
+  <Collapsible label="Advanced settings" {open} children={body} onOpenChange={changed} />
+  <p class="muted" data-log>open: {String(open)}</p>
+  <button type="button" onclick={() => (open = !open)}>Toggle from the host</button>
+</div>
+`,
+};
+
+TEMPLATES["collapsible/disabled"] = {
+  // A disabled trigger refuses presses and reports nothing; an open panel
+  // stays open.
+  vue: `<script setup lang="ts">
+  import { Collapsible } from "@ui-kit/vue";
+  import type { Child } from "@ui-kit/core";
+
+  const closed: Child[] = ["This content cannot be revealed from the trigger."];
+  const locked: Child[] = ["Already open, and the trigger cannot close it."];
+</script>
+
+<template>
+  <div class="stack">
+    <Collapsible label="Unavailable section" disabled :children="closed" />
+    <Collapsible label="Locked open section" default-open disabled :children="locked" />
+  </div>
+</template>
+`,
+  solid: `import { Collapsible } from "@ui-kit/solid";
+import type { Child } from "@ui-kit/core";
+
+const closed: Child[] = ["This content cannot be revealed from the trigger."];
+const locked: Child[] = ["Already open, and the trigger cannot close it."];
+
+/** disabled refuses the transition; an already-open panel stays open. */
+export function Example() {
+  return (
+    <div class="stack">
+      <Collapsible label="Unavailable section" disabled children={closed} />
+      <Collapsible label="Locked open section" defaultOpen disabled children={locked} />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Collapsible } from "@ui-kit/svelte";
+  import type { Child } from "@ui-kit/core";
+
+  const closed: Child[] = ["This content cannot be revealed from the trigger."];
+  const locked: Child[] = ["Already open, and the trigger cannot close it."];
+</script>
+
+<div class="stack">
+  <Collapsible label="Unavailable section" disabled children={closed} />
+  <Collapsible label="Locked open section" defaultOpen disabled children={locked} />
+</div>
 `,
 };
 

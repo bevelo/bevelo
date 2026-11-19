@@ -29,6 +29,9 @@ import { Example as CheckboxIndeterminate } from "../../../examples/components/c
 import { Example as CheckboxControlled } from "../../../examples/components/checkbox/solid/controlled";
 import { Example as CheckboxGroupBasic } from "../../../examples/components/checkbox-group/solid/basic";
 import { Example as CollapsibleBasic } from "../../../examples/components/collapsible/solid/basic";
+import { Example as CollapsibleDisabled } from "../../../examples/components/collapsible/solid/disabled";
+import { Example as CollapsibleControlled } from "../../../examples/components/collapsible/solid/controlled";
+import { Example as CollapsibleOpen } from "../../../examples/components/collapsible/solid/open";
 import { Example as ColorPickerBasic } from "../../../examples/components/color-picker/solid/basic";
 import { Example as ComboboxBasic } from "../../../examples/components/combobox/solid/basic";
 import { Example as CommandBasic } from "../../../examples/components/command/solid/basic";
@@ -168,6 +171,9 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["checkbox/controlled", CheckboxControlled],
   ["checkbox-group/basic", CheckboxGroupBasic],
   ["collapsible/basic", CollapsibleBasic],
+  ["collapsible/disabled", CollapsibleDisabled],
+  ["collapsible/controlled", CollapsibleControlled],
+  ["collapsible/open", CollapsibleOpen],
   ["color-picker/basic", ColorPickerBasic],
   ["combobox/basic", ComboboxBasic],
   ["command/basic", CommandBasic],
@@ -308,7 +314,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(137);
+    expect(EXAMPLES).toHaveLength(140);
   });
 
   for (const [name, Example] of EXAMPLES) {
