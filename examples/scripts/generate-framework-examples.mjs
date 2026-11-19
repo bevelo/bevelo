@@ -105,6 +105,10 @@ const CURATED = [
   { component: "meter", variant: "basic" },
   { component: "navigation-menu", variant: "basic" },
   { component: "number-input", variant: "basic" },
+  { component: "number-input", variant: "decimal" },
+  { component: "number-input", variant: "empty" },
+  { component: "number-input", variant: "formatted" },
+  { component: "number-input", variant: "states" },
   { component: "otp-input", variant: "basic" },
   { component: "pagination", variant: "basic" },
   { component: "password-input", variant: "basic" },
@@ -5261,6 +5265,308 @@ export function Example() {
 `,
 };
 
+
+TEMPLATES["number-input/decimal"] = {
+  // Controlled with step 0.1: precision follows the step so repeated steps
+  // never render 0.30000000000000004.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { NumberInput } from "@ui-kit/vue";
+
+  const value = ref<number | undefined>(0.5);
+  const log = ref("reported: 0.5");
+
+  function changed(next: number | undefined): void {
+    value.value = next;
+    log.value = "reported: " + (next === undefined ? "no value" : String(next));
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <NumberInput
+      label="Opacity"
+      :value="value"
+      :step="0.1"
+      :min="0"
+      :max="1"
+      :on-value-change="changed"
+    />
+    <p data-log class="muted">{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { NumberInput } from "@ui-kit/solid";
+
+/** Controlled decimals: the host writes back what onValueChange reports. */
+export function Example() {
+  const [value, setValue] = createSignal<number | undefined>(0.5);
+  const [log, setLog] = createSignal("reported: 0.5");
+  return (
+    <div class="stack">
+      <NumberInput
+        label="Opacity"
+        value={value()}
+        step={0.1}
+        min={0}
+        max={1}
+        onValueChange={(next) => {
+          setValue(next);
+          setLog("reported: " + (next === undefined ? "no value" : String(next)));
+        }}
+      />
+      <p data-log class="muted">{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { NumberInput } from "@ui-kit/svelte";
+
+  let value = $state<number | undefined>(0.5);
+  let log = $state("reported: 0.5");
+
+  function changed(next: number | undefined): void {
+    value = next;
+    log = "reported: " + (next === undefined ? "no value" : String(next));
+  }
+</script>
+
+<div class="stack">
+  <NumberInput
+    label="Opacity"
+    {value}
+    step={0.1}
+    min={0}
+    max={1}
+    onValueChange={changed}
+  />
+  <p data-log class="muted">{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["number-input/empty"] = {
+  // No value: clearing the field reports undefined, never zero, so the host
+  // can tell "none entered" from "zero".
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { NumberInput } from "@ui-kit/vue";
+
+  const value = ref<number | undefined>(undefined);
+  const log = ref("reported: no value");
+
+  function changed(next: number | undefined): void {
+    value.value = next;
+    log.value = "reported: " + (next === undefined ? "no value" : String(next));
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <NumberInput label="Optional width" :min="0" :on-value-change="changed" />
+    <p data-log class="muted">{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { NumberInput } from "@ui-kit/solid";
+
+/** Empty: an emptied or unparseable field commits undefined on blur. */
+export function Example() {
+  const [value, setValue] = createSignal<number | undefined>(undefined);
+  const [log, setLog] = createSignal("reported: no value");
+  return (
+    <div class="stack">
+      <NumberInput
+        label="Optional width"
+        min={0}
+        onValueChange={(next) => {
+          setValue(next);
+          setLog("reported: " + (next === undefined ? "no value" : String(next)));
+        }}
+      />
+      <p data-log class="muted">{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { NumberInput } from "@ui-kit/svelte";
+
+  let value = $state<number | undefined>(undefined);
+  let log = $state("reported: no value");
+
+  function changed(next: number | undefined): void {
+    value = next;
+    log = "reported: " + (next === undefined ? "no value" : String(next));
+  }
+</script>
+
+<div class="stack">
+  <NumberInput label="Optional width" min={0} onValueChange={changed} />
+  <p data-log class="muted">{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["number-input/formatted"] = {
+  // format and parse are a pair: format writes the committed value, parse
+  // reads typed text; parse runs on blur and Enter, never per keystroke.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { NumberInput } from "@ui-kit/vue";
+
+  const value = ref<number | undefined>(12.5);
+  const log = ref("reported: 12.5");
+
+  function format(amount: number): string {
+    return "GBP " + amount.toFixed(2);
+  }
+
+  function parse(text: string): number | undefined {
+    const cleaned = text.replace(/[^0-9.-]/g, "");
+    const parsed = Number(cleaned);
+    return cleaned === "" || !Number.isFinite(parsed) ? undefined : parsed;
+  }
+
+  function changed(next: number | undefined): void {
+    value.value = next;
+    log.value = "reported: " + (next === undefined ? "no value" : String(next));
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <NumberInput
+      label="Price"
+      :value="value"
+      :step="0.25"
+      :min="0"
+      :format="format"
+      :parse="parse"
+      :on-value-change="changed"
+    />
+    <p data-log class="muted">{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { NumberInput } from "@ui-kit/solid";
+
+function format(amount: number): string {
+  return "GBP " + amount.toFixed(2);
+}
+
+function parse(text: string): number | undefined {
+  const cleaned = text.replace(/[^0-9.-]/g, "");
+  const parsed = Number(cleaned);
+  return cleaned === "" || !Number.isFinite(parsed) ? undefined : parsed;
+}
+
+/** format writes, parse reads: the field can show a symbol Number() would refuse. */
+export function Example() {
+  const [value, setValue] = createSignal<number | undefined>(12.5);
+  const [log, setLog] = createSignal("reported: 12.5");
+  return (
+    <div class="stack">
+      <NumberInput
+        label="Price"
+        value={value()}
+        step={0.25}
+        min={0}
+        format={format}
+        parse={parse}
+        onValueChange={(next) => {
+          setValue(next);
+          setLog("reported: " + (next === undefined ? "no value" : String(next)));
+        }}
+      />
+      <p data-log class="muted">{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { NumberInput } from "@ui-kit/svelte";
+
+  let value = $state<number | undefined>(12.5);
+  let log = $state("reported: 12.5");
+
+  function format(amount: number): string {
+    return "GBP " + amount.toFixed(2);
+  }
+
+  function parse(text: string): number | undefined {
+    const cleaned = text.replace(/[^0-9.-]/g, "");
+    const parsed = Number(cleaned);
+    return cleaned === "" || !Number.isFinite(parsed) ? undefined : parsed;
+  }
+
+  function changed(next: number | undefined): void {
+    value = next;
+    log = "reported: " + (next === undefined ? "no value" : String(next));
+  }
+</script>
+
+<div class="stack">
+  <NumberInput
+    label="Price"
+    {value}
+    step={0.25}
+    min={0}
+    {format}
+    {parse}
+    onValueChange={changed}
+  />
+  <p data-log class="muted">{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["number-input/states"] = {
+  // disabled leaves the tab order and the form; readOnly stays focusable
+  // and submittable but still refuses steps and writes.
+  vue: `<script setup lang="ts">
+  import { NumberInput } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="stack">
+    <NumberInput label="Disabled quantity" :default-value="5" disabled />
+    <p class="muted">disabled: no focus, no steps.</p>
+    <NumberInput label="Read-only tax rate" :default-value="20" read-only />
+    <p class="muted">readOnly: focusable, value kept, still refuses steps.</p>
+  </div>
+</template>
+`,
+  solid: `import { NumberInput } from "@ui-kit/solid";
+
+/** disabled and readOnly both refuse steps; only disabled leaves the tab order. */
+export function Example() {
+  return (
+    <div class="stack">
+      <NumberInput label="Disabled quantity" defaultValue={5} disabled />
+      <p class="muted">disabled: no focus, no steps.</p>
+      <NumberInput label="Read-only tax rate" defaultValue={20} readOnly />
+      <p class="muted">readOnly: focusable, value kept, still refuses steps.</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { NumberInput } from "@ui-kit/svelte";
+</script>
+
+<div class="stack">
+  <NumberInput label="Disabled quantity" defaultValue={5} disabled />
+  <p class="muted">disabled: no focus, no steps.</p>
+  <NumberInput label="Read-only tax rate" defaultValue={20} readOnly />
+  <p class="muted">readOnly: focusable, value kept, still refuses steps.</p>
+</div>
+`,
+};
 
 TEMPLATES["otp-input/basic"] = {
   vue: `<script setup lang="ts">

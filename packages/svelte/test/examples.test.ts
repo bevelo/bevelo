@@ -51,6 +51,10 @@ import MenubarBasic from "../../../examples/components/menubar/svelte/basic.svel
 import MeterBasic from "../../../examples/components/meter/svelte/basic.svelte";
 import NavigationMenuBasic from "../../../examples/components/navigation-menu/svelte/basic.svelte";
 import NumberInputBasic from "../../../examples/components/number-input/svelte/basic.svelte";
+import NumberInputStates from "../../../examples/components/number-input/svelte/states.svelte";
+import NumberInputFormatted from "../../../examples/components/number-input/svelte/formatted.svelte";
+import NumberInputEmpty from "../../../examples/components/number-input/svelte/empty.svelte";
+import NumberInputDecimal from "../../../examples/components/number-input/svelte/decimal.svelte";
 import OtpInputBasic from "../../../examples/components/otp-input/svelte/basic.svelte";
 import PaginationBasic from "../../../examples/components/pagination/svelte/basic.svelte";
 import PasswordInputBasic from "../../../examples/components/password-input/svelte/basic.svelte";
@@ -146,6 +150,10 @@ const EXAMPLES = [
   ["meter/basic", MeterBasic],
   ["navigation-menu/basic", NavigationMenuBasic],
   ["number-input/basic", NumberInputBasic],
+  ["number-input/states", NumberInputStates],
+  ["number-input/formatted", NumberInputFormatted],
+  ["number-input/empty", NumberInputEmpty],
+  ["number-input/decimal", NumberInputDecimal],
   ["otp-input/basic", OtpInputBasic],
   ["pagination/basic", PaginationBasic],
   ["password-input/basic", PasswordInputBasic],
@@ -204,7 +212,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(93);
+    expect(EXAMPLES).toHaveLength(97);
   });
 
   for (const [name, Example] of EXAMPLES) {

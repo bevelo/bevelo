@@ -52,6 +52,10 @@ import { Example as MenubarBasic } from "../../../examples/components/menubar/so
 import { Example as MeterBasic } from "../../../examples/components/meter/solid/basic";
 import { Example as NavigationMenuBasic } from "../../../examples/components/navigation-menu/solid/basic";
 import { Example as NumberInputBasic } from "../../../examples/components/number-input/solid/basic";
+import { Example as NumberInputStates } from "../../../examples/components/number-input/solid/states";
+import { Example as NumberInputFormatted } from "../../../examples/components/number-input/solid/formatted";
+import { Example as NumberInputEmpty } from "../../../examples/components/number-input/solid/empty";
+import { Example as NumberInputDecimal } from "../../../examples/components/number-input/solid/decimal";
 import { Example as OtpInputBasic } from "../../../examples/components/otp-input/solid/basic";
 import { Example as PaginationBasic } from "../../../examples/components/pagination/solid/basic";
 import { Example as PasswordInputBasic } from "../../../examples/components/password-input/solid/basic";
@@ -147,6 +151,10 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["meter/basic", MeterBasic],
   ["navigation-menu/basic", NavigationMenuBasic],
   ["number-input/basic", NumberInputBasic],
+  ["number-input/states", NumberInputStates],
+  ["number-input/formatted", NumberInputFormatted],
+  ["number-input/empty", NumberInputEmpty],
+  ["number-input/decimal", NumberInputDecimal],
   ["otp-input/basic", OtpInputBasic],
   ["pagination/basic", PaginationBasic],
   ["password-input/basic", PasswordInputBasic],
@@ -220,7 +228,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(93);
+    expect(EXAMPLES).toHaveLength(97);
   });
 
   for (const [name, Example] of EXAMPLES) {

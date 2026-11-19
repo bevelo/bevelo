@@ -52,6 +52,10 @@ import MenubarBasic from "../../../examples/components/menubar/vue/basic.vue";
 import MeterBasic from "../../../examples/components/meter/vue/basic.vue";
 import NavigationMenuBasic from "../../../examples/components/navigation-menu/vue/basic.vue";
 import NumberInputBasic from "../../../examples/components/number-input/vue/basic.vue";
+import NumberInputStates from "../../../examples/components/number-input/vue/states.vue";
+import NumberInputFormatted from "../../../examples/components/number-input/vue/formatted.vue";
+import NumberInputEmpty from "../../../examples/components/number-input/vue/empty.vue";
+import NumberInputDecimal from "../../../examples/components/number-input/vue/decimal.vue";
 import OtpInputBasic from "../../../examples/components/otp-input/vue/basic.vue";
 import PaginationBasic from "../../../examples/components/pagination/vue/basic.vue";
 import PasswordInputBasic from "../../../examples/components/password-input/vue/basic.vue";
@@ -147,6 +151,10 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["meter/basic", MeterBasic],
   ["navigation-menu/basic", NavigationMenuBasic],
   ["number-input/basic", NumberInputBasic],
+  ["number-input/states", NumberInputStates],
+  ["number-input/formatted", NumberInputFormatted],
+  ["number-input/empty", NumberInputEmpty],
+  ["number-input/decimal", NumberInputDecimal],
   ["otp-input/basic", OtpInputBasic],
   ["pagination/basic", PaginationBasic],
   ["password-input/basic", PasswordInputBasic],
@@ -205,7 +213,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(93);
+    expect(EXAMPLES).toHaveLength(97);
   });
 
   for (const [name, Example] of EXAMPLES) {
