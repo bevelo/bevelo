@@ -56,6 +56,9 @@ import { Example as FieldBasic } from "../../../examples/components/field/solid/
 import { Example as FieldDisabled } from "../../../examples/components/field/solid/disabled";
 import { Example as FieldInvalid } from "../../../examples/components/field/solid/invalid";
 import { Example as FileInputBasic } from "../../../examples/components/file-input/solid/basic";
+import { Example as FileInputDisabled } from "../../../examples/components/file-input/solid/disabled";
+import { Example as FileInputMultipleDropzone } from "../../../examples/components/file-input/solid/multiple-dropzone";
+import { Example as FileInputConstraints } from "../../../examples/components/file-input/solid/constraints";
 import { Example as HoverCardBasic } from "../../../examples/components/hover-card/solid/basic";
 import { Example as ImageCropperBasic } from "../../../examples/components/image-cropper/solid/basic";
 import { Example as InputBasic } from "../../../examples/components/input/solid/basic";
@@ -234,6 +237,9 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["field/disabled", FieldDisabled],
   ["field/invalid", FieldInvalid],
   ["file-input/basic", FileInputBasic],
+  ["file-input/disabled", FileInputDisabled],
+  ["file-input/multiple-dropzone", FileInputMultipleDropzone],
+  ["file-input/constraints", FileInputConstraints],
   ["hover-card/basic", HoverCardBasic],
   ["image-cropper/basic", ImageCropperBasic],
   ["input/basic", InputBasic],
@@ -386,7 +392,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(176);
+    expect(EXAMPLES).toHaveLength(179);
   });
 
   for (const [name, Example] of EXAMPLES) {

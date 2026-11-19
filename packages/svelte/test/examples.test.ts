@@ -55,6 +55,9 @@ import FieldBasic from "../../../examples/components/field/svelte/basic.svelte";
 import FieldDisabled from "../../../examples/components/field/svelte/disabled.svelte";
 import FieldInvalid from "../../../examples/components/field/svelte/invalid.svelte";
 import FileInputBasic from "../../../examples/components/file-input/svelte/basic.svelte";
+import FileInputDisabled from "../../../examples/components/file-input/svelte/disabled.svelte";
+import FileInputMultipleDropzone from "../../../examples/components/file-input/svelte/multiple-dropzone.svelte";
+import FileInputConstraints from "../../../examples/components/file-input/svelte/constraints.svelte";
 import HoverCardBasic from "../../../examples/components/hover-card/svelte/basic.svelte";
 import ImageCropperBasic from "../../../examples/components/image-cropper/svelte/basic.svelte";
 import InputBasic from "../../../examples/components/input/svelte/basic.svelte";
@@ -233,6 +236,9 @@ const EXAMPLES = [
   ["field/disabled", FieldDisabled],
   ["field/invalid", FieldInvalid],
   ["file-input/basic", FileInputBasic],
+  ["file-input/disabled", FileInputDisabled],
+  ["file-input/multiple-dropzone", FileInputMultipleDropzone],
+  ["file-input/constraints", FileInputConstraints],
   ["hover-card/basic", HoverCardBasic],
   ["image-cropper/basic", ImageCropperBasic],
   ["input/basic", InputBasic],
@@ -370,7 +376,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(176);
+    expect(EXAMPLES).toHaveLength(179);
   });
 
   for (const [name, Example] of EXAMPLES) {

@@ -109,6 +109,9 @@ const CURATED = [
   { component: "field", variant: "invalid" },
   { component: "field", variant: "disabled" },
   { component: "file-input", variant: "basic" },
+  { component: "file-input", variant: "constraints" },
+  { component: "file-input", variant: "multiple-dropzone" },
+  { component: "file-input", variant: "disabled" },
   { component: "hover-card", variant: "basic" },
   { component: "image-cropper", variant: "basic" },
   { component: "input", variant: "basic" },
@@ -7119,6 +7122,199 @@ export function Example() {
   <FileInput label="Attachment" onFilesChange={chosen} onReject={rejected} />
   <p class="muted" data-log>{log}</p>
 </div>
+`,
+};
+
+TEMPLATES["file-input/constraints"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { FileInput } from "@ui-kit/vue";
+  import { formatFileSize } from "@ui-kit/core";
+
+  const log = ref("nothing chosen yet");
+
+  function describe(files: readonly File[]): string {
+    return files.length === 0
+      ? "nothing chosen yet"
+      : files.map((file) => file.name + " (" + formatFileSize(file.size) + ")").join(", ");
+  }
+
+  function chosen(files: File[]): void {
+    log.value = describe(files);
+  }
+
+  function rejected(file: File, reason: string): void {
+    log.value = file.name + " refused (" + formatFileSize(file.size) + "): " + reason;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <FileInput
+      label="Screenshot"
+      accept=".png,.jpg,.jpeg,image/webp"
+      :max-size="150000"
+      :on-files-change="chosen"
+      :on-reject="rejected"
+    />
+    <p class="muted" data-log>{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { FileInput } from "@ui-kit/solid";
+import { formatFileSize } from "@ui-kit/core";
+
+function describe(files: readonly File[]): string {
+  return files.length === 0
+    ? "nothing chosen yet"
+    : files.map((file) => file.name + " (" + formatFileSize(file.size) + ")").join(", ");
+}
+
+/** accept and maxSize are one rule for the picker and the drop zone alike. */
+export function Example() {
+  const [log, setLog] = createSignal("nothing chosen yet");
+  return (
+    <div class="stack">
+      <FileInput
+        label="Screenshot"
+        accept=".png,.jpg,.jpeg,image/webp"
+        maxSize={150000}
+        onFilesChange={(files) => setLog(describe(files))}
+        onReject={(file, reason) =>
+          setLog(file.name + " refused (" + formatFileSize(file.size) + "): " + reason)
+        }
+      />
+      <p class="muted" data-log>{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { FileInput } from "@ui-kit/svelte";
+  import { formatFileSize } from "@ui-kit/core";
+
+  let log = $state("nothing chosen yet");
+
+  function describe(files: readonly File[]): string {
+    return files.length === 0
+      ? "nothing chosen yet"
+      : files.map((file) => file.name + " (" + formatFileSize(file.size) + ")").join(", ");
+  }
+
+  function chosen(files: File[]): void {
+    log = describe(files);
+  }
+
+  function rejected(file: File, reason: string): void {
+    log = file.name + " refused (" + formatFileSize(file.size) + "): " + reason;
+  }
+</script>
+
+<div class="stack">
+  <FileInput
+    label="Screenshot"
+    accept=".png,.jpg,.jpeg,image/webp"
+    maxSize={150000}
+    onFilesChange={chosen}
+    onReject={rejected}
+  />
+  <p class="muted" data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["file-input/multiple-dropzone"] = {
+  // The React variant also clears the selection through the instance api; no
+  // adapter exposes the api, so the port keeps multiple and dropzone and drops
+  // the api-clear button.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { FileInput } from "@ui-kit/vue";
+
+  const log = ref("no files chosen");
+
+  function chosen(files: File[]): void {
+    log.value = files.length === 0 ? "no files chosen" : files.map((file) => file.name).join(", ");
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <FileInput label="Evidence" multiple dropzone :on-files-change="chosen" />
+    <p class="muted" data-log>{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { FileInput } from "@ui-kit/solid";
+
+/** multiple keeps every accepted file; dropzone adds the drag target. */
+export function Example() {
+  const [log, setLog] = createSignal("no files chosen");
+  return (
+    <div class="stack">
+      <FileInput
+        label="Evidence"
+        multiple
+        dropzone
+        onFilesChange={(files) =>
+          setLog(files.length === 0 ? "no files chosen" : files.map((file) => file.name).join(", "))
+        }
+      />
+      <p class="muted" data-log>{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { FileInput } from "@ui-kit/svelte";
+
+  let log = $state("no files chosen");
+
+  function chosen(files: File[]): void {
+    log = files.length === 0 ? "no files chosen" : files.map((file) => file.name).join(", ");
+  }
+</script>
+
+<div class="stack">
+  <FileInput label="Evidence" multiple dropzone onFilesChange={chosen} />
+  <p class="muted" data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["file-input/disabled"] = {
+  vue: `<script setup lang="ts">
+  import { FileInput } from "@ui-kit/vue";
+
+  function chosen(): void {
+    // Refused before this can run; kept here so the callback is a real one.
+  }
+</script>
+
+<template>
+  <FileInput label="Read-only receipt" disabled dropzone :on-files-change="chosen" />
+</template>
+`,
+  solid: `import { FileInput } from "@ui-kit/solid";
+
+/** disabled refuses the picker and drops; the control renders the same. */
+export function Example() {
+  return (
+    <FileInput label="Read-only receipt" disabled dropzone onFilesChange={() => {}} />
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { FileInput } from "@ui-kit/svelte";
+
+  function chosen(): void {
+    // Refused before this can run; kept here so the callback is a real one.
+  }
+</script>
+
+<FileInput label="Read-only receipt" disabled dropzone onFilesChange={chosen} />
 `,
 };
 

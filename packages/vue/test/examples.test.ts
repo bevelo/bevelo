@@ -56,6 +56,9 @@ import FieldBasic from "../../../examples/components/field/vue/basic.vue";
 import FieldDisabled from "../../../examples/components/field/vue/disabled.vue";
 import FieldInvalid from "../../../examples/components/field/vue/invalid.vue";
 import FileInputBasic from "../../../examples/components/file-input/vue/basic.vue";
+import FileInputDisabled from "../../../examples/components/file-input/vue/disabled.vue";
+import FileInputMultipleDropzone from "../../../examples/components/file-input/vue/multiple-dropzone.vue";
+import FileInputConstraints from "../../../examples/components/file-input/vue/constraints.vue";
 import HoverCardBasic from "../../../examples/components/hover-card/vue/basic.vue";
 import ImageCropperBasic from "../../../examples/components/image-cropper/vue/basic.vue";
 import InputBasic from "../../../examples/components/input/vue/basic.vue";
@@ -234,6 +237,9 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["field/disabled", FieldDisabled],
   ["field/invalid", FieldInvalid],
   ["file-input/basic", FileInputBasic],
+  ["file-input/disabled", FileInputDisabled],
+  ["file-input/multiple-dropzone", FileInputMultipleDropzone],
+  ["file-input/constraints", FileInputConstraints],
   ["hover-card/basic", HoverCardBasic],
   ["image-cropper/basic", ImageCropperBasic],
   ["input/basic", InputBasic],
@@ -371,7 +377,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(176);
+    expect(EXAMPLES).toHaveLength(179);
   });
 
   for (const [name, Example] of EXAMPLES) {
