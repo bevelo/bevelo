@@ -51,7 +51,9 @@ export function routeOf(board: MemoryDocument<BoardElement>, element: BoardEleme
   const to = board.get(element.toId);
   if (from === undefined || to === undefined) return undefined;
   if (isConnectorElement(from) || isConnectorElement(to)) return undefined;
-  return connectorRoute(element.routing, from.bounds, to.bounds);
+  // The anchors go to the route the same way they go to the follower: the drawn line and the stored
+  // bounds come from one set of inputs, so they cannot disagree about where an end sits.
+  return connectorRoute(element.routing, from.bounds, to.bounds, { from: element.fromAnchor, to: element.toAnchor });
 }
 
 /** A label centred in a box, at a constant size on screen: the font is divided by the camera scale. */

@@ -7,6 +7,7 @@
 import { encodeStroke, strokeBounds } from "@ui-kit/canvas";
 import type {
   CanvasConnectorFields,
+  ConnectorAnchor,
   ConnectorArrow,
   ConnectorRouting,
   ElementTraits,
@@ -45,6 +46,13 @@ export interface BoardElement extends MemoryElement {
   readonly toId?: string;
   readonly routing?: ConnectorRouting;
   readonly arrow?: ConnectorArrow;
+  /**
+   * Connector only: where each end attaches on its shape. Absent means the end leaves toward the other
+   * shape, as it did before anchors existed. An anchor is stored as a name, never as pixels, so it
+   * survives a resize of either shape.
+   */
+  readonly fromAnchor?: ConnectorAnchor | undefined;
+  readonly toAnchor?: ConnectorAnchor | undefined;
 }
 
 /** The hue a new element of each kind gets: fixed, so a new shape reads as the tool that made it. */

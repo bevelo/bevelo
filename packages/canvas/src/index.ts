@@ -48,9 +48,17 @@ export {
   ARROW_HALF_WIDTH_FACTOR,
   ARROW_LENGTH_FACTOR,
   CONNECTOR_REACH_FACTOR,
+  CURVE_HANDLE_RATIO,
+  CURVE_MAX_SEGMENTS,
+  CURVE_MIN_SEGMENTS,
+  CURVE_STEP_WORLD,
+  anchorPoint,
   arrowTriangles,
   connectorBounds,
+  connectorExtent,
   connectorRoute,
+  curvedControls,
+  curvedRoute,
   elbowRoute,
   exitPoint,
   overlaps,
@@ -58,6 +66,8 @@ export {
 } from "./connector";
 export type {
   CanvasConnectorFields,
+  ConnectorAnchor,
+  ConnectorAnchors,
   ConnectorArrow,
   ConnectorPredicate,
   ConnectorRouting,
@@ -114,6 +124,9 @@ export {
   strokeBounds,
 } from "./draw";
 export type {
+  CanvasImageCrop,
+  CanvasImageFilter,
+  CanvasImageMask,
   CanvasImageStyle,
   CanvasShadow,
   CanvasStyle,

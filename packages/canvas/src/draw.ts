@@ -121,6 +121,17 @@ function shadowFactorOf(value: number | undefined): number {
   return value !== undefined && Number.isFinite(value) && value > 0 ? value : 1;
 }
 
+/**
+ * The per-axis world→bitmap factors of the context's transform, read at the moment of the call.
+ *
+ * Shared by the shadow and by the image filter's blur: both are world lengths that canvas measures in
+ * bitmap pixels. The fallback is {@link shadowFactorOf}'s.
+ */
+function bitmapScaleOf(ctx: CanvasRenderingContext2D): { readonly x: number; readonly y: number } {
+  const matrix = typeof ctx.getTransform === "function" ? ctx.getTransform() : undefined;
+  return { x: shadowFactorOf(matrix?.a), y: shadowFactorOf(matrix?.d) };
+}
+
 /** A shadow component that reaches the context must be finite: a broken one is 0, not NaN. Canvas ignores a NaN assignment and keeps the previous element's shadow — the same leak a NaN lineWidth would cause. */
 function shadowComponentOf(value: number): number {
   return Number.isFinite(value) ? value : 0;
@@ -145,9 +156,7 @@ function applyShadow(ctx: CanvasRenderingContext2D, style: CanvasStyle): void {
   }
   // Per-axis factors, because the engine's backing-store ratio is rounded per axis and can
   // differ by half a device pixel; the blur is one scalar and takes the average of the two.
-  const matrix = typeof ctx.getTransform === "function" ? ctx.getTransform() : undefined;
-  const fx = shadowFactorOf(matrix?.a);
-  const fy = shadowFactorOf(matrix?.d);
+  const { x: fx, y: fy } = bitmapScaleOf(ctx);
   ctx.shadowColor = shadow.colour;
   ctx.shadowOffsetX = shadowComponentOf(shadow.offsetX) * fx;
   ctx.shadowOffsetY = shadowComponentOf(shadow.offsetY) * fy;
@@ -216,6 +225,18 @@ function hasOutline(style: CanvasStyle): boolean {
   return width > 0;
 }
 
+/**
+ * The corner radius a rect paints with: the requested one, clamped to half its shorter side.
+ *
+ * NaN is a square corner. `Math.min` would carry it through as NaN, and whether a platform then
+ * draws the rect at all is the platform's choice, so the answer is fixed here. An infinite radius
+ * is the largest the rect allows, and a negative one is none.
+ */
+function cornerRadiusOf(radius: number, rect: { readonly width: number; readonly height: number }): number {
+  if (Number.isNaN(radius)) return 0;
+  return Math.max(0, Math.min(radius, rect.width / 2, rect.height / 2));
+}
+
 /** Draws a rectangle in world units. `rect` is its box, not a centre. */
 export function drawRect(ctx: CanvasRenderingContext2D, rect: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }, style: CanvasStyle): void {
   applyStyle(ctx, style);
@@ -232,7 +253,7 @@ export function drawRoundedRect(
 ): void {
   // A radius larger than half the shorter side is clamped, because the browsers disagree
   // about what an impossible radius means and one of them draws nothing.
-  const limit = Math.max(0, Math.min(radius, rect.width / 2, rect.height / 2));
+  const limit = cornerRadiusOf(radius, rect);
   applyStyle(ctx, style);
   ctx.beginPath();
   ctx.roundRect(rect.x, rect.y, rect.width, rect.height, limit);
@@ -509,12 +530,60 @@ export function drawStroke(
 export type ImageFit = "stretch" | "contain";
 
 /**
+ * A sub-rectangle of the source to draw, as fractions of its intrinsic size.
+ *
+ * Each field is 0–1 relative to the source, not pixels: the source's pixel size can change (a decoded
+ * bitmap is replaced, a video frame changes size), and a crop stored in pixels would then read the wrong
+ * part. A value past an edge is clamped to it, so a crop that runs off the source keeps what is inside.
+ */
+export interface CanvasImageCrop {
+  /** Left edge, 0 at the source's left. */
+  readonly x: number;
+  /** Top edge, 0 at the source's top. */
+  readonly y: number;
+  /** Width, as a fraction of the source's width. */
+  readonly width: number;
+  /** Height, as a fraction of the source's height. */
+  readonly height: number;
+}
+
+/**
+ * A shape the picture is clipped to, inside the rect it is drawn into.
+ *
+ * Two shapes only, a product decision: an ellipse inscribed in the rect, or a rounded rectangle whose
+ * radius follows the rule of {@link drawRoundedRect}. Data rather than a `Path2D`, so a style can be
+ * stored and sent.
+ */
+export type CanvasImageMask = { readonly shape: "ellipse" } | { readonly shape: "rounded-rect"; readonly radius: number };
+
+/**
+ * The CSS filter functions a picture may be drawn through, as numbers.
+ *
+ * Numbers rather than a CSS string, so no CSS can reach the context. `blur` is in world units and is
+ * converted to bitmap pixels as a shadow's blur is. A blur paints outside the picture's geometric box,
+ * as a shadow does, so a host that turns one on folds the radius into the element's `bounds` (the
+ * painted extent must stay covered; see types.ts) — the same rule {@link CanvasStyle.shadow} states.
+ * `brightness`, `contrast` and `saturate` run 0–10; `grayscale`, `sepia` and `invert` run 0–1; a value
+ * outside its range is clamped, and a non-finite value is dropped. `hueRotate` is in degrees.
+ */
+export interface CanvasImageFilter {
+  readonly blur?: number | undefined;
+  readonly brightness?: number | undefined;
+  readonly contrast?: number | undefined;
+  readonly saturate?: number | undefined;
+  readonly grayscale?: number | undefined;
+  readonly sepia?: number | undefined;
+  readonly invert?: number | undefined;
+  readonly hueRotate?: number | undefined;
+}
+
+/**
  * How one image is painted.
  *
  * Deliberately not a {@link CanvasStyle}: an image has no interior to fill and no outline to stroke,
  * and a style that carried `fill` or `stroke` would suggest the picture is coloured or outlined. Only
- * the opacity and the shadow apply, through the same path the shapes use; the other style fields are
- * not read.
+ * the opacity, the shadow, and the crop, mask and filter below apply, through the same path the shapes
+ * use; the other style fields are not read.
  */
 export interface CanvasImageStyle {
   /** How the image fills the rect. `stretch` by default. */
@@ -523,6 +592,12 @@ export interface CanvasImageStyle {
   readonly opacity?: number;
   /** A drop shadow, as for {@link CanvasStyle.shadow}. */
   readonly shadow?: CanvasShadow | null;
+  /** The part of the source to draw, or `null`/undefined for the whole picture. */
+  readonly crop?: CanvasImageCrop | null | undefined;
+  /** A shape the picture is clipped to, or `null`/undefined for no clip. */
+  readonly mask?: CanvasImageMask | null | undefined;
+  /** Filters the picture is drawn through, or `null`/undefined for none. */
+  readonly filter?: CanvasImageFilter | null | undefined;
 }
 
 /** The pixel size an image source is stored at. */
@@ -562,6 +637,112 @@ function intrinsicSizeOf(source: CanvasImageSource): IntrinsicSize | undefined {
   return { width, height };
 }
 
+/** Clamps a number into `[low, high]`. Callers have already rejected non-finite input. */
+function clamp(value: number, low: number, high: number): number {
+  return Math.min(high, Math.max(low, value));
+}
+
+/** The value when it is a finite number, `undefined` otherwise: a filter field that cannot reach the string. */
+function finiteOf(value: number | undefined): number | undefined {
+  return value !== undefined && Number.isFinite(value) ? value : undefined;
+}
+
+/** A finite filter value clamped to its function's range, or `undefined` when it is not finite. */
+function boundedOf(value: number | undefined, low: number, high: number): number | undefined {
+  const finite = finiteOf(value);
+  return finite === undefined ? undefined : clamp(finite, low, high);
+}
+
+/** A rectangle inside the source, in the source's own pixels. */
+interface SourceRegion {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * The source pixels a crop reads, or `undefined` when the whole source is drawn.
+ *
+ * The crop is normalised, so it is turned into pixels here, against the size the source has now: a
+ * bitmap or a video frame can change size between two draws. Each edge is clamped to the source on its
+ * own, so a crop that runs off the source keeps the part inside. A non-finite field, an empty crop, or a
+ * source of unknown size is no crop at all.
+ */
+function cropRegionOf(size: IntrinsicSize | undefined, crop: CanvasImageCrop | null | undefined): SourceRegion | undefined {
+  if (size === undefined || crop === undefined || crop === null) return undefined;
+  if (!Number.isFinite(crop.x) || !Number.isFinite(crop.y) || !Number.isFinite(crop.width) || !Number.isFinite(crop.height)) {
+    return undefined;
+  }
+  const left = clamp(crop.x, 0, 1);
+  const top = clamp(crop.y, 0, 1);
+  const fractionWidth = clamp(crop.x + crop.width, 0, 1) - left;
+  const fractionHeight = clamp(crop.y + crop.height, 0, 1) - top;
+  if (!(fractionWidth > 0) || !(fractionHeight > 0)) return undefined;
+  const sx = clamp(left * size.width, 0, size.width);
+  const sy = clamp(top * size.height, 0, size.height);
+  // The product can round past the source's edge by a fraction of a pixel, so the width is also
+  // limited to what is left of the source from `sx`. Without that limit the region can read outside it.
+  const sw = Math.min(fractionWidth * size.width, size.width - sx);
+  const sh = Math.min(fractionHeight * size.height, size.height - sy);
+  if (!(sw > 0) || !(sh > 0)) return undefined;
+  return { x: sx, y: sy, width: sw, height: sh };
+}
+
+/**
+ * The CSS for an image filter, built from the eight functions below and nothing else.
+ *
+ * `ctx.filter` takes a string, so this is the one place a filter becomes text. Every value is a number that
+ * passed {@link Number.isFinite} and was clamped to its function's range, and the function names are
+ * literals here: no caller text reaches the string. `blurScale` converts the world-unit blur to bitmap
+ * pixels, the same conversion a shadow gets. No filter is `none`, which is what has to be written, since
+ * canvas keeps the last value it was given when it is handed a string it does not accept.
+ */
+function filterCss(filter: CanvasImageFilter | null | undefined, blurScale: number): string {
+  if (filter === undefined || filter === null) return "none";
+  const parts: string[] = [];
+  const blur = finiteOf(filter.blur);
+  if (blur !== undefined) {
+    const pixels = clamp(blur, 0, Number.POSITIVE_INFINITY) * blurScale;
+    if (Number.isFinite(pixels)) parts.push(`blur(${pixels}px)`);
+  }
+  const brightness = boundedOf(filter.brightness, 0, 10);
+  if (brightness !== undefined) parts.push(`brightness(${brightness})`);
+  const contrast = boundedOf(filter.contrast, 0, 10);
+  if (contrast !== undefined) parts.push(`contrast(${contrast})`);
+  const saturate = boundedOf(filter.saturate, 0, 10);
+  if (saturate !== undefined) parts.push(`saturate(${saturate})`);
+  const grayscale = boundedOf(filter.grayscale, 0, 1);
+  if (grayscale !== undefined) parts.push(`grayscale(${grayscale})`);
+  const sepia = boundedOf(filter.sepia, 0, 1);
+  if (sepia !== undefined) parts.push(`sepia(${sepia})`);
+  const invert = boundedOf(filter.invert, 0, 1);
+  if (invert !== undefined) parts.push(`invert(${invert})`);
+  const hueRotate = finiteOf(filter.hueRotate);
+  if (hueRotate !== undefined) parts.push(`hue-rotate(${hueRotate}deg)`);
+  return parts.length === 0 ? "none" : parts.join(" ");
+}
+
+/**
+ * Clips the context to a mask, when one is asked for. The caller saved the context first.
+ *
+ * Both shapes lie inside `rect`, so the clip can only narrow what the picture paints. An absent mask
+ * clips nothing, and so does a shape this code does not know: a JavaScript caller that passes one gets
+ * the picture unmasked rather than an exception in the middle of a paint pass.
+ */
+function clipToMask(ctx: CanvasRenderingContext2D, rect: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }, mask: CanvasImageMask | null | undefined): void {
+  if (mask === undefined || mask === null) return;
+  if (mask.shape === "ellipse") {
+    ctx.beginPath();
+    ctx.ellipse(rect.x + rect.width / 2, rect.y + rect.height / 2, rect.width / 2, rect.height / 2, 0, 0, Math.PI * 2);
+    ctx.clip();
+  } else if (mask.shape === "rounded-rect") {
+    ctx.beginPath();
+    ctx.roundRect(rect.x, rect.y, rect.width, rect.height, cornerRadiusOf(mask.radius, rect));
+    ctx.clip();
+  }
+}
+
 /**
  * Draws an image source into a rect, in world units.
  *
@@ -572,6 +753,28 @@ function intrinsicSizeOf(source: CanvasImageSource): IntrinsicSize | undefined {
  * `fit` decides the rect the picture lands in. `stretch` (the default) draws it into `rect` as given.
  * `contain` takes the source's intrinsic size, scales it uniformly until it just fits, and centres it,
  * so it never leaves `rect`. A source with no readable intrinsic size is stretched instead.
+ *
+ * `crop` takes a normalised part of the source first, and `fit` then fits that part. The fractions are
+ * read against the source's size at this call, so a source that changes size keeps the same part. A crop
+ * with a non-finite field, no area, or an unknown source size is no crop: the whole picture is drawn, with
+ * `fit` as usual.
+ *
+ * `mask` clips the picture to an ellipse inscribed in `rect`, or to a rounded rect the size of `rect`.
+ * The clip lives only inside this call, so the next element is not clipped. How a shadow meets that clip
+ * is the platform's, which this code does not check; a host that shadows a masked picture folds the
+ * spill into `bounds` as for any shadow.
+ *
+ * `filter` draws the picture through CSS filter functions given as numbers, see {@link CanvasImageFilter}.
+ * It is written on every call, `none` when there is none, and restored when the call returns. A blur
+ * filter paints a halo around the picture's box, outside `bounds`, so a host that enables one folds the
+ * blur radius into the element's bounds — the same spill rule a shadow states above.
+ *
+ * Video. The engine repaints only when the document changes, or when the camera or the surface does; it
+ * runs no frame loop. A video frame is not a document change, so a playing video needs the host to call
+ * `engine.invalidateRect(bounds)` and then `engine.paint()` on each frame it wants to show, from its own
+ * `requestAnimationFrame` or `requestVideoFrameCallback`. Calls stop when the video is paused or hidden,
+ * and the picture then stays on its last frame. The size is read on every call, so a video that is not
+ * ready yet (`videoWidth` 0) is drawn stretched, and a new frame size is used from the next call on.
  *
  * Smoothing is written on every call, from this source's own size and not from the last call's state,
  * for the same reason the shadow is: canvas state leaks into the elements after. `high` quality is
@@ -611,28 +814,65 @@ export function drawImage(
   }
 
   const size = intrinsicSizeOf(source);
+  // The crop is read against the size now, and what is drawn is that part of the source; with no crop,
+  // the whole source. Everything below that asks about the picture's size asks about this.
+  const region = cropRegionOf(size, style?.crop);
+  const drawn = region ?? size;
   let x = rect.x;
   let y = rect.y;
   let width = rect.width;
   let height = rect.height;
-  if (style?.fit === "contain" && size !== undefined) {
-    const scale = Math.min(rect.width / size.width, rect.height / size.height);
-    width = size.width * scale;
-    height = size.height * scale;
-    x = rect.x + (rect.width - width) / 2;
-    y = rect.y + (rect.height - height) / 2;
+  if (style?.fit === "contain" && drawn !== undefined) {
+    const scale = Math.min(rect.width / drawn.width, rect.height / drawn.height);
+    const fittedWidth = drawn.width * scale;
+    const fittedHeight = drawn.height * scale;
+    const fittedX = rect.x + (rect.width - fittedWidth) / 2;
+    const fittedY = rect.y + (rect.height - fittedHeight) / 2;
+    // A part so small that the division overflows keeps the rect it was given, stretched into it.
+    // That is still inside `rect`, and it is the same answer a source of unknown size gets.
+    if (
+      Number.isFinite(scale) &&
+      Number.isFinite(fittedWidth) &&
+      Number.isFinite(fittedHeight) &&
+      Number.isFinite(fittedX) &&
+      Number.isFinite(fittedY)
+    ) {
+      x = fittedX;
+      y = fittedY;
+      width = fittedWidth;
+      height = fittedHeight;
+    }
   }
 
-  // The shapes' own opacity and shadow path, given only those two fields: a stale fill, stroke or
-  // dash from the shape before must not reach a picture, and an image has none of its own.
-  applyStyle(ctx, {
-    ...(style?.opacity === undefined ? {} : { opacity: style.opacity }),
-    ...(style?.shadow === undefined ? {} : { shadow: style.shadow }),
-  });
-  ctx.imageSmoothingEnabled = true;
-  const enlarged = size !== undefined && (width > size.width || height > size.height);
-  ctx.imageSmoothingQuality = enlarged ? "high" : "low";
-  ctx.drawImage(source, x, y, width, height);
+  // Every state write below sits inside this save, and the restore runs on the way out even when the
+  // platform throws. Canvas state is shared by everything drawn after, so the clip, the filter, the
+  // opacity and the shadow must all end where they began.
+  ctx.save();
+  try {
+    clipToMask(ctx, rect, style?.mask);
+    // The filter is written before the style, and on every call: canvas keeps the last value it was given,
+    // so a missing write would leave this picture's filter on the next element.
+    if ("filter" in ctx) {
+      const scale = bitmapScaleOf(ctx);
+      ctx.filter = filterCss(style?.filter, (scale.x + scale.y) / 2);
+    }
+    // The shapes' own opacity and shadow path, given only those two fields: a stale fill, stroke or
+    // dash from the shape before must not reach a picture, and an image has none of its own.
+    applyStyle(ctx, {
+      ...(style?.opacity === undefined ? {} : { opacity: style.opacity }),
+      ...(style?.shadow === undefined ? {} : { shadow: style.shadow }),
+    });
+    ctx.imageSmoothingEnabled = true;
+    const enlarged = drawn !== undefined && (width > drawn.width || height > drawn.height);
+    ctx.imageSmoothingQuality = enlarged ? "high" : "low";
+    if (region === undefined) {
+      ctx.drawImage(source, x, y, width, height);
+    } else {
+      ctx.drawImage(source, region.x, region.y, region.width, region.height, x, y, width, height);
+    }
+  } finally {
+    ctx.restore();
+  }
 }
 
 /**

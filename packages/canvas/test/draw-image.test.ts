@@ -10,101 +10,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { drawImage } from "../src/draw";
 import type { CanvasImageStyle } from "../src/draw";
-
-/** One call the stub context received, with the context state at that moment for drawImage. */
-interface Call {
-  readonly name: string;
-  readonly args: readonly unknown[];
-  /** The image-relevant state in effect when drawImage ran. Empty for other calls. */
-  readonly state: Partial<ImageState>;
-}
-
-interface ImageState {
-  readonly globalAlpha: number;
-  readonly shadowColor: string;
-  readonly shadowOffsetX: number;
-  readonly shadowOffsetY: number;
-  readonly shadowBlur: number;
-  readonly imageSmoothingEnabled: boolean;
-  readonly imageSmoothingQuality: string;
-}
-
-interface Spy {
-  readonly ctx: CanvasRenderingContext2D;
-  readonly calls: Call[];
-  /** Every property write, in order. Reads do not appear here. */
-  readonly writes: Array<{ readonly key: string; readonly value: unknown }>;
-}
-
-/** The painting methods a shape or image could reach. The stub records each one. */
-const PAINTING = ["setLineDash", "fillRect", "strokeRect", "fill", "stroke", "beginPath", "ellipse", "drawImage"];
-
-/**
- * A recording context with the state drawImage reads and writes.
- *
- * `transform` is what `getTransform` returns, so a test can put a scale on the context the way a
- * camera does. Property writes go through a proxy so the test sees every write, not only the ones
- * it expects.
- */
-function spy(transform = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }): Spy {
-  const calls: Call[] = [];
-  const writes: Array<{ readonly key: string; readonly value: unknown }> = [];
-  const target: Record<string, unknown> = {
-    fillStyle: "",
-    strokeStyle: "",
-    lineWidth: 1,
-    lineCap: "butt",
-    lineJoin: "miter",
-    globalAlpha: 1,
-    shadowColor: "transparent",
-    shadowOffsetX: 0,
-    shadowOffsetY: 0,
-    shadowBlur: 0,
-    imageSmoothingEnabled: false,
-    imageSmoothingQuality: "low",
-    getTransform: () => transform,
-  };
-  const snapshot = (): Partial<ImageState> => ({
-    globalAlpha: target.globalAlpha as number,
-    shadowColor: target.shadowColor as string,
-    shadowOffsetX: target.shadowOffsetX as number,
-    shadowOffsetY: target.shadowOffsetY as number,
-    shadowBlur: target.shadowBlur as number,
-    imageSmoothingEnabled: target.imageSmoothingEnabled as boolean,
-    imageSmoothingQuality: target.imageSmoothingQuality as string,
-  });
-  for (const name of PAINTING) {
-    target[name] = (...args: unknown[]) => {
-      calls.push({ name, args, state: name === "drawImage" ? snapshot() : {} });
-    };
-  }
-  const ctx = new Proxy(target, {
-    set(object, key, value) {
-      writes.push({ key: String(key), value });
-      object[String(key)] = value;
-      return true;
-    },
-  }) as unknown as CanvasRenderingContext2D;
-  return { ctx, calls, writes };
-}
-
-/** The drawImage calls, in order. */
-function draws(spied: Spy): Call[] {
-  return spied.calls.filter((call) => call.name === "drawImage");
-}
-
-/** The destination rect drawImage was given: the four numbers after the source. */
-function destinationOf(call: Call): number[] {
-  return call.args.slice(1).map((value) => Number(value));
-}
-
-/** A source with the fields the platform reports for its type. Stubs are cast; the real types are checked below. */
-function source(fields: Record<string, unknown>): CanvasImageSource {
-  return fields as unknown as CanvasImageSource;
-}
-
-const RECT = { x: 10, y: 20, width: 100, height: 50 };
-const EPS = 1e-9;
+import { EPS, RECT, type Call, destinationOf, draws, source, spy } from "./support/image-recorder";
 
 describe("drawImage: placement", () => {
   it("stretch draws the source into the rect as given", () => {
@@ -329,7 +235,7 @@ describe("drawImage: style", () => {
   });
 
   it("a shadow is converted to bitmap units through the context's transform", () => {
-    const sized = spy({ a: 2, b: 0, c: 0, d: 2, e: 0, f: 0 });
+    const sized = spy({ transform: { a: 2, b: 0, c: 0, d: 2, e: 0, f: 0 } });
     const shadow = { colour: "rgba(0,0,0,0.5)", offsetX: 3, offsetY: 4, blur: 5 };
     drawImage(sized.ctx, source({ naturalWidth: 10, naturalHeight: 10 }), RECT, { shadow });
     const state = (draws(sized)[0] as Call).state;

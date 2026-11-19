@@ -187,7 +187,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     const from = document.get(element.fromId);
     const to = document.get(element.toId);
     if (from === undefined || to === undefined) return false;
-    const route = connectorRoute(element.routing, from.bounds, to.bounds);
+    const route = connectorRoute(element.routing, from.bounds, to.bounds, { from: element.fromAnchor, to: element.toAnchor });
     return route !== undefined && connectorHit(route, element.strokeWidth, point);
   };
 

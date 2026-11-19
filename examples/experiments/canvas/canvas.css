@@ -75,6 +75,26 @@
     color: var(--muted-foreground, #9a9aa3);
     font-size: 12px;
   }
+
+  /* The bars are placed in CSS pixels by the overlay (support/scrollbar.ts), so this file sets only what
+     they look like. The track is a faint groove; the thumb is the ring blue the rest of the board uses. */
+  .canvas-scrollbar {
+    position: absolute;
+    border-radius: 4px;
+    background: rgb(255 255 255 / 0.05);
+    pointer-events: none;
+  }
+
+  .canvas-scrollbar-thumb {
+    position: absolute;
+    border-radius: 4px;
+    background: rgb(147 180 255 / 0.4);
+    cursor: grab;
+  }
+
+  .canvas-scrollbar-thumb:hover {
+    background: rgb(147 180 255 / 0.6);
+  }
 }
 
 /* The two-axis sheet. Every cell's position comes from the engine's prefix sums, so this file
@@ -328,6 +348,33 @@
      buttons pick up on hover, so the one non-button control in the row does not read as a stranger. */
   .board-tool input[type="range"] {
     accent-color: var(--ring, #93b4ff);
+  }
+
+  /* An anchor select is a labelled control in the same row: the label is the tool's button, and the select
+     inside it takes the board's colours rather than the browser's. */
+  .board-anchor {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .board-anchor select {
+    font: inherit;
+    color: var(--foreground, #ededf0);
+    background: var(--muted, #1b1b1e);
+    border: 0;
+    border-radius: 5px;
+    padding: 1px 4px;
+    cursor: pointer;
+  }
+
+  .board-anchor select:disabled {
+    cursor: default;
+  }
+
+  .board-anchor select:focus-visible {
+    outline: 2px solid var(--ring, #93b4ff);
+    outline-offset: 2px;
   }
 
   .board-tool:focus-visible {

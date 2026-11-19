@@ -25,7 +25,7 @@
 //
 // @experimental — the connector model is new; the shape may change in any minor release.
 
-import { connectorBounds, connectorRoute, centreOf, isUsableBox, isUsableStroke } from "./connector";
+import { connectorBounds, connectorExtent, centreOf, isUsableBox, isUsableStroke } from "./connector";
 import type { CanvasConnectorFields, ConnectorPredicate } from "./connector";
 import type { CanvasChange, CanvasEditableDocument, CanvasElement } from "./types";
 import type { Rect } from "@ui-kit/core";
@@ -51,6 +51,11 @@ const WHOLE: Rect = {
   width: Number.POSITIVE_INFINITY,
   height: Number.POSITIVE_INFINITY,
 };
+
+/** Whether all four fields of a box are finite, so it can be stored as a connector's bounds. */
+function isFiniteRect(box: Rect): boolean {
+  return Number.isFinite(box.x) && Number.isFinite(box.y) && Number.isFinite(box.width) && Number.isFinite(box.height);
+}
 
 /**
  * Makes a document's connectors follow their endpoints. Returns the function that stops it.
@@ -108,11 +113,16 @@ export function followConnectors<T extends CanvasElement>(options: FollowConnect
     if (from === undefined || to === undefined) return undefined;
     if (isConnector(from) || isConnector(to)) return undefined;
     if (!isUsableBox(from.bounds) || !isUsableBox(to.bounds)) return undefined;
-    const route = connectorRoute(connector.routing, from.bounds, to.bounds);
-    if (route !== undefined) return connectorBounds(route, connector.strokeWidth);
-    // No route: the endpoints overlap or one sits inside the other. Nothing is drawn, so the
-    // placeholder only has to be positive and stable.
-    return connectorBounds([centreOf(from.bounds), centreOf(to.bounds)], connector.strokeWidth);
+    const anchors = { from: connector.fromAnchor, to: connector.toAnchor };
+    const extent = connectorExtent(connector.routing, from.bounds, to.bounds, anchors);
+    // No extent: the endpoints overlap, one sits inside the other, or the route does not fit in a
+    // finite box. Nothing is drawn, so the placeholder only has to be positive and stable.
+    const next =
+      extent !== undefined
+        ? connectorBounds(extent, connector.strokeWidth)
+        : connectorBounds([centreOf(from.bounds), centreOf(to.bounds)], connector.strokeWidth);
+    // A box with an infinite field is not stored: the caller keeps the bounds it has.
+    return isFiniteRect(next) ? next : undefined;
   };
 
   /** Writes one connector's bounds, field by field, and only if a field differs. */

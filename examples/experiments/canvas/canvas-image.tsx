@@ -1,6 +1,15 @@
 import { useEffect, useState, type ChangeEvent, type JSX } from "react";
 import { canvasTools, drawImage, drawRect, loadImageBitmap, orderAfter, renderToBitmap } from "@ui-kit/canvas";
-import type { CanvasElement, CanvasRenderer, ImageFit, MemoryDocument, ToolIntent } from "@ui-kit/canvas";
+import type {
+  CanvasElement,
+  CanvasImageCrop,
+  CanvasImageFilter,
+  CanvasImageMask,
+  CanvasRenderer,
+  ImageFit,
+  MemoryDocument,
+  ToolIntent,
+} from "@ui-kit/canvas";
 import type { Rect } from "@ui-kit/core";
 import type { Experiment } from "../types";
 import { BoardReadout, BoardStage, ToolBar } from "./support/board-chrome";
@@ -18,12 +27,66 @@ import { useBoardSession } from "./support/use-board-session";
 //
 // A picture is placed where it is inserted, and fitted to a 240 long side once it is known. The picture
 // tools are select and pan only: a picture board has no shapes to draw.
+//
+// Three more fields change what a picture shows, and none of them changes where it is. A crop keeps part
+// of the source, a mask clips the picture to a shape, and a filter recolours it. Each is plain data on the
+// element, and the renderer hands it to drawImage, which applies it to that picture alone. The buttons act
+// on the selected picture, or the last one inserted when nothing is selected.
 
 /** The long side a picture is fitted to once its size is known. */
 const LONG_SIDE = 240;
 
 /** Where an inserted picture lands: a fixed spot to the right of the opening one. */
 const PLACE: Rect = { x: 400, y: 60, width: 240, height: 240 };
+
+/** The corner radius of the rounded mask, in world units. */
+const MASK_RADIUS = 48;
+
+/** One step a toggle button can take: its word on the button, and the value the element stores for it. */
+interface Preset<T> {
+  readonly name: string;
+  readonly value: T | null;
+}
+
+/** The crops a Crop button steps through: the whole picture, then its right half. */
+const CROP_PRESETS: readonly Preset<CanvasImageCrop>[] = [
+  { name: "off", value: null },
+  { name: "right half", value: { x: 0.5, y: 0, width: 0.5, height: 1 } },
+];
+
+/** The masks a Mask button steps through: none, a circle or ellipse, then a rounded rectangle. */
+const MASK_PRESETS: readonly Preset<CanvasImageMask>[] = [
+  { name: "none", value: null },
+  { name: "ellipse", value: { shape: "ellipse" } },
+  { name: "rounded", value: { shape: "rounded-rect", radius: MASK_RADIUS } },
+];
+
+/** The filters a Filter button steps through. Each is one colour function from the picture's filter record. */
+const FILTER_PRESETS: readonly Preset<CanvasImageFilter>[] = [
+  { name: "none", value: null },
+  { name: "grayscale", value: { grayscale: 1 } },
+  { name: "sepia", value: { sepia: 1 } },
+  { name: "invert", value: { invert: 1 } },
+];
+
+/** The index of the preset a stored value is. Presets are plain data, so equal data is the same preset. */
+function presetIndex<T>(presets: readonly Preset<T>[], value: T | null | undefined): number {
+  const wanted = JSON.stringify(value ?? null);
+  const index = presets.findIndex((preset) => JSON.stringify(preset.value) === wanted);
+  return index < 0 ? 0 : index;
+}
+
+/** The preset a button moves to from the stored value, wrapping at the end. */
+function nextPreset<T>(presets: readonly Preset<T>[], value: T | null | undefined): Preset<T> {
+  const next = presets[(presetIndex(presets, value) + 1) % presets.length];
+  if (next === undefined) throw new Error("a preset cycle is never empty");
+  return next;
+}
+
+/** The word a button shows for the stored value. */
+function presetName<T>(presets: readonly Preset<T>[], value: T | null | undefined): string {
+  return presets[presetIndex(presets, value)]?.name ?? "off";
+}
 
 /** A square SVG of one colour. Inline, so the board needs no network to open. */
 function squareSvg(fill: string): string {
@@ -35,10 +98,19 @@ function squareSvg(fill: string): string {
 
 export type ImageStatus = "pending" | "ready" | "failed";
 
-/** A picture element: the engine's three fields, the source key, and the status the host writes. */
+/**
+ * A picture element: the engine's three fields, the source key, the status the host writes, and the three
+ * optional looks. An absent or null look is the picture as it is.
+ */
 export interface ImageElement extends CanvasElement {
   readonly src: string;
   readonly status: ImageStatus;
+  /** The part of the source the picture shows, in 0–1 of its own size. */
+  readonly crop?: CanvasImageCrop | null | undefined;
+  /** The shape the picture is clipped to. Inside `bounds` by construction, so the engine's culling still holds. */
+  readonly mask?: CanvasImageMask | null | undefined;
+  /** The colour filter the picture is drawn through. */
+  readonly filter?: CanvasImageFilter | null | undefined;
 }
 
 /** The host's picture store: decoded bitmaps by source, the loads in flight, and the fit the renderer uses. */
@@ -68,7 +140,14 @@ function imageRenderer(store: ImageStore): CanvasRenderer<ImageElement> {
     draw(ctx, element) {
       const bitmap = store.cache.get(element.src);
       if (bitmap !== undefined && element.status === "ready") {
-        drawImage(ctx, bitmap, element.bounds, { fit: store.fit });
+        // The looks ride the style, so drawImage saves and restores them around this one picture: the next
+        // element in the same rect starts from a clean context, whatever this one set.
+        drawImage(ctx, bitmap, element.bounds, {
+          fit: store.fit,
+          crop: element.crop,
+          mask: element.mask,
+          filter: element.filter,
+        });
         return;
       }
       const hue = element.status === "failed" ? 0 : 210;
@@ -277,6 +356,21 @@ export function ImageExperiment(): JSX.Element {
     }
   };
 
+  /** The picture the look buttons act on: the selected one, else the last one inserted. */
+  const target = (): ImageElement | undefined => document.get(session.selectedIds[0] ?? picked);
+
+  /** Writes one look on the target picture, one field, and says what it is now. The board's follower is not involved. */
+  const writeLook = (field: "crop" | "mask" | "filter", look: { readonly name: string; readonly value: unknown }): void => {
+    const element = target();
+    if (element === undefined) {
+      session.setLog("insert a picture first");
+      return;
+    }
+    document.set(element.id, field, look.value);
+    session.setLog(field + ": " + look.name + " for " + element.id);
+  };
+
+  const looked = target();
   const status = document.get(picked)?.status ?? "pending";
 
   return (
@@ -285,6 +379,36 @@ export function ImageExperiment(): JSX.Element {
         <div className="board-tools">
           <button type="button" className="board-tool" data-example="image-fit" onClick={toggleFit}>
             Fit: {fitMode}
+          </button>
+          <button
+            type="button"
+            className="board-tool"
+            data-example="image-crop"
+            title="Show the whole picture, or only its right half"
+            disabled={looked === undefined}
+            onClick={() => writeLook("crop", nextPreset(CROP_PRESETS, looked?.crop))}
+          >
+            Crop: {presetName(CROP_PRESETS, looked?.crop)}
+          </button>
+          <button
+            type="button"
+            className="board-tool"
+            data-example="image-mask"
+            title="Clip the picture to an ellipse, or a rounded rectangle"
+            disabled={looked === undefined}
+            onClick={() => writeLook("mask", nextPreset(MASK_PRESETS, looked?.mask))}
+          >
+            Mask: {presetName(MASK_PRESETS, looked?.mask)}
+          </button>
+          <button
+            type="button"
+            className="board-tool"
+            data-example="image-filter"
+            title="Recolour the picture: grayscale, sepia or invert"
+            disabled={looked === undefined}
+            onClick={() => writeLook("filter", nextPreset(FILTER_PRESETS, looked?.filter))}
+          >
+            Filter: {presetName(FILTER_PRESETS, looked?.filter)}
           </button>
           <button type="button" className="board-tool" onClick={exportPng}>
             Export PNG
@@ -323,7 +447,8 @@ export function ImageExperiment(): JSX.Element {
       )}
       <p className="board-hint">
         Insert a picture by URL or file · a remote image needs CORS headers, or it stays a placeholder · drag a
-        picture with select · Fit switches stretch and contain · Export PNG draws the decoded pictures in
+        picture with select · Fit switches stretch and contain · Crop, Mask and Filter change the selected picture ·
+        Export PNG draws the decoded pictures in, looks included
       </p>
     </div>
   );
@@ -339,6 +464,8 @@ export const experiment: Experiment = {
     "Paste an image URL and press Load URL: the picture lands to the right, and a failed URL shows failed.",
     "Drag the picture: its pixels move with its bounds, and the readout names the dirty rects.",
     "Press Fit to switch stretch and contain, then Export PNG: the export holds the decoded pictures.",
+    "Select a picture and press Crop: only its right half shows. Press Mask: it is clipped to an ellipse.",
+    "Press Filter: grayscale, then sepia, then invert. The looks are data on the picture, so Export PNG shows them too.",
   ],
   uses: ["drawImage", "loadImageBitmap", "renderToBitmap", "orderAfter", "createCanvasSession", "memoryDocument"],
   Component: ImageExperiment,
