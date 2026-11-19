@@ -1,0 +1,37 @@
+---
+title: Popups
+description: The layer root every overlay shares, the data-driven wrapper, composition parts for custom markup, and the controlled open contract.
+---
+
+Overlay mechanics are kernel business: the layer stack decides what is on top, the positioning engine places the panel against its anchor, dismissal handles Escape and outside presses, and focus is trapped and restored. The adapter supplies none of it — it places the component's element, and a portalled panel goes where the renderer's layer root puts it.
+
+## The layer root
+
+Portalled overlays — dialog, popover, tooltip, menu panels, sheets — live in one `<div data-ui-kit-layer-root>` the platform appends as the last child of `body`, one per document. Panels stack in document order inside it, so no z-index arithmetic is needed and an ancestor's `overflow` cannot clip a panel.
+
+## The data-driven wrapper
+
+Solid has no compound-marker API — that surface is React's. A popup is the ordinary wrapper plus its data:
+
+```tsx
+import { createSignal } from "solid-js";
+import { Button, Dialog } from "@ui-kit/solid";
+
+export function DeleteDialog() {
+  const [open, setOpen] = createSignal(false);
+  return (
+    <>
+      <Button label="Delete project" onClick={() => setOpen(true)} />
+      <Dialog open={open()} onOpenChange={setOpen} label="Delete this project?">
+        <p>This cannot be undone.</p>
+      </Dialog>
+    </>
+  );
+}
+```
+
+`open` + `onOpenChange` is the controlled contract: the trigger's request and the panel's own closes — select, Escape, outside press, Tab — all report through the same callback. `defaultOpen` leaves the state inside.
+
+For markup the data props cannot express — a custom panel body, your own trigger element — the composition parts project behaviour onto your elements: `DialogRoot` provides the instance, `DialogTitle` and `DialogDescription` borrow their part's attributes and listeners. See [State and events](/docs/solid/state-and-events).
+
+One SSR note that matters here: portalled panels are client-mounted like everything else — see [Server rendering](/docs/solid/server-rendering).

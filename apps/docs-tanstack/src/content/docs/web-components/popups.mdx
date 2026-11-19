@@ -1,0 +1,34 @@
+---
+title: Popups
+description: The layer root every overlay shares, open as an attribute or property, ui-* events out, and panels in light DOM.
+---
+
+Overlay mechanics are kernel business: the layer stack decides what is on top, the positioning engine places the panel against its anchor, dismissal handles Escape and outside presses, and focus is trapped and restored. The element supplies none of it — the instance patches its own DOM, and a portalled panel goes where the renderer's layer root puts it.
+
+## The layer root
+
+Portalled overlays — dialog, popover, tooltip, menu panels, sheets — live in one `<div data-ui-kit-layer-root>` the platform appends as the last child of `body`, one per document. Panels stack in document order inside it, so no z-index arithmetic is needed and an ancestor's `overflow` cannot clip a panel. The panel's DOM is light DOM inside that root, so page CSS reaches it without `::part` plumbing.
+
+## Open and close
+
+`open` is an attribute when the markup is static and a property when a script drives it; `default-open` seeds an uncontrolled overlay. Every close path — the trigger, Escape, an outside press, Tab — reports through the mapped event:
+
+```html
+<ui-dialog label="Delete this project?">
+  <p>This cannot be undone.</p>
+</ui-dialog>
+
+<script>
+  const dialog = document.querySelector("ui-dialog");
+  dialog.addEventListener("ui-open-change", (event) => {
+    console.log("open:", event.detail); // the open boolean, or [open, reason]
+  });
+  dialog.open = true; // property channel, same value the attribute would carry
+</script>
+```
+
+`event.detail` follows the callback's arguments: a single `open` boolean arrives as-is; a callback that takes `(open, reason)` arrives as an array. The event does not bubble — listen on the element.
+
+For markup the props cannot express — a custom panel body — the element adopts light-DOM children into the component's content slot on connect, and `data-part` children are claimed into the part tree first. Custom elements beyond the pre-defined set come from `defineElement`; see [State and events](/docs/web-components/state-and-events).
+
+SSR note: `renderElementMarkup` + the `hydrate` attribute cover portalled overlays the same way as any component — see [Server rendering](/docs/web-components/server-rendering).

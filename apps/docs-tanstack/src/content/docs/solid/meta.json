@@ -6,6 +6,7 @@
     "first-component",
     "state-and-events",
     "forms",
-    "server-rendering"
+    "server-rendering",
+    "popups"
   ]
 }
