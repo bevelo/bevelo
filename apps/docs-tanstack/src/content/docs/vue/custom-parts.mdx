@@ -1,0 +1,34 @@
+---
+title: Custom parts
+description: Build your own composition surface on the parts factories.
+---
+
+The generated `XxxRoot`/`XxxPart` files are one-line calls into two factories exported from `@ui-kit/vue`. Reach for them when a component's surface does not cover your layout — a part the catalog does not name, a different grouping, a root that needs to render something other than the component's own root element.
+
+```ts
+import { card } from "@ui-kit/core";
+import { createVuePart, createVuePartsRoot } from "@ui-kit/vue";
+import { defineComponent, h } from "vue";
+
+const CoverRoot = createVuePartsRoot(card);
+const CoverTitle = createVuePart(card, "title");
+const CoverAction = createVuePart(card, "action");
+
+export const CoverCard = defineComponent({
+  setup(_, { slots }) {
+    return () =>
+      h(CoverRoot, null, {
+        default: () => [
+          h(CoverTitle, null, { default: () => slots.title?.() }),
+          h("div", { class: "cover-body" }, slots.default?.()),
+          h(CoverAction, null, { default: () => slots.action?.() }),
+        ],
+      });
+  },
+});
+```
+
+- `createVuePartsRoot(factory, { portalled? })` returns a component: it creates the instance from the schema props, provides it to the parts below, and renders the root part's element — or only its slot children when `portalled`.
+- `createVuePart(factory, name, { fallbackTag? })` returns a component for one `data-part`: it resolves the part by name (first match in document order), renders the tag the component chose — or the `as` attribute you pass — projects the contract attributes and listeners onto it, and throws a descriptive error outside its root. `fallbackTag` names the element used while no description is available yet.
+
+The contract is unchanged: parts borrow attributes and listeners through `bindPartProjection`, your attrs and slot content stay yours, and there is no server projection — borrowed attributes land on mount.

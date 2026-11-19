@@ -1,0 +1,32 @@
+---
+title: Custom parts
+description: Build your own composition surface on the primitive layer.
+---
+
+The generated `XxxRoot`/`XxxPart` files are thin wrappers over three exports from `@ui-kit/react`'s primitive layer. Reach for them when a component's surface does not cover your layout — a part the catalog does not name, a different grouping, a wrapper that needs the instance itself.
+
+```tsx
+import { usePart, usePrimitive } from "@ui-kit/react";
+import { card } from "@ui-kit/core";
+
+function CoverCard({ title, children }: { title: string; children?: React.ReactNode }) {
+  const handle = usePrimitive(card, {});
+  return (
+    <section>
+      {usePart("root", handle)}
+      <header>{usePart("title", handle, { children: title })}</header>
+      <div className="cover-body">{children}</div>
+      {usePart("action", handle)}
+    </section>
+  );
+}
+```
+
+- `usePrimitive(factory, options)` creates the instance and returns a handle: `instance`, `state`, `api`, `props`, and `part(name, options)` for manual resolution — `options` accepts an index or scope when a name matches more than once.
+- `usePart(name, handle, props?, render?, options?)` renders one part as a `ReactNode`. It throws a descriptive error when the component has no such part, merges the part's own props under yours, falls back to the component's slot content when you pass no children, and accepts the same `render`/function-`children` channels as generated parts.
+- `usePrimitivePart(factory, instance, props)` is the lower-level view — the store, slots and resolved root description — for hosts building their own part renderer.
+- `PrimitivePart` is the component form of `usePart` when hooks order is awkward.
+
+`presentIn(handle)` provides the instance to generated parts, which is how the shipped `XxxRoot` components are built — compose generated parts under a custom root the same way.
+
+The contract is unchanged: parts resolve by `data-part` name against the live element (falling back to the description on a server render), and everything the part owns — attributes, listeners, ARIA — comes from the component, not from you.
