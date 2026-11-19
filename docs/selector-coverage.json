@@ -1,6 +1,6 @@
 {
   "expected": 433,
-  "emitted": 357,
+  "emitted": 358,
   "missing": 133,
   "byComponent": {
     "base": [
@@ -181,5 +181,5 @@
       "segmented-control-indicator"
     ]
   },
-  "extra": 81
+  "extra": 82
 }

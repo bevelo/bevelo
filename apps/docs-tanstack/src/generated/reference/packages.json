@@ -63,9 +63,9 @@
       "role": "Signals, machines, the description renderer, the platform layer, the engines and every component.",
       "path": "packages/core",
       "description": null,
-      "entryPoints": 116,
-      "modules": 217,
-      "lines": 65569,
+      "entryPoints": 119,
+      "modules": 233,
+      "lines": 69529,
       "dependsOn": [
         "@ui-kit/date",
         "@ui-kit/dnd",
@@ -143,7 +143,7 @@
       "description": null,
       "entryPoints": 98,
       "modules": 183,
-      "lines": 19826,
+      "lines": 19835,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/date",
@@ -162,8 +162,8 @@
       "path": "packages/solid",
       "description": null,
       "entryPoints": 62,
-      "modules": 65,
-      "lines": 1428,
+      "modules": 136,
+      "lines": 4050,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/icons"
@@ -176,8 +176,8 @@
       "path": "packages/svelte",
       "description": null,
       "entryPoints": 64,
-      "modules": 68,
-      "lines": 1117,
+      "modules": 70,
+      "lines": 1292,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/icons"
@@ -190,8 +190,8 @@
       "path": "packages/vue",
       "description": null,
       "entryPoints": 62,
-      "modules": 66,
-      "lines": 1482,
+      "modules": 137,
+      "lines": 3691,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/icons"
@@ -204,8 +204,8 @@
       "path": "packages/web",
       "description": null,
       "entryPoints": 3,
-      "modules": 31,
-      "lines": 2233,
+      "modules": 32,
+      "lines": 2364,
       "dependsOn": [
         "@ui-kit/core"
       ]
@@ -242,7 +242,7 @@
       "description": "Design tokens, a base layer for every component's attributes, and the theme entry point.",
       "entryPoints": 3,
       "modules": 3,
-      "lines": 5172,
+      "lines": 5231,
       "dependsOn": []
     },
     {
@@ -299,7 +299,7 @@
       "description": null,
       "entryPoints": 4,
       "modules": 99,
-      "lines": 12595,
+      "lines": 12618,
       "dependsOn": [
         "@ui-kit/canvas",
         "@ui-kit/core",

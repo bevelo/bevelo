@@ -48,7 +48,7 @@ export const COMPONENT_PARTS: readonly PartRow[] = [
   { component: "image-cropper", parts: ["grid", "handle", "preview"] },
   { component: "input", parts: ["input-wrapper"] },
   { component: "input-group", parts: ["addon-end", "addon-start", "button", "control"] },
-  { component: "item", parts: ["content", "description", "leading", "meta", "title", "trailing"] },
+  { component: "item", parts: ["content", "description", "leading", "meta", "swipe-actions", "swipe-content", "swipe-row", "title", "trailing"] },
   { component: "kbd", parts: ["key"] },
   { component: "listbox", parts: ["icon", "indicator"] },
   { component: "loader", parts: ["label", "status"] },

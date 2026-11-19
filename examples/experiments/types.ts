@@ -13,7 +13,7 @@
 import type { ComponentType } from "react";
 
 /** The engine halves, the bridge to the two libraries' vocabulary, and the canvas camera. */
-export type ExperimentGroup = "motion" | "dnd" | "compat" | "canvas";
+export type ExperimentGroup = "motion" | "dnd" | "compat" | "canvas" | "behaviors";
 
 /** One demonstration. */
 export interface Experiment {

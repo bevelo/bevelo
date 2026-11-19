@@ -2148,6 +2148,9 @@
         "description",
         "leading",
         "meta",
+        "swipe-actions",
+        "swipe-content",
+        "swipe-row",
         "title",
         "trailing"
       ]

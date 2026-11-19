@@ -12,6 +12,7 @@ export const doc: ComponentDoc = {
     "variant=interactive is the visual affordance for a row that the caller has made pressable. It changes hover and focus styling only — the component does not add a role, a tabindex or a handler.",
     "size=sm tightens the row for a dense rail. The type scale does not shrink, so the row stays readable at both sizes.",
     "children render under the description as free content, which is where a two-line body or a chip row goes. A host that needs only a title and a description leaves them out.",
+    "actionsStart/actionsEnd turn the row into a swipe row: drag horizontally to reveal the tray, or travel past sixty percent of the row to run onFullSwipe. ArrowLeft and ArrowRight open the side they point at and Escape closes; a disabled row never swipes.",
   ],
   examples: [
     {
@@ -46,6 +47,28 @@ export const doc: ComponentDoc = {
               trailing={[{ tag: "span", attrs: { "data-slot": "item-chevron" }, children: ["\u203A"] }]}
             />
           </button>
+        );
+      },
+    },
+    {
+      id: "item-swipe",
+      title: "Swipe actions",
+      description:
+        "Action trays at the reading edges make the row a swipe row. Drag left to reveal the end tray; a full swipe runs onFullSwipe and closes the row. Try the arrow keys on the row too.",
+      render() {
+        return (
+          <Item
+            title="Q4 planning notes"
+            description="Edited 2 hours ago by Sam"
+            actionsEnd={[
+              { tag: "button", attrs: { type: "button", "data-slot": "item-action" }, children: ["Archive"] },
+              { tag: "button", attrs: { type: "button", "data-slot": "item-action" }, children: ["Delete"] },
+            ]}
+            onFullSwipe={() => {
+              window.alert("Deleted");
+              return true;
+            }}
+          />
         );
       },
     },

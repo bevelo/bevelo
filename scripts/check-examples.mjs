@@ -269,6 +269,47 @@ try {
     const afterPan = await worldTransform();
     check("a wheel pans the canvas", beforePan !== afterPan, String(beforePan) + " -> " + String(afterPan));
 
+    // The scrollbars write the same camera a wheel does, so the transform is what they are judged by. A
+    // thumb dragged down moves the window down the content: the y offset falls, and x does not move. A press
+    // on the horizontal track past its thumb pages the window one screen to the right: the x offset falls.
+    // The offset is read back out of the transform string the component writes.
+    const offsetOf = (transform) => {
+      const match = /translate\(\s*([-\d.e+]+)px,\s*([-\d.e+]+)px\)/u.exec(transform);
+      return match === null ? null : [Number(match[1]), Number(match[2])];
+    };
+    const bar = (axis, part) =>
+      page.locator(`[data-example="canvas-camera"] [data-scroll-axis="${axis}"][data-part="${part}"]`);
+    const thumbY = await bar("y", "thumb").boundingBox();
+    const trackX = await bar("x", "track").boundingBox();
+    if (thumbY === null || trackX === null) {
+      check("the scrollbars are rendered", false);
+    } else {
+      const beforeDrag = offsetOf(await worldTransform());
+      const grabX = thumbY.x + thumbY.width / 2;
+      const grabY = thumbY.y + thumbY.height / 2;
+      await page.mouse.move(grabX, grabY);
+      await page.mouse.down();
+      await page.mouse.move(grabX, grabY + 40, { steps: 6 });
+      await page.mouse.up();
+      await page.waitForTimeout(60);
+      const afterDrag = offsetOf(await worldTransform());
+      check(
+        "dragging the vertical thumb moves the board along y only",
+        beforeDrag !== null && afterDrag !== null && afterDrag[1] < beforeDrag[1] && afterDrag[0] === beforeDrag[0],
+        String(beforeDrag) + " -> " + String(afterDrag),
+      );
+
+      const beforePage = offsetOf(await worldTransform());
+      await page.mouse.click(trackX.x + trackX.width - 6, trackX.y + trackX.height / 2);
+      await page.waitForTimeout(60);
+      const afterPage = offsetOf(await worldTransform());
+      check(
+        "a press on the horizontal track pages the board one screen",
+        beforePage !== null && afterPage !== null && afterPage[0] < beforePage[0],
+        String(beforePage) + " -> " + String(afterPage),
+      );
+    }
+
     await page.waitForTimeout(60);
     const zoomBefore = await zoomText();
     // Ctrl+wheel is the browser's pinch-zoom gesture too, so the key is held explicitly.
@@ -768,7 +809,7 @@ try {
   if (connectorsPage.boardBox === null) {
     check("the connectors board is rendered", false);
   } else {
-    const { boardBox, board: connectorBoard, opaqueIn, tool } = connectorsPage;
+    const { boardBox, board: connectorBoard, opaqueIn, tool, readout, within } = connectorsPage;
     const drawRect = async (from, to) => {
       await tool("Rectangle").click();
       await page.mouse.move(boardBox.x + from[0], boardBox.y + from[1]);
@@ -807,6 +848,36 @@ try {
       linkOldAfter < linkBefore && linkNewAfter > linkNewBefore,
       "old " + String(linkBefore) + "->" + String(linkOldAfter) + ", new " + String(linkNewBefore) + "->" + String(linkNewAfter),
     );
+
+    // Anchors and curves, on the opening connector: the straight line joins the two left shapes across a gap.
+    // Selected, both ends put on the bottom edge and routed as a curve, the line leaves the gap and dips under
+    // both shapes. The gap and the dip are sampled in pixels before and after the change. The gap sample sits
+    // between the two shapes' labels, which are centred on the same row and spill into the gap at its ends.
+    const gapBefore = await opaqueIn(116, 292, 8, 16);
+    const dipBefore = await opaqueIn(96, 355, 48, 12);
+    await page.mouse.click(boardBox.x + 120, boardBox.y + 300);
+    await page.waitForTimeout(120);
+    const selectedEnds = await readout('[data-example="connector-ends"]');
+    check("a click on the opening connector selects it", String(selectedEnds).includes("ca → cb"), String(selectedEnds));
+
+    await within('[data-example="connector-from"]').selectOption("s");
+    await within('[data-example="connector-to"]').selectOption("s");
+    await tool("Route").click();
+    await page.waitForTimeout(120);
+    const routedEnds = await readout('[data-example="connector-ends"]');
+    check("Route cycles the selected connector to a curve", String(routedEnds).includes("curved"), String(routedEnds));
+    const gapAfter = await opaqueIn(116, 292, 8, 16);
+    const dipAfter = await opaqueIn(96, 355, 48, 12);
+    check(
+      "a curved route bends the line under both shapes",
+      dipBefore === 0 && dipAfter > 0,
+      "dip " + String(dipBefore) + " -> " + String(dipAfter),
+    );
+    check(
+      "the straight gap is empty once the curve replaces it",
+      gapBefore > 0 && gapAfter === 0,
+      "gap " + String(gapBefore) + " -> " + String(gapAfter),
+    );
   }
 
   // The text board: the Text tool opens the editor on the box it makes. Words typed into it paint at the
@@ -844,7 +915,7 @@ try {
   if (imagePage.boardBox === null) {
     check("the picture board is rendered", false);
   } else {
-    const { boardBox, colourIn, tool, within } = imagePage;
+    const { board: imageBoard, boardBox, colourIn, opaqueIn, tool, within } = imagePage;
     // A wait that times out is a failed check, not a crash: the rest of the walk still runs and reports.
     const statusReady = () =>
       page
@@ -945,6 +1016,72 @@ try {
       download === null ? "no download event" : String(download.suggestedFilename()),
     );
 
+    // Looks: crop, mask and filter are fields the picture's renderer hands to drawImage. The picture here is
+    // two-tone, red on the left and blue on the right, so a crop shows up in pixels: the half it drops stops
+    // being painted. The square inserted above sits where the new picture lands, so it is deleted first; left
+    // in place, its pixels would show through the mask's corners.
+    await page.mouse.click(boardBox.x + 520, boardBox.y + 180);
+    await imageBoard.focus();
+    await page.keyboard.press("Delete");
+    await page.waitForTimeout(120);
+    const squareGone = await colourIn(400, 60, 240, 240, "blue");
+    check("Delete removes the square the board inserted", squareGone === 0, String(squareGone));
+
+    const twoTone =
+      "data:image/svg+xml;charset=utf-8," +
+      encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="10" height="20" fill="#e11d2e"/><rect x="10" width="10" height="20" fill="#1e5bff"/></svg>',
+      );
+    await within('[data-example="image-url"]').fill(twoTone);
+    await within('[data-example="image-load"]').click();
+    await page.waitForTimeout(60);
+    await statusReady();
+    await page.waitForTimeout(120);
+    await page.mouse.click(boardBox.x + 520, boardBox.y + 180);
+    await page.waitForTimeout(60);
+    const twoToneRed = await colourIn(400, 60, 240, 240, "red");
+    const twoToneBlue = await colourIn(400, 60, 240, 240, "blue");
+    check(
+      "a two-tone picture paints both of its halves",
+      twoToneRed > 0 && twoToneBlue > 0,
+      "red " + String(twoToneRed) + ", blue " + String(twoToneBlue),
+    );
+
+    await within('[data-example="image-crop"]').click();
+    await page.waitForTimeout(120);
+    const cropRed = await colourIn(400, 60, 240, 240, "red");
+    const cropBlue = await colourIn(400, 60, 240, 240, "blue");
+    check(
+      "a crop paints only the part it keeps",
+      twoToneRed > 0 && cropRed === 0 && cropBlue > 0,
+      "red " + String(twoToneRed) + " -> " + String(cropRed) + ", blue " + String(cropBlue),
+    );
+
+    // The Fit button above left the picture in contain, so the cropped half is a 120 × 240 strip centred in the
+    // 240 frame, and its top-left corner is at (460, 60). That corner lies outside the ellipse inscribed in the
+    // frame (centre 520,180, radius 120: the corner is at 1.25 on the ellipse's scale), so the mask clears it. The
+    // sample is 8 px square and inside the strip; the selection's resize handles sit on the frame's corners, not here.
+    const cornerBefore = await opaqueIn(460, 60, 8, 8);
+    await within('[data-example="image-mask"]').click();
+    await page.waitForTimeout(120);
+    const cornerAfter = await opaqueIn(460, 60, 8, 8);
+    const middleAfter = await opaqueIn(500, 160, 40, 40);
+    check(
+      "an ellipse mask clears the picture's corners and keeps its middle",
+      cornerBefore > 0 && cornerAfter === 0 && middleAfter > 0,
+      "corner " + String(cornerBefore) + " -> " + String(cornerAfter) + ", middle " + String(middleAfter),
+    );
+
+    const filterBefore = await colourIn(400, 60, 240, 240, "blue");
+    await within('[data-example="image-filter"]').click();
+    await page.waitForTimeout(120);
+    const filterAfter = await colourIn(400, 60, 240, 240, "blue");
+    check(
+      "a grayscale filter takes the colour out of the picture",
+      filterBefore > 0 && filterAfter === 0,
+      String(filterBefore) + " -> " + String(filterAfter),
+    );
+
     // A missing picture: the request is refused, the status shows failed, and the one console error the
     // refused request logs is the only error this step may add. Anything else is still a failure below.
     const errorsBeforeMissing = errors.length;
@@ -981,5 +1118,5 @@ if (failures.length > 0) {
   for (const failure of failures) console.error("  - " + failure);
   process.exit(1);
 }
-console.log("examples: the gallery, a kanban drag between columns, a handle-only drag, a layout morph, a sortable reorder, a launch throw, a cancelled layout pass, the canvas camera, the two-axis sheet, the canvas board, and its connectors, text, export and picture pages all work in Chrome");
+console.log("examples: the gallery, a kanban drag between columns, a handle-only drag, a layout morph, a sortable reorder, a launch throw, a cancelled layout pass, the canvas camera and its scrollbars, the two-axis sheet, the canvas board, and its connectors (anchors and curves), text, export and picture pages (crop, mask, filter) all work in Chrome");
 console.log("screenshots: test-results/engine-examples/");

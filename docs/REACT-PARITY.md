@@ -300,7 +300,7 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 | `image-cropper` | `grid`, `handle`, `preview` |
 | `input` | `input-wrapper` |
 | `input-group` | `addon-end`, `addon-start`, `button`, `control` |
-| `item` | `content`, `description`, `leading`, `meta`, `title`, `trailing` |
+| `item` | `content`, `description`, `leading`, `meta`, `swipe-actions`, `swipe-content`, `swipe-row`, `title`, `trailing` |
 | `kbd` | `key` |
 | `listbox` | `icon`, `indicator` |
 | `loader` | `label`, `status` |

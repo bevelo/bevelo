@@ -2,7 +2,7 @@
 
 > A TypeScript component kit with its own kernel: a signal graph, a state machine runtime, a description renderer, and a platform layer that owns layers, dismissal, focus and inertness. Components own their DOM and put their state in ARIA and data attributes; the attaching layer supplies the same behaviour to markup a host already wrote. Packages: motion, drag and drop, virtualisation, dates, keyboard shortcuts, testing and styles.
 
-88 components, 355 examples, 12 workspace packages. This file is generated from the examples registry; do not edit it by hand.
+88 components, 356 examples, 12 workspace packages. This file is generated from the examples registry; do not edit it by hand.
 
 ## Packages
 
