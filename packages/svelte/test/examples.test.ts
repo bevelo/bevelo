@@ -9,6 +9,10 @@
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import AccordionBasic from "../../../examples/components/accordion/svelte/basic.svelte";
+import AccordionKeepMounted from "../../../examples/components/accordion/svelte/keep-mounted.svelte";
+import AccordionDisabled from "../../../examples/components/accordion/svelte/disabled.svelte";
+import AccordionControlled from "../../../examples/components/accordion/svelte/controlled.svelte";
+import AccordionMultiple from "../../../examples/components/accordion/svelte/multiple.svelte";
 import AlertDialogDecision from "../../../examples/components/alert-dialog/svelte/decision.svelte";
 import AutocompleteBasic from "../../../examples/components/autocomplete/svelte/basic.svelte";
 import AvatarImage from "../../../examples/components/avatar/svelte/image.svelte";
@@ -151,6 +155,10 @@ import WaterfallBasic from "../../../examples/components/waterfall/svelte/basic.
 
 const EXAMPLES = [
   ["accordion/basic", AccordionBasic],
+  ["accordion/keep-mounted", AccordionKeepMounted],
+  ["accordion/disabled", AccordionDisabled],
+  ["accordion/controlled", AccordionControlled],
+  ["accordion/multiple", AccordionMultiple],
   ["alert-dialog/decision", AlertDialogDecision],
   ["autocomplete/basic", AutocompleteBasic],
   ["avatar/image", AvatarImage],
@@ -298,7 +306,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(140);
+    expect(EXAMPLES).toHaveLength(144);
   });
 
   for (const [name, Example] of EXAMPLES) {

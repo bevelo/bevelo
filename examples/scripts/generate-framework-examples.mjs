@@ -63,6 +63,10 @@ const repoRoot = resolve(examplesRoot, "..");
  */
 const CURATED = [
   { component: "accordion", variant: "basic" },
+  { component: "accordion", variant: "multiple" },
+  { component: "accordion", variant: "controlled" },
+  { component: "accordion", variant: "disabled" },
+  { component: "accordion", variant: "keep-mounted" },
   { component: "alert-dialog", variant: "decision" },
   { component: "autocomplete", variant: "basic" },
   { component: "avatar", variant: "image" },
@@ -4255,6 +4259,330 @@ export function Example() {
 </script>
 
 <Accordion id="accordion-basic" defaultValue={["shipping"]} {items} />
+`,
+};
+
+TEMPLATES["accordion/multiple"] = {
+  // type="multiple" keeps the whole set: opening a second section leaves the
+  // first one open.
+  vue: `<script setup lang="ts">
+  import { Accordion } from "@ui-kit/vue";
+
+  const items = [
+    { value: "shipping", label: "Shipping", content: ["Orders leave the warehouse within two working days."] },
+    { value: "returns", label: "Returns", content: ["Anything unopened can come back within 30 days."] },
+    { value: "support", label: "Support", content: ["Messages are answered within one working day."] },
+  ];
+</script>
+
+<template>
+  <Accordion
+    id="accordion-multiple"
+    type="multiple"
+    :default-value="['shipping', 'returns']"
+    :items="items"
+  />
+</template>
+`,
+  solid: `import { Accordion } from "@ui-kit/solid";
+
+const items = [
+  { value: "shipping", label: "Shipping", content: ["Orders leave the warehouse within two working days."] },
+  { value: "returns", label: "Returns", content: ["Anything unopened can come back within 30 days."] },
+  { value: "support", label: "Support", content: ["Messages are answered within one working day."] },
+];
+
+/** multiple: the open set keeps every value, not just the first. */
+export function Example() {
+  return (
+    <Accordion
+      id="accordion-multiple"
+      type="multiple"
+      defaultValue={["shipping", "returns"]}
+      items={items}
+    />
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Accordion } from "@ui-kit/svelte";
+
+  const items = [
+    { value: "shipping", label: "Shipping", content: ["Orders leave the warehouse within two working days."] },
+    { value: "returns", label: "Returns", content: ["Anything unopened can come back within 30 days."] },
+    { value: "support", label: "Support", content: ["Messages are answered within one working day."] },
+  ];
+</script>
+
+<Accordion
+  id="accordion-multiple"
+  type="multiple"
+  defaultValue={["shipping", "returns"]}
+  {items}
+/>
+`,
+};
+
+TEMPLATES["accordion/controlled"] = {
+  // Controlled: the host owns the open set and can close every section from
+  // a button the component does not own.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Accordion } from "@ui-kit/vue";
+
+  const open = ref<string[]>(["returns"]);
+  const items = [
+    { value: "shipping", label: "Shipping", content: ["Orders leave the warehouse within two working days."] },
+    { value: "returns", label: "Returns", content: ["Anything unopened can come back within 30 days."] },
+    { value: "support", label: "Support", content: ["Messages are answered within one working day."] },
+  ];
+
+  function changed(values: string[]): void {
+    open.value = values;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Accordion
+      id="accordion-controlled"
+      :value="open"
+      :items="items"
+      :on-value-change="changed"
+    />
+    <div class="row">
+      <button type="button" @click="open = []">Close all</button>
+      <p data-log>open: {{ open.length === 0 ? "none" : open.join(", ") }}</p>
+    </div>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Accordion } from "@ui-kit/solid";
+
+const items = [
+  { value: "shipping", label: "Shipping", content: ["Orders leave the warehouse within two working days."] },
+  { value: "returns", label: "Returns", content: ["Anything unopened can come back within 30 days."] },
+  { value: "support", label: "Support", content: ["Messages are answered within one working day."] },
+];
+
+/** Controlled: the host owns the open set and closes it from outside. */
+export function Example() {
+  const [open, setOpen] = createSignal<string[]>(["returns"]);
+  return (
+    <div class="stack">
+      <Accordion
+        id="accordion-controlled"
+        value={open()}
+        items={items}
+        onValueChange={setOpen}
+      />
+      <div class="row">
+        <button type="button" onClick={() => setOpen([])}>
+          Close all
+        </button>
+        <p data-log>open: {open().length === 0 ? "none" : open().join(", ")}</p>
+      </div>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Accordion } from "@ui-kit/svelte";
+
+  let open = $state<string[]>(["returns"]);
+
+  const items = [
+    { value: "shipping", label: "Shipping", content: ["Orders leave the warehouse within two working days."] },
+    { value: "returns", label: "Returns", content: ["Anything unopened can come back within 30 days."] },
+    { value: "support", label: "Support", content: ["Messages are answered within one working day."] },
+  ];
+
+  function changed(values: string[]): void {
+    open = values;
+  }
+</script>
+
+<div class="stack">
+  <Accordion id="accordion-controlled" {open} {items} onValueChange={changed} />
+  <div class="row">
+    <button type="button" onclick={() => (open = [])}>Close all</button>
+    <p data-log>open: {open.length === 0 ? "none" : open.join(", ")}</p>
+  </div>
+</div>
+`,
+};
+
+TEMPLATES["accordion/disabled"] = {
+  // An item-level disabled trigger cannot be opened, closed or reached with
+  // the arrows; root disabled removes every trigger from the tab order.
+  vue: `<script setup lang="ts">
+  import { Accordion } from "@ui-kit/vue";
+
+  const items = [
+    { value: "account", label: "Account", content: ["Name, email and password."] },
+    {
+      value: "audit",
+      label: "Audit log (disabled)",
+      disabled: true,
+      content: ["Only an owner can read this."],
+    },
+    { value: "billing", label: "Billing", content: ["Invoices and payment methods."] },
+  ];
+  const locked = [
+    { value: "one", label: "Section one", content: ["The whole accordion is off."] },
+    { value: "two", label: "Section two", content: ["Nothing here can be opened."] },
+  ];
+</script>
+
+<template>
+  <div class="stack">
+    <Accordion id="accordion-item-disabled" :items="items" />
+    <Accordion
+      id="accordion-root-disabled"
+      disabled
+      :default-value="['one']"
+      :items="locked"
+    />
+  </div>
+</template>
+`,
+  solid: `import { Accordion } from "@ui-kit/solid";
+
+const items = [
+  { value: "account", label: "Account", content: ["Name, email and password."] },
+  {
+    value: "audit",
+    label: "Audit log (disabled)",
+    disabled: true,
+    content: ["Only an owner can read this."],
+  },
+  { value: "billing", label: "Billing", content: ["Invoices and payment methods."] },
+];
+const locked = [
+  { value: "one", label: "Section one", content: ["The whole accordion is off."] },
+  { value: "two", label: "Section two", content: ["Nothing here can be opened."] },
+];
+
+/** Item disabled is skipped by movement; root disabled leaves no tab stop. */
+export function Example() {
+  return (
+    <div class="stack">
+      <Accordion id="accordion-item-disabled" items={items} />
+      <Accordion id="accordion-root-disabled" disabled defaultValue={["one"]} items={locked} />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Accordion } from "@ui-kit/svelte";
+
+  const items = [
+    { value: "account", label: "Account", content: ["Name, email and password."] },
+    {
+      value: "audit",
+      label: "Audit log (disabled)",
+      disabled: true,
+      content: ["Only an owner can read this."],
+    },
+    { value: "billing", label: "Billing", content: ["Invoices and payment methods."] },
+  ];
+  const locked = [
+    { value: "one", label: "Section one", content: ["The whole accordion is off."] },
+    { value: "two", label: "Section two", content: ["Nothing here can be opened."] },
+  ];
+</script>
+
+<div class="stack">
+  <Accordion id="accordion-item-disabled" {items} />
+  <Accordion id="accordion-root-disabled" disabled defaultValue={["one"]} items={locked} />
+</div>
+`,
+};
+
+TEMPLATES["accordion/keep-mounted"] = {
+  // keepMounted leaves closed panels in the DOM with hidden, which is what
+  // CSS needs to animate height; collapsible=false keeps the last open
+  // section from being closed again.
+  vue: `<script setup lang="ts">
+  import { Accordion } from "@ui-kit/vue";
+
+  const items = [
+    {
+      value: "draft",
+      label: "Draft",
+      content: ["This section cannot be closed: pressing its trigger does nothing."],
+    },
+    {
+      value: "published",
+      label: "Published",
+      content: ["Closed panels stay mounted while this one opens."],
+    },
+  ];
+</script>
+
+<template>
+  <Accordion
+    id="accordion-keep-mounted"
+    keep-mounted
+    :collapsible="false"
+    :default-value="['draft']"
+    :items="items"
+  />
+</template>
+`,
+  solid: `import { Accordion } from "@ui-kit/solid";
+
+const items = [
+  {
+    value: "draft",
+    label: "Draft",
+    content: ["This section cannot be closed: pressing its trigger does nothing."],
+  },
+  {
+    value: "published",
+    label: "Published",
+    content: ["Closed panels stay mounted while this one opens."],
+  },
+];
+
+/** keepMounted + collapsible=false: hidden panels stay, the last open stays. */
+export function Example() {
+  return (
+    <Accordion
+      id="accordion-keep-mounted"
+      keepMounted
+      collapsible={false}
+      defaultValue={["draft"]}
+      items={items}
+    />
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Accordion } from "@ui-kit/svelte";
+
+  const items = [
+    {
+      value: "draft",
+      label: "Draft",
+      content: ["This section cannot be closed: pressing its trigger does nothing."],
+    },
+    {
+      value: "published",
+      label: "Published",
+      content: ["Closed panels stay mounted while this one opens."],
+    },
+  ];
+</script>
+
+<Accordion
+  id="accordion-keep-mounted"
+  keepMounted
+  collapsible={false}
+  defaultValue={["draft"]}
+  {items}
+/>
 `,
 };
 

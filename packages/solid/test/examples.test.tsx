@@ -10,6 +10,10 @@ import { render } from "solid-js/web";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import type { JSX } from "solid-js";
 import { Example as AccordionBasic } from "../../../examples/components/accordion/solid/basic";
+import { Example as AccordionKeepMounted } from "../../../examples/components/accordion/solid/keep-mounted";
+import { Example as AccordionDisabled } from "../../../examples/components/accordion/solid/disabled";
+import { Example as AccordionControlled } from "../../../examples/components/accordion/solid/controlled";
+import { Example as AccordionMultiple } from "../../../examples/components/accordion/solid/multiple";
 import { Example as AlertDialogDecision } from "../../../examples/components/alert-dialog/solid/decision";
 import { Example as AutocompleteBasic } from "../../../examples/components/autocomplete/solid/basic";
 import { Example as AvatarImage } from "../../../examples/components/avatar/solid/image";
@@ -152,6 +156,10 @@ import { Example as WaterfallBasic } from "../../../examples/components/waterfal
 
 const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["accordion/basic", AccordionBasic],
+  ["accordion/keep-mounted", AccordionKeepMounted],
+  ["accordion/disabled", AccordionDisabled],
+  ["accordion/controlled", AccordionControlled],
+  ["accordion/multiple", AccordionMultiple],
   ["alert-dialog/decision", AlertDialogDecision],
   ["autocomplete/basic", AutocompleteBasic],
   ["avatar/image", AvatarImage],
@@ -314,7 +322,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(140);
+    expect(EXAMPLES).toHaveLength(144);
   });
 
   for (const [name, Example] of EXAMPLES) {

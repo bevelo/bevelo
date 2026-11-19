@@ -10,6 +10,10 @@ import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import type { Component } from "vue";
 import AccordionBasic from "../../../examples/components/accordion/vue/basic.vue";
+import AccordionKeepMounted from "../../../examples/components/accordion/vue/keep-mounted.vue";
+import AccordionDisabled from "../../../examples/components/accordion/vue/disabled.vue";
+import AccordionControlled from "../../../examples/components/accordion/vue/controlled.vue";
+import AccordionMultiple from "../../../examples/components/accordion/vue/multiple.vue";
 import AlertDialogDecision from "../../../examples/components/alert-dialog/vue/decision.vue";
 import AutocompleteBasic from "../../../examples/components/autocomplete/vue/basic.vue";
 import AvatarImage from "../../../examples/components/avatar/vue/image.vue";
@@ -152,6 +156,10 @@ import WaterfallBasic from "../../../examples/components/waterfall/vue/basic.vue
 
 const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["accordion/basic", AccordionBasic],
+  ["accordion/keep-mounted", AccordionKeepMounted],
+  ["accordion/disabled", AccordionDisabled],
+  ["accordion/controlled", AccordionControlled],
+  ["accordion/multiple", AccordionMultiple],
   ["alert-dialog/decision", AlertDialogDecision],
   ["autocomplete/basic", AutocompleteBasic],
   ["avatar/image", AvatarImage],
@@ -299,7 +307,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(140);
+    expect(EXAMPLES).toHaveLength(144);
   });
 
   for (const [name, Example] of EXAMPLES) {
