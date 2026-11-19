@@ -174,6 +174,10 @@ const CURATED = [
   { component: "timeline", variant: "basic" },
   { component: "toast", variant: "basic" },
   { component: "toggle", variant: "basic" },
+  { component: "toggle", variant: "icon" },
+  { component: "toggle", variant: "icon-only" },
+  { component: "toggle", variant: "controlled" },
+  { component: "toggle", variant: "disabled" },
   { component: "toggle-group", variant: "basic" },
   { component: "token-input", variant: "basic" },
   { component: "toolbar", variant: "basic" },
@@ -8309,6 +8313,177 @@ export function Example() {
 <div class="stack">
   <Toggle label="Pin to top" onPressedChange={changed} />
   <p data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["toggle/icon"] = {
+  // The icon is decorative next to a label: wrapped in aria-hidden, the
+  // label stays the accessible name.
+  vue: `<script setup lang="ts">
+  import { Toggle } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="row">
+    <Toggle label="Bold" :icon="[{ tag: 'span', children: ['B'] }]" />
+    <Toggle label="Italic" :icon="[{ tag: 'span', children: ['I'] }]" />
+  </div>
+</template>
+`,
+  solid: `import { Toggle } from "@ui-kit/solid";
+
+const bold = [{ tag: "span" as const, children: ["B"] }];
+const italic = [{ tag: "span" as const, children: ["I"] }];
+
+/** icon before the label: aria-hidden decoration, the label names the button. */
+export function Example() {
+  return (
+    <div class="row">
+      <Toggle label="Bold" icon={bold} />
+      <Toggle label="Italic" icon={italic} />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Toggle } from "@ui-kit/svelte";
+
+  const bold = [{ tag: "span" as const, children: ["B"] }];
+  const italic = [{ tag: "span" as const, children: ["I"] }];
+</script>
+
+<div class="row">
+  <Toggle label="Bold" icon={bold} />
+  <Toggle label="Italic" icon={italic} />
+</div>
+`,
+};
+
+TEMPLATES["toggle/icon-only"] = {
+  // With no label the icon's own text becomes the accessible name; an
+  // SVG-only icon would leave the toggle nameless.
+  vue: `<script setup lang="ts">
+  import { Toggle } from "@ui-kit/vue";
+</script>
+
+<template>
+  <Toggle :icon="[{ tag: 'span', children: ['★'] }]" />
+</template>
+`,
+  solid: `import { Toggle } from "@ui-kit/solid";
+
+const star = [{ tag: "span" as const, children: ["★"] }];
+
+/** Icon-only: the glyph's text is the name, so a text glyph works. */
+export function Example() {
+  return <Toggle icon={star} />;
+}
+`,
+  svelte: `<script lang="ts">
+  import { Toggle } from "@ui-kit/svelte";
+
+  const star = [{ tag: "span" as const, children: ["★"] }];
+</script>
+
+<Toggle icon={star} />
+`,
+};
+
+TEMPLATES["toggle/controlled"] = {
+  // Controlled: the host owns pressed and can flip it from outside; the
+  // toggle renders whatever the host holds.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Toggle } from "@ui-kit/vue";
+
+  const pressed = ref(false);
+
+  function changed(next: boolean): void {
+    pressed.value = next;
+  }
+
+  function flip(): void {
+    pressed.value = !pressed.value;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Toggle label="Show outlines" :pressed="pressed" :on-pressed-change="changed" />
+    <p data-log>host state: pressed={{ pressed }}</p>
+    <button type="button" @click="flip">Change it from the host</button>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Toggle } from "@ui-kit/solid";
+
+/** Controlled: the host owns the value and can set it without a press. */
+export function Example() {
+  const [pressed, setPressed] = createSignal(false);
+  return (
+    <div class="stack">
+      <Toggle label="Show outlines" pressed={pressed()} onPressedChange={setPressed} />
+      <p data-log>host state: pressed={String(pressed())}</p>
+      <button type="button" onClick={() => setPressed((current) => !current)}>
+        Change it from the host
+      </button>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Toggle } from "@ui-kit/svelte";
+
+  let pressed = $state(false);
+
+  function changed(next: boolean): void {
+    pressed = next;
+  }
+</script>
+
+<div class="stack">
+  <Toggle label="Show outlines" {pressed} onPressedChange={changed} />
+  <p data-log>host state: pressed={String(pressed)}</p>
+  <button type="button" onclick={() => (pressed = !pressed)}>Change it from the host</button>
+</div>
+`,
+};
+
+TEMPLATES["toggle/disabled"] = {
+  // disabled writes the native attribute and aria-disabled: out of the tab
+  // order, and a press changes nothing.
+  vue: `<script setup lang="ts">
+  import { Toggle } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="row">
+    <Toggle label="Locked on" default-pressed disabled />
+    <Toggle label="Locked off" disabled />
+  </div>
+</template>
+`,
+  solid: `import { Toggle } from "@ui-kit/solid";
+
+/** disabled: shows the state it holds but leaves the tab order entirely. */
+export function Example() {
+  return (
+    <div class="row">
+      <Toggle label="Locked on" defaultPressed disabled />
+      <Toggle label="Locked off" disabled />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Toggle } from "@ui-kit/svelte";
+</script>
+
+<div class="row">
+  <Toggle label="Locked on" defaultPressed disabled />
+  <Toggle label="Locked off" disabled />
 </div>
 `,
 };

@@ -121,6 +121,10 @@ import TimeInputBasic from "../../../examples/components/time-input/vue/basic.vu
 import TimelineBasic from "../../../examples/components/timeline/vue/basic.vue";
 import ToastBasic from "../../../examples/components/toast/vue/basic.vue";
 import ToggleBasic from "../../../examples/components/toggle/vue/basic.vue";
+import ToggleDisabled from "../../../examples/components/toggle/vue/disabled.vue";
+import ToggleControlled from "../../../examples/components/toggle/vue/controlled.vue";
+import ToggleIconOnly from "../../../examples/components/toggle/vue/icon-only.vue";
+import ToggleIcon from "../../../examples/components/toggle/vue/icon.vue";
 import ToggleGroupBasic from "../../../examples/components/toggle-group/vue/basic.vue";
 import TokenInputBasic from "../../../examples/components/token-input/vue/basic.vue";
 import ToolbarBasic from "../../../examples/components/toolbar/vue/basic.vue";
@@ -244,6 +248,10 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["timeline/basic", TimelineBasic],
   ["toast/basic", ToastBasic],
   ["toggle/basic", ToggleBasic],
+  ["toggle/disabled", ToggleDisabled],
+  ["toggle/controlled", ToggleControlled],
+  ["toggle/icon-only", ToggleIconOnly],
+  ["toggle/icon", ToggleIcon],
   ["toggle-group/basic", ToggleGroupBasic],
   ["token-input/basic", TokenInputBasic],
   ["toolbar/basic", ToolbarBasic],
@@ -261,7 +269,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(121);
+    expect(EXAMPLES).toHaveLength(125);
   });
 
   for (const [name, Example] of EXAMPLES) {

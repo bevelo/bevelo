@@ -121,6 +121,10 @@ import { Example as TimeInputBasic } from "../../../examples/components/time-inp
 import { Example as TimelineBasic } from "../../../examples/components/timeline/solid/basic";
 import { Example as ToastBasic } from "../../../examples/components/toast/solid/basic";
 import { Example as ToggleBasic } from "../../../examples/components/toggle/solid/basic";
+import { Example as ToggleDisabled } from "../../../examples/components/toggle/solid/disabled";
+import { Example as ToggleControlled } from "../../../examples/components/toggle/solid/controlled";
+import { Example as ToggleIconOnly } from "../../../examples/components/toggle/solid/icon-only";
+import { Example as ToggleIcon } from "../../../examples/components/toggle/solid/icon";
 import { Example as ToggleGroupBasic } from "../../../examples/components/toggle-group/solid/basic";
 import { Example as TokenInputBasic } from "../../../examples/components/token-input/solid/basic";
 import { Example as ToolbarBasic } from "../../../examples/components/toolbar/solid/basic";
@@ -244,6 +248,10 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["timeline/basic", TimelineBasic],
   ["toast/basic", ToastBasic],
   ["toggle/basic", ToggleBasic],
+  ["toggle/disabled", ToggleDisabled],
+  ["toggle/controlled", ToggleControlled],
+  ["toggle/icon-only", ToggleIconOnly],
+  ["toggle/icon", ToggleIcon],
   ["toggle-group/basic", ToggleGroupBasic],
   ["token-input/basic", TokenInputBasic],
   ["toolbar/basic", ToolbarBasic],
@@ -276,7 +284,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(121);
+    expect(EXAMPLES).toHaveLength(125);
   });
 
   for (const [name, Example] of EXAMPLES) {

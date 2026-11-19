@@ -120,6 +120,10 @@ import TimeInputBasic from "../../../examples/components/time-input/svelte/basic
 import TimelineBasic from "../../../examples/components/timeline/svelte/basic.svelte";
 import ToastBasic from "../../../examples/components/toast/svelte/basic.svelte";
 import ToggleBasic from "../../../examples/components/toggle/svelte/basic.svelte";
+import ToggleDisabled from "../../../examples/components/toggle/svelte/disabled.svelte";
+import ToggleControlled from "../../../examples/components/toggle/svelte/controlled.svelte";
+import ToggleIconOnly from "../../../examples/components/toggle/svelte/icon-only.svelte";
+import ToggleIcon from "../../../examples/components/toggle/svelte/icon.svelte";
 import ToggleGroupBasic from "../../../examples/components/toggle-group/svelte/basic.svelte";
 import TokenInputBasic from "../../../examples/components/token-input/svelte/basic.svelte";
 import ToolbarBasic from "../../../examples/components/toolbar/svelte/basic.svelte";
@@ -243,6 +247,10 @@ const EXAMPLES = [
   ["timeline/basic", TimelineBasic],
   ["toast/basic", ToastBasic],
   ["toggle/basic", ToggleBasic],
+  ["toggle/disabled", ToggleDisabled],
+  ["toggle/controlled", ToggleControlled],
+  ["toggle/icon-only", ToggleIconOnly],
+  ["toggle/icon", ToggleIcon],
   ["toggle-group/basic", ToggleGroupBasic],
   ["token-input/basic", TokenInputBasic],
   ["toolbar/basic", ToolbarBasic],
@@ -260,7 +268,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(121);
+    expect(EXAMPLES).toHaveLength(125);
   });
 
   for (const [name, Example] of EXAMPLES) {
