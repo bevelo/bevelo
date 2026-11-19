@@ -13,6 +13,7 @@
     "styling-and-animation",
     "parts-and-composition",
     "custom-parts",
-    "controllers"
+    "controllers",
+    "utilities"
   ]
 }

@@ -1,0 +1,9 @@
+---
+title: Utilities
+description: The framework-free helpers a plain DOM host wires itself — the async options machine and the shortcut registry.
+---
+
+Two helpers ui-sdk ships as framework wrappers have no `@ui-kit/web` counterpart here, on purpose: `useAsyncOptions` and `useShortcut` would each own a second source of truth next to the core machine and the key registry. A custom-element host uses the same machinery every adapter uses, wired from ordinary JavaScript — a state machine for async options, a registry for shortcuts. Neither needs a framework at all.
+
+- [Async options](/docs/web-components/utilities/async-options) — `initialAsyncOptions`/`asyncOptionsStep`/`canLoadMore` from `@ui-kit/core`, plus the DOM glue that runs requests, honours aborts and schedules debounce wake-ups.
+- [Shortcuts](/docs/web-components/utilities/shortcuts) — `createShortcuts`, `formatShortcut` and `matchesShortcut` from `@ui-kit/shortcuts`: one document listener, named scopes, layer awareness.

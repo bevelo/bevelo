@@ -1,0 +1,9 @@
+---
+title: Utilities
+description: The framework-free helpers a Solid app wires itself — the async options machine and the shortcut registry.
+---
+
+Two helpers ui-sdk ships as framework wrappers have no `@ui-kit/solid` counterpart here, on purpose: `useAsyncOptions` and `useShortcut` would each own a second source of truth next to the core machine and the key registry. The Solid surface is the same machinery every adapter uses, wired from your own primitives — a state machine for async options, a registry for shortcuts.
+
+- [Async options](/docs/solid/utilities/async-options) — `initialAsyncOptions`/`asyncOptionsStep`/`canLoadMore` from `@ui-kit/core`, plus the Solid glue that runs requests, honours aborts and schedules debounce wake-ups.
+- [Shortcuts](/docs/solid/utilities/shortcuts) — `createShortcuts`, `formatShortcut` and `matchesShortcut` from `@ui-kit/shortcuts`: one document listener, named scopes, layer awareness.

@@ -1,0 +1,9 @@
+---
+title: Utilities
+description: The framework-free helpers a Vue app wires itself — the async options machine and the shortcut registry.
+---
+
+Two helpers ui-sdk ships as composables have no `@ui-kit/vue` counterpart here, on purpose: `useAsyncOptions` and `useShortcut` would each own a second source of truth next to the core machine and the key registry. The Vue surface is the same machinery every adapter uses, wired from your own `setup` — a state machine for async options, a registry for shortcuts.
+
+- [Async options](/docs/vue/utilities/async-options) — `initialAsyncOptions`/`asyncOptionsStep`/`canLoadMore` from `@ui-kit/core`, plus the Vue glue that runs requests, honours aborts and schedules debounce wake-ups.
+- [Shortcuts](/docs/vue/utilities/shortcuts) — `createShortcuts`, `formatShortcut` and `matchesShortcut` from `@ui-kit/shortcuts`: one document listener, named scopes, layer awareness.

@@ -1,0 +1,59 @@
+---
+title: Async options
+description: Load search results, cancel stale requests, and fetch the next page — with the state machine, in plain JavaScript.
+---
+
+There is no async-options wrapper for custom elements — the request lifecycle is host policy, so loading is a state machine (`initialAsyncOptions`, `asyncOptionsStep`, `canLoadMore` from `@ui-kit/core`) that returns the next state plus the work it asks the host for: a `request` to run, an `abort` to honour, a `dueAt` to schedule. The fetch, its cancellation and its caching are yours; the machine guarantees stale answers are dropped structurally because every answer quotes the request id it answers.
+
+The DOM wiring is a small function — the same shape the [lists and menus](/docs/web-components/lists-and-menus) page sketches:
+
+```js
+import { asyncOptionsStep, initialAsyncOptions } from "@ui-kit/core";
+
+function asyncOptions(loader, onChange) {
+  let state = initialAsyncOptions();
+  const aborts = new Map();
+  let timer = null;
+
+  function dispatch(event) {
+    const step = asyncOptionsStep(state, event);
+    state = step.state;
+    onChange(state);
+
+    if (step.abort !== null) {
+      aborts.get(step.abort)?.abort();
+      aborts.delete(step.abort);
+    }
+    if (step.state.dueAt !== null) {
+      if (timer !== null) clearTimeout(timer);
+      timer = setTimeout(
+        () => dispatch({ kind: "tick", at: Date.now() }),
+        Math.max(0, step.state.dueAt - Date.now()),
+      );
+    }
+    const request = step.request;
+    if (request !== null) {
+      const controller = new AbortController();
+      aborts.set(request.id, controller);
+      loader({ query: request.query, signal: controller.signal })
+        .then((items) => dispatch({ kind: "settled", request: request.id, result: { items } }))
+        .catch((error) => dispatch({ kind: "failed", request: request.id, error }));
+    }
+  }
+
+  return {
+    get state() {
+      return state;
+    },
+    setQuery: (query) => dispatch({ kind: "query", query, at: Date.now() }),
+    loadMore: () => dispatch({ kind: "more", at: Date.now() }),
+    retry: () => dispatch({ kind: "retry", at: Date.now() }),
+    dispose: () => {
+      if (timer !== null) clearTimeout(timer);
+      aborts.forEach((controller) => controller.abort());
+    },
+  };
+}
+```
+
+`onChange` is where the host writes `state.items` into the element — assign it to a `ui-select`'s `options` property, or feed an autocomplete's suggestion list. `state.status === "loading"` is the pending flag. The machine owns debounce, stale-answer rejection and pagination state; your loader owns the network. If your list library already owns a request lifecycle, skip the machine and pass its output straight to `options` — the component only reads data.
