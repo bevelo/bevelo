@@ -58,6 +58,10 @@ import PopoverBasic from "../../../examples/components/popover/svelte/basic.svel
 import ProgressBasic from "../../../examples/components/progress/svelte/basic.svelte";
 import RadioBasic from "../../../examples/components/radio/svelte/basic.svelte";
 import RatingBasic from "../../../examples/components/rating/svelte/basic.svelte";
+import RatingMax from "../../../examples/components/rating/svelte/max.svelte";
+import RatingDisabled from "../../../examples/components/rating/svelte/disabled.svelte";
+import RatingReadonly from "../../../examples/components/rating/svelte/readonly.svelte";
+import RatingHalf from "../../../examples/components/rating/svelte/half.svelte";
 import ResizableBasic from "../../../examples/components/resizable/svelte/basic.svelte";
 import ScrollAreaVertical from "../../../examples/components/scroll-area/svelte/vertical.svelte";
 import SegmentedControlBasic from "../../../examples/components/segmented-control/svelte/basic.svelte";
@@ -149,6 +153,10 @@ const EXAMPLES = [
   ["progress/basic", ProgressBasic],
   ["radio/basic", RadioBasic],
   ["rating/basic", RatingBasic],
+  ["rating/max", RatingMax],
+  ["rating/disabled", RatingDisabled],
+  ["rating/readonly", RatingReadonly],
+  ["rating/half", RatingHalf],
   ["resizable/basic", ResizableBasic],
   ["scroll-area/vertical", ScrollAreaVertical],
   ["segmented-control/basic", SegmentedControlBasic],
@@ -196,7 +204,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(89);
+    expect(EXAMPLES).toHaveLength(93);
   });
 
   for (const [name, Example] of EXAMPLES) {

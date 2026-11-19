@@ -59,6 +59,10 @@ import PopoverBasic from "../../../examples/components/popover/vue/basic.vue";
 import ProgressBasic from "../../../examples/components/progress/vue/basic.vue";
 import RadioBasic from "../../../examples/components/radio/vue/basic.vue";
 import RatingBasic from "../../../examples/components/rating/vue/basic.vue";
+import RatingMax from "../../../examples/components/rating/vue/max.vue";
+import RatingDisabled from "../../../examples/components/rating/vue/disabled.vue";
+import RatingReadonly from "../../../examples/components/rating/vue/readonly.vue";
+import RatingHalf from "../../../examples/components/rating/vue/half.vue";
 import ResizableBasic from "../../../examples/components/resizable/vue/basic.vue";
 import ScrollAreaVertical from "../../../examples/components/scroll-area/vue/vertical.vue";
 import SegmentedControlBasic from "../../../examples/components/segmented-control/vue/basic.vue";
@@ -150,6 +154,10 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["progress/basic", ProgressBasic],
   ["radio/basic", RadioBasic],
   ["rating/basic", RatingBasic],
+  ["rating/max", RatingMax],
+  ["rating/disabled", RatingDisabled],
+  ["rating/readonly", RatingReadonly],
+  ["rating/half", RatingHalf],
   ["resizable/basic", ResizableBasic],
   ["scroll-area/vertical", ScrollAreaVertical],
   ["segmented-control/basic", SegmentedControlBasic],
@@ -197,7 +205,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(89);
+    expect(EXAMPLES).toHaveLength(93);
   });
 
   for (const [name, Example] of EXAMPLES) {

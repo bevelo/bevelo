@@ -112,6 +112,10 @@ const CURATED = [
   { component: "progress", variant: "basic" },
   { component: "radio", variant: "basic" },
   { component: "rating", variant: "basic" },
+  { component: "rating", variant: "half" },
+  { component: "rating", variant: "readonly" },
+  { component: "rating", variant: "disabled" },
+  { component: "rating", variant: "max" },
   { component: "resizable", variant: "basic" },
   { component: "scroll-area", variant: "vertical" },
   { component: "segmented-control", variant: "basic" },
@@ -5588,6 +5592,197 @@ export function Example() {
 <div class="stack">
   <Rating {value} label="How was the delivery?" onValueChange={changed} />
   <p data-log>{value + " of 5"}</p>
+</div>
+`,
+};
+
+TEMPLATES["rating/half"] = {
+  // allowHalf moves the step, the rounding and the click target together.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Rating } from "@ui-kit/vue";
+
+  const value = ref(2.5);
+
+  function changed(next: number): void {
+    value.value = next;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Rating :value="value" allow-half label="Quality" :on-value-change="changed" />
+    <p data-log>{{ value + " of 5" }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Rating } from "@ui-kit/solid";
+
+/** allowHalf: arrows step by half a star and clicks snap to the half grid. */
+export function Example() {
+  const [value, setValue] = createSignal(2.5);
+  return (
+    <div class="stack">
+      <Rating value={value()} allowHalf label="Quality" onValueChange={setValue} />
+      <p data-log>{value() + " of 5"}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Rating } from "@ui-kit/svelte";
+
+  let value = $state(2.5);
+
+  function changed(next: number): void {
+    value = next;
+  }
+</script>
+
+<div class="stack">
+  <Rating {value} allowHalf label="Quality" onValueChange={changed} />
+  <p data-log>{value + " of 5"}</p>
+</div>
+`,
+};
+
+TEMPLATES["rating/readonly"] = {
+  // readOnly keeps the tab stop and claims the arrows, but refuses every
+  // change; the stars drop out of the accessibility tree.
+  vue: `<script setup lang="ts">
+  import { Rating } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="stack">
+    <Rating :value="4" read-only label="Average rating" />
+    <p class="muted">
+      The arrow keys are still claimed, so the page does not scroll, but the value does not
+      change.
+    </p>
+  </div>
+</template>
+`,
+  solid: `import { Rating } from "@ui-kit/solid";
+
+/** readOnly: focusable and announced, but no change can land. */
+export function Example() {
+  return (
+    <div class="stack">
+      <Rating value={4} readOnly label="Average rating" />
+      <p class="muted">
+        The arrow keys are still claimed, so the page does not scroll, but the value does not
+        change.
+      </p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Rating } from "@ui-kit/svelte";
+</script>
+
+<div class="stack">
+  <Rating value={4} readOnly label="Average rating" />
+  <p class="muted">
+    The arrow keys are still claimed, so the page does not scroll, but the value does not
+    change.
+  </p>
+</div>
+`,
+};
+
+TEMPLATES["rating/disabled"] = {
+  // disabled refuses changes and leaves the tab order entirely — the
+  // visible difference from readOnly.
+  vue: `<script setup lang="ts">
+  import { Rating } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="stack">
+    <Rating :value="2" disabled label="Your last rating" />
+    <p class="muted">The root carries aria-disabled and data-disabled.</p>
+  </div>
+</template>
+`,
+  solid: `import { Rating } from "@ui-kit/solid";
+
+/** disabled: no tab stop, no change; for a rating out of reach, not fixed. */
+export function Example() {
+  return (
+    <div class="stack">
+      <Rating value={2} disabled label="Your last rating" />
+      <p class="muted">The root carries aria-disabled and data-disabled.</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Rating } from "@ui-kit/svelte";
+</script>
+
+<div class="stack">
+  <Rating value={2} disabled label="Your last rating" />
+  <p class="muted">The root carries aria-disabled and data-disabled.</p>
+</div>
+`,
+};
+
+TEMPLATES["rating/max"] = {
+  // max sets the scale: End reaches 10, values clamp to 0..10, and the digit
+  // shortcuts can only name the first nine stars.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Rating } from "@ui-kit/vue";
+
+  const value = ref(7);
+
+  function changed(next: number): void {
+    value.value = next;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Rating :value="value" :max="10" label="Willingness to recommend" :on-value-change="changed" />
+    <p data-log>{{ value + " of 10" }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Rating } from "@ui-kit/solid";
+
+/** max=10: End jumps to the tenth star; digit keys stop at nine. */
+export function Example() {
+  const [value, setValue] = createSignal(7);
+  return (
+    <div class="stack">
+      <Rating
+        value={value()}
+        max={10}
+        label="Willingness to recommend"
+        onValueChange={setValue}
+      />
+      <p data-log>{value() + " of 10"}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Rating } from "@ui-kit/svelte";
+
+  let value = $state(7);
+
+  function changed(next: number): void {
+    value = next;
+  }
+</script>
+
+<div class="stack">
+  <Rating {value} max={10} label="Willingness to recommend" onValueChange={changed} />
+  <p data-log>{value + " of 10"}</p>
 </div>
 `,
 };

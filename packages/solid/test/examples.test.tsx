@@ -59,6 +59,10 @@ import { Example as PopoverBasic } from "../../../examples/components/popover/so
 import { Example as ProgressBasic } from "../../../examples/components/progress/solid/basic";
 import { Example as RadioBasic } from "../../../examples/components/radio/solid/basic";
 import { Example as RatingBasic } from "../../../examples/components/rating/solid/basic";
+import { Example as RatingMax } from "../../../examples/components/rating/solid/max";
+import { Example as RatingDisabled } from "../../../examples/components/rating/solid/disabled";
+import { Example as RatingReadonly } from "../../../examples/components/rating/solid/readonly";
+import { Example as RatingHalf } from "../../../examples/components/rating/solid/half";
 import { Example as ResizableBasic } from "../../../examples/components/resizable/solid/basic";
 import { Example as ScrollAreaVertical } from "../../../examples/components/scroll-area/solid/vertical";
 import { Example as SegmentedControlBasic } from "../../../examples/components/segmented-control/solid/basic";
@@ -150,6 +154,10 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["progress/basic", ProgressBasic],
   ["radio/basic", RadioBasic],
   ["rating/basic", RatingBasic],
+  ["rating/max", RatingMax],
+  ["rating/disabled", RatingDisabled],
+  ["rating/readonly", RatingReadonly],
+  ["rating/half", RatingHalf],
   ["resizable/basic", ResizableBasic],
   ["scroll-area/vertical", ScrollAreaVertical],
   ["segmented-control/basic", SegmentedControlBasic],
@@ -212,7 +220,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(89);
+    expect(EXAMPLES).toHaveLength(93);
   });
 
   for (const [name, Example] of EXAMPLES) {
