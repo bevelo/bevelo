@@ -7,7 +7,7 @@ description: The one module that touches the document — layers, dismissal, foc
 
 ## The portal root
 
-Every portalled panel — dialog, menu, select, popover, toast, tooltip — is appended to one `<div data-ui-kit-layer-root>` per document, created lazily as the last child of `body`. One root, not one per overlay, because stacking order is document order inside it; the stylesheet gives that root a z-index and it needs no bookkeeping.
+Every portalled panel — dialog, menu, select, popover, toast, tooltip — is appended to one `<div data-ui-kit-layer-root>` per document, created lazily as the last child of `body`. One root, not one per overlay, because stacking order is document order inside it; the panels carry their own `position` and `z-index`, so the root itself needs no styling.
 
 `setLayerRoot(element)` points the root at a host container (a shadow root's parent, a test container). `setLayerRoot(undefined)` restores the body-level default.
 

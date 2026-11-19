@@ -49,7 +49,7 @@ handle.update({ defaultValue: "a" });
 
 Reach for the component when the kit should own the markup; reach for attaching when the markup already exists (a static page, server output, a framework template) and only the behaviour is missing. Both paths run the same keyboard and ARIA rules, because both add attributes rather than styles.
 
-The stylesheet is a package too: `@ui-kit/styles` ships design tokens and a base layer written against the attributes the components set. It is a starting point, not a requirement — see [Styling](/docs/guides/styling).
+The stylesheet is a package too: `@ui-kit/styles` ships design tokens by default, with `base.css` as an optional look written against the attributes the components set. It is a starting point, not a requirement — see [Styling](/docs/guides/styling).
 
 ## What is in the workspace
 
@@ -61,7 +61,7 @@ The stylesheet is a package too: `@ui-kit/styles` ships design tokens and a base
 | `@ui-kit/svelte` | The Svelte adapter: Svelte 5 components with rune-driven hosts. |
 | `@ui-kit/solid` | The Solid adapter: fine-grained reactivity kept out of the component's DOM. |
 | `@ui-kit/web` | The custom-element adapter. |
-| `@ui-kit/styles` | Design tokens, the attribute-keyed base layer, and the theme entry point. |
+| `@ui-kit/styles` | Design tokens by default, plus an optional attribute-keyed base layer and the theme entry point. |
 
 Each adapter has its own section under Frameworks — [React](/docs/react), [Vue](/docs/vue), [Svelte](/docs/svelte), [Solid](/docs/solid) and [Web components](/docs/web-components) — and the [component pages](/docs/components) mount every variant live in all of them.
 

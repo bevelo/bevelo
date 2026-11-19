@@ -20,7 +20,7 @@ That decision buys two things: a stylesheet selects on exactly the state the beh
 
 ## The stylesheet keys off those names
 
-`@ui-kit/styles` ships `tokens.css` (80 custom properties in nine families: colour, shadow, spacing, radius, border, stacking, size, type, motion) and `base.css` (~3,700 lines over 60 component groups). Every selector in `base.css` matches an attribute a component actually emits. The button is one control whether it renders `<button>` or `role="button"`, so both are styled together:
+`@ui-kit/styles` ships `tokens.css` (the `--ui-*` custom properties in nine families: colour, shadow, spacing, radius, border, stacking, size, type, motion) and `base.css` (~5,400 lines over the component groups, optional — `index.css` is the tokens alone). Every selector in `base.css` matches an attribute a component actually emits. The button is one control whether it renders `<button>` or `role="button"`, so both are styled together:
 
 ```css title="packages/styles/src/base.css"
 button,

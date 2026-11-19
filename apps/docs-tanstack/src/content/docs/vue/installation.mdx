@@ -9,7 +9,7 @@ pnpm add @ui-kit/core @ui-kit/vue
 
 Use it with your existing Vue 3 install; the adapter declares no peer range of its own. `@ui-kit/core` and the packages the components build on (motion, drag and drop, virtualisation, dates) come with `@ui-kit/vue` as dependencies.
 
-The stylesheet is optional, as everywhere in the kit: `@ui-kit/styles` ships the tokens and base layer, and a host with its own design system can skip it because components write state to attributes, not class names.
+The stylesheet is optional, as everywhere in the kit: `@ui-kit/styles` ships the design tokens by default, with `base.css` as an optional attribute-keyed look, and a host with its own design system can skip it because components write state to attributes, not class names.
 
 ```bash
 pnpm add @ui-kit/styles
@@ -17,4 +17,5 @@ pnpm add @ui-kit/styles
 
 ```ts
 import "@ui-kit/styles/index.css";
+import "@ui-kit/styles/base.css"; // optional: the kit's component look
 ```

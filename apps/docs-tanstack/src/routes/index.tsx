@@ -22,7 +22,7 @@ const guides = [
   {
     url: "/docs/guides/styling",
     title: "Styling",
-    summary: "The attributes are the API; tokens and a base layer come from @ui-kit/styles, theming from data-theme.",
+    summary: "The attributes are the API; tokens come from @ui-kit/styles by default, theming from data-theme.",
   },
   {
     url: "/docs/guides/keyboard-and-focus",

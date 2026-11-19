@@ -1,6 +1,6 @@
 ---
 title: Styling
-description: The attributes are the API; tokens and a base layer come from @ui-kit/styles, theming from data-theme.
+description: The attributes are the API; tokens come from @ui-kit/styles by default, theming from data-theme.
 ---
 
 The attributes are the API. A component puts its state in `aria-*` and `data-*` attributes and never in class names, so a stylesheet — yours or `@ui-kit/styles` — can select on exactly the state the behaviour is in.
@@ -20,7 +20,7 @@ The attributes worth knowing, in the order a stylesheet usually needs them:
 
 ## Tokens
 
-`@ui-kit/styles` exports `tokens.css` (colour, spacing, radius, type, motion as CSS custom properties), `base.css` (the look of every component, written against the attributes above) and `index.css` (both). Import the two separately when you want the tokens without our base layer, which is the common case for a host with its own design language.
+`@ui-kit/styles` exports `tokens.css` — colour, spacing, radius, type and motion as CSS custom properties — and nothing else by default: `index.css` is the tokens, and `base.css` is an optional starting look written against the attributes above for hosts that want the kit's own component styling. A host with its own design language imports the tokens and writes rules against the attributes; a host that wants the kit's look imports `base.css` as well.
 
 ## Theming
 
