@@ -17,6 +17,9 @@ import AccordionMultiple from "../../../examples/components/accordion/vue/multip
 import AlertDialogDecision from "../../../examples/components/alert-dialog/vue/decision.vue";
 import AutocompleteBasic from "../../../examples/components/autocomplete/vue/basic.vue";
 import AvatarImage from "../../../examples/components/avatar/vue/image.vue";
+import AvatarSizes from "../../../examples/components/avatar/vue/sizes.vue";
+import AvatarBrokenSource from "../../../examples/components/avatar/vue/broken-source.vue";
+import AvatarInitials from "../../../examples/components/avatar/vue/initials.vue";
 import ButtonBasic from "../../../examples/components/button/vue/basic.vue";
 import ButtonIcon from "../../../examples/components/button/vue/icon.vue";
 import ButtonChildren from "../../../examples/components/button/vue/children.vue";
@@ -163,6 +166,9 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["alert-dialog/decision", AlertDialogDecision],
   ["autocomplete/basic", AutocompleteBasic],
   ["avatar/image", AvatarImage],
+  ["avatar/sizes", AvatarSizes],
+  ["avatar/broken-source", AvatarBrokenSource],
+  ["avatar/initials", AvatarInitials],
   ["button/basic", ButtonBasic],
   ["button/icon", ButtonIcon],
   ["button/children", ButtonChildren],
@@ -307,7 +313,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(144);
+    expect(EXAMPLES).toHaveLength(147);
   });
 
   for (const [name, Example] of EXAMPLES) {

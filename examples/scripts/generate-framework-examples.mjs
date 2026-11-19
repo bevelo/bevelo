@@ -70,6 +70,9 @@ const CURATED = [
   { component: "alert-dialog", variant: "decision" },
   { component: "autocomplete", variant: "basic" },
   { component: "avatar", variant: "image" },
+  { component: "avatar", variant: "initials" },
+  { component: "avatar", variant: "broken-source" },
+  { component: "avatar", variant: "sizes" },
   { component: "button", variant: "basic" },
   { component: "button", variant: "disabled" },
   { component: "button", variant: "pending" },
@@ -4218,6 +4221,171 @@ export function Example() {
 `,
 };
 
+
+TEMPLATES["avatar/initials"] = {
+  // With no src the component starts in error and paints initials: first and
+  // last word for two or more words, one letter for a single word.
+  vue: `<script setup lang="ts">
+  import { Avatar } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="row">
+    <Avatar name="Ada Lovelace" />
+    <Avatar name="Grace Brewster Hopper" />
+    <Avatar name="Prince" />
+  </div>
+</template>
+`,
+  solid: `import { Avatar } from "@ui-kit/solid";
+
+/** No src: initials are the fallback, derived from the name. */
+export function Example() {
+  return (
+    <div class="row">
+      <Avatar name="Ada Lovelace" />
+      <Avatar name="Grace Brewster Hopper" />
+      <Avatar name="Prince" />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Avatar } from "@ui-kit/svelte";
+</script>
+
+<div class="row">
+  <Avatar name="Ada Lovelace" />
+  <Avatar name="Grace Brewster Hopper" />
+  <Avatar name="Prince" />
+</div>
+`,
+};
+
+TEMPLATES["avatar/broken-source"] = {
+  // A source that cannot load moves the avatar to error and shows the
+  // fallback; onStatusChange reports loading then error.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Avatar } from "@ui-kit/vue";
+
+  const status = ref("loading");
+
+  function changed(next: string): void {
+    status.value = next;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <div class="row">
+      <Avatar
+        src="/a-file-that-is-not-there.png"
+        name="Mira Patel"
+        :on-status-change="changed"
+      />
+      <p data-log>image status: {{ status }}</p>
+    </div>
+    <p class="muted">On a successful image the same log would read loaded.</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Avatar } from "@ui-kit/solid";
+
+/** A source that cannot load lands on error and shows the initials. */
+export function Example() {
+  const [status, setStatus] = createSignal("loading");
+  return (
+    <div class="stack">
+      <div class="row">
+        <Avatar
+          src="/a-file-that-is-not-there.png"
+          name="Mira Patel"
+          onStatusChange={setStatus}
+        />
+        <p data-log>image status: {status()}</p>
+      </div>
+      <p class="muted">On a successful image the same log would read loaded.</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Avatar } from "@ui-kit/svelte";
+
+  let status = $state("loading");
+
+  function changed(next: string): void {
+    status = next;
+  }
+</script>
+
+<div class="stack">
+  <div class="row">
+    <Avatar
+      src="/a-file-that-is-not-there.png"
+      name="Mira Patel"
+      onStatusChange={changed}
+    />
+    <p data-log>image status: {status}</p>
+  </div>
+  <p class="muted">On a successful image the same log would read loaded.</p>
+</div>
+`,
+};
+
+TEMPLATES["avatar/sizes"] = {
+  // size sets data-size to sm, md or lg; loading only switches the img
+  // between lazy and eager.
+  vue: `<script setup lang="ts">
+  import { Avatar } from "@ui-kit/vue";
+
+  // An inline SVG so the example does not depend on the network or on a file.
+  const portrait =
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' fill='%234b6cb0'/%3E%3Ccircle cx='32' cy='24' r='12' fill='%23ffffff'/%3E%3C/svg%3E";
+</script>
+
+<template>
+  <div class="row">
+    <Avatar :src="portrait" name="Ada Lovelace" size="sm" :loading="false" />
+    <Avatar :src="portrait" name="Ada Lovelace" size="md" />
+    <Avatar :src="portrait" name="Ada Lovelace" size="lg" />
+  </div>
+</template>
+`,
+  solid: `import { Avatar } from "@ui-kit/solid";
+
+// An inline SVG so the example does not depend on the network or on a file.
+const portrait =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' fill='%234b6cb0'/%3E%3Ccircle cx='32' cy='24' r='12' fill='%23ffffff'/%3E%3C/svg%3E";
+
+/** size sets data-size; loading=false makes the first one eager. */
+export function Example() {
+  return (
+    <div class="row">
+      <Avatar src={portrait} name="Ada Lovelace" size="sm" loading={false} />
+      <Avatar src={portrait} name="Ada Lovelace" size="md" />
+      <Avatar src={portrait} name="Ada Lovelace" size="lg" />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Avatar } from "@ui-kit/svelte";
+
+  // An inline SVG so the example does not depend on the network or on a file.
+  const portrait =
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' fill='%234b6cb0'/%3E%3Ccircle cx='32' cy='24' r='12' fill='%23ffffff'/%3E%3C/svg%3E";
+</script>
+
+<div class="row">
+  <Avatar src={portrait} name="Ada Lovelace" size="sm" loading={false} />
+  <Avatar src={portrait} name="Ada Lovelace" size="md" />
+  <Avatar src={portrait} name="Ada Lovelace" size="lg" />
+</div>
+`,
+};
 
 TEMPLATES["accordion/basic"] = {
   vue: `<script setup lang="ts">

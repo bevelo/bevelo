@@ -17,6 +17,9 @@ import { Example as AccordionMultiple } from "../../../examples/components/accor
 import { Example as AlertDialogDecision } from "../../../examples/components/alert-dialog/solid/decision";
 import { Example as AutocompleteBasic } from "../../../examples/components/autocomplete/solid/basic";
 import { Example as AvatarImage } from "../../../examples/components/avatar/solid/image";
+import { Example as AvatarSizes } from "../../../examples/components/avatar/solid/sizes";
+import { Example as AvatarBrokenSource } from "../../../examples/components/avatar/solid/broken-source";
+import { Example as AvatarInitials } from "../../../examples/components/avatar/solid/initials";
 import { Example as ButtonBasic } from "../../../examples/components/button/solid/basic";
 import { Example as ButtonIcon } from "../../../examples/components/button/solid/icon";
 import { Example as ButtonChildren } from "../../../examples/components/button/solid/children";
@@ -163,6 +166,9 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["alert-dialog/decision", AlertDialogDecision],
   ["autocomplete/basic", AutocompleteBasic],
   ["avatar/image", AvatarImage],
+  ["avatar/sizes", AvatarSizes],
+  ["avatar/broken-source", AvatarBrokenSource],
+  ["avatar/initials", AvatarInitials],
   ["button/basic", ButtonBasic],
   ["button/icon", ButtonIcon],
   ["button/children", ButtonChildren],
@@ -322,7 +328,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(144);
+    expect(EXAMPLES).toHaveLength(147);
   });
 
   for (const [name, Example] of EXAMPLES) {

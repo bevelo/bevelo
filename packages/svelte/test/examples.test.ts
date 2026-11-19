@@ -16,6 +16,9 @@ import AccordionMultiple from "../../../examples/components/accordion/svelte/mul
 import AlertDialogDecision from "../../../examples/components/alert-dialog/svelte/decision.svelte";
 import AutocompleteBasic from "../../../examples/components/autocomplete/svelte/basic.svelte";
 import AvatarImage from "../../../examples/components/avatar/svelte/image.svelte";
+import AvatarSizes from "../../../examples/components/avatar/svelte/sizes.svelte";
+import AvatarBrokenSource from "../../../examples/components/avatar/svelte/broken-source.svelte";
+import AvatarInitials from "../../../examples/components/avatar/svelte/initials.svelte";
 import ButtonBasic from "../../../examples/components/button/svelte/basic.svelte";
 import ButtonIcon from "../../../examples/components/button/svelte/icon.svelte";
 import ButtonChildren from "../../../examples/components/button/svelte/children.svelte";
@@ -162,6 +165,9 @@ const EXAMPLES = [
   ["alert-dialog/decision", AlertDialogDecision],
   ["autocomplete/basic", AutocompleteBasic],
   ["avatar/image", AvatarImage],
+  ["avatar/sizes", AvatarSizes],
+  ["avatar/broken-source", AvatarBrokenSource],
+  ["avatar/initials", AvatarInitials],
   ["button/basic", ButtonBasic],
   ["button/icon", ButtonIcon],
   ["button/children", ButtonChildren],
@@ -306,7 +312,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(144);
+    expect(EXAMPLES).toHaveLength(147);
   });
 
   for (const [name, Example] of EXAMPLES) {
