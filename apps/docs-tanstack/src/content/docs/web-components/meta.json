@@ -1,4 +1,10 @@
 {
   "title": "Web components",
-  "pages": ["index", "installation", "first-component", "web-elements"]
+  "pages": [
+    "index",
+    "installation",
+    "first-component",
+    "state-and-events",
+    "web-elements"
+  ]
 }

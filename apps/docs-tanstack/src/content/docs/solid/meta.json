@@ -1,4 +1,9 @@
 {
   "title": "Solid",
-  "pages": ["index", "installation", "first-component"]
+  "pages": [
+    "index",
+    "installation",
+    "first-component",
+    "state-and-events"
+  ]
 }

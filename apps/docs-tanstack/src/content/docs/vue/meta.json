@@ -1,4 +1,9 @@
 {
   "title": "Vue",
-  "pages": ["index", "installation", "first-component"]
+  "pages": [
+    "index",
+    "installation",
+    "first-component",
+    "state-and-events"
+  ]
 }

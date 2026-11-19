@@ -1,0 +1,77 @@
+---
+title: State and events
+description: Kebab-case props in the template, event aliases, the content slot, compound parts, and which grouping component to use.
+---
+
+The wrapper never re-implements behaviour: it declares every schema prop with `type: null` so Vue keeps it out of `attrs`, mounts the component's element inside a container it owns, and forwards prop changes through `instance.update()`. Vue never diffs the component's internals.
+
+```vue
+<script setup lang="ts">
+import { Button } from "@ui-kit/vue";
+// or the subpath that carries only this wrapper and its props type:
+// import { Button } from "@ui-kit/vue/button";
+// import type { ButtonProps } from "@ui-kit/vue/button";
+
+const save: ButtonProps = { label: "Save", onPress: () => saveIt() };
+</script>
+
+<template>
+  <Button v-bind="save" />
+</template>
+```
+
+In a template, prop names are kebab-case: `default-value`, `on-press`, `on-value-change`. Every component is importable from the barrel or from its own subpath (`@ui-kit/vue/button`).
+
+## Event aliases
+
+The schema names callbacks the way the kit thinks about them (`onPress`, `onCheckedChange`), and each wrapper declares the DOM-idiom name as an alias of the same type: `:on-click` feeds `onPress`, `:on-change` feeds a value callback such as `onValueChange`. Pass either. When a host passes both, the alias wins and the schema name is ignored, so one press can never call two handlers.
+
+```vue
+<Button label="Save" :on-press="run" />   <!-- the kit's name -->
+<Button label="Save" :on-click="run" />    <!-- the same handler type -->
+<Slider :on-change="setLevel" />           <!-- onValueChange -->
+```
+
+## The content slot, and the one thing that cannot be converted
+
+A component that renders a content slot — Dialog's panel, Menu's items, a card's body — accepts host markup as its default (or named `content`) slot. Vue's nodes are **teleported** into the slot element: Vue keeps owning them, so their state and reactivity survive inside the kit's DOM.
+
+```vue
+<template>
+  <Dialog :open="open">
+    <p>Delete <strong>this project</strong>?</p>
+  </Dialog>
+</template>
+```
+
+A component can also take description children through the `children` prop (`Child[]`), which suits server-rendered or state-built content:
+
+```vue
+<Button :children="['Open ', icon('external-link')]" :on-press="opened" />
+```
+
+Two limits are real. First, a component with no content slot renders slot content nowhere — the nodes are dropped rather than placed where the component does not own them. Second, a Vue component cannot be converted into a description: the kit's renderer builds its own DOM, so `<Button>` inside `<Dialog>` above works only because the slot channel carries real nodes, not because the inner component was described. Render framework components through slots; pass text and descriptions through props.
+
+## Composition parts
+
+Every component that renders named parts also exports a composition surface from the barrel: an `XxxRoot` that creates the instance and provides it, and one component per `data-part` (`ItemDescription`, `MenuItem`, `DialogTitle`, …). The kit still renders its own description DOM — detached, never in the document — and your element borrows exactly what the part is: the contract attributes and the listeners, projected on mount and restored on unmount. You write the markup; the part lends it the behaviour.
+
+```vue
+<script setup>
+import { ItemRoot, ItemDescription } from "@ui-kit/vue";
+</script>
+
+<template>
+  <ItemRoot description="the desc">
+    <ItemDescription>hello</ItemDescription>
+  </ItemRoot>
+</template>
+```
+
+The root renders the component's own root element with your slot children inside it — or, for a component that portals (a menu's panel, a dialog), nothing but your children, because the panel is the component's portal to place. A part used outside its root throws. This surface is `@experimental`; the data-driven wrapper remains the supported way to describe the same component by props.
+
+React is the adapter with a different composition API: its Menu, Popover, Dialog and Tooltip take marker children (`MenuTrigger`, `MenuContent`) that a hand-written root converts into the component's item list. Vue, Solid and Svelte compose through the projection parts above instead.
+
+## Controlled or uncontrolled
+
+An overlay or input is uncontrolled by default: it keeps its own value and reports changes through its callback. Pass the value prop (`open`, `value`, `checked`) and that prop becomes the truth — the component reports every request but renders only what you pass back, so a handler that ignores the write freezes it.

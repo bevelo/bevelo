@@ -1,0 +1,45 @@
+---
+title: State and events
+description: Attributes in, properties for the rest, ui-* events out, and what host DOM survives the trip into a description.
+---
+
+A web element is the kit's component behind the custom-element boundary: attributes and properties in, an element out. There is no framework runtime and no diffing — the instance patches its own DOM exactly as it does under the JSX adapters.
+
+```ts
+import "@ui-kit/web/elements”; // defines <ui-button>, <ui-input>, <ui-tabs>, ...
+```
+
+```html
+<ui-button label="Save"></ui-button>
+```
+
+Or define one element yourself with `defineElement(factory, { tag, bindings, events })` from `@ui-kit/web` — the [web elements](/docs/web-components/web-elements) page lists every pre-defined tag and the naming rules.
+
+## Attributes and properties
+
+Every schema prop is a camelCase property on the element (`el.label`, `el.open`, `el.onPress`). Props whose kind has a string form are also attributes, written kebab-case (`default-value`, `focusable-when-disabled`), and the attribute is the stored value: a property setter reflects onto it, and editing the attribute feeds the prop back. Callbacks, lists and objects are property-only — an attribute cannot carry them.
+
+```js
+const button = document.querySelector("ui-button");
+button.label = "Save";
+button.setAttribute("variant", "outline");
+button.onPress = () => console.log("pressed"); // any schema callback, as a property
+```
+
+## Events out
+
+Callbacks a definition maps in `events` also surface as `ui-*` CustomEvents: `onClick` reports as `ui-click`, `onOpenChange` as `ui-open-change`. The event does not bubble and cannot be cancelled, but it is `composed`, so a listener on the element itself — or across a shadow boundary — receives it. `event.detail` is the callback's first argument, or an array when it took several.
+
+```js
+button.addEventListener("ui-click", (event) => console.log(event.detail));
+```
+
+Both channels fire for a mapped callback: a property you assign runs first, then the event dispatches. Listen with `addEventListener` for markup that never runs script per element; assign the property when the handler needs the callback's full argument list.
+
+## Host DOM becomes a description
+
+Light-DOM children are adopted and converted to the schema's `children` descriptions: element structure, attributes and text survive; event listeners, non-attribute properties and `style` do not — a description is data. A component whose schema takes `children` but renders no content slot logs a warning and asks for the `children` property instead. For interactive row content, build descriptions or use a framework adapter, where JSX conversion preserves handlers.
+
+## Server rendering and hydration
+
+Server-rendered markup is adopted on upgrade: the element finds the DOM the server wrote, claims it, and reports `hydrated`. Attributes the server rendered are read through the same bindings, so a page that never runs the upgrade path still shows the component's server HTML.

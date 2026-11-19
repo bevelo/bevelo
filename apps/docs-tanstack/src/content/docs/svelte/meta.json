@@ -1,4 +1,9 @@
 {
   "title": "Svelte",
-  "pages": ["index", "installation", "first-component"]
+  "pages": [
+    "index",
+    "installation",
+    "first-component",
+    "state-and-events"
+  ]
 }
