@@ -22,6 +22,7 @@
 // @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
+import { formValueCarrier } from "../foundation/forms";
 import type { Child, Description } from "../render";
 
 export const OTP_TYPES = ["numeric", "alphanumeric"] as const;
@@ -75,6 +76,8 @@ export const otpInput = defineComponent({
     readOnly: prop.boolean(false),
     /** Accessible name of the group. */
     label: prop.text("Verification code"),
+    /** Form field name; when present a hidden input submits the code. */
+    name: prop.text(""),
     type: prop.choice(OTP_TYPES, "numeric"),
     /** Called once each time the code becomes complete. */
     onComplete: prop.fn<(value: string) => void>(),
@@ -250,6 +253,13 @@ export const otpInput = defineComponent({
         const cells = readCells();
         const editable = !p.disabled && !p.readOnly;
         const complete = length > 0 && cells.every((cell) => cell !== "");
+        const carrier = formValueCarrier({
+          name: p.name,
+          type: "hidden",
+          value: cells.join(""),
+          disabled: p.disabled,
+          slot: "otp-input-input",
+        });
         const stop = Math.min(focusIndex(), Math.max(0, length - 1));
         const tabIndex = (index: number): number => (p.disabled || index !== stop ? -1 : 0);
 
@@ -382,7 +392,12 @@ export const otpInput = defineComponent({
             "data-length": length,
             "data-filled-count": cells.filter((value) => value !== "").length,
           },
-          children: groupedCells(Array.from({ length }, (_, index) => cell(index))),
+          children: [
+            ...groupedCells(Array.from({ length }, (_, index) => cell(index))),
+            ...(carrier === null
+              ? []
+              : [{ tag: "input", attrs: { ...carrier, "data-part": "input" } }]),
+          ],
         };
       },
     };

@@ -313,3 +313,21 @@ describe("slider naming", () => {
     expect(instance.element.hasAttribute("aria-labelledby")).toBe(false);
   });
 });
+
+describe("form participation", () => {
+  it("submits its value through a hidden input when named", () => {
+    const instance = mount({ name: "volume", defaultValue: 30 });
+    const carrier = instance.element.querySelector<HTMLInputElement>(
+      "input[data-form-value]",
+    );
+    expect(carrier?.type).toBe("hidden");
+    expect(carrier?.name).toBe("volume");
+    expect(carrier?.value).toBe("30");
+    expect(carrier?.getAttribute("data-slot")).toBe("slider-input");
+  });
+
+  it("renders no carrier when unnamed", () => {
+    const instance = mount({ defaultValue: 30 });
+    expect(instance.element.querySelector("input[data-form-value]")).toBeNull();
+  });
+});

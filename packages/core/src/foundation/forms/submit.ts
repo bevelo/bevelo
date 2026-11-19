@@ -22,8 +22,8 @@
 export interface FormValueCarrier {
   /** Form field name. Empty means the control submits nothing. */
   readonly name: string;
-  /** `"checkbox"` submits checked state; `"hidden"` submits `value`. */
-  readonly type: "checkbox" | "hidden";
+  /** `"checkbox"`/`"radio"` submit checked state; `"hidden"` submits `value`. */
+  readonly type: "checkbox" | "radio" | "hidden";
   /** The submitted value. Omit for the checkbox "on" default. */
   readonly value?: string | undefined;
   /** For `"checkbox"`: the state the form reads. */
@@ -53,7 +53,7 @@ export function formValueCarrier(
     tabindex: -1,
     name: options.name,
     value: options.value,
-    checked: options.type === "checkbox" ? options.checked : undefined,
+    checked: options.type === "hidden" ? undefined : options.checked,
     disabled: options.disabled === true ? true : undefined,
     "data-form-value": "",
     "data-slot": options.slot,

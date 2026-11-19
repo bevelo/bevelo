@@ -21,6 +21,7 @@
 // @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
+import { formValueCarrier } from "../foundation/forms";
 
 /** Rounds to the step, in the step's own decimal precision, so a 0.1 step
  * never renders 0.30000000000000004. */
@@ -105,6 +106,8 @@ export const slider = defineComponent({
     label: prop.text(""),
     /** Id of the host element that names the thumb; becomes aria-labelledby. */
     labelledBy: prop.text(""),
+    /** Form field name; when present a hidden input submits the value. */
+    name: prop.text(""),
     /** Reports every settled value; the host owns what follows while controlled. */
     onChange: prop.fn<(value: number) => void>().aliasedAs("onValueChange"),
   },
@@ -243,6 +246,13 @@ export const slider = defineComponent({
         const value = settleValue(p.value ?? contextValue);
         const share = percent(value);
         const dragging = m.state() === "dragging";
+        const carrier = formValueCarrier({
+          name: p.name,
+          type: "hidden",
+          value: String(value),
+          disabled: p.disabled,
+          slot: "slider-input",
+        });
         return {
           tag: "div",
           attrs: {
@@ -291,6 +301,9 @@ export const slider = defineComponent({
                 "data-percent": share,
               },
             },
+            ...(carrier === null
+              ? []
+              : [{ tag: "input", attrs: { ...carrier, "data-part": "input" } }]),
           ],
           on: {
             keydown: (event) => {

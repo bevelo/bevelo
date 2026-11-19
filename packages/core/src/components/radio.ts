@@ -19,6 +19,7 @@
 // @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
+import { formValueCarrier } from "../foundation/forms";
 import type { Child, Description } from "../render";
 
 /** One radio in the group. */
@@ -92,6 +93,9 @@ export const radio = defineComponent({
     indicator: prop.list<Child>([]),
     /** The radios, in order. */
     items: prop.list<RadioItem>([]),
+    /** Form field name; when present each radio renders a hidden input that
+     * submits the group's value the way a native radio group does. */
+    name: prop.text(""),
     onChange: prop.fn<(value: string) => void>().aliasedAs("onValueChange"),
   },
   setup({ props, signal }) {
@@ -390,7 +394,20 @@ export const radio = defineComponent({
               }
             },
           },
-          children: p.items.map(itemDescription),
+          children: [
+            ...p.items.map(itemDescription),
+            ...p.items.flatMap((item) => {
+              const carrier = formValueCarrier({
+                name: p.name,
+                type: "radio",
+                value: item.value,
+                checked: item.value === selected,
+                disabled: groupDisabled || item.disabled === true,
+                slot: "radio-input",
+              });
+              return carrier === null ? [] : [{ tag: "input", attrs: { ...carrier, "data-part": "input" } }];
+            }),
+          ],
         };
       },
     };

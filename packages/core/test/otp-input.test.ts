@@ -366,3 +366,15 @@ describe("otp-input ids", () => {
     }
   });
 });
+
+describe("form participation", () => {
+  it("submits the code through a hidden input when named", () => {
+    const instance = mount({ name: "code", value: "123456" });
+    const carrier = instance.element.querySelector<HTMLInputElement>(
+      "input[data-form-value]",
+    );
+    expect(carrier?.type).toBe("hidden");
+    expect(carrier?.name).toBe("code");
+    expect(carrier?.value).toBe("123456");
+  });
+});

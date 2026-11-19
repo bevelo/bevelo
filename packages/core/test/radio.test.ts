@@ -437,3 +437,22 @@ describe("radio shapes", () => {
     expect(rowAt(instance.element, "a").hasAttribute("data-disabled")).toBe(false);
   });
 });
+
+describe("form participation", () => {
+  it("renders one hidden radio per item, checked on the selection", () => {
+    const instance = mount({ name: "flavour", items: THREE, value: "b" });
+    const carriers = instance.element.querySelectorAll<HTMLInputElement>(
+      "input[data-form-value]",
+    );
+    expect(carriers).toHaveLength(3);
+    expect([...carriers].map((input) => input.value)).toEqual(["a", "b", "c"]);
+    expect(carriers[1]?.checked).toBe(true);
+    expect(carriers[0]?.checked).toBe(false);
+    expect(carriers[0]?.name).toBe("flavour");
+  });
+
+  it("renders no carriers when unnamed", () => {
+    const instance = mount({ items: THREE });
+    expect(instance.element.querySelector("input[data-form-value]")).toBeNull();
+  });
+});
