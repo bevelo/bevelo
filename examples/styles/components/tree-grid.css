@@ -1,4 +1,4 @@
-@scope ([data-example]) {
+@scope ([data-example], [data-ui-kit-layer-root]) {
   /* The tree-grid shares the table family's cell rules (components/table.css);
      only the hierarchy marks are here: thead[data-sticky-header], rows with
      aria-level / aria-expanded / data-level / data-expanded, the twisty

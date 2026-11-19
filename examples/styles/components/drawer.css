@@ -1,5 +1,5 @@
 /* adapted: [data-slot="row"] -> :is([data-slot="row"], .row) (3); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (7). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; data-example="drawer-non-modal" -> "drawer-non-modal" (1).; "drawer/non-modal" -> "drawer-non-modal" (1). */
-@scope ([data-example]) {
+@scope ([data-example], [data-ui-kit-layer-root]) {
   /* Stacks, forms and fields take the sheet's width, not the 20rem a stack with a field gets elsewhere. */
   :scope [data-slot="drawer-content"] > :is(:is([data-slot="stack"], .stack), form) {
     width: auto;
@@ -47,8 +47,12 @@
     }
   }
 
+  /* adapted: position: relative -> fixed with per-side insets. The reference
+     wraps the panel in a full-screen flex host the sheet driver positions
+     inline; ours portals the panel itself, so the edge anchoring lives here. */
   [data-slot="drawer-content"] {
-    position: relative;
+    position: fixed;
+    z-index: 50;
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
@@ -69,12 +73,14 @@
     }
 
     &:is([data-side="bottom"], [data-side="top"]) {
+      inset-inline: 0;
       max-width: 32rem;
       height: fit-content;
       margin-inline: auto;
     }
 
     &[data-side="bottom"] {
+      bottom: 0;
       border-radius: var(--radius-popup) var(--radius-popup) 0 0;
 
       &::after {
@@ -88,6 +94,7 @@
     }
 
     &[data-side="top"] {
+      top: 0;
       border-radius: 0 0 var(--radius-popup) var(--radius-popup);
 
       &::after {
@@ -101,6 +108,7 @@
     }
 
     &:is([data-side="left"], [data-side="right"]) {
+      inset-block: 0;
       width: 20rem;
       max-width: 85vw;
       height: 100%;
@@ -108,6 +116,7 @@
     }
 
     &[data-side="left"] {
+      left: 0;
       border-radius: 0 var(--radius-popup) var(--radius-popup) 0;
 
       &::after {
@@ -121,6 +130,7 @@
     }
 
     &[data-side="right"] {
+      right: 0;
       border-radius: var(--radius-popup) 0 0 var(--radius-popup);
 
       &::after {

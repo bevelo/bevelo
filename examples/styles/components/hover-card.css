@@ -1,5 +1,5 @@
 /* adapted: [data-slot="stack"] -> :is([data-slot="stack"], .stack) (3); [data-slot="hint"] -> :is([data-slot="hint"], .muted) (1); [data-open] -> [data-state="open"] (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example]) {
+@scope ([data-example], [data-ui-kit-layer-root]) {
   [data-slot="hover-card-trigger"] {
     border-radius: 4px;
     color: var(--ink);

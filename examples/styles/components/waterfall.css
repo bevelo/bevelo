@@ -1,5 +1,5 @@
 /* adapted: --shadow-1 -> --shadow-card (2); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example]) {
+@scope ([data-example], [data-ui-kit-layer-root]) {
   /* Waterfalls grow downward as spans open, so the rows above stay put. */
   :scope:has([data-slot="waterfall"]) {
     justify-content: flex-start;

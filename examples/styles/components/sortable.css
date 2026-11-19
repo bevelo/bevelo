@@ -1,0 +1,66 @@
+@scope ([data-example], [data-ui-kit-layer-root]) {
+  /* A list whose rows can be dragged into a new order. Rows are plain blocks
+     the host draws; the list only marks the row being carried and the row it
+     would land on. */
+  [role="list"][data-orientation] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    &[data-orientation="horizontal"] {
+      flex-direction: row;
+    }
+
+    &[data-disabled] {
+      opacity: 0.6;
+    }
+  }
+
+  [role="list"][data-orientation] > [role="listitem"][data-id] {
+    box-sizing: border-box;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-row);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line-faint);
+    color: var(--ink);
+    font-size: var(--text-sm);
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+
+    &:hover {
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--halo);
+      outline-offset: 2px;
+    }
+
+    &[data-dragging] {
+      cursor: grabbing;
+      background: var(--surface-3);
+      box-shadow:
+        inset 0 0 0 1px var(--ink),
+        var(--shadow-drop);
+    }
+
+    &[data-over]:not([data-dragging]) {
+      box-shadow: inset 0 0 0 1.5px var(--ink);
+    }
+  }
+
+  /* The keyboard contract's instructions stay in the accessibility tree but
+     out of the picture. */
+  [data-part="instructions"] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

@@ -1,5 +1,5 @@
 /* adapted: [data-slot="row"] -> :is([data-slot="row"], .row) (1); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (2); [data-slot="grid"] -> :is([data-slot="grid"], .grid-2) (1); [data-slot="hint"] -> :is([data-slot="hint"], .muted) (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; data-example^="alert-dialog/" -> "alert-dialog-". */
-@scope ([data-example]) {
+@scope ([data-example], [data-ui-kit-layer-root]) {
   :scope[data-example^="alert-dialog-"] > *,
   :scope[data-example^="alert-dialog-"] > * > :is([data-slot="stack"], .stack) {
     align-items: center;

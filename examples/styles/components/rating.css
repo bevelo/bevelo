@@ -1,4 +1,4 @@
-@scope ([data-example]) {
+@scope ([data-example], [data-ui-kit-layer-root]) {
   [data-slot="rating"] {
     display: inline-flex;
     gap: 2px;

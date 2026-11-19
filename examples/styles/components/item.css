@@ -1,0 +1,116 @@
+@scope ([data-example], [data-ui-kit-layer-root]) {
+  /* One row of a list: leading mark, content, trailing hint. The swipe form
+     keeps the same row inside item-frame and parks action trays on both
+     edges; the gesture writes data-swipe-x / data-swipe-open. */
+  [data-slot="item"] {
+    box-sizing: border-box;
+    color: var(--ink);
+    font-size: var(--text-sm);
+    line-height: var(--leading);
+
+    &[data-size="sm"] {
+      min-height: var(--size-sm);
+      padding-block: var(--space-1);
+    }
+
+    &[data-size="md"] {
+      min-height: var(--size-item);
+      padding-block: var(--space-2);
+    }
+
+    &[data-variant="outline"] {
+      padding-inline: var(--space-3);
+      border-radius: var(--radius-row);
+      box-shadow: inset 0 0 0 1px var(--line-faint);
+    }
+
+    &[data-variant="muted"] {
+      padding-inline: var(--space-3);
+      border-radius: var(--radius-row);
+      background: var(--surface-2);
+    }
+
+    &[data-selected] {
+      background: color-mix(in oklab, var(--ink) 6%, transparent);
+    }
+
+    &[data-disabled] {
+      opacity: 0.5;
+    }
+  }
+
+  [data-slot="item"]:not([data-swipe]) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding-inline: var(--space-2);
+  }
+
+  [data-slot="item-leading"],
+  [data-slot="item-trailing"] {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--muted);
+  }
+
+  [data-slot="item-content"] {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  [data-slot="item-title"] {
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  [data-slot="item-description"] {
+    overflow: hidden;
+    color: var(--muted);
+    font-size: var(--text-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  [data-slot="item-meta"] {
+    color: var(--muted);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The swipe row: trays absolutely parked at the edges, the content frame
+     sliding over them on data-swipe-x. */
+  [data-slot="item-swipe"] {
+    position: relative;
+    overflow: hidden;
+  }
+
+  [data-slot="item-actions"] {
+    position: absolute;
+    inset-block: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding-inline: var(--space-2);
+
+    &[data-side="start"] {
+      inset-inline-start: 0;
+    }
+
+    &[data-side="end"] {
+      inset-inline-end: 0;
+    }
+  }
+
+  [data-slot="item-frame"] {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    background: inherit;
+    transition: transform var(--duration) ease-out;
+  }
+}

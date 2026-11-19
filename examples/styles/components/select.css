@@ -1,5 +1,5 @@
 /* adapted: [data-slot="row"] -> :is([data-slot="row"], .row) (2); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (4); [data-slot="hint"] -> :is([data-slot="hint"], .muted) (1); [data-highlighted] -> [data-active] (2); [data-checked] -> [data-state="selected"] (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; data-example^="select/" -> "select-".; "select/controlled" -> "select-controlled" (1); "select/groups" -> "select-groups" (1); "select/disabled" -> "select-disabled" (1). */
-@scope ([data-example]) {
+@scope ([data-example], [data-ui-kit-layer-root]) {
   /* The field sits near the top and centered, with room below for the open list inside the preview. */
   :scope[data-example^="select-"] {
     justify-content: flex-start;

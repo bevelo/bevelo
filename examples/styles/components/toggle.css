@@ -1,5 +1,5 @@
 /* adapted: --shadow-1 -> --shadow-card (1); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (1); [data-pressed] -> [data-state="on"] (7). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; "toggle/basic" -> "toggle-basic" (1). */
-@scope ([data-example]) {
+@scope ([data-example], [data-ui-kit-layer-root]) {
   [data-slot="toggle"] {
     display: inline-flex;
     flex-shrink: 0;

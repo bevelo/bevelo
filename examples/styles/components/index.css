@@ -1,12 +1,16 @@
-/* The 54 per-component example stylesheets, ported from the reference kit.
-   Each file is @scope ([data-example]) and keyed on the reference's [data-slot]
-   names, so it paints examples (the docs site, the playground) and nothing else.
-   The layer is imported once, by examples/styles/index.css. */
+/* The per-component example stylesheets: the reference kit's 54 ported
+   files plus the ones ui-next-only components need, each @scope'd to
+   [data-example] and [data-ui-kit-layer-root] and keyed on [data-slot]
+   names, so it paints examples (the docs site, the playground) and
+   nothing else. The layer is imported once, by examples/styles/index.css. */
 
 @import "./accordion.css";
 @import "./alert-dialog.css";
+@import "./alert.css";
+@import "./aspect-ratio.css";
 @import "./autocomplete.css";
 @import "./avatar.css";
+@import "./breadcrumb.css";
 @import "./button.css";
 @import "./calendar.css";
 @import "./carousel.css";
@@ -15,21 +19,29 @@
 @import "./color-picker.css";
 @import "./combobox.css";
 @import "./command.css";
+@import "./context-menu.css";
 @import "./date-input.css";
 @import "./date-picker.css";
 @import "./dialog.css";
+@import "./direction.css";
 @import "./drawer.css";
+@import "./empty-state.css";
+@import "./error-state.css";
 @import "./field.css";
 @import "./file-input.css";
 @import "./hover-card.css";
+@import "./icon-button.css";
 @import "./image-cropper.css";
+@import "./image.css";
 @import "./input-group.css";
 @import "./input.css";
+@import "./item.css";
 @import "./label.css";
 @import "./listbox.css";
 @import "./menu.css";
 @import "./menubar.css";
 @import "./meter.css";
+@import "./native-select.css";
 @import "./navigation-menu.css";
 @import "./number-input.css";
 @import "./otp-input.css";
@@ -45,7 +57,12 @@
 @import "./segmented-control.css";
 @import "./select.css";
 @import "./separator.css";
+@import "./sheet.css";
+@import "./sidebar.css";
+@import "./skeleton.css";
 @import "./slider.css";
+@import "./sortable.css";
+@import "./steps.css";
 @import "./switch.css";
 @import "./table.css";
 @import "./tabs.css";
@@ -55,9 +72,14 @@
 @import "./toggle.css";
 @import "./token-input.css";
 @import "./toolbar.css";
-@import "./tree-grid.css";
 @import "./tooltip.css";
+@import "./tree-grid.css";
 @import "./tree.css";
 @import "./trigger-menu.css";
 @import "./virtual-list.css";
 @import "./waterfall.css";
+/* The 54 per-component example stylesheets, ported from the reference kit.
+   Each file is @scope ([data-example], [data-ui-kit-layer-root]) and keyed on the reference's [data-slot]
+   names, so it paints examples (the docs site, the playground) and nothing else.
+   The layer is imported once, by examples/styles/index.css. */
+

@@ -1,5 +1,5 @@
 /* adapted: --shadow-1 -> --shadow-card (1); [data-slot="row"] -> :is([data-slot="row"], .row) (3); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (2); [data-slot="hint"] -> :is([data-slot="hint"], .muted) (2). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; data-example^="calendar/" -> "calendar-". */
-@scope ([data-example]) {
+@scope ([data-example], [data-ui-kit-layer-root]) {
   /* Months with five or six weeks change the height; top alignment keeps the controls still. */
   :scope[data-example^="calendar-"] {
     justify-content: flex-start;

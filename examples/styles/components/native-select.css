@@ -1,0 +1,86 @@
+@scope ([data-example], [data-ui-kit-layer-root]) {
+  /* A native select dressed as a field: the wrapper is the box (same recipe
+     as input-group and friends), the select inside is chromeless, and the
+     chevron is paint. */
+  [data-slot="native-select-wrapper"] {
+    position: relative;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: 20rem;
+    min-width: 0;
+    max-width: 100%;
+    height: var(--size);
+    padding-inline: 10px;
+    border-radius: var(--radius-control);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--ink);
+
+    &[data-size="sm"] {
+      height: var(--size-sm);
+    }
+
+    &:hover:not([data-disabled], [data-invalid]) {
+      box-shadow: inset 0 0 0 1px
+        color-mix(in oklab, var(--ink) 45%, var(--surface-1));
+    }
+
+    &:focus-within {
+      outline: 3px solid var(--halo);
+      outline-offset: 0;
+      box-shadow: inset 0 0 0 1px var(--ink);
+    }
+
+    &[data-invalid] {
+      box-shadow: inset 0 0 0 1px var(--danger);
+
+      &:focus-within {
+        outline-color: color-mix(in oklab, var(--danger) 20%, transparent);
+      }
+    }
+
+    &[data-disabled] {
+      background: var(--tint);
+      box-shadow: inset 0 0 0 1px var(--line-faint);
+      color: var(--line-disabled);
+    }
+  }
+
+  [data-slot="native-select"] {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    appearance: none;
+    cursor: pointer;
+
+    &:focus {
+      outline: none;
+    }
+
+    &:disabled {
+      cursor: default;
+    }
+  }
+
+  [data-slot="native-select-icon"] {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    margin-inline-start: var(--space-2);
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  [data-slot="native-select-label"] {
+    display: block;
+    margin-block-end: var(--space-2);
+    font-size: var(--text-sm);
+    font-weight: 500;
+  }
+}

@@ -1,5 +1,5 @@
 /* adapted: [data-slot="stack"] -> :is([data-slot="stack"], .stack) (2); [data-selected] -> [data-state="active"] (4). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; data-example^="tabs/" -> "tabs-". */
-@scope ([data-example]) {
+@scope ([data-example], [data-ui-kit-layer-root]) {
   [data-slot="tabs"] {
     display: flex;
     flex-direction: column;

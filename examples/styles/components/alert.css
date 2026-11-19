@@ -1,0 +1,122 @@
+@scope ([data-example], [data-ui-kit-layer-root]) {
+  /* A message in a bordered surface. Its children are flat — icon, slot,
+     host content, title, description, close — so the box is a grid that puts
+     the middle run in one column. Only destructive spends the palette's one
+     hue, the way meter and progress do. */
+  [data-slot="alert"] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    row-gap: var(--space-1);
+    align-items: start;
+    box-sizing: border-box;
+    width: 100%;
+    padding: var(--space-3);
+    border-radius: var(--radius-surface);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line-faint);
+    color: var(--ink);
+    font-size: var(--text-sm);
+    line-height: var(--leading);
+
+    &[data-state="dismissed"] {
+      display: none;
+    }
+
+    &[data-variant="destructive"] {
+      background: var(--danger-tint);
+      box-shadow: inset 0 0 0 1px
+        color-mix(in oklab, var(--danger) 30%, transparent);
+
+      & > [data-slot="alert-icon"] {
+        color: var(--danger);
+      }
+    }
+
+    /* Without an icon the middle column moves left; without a close button
+       the third column goes away. */
+    &:not(:has(> [data-slot="alert-icon"])) {
+      grid-template-columns: minmax(0, 1fr) auto;
+
+      & > :not([data-slot="alert-close"]) {
+        grid-column: 1;
+      }
+
+      & > [data-slot="alert-close"] {
+        grid-column: 2;
+      }
+    }
+
+    &:not(:has(> [data-slot="alert-close"])) {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    &:not(:has(> [data-slot="alert-icon"])):not(
+        :has(> [data-slot="alert-close"])
+      ) {
+      grid-template-columns: minmax(0, 1fr);
+
+      & > * {
+        grid-column: 1;
+      }
+    }
+  }
+
+  [data-slot="alert-icon"] {
+    display: inline-flex;
+    grid-column: 1;
+    grid-row: 1;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+
+    & > svg {
+      width: var(--size-icon);
+      height: var(--size-icon);
+    }
+  }
+
+  [data-slot="alert"]
+    > :not([data-slot="alert-icon"]):not([data-slot="alert-close"]) {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  [data-slot="alert-title"] {
+    font-weight: 600;
+  }
+
+  [data-slot="alert-description"] {
+    color: var(--muted);
+  }
+
+  [data-slot="alert-close"] {
+    display: inline-grid;
+    grid-column: 3;
+    grid-row: 1;
+    place-items: center;
+    align-self: start;
+    justify-self: end;
+    width: var(--size-sm);
+    height: var(--size-sm);
+    margin-block-start: calc(var(--space-1) * -1);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-row);
+    background: transparent;
+    box-shadow: none;
+    color: var(--muted);
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--tint);
+      color: var(--ink);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--halo);
+      outline-offset: 2px;
+    }
+  }
+}

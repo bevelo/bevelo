@@ -1,0 +1,13 @@
+@scope ([data-example], [data-ui-kit-layer-root]) {
+  /* A button that is only a mark. The wrapper is chrome-free — the hosted
+     button inside keeps its own slot, size and variant and already reads as a
+     square icon button through the shared button rules. */
+  [data-slot="icon-button-wrapper"][data-icon-button] {
+    display: contents;
+  }
+
+  [data-icon-button][data-disabled] [data-icon-button-host] > * {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+}

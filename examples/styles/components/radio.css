@@ -1,5 +1,5 @@
 /* adapted: [data-slot="stack"] -> :is([data-slot="stack"], .stack) (5); [data-slot="hint"] -> :is([data-slot="hint"], .muted) (1); [data-unchecked] -> [data-state="unchecked"] (3). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; data-example^="radio/" -> "radio-".; "radio/disabled" -> "radio-disabled" (1). */
-@scope ([data-example]) {
+@scope ([data-example], [data-ui-kit-layer-root]) {
   /* Each demo sits centered; a group of plain radios shrinks to its options, while cards keep their width. */
   :scope[data-example^="radio-"] > * > * {
     align-self: center;

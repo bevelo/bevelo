@@ -1,5 +1,5 @@
 /* adapted: [data-slot="row"] -> :is([data-slot="row"], .row) (1); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (2); [data-side="top"] -> [data-position^="top"] (2); [data-side="bottom"] -> [data-position^="bottom"] (1); [data-align="center"] -> [data-position$="center"] (1); [data-type="error"] -> [data-status="error"] (2); [data-type="success"] -> [data-status="success"] (1); [data-type="info"] -> [data-status="info"] (1); [data-type="warning"] -> [data-status="warning"] (1); [data-type="loading"] -> [data-status="loading"] (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; "toast/position" -> "toast-position" (2). */
-@scope ([data-example]) {
+@scope ([data-example], [data-ui-kit-layer-root]) {
   [data-slot="toast-region"] {
     --dir: -1;
     box-sizing: border-box;

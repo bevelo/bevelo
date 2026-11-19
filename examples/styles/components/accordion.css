@@ -1,5 +1,5 @@
 /* adapted: [data-slot="hint"] -> :is([data-slot="hint"], .muted) (1); [data-open] -> [data-state="open"] (3). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; data-example^="accordion/" -> "accordion-". */
-@scope ([data-example]) {
+@scope ([data-example], [data-ui-kit-layer-root]) {
   [data-slot="accordion"] {
     width: 100%;
     max-width: 28rem;

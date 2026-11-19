@@ -1,5 +1,5 @@
 /* adapted: [data-slot="stack"] -> :is([data-slot="stack"], .stack) (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example]) {
+@scope ([data-example], [data-ui-kit-layer-root]) {
   /* The view switch above a file list, one 20rem column; Preferences itself renders as display: contents. */
   :scope[data-example="preferences/basic"] :is([data-slot="stack"], .stack) {
     align-self: center;

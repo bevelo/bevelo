@@ -1,0 +1,35 @@
+@scope ([data-example], [data-ui-kit-layer-root]) {
+  /* A framed picture. The img's own box and object-fit arrive inline from the
+     component; the frame clips to its radius, holds a quiet surface while the
+     picture loads, and centres the fallback when it fails. */
+  [data-slot="image"] {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    box-sizing: border-box;
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line-faint);
+
+    &[data-state="loading"] {
+      background: var(--tint);
+    }
+  }
+
+  [data-slot="image-content"] {
+    display: block;
+  }
+
+  [data-slot="image-fallback"] {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+
+    & > svg {
+      width: calc(var(--size-icon) * 2);
+      height: calc(var(--size-icon) * 2);
+    }
+  }
+}

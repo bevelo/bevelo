@@ -1,0 +1,8 @@
+@scope ([data-example], [data-ui-kit-layer-root]) {
+  /* The context menu's own chrome is two layout-transparent markers: a
+     zero-sized anchor at the press point and the host the menu mounts into.
+     The panel itself is a menu-content, styled by the shared popup rules. */
+  [data-slot="context-menu-anchor"] {
+    pointer-events: none;
+  }
+}

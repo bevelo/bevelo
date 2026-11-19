@@ -1,5 +1,5 @@
 /* adapted: [data-slot="row"] -> :is([data-slot="row"], .row) (8); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (1); [data-slot="hint"] -> :is([data-slot="hint"], .muted) (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; data-example^="date-picker/" -> "date-picker-". */
-@scope ([data-example]) {
+@scope ([data-example], [data-ui-kit-layer-root]) {
   /* The field sits near the top, centered, with room below for the open calendar inside the preview. */
   :scope[data-example^="date-picker-"] {
     justify-content: flex-start;

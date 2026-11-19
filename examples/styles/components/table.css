@@ -1,4 +1,4 @@
-@scope ([data-example]) {
+@scope ([data-example], [data-ui-kit-layer-root]) {
   /* The table family — table[role=table|grid|treegrid] with data-selection and
      data-empty, thead[data-sticky], th[data-column|data-kind|data-align|
      data-sortable] and aria-sort, button[data-sort], tr[data-selected|

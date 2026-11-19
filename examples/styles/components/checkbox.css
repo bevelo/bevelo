@@ -1,5 +1,5 @@
 /* adapted: [data-slot="stack"] -> :is([data-slot="stack"], .stack) (2); [data-unchecked] -> [data-state="unchecked"] (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. Root box geometry is gated on :not(:has(> [data-label])) because our root is the row and holds the visible text. */
-@scope ([data-example]) {
+@scope ([data-example], [data-ui-kit-layer-root]) {
   /* adapted: our checkbox root is the row (native input + indicator + the label
      text, which our component puts in a span[data-label] inside the root) where the
      reference's root is the 16px box alone. The box geometry below applies only to

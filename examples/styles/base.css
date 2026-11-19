@@ -19,7 +19,7 @@
    an example gets — the kit ships tokens, not looks — so inside an example frame
    these rules are the whole authority, and a host that wants a different look
    writes it against the same attributes outside the scope. */
-@scope ([data-example]) {
+@scope ([data-example], [data-ui-kit-layer-root]) {
   /* ─── Elements ─── */
 
   /* The DOM adapters mount a component inside one container they own
@@ -1338,7 +1338,8 @@
   :is(
     [data-slot="alert-dialog-backdrop"],
     [data-slot="dialog-backdrop"],
-    [data-slot="drawer-backdrop"]
+    [data-slot="drawer-backdrop"],
+    [data-slot="sheet-backdrop"]
   ) {
     position: fixed;
     inset: 0;
@@ -1360,7 +1361,8 @@
       [data-slot="hover-card-content"],
       [data-slot="alert-dialog-backdrop"],
       [data-slot="dialog-backdrop"],
-      [data-slot="drawer-backdrop"]
+      [data-slot="drawer-backdrop"],
+      [data-slot="sheet-backdrop"]
     ) {
     transition: opacity var(--duration);
 

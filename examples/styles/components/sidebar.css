@@ -1,0 +1,61 @@
+@scope ([data-example], [data-ui-kit-layer-root]) {
+  /* A collapsible navigation shell. The aside owns the column and its state;
+     the nav inside is the host's list. Offcanvas collapse hides the shell
+     outright; icon collapse narrows it to a rail. */
+  [data-slot="sidebar"] {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 16rem;
+    height: 100%;
+    padding: var(--space-3);
+    border-inline-end: 1px solid var(--line-faint);
+    background: var(--surface-1);
+    color: var(--ink);
+    transition: width var(--duration) ease-out;
+
+    &[data-side="right"] {
+      border-inline-end: 0;
+      border-inline-start: 1px solid var(--line-faint);
+    }
+
+    &[data-state="collapsed"][data-collapsible="offcanvas"] {
+      display: none;
+    }
+
+    &[data-state="collapsed"][data-collapsible="icon"] {
+      width: var(--size-lg);
+      padding-inline: var(--space-2);
+      overflow: hidden;
+
+      /* Icon mode keeps the links mounted and hides their labels: text
+         collapses to nothing (the element rules set their own font-size, so
+         the zero has to reach every descendant), marks stay, and each link
+         keeps an icon-sized target. */
+      & [data-slot="sidebar-nav"] {
+        font-size: 0;
+
+        & * {
+          font-size: 0;
+        }
+
+        & :is(li, a, button, [role="link"]) {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          inline-size: 100%;
+          min-block-size: var(--size-item);
+        }
+      }
+    }
+  }
+
+  [data-slot="sidebar-nav"] {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-height: 0;
+    overflow-y: auto;
+  }
+}

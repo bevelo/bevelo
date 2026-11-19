@@ -1,5 +1,5 @@
 /* adapted: [data-slot="row"] -> :is([data-slot="row"], .row) (6); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (2); [data-in-view] -> [data-active] (1); [data-selected] -> [data-active] (2); [data-playing] -> [data-state="playing"] (2). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example]) {
+@scope ([data-example], [data-ui-kit-layer-root]) {
   [data-slot="carousel"] {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

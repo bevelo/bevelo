@@ -1,4 +1,4 @@
-@scope ([data-example]) {
+@scope ([data-example], [data-ui-kit-layer-root]) {
   /* A text field with affixes or an action inside its own box. The group is
      the box (the shared field rule gives it the width, radius and ring); the
      add-ons are muted text regions with a hairline toward the control, and

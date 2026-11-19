@@ -1,5 +1,5 @@
 /* adapted: --shadow-1 -> --shadow-card (1); [data-slot="grid"] -> :is([data-slot="grid"], .grid-2) (2); [data-slot="hint"] -> :is([data-slot="hint"], .muted) (5); [data-open] -> [data-state="open"] (2). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; data-example="navigation-menu-basic" -> "navigation-menu-basic" (1); data-example="navigation-menu-vertical" -> "navigation-menu-vertical" (1).; "navigation-menu/basic" -> "navigation-menu-basic" (1); "navigation-menu/vertical" -> "navigation-menu-vertical" (1). */
-@scope ([data-example]) {
+@scope ([data-example], [data-ui-kit-layer-root]) {
   /* The menu sits near the top, centered, with room below for its open panels inside the preview. */
   :scope:is(
     [data-example="navigation-menu-basic"],

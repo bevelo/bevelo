@@ -1,0 +1,8 @@
+@scope ([data-example], [data-ui-kit-layer-root]) {
+  /* A dir attribute carrier, not a landmark: it must never take a box of its
+     own, so the content inside lays out exactly as if the wrapper were not
+     there. */
+  [data-slot="direction"] {
+    display: contents;
+  }
+}

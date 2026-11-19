@@ -1,5 +1,5 @@
 /* adapted: --shadow-1 -> --shadow-card (1); [data-slot="row"] -> :is([data-slot="row"], .row) (1); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (3); [data-slot="grid"] -> :is([data-slot="grid"], .grid-2) (1); [data-slot="hint"] -> :is([data-slot="hint"], .muted) (4). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; "scroll-area/horizontal" -> "scroll-area-horizontal" (1). */
-@scope ([data-example]) {
+@scope ([data-example], [data-ui-kit-layer-root]) {
   [data-slot="scroll-area"] {
     position: relative;
     box-sizing: border-box;

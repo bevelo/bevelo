@@ -1,5 +1,5 @@
 /* adapted: [data-slot="row"] -> :is([data-slot="row"], .row) (4); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (5); [data-open] -> [data-state="open"] (2). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; data-example="popover-basic" -> "popover-basic" (2); data-example="popover-modal" -> "popover-modal" (3); data-example="popover-placement" -> "popover-placement" (3).; "popover/basic" -> "popover-basic" (1); "popover/modal" -> "popover-modal" (1); "popover/placement" -> "popover-placement" (1). */
-@scope ([data-example]) {
+@scope ([data-example], [data-ui-kit-layer-root]) {
   /* The trigger sits near the top, centered, with room below for the open popover inside the preview. */
   :scope:is(
     [data-example="popover-basic"],

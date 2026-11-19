@@ -1,5 +1,5 @@
 /* adapted: [data-checked] -> [data-state="checked"] (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example]) {
+@scope ([data-example], [data-ui-kit-layer-root]) {
   [data-slot="segmented-control"] {
     position: relative;
     display: inline-flex;

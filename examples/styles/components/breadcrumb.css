@@ -1,0 +1,66 @@
+@scope ([data-example], [data-ui-kit-layer-root]) {
+  /* Where the reader is in a hierarchy. Links read as links, the current page
+     is text with aria-current, and separators are paint, not content. */
+  [data-slot="breadcrumb"] {
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+
+  [data-slot="breadcrumb-list"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  [data-slot="breadcrumb-item"] {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  [data-slot="breadcrumb-link"] {
+    color: var(--muted);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--ink);
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--halo);
+      outline-offset: 2px;
+      border-radius: var(--radius-row);
+    }
+  }
+
+  [data-slot="breadcrumb-page"],
+  [data-slot="breadcrumb-text"] {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  [data-slot="breadcrumb-separator"] {
+    display: inline-flex;
+    align-items: center;
+    color: var(--line-disabled);
+
+    & > svg {
+      width: var(--text-xs);
+      height: var(--text-xs);
+    }
+  }
+
+  [data-slot="breadcrumb-ellipsis"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5em;
+    color: var(--muted);
+  }
+}

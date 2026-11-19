@@ -1,11 +1,11 @@
 ---
 title: Visual audit
-generated: 2026-11-16T10:31:04.619Z
-build: UnUrNmR-o4EXesZA4GCZ1
-source: http://127.0.0.1:50441
-routes: 67
-figures: 294
-combinations: 268
+generated: 2026-11-19T19:45:22.160Z
+build: 6d4e9530a1a0a7d1
+source: http://localhost:5322
+routes: 88
+figures: 356
+combinations: 352
 viewports: 1440x900, 390x844
 themes: light, dark
 failures: 0
@@ -31,9 +31,9 @@ Each failing figure is screenshotted into `docs/visual-audit/`. One row is one e
 
 | | |
 | --- | --- |
-| pages | 67 |
-| combinations | 268 |
-| example figures | 294 |
+| pages | 88 |
+| combinations | 352 |
+| example figures | 356 |
 | failures | 0 |
 | baseline | 0 |
 | components with failures | 0 |
@@ -47,10 +47,10 @@ No failures.
 
 ## Reproducing
 
-- `node scripts/audit-visuals.mjs` after `pnpm build`: spawns Next on the built app, rewrites this report, and exits non-zero when the count is above the baseline in the frontmatter.
+- `node scripts/audit-visuals.mjs` after `pnpm build`: spawns the built docs server (apps/docs-tanstack/dist) on a free port, rewrites this report, and exits non-zero when the count is above the baseline in the frontmatter.
 - `node scripts/audit-visuals.mjs --update-baseline` accepts today count (the only way the baseline moves up).
 - `node scripts/audit-visuals.mjs --self-test` plants one defect per check and fails if a check stopped firing, so a clean run cannot be a dead gate.
-- `AUDIT_ONLY=button,carousel` audits a subset; `AUDIT_BASE_URL=http://127.0.0.1:5321` uses a running server instead of starting one.
+- `AUDIT_ONLY=button,carousel` audits a subset; `AUDIT_BASE_URL=http://127.0.0.1:5322` uses a running server instead of starting one.
 
 ## Not covered
 

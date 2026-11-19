@@ -1,5 +1,5 @@
 /* adapted: [data-slot="row"] -> :is([data-slot="row"], .row) (3); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (4). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example]) {
+@scope ([data-example], [data-ui-kit-layer-root]) {
   /* Stacks and forms take the dialog's width, not the 20rem a stack with a field gets elsewhere. */
   :scope [data-slot="dialog-content"] > :is(:is([data-slot="stack"], .stack), form) {
     width: auto;
