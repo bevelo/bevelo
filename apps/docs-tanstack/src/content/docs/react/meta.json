@@ -9,6 +9,7 @@
     "server-rendering",
     "popups",
     "lists-and-menus",
+    "styling-and-animation",
     "react-parity"
   ]
 }
