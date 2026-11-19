@@ -112,6 +112,9 @@ import { Example as RatingReadonly } from "../../../examples/components/rating/s
 import { Example as RatingHalf } from "../../../examples/components/rating/solid/half";
 import { Example as ResizableBasic } from "../../../examples/components/resizable/solid/basic";
 import { Example as ScrollAreaVertical } from "../../../examples/components/scroll-area/solid/vertical";
+import { Example as ScrollAreaFits } from "../../../examples/components/scroll-area/solid/fits";
+import { Example as ScrollAreaBoth } from "../../../examples/components/scroll-area/solid/both";
+import { Example as ScrollAreaHorizontal } from "../../../examples/components/scroll-area/solid/horizontal";
 import { Example as SegmentedControlBasic } from "../../../examples/components/segmented-control/solid/basic";
 import { Example as SegmentedControlRtl } from "../../../examples/components/segmented-control/solid/rtl";
 import { Example as SegmentedControlDisabled } from "../../../examples/components/segmented-control/solid/disabled";
@@ -272,6 +275,9 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["rating/half", RatingHalf],
   ["resizable/basic", ResizableBasic],
   ["scroll-area/vertical", ScrollAreaVertical],
+  ["scroll-area/fits", ScrollAreaFits],
+  ["scroll-area/both", ScrollAreaBoth],
+  ["scroll-area/horizontal", ScrollAreaHorizontal],
   ["segmented-control/basic", SegmentedControlBasic],
   ["segmented-control/rtl", SegmentedControlRtl],
   ["segmented-control/disabled", SegmentedControlDisabled],
@@ -350,7 +356,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(158);
+    expect(EXAMPLES).toHaveLength(161);
   });
 
   for (const [name, Example] of EXAMPLES) {

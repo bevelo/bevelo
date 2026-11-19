@@ -112,6 +112,9 @@ import RatingReadonly from "../../../examples/components/rating/vue/readonly.vue
 import RatingHalf from "../../../examples/components/rating/vue/half.vue";
 import ResizableBasic from "../../../examples/components/resizable/vue/basic.vue";
 import ScrollAreaVertical from "../../../examples/components/scroll-area/vue/vertical.vue";
+import ScrollAreaFits from "../../../examples/components/scroll-area/vue/fits.vue";
+import ScrollAreaBoth from "../../../examples/components/scroll-area/vue/both.vue";
+import ScrollAreaHorizontal from "../../../examples/components/scroll-area/vue/horizontal.vue";
 import SegmentedControlBasic from "../../../examples/components/segmented-control/vue/basic.vue";
 import SegmentedControlRtl from "../../../examples/components/segmented-control/vue/rtl.vue";
 import SegmentedControlDisabled from "../../../examples/components/segmented-control/vue/disabled.vue";
@@ -272,6 +275,9 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["rating/half", RatingHalf],
   ["resizable/basic", ResizableBasic],
   ["scroll-area/vertical", ScrollAreaVertical],
+  ["scroll-area/fits", ScrollAreaFits],
+  ["scroll-area/both", ScrollAreaBoth],
+  ["scroll-area/horizontal", ScrollAreaHorizontal],
   ["segmented-control/basic", SegmentedControlBasic],
   ["segmented-control/rtl", SegmentedControlRtl],
   ["segmented-control/disabled", SegmentedControlDisabled],
@@ -335,7 +341,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(158);
+    expect(EXAMPLES).toHaveLength(161);
   });
 
   for (const [name, Example] of EXAMPLES) {

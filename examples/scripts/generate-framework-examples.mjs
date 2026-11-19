@@ -165,6 +165,9 @@ const CURATED = [
   { component: "rating", variant: "max" },
   { component: "resizable", variant: "basic" },
   { component: "scroll-area", variant: "vertical" },
+  { component: "scroll-area", variant: "horizontal" },
+  { component: "scroll-area", variant: "both" },
+  { component: "scroll-area", variant: "fits" },
   { component: "segmented-control", variant: "basic" },
   { component: "segmented-control", variant: "controlled" },
   { component: "segmented-control", variant: "disabled" },
@@ -9731,6 +9734,194 @@ export function Example() {
 <div class="stack">
   <div style="height: 180px; width: 260px">
     <ScrollArea label="Activity log" children={rows} onScroll={changed} />
+  </div>
+  <p data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["scroll-area/horizontal"] = {
+  vue: `<script setup lang="ts">
+  import { ScrollArea } from "@ui-kit/vue";
+  import type { Child } from "@ui-kit/core";
+
+  const wideRows: Child[] = Array.from({ length: 8 }, (_, index) => ({
+    tag: "p",
+    children: ["row-" + String(index + 1) + "-" + "0123456789".repeat(4)],
+  }));
+</script>
+
+<template>
+  <div style="width: 280px">
+    <ScrollArea label="Wide data" orientation="horizontal" :children="wideRows" />
+  </div>
+</template>
+`,
+  solid: `import { ScrollArea } from "@ui-kit/solid";
+import type { Child } from "@ui-kit/core";
+
+const wideRows: Child[] = Array.from({ length: 8 }, (_, index) => ({
+  tag: "p",
+  children: ["row-" + String(index + 1) + "-" + "0123456789".repeat(4)],
+}));
+
+export function Example() {
+  return (
+    <div style={{ width: "280px" }}>
+      <ScrollArea label="Wide data" orientation="horizontal" children={wideRows} />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { ScrollArea } from "@ui-kit/svelte";
+  import type { Child } from "@ui-kit/core";
+
+  const wideRows: Child[] = Array.from({ length: 8 }, (_, index) => ({
+    tag: "p",
+    children: ["row-" + String(index + 1) + "-" + "0123456789".repeat(4)],
+  }));
+</script>
+
+<div style="width: 280px">
+  <ScrollArea label="Wide data" orientation="horizontal" children={wideRows} />
+</div>
+`,
+};
+
+TEMPLATES["scroll-area/both"] = {
+  vue: `<script setup lang="ts">
+  import { ScrollArea } from "@ui-kit/vue";
+  import type { Child } from "@ui-kit/core";
+
+  const wideRows: Child[] = Array.from({ length: 18 }, (_, index) => ({
+    tag: "p",
+    children: ["row-" + String(index + 1) + "-" + "0123456789".repeat(4)],
+  }));
+</script>
+
+<template>
+  <div style="height: 180px; width: 260px">
+    <ScrollArea
+      label="Code sample"
+      orientation="both"
+      :scrollbar-size="12"
+      :children="wideRows"
+    />
+  </div>
+</template>
+`,
+  solid: `import { ScrollArea } from "@ui-kit/solid";
+import type { Child } from "@ui-kit/core";
+
+const wideRows: Child[] = Array.from({ length: 18 }, (_, index) => ({
+  tag: "p",
+  children: ["row-" + String(index + 1) + "-" + "0123456789".repeat(4)],
+}));
+
+export function Example() {
+  return (
+    <div style={{ height: "180px", width: "260px" }}>
+      <ScrollArea
+        label="Code sample"
+        orientation="both"
+        scrollbarSize={12}
+        children={wideRows}
+      />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { ScrollArea } from "@ui-kit/svelte";
+  import type { Child } from "@ui-kit/core";
+
+  const wideRows: Child[] = Array.from({ length: 18 }, (_, index) => ({
+    tag: "p",
+    children: ["row-" + String(index + 1) + "-" + "0123456789".repeat(4)],
+  }));
+</script>
+
+<div style="height: 180px; width: 260px">
+  <ScrollArea
+    label="Code sample"
+    orientation="both"
+    scrollbarSize={12}
+    children={wideRows}
+  />
+</div>
+`,
+};
+
+TEMPLATES["scroll-area/fits"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { ScrollArea } from "@ui-kit/vue";
+  import type { Child } from "@ui-kit/core";
+
+  const rows: Child[] = Array.from({ length: 2 }, (_, index) => ({
+    tag: "p",
+    children: ["Row " + String(index + 1) + " — enough text to overflow the viewport."],
+  }));
+  const log = ref("at rest");
+
+  function changed(position: { x: number; y: number }): void {
+    log.value = "x " + position.x + ", y " + position.y;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <div :style="{ height: '140px', width: '260px' }">
+      <ScrollArea label="Short content" :children="rows" :on-scroll="changed" />
+    </div>
+    <p data-log>{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { ScrollArea } from "@ui-kit/solid";
+import type { Child } from "@ui-kit/core";
+
+const rows: Child[] = Array.from({ length: 2 }, (_, index) => ({
+  tag: "p",
+  children: ["Row " + String(index + 1) + " — enough text to overflow the viewport."],
+}));
+
+export function Example() {
+  const [log, setLog] = createSignal("at rest");
+  return (
+    <div class="stack">
+      <div style={{ height: "140px", width: "260px" }}>
+        <ScrollArea
+          label="Short content"
+          children={rows}
+          onScroll={(position) => setLog("x " + position.x + ", y " + position.y)}
+        />
+      </div>
+      <p data-log>{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { ScrollArea } from "@ui-kit/svelte";
+  import type { Child } from "@ui-kit/core";
+
+  const rows: Child[] = Array.from({ length: 2 }, (_, index) => ({
+    tag: "p",
+    children: ["Row " + String(index + 1) + " — enough text to overflow the viewport."],
+  }));
+  let log = $state("at rest");
+
+  function changed(position: { x: number; y: number }): void {
+    log = "x " + position.x + ", y " + position.y;
+  }
+</script>
+
+<div class="stack">
+  <div style="height: 140px; width: 260px">
+    <ScrollArea label="Short content" children={rows} onScroll={changed} />
   </div>
   <p data-log>{log}</p>
 </div>
