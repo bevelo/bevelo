@@ -164,6 +164,9 @@ const CURATED = [
   { component: "resizable", variant: "basic" },
   { component: "scroll-area", variant: "vertical" },
   { component: "segmented-control", variant: "basic" },
+  { component: "segmented-control", variant: "controlled" },
+  { component: "segmented-control", variant: "disabled" },
+  { component: "segmented-control", variant: "rtl" },
   { component: "select", variant: "basic" },
   { component: "select", variant: "controlled" },
   { component: "select", variant: "multiple" },
@@ -9707,6 +9710,262 @@ export function Example() {
 
 <div class="stack">
   <SegmentedControl label="Range" defaultValue="week" {items} onValueChange={changed} />
+  <p data-log>selected: {log}</p>
+</div>
+`,
+};
+
+TEMPLATES["segmented-control/controlled"] = {
+  // Controlled: the host owns the value and can reset it from a Button the
+  // control does not own.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Button, SegmentedControl } from "@ui-kit/vue";
+
+  const value = ref("day");
+  const items = [
+    { value: "hour", label: "Hour" },
+    { value: "day", label: "Day" },
+    { value: "week", label: "Week" },
+  ];
+
+  function changed(next: string): void {
+    value.value = next;
+  }
+
+  function reset(): void {
+    value.value = "day";
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <SegmentedControl
+      label="Granularity"
+      :value="value"
+      :items="items"
+      :on-value-change="changed"
+    />
+    <div class="row">
+      <Button label="Reset to day" :on-press="reset" />
+      <span class="muted">value: {{ value }}</span>
+    </div>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Button, SegmentedControl } from "@ui-kit/solid";
+import type { SegmentedItem } from "@ui-kit/core";
+
+const items: readonly SegmentedItem[] = [
+  { value: "hour", label: "Hour" },
+  { value: "day", label: "Day" },
+  { value: "week", label: "Week" },
+];
+
+/** Controlled: a host Button resets the selection the control reports. */
+export function Example() {
+  const [value, setValue] = createSignal("day");
+  return (
+    <div class="stack">
+      <SegmentedControl
+        label="Granularity"
+        value={value()}
+        items={items}
+        onValueChange={setValue}
+      />
+      <div class="row">
+        <Button label="Reset to day" onPress={() => setValue("day")} />
+        <span class="muted">value: {value()}</span>
+      </div>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Button, SegmentedControl } from "@ui-kit/svelte";
+  import type { SegmentedItem } from "@ui-kit/core";
+
+  let value = $state("day");
+
+  const items: readonly SegmentedItem[] = [
+    { value: "hour", label: "Hour" },
+    { value: "day", label: "Day" },
+    { value: "week", label: "Week" },
+  ];
+
+  function changed(next: string): void {
+    value = next;
+  }
+</script>
+
+<div class="stack">
+  <SegmentedControl label="Granularity" {value} {items} onValueChange={changed} />
+  <div class="row">
+    <Button label="Reset to day" onClick={() => (value = "day")} />
+    <span class="muted">value: {value}</span>
+  </div>
+</div>
+`,
+};
+
+TEMPLATES["segmented-control/disabled"] = {
+  // A disabled control has no tab stop; a disabled item is announced but
+  // skipped by every movement.
+  vue: `<script setup lang="ts">
+  import { SegmentedControl } from "@ui-kit/vue";
+
+  const all = [
+    { value: "day", label: "Day" },
+    { value: "week", label: "Week" },
+    { value: "month", label: "Month" },
+  ];
+  const partial = [
+    { value: "day", label: "Day" },
+    { value: "week", label: "Week (unavailable)", disabled: true },
+    { value: "month", label: "Month" },
+  ];
+</script>
+
+<template>
+  <div class="stack">
+    <SegmentedControl
+      label="Disabled control"
+      disabled
+      default-value="week"
+      :items="all"
+    />
+    <SegmentedControl
+      label="Partially available"
+      default-value="day"
+      :items="partial"
+    />
+  </div>
+</template>
+`,
+  solid: `import { SegmentedControl } from "@ui-kit/solid";
+import type { SegmentedItem } from "@ui-kit/core";
+
+const all: readonly SegmentedItem[] = [
+  { value: "day", label: "Day" },
+  { value: "week", label: "Week" },
+  { value: "month", label: "Month" },
+];
+const partial: readonly SegmentedItem[] = [
+  { value: "day", label: "Day" },
+  { value: "week", label: "Week (unavailable)", disabled: true },
+  { value: "month", label: "Month" },
+];
+
+/** Root disabled removes the tab stop; an item disabled is skipped. */
+export function Example() {
+  return (
+    <div class="stack">
+      <SegmentedControl label="Disabled control" disabled defaultValue="week" items={all} />
+      <SegmentedControl label="Partially available" defaultValue="day" items={partial} />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { SegmentedControl } from "@ui-kit/svelte";
+  import type { SegmentedItem } from "@ui-kit/core";
+
+  const all: readonly SegmentedItem[] = [
+    { value: "day", label: "Day" },
+    { value: "week", label: "Week" },
+    { value: "month", label: "Month" },
+  ];
+  const partial: readonly SegmentedItem[] = [
+    { value: "day", label: "Day" },
+    { value: "week", label: "Week (unavailable)", disabled: true },
+    { value: "month", label: "Month" },
+  ];
+</script>
+
+<div class="stack">
+  <SegmentedControl label="Disabled control" disabled defaultValue="week" items={all} />
+  <SegmentedControl label="Partially available" defaultValue="day" items={partial} />
+</div>
+`,
+};
+
+TEMPLATES["segmented-control/rtl"] = {
+  // Inside dir=rtl the arrow pair follows the reading direction: ArrowLeft
+  // moves to the next segment.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { SegmentedControl } from "@ui-kit/vue";
+
+  const log = ref("small");
+  const sizes = [
+    { value: "small", label: "Small" },
+    { value: "medium", label: "Medium" },
+    { value: "large", label: "Large" },
+  ];
+
+  function changed(next: string): void {
+    log.value = next;
+  }
+</script>
+
+<template>
+  <div dir="rtl" class="stack">
+    <SegmentedControl
+      label="Size"
+      default-value="small"
+      :items="sizes"
+      :on-value-change="changed"
+    />
+    <p data-log>selected: {{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { SegmentedControl } from "@ui-kit/solid";
+import type { SegmentedItem } from "@ui-kit/core";
+
+const sizes: readonly SegmentedItem[] = [
+  { value: "small", label: "Small" },
+  { value: "medium", label: "Medium" },
+  { value: "large", label: "Large" },
+];
+
+/** dir=rtl swaps the arrow pair; nothing else about the control changes. */
+export function Example() {
+  const [log, setLog] = createSignal("small");
+  return (
+    <div dir="rtl" class="stack">
+      <SegmentedControl
+        label="Size"
+        defaultValue="small"
+        items={sizes}
+        onValueChange={setLog}
+      />
+      <p data-log>selected: {log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { SegmentedControl } from "@ui-kit/svelte";
+  import type { SegmentedItem } from "@ui-kit/core";
+
+  let log = $state("small");
+
+  const sizes: readonly SegmentedItem[] = [
+    { value: "small", label: "Small" },
+    { value: "medium", label: "Medium" },
+    { value: "large", label: "Large" },
+  ];
+
+  function changed(next: string): void {
+    log = next;
+  }
+</script>
+
+<div dir="rtl" class="stack">
+  <SegmentedControl label="Size" defaultValue="small" {sizes} onValueChange={changed} />
   <p data-log>selected: {log}</p>
 </div>
 `,
