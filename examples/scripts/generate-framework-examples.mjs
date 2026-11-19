@@ -191,6 +191,9 @@ const CURATED = [
   { component: "token-input", variant: "basic" },
   { component: "toolbar", variant: "basic" },
   { component: "tooltip", variant: "basic" },
+  { component: "tooltip", variant: "instant" },
+  { component: "tooltip", variant: "controlled" },
+  { component: "tooltip", variant: "open-at-mount" },
   { component: "tree", variant: "basic" },
   { component: "tree-grid", variant: "basic" },
   { component: "trigger-menu", variant: "basic" },
@@ -3618,6 +3621,318 @@ export function Example() {
     onOpenChange={changed}
   />
   <p class="muted">Hover or focus Save, then press Escape while it is open.</p>
+</div>
+`,
+};
+
+TEMPLATES["tooltip/instant"] = {
+  // delayDuration and closeDelay are props: zero opens and closes at once.
+  // placement="right" is a preference that flips when the viewport has no room.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Tooltip } from "@ui-kit/vue";
+
+  const trigger = ref<HTMLButtonElement | null>(null);
+  const open = ref(false);
+
+  function anchor(): Element | undefined {
+    return trigger.value ?? undefined;
+  }
+
+  function changed(next: boolean): void {
+    open.value = next;
+  }
+</script>
+
+<template>
+  <div class="row">
+    <button
+      ref="trigger"
+      type="button"
+      @pointerenter="open = true"
+      @pointerleave="open = false"
+      @focus="open = true"
+      @blur="open = false"
+    >
+      Formatting help
+    </button>
+    <Tooltip
+      label="F2 opens the formatting panel"
+      placement="right"
+      :delay-duration="0"
+      :close-delay="0"
+      :open="open"
+      :anchor="anchor"
+      :on-open-change="changed"
+    />
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Tooltip } from "@ui-kit/solid";
+
+/** delayDuration=0, closeDelay=0: the panel follows the pointer instantly. */
+export function Example() {
+  let trigger!: HTMLButtonElement;
+  const [open, setOpen] = createSignal(false);
+  return (
+    <div class="row">
+      <button
+        ref={trigger}
+        type="button"
+        onPointerEnter={() => setOpen(true)}
+        onPointerLeave={() => setOpen(false)}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+      >
+        Formatting help
+      </button>
+      <Tooltip
+        label="F2 opens the formatting panel"
+        placement="right"
+        delayDuration={0}
+        closeDelay={0}
+        open={open()}
+        anchor={() => trigger}
+        onOpenChange={setOpen}
+      />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Tooltip } from "@ui-kit/svelte";
+
+  let open = $state(false);
+  let trigger: HTMLButtonElement | undefined;
+
+  function anchor(): Element | undefined {
+    return trigger;
+  }
+
+  function changed(next: boolean): void {
+    open = next;
+  }
+</script>
+
+<div class="row">
+  <button
+    bind:this={trigger}
+    type="button"
+    onpointerenter={() => (open = true)}
+    onpointerleave={() => (open = false)}
+    onfocus={() => (open = true)}
+    onblur={() => (open = false)}
+  >
+    Formatting help
+  </button>
+  <Tooltip
+    label="F2 opens the formatting panel"
+    placement="right"
+    delayDuration={0}
+    closeDelay={0}
+    {open}
+    {anchor}
+    onOpenChange={changed}
+  />
+</div>
+`,
+};
+
+TEMPLATES["tooltip/controlled"] = {
+  // Controlled: the host owns open; host buttons can open or close without a
+  // pointer, and Escape reports through onOpenChange.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Tooltip } from "@ui-kit/vue";
+
+  const trigger = ref<HTMLButtonElement | null>(null);
+  const open = ref(false);
+
+  function anchor(): Element | undefined {
+    return trigger.value ?? undefined;
+  }
+
+  function changed(next: boolean): void {
+    open.value = next;
+  }
+</script>
+
+<template>
+  <div class="row">
+    <button
+      ref="trigger"
+      type="button"
+      aria-describedby="tooltip-controlled"
+      @pointerenter="open = true"
+      @pointerleave="open = false"
+      @focus="open = true"
+      @blur="open = false"
+    >
+      Autosave
+    </button>
+    <Tooltip
+      id="tooltip-controlled"
+      label="Autosave keeps a copy every 30 seconds"
+      :open="open"
+      :anchor="anchor"
+      :on-open-change="changed"
+    />
+    <div class="row">
+      <button type="button" @click="open = true">Open from the host</button>
+      <button type="button" @click="open = false">Close from the host</button>
+      <p class="muted" data-log>open: {{ open }}</p>
+    </div>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Tooltip } from "@ui-kit/solid";
+
+/** Controlled: the host owns open and can flip it without a pointer. */
+export function Example() {
+  let trigger!: HTMLButtonElement;
+  const [open, setOpen] = createSignal(false);
+  return (
+    <div class="row">
+      <button
+        ref={trigger}
+        type="button"
+        aria-describedby="tooltip-controlled"
+        onPointerEnter={() => setOpen(true)}
+        onPointerLeave={() => setOpen(false)}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+      >
+        Autosave
+      </button>
+      <Tooltip
+        id="tooltip-controlled"
+        label="Autosave keeps a copy every 30 seconds"
+        open={open()}
+        anchor={() => trigger}
+        onOpenChange={setOpen}
+      />
+      <div class="row">
+        <button type="button" onClick={() => setOpen(true)}>
+          Open from the host
+        </button>
+        <button type="button" onClick={() => setOpen(false)}>
+          Close from the host
+        </button>
+        <p class="muted" data-log>open: {String(open())}</p>
+      </div>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Tooltip } from "@ui-kit/svelte";
+
+  let open = $state(false);
+  let trigger: HTMLButtonElement | undefined;
+
+  function anchor(): Element | undefined {
+    return trigger;
+  }
+
+  function changed(next: boolean): void {
+    open = next;
+  }
+</script>
+
+<div class="row">
+  <button
+    bind:this={trigger}
+    type="button"
+    aria-describedby="tooltip-controlled"
+    onpointerenter={() => (open = true)}
+    onpointerleave={() => (open = false)}
+    onfocus={() => (open = true)}
+    onblur={() => (open = false)}
+  >
+    Autosave
+  </button>
+  <Tooltip
+    id="tooltip-controlled"
+    label="Autosave keeps a copy every 30 seconds"
+    {open}
+    {anchor}
+    onOpenChange={changed}
+  />
+  <div class="row">
+    <button type="button" onclick={() => (open = true)}>Open from the host</button>
+    <button type="button" onclick={() => (open = false)}>Close from the host</button>
+    <p class="muted" data-log>open: {String(open)}</p>
+  </div>
+</div>
+`,
+};
+
+TEMPLATES["tooltip/open-at-mount"] = {
+  // defaultOpen opens the uncontrollable tooltip with no gesture; the panel
+  // still waits for the anchor before it takes a placement.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Tooltip } from "@ui-kit/vue";
+
+  const anchor = ref<HTMLButtonElement | null>(null);
+
+  function anchorEl(): Element | undefined {
+    return anchor.value ?? undefined;
+  }
+</script>
+
+<template>
+  <div class="row">
+    <button ref="anchor" type="button">Export</button>
+    <Tooltip
+      label="Writes a PDF next to the original file"
+      placement="bottom"
+      default-open
+      :anchor="anchorEl"
+    />
+  </div>
+</template>
+`,
+  solid: `import { Tooltip } from "@ui-kit/solid";
+
+/** defaultOpen: open with no gesture; Escape still closes it. */
+export function Example() {
+  let anchor!: HTMLButtonElement;
+  return (
+    <div class="row">
+      <button ref={anchor} type="button">
+        Export
+      </button>
+      <Tooltip
+        label="Writes a PDF next to the original file"
+        placement="bottom"
+        defaultOpen
+        anchor={() => anchor}
+      />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Tooltip } from "@ui-kit/svelte";
+
+  let anchor: HTMLButtonElement | undefined;
+
+  function anchorEl(): Element | undefined {
+    return anchor;
+  }
+</script>
+
+<div class="row">
+  <button bind:this={anchor} type="button">Export</button>
+  <Tooltip
+    label="Writes a PDF next to the original file"
+    placement="bottom"
+    defaultOpen
+    anchor={anchorEl}
+  />
 </div>
 `,
 };

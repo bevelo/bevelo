@@ -137,6 +137,9 @@ import ToggleGroupMultiple from "../../../examples/components/toggle-group/svelt
 import TokenInputBasic from "../../../examples/components/token-input/svelte/basic.svelte";
 import ToolbarBasic from "../../../examples/components/toolbar/svelte/basic.svelte";
 import TooltipBasic from "../../../examples/components/tooltip/svelte/basic.svelte";
+import TooltipOpenAtMount from "../../../examples/components/tooltip/svelte/open-at-mount.svelte";
+import TooltipControlled from "../../../examples/components/tooltip/svelte/controlled.svelte";
+import TooltipInstant from "../../../examples/components/tooltip/svelte/instant.svelte";
 import TreeBasic from "../../../examples/components/tree/svelte/basic.svelte";
 import TreeGridBasic from "../../../examples/components/tree-grid/svelte/basic.svelte";
 import TriggerMenuBasic from "../../../examples/components/trigger-menu/svelte/basic.svelte";
@@ -273,6 +276,9 @@ const EXAMPLES = [
   ["token-input/basic", TokenInputBasic],
   ["toolbar/basic", ToolbarBasic],
   ["tooltip/basic", TooltipBasic],
+  ["tooltip/open-at-mount", TooltipOpenAtMount],
+  ["tooltip/controlled", TooltipControlled],
+  ["tooltip/instant", TooltipInstant],
   ["tree/basic", TreeBasic],
   ["tree-grid/basic", TreeGridBasic],
   ["trigger-menu/basic", TriggerMenuBasic],
@@ -286,7 +292,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(134);
+    expect(EXAMPLES).toHaveLength(137);
   });
 
   for (const [name, Example] of EXAMPLES) {

@@ -138,6 +138,9 @@ import { Example as ToggleGroupMultiple } from "../../../examples/components/tog
 import { Example as TokenInputBasic } from "../../../examples/components/token-input/solid/basic";
 import { Example as ToolbarBasic } from "../../../examples/components/toolbar/solid/basic";
 import { Example as TooltipBasic } from "../../../examples/components/tooltip/solid/basic";
+import { Example as TooltipOpenAtMount } from "../../../examples/components/tooltip/solid/open-at-mount";
+import { Example as TooltipControlled } from "../../../examples/components/tooltip/solid/controlled";
+import { Example as TooltipInstant } from "../../../examples/components/tooltip/solid/instant";
 import { Example as TreeBasic } from "../../../examples/components/tree/solid/basic";
 import { Example as TreeGridBasic } from "../../../examples/components/tree-grid/solid/basic";
 import { Example as TriggerMenuBasic } from "../../../examples/components/trigger-menu/solid/basic";
@@ -274,6 +277,9 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["token-input/basic", TokenInputBasic],
   ["toolbar/basic", ToolbarBasic],
   ["tooltip/basic", TooltipBasic],
+  ["tooltip/open-at-mount", TooltipOpenAtMount],
+  ["tooltip/controlled", TooltipControlled],
+  ["tooltip/instant", TooltipInstant],
   ["tree/basic", TreeBasic],
   ["tree-grid/basic", TreeGridBasic],
   ["trigger-menu/basic", TriggerMenuBasic],
@@ -302,7 +308,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(134);
+    expect(EXAMPLES).toHaveLength(137);
   });
 
   for (const [name, Example] of EXAMPLES) {

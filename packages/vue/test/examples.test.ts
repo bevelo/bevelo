@@ -138,6 +138,9 @@ import ToggleGroupMultiple from "../../../examples/components/toggle-group/vue/m
 import TokenInputBasic from "../../../examples/components/token-input/vue/basic.vue";
 import ToolbarBasic from "../../../examples/components/toolbar/vue/basic.vue";
 import TooltipBasic from "../../../examples/components/tooltip/vue/basic.vue";
+import TooltipOpenAtMount from "../../../examples/components/tooltip/vue/open-at-mount.vue";
+import TooltipControlled from "../../../examples/components/tooltip/vue/controlled.vue";
+import TooltipInstant from "../../../examples/components/tooltip/vue/instant.vue";
 import TreeBasic from "../../../examples/components/tree/vue/basic.vue";
 import TreeGridBasic from "../../../examples/components/tree-grid/vue/basic.vue";
 import TriggerMenuBasic from "../../../examples/components/trigger-menu/vue/basic.vue";
@@ -274,6 +277,9 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["token-input/basic", TokenInputBasic],
   ["toolbar/basic", ToolbarBasic],
   ["tooltip/basic", TooltipBasic],
+  ["tooltip/open-at-mount", TooltipOpenAtMount],
+  ["tooltip/controlled", TooltipControlled],
+  ["tooltip/instant", TooltipInstant],
   ["tree/basic", TreeBasic],
   ["tree-grid/basic", TreeGridBasic],
   ["trigger-menu/basic", TriggerMenuBasic],
@@ -287,7 +293,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(134);
+    expect(EXAMPLES).toHaveLength(137);
   });
 
   for (const [name, Example] of EXAMPLES) {
