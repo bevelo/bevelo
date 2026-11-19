@@ -1,0 +1,42 @@
+---
+title: Parts and composition
+description: Assemble a component's parts and choose what each one renders.
+---
+
+Svelte does not generate one component per part — it ships two generic ones. `PartsRoot` creates the instance from a component factory and provides it through context; `PartsPart` names the part to render. The factory comes from `@ui-kit/core`, the same object every adapter mounts:
+
+```svelte
+<script lang="ts">
+  import { card } from "@ui-kit/core";
+  import { Button, PartsPart, PartsRoot } from "@ui-kit/svelte";
+</script>
+
+<PartsRoot factory={card}>
+  <PartsPart factory={card} name="title">Project details</PartsPart>
+  <PartsPart factory={card} name="description">Last updated today.</PartsPart>
+  <PartsPart factory={card} name="content">
+    <p>Milestone two is on track.</p>
+  </PartsPart>
+  <PartsPart factory={card} name="action">
+    <Button label="Share" />
+  </PartsPart>
+</PartsRoot>
+```
+
+Schema props — `label`, `options`, `open`, everything the single component would take — go on `PartsRoot` as ordinary props; `children` stays out because the parts are the children. `PartsPart` takes `name` (the `data-part` name, kebab-case) and optional `as` to override the tag the component chose.
+
+## Your element, their contract
+
+The host element borrows the part's contract — attributes and listeners projected by `bindPartProjection`, kept current by `watchParts` — while you keep ownership of the element, its attributes and its snippet children. The instance's own element never enters the document; it stays the detached description the parts resolve against.
+
+Three limits to know:
+
+- A part resolves by name to the **first** match in document order.
+- There is **no server projection**: SSR renders your markup, and the borrowed attributes land on mount.
+- `PartsRoot` has a `portalled` prop for components whose root lives in a layer — the children render without a wrapper element.
+
+A `PartsPart` outside its `PartsRoot` throws — context flows through the render tree, so the part must sit inside the root's children snippet.
+
+## Custom parts
+
+The same two components are the custom-parts API: any factory from `@ui-kit/core` composes this way — see [custom parts](/docs/svelte/custom-parts).

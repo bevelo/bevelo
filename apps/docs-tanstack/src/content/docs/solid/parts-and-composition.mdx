@@ -1,0 +1,37 @@
+---
+title: Parts and composition
+description: Assemble a component's parts and choose what each one renders.
+---
+
+Every component ships a composition surface: `XxxRoot` creates the instance and provides it to the parts below, and each `data-part` the component renders gets a named export — `CardRoot` with `CardTitle`, `CardDescription`, `CardContent`, `CardAction`, and so on through the catalog, `Menu` included (`MenuRoot`, `MenuItem`, `MenuLabel`, `MenuIcon`).
+
+```tsx
+import { CardAction, CardContent, CardDescription, CardRoot, CardTitle } from "@ui-kit/solid";
+import { Button } from "@ui-kit/solid";
+
+export function ProjectCard() {
+  return (
+    <CardRoot>
+      <CardTitle>Project details</CardTitle>
+      <CardDescription>Last updated today.</CardDescription>
+      <CardContent><p>Milestone two is on track.</p></CardContent>
+      <CardAction><Button label="Share" /></CardAction>
+    </CardRoot>
+  );
+}
+```
+
+## Your element, their contract
+
+A part renders the element the component chose for it — or the tag you pass as `as` — with your props and its children as content. The part's own contract (role, `aria-*`, `data-*`, listeners) is projected onto that element and kept current as state changes; because Solid's props proxy is read once per part, contract updates flow through the projection rather than re-rendering your JSX.
+
+Two limits to know:
+
+- A part resolves by name to the **first** match in document order — there is no index or scope selection.
+- There is **no server projection**: SSR renders your markup, and the borrowed attributes land on mount.
+
+Parts must live inside their `Root` — the context lookup throws otherwise.
+
+## Custom parts
+
+`createSolidPartsRoot(factory)` and `createSolidPart(factory, name)` are the factories the generated files use; call them yourself when a component's surface does not cover your layout — see [custom parts](/docs/solid/custom-parts).

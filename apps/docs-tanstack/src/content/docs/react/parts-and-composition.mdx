@@ -1,0 +1,37 @@
+---
+title: Parts and composition
+description: Assemble a component's parts and choose what each one renders.
+---
+
+Components with structure expose their pieces as named exports, in two flavors. `Menu`, `Dialog`, `Popover`, `Tabs` and `Tooltip` ship hand-written compound markers — `MenuTrigger`, `MenuContent`, `MenuItem` — that find their root through React context, so your own components and layout elements can sit between them. Most of the catalog ships generated parts instead: `AutocompleteRoot` plus `AutocompleteInput`, `AutocompleteOption` and one named export per `data-part` the component renders.
+
+```tsx
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-kit/react";
+
+function Example() {
+  return (
+    <Menu onAction={(value) => run(value)}>
+      <MenuTrigger>Account</MenuTrigger>
+      <MenuContent>
+        <MenuItem value="settings">Settings</MenuItem>
+        <MenuItem value="sign-out">Sign out</MenuItem>
+      </MenuContent>
+    </Menu>
+  );
+}
+```
+
+`MenuItem`'s `value` is both its data-model id and what `onAction` reports. The compound surface is children-driven — the root flattens the JSX parts into the `items` list the core machine reads. When you do not need custom markup inside items, the single `Menu` component takes the same list as an `items` data prop instead.
+
+## Your element, their contract
+
+Every generated part accepts the host element's props — `className`, `style`, `aria-*`, handlers — and the part's own attributes and listeners land on top, because the contract lives in attributes, not in the tag. Two props replace what a part renders:
+
+- `render?: (props, state) => ReactNode` swaps the element entirely — the props bag carries `className`, `style`, `children` and a `ref`, spread it on the tag you return.
+- `children` may be a function of the part's `state` (`pressed`, `checked`, `selected`, `expanded`, `value`, plus any `data-*` flag camelCased) when content depends on state.
+
+`PartProps<Tag>` gives a part closed typing for a known tag; the root accepts the component's whole prop set plus `children`.
+
+## Custom parts
+
+When the generated surface is not enough, `usePrimitive(factory, options)` creates the instance, `usePart(name, handle, props)` renders one part against it, and `PrimitivePart` covers the rest — see [custom parts](/docs/react/custom-parts).
