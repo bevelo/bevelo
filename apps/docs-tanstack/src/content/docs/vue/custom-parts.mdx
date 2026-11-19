@@ -17,7 +17,7 @@ const CoverAction = createVuePart(card, "action");
 export const CoverCard = defineComponent({
   setup(_, { slots }) {
     return () =>
-      h(CoverRoot, null, {
+      h(CoverRoot, { title: "Project details", description: "Last updated today.", action: ["Share"] }, {
         default: () => [
           h(CoverTitle, null, { default: () => slots.title?.() }),
           h("div", { class: "cover-body" }, slots.default?.()),
@@ -31,4 +31,4 @@ export const CoverCard = defineComponent({
 - `createVuePartsRoot(factory, { portalled? })` returns a component: it creates the instance from the schema props, provides it to the parts below, and renders the root part's element — or only its slot children when `portalled`.
 - `createVuePart(factory, name, { fallbackTag? })` returns a component for one `data-part`: it resolves the part by name (first match in document order), renders the tag the component chose — or the `as` attribute you pass — projects the contract attributes and listeners onto it, and throws a descriptive error outside its root. `fallbackTag` names the element used while no description is available yet.
 
-The contract is unchanged: parts borrow attributes and listeners through `bindPartProjection`, your attrs and slot content stay yours, and there is no server projection — borrowed attributes land on mount.
+The contract is unchanged: parts borrow attributes and listeners through `bindPartProjection`, your attrs and slot content stay yours. `CoverRoot` creates the instance in `setup`, so it throws during SSR like the plain wrapper — there is no server projection; gate it behind your client-only mechanism.

@@ -11,7 +11,7 @@ Svelte does not generate one component per part — it ships two generic ones. `
   import { Button, PartsPart, PartsRoot } from "@ui-kit/svelte";
 </script>
 
-<PartsRoot factory={card}>
+<PartsRoot factory={card} title="Project details" description="Last updated today." action={["Share"]}>
   <PartsPart factory={card} name="title">Project details</PartsPart>
   <PartsPart factory={card} name="description">Last updated today.</PartsPart>
   <PartsPart factory={card} name="content">
@@ -23,7 +23,7 @@ Svelte does not generate one component per part — it ships two generic ones. `
 </PartsRoot>
 ```
 
-Schema props — `label`, `options`, `open`, everything the single component would take — go on `PartsRoot` as ordinary props; `children` stays out because the parts are the children. `PartsPart` takes `name` (the `data-part` name, kebab-case) and optional `as` to override the tag the component chose.
+Schema props — `label`, `options`, `open`, everything the single component would take — go on `PartsRoot` as ordinary props; `children` stays out because the parts are the children. `PartsPart` takes `name` (the `data-part` name, kebab-case) and optional `as` to override the tag the component chose. Conditional parts need their prop set to exist at all — `card` renders `title`, `description` and `action` only when the matching prop is non-empty, which is why the root above carries them even though the parts supply the markup.
 
 ## Your element, their contract
 
@@ -32,7 +32,7 @@ The host element borrows the part's contract — attributes and listeners projec
 Three limits to know:
 
 - A part resolves by name to the **first** match in document order.
-- There is **no server projection**: SSR renders your markup, and the borrowed attributes land on mount.
+- `PartsRoot` creates the instance at init exactly like the adapter, so it throws during SSR — gate it behind `{#if browser}` the same way; there is no server projection.
 - `PartsRoot` has a `portalled` prop for components whose root lives in a layer — the children render without a wrapper element.
 
 A `PartsPart` outside its `PartsRoot` throws — context flows through the render tree, so the part must sit inside the root's children snippet.

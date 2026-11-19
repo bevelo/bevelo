@@ -7,7 +7,7 @@ Most driving happens through props and events; controllers are for the cases pro
 
 ## The instance handle
 
-Pass a `ref` to any component — it resolves to the instance handle: `{ element, api }`, where `api` is the same object the component's own wrapper drives. `useComponent(factory, options)` creates an instance yourself when you are not rendering the wrapper at all, and `usePrimitive(factory, options)` exposes `handle.api` inside a composition.
+Pass a `ref` to any component — it resolves to the instance handle: `{ element, api }`, where `api` is the same object the component's own wrapper drives. `useComponent(factory, props)` creates an instance yourself when you are not rendering the wrapper at all, and `usePrimitive(factory, props)` exposes `handle.api` inside a composition.
 
 ```tsx
 import { useState } from "react";
@@ -28,7 +28,7 @@ function JumpToLatest() {
 }
 ```
 
-Component `api` objects are per-component and documented on each component page — `select` reads and drives the picker (`values()`, `value()`, `isOpen`, `open()`, `close()`, `toggle()`, `clear()`, `focus()`), `dialog`/`menu` expose `isOpen`/`open`/`close`/`toggle`, and so on. The handle is `null` during the first server-rendered hydration pass — hold it in state (a ref callback that calls `setState`) rather than reading a ref object once, or effects keyed on it never re-run when the instance arrives.
+Component `api` objects are per-component and documented on each component page — `select` reads and drives the picker (`values()`, `value()`, `isOpen()`, `open()`, `close()`, `toggle()`, `clear()`, `focus()`), `dialog`/`menu` expose `isOpen()`/`open()`/`close()`/`toggle()`, and so on. The handle is `null` during the first server-rendered hydration pass — hold it in state (a ref callback that calls `setState`) rather than reading a ref object once, or effects keyed on it never re-run when the instance arrives.
 
 ## Dedicated hooks
 

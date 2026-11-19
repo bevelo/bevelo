@@ -14,16 +14,19 @@ Portalled overlays — dialog, popover, tooltip, menu panels, sheets — live in
 Dialog, Popover, Tooltip and Menu each have a compound surface: a root that owns the open value, a `Trigger` that is the anchor, and content parts that are markers — the root reads them once and builds the component's own description. The panel itself is the component's portal; your parts never mount inside it.
 
 ```tsx
-import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogClose } from "@ui-kit/react";
+import { Button } from "@ui-kit/react";
+import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogActions, DialogClose } from "@ui-kit/react";
 
 <Dialog>
-  <DialogTrigger>Delete project</DialogTrigger>
-  <DialogContent>
+  <DialogTrigger>
+    <button type="button">Delete project</button>
+  </DialogTrigger>
+  <DialogContent label="Delete project">
     <DialogTitle>Delete this project?</DialogTitle>
     <p>This cannot be undone.</p>
     <DialogActions>
       <DialogClose>Cancel</DialogClose>
-      <Button label="Delete" variant="danger" onClick={remove} />
+      <Button label="Delete" onClick={remove} />
     </DialogActions>
   </DialogContent>
 </Dialog>
@@ -33,11 +36,11 @@ The same four also keep their data-driven wrappers — props and items instead o
 
 ## Controlled open
 
-Every overlay is uncontrolled by default (`defaultOpen`) or controlled (`open` + `onOpenChange`). The trigger's request and the panel's own closes — select, Escape, outside press, Tab — all report through the same callback, so one boolean is always the truth on screen.
+Every overlay is uncontrolled by default (`defaultOpen`) or controlled (`open` + `onOpenChange`). The trigger's request and the panel's own closes — Escape, outside presses, and the pattern's other dismissals — all report through the same callback with a reason, so one boolean is always the truth on screen.
 
 ```tsx
 const [open, setOpen] = useState(false);
 <Dialog open={open} onOpenChange={setOpen}>…</Dialog>
 ```
 
-For custom overlay markup, the composition parts (`DialogRoot`, `DialogTitle`, … from the barrel) project each part's attributes and listeners onto your own elements — see [State and events](/docs/react/state-and-events).
+For custom overlay markup, the generated parts surface projects each part's attributes and listeners onto your own elements — `DialogRoot` is the barrel's export for this component; the compound `DialogTitle` above is a marker, not a projecting part. Other components ship their full `XxxRoot`/`XxxPart` sets — see [State and events](/docs/react/state-and-events).

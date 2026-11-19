@@ -13,25 +13,22 @@ On `connectedCallback` the element creates the `ComponentInstance`; the instance
 import { button } from "@ui-kit/core";
 import { defineElement } from "@ui-kit/web";
 
-customElements.define(
-  "save-button",
-  defineElement(button, { tag: "save-button" }),
-);
+defineElement(button, { tag: "save-button" }); // registers <save-button> itself
 ```
 
 ```html
 <save-button label="Save"></save-button>
 ```
 
-`label` arrives as an attribute because the schema says `text`; callbacks and objects stay property-only unless `bindings`/`events` say otherwise — see [custom parts](/docs/web-components/custom-parts) for the full options.
+`label` arrives as an attribute because the schema says `text`; `list`/`fn` kinds stay property-only unless `bindings`/`events` say otherwise — see [custom parts](/docs/web-components/custom-parts) for the full options.
 
 ## Where the DOM lives
 
 - **Light DOM by default** — the component's element is a child of your element, reachable by your stylesheets and `querySelector` like any other node.
 - **`shadow: true`** moves it into an open shadow root; the `data-*` contract still applies inside.
-- **Content** — children your markup supplies stay yours; `data-part`-marked direct children are adopted into part positions (see [parts and composition](/docs/web-components/parts-and-composition)).
+- **Content** — light-DOM children move into the component's content slot on connect and back on disconnect, same nodes throughout; `data-part`-marked direct children join the part tree first (see [parts and composition](/docs/web-components/parts-and-composition)).
 - **Popup panels** mount into a layer root the platform owns.
 
 ## Server rendering
 
-`renderElementMarkup(factory, props)` produces the element's HTML on the server and `adoptServerMarkup`/`hydrate` picks it up on connect — see [server rendering](/docs/web-components/server-rendering).
+`renderElementMarkup(factory, { tag, bindings, hydrate }, props)` produces the element's HTML on the server, and the `hydrate` attribute or definition flag makes the connect path adopt it — see [server rendering](/docs/web-components/server-rendering).

@@ -14,7 +14,7 @@ Every component is authored once in `@ui-kit/core` as a factory: props in, a des
 import { useComponent } from "@ui-kit/vue";
 import { button } from "@ui-kit/core";
 
-const { instance, host } = useComponent(button, { label: "Save" });
+const { instance, host } = useComponent(button, () => ({ label: "Save" }), []);
 </script>
 
 <template>
@@ -22,7 +22,7 @@ const { instance, host } = useComponent(button, { label: "Save" });
 </template>
 ```
 
-`useComponent` is the same call the generated wrappers make — `host` is the ref callback that adopts the container element.
+`useComponent` is the same call the generated wrappers make — `given` is a getter so Vue's reactivity drives `instance.update`, `events` is the prop-name pairs the wrapper declares (empty here), and `host` is the `Ref` you bind with `:ref` for the container the instance's element moves into on mount.
 
 ## Where the DOM lives
 

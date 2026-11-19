@@ -3,7 +3,7 @@ title: Vue
 description: The Vue adapter renders each component inside a template-facing wrapper, with props as kebab-case attributes and events as listeners.
 ---
 
-`@ui-kit/vue` wraps the same component factories React uses in a Vue component you drop into a template. There is no provider: import the component in `<script setup>` and use it as a tag. Props pass through as attributes (`:on-press` for the press callback), and every callback receives the `(event, details)` pair the kernel emits.
+`@ui-kit/vue` wraps the same component factories React uses in a Vue component you drop into a template. There is no provider: import the component in `<script setup>` and use it as a tag. Props pass through as attributes (`:on-press` for the press callback), and press callbacks receive the `(event, details)` pair — `details.source` says `"mouse"`, `"keyboard"` or `"programmatic"` — while value callbacks receive the value itself.
 
 ```vue
 <script setup lang="ts">

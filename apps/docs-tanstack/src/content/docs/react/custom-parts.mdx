@@ -10,7 +10,9 @@ import { usePart, usePrimitive } from "@ui-kit/react";
 import { card } from "@ui-kit/core";
 
 function CoverCard({ title, children }: { title: string; children?: React.ReactNode }) {
-  const handle = usePrimitive(card, {});
+  // card renders its title and action parts only when the matching props
+  // are non-empty, so the instance has to be created with them set.
+  const handle = usePrimitive(card, { title, action: ["Share"] });
   return (
     <section>
       {usePart("root", handle)}
@@ -22,10 +24,9 @@ function CoverCard({ title, children }: { title: string; children?: React.ReactN
 }
 ```
 
-- `usePrimitive(factory, options)` creates the instance and returns a handle: `instance`, `state`, `api`, `props`, and `part(name, options)` for manual resolution — `options` accepts an index or scope when a name matches more than once.
-- `usePart(name, handle, props?, render?, options?)` renders one part as a `ReactNode`. It throws a descriptive error when the component has no such part, merges the part's own props under yours, falls back to the component's slot content when you pass no children, and accepts the same `render`/function-`children` channels as generated parts.
-- `usePrimitivePart(factory, instance, props)` is the lower-level view — the store, slots and resolved root description — for hosts building their own part renderer.
-- `PrimitivePart` is the component form of `usePart` when hooks order is awkward.
+- `usePrimitive(factory, options)` creates the instance from the component's own props and returns a handle: `instance`, `props`, `state`, `api` — nothing else is public.
+- `usePart(name, handle, props?, render?, options?)` renders one part as a `ReactNode`. It throws a descriptive error when the component has no such part, merges the part's own props under yours, and falls back to the component's slot content when you pass no children. `render` and function-`children` are `usePart`'s own channels (they go through `renderElement`); the generated `XxxPart` components do not forward them. `options` accepts an index or scope when a name matches more than once.
+- `usePrimitivePart(factory, instance, props)` is the lower-level view — the store, slots and resolved root description, returned as the `PrimitivePart` type — for hosts building their own part renderer.
 
 `presentIn(handle)` provides the instance to generated parts, which is how the shipped `XxxRoot` components are built — compose generated parts under a custom root the same way.
 

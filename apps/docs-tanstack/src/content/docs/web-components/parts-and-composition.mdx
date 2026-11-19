@@ -6,20 +6,21 @@ description: Place your own elements where the component's parts go.
 Web components compose by adoption, not by wrapper components. Write the parts you want to own as **direct children** of the custom element, each marked `data-part`, and the adapter moves each one to the position the component's own part occupies. The kit's element is concealed — not removed, because the patcher keeps writing to it and the projection reads its description live — while your element carries exactly what a part is: the contract attributes and the listeners, kept current as state changes.
 
 ```html
-<ui-card>
+<ui-sheet open label="Project details" description="Last updated today.">
   <h2 data-part="title">Project details</h2>
   <p data-part="description">Last updated today.</p>
-  <div data-part="content"><p>Milestone two is on track.</p></div>
-  <div data-part="action"><ui-button label="Share"></ui-button></div>
-</ui-card>
+  <p>Milestone two is on track.</p>
+</ui-sheet>
 ```
+
+`label`/`description` make the sheet render its `title` and `description` parts — the `h2`/`p` ids the panel's `aria-labelledby`/`aria-describedby` point at. Your `data-part` elements take those positions over and carry the contract, so the wiring keeps working while the markup is yours. The plain `<p>` is ordinary content: it moves into the panel's content slot with the rest of your light DOM.
 
 On disconnect the projection restores your element's own attribute values, the concealment lifts, and the element moves back under the custom element.
 
 ## The rules
 
 - **Direct children only.** The scan looks at the custom element's immediate children; a `data-part` nested inside your own wrapper stays content. Parts are siblings of the component's element, content is everything else — a rule you can predict.
-- **First match wins.** A name resolves to the first matching element in document order; there is no index or scope selection.
+- **First match wins, in pairs.** Kit parts queue by name in document order and host elements claim them in the order both appear — repeated names pair up positionally.
 - **Your attributes survive.** The projection writes only the attributes and listeners the part owns and restores yours on teardown — put your classes and `data-*` hooks on the host element freely, but leave managed ones (`role`, `aria-*`, the part's own `data-*`) to the contract.
 - **No `as` needed.** The element is already yours; `data-part` is the whole API.
 

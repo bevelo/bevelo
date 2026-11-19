@@ -17,7 +17,7 @@ const html = renderElementMarkup(button, {
 // -> <ui-button label="Save" hydrate>...the button's own markup, carriers included...</ui-button>
 ```
 
-Write that string into your template. When the element upgrades in the browser, the `hydrate` attribute (or the definition's own flag) tells the connect path to try **adoption**: it compares the server-rendered tree against the live description by element position — text nodes aside, the shape has to agree — and on a match replaces it with the live tree in place. On a mismatch it discards the server markup and mounts fresh, which is the same outcome as no SSR at all.
+Write that string into your template. When the element upgrades in the browser, the `hydrate` attribute (or the definition's own `hydrate: true` option) tells the connect path to try **adoption**. The check is deliberately cheap: only the server root's tag has to agree with the live element's. On a match the server tree is removed and the live tree takes its place — adoption reuses the position, not the nodes — and focus inside the old tree is restored by index path. On a tag mismatch the server output is discarded; empty markup mounts fresh directly. Either way the outcome matches no SSR at all. The element's `.hydrated` property reports which path ran.
 
 ## What the markup contains
 

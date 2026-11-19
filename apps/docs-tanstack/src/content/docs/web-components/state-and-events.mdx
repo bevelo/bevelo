@@ -6,7 +6,7 @@ description: Attributes in, properties for the rest, ui-* events out, and what h
 A web element is the kit's component behind the custom-element boundary: attributes and properties in, an element out. There is no framework runtime and no diffing — the instance patches its own DOM exactly as it does under the JSX adapters.
 
 ```ts
-import "@ui-kit/web/elements”; // defines <ui-button>, <ui-input>, <ui-tabs>, ...
+import "@ui-kit/web/elements"; // defines <ui-button>, <ui-input>, <ui-tabs>, ...
 ```
 
 ```html
@@ -17,18 +17,18 @@ Or define one element yourself with `defineElement(factory, { tag, bindings, eve
 
 ## Attributes and properties
 
-Every schema prop is a camelCase property on the element (`el.label`, `el.open`, `el.onPress`). Props whose kind has a string form are also attributes, written kebab-case (`default-value`, `focusable-when-disabled`), and the attribute is the stored value: a property setter reflects onto it, and editing the attribute feeds the prop back. Callbacks, lists and objects are property-only — an attribute cannot carry them.
+Every schema prop is a camelCase property on the element (`el.label`, `el.open`, `el.onClick`). Scalar kinds — text, choice, number, boolean, data — are also attributes, written kebab-case (`default-value`, `focusable-when-disabled`), and the attribute is the stored value: a property setter reflects onto it, and editing the attribute feeds the prop back. `fn` and `list` kinds are property-only by default; a definition's `bindings` table can still bind one — `ui-accordion` takes `value="a,b"` as an attribute while `ui-select` leaves `options` property-only.
 
 ```js
 const button = document.querySelector("ui-button");
 button.label = "Save";
-button.setAttribute("variant", "outline");
-button.onPress = () => console.log("pressed"); // any schema callback, as a property
+button.setAttribute("variant", "ghost");
+button.onClick = () => console.log("pressed"); // any schema callback, as a property
 ```
 
 ## Events out
 
-Callbacks a definition maps in `events` also surface as `ui-*` CustomEvents: `onClick` reports as `ui-click`, `onOpenChange` as `ui-open-change`. The event does not bubble and cannot be cancelled, but it is `composed`, so a listener on the element itself — or across a shadow boundary — receives it. `event.detail` is the callback's first argument, or an array when it took several.
+Callbacks a definition maps in `events` also surface as `ui-*` CustomEvents: `onClick` reports as `ui-click`, `onOpenChange` as `ui-open-change`. The event is a report, not a request: it does not bubble, cannot be cancelled, and is `composed` so a shadow host still hears it — an ancestor hears it only on the capture path, which is what keeps a nested dialog from taking the inner one's change for its own. `event.detail` follows the callback's arity: `null` for no arguments, the value itself for one, an array of the arguments for several.
 
 ```js
 button.addEventListener("ui-click", (event) => console.log(event.detail));
@@ -36,9 +36,11 @@ button.addEventListener("ui-click", (event) => console.log(event.detail));
 
 Both channels fire for a mapped callback: a property you assign runs first, then the event dispatches. Listen with `addEventListener` for markup that never runs script per element; assign the property when the handler needs the callback's full argument list.
 
-## Host DOM becomes a description
+## Host DOM moves into the slot
 
-Light-DOM children are adopted and converted to the schema's `children` descriptions: element structure, attributes and text survive; event listeners, non-attribute properties and `style` do not — a description is data. A component whose schema takes `children` but renders no content slot logs a warning and asks for the `children` property instead. For interactive row content, build descriptions or use a framework adapter, where JSX conversion preserves handlers.
+A component that renders a content slot gets your light-DOM children **moved** into it on connect and moved back on disconnect — the same DOM nodes, so listeners, properties and `style` all survive the trip. `data-part` children are claimed first and join the part tree instead (see [parts and composition](/docs/web-components/parts-and-composition)).
+
+The `children` **property** is a different channel: it takes `Child[]` descriptions — data, not nodes — for components that declare the prop but render no slot. There the adapter cannot turn DOM into descriptions, so it leaves your markup alone and warns once in development.
 
 ## Server rendering and hydration
 

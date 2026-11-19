@@ -13,20 +13,15 @@ The preset elements (`ui-button`, `ui-select`, `ui-dialog`, …) are generated d
 import { card } from "@ui-kit/core";
 import { defineElement } from "@ui-kit/web";
 
-customElements.define(
-  "cover-card",
-  defineElement(card, {
-    tag: "cover-card",
-    // bindings/events omitted on purpose: every kind with a string form
-    // becomes an attribute, callbacks stay property-only.
-  }),
-);
+// defineElement registers the tag itself — calling customElements.define
+// around it would throw, the name is already taken.
+defineElement(card, { tag: "cover-card" });
 ```
 
 `tag` must contain a hyphen. The remaining options, all optional:
 
-- `bindings` — per-prop attribute coercion; generated for the presets, safe to omit for a hand-written definition (the schema-derived default applies).
-- `events` — which callback props become `ui-*` DOM events and under what name; omit and callbacks are reachable as properties only.
+- `bindings` — per-prop attribute coercion; omit it and the schema derives one (scalar kinds get attributes, `list`/`fn` stay property-only — bind them explicitly when you need the string form, as `ui-accordion` does for `value`).
+- `events` — which callback props also dispatch a `ui-*` DOM event and under what name; a mapped callback still runs as a property first, then reports. Omit it and callbacks are reachable as properties only.
 - `renderProps` — props whose callback returns content, converted before the component sees them.
 - `shadow` — place the component's element in a shadow root instead of the host's light DOM.
 - `extends` — customise a built-in (`button`, `input`, …) instead of a fresh element.

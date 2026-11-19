@@ -11,7 +11,7 @@ Portalled overlays — dialog, popover, tooltip, menu panels, sheets — live in
 
 ## Open and close
 
-`open` is an attribute when the markup is static and a property when a script drives it; `default-open` seeds an uncontrolled overlay. Every close path — the trigger, Escape, an outside press, Tab — reports through the mapped event:
+`open` is an attribute when the markup is static and a property when a script drives it; `default-open` seeds an uncontrolled overlay. Every close path — the trigger, Escape, an outside press, and the pattern's other dismissals — reports through the mapped event with a reason:
 
 ```html
 <ui-dialog label="Delete this project?">

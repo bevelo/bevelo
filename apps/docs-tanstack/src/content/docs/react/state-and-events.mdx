@@ -19,7 +19,7 @@ const save: ButtonProps = { label: "Save", onClick: () => saveIt() };
 
 ## Event aliases
 
-The schema names callbacks the way the kit thinks about them, and the wrapper offers the React name as an alias of the same type: `onClick` runs `onPress`, `onChange` runs a value callback such as `onValueChange` or `onCheckedChange`. Pass either, or pass both — the React name wins and the schema name is ignored, so one press can never call two handlers.
+The schema names callbacks the DOM-idiom way — `onClick`, `onChange`, `onInput` — and the wrapper offers the kit's name as an alias of the same type: `onPress` feeds `onClick`, `onValueChange` or `onCheckedChange` feed the value callbacks. Pass either, or pass both — the canonical name wins and the alias is ignored, so one press can never call two handlers.
 
 ```tsx
 <Button onPress={run} />   // the kit's name
@@ -30,17 +30,27 @@ The schema names callbacks the way the kit thinks about them, and the wrapper of
 <Button onPress={one} onClick={two} />
 ```
 
-## JSX children, and the one thing that cannot be converted
+## JSX children: portalled or converted
 
-Components that take content accept JSX and convert it to the description tree the renderer owns. Text, DOM elements, nested elements and their handlers survive; a React component does not. The kit's renderer builds and patches its own DOM, so a function component would have no node to mount into. Render it next to the kit component instead.
+Two channels, picked by whether the component renders a slot for host content:
+
+- **Slot-backed** — `dialog`, `card`, `item`, the overlays' panels: React children are portalled into the slot element as live React nodes. Components, handlers and state all survive, and children keep their React identity across moves.
+- **Description channel** — a `children` list prop with no slot (`scroll-area`, `field`, `collapsible`): JSX is converted to the description tree the renderer owns. Text, DOM elements and their handlers survive; a React component does not, because the kit's renderer builds and patches its own DOM and has no node to mount a React tree into. Render it next to the kit component instead, or pass description children (`{ tag, attrs, on, children }`).
 
 ```tsx
+// portalled: Button stays a real React component inside the panel
 <Dialog open={open}>
   <p>Delete <strong>this project</strong>?</p>
+  <Button label="Delete" onClick={remove} />
 </Dialog>
 
-// refused: "Button" is a React component
-<Dialog><Button label="Delete" /></Dialog>
+// converted: DOM elements and handlers survive the trip
+<ScrollArea>
+  <div className="row" onClick={pick}>…</div>
+</ScrollArea>
+
+// refused: "Button" is a React component and cannot become a description child
+<ScrollArea><Button label="Delete" /></ScrollArea>
 ```
 
 ## Compound parts, and the data-driven wrappers

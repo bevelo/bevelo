@@ -7,7 +7,7 @@ Collections in this kit are data-driven: you hand the component rows, it owns fi
 
 ## Options are data
 
-`Select`, `Combobox`, `Autocomplete` and `Listbox` take `options: ListboxOption[]` — `{ value, label, disabled?, group?, icon? }`. Groups are consecutive equal `group` strings; `icon` is a description `Child` shown before the label and hidden from assistive tech, so it never joins the row's name or its typeahead.
+`Select`, `Combobox` and `Listbox` take `options: ListboxOption[]` — `{ value, label, disabled?, group?, icon? }`. `Autocomplete` takes `options: string[]` — plain suggestion strings, with per-value icons through `optionIcons`. Groups are consecutive equal `group` strings; `icon` is a description `Child` shown before the label and hidden from assistive tech, so it never joins the row's name or its typeahead.
 
 ```tsx
 import { Select } from "@ui-kit/react";
@@ -23,7 +23,7 @@ import { Select } from "@ui-kit/react";
 />
 ```
 
-`Menu` takes the same idea as `items: MenuItem[]` — `{ id, label, kind, shortcut, checked, icon, children }`, where `kind` is `"item"`, `"separator"`, `"group"`, `"submenu"`, `"checkbox"` or `"radio"` and `children` nests groups and submenus — and `Tree` takes nested `nodes`. The option model itself is shared: `indexOptions`, `enabledValues`, `firstEnabled` and friends are exported from `@ui-kit/core` for hosts building their own collection.
+`MenuData` takes the same idea as `items: MenuItem[]` — `{ id, label, kind, disabled?, shortcut, checked, icon, children }`, where `kind` is `"item"`, `"separator"`, `"group"`, `"submenu"`, `"checkbox"` or `"radio"` and `children` nests groups and submenus — and `Tree` takes `items: TreeItem[]`, nested through each item's `children`. The option model itself is shared: `indexOptions`, `enabledValues`, `firstEnabled` and friends are exported from `@ui-kit/core` for hosts building their own collection.
 
 ## Async options
 
@@ -33,19 +33,21 @@ Loading is a state machine, not a hook: `asyncOptionsStep` in `@ui-kit/core` tak
 import { asyncOptionsStep } from "@ui-kit/core";
 
 let step = asyncOptionsStep(state, { kind: "query", query: text, at: Date.now() });
-if (step.request !== null) {
-  fetchOptions(step.request).then((page) =>
-    (step = asyncOptionsStep(step.state, { kind: "settled", request: step.request.id, result: page })),
-  );
+const request = step.request;
+const pending = step.state;
+if (request !== null) {
+  fetchOptions(request).then((page) => {
+    step = asyncOptionsStep(pending, { kind: "settled", request: request.id, result: page });
+  });
 }
-state = step.state; // feed state.items to options, state.status to loading
+state = step.state; // feed state.items to options, state.status === "loading" to the loading prop
 ```
 
-Feed `state.items` to the component's `options` and `state.status` to its loading prop; `Autocomplete`'s loading state shows the pending row itself.
+Feed `state.items` to the component's `options`; `state.status` is `"idle" | "loading" | "loaded" | "failed"`, so the boolean loading prop takes `state.status === "loading"`. `Autocomplete`'s loading state shows the pending row itself.
 
 ## Long lists
 
-`VirtualList` renders only the visible window plus overscan. `renderRow` — `(index) => Child[]` — is available in every adapter; the React-only extras are the instance handle (`scrollToIndex`, `visibleRange` measurements), which Vue, Solid, Svelte and web reach through the documented `data-visible`/`data-index`/`data-empty` attributes instead. See the [virtual-list examples](/docs/components/virtual-list) for both shapes.
+`VirtualList` renders only the visible window plus overscan. `renderRow` — `(index) => Child[]` — is available in every adapter. The instance handle (`scrollToIndex`, `visibleRange`) reaches React through the component `ref` and web through `element.api`; Vue, Solid and Svelte reach the same facts through the documented `data-visible`/`data-index`/`data-empty` attributes. See the [virtual-list examples](/docs/components/virtual-list) for both shapes.
 
 ## Keys and shortcuts
 

@@ -7,9 +7,17 @@ The custom-element adapter maps a component's prop schema onto attributes, prope
 hyphenated tags, so a host can use the kit from plain HTML. The adapter holds no component policy of
 its own: everything a tag does came from the component definition it was defined with.
 
-The adapter defines no elements by itself: it exports <code>defineElement</code>, and a host calls it
-with a component factory. So every component has a tag here - any factory can be defined, and the
-tag is a decision the host makes - and the tables below are derived from the prop schema and the
-adapter's naming rules rather than from a recorded list.
+`@ui-kit/web/elements` ships ready-made definitions for 21 components — `ui-button`, `ui-input`,
+`ui-select`, `ui-dialog`, `ui-menu`, `ui-tabs`, `ui-accordion`, `ui-avatar`, `ui-checkbox`,
+`ui-field`, `ui-meter`, `ui-popover`, `ui-progress`, `ui-separator`, `ui-sheet`, `ui-slider`,
+`ui-switch`, `ui-textarea`, `ui-toast`, `ui-toggle`, `ui-tooltip`. Any other factory gets a tag the
+same way: `defineElement(factory, { tag: "ui-card" })` — the `ui-` prefix and kebab-case name are
+convention, not a rule the registry enforces beyond requiring a hyphen.
+
+The tables below are derived from the prop schema and the adapter's naming rules rather than from a
+recorded list of define calls: every component has a row because any factory can be defined, and the
+tag shown is the conventional one. "Attributes" is the schema-default binding — `list` and `fn` kinds
+stay property-only unless a definition's `bindings` table says otherwise, which the shipped presets
+do for a few props (`ui-accordion`'s `value`).
 
 <WebElementsTable />

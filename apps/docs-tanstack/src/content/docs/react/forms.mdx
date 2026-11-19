@@ -26,7 +26,7 @@ import { Checkbox, NumberInput, Slider, Switch } from "@ui-kit/react";
 
 `radio` renders one carrier per item, so a group submits the checked row's value; `otp-input`, `rating` and `switch` report through hidden carriers too.
 
-One honest limit: a native `type="reset"` restores real inputs — `input`, `textarea`, native-mode `checkbox` — because the browser owns them. The carrier-based controls keep their state: the carrier is rendered *from* the component's value, so a reset has nothing to hand back to. Reset a carrier control through its own change callback or by remounting it.
+One honest limit: do not rely on a native `type="reset"` for kit controls. Real inputs carry their value as an attribute the kernel keeps current, so reset restores the last-rendered value — effectively a no-op — and `textarea` syncs as a property only, so reset clears it and the field diverges from component state until the next patch. Carrier-based controls fare no better: the carrier is rendered *from* the component's value, so there is no earlier state for the browser to hand back. Reset through the change callback or by remounting.
 
 ## Controlled values
 
@@ -48,5 +48,5 @@ const [checked, setChecked] = useState(true);
 Be honest about the edges:
 
 - `checkbox-group` renders `role=checkbox` rows, not inputs — it has no `name`/`value` submission. Compose one `Checkbox` per row, or mirror the set into your own hidden input.
-- `select`, `combobox`, `autocomplete`, `date-input` and `token-input` take no `name` prop and render no carrier. They are keyboard- and ARIA-complete but do not join a native form submission yet.
+- `select`, `combobox`, `autocomplete`, `date-input` and `token-input` take no `name` prop and render no carrier; `time-input`, `password-input`, `file-input` and `color-picker` render a real input but take no `name`, so they do not submit either. They are keyboard- and ARIA-complete but do not join a native form submission yet.
 - `input`, `textarea`, native-mode `checkbox` and the carriers above are the participating set; check the component's page for its `name` prop before relying on submission.

@@ -24,7 +24,7 @@ In a template, prop names are kebab-case: `default-value`, `on-press`, `on-value
 
 ## Event aliases
 
-The schema names callbacks the way the kit thinks about them (`onPress`, `onCheckedChange`), and each wrapper declares the DOM-idiom name as an alias of the same type: `:on-click` feeds `onPress`, `:on-change` feeds a value callback such as `onValueChange`. Pass either. When a host passes both, the alias wins and the schema name is ignored, so one press can never call two handlers.
+The schema names callbacks the DOM-idiom way (`onClick`, `onChange`, `onInput`), and the kit's names are the aliases of the same type: `:on-press` feeds `onClick`, `:on-value-change` feeds the value callback `onChange`. Pass either. When a host passes both, the canonical name wins and the alias is ignored, so one press can never call two handlers.
 
 ```vue
 <Button label="Save" :on-press="run" />   <!-- the kit's name -->
@@ -34,7 +34,7 @@ The schema names callbacks the way the kit thinks about them (`onPress`, `onChec
 
 ## The content slot, and the one thing that cannot be converted
 
-A component that renders a content slot — Dialog's panel, Menu's items, a card's body — accepts host markup as its default (or named `content`) slot. Vue's nodes are **teleported** into the slot element: Vue keeps owning them, so their state and reactivity survive inside the kit's DOM.
+A component that renders a content slot — Dialog's panel, a card's body, an item's content — accepts host markup as its default (or named `content`) slot. `Menu` is the exception that proves the rule: its items are data (`items` prop), and it declares a `panel` slot, not `content` — slot children there are dropped like anywhere else. Vue's nodes are **teleported** into the slot element: Vue keeps owning them, so their state and reactivity survive inside the kit's DOM.
 
 ```vue
 <template>
@@ -54,7 +54,7 @@ Two limits are real. First, a component with no content slot renders slot conten
 
 ## Composition parts
 
-Every component that renders named parts also exports a composition surface from the barrel: an `XxxRoot` that creates the instance and provides it, and one component per `data-part` (`ItemDescription`, `MenuItem`, `DialogTitle`, …). The kit still renders its own description DOM — detached, never in the document — and your element borrows exactly what the part is: the contract attributes and the listeners, projected on mount and restored on unmount. You write the markup; the part lends it the behaviour.
+Every component that renders named parts also exports a composition surface from the barrel: an `XxxRoot` that creates the instance and provides it, and one component per `data-part` (`ItemDescription`, `MenuItem`, `DialogTitle`, …). The kit still renders its own description DOM — detached for inline components, in the layer root for portalled ones like a dialog's panel — and your element borrows exactly what the part is: the contract attributes and the listeners, projected on mount and restored on unmount. You write the markup; the part lends it the behaviour.
 
 ```vue
 <script setup>
@@ -68,7 +68,7 @@ import { ItemRoot, ItemDescription } from "@ui-kit/vue";
 </template>
 ```
 
-The root renders the component's own root element with your slot children inside it — or, for a component that portals (a menu's panel, a dialog), nothing but your children, because the panel is the component's portal to place. A part used outside its root throws. This surface is `@experimental`; the data-driven wrapper remains the supported way to describe the same component by props.
+The root renders the component's own root element with your slot children inside it — or, for the dialog-family roots declared `portalled`, nothing but your children, because the panel is the component's portal to place. `MenuRoot` is not one of them: it renders a real element. A part used outside its root throws. This surface is `@experimental`; the data-driven wrapper remains the supported way to describe the same component by props.
 
 React is the adapter with a different composition API: its Menu, Popover, Dialog and Tooltip take marker children (`MenuTrigger`, `MenuContent`) that a hand-written root converts into the component's item list. Vue, Solid and Svelte compose through the projection parts above instead.
 

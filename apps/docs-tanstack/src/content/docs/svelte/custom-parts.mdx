@@ -11,11 +11,13 @@ Svelte's composition surface is already the custom-parts API: there is nothing g
   import { Button, PartsPart, PartsRoot } from "@ui-kit/svelte";
 </script>
 
-<PartsRoot factory={card}>
+<PartsRoot factory={card} title="Project details" description="Last updated today." action={["Share"]}>
   <PartsPart factory={card} name="title">Project details</PartsPart>
   <PartsPart factory={card} name="description">Last updated today.</PartsPart>
   <div class="cover-body">
-    <slot />
+    <PartsPart factory={card} name="content">
+      <p>Milestone two is on track.</p>
+    </PartsPart>
     <PartsPart factory={card} name="action">
       <Button label="Share" />
     </PartsPart>
@@ -26,4 +28,4 @@ Svelte's composition surface is already the custom-parts API: there is nothing g
 - `PartsRoot` props: `factory`, `portalled` (render the children without a wrapper element, for components whose root lives in a layer), `as` (override the root tag), the component's schema props as ordinary props, and a `children` snippet carrying the parts.
 - `PartsPart` props: `factory`, `name` (the kebab-case `data-part` name), `as` (override the part's tag), and a `children` snippet for content.
 
-The contract is unchanged: the host element borrows the part's attributes and listeners through `bindPartProjection`, kept current by `watchParts`, while you keep ownership of the element and its content. A part outside its root throws — context flows through the render tree. There is no server projection; borrowed attributes land on mount.
+The contract is unchanged: the host element borrows the part's attributes and listeners through `bindPartProjection`, kept current by `watchParts`, while you keep ownership of the element and its content. A part outside its root throws — context flows through the render tree. `PartsRoot` creates the instance at init exactly like the adapter, so it throws during SSR — gate it behind `{#if browser}`; there is no server projection.

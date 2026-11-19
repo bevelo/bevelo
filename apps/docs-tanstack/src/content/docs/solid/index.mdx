@@ -3,7 +3,7 @@ title: Solid
 description: The Solid adapter renders each component as a Solid component, with fine-grained reactivity kept out of the component's own DOM.
 ---
 
-`@ui-kit/solid` wraps the same kernel factories in Solid components. The syntax is the closest of the JSX adapters to React's — `createSignal` for host state, props as JSX attributes, callbacks as `(event, details)` handlers — but the component's own DOM is never reconciled by Solid: the adapter mounts the kernel's element once and patches it from the description, so fine-grained updates never touch it.
+`@ui-kit/solid` wraps the same kernel factories in Solid components. The syntax is the closest of the JSX adapters to React's — `createSignal` for host state, props as JSX attributes, press callbacks as `(event, details)` handlers — value callbacks receive the value itself — but the component's own DOM is never reconciled by Solid: the adapter mounts the kernel's element once and patches it from the description, so fine-grained updates never touch it.
 
 ```tsx
 import { createSignal } from "solid-js";

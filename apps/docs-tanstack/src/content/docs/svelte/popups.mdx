@@ -15,7 +15,7 @@ Svelte has no compound-marker API — that surface is React's. A popup is the or
 
 ```svelte
 <script lang="ts">
-  import { Dialog } from "@ui-kit/svelte";
+  import { Button, Dialog } from "@ui-kit/svelte";
 
   let open = $state(false);
 </script>
@@ -26,8 +26,8 @@ Svelte has no compound-marker API — that surface is React's. A popup is the or
 </Dialog>
 ```
 
-`open` + `onOpenChange` is the controlled contract: the trigger's request and the panel's own closes — select, Escape, outside press, Tab — all report through the same callback. `defaultOpen` leaves the state inside. There is no `bind:` shortcut — the wrappers are plain components, not `$bindable` runes, so the callback form is the way to drive `open` both directions.
+`open` + `onOpenChange` is the controlled contract: the trigger's request and the panel's own closes — Escape, an outside press, the close control, or an imperative call — all report through the same callback with a reason. `defaultOpen` leaves the state inside. There is no `bind:` shortcut — the wrappers are plain components, not `$bindable` runes, so the callback form is the way to drive `open` both directions.
 
-For markup the data props cannot express — a custom panel body, your own trigger element — the generic composition parts project behaviour onto your elements: `PartsRoot` provides the instance, `PartsPart` names the `data-part` to borrow (`title`, `description`). See [State and events](/docs/svelte/state-and-events).
+For markup the data props cannot express — a custom panel body, your own trigger element — the generic composition parts project behaviour onto your elements: `PartsRoot` provides the instance, `PartsPart` names the `data-part` to borrow. Note `dialog` renders `title`/`description` parts only when the matching props are set — a plain `Dialog` names itself through `label`/`aria-label` instead. See [State and events](/docs/svelte/state-and-events).
 
 One SSR note that matters here: portalled panels are client-mounted like everything else — see [Server rendering](/docs/svelte/server-rendering).

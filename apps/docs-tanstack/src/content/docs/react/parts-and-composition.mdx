@@ -21,17 +21,16 @@ function Example() {
 }
 ```
 
-`MenuItem`'s `value` is both its data-model id and what `onAction` reports. The compound surface is children-driven — the root flattens the JSX parts into the `items` list the core machine reads. When you do not need custom markup inside items, the single `Menu` component takes the same list as an `items` data prop instead.
+`MenuItem`'s `value` is both its data-model id and what `onAction` reports. The compound surface is children-driven — the root flattens the JSX parts into the `items` list the core machine reads. When you do not need custom markup inside items, `MenuData` takes the same list as an `items` data prop instead.
 
 ## Your element, their contract
 
-Every generated part accepts the host element's props — `className`, `style`, `aria-*`, handlers — and the part's own attributes and listeners land on top, because the contract lives in attributes, not in the tag. Two props replace what a part renders:
+Every generated part accepts the host element's props — `className`, `style`, `aria-*`, handlers — merged over the part's own: on a conflict your scalar props win, `className` joins, `style` merges, and `onX` handlers compose kit-first. The contract lives in attributes, not in the tag.
 
-- `render?: (props, state) => ReactNode` swaps the element entirely — the props bag carries `className`, `style`, `children` and a `ref`, spread it on the tag you return.
-- `children` may be a function of the part's `state` (`pressed`, `checked`, `selected`, `expanded`, `value`, plus any `data-*` flag camelCased) when content depends on state.
+Two channels a generated part does **not** have: `render` (swapping the element) and function-`children` (content that reads the part's state). Both belong to `usePart`/`renderElement` and the whole-component wrappers — see [custom parts](/docs/react/custom-parts).
 
 `PartProps<Tag>` gives a part closed typing for a known tag; the root accepts the component's whole prop set plus `children`.
 
 ## Custom parts
 
-When the generated surface is not enough, `usePrimitive(factory, options)` creates the instance, `usePart(name, handle, props)` renders one part against it, and `PrimitivePart` covers the rest — see [custom parts](/docs/react/custom-parts).
+When the generated surface is not enough, `usePrimitive(factory, options)` creates the instance and `usePart(name, handle, props?, render?, options?)` renders one part against it — see [custom parts](/docs/react/custom-parts).

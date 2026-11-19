@@ -24,10 +24,10 @@ Give an element a `name` attribute and its value submits with the form:
 
 `value`-carrying props that have a string form are attributes too: `default-value` on `ui-slider` seeds the carrier. Callbacks and lists stay properties (`el.onValueChange = fn`), which does not affect submission.
 
-One honest limit, same as every adapter: a native `type="reset"` restores real inputs because the browser owns them. Carrier-based controls keep their state — the carrier is rendered *from* the component's value, so a reset has nothing to hand back to.
+One honest limit, same as every adapter: do not rely on a native `type="reset"` for kit controls. Real inputs carry their value as an attribute the kernel keeps current, so reset restores the last-rendered value — effectively a no-op — and `textarea` syncs as a property only, so reset clears it and the field diverges from component state until the next patch. Carrier-based controls fare no better: the carrier is rendered *from* the component's value, so there is no earlier state for the browser to hand back. Reset through the change callback or by remounting.
 
 ## What does not submit
 
 - `ui-select` takes no `name` and renders no carrier — it is keyboard- and ARIA-complete but does not join a native form submission yet.
-- `checkbox-group`, `radio`, `otp-input`, `rating` and `number-input` have no pre-defined element; `defineElement` can expose them, and their carriers are light-DOM inputs that submit the same way.
-- `ui-input`, `ui-textarea`, native-mode `ui-checkbox` and the carriers above are the participating set.
+- `checkbox-group` renders `role=checkbox` rows with no `name`/`value` submission even under `defineElement` — compose one `ui-checkbox` per row or mirror the set into your own hidden input. `radio`, `otp-input`, `rating`, `number-input` and the other carrier controls have no pre-defined element; `defineElement` can expose them, and their carriers are light-DOM inputs that submit the same way once `name` is bound.
+- `ui-input`, `ui-textarea`, `ui-slider`, `ui-switch`, native-mode `ui-checkbox` and the carriers above are the participating set. Definable components without a `name` prop — `select`, `combobox`, `autocomplete`, `date-input`, `token-input`, `time-input`, `password-input`, `file-input`, `color-picker` — do not submit even under `defineElement`.

@@ -52,8 +52,23 @@ function readAs(row: ReferenceRow): string {
 const CONTRACT: readonly { name: string; type: string; text: string }[] = [
   {
     name: "defineElement(factory, { tag })",
-    type: "(props) => instance, DefineElementOptions => constructor",
-    text: "Registers a component factory under a tag and returns the class. The tag must contain a hyphen; it is the host's decision, not the kit's.",
+    type: "DefineElementOptions => UIElementConstructor",
+    text: "Defines and registers a component factory under a tag, and returns the class. The tag must contain a hyphen; it is the host's decision, not the kit's. Calling it twice for one tag throws — the registry refuses the second definition.",
+  },
+  {
+    name: "bindings",
+    type: "Record<string, Coercion>",
+    text: "Per-prop attribute coercion. Omit it and the schema derives one: boolean, number, text, choice and data kinds get attributes; list and fn stay property-only. A preset can bind what the default leaves out — ui-accordion reads value as a list attribute.",
+  },
+  {
+    name: "events",
+    type: "Record<string, string>",
+    text: "Which callback props also dispatch a ui-* CustomEvent, and under what name: onClick reports as ui-click. The assigned property still runs first; the event is a report, not a request — it does not bubble and cannot be cancelled, but it is composed.",
+  },
+  {
+    name: "hydrate",
+    type: "boolean",
+    text: "Adopt server-rendered markup on connect instead of mounting cold. Inert with shadow: true; the host's own hydrate attribute opts in per element instead.",
   },
   {
     name: "shadow",
@@ -86,19 +101,19 @@ const CONTRACT: readonly { name: string; type: string; text: string }[] = [
     text: "The tag the class was defined for, and the attributes it watches, derived from the prop schema so neither is a second declaration.",
   },
   {
-    name: "property precedence",
+    name: "attribute and property",
     type: "-",
-    text: "A property set on the element wins over the attribute of the same name, including one set before connection. Setting it to undefined removes the correction and the attribute or default applies again.",
+    text: "Two views of one value: a property setter reflects onto the attribute, so markup, CSS and script cannot disagree. A value with no faithful string form — a callback, an object — is kept as a property-only override that wins until it is set back to undefined.",
+  },
+  {
+    name: "ui-* events",
+    type: "-",
+    text: "A callback the definition maps in events dispatches a ui-* CustomEvent after the property runs: ui-click, ui-open-change. detail is null for no arguments, the value for one, an array for several. Unmapped callbacks stay property-only.",
   },
   {
     name: "light-DOM children",
     type: "-",
-    text: "The host's own children are moved into the component's content slot on connect and moved back on disconnect. A component that declares children but renders no slot leaves the markup alone and warns once in development.",
-  },
-  {
-    name: "events",
-    type: "none",
-    text: "The adapter dispatches no CustomEvents. A callback prop is set as a property, so a host reads the component's callbacks the way React does rather than listening for an event the kit invents.",
+    text: "The host's own children are moved into the component's content slot on connect and moved back on disconnect — the same nodes, so listeners and styles survive. data-part children join the part tree first. A component that declares children but renders no slot leaves the markup alone and warns once in development.",
   },
 ];
 
@@ -113,7 +128,7 @@ const MARKUP = String.raw`<script type="module">
 
 <script type="module">
   const save = document.querySelector("ui-button");
-  save.onPress = (event, details) => console.log(details.source);
+  save.onClick = (event, details) => console.log(details.source);
   save.label = "Save";             // a property outranks the attribute
   save.removeAttribute("label");   // the property still wins until it is unset
   save.label = undefined;          // the attribute (or the default) applies again
@@ -188,9 +203,10 @@ export function WebElementsTable() {
       <section className="docs-reference-section">
         <h2>Tags, attributes and properties</h2>
         <p className="docs-muted">
-          One row per component. Attributes are the props an attribute can express, named in kebab
-          case; every prop is also a property on the element, which is the only channel for a list or
-          a callback. No tag dispatches a custom event.
+          One row per component. Attributes are the props the schema-default bindings give an
+          attribute, named in kebab case; a preset's own bindings table can bind more (ui-accordion
+          takes value as a list attribute). Every prop is also a property on the element, which is
+          the only channel for an unmapped callback — mapped ones also report as ui-* events.
         </p>
         <div className="docs-table-wrap">
           <table>

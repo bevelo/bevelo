@@ -7,7 +7,7 @@ Collections in this kit are data-driven: you hand the component rows, it owns fi
 
 ## Options are data
 
-`Select`, `Combobox`, `Autocomplete` and `Listbox` take `options: ListboxOption[]` — `{ value, label, disabled?, group?, icon? }`. Groups are consecutive equal `group` strings; `icon` is a description `Child` shown before the label and hidden from assistive tech. `Menu` takes `items: MenuItem[]` — `{ id, label, kind, shortcut, checked, icon, children }` — and `Tree` takes nested `nodes`.
+`Select`, `Combobox` and `Listbox` take `options: ListboxOption[]` — `{ value, label, disabled?, group?, icon? }`. `Autocomplete` takes `options: string[]` — plain suggestion strings, with per-value icons through `optionIcons`. Groups are consecutive equal `group` strings; `icon` is a description `Child` shown before the label and hidden from assistive tech. `Menu` takes `items: MenuItem[]` — `{ id, label, kind, disabled?, shortcut, checked, icon, children }` — and `Tree` takes `items: TreeItem[]`, nested through each item's `children`.
 
 ```tsx
 import { Select } from "@ui-kit/solid";
@@ -27,11 +27,11 @@ The option model itself is shared: `indexOptions`, `enabledValues`, `firstEnable
 
 ## Async options
 
-Loading is a state machine, not a hook — and it is framework-free: `asyncOptionsStep` from `@ui-kit/core` takes the state plus an event (`query`, `tick`, `more`, `retry`, `settled`, `failed`, `aborted`, `cancel`) and returns the next state plus the work it asks the host for — a `request` to run, an `abort` to honour, a `dueAt` on the state to schedule. Every answer quotes the request id it answers, so stale responses are dropped structurally. Drive it from a `createSignal`/`createMemo` pair or plain function calls; feed `state.items` to `options` and `state.status` to the loading prop.
+Loading is a state machine, not a hook — and it is framework-free: `asyncOptionsStep` from `@ui-kit/core` takes the state plus an event (`query`, `tick`, `more`, `retry`, `settled`, `failed`, `aborted`, `cancel`) and returns the next state plus the work it asks the host for — a `request` to run, an `abort` to honour, a `dueAt` on the state to schedule. Every answer quotes the request id it answers, so stale responses are dropped structurally. Drive it from a `createSignal`/`createMemo` pair or plain function calls; feed `state.items` to `options`; `state.status` is an enum, so the boolean loading prop takes `state.status === "loading"`.
 
 ## Long lists
 
-`VirtualList` renders only the visible window plus overscan, and `renderRow` — `(index) => Child[]` — is available here exactly as in React. What is not: the instance handle (`scrollToIndex`, `visibleRange`). Non-React adapters reach the same facts through the documented `data-visible`, `data-index` and `data-empty` attributes — see the [virtual-list examples](/docs/components/virtual-list).
+`VirtualList` renders only the visible window plus overscan, and `renderRow` — `(index) => Child[]` — is available here exactly as in React. What is not: the instance handle (`scrollToIndex`, `visibleRange`). Vue, Solid and Svelte reach the same facts through the documented `data-visible`, `data-index` and `data-empty` attributes — web reaches them through `element.api` instead — see the [virtual-list examples](/docs/components/virtual-list).
 
 ## Keys and shortcuts
 

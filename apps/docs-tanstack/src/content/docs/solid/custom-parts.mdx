@@ -3,20 +3,23 @@ title: Custom parts
 description: Build your own composition surface on the parts factories.
 ---
 
-The generated `XxxRoot`/`XxxPart` files are one-line calls into two factories exported from `@ui-kit/solid`. Reach for them when a component's surface does not cover your layout — a part the catalog does not name, a different grouping, a root that needs to render something other than the component's own root element.
+The generated `XxxRoot`/`XxxPart` files are one-line calls into two factories exported from `@ui-kit/solid`, keyed by a per-component context. Reach for them when a component's surface does not cover your layout — a part the catalog does not name, a different grouping, a root that needs to render something other than the component's own root element.
 
 ```tsx
 import { card } from "@ui-kit/core";
 import { createSolidPart, createSolidPartsRoot } from "@ui-kit/solid";
+import type { PartsContextValue } from "@ui-kit/solid";
+import { createContext } from "solid-js";
 import type { ParentProps } from "solid-js";
 
-const CoverRoot = createSolidPartsRoot(card);
-const CoverTitle = createSolidPart(card, "title");
-const CoverAction = createSolidPart(card, "action");
+const CoverContext = createContext<PartsContextValue | undefined>();
+const CoverRoot = createSolidPartsRoot(card, CoverContext);
+const CoverTitle = createSolidPart(CoverContext, "title");
+const CoverAction = createSolidPart(CoverContext, "action");
 
 export function CoverCard(props: ParentProps<{ title: string }>) {
   return (
-    <CoverRoot>
+    <CoverRoot title={props.title}>
       <CoverTitle>{props.title}</CoverTitle>
       <div class="cover-body">{props.children}</div>
       <CoverAction />
@@ -25,9 +28,9 @@ export function CoverCard(props: ParentProps<{ title: string }>) {
 }
 ```
 
-- `createSolidPartsRoot(factory, { portalled? })` returns a component: it creates the instance from the schema props, provides it to the parts below, and renders the root part's element — or only its children when `portalled` is set. The root itself accepts `as` to override its tag.
-- `createSolidPart(factory, name)` returns a component for one `data-part`: it resolves the part by name (first match in document order), renders the tag the component chose — or the `as` prop you pass — projects the contract attributes and listeners onto it, and throws a descriptive error outside its root.
+- `createSolidPartsRoot(factory, context, { portalled? })` returns a component: it creates the instance from the schema props, provides `{ instance }` through `context`, and renders the root part's element — or only its children when `portalled` is set. The root itself accepts `as` to override its tag.
+- `createSolidPart(context, name)` returns a component for one `data-part`: it resolves the part by name (first match in document order), renders the tag the component chose — or the `as` prop you pass — projects the contract attributes and listeners onto it, and throws a descriptive error outside its root.
 
-Because Solid props are a fine-grained proxy, schema props passed to the root update the instance without re-rendering the parts — the projection carries contract changes the same way it does in the generated surface.
+The context is what keeps parts paired to their root: each composition surface gets its own `createContext`, so a `CoverTitle` cannot accidentally resolve a different root's instance.
 
-The contract is unchanged: parts borrow attributes and listeners through `bindPartProjection`, your props and children stay yours, and there is no server projection — borrowed attributes land on mount.
+Because Solid props are a fine-grained proxy, schema props passed to the root update the instance without re-rendering the parts — the projection carries contract changes the same way it does in the generated surface. There is no server projection; the root creates the instance in the component body, so it throws during SSR like the plain wrapper — gate it behind your client-only mechanism.

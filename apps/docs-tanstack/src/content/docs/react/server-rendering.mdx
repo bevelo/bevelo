@@ -18,7 +18,7 @@ Everything the description declares: roles, `aria-*`, `data-*` state attributes,
 
 ## What it does not contain
 
-- **Host React children in slots.** The described pass renders the component's own tree; React content destined for a content slot has no instance to portal into on the server, so it takes the description channel or is refused the same way client-side conversion refuses it. Server-render the shell; let the client fill interactive children.
+- **Host React children in slots.** The described pass renders the component's own tree; React content destined for a content slot has no instance to portal into on the server, so it is silently omitted from the described output — only description children (`{ tag, attrs, children }`) survive the pass. Server-render the shell; let the client fill interactive children.
 - **Open overlays.** A portal'd panel renders where the layer root puts it; an `open` overlay's markup is in the HTML only if the description says so, and dismissal state is client truth.
 - **Event handlers.** Markup carries no listeners; hydration attaches them.
 

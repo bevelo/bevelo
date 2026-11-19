@@ -6,7 +6,7 @@ description: Components are styled through their data attributes and design toke
 Every component publishes its state and structure as attributes: `data-state`, `data-part`, `data-disabled`, `data-orientation`, the ARIA contract, and per-part hooks like `data-part="input"`. Design tokens carry color, spacing and type. That contract is the styling API — the internals are kernel-rendered DOM, so there are no stable class names to target.
 
 ```css
-[data-part="button"][data-state="pending"] { opacity: 0.7; }
+[data-slot="button"][data-state="pending"] { opacity: 0.7; }
 [data-disabled] { cursor: not-allowed; }
 ```
 

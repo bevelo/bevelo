@@ -38,4 +38,4 @@ That container-plus-`replaceChildren` pair is the whole mount — every generate
 
 ## Server rendering
 
-A server render has no DOM to own: the instance is never created. Instead `factory.describe(props)` produces the same description tree the client would build, and a described pass serializes it — see [server rendering](/docs/react/server-rendering). On hydration the instance takes over the existing DOM rather than replacing it.
+A server render has no DOM to own: the instance is never created. Instead `factory.describe(props)` produces the same description tree the client would build, and a described pass serializes it — see [server rendering](/docs/react/server-rendering). On hydration a described stand-in is rendered first and replaced by the live element in a layout effect — the instance builds its own DOM and never adopts the server nodes.

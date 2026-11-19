@@ -3,7 +3,7 @@ title: Svelte
 description: The Svelte adapter renders each component as a Svelte 5 component, with props as attributes and events as callback props.
 ---
 
-`@ui-kit/svelte` exposes every component as a Svelte 5 component. Import it, render it, and the adapter mounts the kernel's element inside a container it owns. Callbacks are ordinary props — `onPress` — and receive the `(event, details)` pair the kernel emits, so `details.source` distinguishes `"mouse"`, `"keyboard"` and `"programmatic"` presses.
+`@ui-kit/svelte` exposes every component as a Svelte 5 component. Import it, render it, and the adapter mounts the kernel's element inside a container it owns. Callbacks are ordinary props — `onPress` for presses, `onChange` for values. Press callbacks receive `(event, details)`, so `details.source` distinguishes `"mouse"`, `"keyboard"` and `"programmatic"`; value callbacks receive the value itself.
 
 ```svelte
 <script lang="ts">
@@ -16,7 +16,7 @@ description: The Svelte adapter renders each component as a Svelte 5 component, 
   }
 </script>
 
-<Button label="Save" {onPress} />
+<Button label="Save" onPress={pressed} />
 <p>{log}</p>
 ```
 
