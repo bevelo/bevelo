@@ -2243,6 +2243,7 @@
       "component": "otp-input",
       "parts": [
         "group",
+        "input",
         "separator"
       ]
     },
@@ -2276,6 +2277,7 @@
       "parts": [
         "group",
         "indicator",
+        "input",
         "label",
         "radio"
       ]
@@ -2283,6 +2285,7 @@
     {
       "component": "rating",
       "parts": [
+        "input",
         "rating",
         "star"
       ]
@@ -2355,6 +2358,7 @@
       "component": "slider",
       "parts": [
         "fill",
+        "input",
         "thumb",
         "track"
       ]
@@ -2441,8 +2445,16 @@
     {
       "component": "toast",
       "parts": [
+        "action",
+        "actions",
         "close",
         "description",
+        "footer",
+        "icon",
+        "progress",
+        "progress-fill",
+        "timer-ring",
+        "timer-ring-fill",
         "title"
       ]
     },

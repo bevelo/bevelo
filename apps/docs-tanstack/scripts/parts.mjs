@@ -11,8 +11,8 @@
  *
  * What it writes, both from one parse:
  *
- *   1. apps/docs/src/lib/parts.generated.ts - the data the docs' Data
- *      attributes page renders as its Parts section.
+ *   1. scripts/parts.generated.ts - the parts half of the attribute contract
+ *      scripts/generate-reference.mjs turns into data-attributes.json.
  *   2. docs/REACT-PARITY.md - the table between the parts:begin / parts:end
  *      comments, so the guide and the page cannot disagree.
  *
@@ -37,7 +37,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const appRoot = resolve(here, "..");
 const repoRoot = resolve(appRoot, "..", "..");
 const componentsDir = join(repoRoot, "packages", "core", "src", "components");
-const moduleFile = join(appRoot, "src", "lib", "parts.generated.ts");
+const moduleFile = join(appRoot, "scripts", "parts.generated.ts");
 const docFile = join(repoRoot, "docs", "REACT-PARITY.md");
 const checkOnly = process.argv.includes("--check");
 
@@ -153,12 +153,12 @@ function renderModule(rows) {
     " * GENERATED FILE - do not edit by hand.",
     " *",
     " * The parts each component names with data-part, read out of",
-    " * packages/core/src/components/*.ts by apps/docs/scripts/parts.mjs. The",
-    " * docs' Data attributes page renders this as its Parts section, and",
+    " * packages/core/src/components/*.ts by apps/docs-tanstack/scripts/parts.mjs. The",
+    " * docs' Data attributes page renders this through generate-reference.mjs, and",
     " * docs/REACT-PARITY.md's part table is written by the same run, so the two",
     " * cannot disagree.",
     " *",
-    " * Refresh with:  pnpm --filter @ui-kit/docs parts",
+    " * Refresh with:  pnpm --filter @ui-kit/docs-tanstack parts",
     " */",
     "",
     "/** The parts one component names, alphabetically. */",
@@ -187,8 +187,8 @@ function renderDocTable(rows) {
   const lines = [
     DOC_BEGIN,
     "<!-- Generated from the data-part markers in packages/core/src/components/*.ts by",
-    "     apps/docs/scripts/parts.mjs. Do not edit this table by hand: the build rewrites it.",
-    "     Refresh it with pnpm --filter @ui-kit/docs parts. -->",
+    "     apps/docs-tanstack/scripts/parts.mjs. Do not edit this table by hand: the build rewrites it.",
+    "     Refresh it with pnpm --filter @ui-kit/docs-tanstack parts. -->",
     "",
     "| Component | Parts |",
     "| --- | --- |",
@@ -244,14 +244,14 @@ const moduleContent = renderModule(rows);
 const docContent = withDocTable(readFileSync(docFile, "utf8"), rows);
 
 if (!checkOnly) {
-  write(moduleFile, moduleContent, "apps/docs/src/lib/parts.generated.ts");
+  write(moduleFile, moduleContent, "apps/docs-tanstack/scripts/parts.generated.ts");
   write(docFile, docContent, "docs/REACT-PARITY.md");
   process.exit(0);
 }
 
 const stale = [];
 if (!existsSync(moduleFile) || readFileSync(moduleFile, "utf8") !== moduleContent) {
-  stale.push("apps/docs/src/lib/parts.generated.ts");
+  stale.push("apps/docs-tanstack/scripts/parts.generated.ts");
 }
 if (readFileSync(docFile, "utf8") !== docContent) {
   stale.push("docs/REACT-PARITY.md");
@@ -260,7 +260,7 @@ if (stale.length > 0) {
   console.error(
     "parts: stale: " +
       stale.join(", ") +
-      " - run pnpm --filter @ui-kit/docs parts and commit the result",
+      " - run pnpm --filter @ui-kit/docs-tanstack parts and commit the result",
   );
   process.exit(1);
 }

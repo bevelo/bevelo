@@ -4,10 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "generate": "node scripts/generate-content.mjs && node scripts/generate-framework-examples.mjs && node scripts/generate-reference.mjs",
+    "generate": "node scripts/parts.mjs && node scripts/generate-content.mjs && node scripts/generate-framework-examples.mjs && node scripts/generate-reference.mjs",
     "generate:frameworks": "node scripts/generate-framework-examples.mjs",
-    "dev": "node scripts/generate-content.mjs && node scripts/generate-framework-examples.mjs && node scripts/generate-reference.mjs && vite dev --port 5322 --strictPort",
-    "build": "node scripts/generate-content.mjs && node scripts/generate-framework-examples.mjs && node scripts/generate-reference.mjs && vite build",
+    "parts": "node scripts/parts.mjs",
+    "parts:check": "node scripts/parts.mjs --check",
+    "dev": "node scripts/parts.mjs && node scripts/generate-content.mjs && node scripts/generate-framework-examples.mjs && node scripts/generate-reference.mjs && vite dev --port 5322 --strictPort",
+    "build": "node scripts/parts.mjs && node scripts/generate-content.mjs && node scripts/generate-framework-examples.mjs && node scripts/generate-reference.mjs && vite build",
     "start": "node server.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },

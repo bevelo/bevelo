@@ -47,11 +47,10 @@
     {
       "id": "apps",
       "title": "Apps and fixtures",
-      "text": "The surfaces in this repository that consume the packages: the docs site, the older Vite docs app, the playground and the example registry.",
+      "text": "The surfaces in this repository that consume the packages: the docs site, the playground and the example registry.",
       "packages": [
         "@ui-kit/examples",
         "@ui-kit/playground",
-        "@ui-kit/docs",
         "@ui-kit/docs-tanstack"
       ]
     }
@@ -65,7 +64,7 @@
       "description": null,
       "entryPoints": 119,
       "modules": 233,
-      "lines": 69529,
+      "lines": 70130,
       "dependsOn": [
         "@ui-kit/date",
         "@ui-kit/dnd",
@@ -106,7 +105,7 @@
       "description": "Drag and drop: pure drag session machine, sensors, collision, sorting.",
       "entryPoints": 2,
       "modules": 21,
-      "lines": 4415,
+      "lines": 4466,
       "dependsOn": [
         "@ui-kit/runtime"
       ]
@@ -119,7 +118,7 @@
       "description": "Animation: springs, easings, keyframes, presence — with a deterministic clock.",
       "entryPoints": 2,
       "modules": 29,
-      "lines": 8916,
+      "lines": 8997,
       "dependsOn": [
         "@ui-kit/runtime"
       ]
@@ -143,7 +142,7 @@
       "description": null,
       "entryPoints": 98,
       "modules": 183,
-      "lines": 19835,
+      "lines": 19868,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/date",
@@ -163,7 +162,7 @@
       "description": null,
       "entryPoints": 62,
       "modules": 136,
-      "lines": 4050,
+      "lines": 4083,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/icons"
@@ -191,7 +190,7 @@
       "description": null,
       "entryPoints": 62,
       "modules": 137,
-      "lines": 3691,
+      "lines": 3726,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/icons"
@@ -242,7 +241,7 @@
       "description": "Design tokens, a base layer for every component's attributes, and the theme entry point.",
       "entryPoints": 3,
       "modules": 3,
-      "lines": 5231,
+      "lines": 5753,
       "dependsOn": []
     },
     {
@@ -259,22 +258,6 @@
       ]
     },
     {
-      "name": "@ui-kit/docs",
-      "group": "apps",
-      "role": "The first docs surface (Vite).",
-      "path": "apps/docs",
-      "description": null,
-      "entryPoints": 0,
-      "modules": 22,
-      "lines": 11638,
-      "dependsOn": [
-        "@ui-kit/core",
-        "@ui-kit/examples",
-        "@ui-kit/react",
-        "@ui-kit/styles"
-      ]
-    },
-    {
       "name": "@ui-kit/docs-tanstack",
       "group": "apps",
       "role": "This site: TanStack Start and fumadocs, generated from the registry and the schemas.",
@@ -282,7 +265,7 @@
       "description": null,
       "entryPoints": 0,
       "modules": 55,
-      "lines": 6287,
+      "lines": 6264,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/examples",
@@ -294,12 +277,12 @@
     {
       "name": "@ui-kit/examples",
       "group": "apps",
-      "role": "The runnable registry both docs apps and the playground render.",
+      "role": "The runnable registry the docs site and the playground render.",
       "path": "examples",
       "description": null,
       "entryPoints": 4,
       "modules": 99,
-      "lines": 12618,
+      "lines": 12636,
       "dependsOn": [
         "@ui-kit/canvas",
         "@ui-kit/core",

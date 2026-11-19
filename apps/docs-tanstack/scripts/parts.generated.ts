@@ -2,12 +2,12 @@
  * GENERATED FILE - do not edit by hand.
  *
  * The parts each component names with data-part, read out of
- * packages/core/src/components/*.ts by apps/docs/scripts/parts.mjs. The
- * docs' Data attributes page renders this as its Parts section, and
+ * packages/core/src/components/*.ts by apps/docs-tanstack/scripts/parts.mjs. The
+ * docs' Data attributes page renders this through generate-reference.mjs, and
  * docs/REACT-PARITY.md's part table is written by the same run, so the two
  * cannot disagree.
  *
- * Refresh with:  pnpm --filter @ui-kit/docs parts
+ * Refresh with:  pnpm --filter @ui-kit/docs-tanstack parts
  */
 
 /** The parts one component names, alphabetically. */
@@ -59,12 +59,12 @@ export const COMPONENT_PARTS: readonly PartRow[] = [
   { component: "native-select", parts: ["icon"] },
   { component: "navigation-menu", parts: ["indicator", "item", "viewport"] },
   { component: "number-input", parts: ["group", "input"] },
-  { component: "otp-input", parts: ["group", "separator"] },
+  { component: "otp-input", parts: ["group", "input", "separator"] },
   { component: "pagination", parts: ["first", "last", "next", "previous"] },
   { component: "password-input", parts: ["caps-lock", "strength"] },
   { component: "progress", parts: ["bar", "label", "track", "value"] },
-  { component: "radio", parts: ["group", "indicator", "label", "radio"] },
-  { component: "rating", parts: ["rating", "star"] },
+  { component: "radio", parts: ["group", "indicator", "input", "label", "radio"] },
+  { component: "rating", parts: ["input", "rating", "star"] },
   { component: "resizable", parts: ["handle", "panel", "resizable"] },
   { component: "scroll-area", parts: ["content", "corner"] },
   { component: "segmented-control", parts: ["control", "control-item"] },
@@ -73,7 +73,7 @@ export const COMPONENT_PARTS: readonly PartRow[] = [
   { component: "sheet", parts: ["body", "close", "handle"] },
   { component: "sidebar", parts: ["nav", "sidebar"] },
   { component: "skeleton", parts: ["line", "skeleton"] },
-  { component: "slider", parts: ["fill", "thumb", "track"] },
+  { component: "slider", parts: ["fill", "input", "thumb", "track"] },
   { component: "sortable", parts: ["instructions"] },
   { component: "sortable-engine", parts: ["handle", "instructions"] },
   { component: "spinner", parts: ["ring"] },
@@ -84,7 +84,7 @@ export const COMPONENT_PARTS: readonly PartRow[] = [
   { component: "textarea", parts: ["textarea-wrapper"] },
   { component: "time-input", parts: ["input", "input-segment"] },
   { component: "timeline", parts: ["connector", "description", "icon", "item", "status", "time", "timeline", "title"] },
-  { component: "toast", parts: ["close", "description", "title"] },
+  { component: "toast", parts: ["action", "actions", "close", "description", "footer", "icon", "progress", "progress-fill", "timer-ring", "timer-ring-fill", "title"] },
   { component: "toggle", parts: ["icon", "toggle"] },
   { component: "toggle-group", parts: ["group", "icon", "toggle"] },
   { component: "token-input", parts: ["input", "input-editor", "input-token", "input-token-remove"] },

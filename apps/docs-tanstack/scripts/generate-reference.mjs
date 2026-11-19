@@ -1,23 +1,18 @@
 #!/usr/bin/env node
 // Generates the reference pages' data, and the changelog page, from their sources.
 //
-// The Vite docs app (apps/docs) is the repo's first docs surface; this one is the
-// docs site now. Three of its reference pages are data rather than prose - Tokens
+// Three of the reference pages are data rather than prose - Tokens
 // reads packages/styles/src/tokens.css, Data attributes reads the attribute and
 // part contract, Changelog is CHANGELOG.md - so this script derives the same
 // facts from the same files instead of a second copy that can drift:
 //
 // - tokens.json          from packages/styles/src/tokens.css, parsed here
-// - data-attributes.json from apps/docs/src/lib/data-attributes.ts, the module
-//                        both docs apps read (imported through scripts/ts-hooks.mjs,
-//                        so the authored meanings have one home, not two)
+// - data-attributes.json from scripts/data-attributes.ts, the module that holds
+//                        the authored meanings (imported through
+//                        scripts/ts-hooks.mjs, so it is the one copy)
 // - content/docs/changelog.mdx from CHANGELOG.md, converted to MDX
 //
-// The single source is deliberate: when the Vite app retires, lib/data-attributes.ts
-// moves to a package and this import becomes a package import; until then the
-// generator is the one place that knows the two apps share it.
-//
-// Run by the build and dev scripts before Vite starts; also runnable alone with
+// Run by the build and dev scripts; also runnable alone with
 // "pnpm --filter @ui-kit/docs-tanstack generate".
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -293,15 +288,15 @@ console.log("generate-reference: " + tokens.length + " tokens, " + TOKEN_FAMILIE
 // Data attributes and parts
 // ---------------------------------------------------------------------------
 
-// The Vite docs app's module holds the authored meanings (what an attribute is
-// for is a decision, not a fact) plus the per-component lists and the parts the
-// parallel parts/script derives from the component sources. Importing it keeps
-// one copy of the prose; if it cannot load - a sibling agent mid-edit, a broken
-// generated parts file - the pages still build, with an empty table and a note,
-// rather than failing the site.
+// scripts/data-attributes.ts holds the authored meanings (what an attribute is
+// for is a decision, not a fact) plus the per-component lists and the parts
+// scripts/parts.mjs derives from the component sources. Importing it keeps
+// one copy of the prose; if it cannot load - a broken generated parts file -
+// the pages still build, with an empty table and a note, rather than failing
+// the site.
 let contract = { families: [], attributes: {}, components: {}, parts: [] };
 try {
-  const module = await import(join(appDir, "..", "docs", "src", "lib", "data-attributes.ts"));
+  const module = await import(join(appDir, "scripts", "data-attributes.ts"));
   contract = {
     families: module.FAMILIES.map(({ id, title, text }) => ({ id, title, text })),
     attributes: Object.fromEntries(
@@ -422,8 +417,8 @@ const PACKAGE_GROUPS = [
   {
     id: "apps",
     title: "Apps and fixtures",
-    text: "The surfaces in this repository that consume the packages: the docs site, the older Vite docs app, the playground and the example registry.",
-    packages: ["@ui-kit/examples", "@ui-kit/playground", "@ui-kit/docs", "@ui-kit/docs-tanstack"],
+    text: "The surfaces in this repository that consume the packages: the docs site, the playground and the example registry.",
+    packages: ["@ui-kit/examples", "@ui-kit/playground", "@ui-kit/docs-tanstack"],
   },
 ];
 
@@ -444,9 +439,8 @@ const PACKAGE_ROLES = {
   "@ui-kit/shortcuts": "One key listener with named scopes, layer awareness, platform chords and aria-keyshortcuts.",
   "@ui-kit/icons": "Iconography as render descriptions, with no framework and no dependency.",
   "@ui-kit/styles": "Design tokens and the attribute-keyed base layer for every component.",
-  "@ui-kit/examples": "The runnable registry both docs apps and the playground render.",
+  "@ui-kit/examples": "The runnable registry the docs site and the playground render.",
   "@ui-kit/playground": "The fixture harness: one tile per component and variant.",
-  "@ui-kit/docs": "The first docs surface (Vite).",
   "@ui-kit/docs-tanstack": "This site: TanStack Start and fumadocs, generated from the registry and the schemas.",
 };
 

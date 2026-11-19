@@ -7,11 +7,11 @@ The attributes are the API. A component writes its state, its flags and its part
 `data-*` and `aria-*` attributes on the elements it renders, so a stylesheet or a
 test selects on what the component is doing rather than on a class name the kit could rename.
 
-This page is not a hand-kept list. The names come from the component sources, and the meanings come
-from the same module the Vite docs app renders
-(<code>apps/docs/src/lib/data-attributes.ts</code>, imported by this app's generator), so the two docs
-surfaces cannot describe one attribute two ways. The parts table is derived from the
-<code>data-part</code> markers in <code>packages/core/src/components</code>, so a component that
-starts naming a part appears here on the next build.
+This page is not a hand-kept list. The names come from the component sources, and the meanings
+come from <code>scripts/data-attributes.ts</code>, the module this app's generator imports, so the
+page and the React parity guide cannot describe one attribute two ways. The parts table is derived
+from the <code>data-part</code> markers in <code>packages/core/src/components</code> by
+<code>scripts/parts.mjs</code>, so a component that starts naming a part appears here on the next
+build.
 
 <DataAttributesTable />

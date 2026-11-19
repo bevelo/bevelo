@@ -2,8 +2,7 @@
 
 The docs site: TanStack Start, Vite and fumadocs' TanStack adapter. This is what
 `pnpm run docs` starts and what the `docs` and `docs-tanstack` e2e projects run;
-the Next app it replaced (apps/docs-next) is gone. `apps/docs` stays only as a
-preview and Fast Refresh surface.
+the Vite and Next apps it replaced (apps/docs, apps/docs-next) are gone.
 
 ```sh
 pnpm --filter @ui-kit/docs-tanstack dev        # http://localhost:5322, regenerates content first
@@ -36,11 +35,13 @@ pnpm --filter @ui-kit/docs-tanstack typecheck  # tsc --noEmit
 
 ## Content
 
-The pipeline is the one the Next app used, unchanged: `scripts/generate-*.mjs` write
-`src/content/docs`, `src/generated/registry.json`, `src/generated/framework-examples/**`
-and `src/generated/reference/*.json` from `@ui-kit/examples`, `@ui-kit/core`, the token
-file, the attribute contract and `CHANGELOG.md`. `dev` and `build` run all three first,
-so a generated page can never be older than its source.
+`scripts/*.mjs` write `src/content/docs`, `src/generated/registry.json`,
+`src/generated/framework-examples/**` and `src/generated/reference/*.json` from
+`@ui-kit/examples`, `@ui-kit/core`, the token file, the attribute contract and
+`CHANGELOG.md`; `scripts/parts.mjs` first refreshes the `data-part` contract
+(`scripts/parts.generated.ts` plus the table in `docs/REACT-PARITY.md`). `dev` and
+`build` run all of them first, so a generated page can never be older than its
+source.
 
 ## Server-only modules
 
