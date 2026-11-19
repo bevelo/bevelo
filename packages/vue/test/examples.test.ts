@@ -102,6 +102,10 @@ import TabsVertical from "../../../examples/components/tabs/vue/vertical.vue";
 import TabsManual from "../../../examples/components/tabs/vue/manual.vue";
 import TabsControlled from "../../../examples/components/tabs/vue/controlled.vue";
 import TextareaBasic from "../../../examples/components/textarea/vue/basic.vue";
+import TextareaStates from "../../../examples/components/textarea/vue/states.vue";
+import TextareaClearable from "../../../examples/components/textarea/vue/clearable.vue";
+import TextareaAutoresize from "../../../examples/components/textarea/vue/autoresize.vue";
+import TextareaCount from "../../../examples/components/textarea/vue/count.vue";
 import TimeInputBasic from "../../../examples/components/time-input/vue/basic.vue";
 import TimelineBasic from "../../../examples/components/timeline/vue/basic.vue";
 import ToastBasic from "../../../examples/components/toast/vue/basic.vue";
@@ -210,6 +214,10 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["tabs/manual", TabsManual],
   ["tabs/controlled", TabsControlled],
   ["textarea/basic", TextareaBasic],
+  ["textarea/states", TextareaStates],
+  ["textarea/clearable", TextareaClearable],
+  ["textarea/autoresize", TextareaAutoresize],
+  ["textarea/count", TextareaCount],
   ["time-input/basic", TimeInputBasic],
   ["timeline/basic", TimelineBasic],
   ["toast/basic", ToastBasic],
@@ -231,7 +239,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(106);
+    expect(EXAMPLES).toHaveLength(110);
   });
 
   for (const [name, Example] of EXAMPLES) {

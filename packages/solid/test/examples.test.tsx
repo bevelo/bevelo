@@ -102,6 +102,10 @@ import { Example as TabsVertical } from "../../../examples/components/tabs/solid
 import { Example as TabsManual } from "../../../examples/components/tabs/solid/manual";
 import { Example as TabsControlled } from "../../../examples/components/tabs/solid/controlled";
 import { Example as TextareaBasic } from "../../../examples/components/textarea/solid/basic";
+import { Example as TextareaStates } from "../../../examples/components/textarea/solid/states";
+import { Example as TextareaClearable } from "../../../examples/components/textarea/solid/clearable";
+import { Example as TextareaAutoresize } from "../../../examples/components/textarea/solid/autoresize";
+import { Example as TextareaCount } from "../../../examples/components/textarea/solid/count";
 import { Example as TimeInputBasic } from "../../../examples/components/time-input/solid/basic";
 import { Example as TimelineBasic } from "../../../examples/components/timeline/solid/basic";
 import { Example as ToastBasic } from "../../../examples/components/toast/solid/basic";
@@ -210,6 +214,10 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["tabs/manual", TabsManual],
   ["tabs/controlled", TabsControlled],
   ["textarea/basic", TextareaBasic],
+  ["textarea/states", TextareaStates],
+  ["textarea/clearable", TextareaClearable],
+  ["textarea/autoresize", TextareaAutoresize],
+  ["textarea/count", TextareaCount],
   ["time-input/basic", TimeInputBasic],
   ["timeline/basic", TimelineBasic],
   ["toast/basic", ToastBasic],
@@ -246,7 +254,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(106);
+    expect(EXAMPLES).toHaveLength(110);
   });
 
   for (const [name, Example] of EXAMPLES) {

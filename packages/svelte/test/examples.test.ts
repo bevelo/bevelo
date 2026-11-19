@@ -101,6 +101,10 @@ import TabsVertical from "../../../examples/components/tabs/svelte/vertical.svel
 import TabsManual from "../../../examples/components/tabs/svelte/manual.svelte";
 import TabsControlled from "../../../examples/components/tabs/svelte/controlled.svelte";
 import TextareaBasic from "../../../examples/components/textarea/svelte/basic.svelte";
+import TextareaStates from "../../../examples/components/textarea/svelte/states.svelte";
+import TextareaClearable from "../../../examples/components/textarea/svelte/clearable.svelte";
+import TextareaAutoresize from "../../../examples/components/textarea/svelte/autoresize.svelte";
+import TextareaCount from "../../../examples/components/textarea/svelte/count.svelte";
 import TimeInputBasic from "../../../examples/components/time-input/svelte/basic.svelte";
 import TimelineBasic from "../../../examples/components/timeline/svelte/basic.svelte";
 import ToastBasic from "../../../examples/components/toast/svelte/basic.svelte";
@@ -209,6 +213,10 @@ const EXAMPLES = [
   ["tabs/manual", TabsManual],
   ["tabs/controlled", TabsControlled],
   ["textarea/basic", TextareaBasic],
+  ["textarea/states", TextareaStates],
+  ["textarea/clearable", TextareaClearable],
+  ["textarea/autoresize", TextareaAutoresize],
+  ["textarea/count", TextareaCount],
   ["time-input/basic", TimeInputBasic],
   ["timeline/basic", TimelineBasic],
   ["toast/basic", ToastBasic],
@@ -230,7 +238,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(106);
+    expect(EXAMPLES).toHaveLength(110);
   });
 
   for (const [name, Example] of EXAMPLES) {

@@ -155,6 +155,10 @@ const CURATED = [
   { component: "tabs", variant: "vertical" },
   { component: "tabs", variant: "missing-value" },
   { component: "textarea", variant: "basic" },
+  { component: "textarea", variant: "count" },
+  { component: "textarea", variant: "autoresize" },
+  { component: "textarea", variant: "clearable" },
+  { component: "textarea", variant: "states" },
   { component: "time-input", variant: "basic" },
   { component: "timeline", variant: "basic" },
   { component: "toast", variant: "basic" },
@@ -7213,6 +7217,273 @@ export function Example() {
 <div class="stack">
   <Textarea label="Release notes" placeholder="What changed?" rows={4} onEnter={entered} />
   <p data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["textarea/count"] = {
+  // showCount adds a polite live region; maxLength caps typing natively and
+  // the over state is reached only by a host-supplied value.
+  vue: `<script setup lang="ts">
+  import { Textarea } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="stack">
+    <Textarea
+      label="Summary"
+      :rows="3"
+      :max-length="120"
+      show-count
+      default-value="The queue drained twice as fast after the retry window was cut to thirty seconds."
+    />
+    <p class="muted">
+      Delete some text: the count drops. Type past 120 characters: the field refuses the input.
+    </p>
+  </div>
+</template>
+`,
+  solid: `import { Textarea } from "@ui-kit/solid";
+
+/** showCount reads used / limit; native maxlength caps typing. */
+export function Example() {
+  return (
+    <div class="stack">
+      <Textarea
+        label="Summary"
+        rows={3}
+        maxLength={120}
+        showCount
+        defaultValue="The queue drained twice as fast after the retry window was cut to thirty seconds."
+      />
+      <p class="muted">
+        Delete some text: the count drops. Type past 120 characters: the field refuses the input.
+      </p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Textarea } from "@ui-kit/svelte";
+</script>
+
+<div class="stack">
+  <Textarea
+    label="Summary"
+    rows={3}
+    maxLength={120}
+    showCount
+    defaultValue="The queue drained twice as fast after the retry window was cut to thirty seconds."
+  />
+  <p class="muted">
+    Delete some text: the count drops. Type past 120 characters: the field refuses the input.
+  </p>
+</div>
+`,
+};
+
+TEMPLATES["textarea/autoresize"] = {
+  // autoResize fits height to content on mount and after every input; rows
+  // still sets the attribute but the measured height overwrites it.
+  vue: `<script setup lang="ts">
+  import { Textarea } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="stack">
+    <Textarea
+      label="What changed?"
+      placeholder="Start typing; the box follows the text."
+      :rows="1"
+      auto-resize
+    />
+    <p class="muted">
+      rows still sets the attribute, but the measured height overwrites it as soon as the
+      field is fitted.
+    </p>
+  </div>
+</template>
+`,
+  solid: `import { Textarea } from "@ui-kit/solid";
+
+/** autoResize: the box grows with the text and shrinks when it is deleted. */
+export function Example() {
+  return (
+    <div class="stack">
+      <Textarea
+        label="What changed?"
+        placeholder="Start typing; the box follows the text."
+        rows={1}
+        autoResize
+      />
+      <p class="muted">
+        rows still sets the attribute, but the measured height overwrites it as soon as the
+        field is fitted.
+      </p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Textarea } from "@ui-kit/svelte";
+</script>
+
+<div class="stack">
+  <Textarea
+    label="What changed?"
+    placeholder="Start typing; the box follows the text."
+    rows={1}
+    autoResize
+  />
+  <p class="muted">
+    rows still sets the attribute, but the measured height overwrites it as soon as the
+    field is fitted.
+  </p>
+</div>
+`,
+};
+
+TEMPLATES["textarea/clearable"] = {
+  // clearable adds a clear button once the field has a value; Escape does the
+  // same. Both are refused while disabled or read-only.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Textarea } from "@ui-kit/vue";
+
+  const log = ref("nothing cleared yet");
+
+  function cleared(): void {
+    log.value = "cleared by the component; the host was told";
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Textarea
+      label="Search notes"
+      :rows="2"
+      clearable
+      default-value="deploy log"
+      :on-clear="cleared"
+    />
+    <p data-log>{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Textarea } from "@ui-kit/solid";
+
+/** clearable: the button appears with a value; Escape clears from the keyboard. */
+export function Example() {
+  const [log, setLog] = createSignal("nothing cleared yet");
+  return (
+    <div class="stack">
+      <Textarea
+        label="Search notes"
+        rows={2}
+        clearable
+        defaultValue="deploy log"
+        onClear={() => setLog("cleared by the component; the host was told")}
+      />
+      <p data-log>{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Textarea } from "@ui-kit/svelte";
+
+  let log = $state("nothing cleared yet");
+
+  function cleared(): void {
+    log = "cleared by the component; the host was told";
+  }
+</script>
+
+<div class="stack">
+  <Textarea
+    label="Search notes"
+    rows={2}
+    clearable
+    defaultValue="deploy log"
+    onClear={cleared}
+  />
+  <p data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["textarea/states"] = {
+  // invalid is only the host's verdict written as aria-invalid; required and
+  // describedBy wire semantics without validating anything.
+  vue: `<script setup lang="ts">
+  import { Textarea } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="stack">
+    <Textarea label="Disabled" disabled default-value="Cannot be edited or focused" />
+    <Textarea label="Read-only" read-only default-value="Selectable and copyable, not editable" />
+    <div>
+      <Textarea
+        label="Email"
+        id="contact-email"
+        required
+        invalid
+        described-by="contact-email-hint"
+        :rows="2"
+        default-value="not-an-address"
+      />
+      <p id="contact-email-hint" class="muted">Enter a full address, including the domain.</p>
+    </div>
+  </div>
+</template>
+`,
+  solid: `import { Textarea } from "@ui-kit/solid";
+
+/** The three states that stop a textarea behaving like an editor. */
+export function Example() {
+  return (
+    <div class="stack">
+      <Textarea label="Disabled" disabled defaultValue="Cannot be edited or focused" />
+      <Textarea label="Read-only" readOnly defaultValue="Selectable and copyable, not editable" />
+      <div>
+        <Textarea
+          label="Email"
+          id="contact-email"
+          required
+          invalid
+          describedBy="contact-email-hint"
+          rows={2}
+          defaultValue="not-an-address"
+        />
+        <p id="contact-email-hint" class="muted">
+          Enter a full address, including the domain.
+        </p>
+      </div>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Textarea } from "@ui-kit/svelte";
+</script>
+
+<div class="stack">
+  <Textarea label="Disabled" disabled defaultValue="Cannot be edited or focused" />
+  <Textarea label="Read-only" readOnly defaultValue="Selectable and copyable, not editable" />
+  <div>
+    <Textarea
+      label="Email"
+      id="contact-email"
+      required
+      invalid
+      describedBy="contact-email-hint"
+      rows={2}
+      defaultValue="not-an-address"
+    />
+    <p id="contact-email-hint" class="muted">Enter a full address, including the domain.</p>
+  </div>
 </div>
 `,
 };
