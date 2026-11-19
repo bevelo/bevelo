@@ -61,6 +61,10 @@ import SliderRtl from "../../../examples/components/slider/vue/rtl.vue";
 import SliderStep from "../../../examples/components/slider/vue/step.vue";
 import SortableVertical from "../../../examples/components/sortable/vue/vertical.vue";
 import SwitchBasic from "../../../examples/components/switch/vue/basic.vue";
+import SwitchCustomMark from "../../../examples/components/switch/vue/custom-mark.vue";
+import SwitchKeyboard from "../../../examples/components/switch/vue/keyboard.vue";
+import SwitchDisabled from "../../../examples/components/switch/vue/disabled.vue";
+import SwitchControlled from "../../../examples/components/switch/vue/controlled.vue";
 import TableSortable from "../../../examples/components/table/vue/sortable.vue";
 import TabsBasic from "../../../examples/components/tabs/vue/basic.vue";
 import TextareaBasic from "../../../examples/components/textarea/vue/basic.vue";
@@ -131,6 +135,10 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["slider/disabled", SliderDisabled],
   ["sortable/vertical", SortableVertical],
   ["switch/basic", SwitchBasic],
+  ["switch/custom-mark", SwitchCustomMark],
+  ["switch/keyboard", SwitchKeyboard],
+  ["switch/disabled", SwitchDisabled],
+  ["switch/controlled", SwitchControlled],
   ["table/sortable", TableSortable],
   ["tabs/basic", TabsBasic],
   ["textarea/basic", TextareaBasic],
@@ -155,7 +163,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(68);
+    expect(EXAMPLES).toHaveLength(72);
   });
 
   for (const [name, Example] of EXAMPLES) {

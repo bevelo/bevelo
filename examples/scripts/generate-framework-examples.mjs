@@ -114,6 +114,10 @@ const CURATED = [
   { component: "slider", variant: "rtl" },
   { component: "sortable", variant: "vertical" },
   { component: "switch", variant: "basic" },
+  { component: "switch", variant: "controlled" },
+  { component: "switch", variant: "disabled" },
+  { component: "switch", variant: "keyboard" },
+  { component: "switch", variant: "custom-mark" },
   { component: "table", variant: "sortable" },
   { component: "tabs", variant: "basic" },
   { component: "textarea", variant: "basic" },
@@ -794,6 +798,252 @@ export function Example() {
 <div class="stack">
   <Switch label="Wi-Fi" defaultChecked onCheckedChange={changed} />
   <p data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["switch/controlled"] = {
+  // checked is the truth: the switch reports and the host decides, and the
+  // button below writes the same state from outside the switch.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Switch } from "@ui-kit/vue";
+
+  const checked = ref(false);
+
+  function changed(next: boolean): void {
+    checked.value = next;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Switch
+      label="Send anonymous usage data"
+      :checked="checked"
+      :on-checked-change="changed"
+    />
+    <p data-log>host state: checked={{ checked }}</p>
+    <button type="button" @click="checked = true">Turn on from the host</button>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Switch } from "@ui-kit/solid";
+
+/** Controlled: the prop is the value; the host button sets it directly. */
+export function Example() {
+  const [checked, setChecked] = createSignal(false);
+  return (
+    <div class="stack">
+      <Switch
+        label="Send anonymous usage data"
+        checked={checked()}
+        onCheckedChange={setChecked}
+      />
+      <p data-log>host state: checked={String(checked())}</p>
+      <button type="button" onClick={() => setChecked(true)}>
+        Turn on from the host
+      </button>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Switch } from "@ui-kit/svelte";
+
+  let checked = $state(false);
+
+  function changed(next: boolean): void {
+    checked = next;
+  }
+</script>
+
+<div class="stack">
+  <Switch label="Send anonymous usage data" checked={checked} onCheckedChange={changed} />
+  <p data-log>host state: checked={String(checked)}</p>
+  <button type="button" onclick={() => (checked = true)}>Turn on from the host</button>
+</div>
+`,
+};
+
+TEMPLATES["switch/disabled"] = {
+  vue: `<script setup lang="ts">
+  import { Switch } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="stack">
+    <div class="row">
+      <Switch label="Off, disabled" disabled />
+      <Switch label="On, disabled" :default-checked="true" disabled />
+    </div>
+    <p class="muted">Press either switch: the press is refused before the state changes.</p>
+  </div>
+</template>
+`,
+  solid: `import { Switch } from "@ui-kit/solid";
+
+/** disabled keeps aria-disabled and aria-checked but leaves the tab order. */
+export function Example() {
+  return (
+    <div class="stack">
+      <div class="row">
+        <Switch label="Off, disabled" disabled />
+        <Switch label="On, disabled" defaultChecked disabled />
+      </div>
+      <p class="muted">Press either switch: the press is refused before the state changes.</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Switch } from "@ui-kit/svelte";
+</script>
+
+<div class="stack">
+  <div class="row">
+    <Switch label="Off, disabled" disabled />
+    <Switch label="On, disabled" defaultChecked disabled />
+  </div>
+  <p class="muted">Press either switch: the press is refused before the state changes.</p>
+</div>
+`,
+};
+
+TEMPLATES["switch/keyboard"] = {
+  // Same uncontrolled switch as basic; the point is the key path — Space
+  // reports, Enter is suppressed before the native click can fire.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Switch } from "@ui-kit/vue";
+
+  const log = ref("nothing toggled yet");
+
+  function changed(checked: boolean): void {
+    log.value = "changed to " + (checked ? "on" : "off");
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Switch label="Night shift" :on-checked-change="changed" />
+    <p data-log>{{ log }}</p>
+    <p class="muted">Focus it, then press Space: the log changes. Press Enter: nothing is reported.</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Switch } from "@ui-kit/solid";
+
+/** Space toggles and reports; Enter never reaches the click handler. */
+export function Example() {
+  const [log, setLog] = createSignal("nothing toggled yet");
+  return (
+    <div class="stack">
+      <Switch
+        label="Night shift"
+        onCheckedChange={(checked) => setLog("changed to " + (checked ? "on" : "off"))}
+      />
+      <p data-log>{log()}</p>
+      <p class="muted">
+        Focus it, then press Space: the log changes. Press Enter: nothing is reported.
+      </p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Switch } from "@ui-kit/svelte";
+
+  let log = $state("nothing toggled yet");
+
+  function changed(checked: boolean): void {
+    log = "changed to " + (checked ? "on" : "off");
+  }
+</script>
+
+<div class="stack">
+  <Switch label="Night shift" onCheckedChange={changed} />
+  <p data-log>{log}</p>
+  <p class="muted">Focus it, then press Space: the log changes. Press Enter: nothing is reported.</p>
+</div>
+`,
+};
+
+TEMPLATES["switch/custom-mark"] = {
+  // The React variant's stateMark hands the indicator slot both faces of one
+  // svg set; the ports build the same pair from @ui-kit/icons.
+  vue: `<script setup lang="ts">
+  import { icon } from "@ui-kit/icons";
+  import { Switch } from "@ui-kit/vue";
+
+  function stateMark(name: "sun" | "moon", state: "on" | "off") {
+    const base = icon(name);
+    return { ...base, attrs: { ...base.attrs, "data-mark": state } };
+  }
+
+  const mark = [stateMark("sun", "off"), stateMark("moon", "on")];
+</script>
+
+<template>
+  <div class="stack">
+    <div class="row">
+      <Switch label="Night shift" :indicator="mark" />
+      <Switch label="Bedtime mode" :default-checked="true" :indicator="mark" />
+    </div>
+    <p class="muted">
+      Off shows the sun, on shows the moon, and the mark travels with the thumb. Its wrapper is
+      aria-hidden, so a switch is read as its label plus its state.
+    </p>
+  </div>
+</template>
+`,
+  solid: `import { icon } from "@ui-kit/icons";
+import { Switch } from "@ui-kit/solid";
+
+/** indicator replaces the thumb: sun for off, moon for on, one aria-hidden slot. */
+export function Example() {
+  const stateMark = (name: "sun" | "moon", state: "on" | "off") => {
+    const base = icon(name);
+    return { ...base, attrs: { ...base.attrs, "data-mark": state } };
+  };
+  const mark = [stateMark("sun", "off"), stateMark("moon", "on")];
+  return (
+    <div class="stack">
+      <div class="row">
+        <Switch label="Night shift" indicator={mark} />
+        <Switch label="Bedtime mode" defaultChecked indicator={mark} />
+      </div>
+      <p class="muted">
+        Off shows the sun, on shows the moon, and the mark travels with the thumb. Its wrapper is
+        aria-hidden, so a switch is read as its label plus its state.
+      </p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { icon } from "@ui-kit/icons";
+  import { Switch } from "@ui-kit/svelte";
+
+  function stateMark(name: "sun" | "moon", state: "on" | "off") {
+    const base = icon(name);
+    return { ...base, attrs: { ...base.attrs, "data-mark": state } };
+  }
+
+  const mark = [stateMark("sun", "off"), stateMark("moon", "on")];
+</script>
+
+<div class="stack">
+  <div class="row">
+    <Switch label="Night shift" indicator={mark} />
+    <Switch label="Bedtime mode" defaultChecked indicator={mark} />
+  </div>
+  <p class="muted">
+    Off shows the sun, on shows the moon, and the mark travels with the thumb. Its wrapper is
+    aria-hidden, so a switch is read as its label plus its state.
+  </p>
 </div>
 `,
 };

@@ -61,6 +61,10 @@ import { Example as SliderRtl } from "../../../examples/components/slider/solid/
 import { Example as SliderStep } from "../../../examples/components/slider/solid/step";
 import { Example as SortableVertical } from "../../../examples/components/sortable/solid/vertical";
 import { Example as SwitchBasic } from "../../../examples/components/switch/solid/basic";
+import { Example as SwitchCustomMark } from "../../../examples/components/switch/solid/custom-mark";
+import { Example as SwitchKeyboard } from "../../../examples/components/switch/solid/keyboard";
+import { Example as SwitchDisabled } from "../../../examples/components/switch/solid/disabled";
+import { Example as SwitchControlled } from "../../../examples/components/switch/solid/controlled";
 import { Example as TableSortable } from "../../../examples/components/table/solid/sortable";
 import { Example as TabsBasic } from "../../../examples/components/tabs/solid/basic";
 import { Example as TextareaBasic } from "../../../examples/components/textarea/solid/basic";
@@ -131,6 +135,10 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["slider/disabled", SliderDisabled],
   ["sortable/vertical", SortableVertical],
   ["switch/basic", SwitchBasic],
+  ["switch/custom-mark", SwitchCustomMark],
+  ["switch/keyboard", SwitchKeyboard],
+  ["switch/disabled", SwitchDisabled],
+  ["switch/controlled", SwitchControlled],
   ["table/sortable", TableSortable],
   ["tabs/basic", TabsBasic],
   ["textarea/basic", TextareaBasic],
@@ -170,7 +178,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(68);
+    expect(EXAMPLES).toHaveLength(72);
   });
 
   for (const [name, Example] of EXAMPLES) {

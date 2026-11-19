@@ -60,6 +60,10 @@ import SliderRtl from "../../../examples/components/slider/svelte/rtl.svelte";
 import SliderStep from "../../../examples/components/slider/svelte/step.svelte";
 import SortableVertical from "../../../examples/components/sortable/svelte/vertical.svelte";
 import SwitchBasic from "../../../examples/components/switch/svelte/basic.svelte";
+import SwitchCustomMark from "../../../examples/components/switch/svelte/custom-mark.svelte";
+import SwitchKeyboard from "../../../examples/components/switch/svelte/keyboard.svelte";
+import SwitchDisabled from "../../../examples/components/switch/svelte/disabled.svelte";
+import SwitchControlled from "../../../examples/components/switch/svelte/controlled.svelte";
 import TableSortable from "../../../examples/components/table/svelte/sortable.svelte";
 import TabsBasic from "../../../examples/components/tabs/svelte/basic.svelte";
 import TextareaBasic from "../../../examples/components/textarea/svelte/basic.svelte";
@@ -130,6 +134,10 @@ const EXAMPLES = [
   ["slider/disabled", SliderDisabled],
   ["sortable/vertical", SortableVertical],
   ["switch/basic", SwitchBasic],
+  ["switch/custom-mark", SwitchCustomMark],
+  ["switch/keyboard", SwitchKeyboard],
+  ["switch/disabled", SwitchDisabled],
+  ["switch/controlled", SwitchControlled],
   ["table/sortable", TableSortable],
   ["tabs/basic", TabsBasic],
   ["textarea/basic", TextareaBasic],
@@ -154,7 +162,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(68);
+    expect(EXAMPLES).toHaveLength(72);
   });
 
   for (const [name, Example] of EXAMPLES) {
