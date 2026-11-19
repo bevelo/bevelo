@@ -73,6 +73,9 @@ import PasswordInputDisabled from "../../../examples/components/password-input/v
 import PasswordInputVisible from "../../../examples/components/password-input/vue/visible.vue";
 import PasswordInputControlled from "../../../examples/components/password-input/vue/controlled.vue";
 import PopoverBasic from "../../../examples/components/popover/vue/basic.vue";
+import PopoverDisabled from "../../../examples/components/popover/vue/disabled.vue";
+import PopoverPlacement from "../../../examples/components/popover/vue/placement.vue";
+import PopoverModal from "../../../examples/components/popover/vue/modal.vue";
 import ProgressBasic from "../../../examples/components/progress/vue/basic.vue";
 import ProgressClamped from "../../../examples/components/progress/vue/clamped.vue";
 import ProgressRange from "../../../examples/components/progress/vue/range.vue";
@@ -206,6 +209,9 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["password-input/visible", PasswordInputVisible],
   ["password-input/controlled", PasswordInputControlled],
   ["popover/basic", PopoverBasic],
+  ["popover/disabled", PopoverDisabled],
+  ["popover/placement", PopoverPlacement],
+  ["popover/modal", PopoverModal],
   ["progress/basic", ProgressBasic],
   ["progress/clamped", ProgressClamped],
   ["progress/range", ProgressRange],
@@ -281,7 +287,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(131);
+    expect(EXAMPLES).toHaveLength(134);
   });
 
   for (const [name, Example] of EXAMPLES) {

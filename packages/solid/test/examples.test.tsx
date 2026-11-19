@@ -73,6 +73,9 @@ import { Example as PasswordInputDisabled } from "../../../examples/components/p
 import { Example as PasswordInputVisible } from "../../../examples/components/password-input/solid/visible";
 import { Example as PasswordInputControlled } from "../../../examples/components/password-input/solid/controlled";
 import { Example as PopoverBasic } from "../../../examples/components/popover/solid/basic";
+import { Example as PopoverDisabled } from "../../../examples/components/popover/solid/disabled";
+import { Example as PopoverPlacement } from "../../../examples/components/popover/solid/placement";
+import { Example as PopoverModal } from "../../../examples/components/popover/solid/modal";
 import { Example as ProgressBasic } from "../../../examples/components/progress/solid/basic";
 import { Example as ProgressClamped } from "../../../examples/components/progress/solid/clamped";
 import { Example as ProgressRange } from "../../../examples/components/progress/solid/range";
@@ -206,6 +209,9 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["password-input/visible", PasswordInputVisible],
   ["password-input/controlled", PasswordInputControlled],
   ["popover/basic", PopoverBasic],
+  ["popover/disabled", PopoverDisabled],
+  ["popover/placement", PopoverPlacement],
+  ["popover/modal", PopoverModal],
   ["progress/basic", ProgressBasic],
   ["progress/clamped", ProgressClamped],
   ["progress/range", ProgressRange],
@@ -296,7 +302,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(131);
+    expect(EXAMPLES).toHaveLength(134);
   });
 
   for (const [name, Example] of EXAMPLES) {

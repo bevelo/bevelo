@@ -72,6 +72,9 @@ import PasswordInputDisabled from "../../../examples/components/password-input/s
 import PasswordInputVisible from "../../../examples/components/password-input/svelte/visible.svelte";
 import PasswordInputControlled from "../../../examples/components/password-input/svelte/controlled.svelte";
 import PopoverBasic from "../../../examples/components/popover/svelte/basic.svelte";
+import PopoverDisabled from "../../../examples/components/popover/svelte/disabled.svelte";
+import PopoverPlacement from "../../../examples/components/popover/svelte/placement.svelte";
+import PopoverModal from "../../../examples/components/popover/svelte/modal.svelte";
 import ProgressBasic from "../../../examples/components/progress/svelte/basic.svelte";
 import ProgressClamped from "../../../examples/components/progress/svelte/clamped.svelte";
 import ProgressRange from "../../../examples/components/progress/svelte/range.svelte";
@@ -205,6 +208,9 @@ const EXAMPLES = [
   ["password-input/visible", PasswordInputVisible],
   ["password-input/controlled", PasswordInputControlled],
   ["popover/basic", PopoverBasic],
+  ["popover/disabled", PopoverDisabled],
+  ["popover/placement", PopoverPlacement],
+  ["popover/modal", PopoverModal],
   ["progress/basic", ProgressBasic],
   ["progress/clamped", ProgressClamped],
   ["progress/range", ProgressRange],
@@ -280,7 +286,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(131);
+    expect(EXAMPLES).toHaveLength(134);
   });
 
   for (const [name, Example] of EXAMPLES) {

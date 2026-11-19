@@ -126,6 +126,9 @@ const CURATED = [
   { component: "password-input", variant: "visible" },
   { component: "password-input", variant: "disabled" },
   { component: "popover", variant: "basic" },
+  { component: "popover", variant: "modal" },
+  { component: "popover", variant: "placement" },
+  { component: "popover", variant: "disabled" },
   { component: "progress", variant: "basic" },
   { component: "progress", variant: "indeterminate" },
   { component: "progress", variant: "zero" },
@@ -7333,6 +7336,374 @@ export function Example() {
     onOpenChange={changed}
   />
   <p data-log>panel: {log}</p>
+</div>
+`,
+};
+
+TEMPLATES["popover/modal"] = {
+  // modal moves focus into the panel, traps Tab, makes the page behind inert
+  // and restores focus to the trigger on close.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Popover } from "@ui-kit/vue";
+  import type { Child } from "@ui-kit/core";
+
+  const open = ref(false);
+  const trigger = ref<HTMLButtonElement | null>(null);
+
+  const body: Child[] = [
+    { tag: "p", children: ["One field, one button, and the page behind cannot be reached."] },
+    {
+      tag: "input",
+      attrs: { type: "text", "aria-label": "Project name", placeholder: "Quarterly plan" },
+    },
+    {
+      tag: "button",
+      attrs: { type: "button" },
+      on: {
+        click: () => {
+          open.value = false;
+        },
+      },
+      children: ["Save and close"],
+    },
+  ];
+
+  function anchor(): Element | undefined {
+    return trigger.value ?? undefined;
+  }
+
+  function changed(next: boolean): void {
+    open.value = next;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <div class="row">
+      <button ref="trigger" type="button" @click="open = true">Rename project</button>
+    </div>
+    <Popover
+      :open="open"
+      modal
+      label="Rename project"
+      :anchor="anchor"
+      :children="body"
+      :on-open-change="changed"
+    />
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Popover } from "@ui-kit/solid";
+import type { Child } from "@ui-kit/core";
+
+/** modal: focus moves in, Tab is trapped, the page behind goes inert. */
+export function Example() {
+  let trigger!: HTMLButtonElement;
+  const [open, setOpen] = createSignal(false);
+  const body: Child[] = [
+    { tag: "p", children: ["One field, one button, and the page behind cannot be reached."] },
+    {
+      tag: "input",
+      attrs: { type: "text", "aria-label": "Project name", placeholder: "Quarterly plan" },
+    },
+    {
+      tag: "button",
+      attrs: { type: "button" },
+      on: {
+        click: () => setOpen(false),
+      },
+      children: ["Save and close"],
+    },
+  ];
+  return (
+    <div class="stack">
+      <div class="row">
+        <button ref={trigger} type="button" onClick={() => setOpen(true)}>
+          Rename project
+        </button>
+      </div>
+      <Popover
+        open={open()}
+        modal
+        label="Rename project"
+        anchor={() => trigger}
+        children={body}
+        onOpenChange={setOpen}
+      />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Popover } from "@ui-kit/svelte";
+  import type { Child } from "@ui-kit/core";
+
+  let open = $state(false);
+  let trigger: HTMLButtonElement | undefined;
+
+  const body: Child[] = [
+    { tag: "p", children: ["One field, one button, and the page behind cannot be reached."] },
+    {
+      tag: "input",
+      attrs: { type: "text", "aria-label": "Project name", placeholder: "Quarterly plan" },
+    },
+    {
+      tag: "button",
+      attrs: { type: "button" },
+      on: {
+        click: () => {
+          open = false;
+        },
+      },
+      children: ["Save and close"],
+    },
+  ];
+
+  function anchor(): Element | undefined {
+    return trigger;
+  }
+
+  function changed(next: boolean): void {
+    open = next;
+  }
+</script>
+
+<div class="stack">
+  <div class="row">
+    <button bind:this={trigger} type="button" onclick={() => (open = true)}>Rename project</button>
+  </div>
+  <Popover
+    {open}
+    modal
+    label="Rename project"
+    {anchor}
+    children={body}
+    onOpenChange={changed}
+  />
+</div>
+`,
+};
+
+TEMPLATES["popover/placement"] = {
+  // placement is a preference, not a promise: the engine flips the panel when
+  // there is no room on the asked side.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Popover } from "@ui-kit/vue";
+  import type { Child } from "@ui-kit/core";
+
+  const open = ref(false);
+  const trigger = ref<HTMLButtonElement | null>(null);
+
+  const body: Child[] = [
+    {
+      tag: "p",
+      children: ["Asked for top with a 16px gap; near the top of the page it flips."],
+    },
+  ];
+
+  function anchor(): Element | undefined {
+    return trigger.value ?? undefined;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <div class="row">
+      <button ref="trigger" type="button" @click="open = true">Open upwards</button>
+    </div>
+    <Popover
+      :open="open"
+      placement="top"
+      :offset="16"
+      label="Above the trigger"
+      :anchor="anchor"
+      :children="body"
+      :on-open-change="(next: boolean) => (open = next)"
+    />
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Popover } from "@ui-kit/solid";
+import type { Child } from "@ui-kit/core";
+
+const body: Child[] = [
+  { tag: "p", children: ["Asked for top with a 16px gap; near the top of the page it flips."] },
+];
+
+/** placement="top" + offset=16: a preference the engine may flip. */
+export function Example() {
+  let trigger!: HTMLButtonElement;
+  const [open, setOpen] = createSignal(false);
+  return (
+    <div class="stack">
+      <div class="row">
+        <button ref={trigger} type="button" onClick={() => setOpen(true)}>
+          Open upwards
+        </button>
+      </div>
+      <Popover
+        open={open()}
+        placement="top"
+        offset={16}
+        label="Above the trigger"
+        anchor={() => trigger}
+        children={body}
+        onOpenChange={setOpen}
+      />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Popover } from "@ui-kit/svelte";
+  import type { Child } from "@ui-kit/core";
+
+  let open = $state(false);
+  let trigger: HTMLButtonElement | undefined;
+
+  const body: Child[] = [
+    { tag: "p", children: ["Asked for top with a 16px gap; near the top of the page it flips."] },
+  ];
+
+  function anchor(): Element | undefined {
+    return trigger;
+  }
+
+  function changed(next: boolean): void {
+    open = next;
+  }
+</script>
+
+<div class="stack">
+  <div class="row">
+    <button bind:this={trigger} type="button" onclick={() => (open = true)}>Open upwards</button>
+  </div>
+  <Popover
+    {open}
+    placement="top"
+    offset={16}
+    label="Above the trigger"
+    {anchor}
+    children={body}
+    onOpenChange={changed}
+  />
+</div>
+`,
+};
+
+TEMPLATES["popover/disabled"] = {
+  // disabled refuses the open: the trigger still runs its own handler and
+  // onOpenChange is never called.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Popover } from "@ui-kit/vue";
+  import type { Child } from "@ui-kit/core";
+
+  const open = ref(false);
+  const log = ref("no request yet");
+  const trigger = ref<HTMLButtonElement | null>(null);
+
+  const body: Child[] = [
+    { tag: "p", children: ["This text is never shown while the panel is disabled."] },
+  ];
+
+  function anchor(): Element | undefined {
+    return trigger.value ?? undefined;
+  }
+
+  function requested(): void {
+    open.value = true;
+    log.value = "the trigger asked to open";
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <div class="row">
+      <button ref="trigger" type="button" @click="requested">Open a disabled panel</button>
+    </div>
+    <Popover
+      :open="open"
+      disabled
+      label="Unavailable"
+      :anchor="anchor"
+      :children="body"
+    />
+    <p data-log>{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Popover } from "@ui-kit/solid";
+import type { Child } from "@ui-kit/core";
+
+const body: Child[] = [
+  { tag: "p", children: ["This text is never shown while the panel is disabled."] },
+];
+
+/** disabled vetoes the open; the trigger's own handler still runs. */
+export function Example() {
+  let trigger!: HTMLButtonElement;
+  const [open, setOpen] = createSignal(false);
+  const [log, setLog] = createSignal("no request yet");
+  return (
+    <div class="stack">
+      <div class="row">
+        <button
+          ref={trigger}
+          type="button"
+          onClick={() => {
+            setOpen(true);
+            setLog("the trigger asked to open");
+          }}
+        >
+          Open a disabled panel
+        </button>
+      </div>
+      <Popover
+        open={open()}
+        disabled
+        label="Unavailable"
+        anchor={() => trigger}
+        children={body}
+      />
+      <p data-log>{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Popover } from "@ui-kit/svelte";
+  import type { Child } from "@ui-kit/core";
+
+  let open = $state(false);
+  let log = $state("no request yet");
+  let trigger: HTMLButtonElement | undefined;
+
+  const body: Child[] = [
+    { tag: "p", children: ["This text is never shown while the panel is disabled."] },
+  ];
+
+  function anchor(): Element | undefined {
+    return trigger;
+  }
+
+  function requested(): void {
+    open = true;
+    log = "the trigger asked to open";
+  }
+</script>
+
+<div class="stack">
+  <div class="row">
+    <button bind:this={trigger} type="button" onclick={requested}>Open a disabled panel</button>
+  </div>
+  <Popover {open} disabled label="Unavailable" {anchor} children={body} />
+  <p data-log>{log}</p>
 </div>
 `,
 };
