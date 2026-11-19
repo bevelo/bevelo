@@ -23,6 +23,7 @@
 //
 // @stable — follows semver.
 
+import type { Cleanup } from "./signal";
 import { layerRoot, registerPortal } from "./platform";
 
 export type AttrValue = string | number | boolean | null | undefined;
@@ -65,6 +66,41 @@ export interface PatchReport {
 
 const LISTENERS = Symbol("ui-kit.desc.listeners");
 const DESCRIPTION = Symbol("ui-kit.desc.description");
+
+export type PatchListener = (
+  root: Element,
+  description: Description,
+  report: PatchReport,
+) => void;
+
+const patchListeners = new Set<PatchListener>();
+
+/**
+ * Subscribes to completed top-level patches.
+ *
+ * `update()` is the only entry point that fires: it is what a component's
+ * effect calls once per view() re-run, so a listener hears one notification
+ * per committed render, never one per descendant. `create()` does not fire —
+ * initial DOM is covered by observers that fingerprint on attach, and a
+ * create storm during mount would deliver the same information N times.
+ * With no listeners subscribed the check costs one Set.size read.
+ */
+export function onPatch(listener: PatchListener): Cleanup {
+  patchListeners.add(listener);
+  return () => {
+    patchListeners.delete(listener);
+  };
+}
+
+/**
+ * The description the renderer last patched onto this element — the part
+ * contract: tag, attrs, listeners and fallback children, all four a part
+ * needs. `undefined` for host markup the renderer never created, which is
+ * how a caller tells kit DOM from document DOM.
+ */
+export function descriptionOf(element: Element): Description | undefined {
+  return bound(element)[DESCRIPTION];
+}
 
 /** The node each portalled description owns. A portal is not in its natural
  * parent's childNodes, so patching recovers its node from the description that
@@ -314,6 +350,33 @@ function signatureOf(child: Child): string {
  * the slot explicitly is what keeps text, elements, holes (null children) and
  * portals from shifting each other's positions.
  */
+/**
+ * Marks a DOM node the renderer did not create: host markup adopted into the
+ * tree (a web part host element, content a slot borrowed). Reconciliation
+ * must not count it — it owns no description slot, and letting it shift the
+ * positional cursor would patch the wrong node.
+ */
+export const FOREIGN_NODE = "data-ui-kit-foreign";
+
+function isForeignNode(node: ChildNode): boolean {
+  return node instanceof Element && node.hasAttribute(FOREIGN_NODE);
+}
+
+/** The `index`-th child that is not foreign — the physical slot `index` means. */
+function kitChildAt(parent: Element, index: number): ChildNode | null {
+  let seen = 0;
+  for (const child of parent.childNodes) {
+    if (isForeignNode(child)) {
+      continue;
+    }
+    if (seen === index) {
+      return child;
+    }
+    seen += 1;
+  }
+  return null;
+}
+
 function patchChildren(
   parent: Element,
   previous: readonly Child[] | undefined,
@@ -326,7 +389,9 @@ function patchChildren(
     before.some((child) => isElement(child) && child.key !== undefined) ||
     after.some((child) => isElement(child) && child.key !== undefined);
 
-  const nodes = [...parent.childNodes] as ChildNode[];
+  const nodes = [...parent.childNodes].filter(
+    (node) => !isForeignNode(node),
+  ) as ChildNode[];
   const slots: (ChildNode | null)[] = [];
   let cursor = 0;
   for (const child of before) {
@@ -617,7 +682,7 @@ function patchNode(
     if (node) {
       node.replaceWith(replacement);
     } else {
-      parent.insertBefore(replacement, parent.childNodes[index] ?? null);
+      parent.insertBefore(replacement, kitChildAt(parent, index));
     }
     return;
   }
@@ -637,7 +702,7 @@ function patchNode(
       detachIfElement(node);
       node.replaceWith(replacement);
     } else {
-      parent.insertBefore(replacement, parent.childNodes[index] ?? null);
+      parent.insertBefore(replacement, kitChildAt(parent, index));
     }
     return;
   }
@@ -685,5 +750,123 @@ export function update(element: Element, previous: Description, next: Descriptio
     return report;
   }
   patchElement(element, previous, next, report);
+  if (patchListeners.size > 0) {
+    for (const listener of patchListeners) {
+      listener(element, next, report);
+    }
+  }
   return report;
+}
+
+// ---------------------------------------------------------------------------
+// Part projection: a host-owned element borrowing a part's contract
+// ---------------------------------------------------------------------------
+
+/**
+ * What `bindPartProjection` returns: the live projection plus the two verbs
+ * a framework binding needs — re-sync now, and take everything back.
+ */
+export interface PartProjection {
+  /** The description currently projected, `undefined` while no part resolves. */
+  readonly description: Description | undefined;
+  /** Re-resolves and re-projects immediately. */
+  sync(): void;
+  /** Removes every attribute and listener the projection wrote. */
+  dispose(): void;
+}
+
+const liveAttr = (value: AttrValue | undefined): boolean =>
+  value !== undefined && value !== null && value !== false;
+
+/**
+ * Projects a part's description onto an element the host owns.
+ *
+ * The composition contract, framework-free: the kit still renders the part
+ * (its `data-part` element carries the description), and the host's own
+ * element borrows exactly what a part is — the contract attributes
+ * (`data-state`, `aria-*`, `role`) and the listeners. The host keeps the
+ * tag and the children; the kit keeps the behaviour. Attribute writes are
+ * diffed like the renderer's own patcher, and the host's pre-existing value
+ * for a borrowed name is restored on dispose, so unmounting a part never
+ * eats an attribute the host wrote first.
+ *
+ * `resolve` answers the description to project — typically
+ * `descriptionOf(partElement(root, name))` — and `watch` wires the re-sync
+ * trigger (`watchParts(root, sync)` covers kit patches and host markup
+ * changes). The first sync runs before `watch` is installed, so a part that
+ * already exists projects in the same tick the host element mounts.
+ */
+export function bindPartProjection(
+  host: Element,
+  options: {
+    resolve: () => Description | undefined;
+    watch?: ((sync: () => void) => Cleanup) | undefined;
+  },
+): PartProjection {
+  // A host element never went through create(), so it has no listener store;
+  // give it one. Its DESCRIPTION stays unset on purpose — descriptionOf must
+  // keep answering "kit DOM or not" truthfully.
+  const record = bound(host);
+  record[LISTENERS] ??= new Map();
+
+  let applied: Description | undefined;
+  // name -> the host's value before the projection first touched it.
+  const restore = new Map<string, { present: boolean; value: string | null }>();
+  let stopWatch: Cleanup | undefined;
+
+  const remember = (names: Iterable<string>): void => {
+    for (const name of names) {
+      if (!restore.has(name)) {
+        restore.set(name, { present: host.hasAttribute(name), value: host.getAttribute(name) });
+      }
+    }
+  };
+
+  const sync = (): void => {
+    const next = options.resolve();
+    if (next === applied) {
+      return;
+    }
+    const before = applied?.attrs;
+    const after = next?.attrs;
+    const touched = new Set<string>();
+    for (const name of Object.keys(before ?? {})) {
+      if (liveAttr(before?.[name]) || liveAttr(after?.[name])) {
+        touched.add(name);
+      }
+    }
+    for (const [name, value] of Object.entries(after ?? {})) {
+      if (liveAttr(value) || liveAttr(before?.[name])) {
+        touched.add(name);
+      }
+    }
+    remember(touched);
+    applyAttrs(host, before, after);
+    applyListeners(host, applied?.on, next?.on);
+    applied = next;
+  };
+
+  sync();
+  stopWatch = options.watch?.(sync);
+
+  return {
+    get description() {
+      return applied;
+    },
+    sync,
+    dispose() {
+      stopWatch?.();
+      stopWatch = undefined;
+      applyListeners(host, applied?.on, undefined);
+      for (const [name, original] of restore) {
+        if (original.present) {
+          host.setAttribute(name, original.value ?? "");
+        } else {
+          host.removeAttribute(name);
+        }
+      }
+      restore.clear();
+      applied = undefined;
+    },
+  };
 }

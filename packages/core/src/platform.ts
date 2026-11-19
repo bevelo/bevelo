@@ -130,6 +130,22 @@ export function layerRoot(doc: Document = document): HTMLElement {
 }
 
 /**
+ * The layer root when one already exists, without creating it.
+ *
+ * Read paths — part resolution, dismissal scans — must not materialize the
+ * portal container just to look inside it, so they ask this instead of
+ * `layerRoot`, which appends the element on first call.
+ */
+export function existingLayerRoot(doc: Document): HTMLElement | undefined {
+  const override = overriddenRoots.get(doc);
+  if (override) {
+    return override;
+  }
+  const existing = createdRoots.get(doc);
+  return existing?.isConnected ? existing : undefined;
+}
+
+/**
  * Points the portal root at a host-supplied element (a shadow root's container,
  * a test container). `undefined` restores the default body-level root.
  */
@@ -158,6 +174,18 @@ export function registerPortal(node: Element, owner: Element | null): void {
   } else {
     portalOwners.delete(node);
   }
+}
+
+/**
+ * The element a portalled node was rendered from, if it is one.
+ *
+ * Part resolution and dismissal both need "which component does this node
+ * belong to" for elements that no longer sit in their owner's subtree; the
+ * DOM cannot answer it once the node lives under the layer root, so the
+ * answer lives here.
+ */
+export function portalOwnerOf(node: Element): Element | undefined {
+  return portalOwners.get(node);
 }
 
 // ---------------------------------------------------------------------------

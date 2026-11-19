@@ -57,6 +57,70 @@ export interface AttachContext {
   set(role: string, attrs: Record<string, string | undefined>): void;
 }
 
+/**
+ * Where a behaviour's attribute writes go.
+ *
+ * The split the whole kit keeps: committed state is the host's or the view's
+ * to render; a bind layer only writes what a gesture is doing right now
+ * (`data-*-dragging`, a live offset). On kit-owned DOM those writes can go
+ * straight to the element — the component owns it and the next patch rewrites
+ * anyway. On host markup they must come back, because the document belongs to
+ * the host: `restoringAttrs()` is the sink that remembers and restores.
+ */
+export interface AttrSink {
+  /** Writes one attribute; `undefined` removes it. */
+  set(element: Element, name: string, value: string | undefined): void;
+  /**
+   * Puts every remembered attribute back. The behaviour's bind cleanup calls
+   * this before removing listeners when the sink provides it — the attach
+   * path's restore hook.
+   */
+  restore?(): void;
+}
+
+/**
+ * An `AttrSink` that restores: the first value each element had for each
+ * attribute is remembered, and `restore()` puts it back — an attribute the
+ * host never set is removed rather than left behind as an empty string.
+ *
+ * Every attachable that writes per-element attributes during a gesture shares
+ * this one implementation; attached-tabs' private copy is the same idea.
+ */
+export function restoringAttrs(): AttrSink {
+  // Keyed by element, then attribute. `null` means "the host had no such
+  // attribute", which restores by removal.
+  const written = new Map<Element, Map<string, string | null>>();
+  return {
+    set(element, name, value) {
+      let memory = written.get(element);
+      if (!memory) {
+        memory = new Map();
+        written.set(element, memory);
+      }
+      if (!memory.has(name)) {
+        memory.set(name, element.hasAttribute(name) ? element.getAttribute(name) : null);
+      }
+      if (value === undefined) {
+        element.removeAttribute(name);
+      } else {
+        element.setAttribute(name, value);
+      }
+    },
+    restore() {
+      for (const [element, memory] of written) {
+        for (const [name, previous] of memory) {
+          if (previous === null) {
+            element.removeAttribute(name);
+          } else {
+            element.setAttribute(name, previous);
+          }
+        }
+      }
+      written.clear();
+    },
+  };
+}
+
 /** What a behaviour module exports; `attach()` turns it into a handle. */
 export interface Attachable<Api = Record<string, never>> {
   /**
@@ -214,6 +278,62 @@ export function attach<Api = Record<string, never>>(
         }
       }
       written.clear();
+    },
+  };
+}
+
+/**
+ * Builds an `Attachable` around a reusable behaviour object.
+ *
+ * The behaviour seam (`createX() → {state, api, bind, dispose}`) and the
+ * attachable contract are the same gesture seen from two sides: `create`
+ * builds the behaviour once per attach, `bind` wires it to the host markup
+ * and returns the gesture cleanup, `api` exposes the behaviour's verbs on
+ * the handle, and `dispose` releases what `create` allocated. A behaviour
+ * that also projects state onto host attributes implements `update`; one
+ * whose writes are all transient needs none — the generic refresh does
+ * nothing rather than duplicating the bind's own bookkeeping.
+ *
+ * Props reach the behaviour two ways: `create` gets the props in effect at
+ * attach time, and `context.props` stays live for callbacks that must read
+ * the latest values (an `onFullSwipe` prop that changes between gestures).
+ */
+export function attachable<Behavior, Api>(definition: {
+  /** Builds the behaviour from the attach-time props. Runs once per attach. */
+  create(props: AttachProps, context: AttachContext): Behavior;
+  /** Wires the behaviour to host markup; return its cleanup. */
+  bind(root: HTMLElement, behavior: Behavior, context: AttachContext): Cleanup | void;
+  /** Re-projects after props or markup changed. Optional. */
+  update?(root: HTMLElement, behavior: Behavior, context: AttachContext): void;
+  /** The imperative surface, created after the first bind. */
+  api?(root: HTMLElement, behavior: Behavior, context: AttachContext): Api;
+  /** Releases what `create` allocated. Runs inside the attach cleanup. */
+  dispose?(behavior: Behavior): void;
+}): Attachable<Api> {
+  const behaviors = new WeakMap<HTMLElement, Behavior>();
+  return {
+    attach(root, context) {
+      const behavior = definition.create(context.props.peek(), context);
+      behaviors.set(root, behavior);
+      const cleanup = definition.bind(root, behavior, context);
+      return () => {
+        behaviors.delete(root);
+        cleanup?.();
+        definition.dispose?.(behavior);
+      };
+    },
+    update(root, context) {
+      const behavior = behaviors.get(root);
+      if (behavior !== undefined) {
+        definition.update?.(root, behavior, context);
+      }
+    },
+    api(root, context) {
+      const behavior = behaviors.get(root);
+      if (behavior === undefined) {
+        return {} as Api;
+      }
+      return (definition.api?.(root, behavior, context) ?? {}) as Api;
     },
   };
 }

@@ -361,3 +361,76 @@ describe("number-input", () => {
     expect(roundNumber(0.1 + 0.2, 1)).toBe(0.3);
   });
 });
+
+describe("number-input hold-to-repeat", () => {
+  function press(target: Element, type: string, init: PointerEventInit = {}): void {
+    target.dispatchEvent(
+      new PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        pointerType: "touch",
+        isPrimary: true,
+        ...init,
+      }),
+    );
+  }
+
+  it("steps once on press and keeps stepping while held, then stops on release", () => {
+    vi.useFakeTimers();
+    const onValueChange = vi.fn();
+    const instance = mount({ defaultValue: 0, onValueChange });
+    const increase = buttonOf(instance, "Increase");
+
+    press(increase, "pointerdown");
+    settle();
+    expect(instance.api.value()).toBe(1);
+    expect(increase.hasAttribute("data-repeat-holding")).toBe(true);
+
+    vi.advanceTimersByTime(400);
+    settle();
+    vi.advanceTimersByTime(60);
+    settle();
+    expect(instance.api.value()).toBe(3);
+
+    press(increase, "pointerup");
+    expect(increase.hasAttribute("data-repeat-holding")).toBe(false);
+    vi.advanceTimersByTime(1000);
+    settle();
+    expect(instance.api.value()).toBe(3);
+    vi.useRealTimers();
+  });
+
+  it("does not double-step when the pointer click lands after the hold", () => {
+    vi.useFakeTimers();
+    const instance = mount({ defaultValue: 0 });
+    const increase = buttonOf(instance, "Increase");
+
+    press(increase, "pointerdown");
+    press(increase, "pointerup");
+    // The click a pointer press produces carries detail >= 1; the repeat
+    // behaviour already stepped, so the click handler must ignore it.
+    increase.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+    settle();
+    expect(instance.api.value()).toBe(1);
+    vi.useRealTimers();
+  });
+
+  it("stops repeating when the component is disabled mid-hold", () => {
+    vi.useFakeTimers();
+    const instance = mount({ defaultValue: 0 });
+    const increase = buttonOf(instance, "Increase");
+
+    press(increase, "pointerdown");
+    settle();
+    expect(instance.api.value()).toBe(1);
+
+    // stepBy re-reads props per tick: flipping disabled makes later ticks no-ops.
+    instance.update({ disabled: true });
+    vi.advanceTimersByTime(1000);
+    settle();
+    expect(instance.api.value()).toBe(1);
+    press(increase, "pointerup");
+    vi.useRealTimers();
+  });
+});

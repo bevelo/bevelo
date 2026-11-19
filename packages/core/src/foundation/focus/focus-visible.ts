@@ -86,3 +86,77 @@ export function showsFocusRing(
   }
   return modality === "keyboard";
 }
+
+/**
+ * A live tracker for the last real input, for agent `observe` metadata and
+ * any host that needs "what did the user just do" outside a focus decision.
+ *
+ * Only `isTrusted` events count: an agent's synthetic `dispatchEvent` must
+ * not stamp itself as keyboard or pointer input — that distinction is the
+ * whole reason the tracker exists. `programmatic` is not an event here at
+ * all: script focus inherits the last real modality, which is what
+ * `modalityAfter` already encodes.
+ * @experimental
+ */
+export interface InputModalityTracker {
+  /** The modality after the last trusted input; `none` before any. */
+  readonly current: InputModality;
+  /** Fires when a trusted input changes the modality. */
+  subscribe(listener: (modality: InputModality) => void): () => void;
+  dispose(): void;
+}
+
+/**
+ * Tracks keyboard vs pointer input on `root` (a Document or Element;
+ * defaults to the global document). One tracker per root is the caller's
+ * job — listeners are cheap, trackers are not free.
+ * @experimental
+ */
+export function trackInputModality(
+  root?: Document | HTMLElement,
+): InputModalityTracker {
+  const target: Document | HTMLElement | undefined =
+    root ?? (typeof document === "undefined" ? undefined : document);
+  let current: InputModality = "none";
+  const listeners = new Set<(modality: InputModality) => void>();
+
+  const note = (event: ModalityEvent): void => {
+    const next = modalityAfter(current, event);
+    if (next === current) {
+      return;
+    }
+    current = next;
+    for (const listener of listeners) {
+      listener(next);
+    }
+  };
+
+  const onKey = (event: Event): void => {
+    if (event.isTrusted) {
+      note("keydown");
+    }
+  };
+  const onPointer = (event: Event): void => {
+    if (event.isTrusted) {
+      note("pointerdown");
+    }
+  };
+
+  target?.addEventListener("keydown", onKey, true);
+  target?.addEventListener("pointerdown", onPointer, true);
+
+  return {
+    get current() {
+      return current;
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    dispose() {
+      target?.removeEventListener("keydown", onKey, true);
+      target?.removeEventListener("pointerdown", onPointer, true);
+      listeners.clear();
+    },
+  };
+}

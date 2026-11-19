@@ -83,3 +83,25 @@ export {
   transformOf,
 } from "./transform";
 export type { About, Matrix, Transform } from "./transform";
+
+export { areaPoint } from "./area";
+export type { AreaPoint, AreaRect } from "./area";
+
+export {
+  SWIPE_FLICK_VELOCITY,
+  SWIPE_FULL_FRACTION,
+  SWIPE_RUBBER,
+  swipeIsFull,
+  swipeKeySide,
+  swipeOffset,
+  swipeRelease,
+  swipeSideForOffset,
+} from "./swipe";
+export type {
+  SwipeDraft,
+  SwipeOpen,
+  SwipeRelease,
+  SwipeReleaseInput,
+  SwipeSide,
+  SwipeState,
+} from "./swipe";

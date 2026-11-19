@@ -44,6 +44,7 @@
 // @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
+import { formValueCarrier } from "../foundation/forms";
 import type { Child, Description } from "../render";
 
 export type SwitchState = "on" | "off";
@@ -154,24 +155,16 @@ const switchControl = defineComponent({
         // a name a checkbox submits nothing, so the element would be noise.
         // `value` is omitted rather than empty when the host gives none, which
         // leaves the HTML default ("on") in place of an empty string.
+        const carrier = formValueCarrier({
+          name: p.name,
+          type: "checkbox",
+          value: p.value === "" ? undefined : p.value,
+          checked,
+          disabled: p.disabled,
+          slot: "switch-input",
+        });
         const formValue: Description | null =
-          p.name === ""
-            ? null
-            : {
-                tag: "input",
-                attrs: {
-                  type: "checkbox",
-                  hidden: true,
-                  "aria-hidden": "true",
-                  tabindex: -1,
-                  name: p.name,
-                  value: p.value === "" ? undefined : p.value,
-                  checked,
-                  disabled: p.disabled ? true : undefined,
-                  "data-form-value": "",
-                  "data-slot": "switch-input",
-                },
-              };
+          carrier === null ? null : { tag: "input", attrs: carrier };
         // The control alone: the track the reference stylesheet clamps to 38x22,
         // holding only the moving mark (and the form companion). No label text
         // lives in here in either shape, which is what lets the track rule hold.

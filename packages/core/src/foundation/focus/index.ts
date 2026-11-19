@@ -15,8 +15,8 @@ export {
 export type { FocusCandidate, NextTabbableOptions } from "./candidates";
 export { bindFocusWithin, readFocusCandidates } from "./dom";
 export type { FocusWithinOptions, ReadFocusOptions } from "./dom";
-export { modalityAfter, showsFocusRing } from "./focus-visible";
-export type { FocusRingPolicy, FocusRingTarget, InputModality, ModalityEvent } from "./focus-visible";
+export { modalityAfter, showsFocusRing, trackInputModality } from "./focus-visible";
+export type { FocusRingPolicy, FocusRingTarget, InputModality, InputModalityTracker, ModalityEvent } from "./focus-visible";
 export { fieldKeepsKey, stepForKey } from "./keys";
 export type { CaretField, FocusOrientation, FocusStep } from "./keys";
 export { focusMemory, restoreTarget } from "./restoration";

@@ -516,3 +516,55 @@ describe("color-picker presets list", () => {
     expect((list.children[0] as HTMLElement).hasAttribute("data-preset")).toBe(true);
   });
 });
+
+describe("color-picker pointer drags", () => {
+  it("drags the saturation square live, then the hue strip", () => {
+    const instance = mount({ defaultValue: "#000000" });
+    open(instance);
+    const square = part("[data-square]");
+    const strip = part("[data-hue]");
+    // jsdom reports zero rects; the pad measures, so the test answers.
+    square.getBoundingClientRect = () => rect(0, 0, 100, 100);
+    strip.getBoundingClientRect = () => rect(0, 0, 360, 10);
+
+    pointer(square, "pointerdown", { clientX: 50, clientY: 50 });
+    expect(square.getAttribute("data-area-dragging")).toBe("");
+    // s=0.5 v=0.5 at h=0 commits on the press itself.
+    expect(instance.api.value()).not.toBe("#000000");
+    settle();
+    expect(square.getAttribute("aria-valuenow")).toBe("50");
+
+    // The drag follows the finger frame by frame and releases cleanly:
+    // the top-left corner is zero saturation at full value — white.
+    pointer(document.body, "pointermove", { clientX: 0, clientY: 0 });
+    expect(instance.api.value()).toBe("#ffffff");
+    pointer(document.body, "pointerup", { clientX: 0, clientY: 0 });
+    expect(square.hasAttribute("data-area-dragging")).toBe(false);
+
+    // Saturate again so the hue has something to act on, then run the same
+    // gesture on the 1-D strip: only x means anything.
+    pointer(square, "pointerdown", { clientX: 100, clientY: 50 });
+    pointer(document.body, "pointerup", { clientX: 100, clientY: 50 });
+    pointer(strip, "pointerdown", { clientX: 180, clientY: 5 });
+    pointer(document.body, "pointermove", { clientX: 90, clientY: 5 });
+    pointer(document.body, "pointerup", { clientX: 90, clientY: 5 });
+    settle();
+    expect(strip.getAttribute("aria-valuenow")).toBe("90");
+    expect(instance.api.value()).toBe(hsvToHex({ h: 90, s: 1, v: 0.5, a: 1 }));
+  });
+
+  it("a cancelled drag keeps the last committed colour", () => {
+    const instance = mount({ defaultValue: "#000000" });
+    open(instance);
+    const square = part("[data-square]");
+    square.getBoundingClientRect = () => rect(0, 0, 100, 100);
+
+    pointer(square, "pointerdown", { clientX: 50, clientY: 50 });
+    const mid = instance.api.value();
+    pointer(document.body, "pointermove", { clientX: 80, clientY: 50 });
+    pointer(document.body, "pointercancel", { clientX: 80, clientY: 50 });
+    // Cancel ends the session; the last position already committed stands.
+    expect(square.hasAttribute("data-area-dragging")).toBe(false);
+    expect(instance.api.value()).not.toBe(mid);
+  });
+});

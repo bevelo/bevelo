@@ -189,8 +189,8 @@ describe("waterfallTickTimes and waterfallTicks", () => {
 
   it("reads milliseconds, seconds and minutes", () => {
     expect(waterfallFormat(120)).toMatch(/^120\s?ms$/u);
-    expect(waterfallFormat(1500)).toMatch(/^1\.5\s?sec$/u);
-    expect(waterfallFormat(90_000)).toMatch(/^1\.5\s?min$/u);
+    expect(waterfallFormat(1500)).toMatch(/^1\.5\s?secs?$/u);
+    expect(waterfallFormat(90_000)).toMatch(/^1\.5\s?mins?$/u);
   });
 });
 

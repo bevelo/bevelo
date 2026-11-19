@@ -17,8 +17,22 @@ export type {
   TransitionList,
 } from "./machine";
 
-export { create as createElement, update as updateElement } from "./render";
-export type { AttrValue, Child, Description, PatchReport } from "./render";
+export { create as createElement, FOREIGN_NODE, onPatch, update as updateElement } from "./render";
+export type { AttrValue, Child, Description, PatchListener, PatchReport } from "./render";
+
+// Parts: the read side of the data-part contract — which elements a
+// description marked, and when the set changed.
+export { bindPartProjection, descriptionOf, partElement, partElements, watchParts } from "./parts";
+export type { PartProjection } from "./parts";
+export type { PartQuery, PartRoot } from "./parts";
+
+// The draft mechanism: live gesture value, committed on release.
+export { createDraft } from "./draft";
+export type { Draft } from "./draft";
+
+// The preview mechanism: candidate value while a scrub runs, committed on release.
+export { createPreview } from "./preview";
+export type { Preview, PreviewOptions } from "./preview";
 
 export { PANEL_SLOT, panelSlot, defineComponent, prop, withEventAliases } from "./component";
 export type {
@@ -50,9 +64,13 @@ export type { AliasEventName, AliasesOf, CanonicalEventName, EventNameAliases } 
 // would do next.
 export {
   act,
+  agentToolSurface,
   agentTools,
+  createHistory,
+  observe,
   query,
   registerAgentComponent,
+  registerAgentTools,
   resetAgentRefs,
   snapshot,
   unregisterAgentComponent,
@@ -61,11 +79,17 @@ export type {
   AgentAction,
   AgentChange,
   AgentComponentInfo,
+  AgentHistory,
+  AgentHistoryEntry,
   AgentNode,
   AgentQuery,
   AgentResult,
   AgentSnapshot,
   AgentStates,
+  AgentToolSpec,
+  AgentUndoReport,
+  ObserveMeta,
+  ObserveSource,
 } from "./agent";
 
 // Accessible role and name: what a screen reader says about an element. Core owns
@@ -97,6 +121,7 @@ export {
   bindDismissals,
   bindLayerPresence,
   ENDING_STYLE_ATTRIBUTE,
+  existingLayerRoot,
   focusables,
   focusFirst,
   isFocused,
@@ -104,6 +129,7 @@ export {
   layerRoot,
   layers,
   lockScroll,
+  portalOwnerOf,
   pushLayer,
   registerPortal,
   rememberFocus,
@@ -534,8 +560,52 @@ export {
 
 // Attaching: behaviour on markup the host already wrote. The components above own
 // their DOM; this layer is the opposite half of the contract.
-export { attach } from "./attaching";
-export type { Attachable, AttachContext, AttachHandle, AttachOptions } from "./attaching";
+export { attach, attachable, restoringAttrs } from "./attaching";
+export type {
+  Attachable,
+  AttachContext,
+  AttachHandle,
+  AttachOptions,
+  AttrSink,
+} from "./attaching";
+
+// Interactions: reusable behaviours as {state, api, bind, dispose} objects —
+// the same object a component binds in mount(), attach() reaches through an
+// attachable, and a test drives directly.
+export {
+  attachedSwipeRow,
+  bindSwipeActions,
+  closestPart,
+  createArea,
+  createCellRange,
+  createLasso,
+  createMove,
+  createRepeat,
+  createSwipeActions,
+  directAttrs,
+  isRtl,
+  queryParts,
+} from "./interactions";
+export type {
+  Area,
+  AreaBindOptions,
+  AreaOptions,
+  CellRangeBehaviour,
+  CellRangeBindOptions,
+  CellRangeOptions,
+  Lasso,
+  LassoBindOptions,
+  LassoOptions,
+  Move,
+  MoveBindOptions,
+  MoveOptions,
+  Repeat,
+  RepeatBindOptions,
+  RepeatOptions,
+  SwipeActions,
+  SwipeActionsOptions,
+  SwipeBindOptions,
+} from "./interactions";
 
 export { attachedTabs } from "./components/attached-tabs";
 
@@ -623,11 +693,15 @@ export type { CellAddress, CellBounds, CellRange } from "./foundation/cells";
 export { hexToRgb, rgbToHsv, hsvToRgb, rgbToHex, relativeLuminance, contrastRatio, mix } from "./foundation/color";
 export { formatNumber, parseNumber, percentOf, stepNumber } from "./foundation/number";
 export type { FormatNumberOptions, ParseNumberOptions } from "./foundation/number";
+export { repeatDelay } from "./foundation/repeat";
+export type { RepeatPlan } from "./foundation/repeat";
 export { fitContain, scaleBy, aspectRatio, dataUrlBytes } from "./foundation/image";
 export { gaugeClamp, gaugeRegions, gaugeState, gaugePercent, indeterminateValue } from "./foundation/gauge";
 export type { GaugeOptions, GaugeRegions, GaugeState } from "./foundation/gauge";
 export { formatBytes, formatList, pluralise, truncate } from "./foundation/text";
 export { createPreferences, memoryStorage } from "./foundation/storage";
+export { createUndoStack } from "./foundation/undo";
+export type { UndoStack, UndoStackOptions } from "./foundation/undo";
 export type { Preferences, PreferencesOptions } from "./foundation/storage";
 // `initials` reaches the root through the avatar, which imports it from foundation/text.
 
@@ -764,6 +838,7 @@ export {
   showsFocusRing,
   stepForKey,
   tabbableKeys,
+  trackInputModality,
   trapTab,
 } from "./foundation/focus";
 export type {
@@ -778,6 +853,7 @@ export type {
   FocusWithinOptions,
   FocusWithinState,
   InputModality,
+  InputModalityTracker,
   ModalityEvent,
   NextTabbableOptions,
   ReadFocusOptions,
@@ -895,6 +971,7 @@ export {
   fieldError,
   fieldStateOf,
   firstError,
+  formValueCarrier,
   inputHints,
   INPUT_KINDS,
   invalidFields,
@@ -928,6 +1005,7 @@ export type {
   FieldState,
   FieldValidity,
   FieldValue,
+  FormValueCarrier,
   FileLike,
   FileRejectCode,
   FileRejection,
@@ -1255,6 +1333,15 @@ export {
   multiplyMatrices,
   transformAbout,
   transformOf,
+  areaPoint,
+  SWIPE_FLICK_VELOCITY,
+  SWIPE_FULL_FRACTION,
+  SWIPE_RUBBER,
+  swipeIsFull,
+  swipeKeySide,
+  swipeOffset,
+  swipeRelease,
+  swipeSideForOffset,
 } from "./foundation/direct-manipulation/index";
 export type {
   DragAxis,
@@ -1282,6 +1369,14 @@ export type {
   About,
   Matrix,
   Transform,
+  AreaPoint,
+  AreaRect,
+  SwipeDraft,
+  SwipeOpen,
+  SwipeRelease,
+  SwipeReleaseInput,
+  SwipeSide,
+  SwipeState,
 } from "./foundation/direct-manipulation";
 
 export {

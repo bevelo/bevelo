@@ -16,7 +16,9 @@
 // @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
+import { formValueCarrier } from "../foundation/forms";
 import { clampNumber, decimalsOf, parseNumber, stepNumber } from "../foundation/number";
+import { createRepeat } from "../interactions";
 import { isFocused } from "../platform";
 
 // The number maths lives in the foundation (../foundation/number): rounding,
@@ -236,7 +238,21 @@ export const numberInput = defineComponent({
         if (control) {
           control.value = displayText();
         }
+        const repeat = createRepeat({
+          tick: (target) => {
+            focusControl();
+            stepBy(target.getAttribute("data-step") === "down" ? -1 : 1);
+          },
+        });
+        const unbind: Array<() => void> = [];
+        element.querySelectorAll("[data-step]").forEach((button) => {
+          unbind.push(repeat.bind(button));
+        });
         return () => {
+          for (const release of unbind) {
+            release();
+          }
+          repeat.dispose();
           control = undefined;
         };
       },
@@ -246,6 +262,15 @@ export const numberInput = defineComponent({
         const text = displayText();
         const canIncrease = !p.disabled && !p.readOnly && !atBound(1);
         const canDecrease = !p.disabled && !p.readOnly && !atBound(-1);
+        // A hidden input is what makes the control submit with a form: the
+        // visible field is a text input holding formatted text, and a form has
+        // to receive the number the component reports, not the text on screen.
+        const carrier = formValueCarrier({
+          name: p.name,
+          type: "hidden",
+          value: value === undefined ? "" : formatValue(value),
+          slot: "number-input-hidden-input",
+        });
         return {
           tag: "div",
           attrs: {
@@ -352,6 +377,12 @@ export const numberInput = defineComponent({
               },
               on: {
                 click: (event) => {
+                  // A pointer press already stepped through the repeat
+                  // behaviour; only keyboard and programmatic clicks
+                  // (detail 0) arrive here.
+                  if ((event as MouseEvent).detail !== 0) {
+                    return;
+                  }
                   event.preventDefault();
                   focusControl();
                   stepBy(-1);
@@ -371,6 +402,12 @@ export const numberInput = defineComponent({
               },
               on: {
                 click: (event) => {
+                  // A pointer press already stepped through the repeat
+                  // behaviour; only keyboard and programmatic clicks
+                  // (detail 0) arrive here.
+                  if ((event as MouseEvent).detail !== 0) {
+                    return;
+                  }
                   event.preventDefault();
                   focusControl();
                   stepBy(1);
@@ -380,24 +417,12 @@ export const numberInput = defineComponent({
                 },
               ],
             },
-            ...(p.name === ""
+            ...(carrier === null
               ? []
               : [
                   {
-                    // A hidden input is what makes the control submit with a
-                    // form: the visible field is a text input holding formatted
-                    // text, and a form has to receive the number the component
-                    // reports, not the text on screen.
                     tag: "input",
-                    attrs: {
-                      type: "hidden",
-                      name: p.name,
-                      value: value === undefined ? "" : formatValue(value),
-                      "aria-hidden": "true",
-                      tabindex: "-1",
-                      "data-part": "input",
-                      "data-slot": "number-input-hidden-input",
-                    },
+                    attrs: { ...carrier, "data-part": "input" },
                   },
                 ]),
           ],

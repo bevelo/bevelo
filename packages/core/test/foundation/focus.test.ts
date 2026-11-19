@@ -12,7 +12,7 @@ import {
   tabbableKeys,
 } from "../../src/foundation/focus/candidates";
 import type { FocusCandidate } from "../../src/foundation/focus/candidates";
-import { modalityAfter, showsFocusRing } from "../../src/foundation/focus/focus-visible";
+import { modalityAfter, showsFocusRing, trackInputModality } from "../../src/foundation/focus/focus-visible";
 import { fieldKeepsKey, stepForKey } from "../../src/foundation/focus/keys";
 import { focusMemory, restoreTarget } from "../../src/foundation/focus/restoration";
 import { moveIndex, rovingStop, rovingTabIndex, rovingTarget } from "../../src/foundation/focus/roving";
@@ -559,5 +559,27 @@ describe("nextFocusWithin", () => {
     const left = nextFocusWithin(FOCUS_OUTSIDE, { kind: "leave" });
     expect(left.state.inside).toBe(false);
     expect(left.message).toBeUndefined();
+  });
+});
+
+describe("trackInputModality", () => {
+  it("starts at none and only trusted events move it", () => {
+    const tracker = trackInputModality(document);
+    expect(tracker.current).toBe("none");
+    // Synthetic events are not user input: the agent's dispatchEvent must
+    // not stamp itself as keyboard or pointer.
+    document.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true }));
+    document.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    expect(tracker.current).toBe("none");
+    tracker.dispose();
+  });
+
+  it("subscribes and disposes cleanly", () => {
+    const tracker = trackInputModality(document);
+    const seen: string[] = [];
+    const off = tracker.subscribe((m) => seen.push(m));
+    off();
+    tracker.dispose();
+    expect(seen).toEqual([]);
   });
 });

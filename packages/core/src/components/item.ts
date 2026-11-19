@@ -15,7 +15,11 @@
 
 import { contentSlot, defineComponent, prop, propSlot } from "../component";
 import type { Slots } from "../component";
+import { effect } from "../signal";
+import type { Cleanup } from "../signal";
 import type { Child, Description } from "../render";
+import { createSwipeActions } from "../interactions";
+import type { SwipeSide } from "../interactions";
 
 export const ITEM_VARIANTS = ["default", "outline", "muted"] as const;
 
@@ -37,9 +41,28 @@ export const item = defineComponent({
     variant: prop.choice(ITEM_VARIANTS, "default"),
     selected: prop.boolean(false),
     disabled: prop.boolean(false),
+    /** Buttons revealed by swiping toward the reading-start edge. When either
+     * actions list is non-empty the row becomes a swipe row: its regions slide
+     * over the trays on `data-swipe-x`, and committed opens project
+     * `data-swipe-open`. */
+    actionsStart: prop.list<Child>([]),
+    /** Buttons revealed by swiping toward the reading-end edge. */
+    actionsEnd: prop.list<Child>([]),
+    /** Runs when a swipe travels past the full-swipe threshold; return true
+     * when the action ran — the row then closes instead of staying open. */
+    onFullSwipe: prop.fn<(key: string, side: SwipeSide, event: Event) => boolean>(),
   },
   setup({ props }) {
     const slots: Slots = {};
+    // One behaviour per item: the row is the component's whole world, so the
+    // gesture's key stays empty and open/close is this row's own fact. A list
+    // that wants one-open-at-a-time coordinates through the behaviour's
+    // controlled `open` atom directly — the component path stays uncontrolled.
+    const swipe = createSwipeActions({
+      onFullSwipe: (key, side, event) =>
+        props.peek().onFullSwipe?.(key, side, event) ?? false,
+      disabled: () => props.peek().disabled,
+    });
     return {
       slots,
       view() {
@@ -94,16 +117,77 @@ export const item = defineComponent({
                 ],
               });
 
+        const regions: (Description | null)[] = [leading, content, trailing];
+        const hasActions = p.actionsStart.length > 0 || p.actionsEnd.length > 0;
         return {
           tag: "div",
           attrs: {
             "data-slot": "item",
+            "data-swipe": hasActions ? "" : undefined,
             "data-size": p.size,
             "data-variant": p.variant,
             "data-selected": p.selected ? "" : undefined,
             "data-disabled": p.disabled ? "" : undefined,
           },
-          children: [leading, content, trailing],
+          children: hasActions
+            ? [
+                {
+                  tag: "div",
+                  attrs: { "data-part": "swipe-row", "data-slot": "item-swipe" },
+                  children: [
+                    p.actionsStart.length === 0
+                      ? null
+                      : {
+                          tag: "div",
+                          attrs: {
+                            "data-part": "swipe-actions",
+                            "data-side": "start",
+                            "data-slot": "item-actions",
+                          },
+                          children: [...p.actionsStart],
+                        },
+                    {
+                      tag: "div",
+                      attrs: { "data-part": "swipe-content", "data-slot": "item-frame" },
+                      children: regions,
+                    },
+                    p.actionsEnd.length === 0
+                      ? null
+                      : {
+                          tag: "div",
+                          attrs: {
+                            "data-part": "swipe-actions",
+                            "data-side": "end",
+                            "data-slot": "item-actions",
+                          },
+                          children: [...p.actionsEnd],
+                        },
+                  ],
+                },
+              ]
+            : regions,
+        };
+      },
+      mount(element) {
+        // The bind follows the props, not the mount: actions can appear or
+        // disappear on update, and each transition binds or releases the
+        // gesture exactly once. SSR never reaches here — view() carries the
+        // trays into markup either way.
+        let bound: Cleanup | undefined;
+        const stop = effect(() => {
+          const p = props();
+          const active = p.actionsStart.length > 0 || p.actionsEnd.length > 0;
+          if (active && bound === undefined) {
+            bound = swipe.bind(element);
+          } else if (!active && bound !== undefined) {
+            bound();
+            bound = undefined;
+          }
+        });
+        return () => {
+          stop();
+          bound?.();
+          swipe.dispose();
         };
       },
     };

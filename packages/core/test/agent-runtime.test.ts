@@ -1,0 +1,250 @@
+// The live feed around snapshot/act: observe hears commits, history journals
+// them and takes them back, registerAgentTools widens the tool surface. These
+// tests use real components for the same reason agent.test.ts does — acting
+// must go through the events a user produces.
+
+import { afterEach, describe, expect, it } from "vite-plus/test";
+import {
+  act,
+  agentToolSurface,
+  createHistory,
+  observe,
+  registerAgentTools,
+  resetAgentRefs,
+  snapshot,
+} from "../src/agent";
+import type { AgentChange, AgentHistory, ObserveMeta } from "../src/agent";
+import { checkbox } from "../src/components/checkbox";
+import { input } from "../src/components/input";
+import { flush } from "../src/signal";
+import type { Cleanup } from "../src/signal";
+
+const instances: { dispose(): void }[] = [];
+const cleanups: Cleanup[] = [];
+const histories: AgentHistory[] = [];
+
+afterEach(() => {
+  for (const cleanup of cleanups.splice(0)) {
+    cleanup();
+  }
+  for (const history of histories.splice(0)) {
+    history.dispose();
+  }
+  for (const instance of instances.splice(0)) {
+    instance.dispose();
+  }
+  resetAgentRefs();
+  document.body.innerHTML = "";
+});
+
+function mount<Instance extends { element: HTMLElement; dispose(): void }>(
+  instance: Instance,
+): Instance {
+  document.body.append(instance.element);
+  instances.push(instance);
+  flush();
+  return instance;
+}
+
+function history(options?: { within?: Element | Document }): AgentHistory {
+  const created = createHistory(options);
+  histories.push(created);
+  return created;
+}
+
+const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+function find(node: ReturnType<typeof snapshot>["tree"], role: string, name?: string) {
+  const matches = (candidate: typeof node): typeof node | undefined => {
+    if (candidate.role === role && (name === undefined || candidate.name.includes(name))) {
+      return candidate;
+    }
+    for (const child of candidate.children ?? []) {
+      const hit = matches(child);
+      if (hit) {
+        return hit;
+      }
+    }
+    return undefined;
+  };
+  return matches(node);
+}
+
+function checkboxState(): boolean | "mixed" | undefined {
+  return find(snapshot().tree, "checkbox", "Notifications")?.states?.checked;
+}
+
+describe("observe", () => {
+  it("stays silent on subscribe, then reports an act as programmatic", async () => {
+    mount(checkbox({ label: "Notifications" }));
+    const seen: { changes: readonly AgentChange[]; meta: ObserveMeta }[] = [];
+    cleanups.push(
+      observe((changes, meta) => {
+        seen.push({ changes, meta });
+      }),
+    );
+    await tick();
+    expect(seen).toEqual([]);
+
+    const node = find(snapshot().tree, "checkbox");
+    act({ kind: "click", ref: node!.ref });
+    await tick();
+
+    expect(seen).toHaveLength(1);
+    expect(seen[0]!.meta.source).toBe("programmatic");
+    expect(seen[0]!.changes.some((c) => c.change === "checked")).toBe(true);
+  });
+
+  it("reports host markup changes the kit did not render", async () => {
+    const host = document.createElement("button");
+    host.setAttribute("aria-label", "Host action");
+    host.setAttribute("aria-pressed", "false");
+    host.textContent = "idle";
+    document.body.append(host);
+
+    const seen: { changes: readonly AgentChange[]; meta: ObserveMeta }[] = [];
+    cleanups.push(
+      observe((changes, meta) => {
+        seen.push({ changes, meta });
+      }),
+    );
+    await tick();
+    expect(seen).toEqual([]);
+
+    host.textContent = "live";
+    await tick();
+
+    // Text is not part of the fingerprint: only role/name/value/state moves
+    // count, so a status line changing its words reports nothing.
+    expect(seen).toEqual([]);
+
+    host.setAttribute("aria-pressed", "true");
+    await tick();
+
+    expect(seen).toHaveLength(1);
+    expect(seen[0]!.changes.some((c) => c.change === "pressed")).toBe(true);
+    // No trusted input has happened in this document, so the source is "none".
+    expect(seen[0]!.meta.source).toBe("none");
+  });
+
+  it("scopes to within and stops after cleanup", async () => {
+    const inside = document.createElement("button");
+    inside.setAttribute("aria-label", "Inside");
+    inside.setAttribute("aria-pressed", "false");
+    const outside = document.createElement("button");
+    outside.setAttribute("aria-label", "Outside");
+    outside.setAttribute("aria-pressed", "false");
+    document.body.append(inside, outside);
+
+    const seen: AgentChange[][] = [];
+    cleanups.push(
+      observe(
+        (changes) => {
+          seen.push([...changes]);
+        },
+        { within: inside },
+      ),
+    );
+    await tick();
+
+    outside.setAttribute("aria-pressed", "true");
+    inside.setAttribute("aria-pressed", "true");
+    await tick();
+
+    expect(seen).toHaveLength(1);
+    expect(seen[0]!.every((c) => c.name === "Inside")).toBe(true);
+  });
+});
+
+describe("createHistory", () => {
+  it("journals an act and undo takes the checked state back", () => {
+    mount(checkbox({ label: "Notifications", defaultChecked: true }));
+    const journal = history();
+    const node = find(snapshot().tree, "checkbox");
+
+    act({ kind: "click", ref: node!.ref });
+    expect(checkboxState()).toBe(false);
+    expect(journal.entries).toHaveLength(1);
+    expect(journal.entries[0]!.undoable).toBe(true);
+    expect(journal.entries[0]!.source).toBe("programmatic");
+
+    const report = journal.undo();
+    expect(report.ok).toBe(true);
+    expect(report.restored.some((c) => c.change === "checked")).toBe(true);
+    expect(checkboxState()).toBe(true);
+    expect(journal.undo()).toMatchObject({ ok: false, reason: "nothing-to-undo" });
+  });
+
+  it("notifies subscribers and honours clear", () => {
+    mount(checkbox({ label: "Notifications" }));
+    const journal = history();
+    const heard: string[] = [];
+    journal.subscribe((entry) => {
+      heard.push(entry.action.kind);
+    });
+
+    const node = find(snapshot().tree, "checkbox");
+    act({ kind: "click", ref: node!.ref });
+    expect(heard).toEqual(["click"]);
+
+    journal.clear();
+    expect(journal.entries).toHaveLength(0);
+  });
+
+  it("restores a host field's value but skips kit component values", () => {
+    const host = document.createElement("input");
+    host.setAttribute("aria-label", "Host field");
+    document.body.append(host);
+
+    const journal = history();
+    const node = find(snapshot().tree, "textbox", "Host field");
+    expect(node).toBeDefined();
+    act({ kind: "type", ref: node!.ref, text: "agent" });
+    expect(host.value).toBe("agent");
+
+    const report = journal.undo();
+    expect(report.restored.some((c) => c.change === "value")).toBe(true);
+    expect(host.value).toBe("");
+  });
+
+  it("marks a kit component's value change as not undoable", () => {
+    mount(input({ label: "Email" }));
+    const journal = history();
+    const node = find(snapshot().tree, "textbox", "Email");
+    act({ kind: "type", ref: node!.ref, text: "a@b.c" });
+
+    // The value lives in the component's state, not in host DOM: undo cannot
+    // take it back until the component opts into AgentContract, so the entry
+    // is journaled but honestly not undoable.
+    expect(journal.entries).toHaveLength(1);
+    expect(journal.entries[0]!.undoable).toBe(false);
+    expect(journal.undo()).toMatchObject({ ok: false, reason: "nothing-to-undo" });
+  });
+
+  it("stops recording after dispose", () => {
+    mount(checkbox({ label: "Notifications" }));
+    const journal = history();
+    journal.dispose();
+    histories.splice(histories.indexOf(journal), 1);
+
+    const node = find(snapshot().tree, "checkbox");
+    act({ kind: "click", ref: node!.ref });
+    expect(journal.entries).toHaveLength(0);
+  });
+});
+
+describe("registerAgentTools", () => {
+  it("merges host tools into the surface", () => {
+    const before = agentToolSurface().length;
+    registerAgentTools([
+      {
+        name: "host-tool",
+        description: "A tool the host provides",
+        inputSchema: { type: "object", properties: {} },
+      },
+    ]);
+    const surface = agentToolSurface();
+    expect(surface.length).toBe(before + 1);
+    expect(surface.at(-1)).toMatchObject({ name: "host-tool" });
+  });
+});

@@ -29,7 +29,10 @@
 // @stable — follows semver.
 
 import { accessibleName, accessibleRole } from "./a11y";
-import { flush } from "./signal";
+import { trackInputModality } from "./foundation/focus";
+import type { InputModality, InputModalityTracker } from "./foundation/focus";
+import { descriptionOf, onPatch } from "./render";
+import { flush, type Cleanup } from "./signal";
 
 /**
  * What a live kit component tells the agent about itself: which component it is
@@ -961,18 +964,26 @@ export function act(action: AgentAction | readonly AgentAction[]): AgentResult |
  * now say differently" rather than "an attribute moved".
  */
 function actOne(action: AgentAction): AgentResult {
-  const scope = document.body;
-  const before = fingerprint(scope);
-  const focusBefore = focusedRef(scope);
-  const result = runOne(action);
-  if (result.ok) {
-    const after = fingerprint(scope);
-    return {
-      ...result,
-      changes: diffStates(before, after, focusBefore, focusedRef(scope)),
-    };
+  agentActionDepth += 1;
+  try {
+    const scope = document.body;
+    const before = fingerprint(scope);
+    const focusBefore = focusedRef(scope);
+    const result = runOne(action);
+    if (result.ok) {
+      const after = fingerprint(scope);
+      const full: AgentResult = {
+        ...result,
+        changes: diffStates(before, after, focusBefore, focusedRef(scope)),
+      };
+      publishAgentAction(action, full);
+      return full;
+    }
+    publishAgentAction(action, result);
+    return result;
+  } finally {
+    agentActionDepth -= 1;
   }
-  return result;
 }
 
 function runOne(action: AgentAction): AgentResult {
@@ -1165,6 +1176,398 @@ function pressOn(element: Element, key: string): AgentResult {
   // for it (a gesture end, a "released" state) would otherwise never see it.
   fire(element, new KeyboardEvent("keyup", { key, bubbles: true, cancelable: true }));
   return { ok: true };
+}
+
+// ── The live feed: observe, history, tools ─────────────────────────────
+//
+// `snapshot` and `act` answer "what is here" and "do this". These answer the
+// questions around them: what changed while nobody asked (`observe`), what an
+// agent did and how to take it back (`createHistory`), and how a host's own
+// tools join the same surface (`registerAgentTools`).
+
+/** Where a change came from: the last trusted input, or the agent itself. */
+export type ObserveSource = InputModality | "programmatic";
+
+export interface ObserveMeta {
+  readonly source: ObserveSource;
+}
+
+/** >0 while `act` runs: the patches it causes are the agent's own work, which
+ * is how `observe` tells a model's click from a person's. */
+let agentActionDepth = 0;
+
+const modalityTrackers = new WeakMap<Document, InputModalityTracker>();
+
+function modalityFor(doc: Document): InputModalityTracker {
+  let tracker = modalityTrackers.get(doc);
+  if (tracker === undefined) {
+    tracker = trackInputModality(doc);
+    modalityTrackers.set(doc, tracker);
+  }
+  return tracker;
+}
+
+function overlapsScope(within: Element | Document, root: Element): boolean {
+  return (
+    within instanceof Document ||
+    within === root ||
+    within.contains(root) ||
+    root.contains(within)
+  );
+}
+
+/**
+ * The change feed: hears every committed change to the described UI inside
+ * `within` — kit components and host markup alike, because both are described
+ * by the same walk `snapshot` uses.
+ *
+ * Commit detection has exactly two sources: the renderer's `onPatch` for kit
+ * DOM, and a `MutationObserver` plus input/change/focus events for host markup
+ * (property-level writes like an input's `value` never reach a MutationObserver).
+ * Everything batches into one microtask scan, so a gesture that moves through
+ * twenty frames reports once — at commit, because drafts never reach `view()`.
+ * The first scan is a silent baseline: subscribing is not a change.
+ *
+ * `meta.source` is `"programmatic"` for changes `act` caused and the last
+ * trusted modality otherwise; untrusted synthetic events cannot pose as a
+ * person because the tracker only hears `isTrusted` input.
+ */
+export function observe(
+  listener: (changes: readonly AgentChange[], meta: ObserveMeta) => void,
+  options: { readonly within?: Element | Document } = {},
+): Cleanup {
+  const within = options.within ?? document.body ?? document.documentElement ?? document;
+  let before = fingerprint(within);
+  let focusBefore = focusedRef(within);
+  let scheduled = false;
+  let fromAgent = false;
+
+  const emit = (): void => {
+    scheduled = false;
+    const programmatic = fromAgent;
+    fromAgent = false;
+    prune(within);
+    const after = fingerprint(within);
+    const focusAfter = focusedRef(within);
+    const changes = diffStates(before, after, focusBefore, focusAfter);
+    before = after;
+    focusBefore = focusAfter;
+    if (changes.length === 0) {
+      return;
+    }
+    const doc = within instanceof Document ? within : within.ownerDocument;
+    listener(changes, {
+      source: programmatic
+        ? "programmatic"
+        : doc === null
+          ? "none"
+          : modalityFor(doc).current,
+    });
+  };
+
+  const schedule = (): void => {
+    if (agentActionDepth > 0) {
+      fromAgent = true;
+    }
+    if (scheduled) {
+      return;
+    }
+    scheduled = true;
+    queueMicrotask(emit);
+  };
+
+  const unpatch = onPatch((root) => {
+    if (overlapsScope(within, root)) {
+      schedule();
+    }
+  });
+
+  const observer = new MutationObserver(schedule);
+  observer.observe(within, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    characterData: true,
+  });
+
+  const onDomEvent = (): void => schedule();
+  within.addEventListener("input", onDomEvent, true);
+  within.addEventListener("change", onDomEvent, true);
+  within.addEventListener("focusin", onDomEvent, true);
+  within.addEventListener("focusout", onDomEvent, true);
+
+  return () => {
+    unpatch();
+    observer.disconnect();
+    within.removeEventListener("input", onDomEvent, true);
+    within.removeEventListener("change", onDomEvent, true);
+    within.removeEventListener("focusin", onDomEvent, true);
+    within.removeEventListener("focusout", onDomEvent, true);
+  };
+}
+
+
+/** Change kinds `undo` can take back by re-issuing the inverse gesture. */
+const CLICK_INVERSE = new Set<AgentChange["change"]>([
+  "checked",
+  "pressed",
+  "selected",
+  "expanded",
+]);
+
+/** The AgentStates key a change kind reads back for its current value. */
+const STATE_KEY: Partial<Record<AgentChange["change"], keyof AgentStates>> = {
+  checked: "checked",
+  pressed: "pressed",
+  selected: "selected",
+  expanded: "expanded",
+};
+
+/** A native field the host owns: kit components keep their value in state, so
+ * writing `.value` on kit DOM would be a lie the next render erases. */
+function isHostEditable(
+  element: Element,
+): element is HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement {
+  return (
+    (element instanceof HTMLInputElement ||
+      element instanceof HTMLTextAreaElement ||
+      element instanceof HTMLSelectElement) &&
+    descriptionOf(element) === undefined
+  );
+}
+
+function isRestorable(change: AgentChange): boolean {
+  const element = registry.get(change.ref);
+  if (element === undefined || !element.isConnected) {
+    return false;
+  }
+  if (CLICK_INVERSE.has(change.change)) {
+    return true;
+  }
+  return change.change === "value" && isHostEditable(element);
+}
+
+export interface AgentHistoryEntry {
+  readonly action: AgentAction;
+  readonly result: AgentResult;
+  readonly at: number;
+  readonly source: ObserveSource;
+  /** Whether `undo` could take anything back: it has a restorable change. */
+  readonly undoable: boolean;
+  readonly undone: boolean;
+}
+
+export interface AgentUndoReport {
+  readonly ok: boolean;
+  readonly reason?: "nothing-to-undo";
+  readonly restored: readonly AgentChange[];
+  readonly skipped: readonly { readonly change: AgentChange; readonly reason: string }[];
+}
+
+interface StoredEntry {
+  action: AgentAction;
+  result: AgentResult;
+  at: number;
+  source: ObserveSource;
+  undoable: boolean;
+  undone: boolean;
+}
+
+interface HistorySink {
+  readonly within: Element | Document;
+  record(entry: StoredEntry): void;
+}
+
+const historySinks = new Set<HistorySink>();
+
+/** `act` publishes every step here; with no history alive the check is one
+ * Set.size read, so acting stays free when nobody is listening. */
+function publishAgentAction(action: AgentAction, result: AgentResult): void {
+  if (historySinks.size === 0) {
+    return;
+  }
+  const raw: StoredEntry = {
+    action,
+    result,
+    at: Date.now(),
+    source: "programmatic",
+    undoable: result.ok && (result.changes ?? []).some(isRestorable),
+    undone: false,
+  };
+  for (const sink of historySinks) {
+    sink.record(raw);
+  }
+}
+
+function entryWithin(within: Element | Document, entry: StoredEntry): boolean {
+  if (
+    within === document ||
+    within === document.body ||
+    within === document.documentElement
+  ) {
+    return true;
+  }
+  if (entry.result.ok) {
+    for (const change of entry.result.changes ?? []) {
+      const element = registry.get(change.ref);
+      if (element !== undefined && element.isConnected && within.contains(element)) {
+        return true;
+      }
+    }
+  }
+  const found = resolveActionTarget(entry.action);
+  return "element" in found && within.contains(found.element);
+}
+
+function undoEntry(entry: StoredEntry): AgentUndoReport {
+  const restored: AgentChange[] = [];
+  const skipped: { change: AgentChange; reason: string }[] = [];
+  const changes = entry.result.ok ? (entry.result.changes ?? []) : [];
+  for (let index = changes.length - 1; index >= 0; index -= 1) {
+    const change = changes[index];
+    if (change === undefined) {
+      continue;
+    }
+    const element = registry.get(change.ref);
+    if (element === undefined || !element.isConnected) {
+      skipped.push({ change, reason: "gone" });
+      continue;
+    }
+    const key = STATE_KEY[change.change];
+    if (key !== undefined && change.to !== undefined) {
+      const now = statesOf(element)?.[key];
+      if (now !== undefined && now !== change.to) {
+        skipped.push({ change, reason: "state-moved" });
+        continue;
+      }
+    }
+    if (CLICK_INVERSE.has(change.change)) {
+      fire(element, new MouseEvent("click", { bubbles: true, cancelable: true }));
+      restored.push(change);
+      continue;
+    }
+    if (change.change === "value" && isHostEditable(element)) {
+      if (typeof change.from === "string") {
+        element.value = change.from;
+        fire(element, new Event("input", { bubbles: true }));
+        restored.push(change);
+      } else {
+        skipped.push({ change, reason: "no-previous-value" });
+      }
+      continue;
+    }
+    skipped.push({ change, reason: "not-undoable" });
+  }
+  return { ok: true, restored, skipped };
+}
+
+export interface AgentHistory {
+  /** What the agent did inside this history's scope, oldest first. */
+  readonly entries: readonly AgentHistoryEntry[];
+  /** Takes back the newest undoable entry: inverse gestures in reverse order.
+   * What cannot be taken back is named in `skipped`, never silently dropped. */
+  undo(): AgentUndoReport;
+  subscribe(listener: (entry: AgentHistoryEntry) => void): () => void;
+  clear(): void;
+  dispose(): void;
+}
+
+/**
+ * A journal of `act` calls. Unlike a snapshot registry, the record is the
+ * change list `act` already computed — undo re-issues the inverse gesture
+ * (a click toggles a checkable back, a host field gets its old value) and
+ * reports what it could not restore. Components that want semantic restore
+ * opt into `AgentContract` later; until then kit-component values are
+ * honestly `skipped`, not faked.
+ */
+export function createHistory(
+  options: { readonly within?: Element | Document } = {},
+): AgentHistory {
+  const within =
+    options.within ?? document.body ?? document.documentElement ?? document;
+  const stored: StoredEntry[] = [];
+  const listeners = new Set<(entry: AgentHistoryEntry) => void>();
+
+  const sink: HistorySink = {
+    within,
+    record(raw) {
+      if (!entryWithin(within, raw)) {
+        return;
+      }
+      const entry: StoredEntry = { ...raw, undone: false };
+      stored.push(entry);
+      for (const listener of listeners) {
+        listener(entry);
+      }
+    },
+  };
+  historySinks.add(sink);
+
+  return {
+    get entries() {
+      return stored;
+    },
+    undo() {
+      for (let index = stored.length - 1; index >= 0; index -= 1) {
+        const entry = stored[index];
+        if (entry === undefined || !entry.undoable || entry.undone) {
+          continue;
+        }
+        entry.undone = true;
+        return undoEntry(entry);
+      }
+      return { ok: false, reason: "nothing-to-undo", restored: [], skipped: [] };
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    clear() {
+      stored.length = 0;
+    },
+    dispose() {
+      historySinks.delete(sink);
+      listeners.clear();
+    },
+  };
+}
+
+export interface AgentToolSpec {
+  readonly name: string;
+  readonly description: string;
+  readonly inputSchema: Record<string, unknown>;
+}
+
+const hostAgentTools: AgentToolSpec[] = [];
+
+/** The whole tool surface: the kit's own tools plus whatever hosts registered. */
+export function agentToolSurface(): readonly AgentToolSpec[] {
+  return hostAgentTools.length === 0 ? agentTools : [...agentTools, ...hostAgentTools];
+}
+
+/**
+ * Merges host-provided tool schemas into the agent surface and registers them
+ * with WebMCP (`navigator.modelContext`) where the browser offers it. The
+ * registration is feature-detected and best-effort: a host that cannot take
+ * the schema still gets the tools in `agentToolSurface()`.
+ */
+export function registerAgentTools(tools: readonly AgentToolSpec[]): void {
+  hostAgentTools.push(...tools);
+  const nav =
+    typeof navigator === "undefined"
+      ? undefined
+      : (navigator as {
+          modelContext?: { registerTool?: (tool: AgentToolSpec) => unknown };
+        });
+  for (const tool of tools) {
+    try {
+      nav?.modelContext?.registerTool?.(tool);
+    } catch {
+      // A rejecting WebMCP host must not break the surface the tools joined.
+    }
+  }
 }
 
 /** Forgets every ref and the memory of components that left the page. A host calls

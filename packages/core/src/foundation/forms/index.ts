@@ -48,5 +48,8 @@ export type { FieldState, FieldValidity, FormEvent, FormState } from "./state";
 export { inputHints, INPUT_KINDS } from "./hints";
 export type { EnterKeyHint, InputHintOptions, InputHints, InputKind, InputMode } from "./hints";
 
+export { formValueCarrier } from "./submit";
+export type { FormValueCarrier } from "./submit";
+
 export { matchesAccept, parseAccept, readFiles } from "./files";
 export type { AcceptPattern, FileLike, FileRejectCode, FileRejection, FileRules } from "./files";

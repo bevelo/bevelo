@@ -36,6 +36,7 @@ import type { Hsv, Rgba } from "../foundation/color";
 import { positionElement } from "../engines/positioning";
 import type { PositionBinding } from "../engines/positioning";
 import { bindDismissals, focusFirst } from "../platform";
+import { createArea } from "../interactions";
 import type { Child } from "../render";
 
 // The names the picker already published stay importable from here, so a host
@@ -247,6 +248,30 @@ export const colorPicker = defineComponent({
       const found = target.closest(selector);
       return found === null ? undefined : (found as Element_);
     };
+
+    // The two pads are the shared pad behaviour: press jumps, drag follows,
+    // every position commits live through the same hsv signal the keyboard
+    // uses. `press` is the declarative door — it works on the composed parts
+    // too, where no scope exists for `bind` to delegate from.
+    const squarePad = createArea<{ s: number; v: number }>({
+      map: ({ x, y }) => ({
+        s: roundNumber(clampNumber(x, 0, 1), 2),
+        v: roundNumber(clampNumber(1 - y, 0, 1), 2),
+      }),
+      change: (point) => {
+        const current = hsv.peek();
+        commit({ h: current.h, s: point.s, v: point.v, a: current.a });
+      },
+      disabled: () => props.peek().disabled,
+    });
+    const huePad = createArea<number>({
+      map: ({ x }) => Math.round(x * 360),
+      change: (value) => {
+        const current = hsv.peek();
+        commit({ h: value === 360 ? 0 : value, s: current.s, v: current.v, a: current.a });
+      },
+      disabled: () => props.peek().disabled,
+    });
 
     const accessibleName = (): string => {
       const label = props.peek().label;
@@ -505,14 +530,13 @@ export const colorPicker = defineComponent({
               if (!(event instanceof PointerEvent) || props.peek().disabled) {
                 return;
               }
-              const square = pointerTarget<HTMLElement>(event, "[data-square]");
-              if (square === undefined) {
+              const pad = pointerTarget<HTMLElement>(event, "[data-square]");
+              if (pad === undefined) {
                 return;
               }
               event.preventDefault();
-              square.focus();
-              const point = saturationValueFromPoint(event, square.getBoundingClientRect());
-              commit({ h: current.h, s: point.s, v: point.v, a: current.a });
+              pad.focus();
+              squarePad.press(event, pad);
             },
           },
         };
@@ -592,14 +616,13 @@ export const colorPicker = defineComponent({
               if (!(event instanceof PointerEvent) || props.peek().disabled) {
                 return;
               }
-              const strip = pointerTarget<HTMLElement>(event, "[data-hue]");
-              if (strip === undefined) {
+              const pad = pointerTarget<HTMLElement>(event, "[data-hue]");
+              if (pad === undefined) {
                 return;
               }
               event.preventDefault();
-              strip.focus();
-              const hue = hueFromPoint(event, strip.getBoundingClientRect());
-              commit({ h: hue === 360 ? 0 : hue, s: current.s, v: current.v, a: current.a });
+              pad.focus();
+              huePad.press(event, pad);
             },
           },
         };
@@ -848,6 +871,8 @@ export const colorPicker = defineComponent({
 
         return () => {
           deactivate();
+          squarePad.dispose();
+          huePad.dispose();
           // The panel lives under the layer root, so removing the host's element
           // would otherwise leave it behind as a hidden orphan.
           panel?.remove();

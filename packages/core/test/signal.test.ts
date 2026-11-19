@@ -98,6 +98,38 @@ describe("effect", () => {
     });
     expect(seen).toEqual(["0-0", "1-2"]);
   });
+
+  it("detaches cleanly when disposing itself mid-run", () => {
+    const x = atom(0);
+    const y = atom(0);
+    let runs = 0;
+    let stop: (() => void) | undefined;
+    stop = effect(() => {
+      runs += 1;
+      if (x() > 0) {
+        stop?.();
+        y();
+      }
+    });
+    x.set(1);
+    flush();
+    y.set(1);
+    x.set(2);
+    flush();
+    expect(runs).toBe(2);
+  });
+
+  it("throws on runaway effect cycles instead of hanging", () => {
+    const count = atom(0);
+    const stop = effect(() => {
+      count.set(count() + 1);
+    });
+    try {
+      expect(() => flush()).toThrow(/maximum iterations/);
+    } finally {
+      stop();
+    }
+  });
 });
 
 describe("computed", () => {
@@ -110,6 +142,7 @@ describe("computed", () => {
     expect(doubled()).toBe(2);
     expect(double).toHaveBeenCalledTimes(1);
     count.set(2);
+    expect(double).toHaveBeenCalledTimes(1);
     expect(doubled()).toBe(4);
     expect(double).toHaveBeenCalledTimes(2);
   });
@@ -149,6 +182,79 @@ describe("computed", () => {
     first.set("changed");
     expect(pick()).toBe("second");
   });
+
+  it("evaluates diamond dependencies without glitches", () => {
+    const a = atom(1);
+    const b = computed(() => a() + 1);
+    const c = computed(() => a() * 10);
+    const observed: string[] = [];
+    const d = computed(() => {
+      const next = `${b()}-${c()}`;
+      observed.push(next);
+      return next;
+    });
+    const seen: string[] = [];
+    const stop = effect(() => {
+      seen.push(d());
+    });
+    a.set(2);
+    flush();
+    expect(observed).toEqual(["2-10", "3-20"]);
+    expect(seen).toEqual(["2-10", "3-20"]);
+    stop();
+  });
+
+  it("coalesces computed evaluations inside batch", () => {
+    const a = atom(1);
+    const b = atom(2);
+    const sumFn = vi.fn(() => a() + b());
+    const sum = computed(sumFn);
+    const seen: number[] = [];
+    const stop = effect(() => {
+      seen.push(sum());
+    });
+    expect(sumFn).toHaveBeenCalledTimes(1);
+    batch(() => {
+      a.set(10);
+      b.set(20);
+    });
+    expect(sumFn).toHaveBeenCalledTimes(2);
+    expect(seen).toEqual([3, 30]);
+    stop();
+  });
+
+  it("caches undefined values without spurious notifications", () => {
+    const flag = atom(true);
+    const alwaysUndefined = computed(() => {
+      flag();
+      return undefined;
+    });
+    const runs = vi.fn();
+    const stop = effect(() => {
+      alwaysUndefined();
+      runs();
+    });
+    flag.set(false);
+    flush();
+    expect(runs).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it("throws on cyclic computed dependencies and recovers after errors", () => {
+    const cycle: ReturnType<typeof computed<number>> = computed(() => cycle() + 1);
+    expect(() => cycle()).toThrow(/Cyclic/);
+
+    const divisor = atom(0);
+    const quotient = computed(() => {
+      if (divisor() === 0) {
+        throw new Error("div0");
+      }
+      return 10 / divisor();
+    });
+    expect(() => quotient()).toThrow("div0");
+    divisor.set(2);
+    expect(quotient()).toBe(5);
+  });
 });
 
 describe("scope", () => {
@@ -168,5 +274,20 @@ describe("scope", () => {
     scope.effect(run);
     scope.dispose();
     expect(run).not.toHaveBeenCalled();
+  });
+
+  it("detaches scoped computeds from upstream atoms on dispose", () => {
+    const globalAtom = atom(1);
+    const scope = createScope();
+    const compute = vi.fn(() => globalAtom() * 2);
+    const derived = scope.computed(compute);
+    expect(untrack(derived)).toBe(2);
+    expect(compute).toHaveBeenCalledTimes(1);
+    scope.dispose();
+    globalAtom.set(5);
+    globalAtom.set(6);
+    expect(compute).toHaveBeenCalledTimes(1);
+    expect(derived()).toBe(12);
+    expect(compute).toHaveBeenCalledTimes(2);
   });
 });

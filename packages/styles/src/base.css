@@ -2355,6 +2355,65 @@ input[type="range"] {
   font-variant-numeric: tabular-nums;
 }
 
+/* Item swipe actions: data-swipe marks the opt-in structure. The row clips,
+   the frame translates on --swipe-x (per-frame) falling back to --swipe-rest
+   (committed), and the trays wait underneath at the reading edges. The root's
+   padding stays put, so the frame around the slide never moves. */
+[data-slot="item"][data-swipe] {
+  background: transparent;
+}
+
+[data-slot="item-swipe"] {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+[data-slot="item-frame"] {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--ui-space-3);
+  min-inline-size: 0;
+  background: var(--ui-color-surface);
+  transform: translateX(var(--swipe-x, var(--swipe-rest, 0px)));
+  transition: transform var(--ui-duration) var(--ui-ease-standard);
+}
+
+[data-slot="item"][data-swipe][data-size="sm"] [data-slot="item-frame"] {
+  gap: var(--ui-space-2);
+}
+
+[data-slot="item"][data-swipe][data-selected] [data-slot="item-frame"],
+[data-slot="item"][data-swipe][data-variant="muted"] [data-slot="item-frame"] {
+  background: var(--ui-color-tint);
+}
+
+[data-swipe-dragging] [data-slot="item-frame"] {
+  transition: none;
+  user-select: none;
+}
+
+[data-slot="item-actions"] {
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  padding-inline: var(--ui-space-3);
+}
+
+[data-slot="item-actions"][data-side="start"] {
+  inset-inline-start: 0;
+}
+
+[data-slot="item-actions"][data-side="end"] {
+  inset-inline-end: 0;
+}
+
 /* ==========================================================================
    kbd — a real kbd, one per key, with a decorative separator between the keys
    of a chord. data-size on the root and data-keys when the chord form is used.
