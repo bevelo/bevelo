@@ -38,6 +38,9 @@ import CheckboxDisabled from "../../../examples/components/checkbox/vue/disabled
 import CheckboxIndeterminate from "../../../examples/components/checkbox/vue/indeterminate.vue";
 import CheckboxControlled from "../../../examples/components/checkbox/vue/controlled.vue";
 import CheckboxGroupBasic from "../../../examples/components/checkbox-group/vue/basic.vue";
+import CheckboxGroupCustom from "../../../examples/components/checkbox-group/vue/custom.vue";
+import CheckboxGroupDisabled from "../../../examples/components/checkbox-group/vue/disabled.vue";
+import CheckboxGroupControlled from "../../../examples/components/checkbox-group/vue/controlled.vue";
 import CollapsibleBasic from "../../../examples/components/collapsible/vue/basic.vue";
 import CollapsibleDisabled from "../../../examples/components/collapsible/vue/disabled.vue";
 import CollapsibleControlled from "../../../examples/components/collapsible/vue/controlled.vue";
@@ -190,6 +193,9 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["checkbox/indeterminate", CheckboxIndeterminate],
   ["checkbox/controlled", CheckboxControlled],
   ["checkbox-group/basic", CheckboxGroupBasic],
+  ["checkbox-group/custom", CheckboxGroupCustom],
+  ["checkbox-group/disabled", CheckboxGroupDisabled],
+  ["checkbox-group/controlled", CheckboxGroupControlled],
   ["collapsible/basic", CollapsibleBasic],
   ["collapsible/disabled", CollapsibleDisabled],
   ["collapsible/controlled", CollapsibleControlled],
@@ -319,7 +325,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(150);
+    expect(EXAMPLES).toHaveLength(153);
   });
 
   for (const [name, Example] of EXAMPLES) {

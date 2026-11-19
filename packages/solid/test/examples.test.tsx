@@ -38,6 +38,9 @@ import { Example as CheckboxDisabled } from "../../../examples/components/checkb
 import { Example as CheckboxIndeterminate } from "../../../examples/components/checkbox/solid/indeterminate";
 import { Example as CheckboxControlled } from "../../../examples/components/checkbox/solid/controlled";
 import { Example as CheckboxGroupBasic } from "../../../examples/components/checkbox-group/solid/basic";
+import { Example as CheckboxGroupCustom } from "../../../examples/components/checkbox-group/solid/custom";
+import { Example as CheckboxGroupDisabled } from "../../../examples/components/checkbox-group/solid/disabled";
+import { Example as CheckboxGroupControlled } from "../../../examples/components/checkbox-group/solid/controlled";
 import { Example as CollapsibleBasic } from "../../../examples/components/collapsible/solid/basic";
 import { Example as CollapsibleDisabled } from "../../../examples/components/collapsible/solid/disabled";
 import { Example as CollapsibleControlled } from "../../../examples/components/collapsible/solid/controlled";
@@ -190,6 +193,9 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["checkbox/indeterminate", CheckboxIndeterminate],
   ["checkbox/controlled", CheckboxControlled],
   ["checkbox-group/basic", CheckboxGroupBasic],
+  ["checkbox-group/custom", CheckboxGroupCustom],
+  ["checkbox-group/disabled", CheckboxGroupDisabled],
+  ["checkbox-group/controlled", CheckboxGroupControlled],
   ["collapsible/basic", CollapsibleBasic],
   ["collapsible/disabled", CollapsibleDisabled],
   ["collapsible/controlled", CollapsibleControlled],
@@ -334,7 +340,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(150);
+    expect(EXAMPLES).toHaveLength(153);
   });
 
   for (const [name, Example] of EXAMPLES) {

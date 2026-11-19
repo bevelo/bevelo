@@ -91,6 +91,9 @@ const CURATED = [
   { component: "checkbox", variant: "button-shape" },
   { component: "checkbox", variant: "custom-mark" },
   { component: "checkbox-group", variant: "basic" },
+  { component: "checkbox-group", variant: "controlled" },
+  { component: "checkbox-group", variant: "disabled" },
+  { component: "checkbox-group", variant: "custom" },
   { component: "collapsible", variant: "basic" },
   { component: "collapsible", variant: "open" },
   { component: "collapsible", variant: "controlled" },
@@ -5525,6 +5528,285 @@ export function Example() {
     onValueChange={changed}
   />
   <p data-log>value: {value.length === 0 ? "nothing chosen" : value.join(", ")}</p>
+</div>
+`,
+};
+
+TEMPLATES["checkbox-group/controlled"] = {
+  // Controlled: the host owns the value and the buttons exercise the same
+  // report path the boxes use.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { CheckboxGroup } from "@ui-kit/vue";
+
+  const permissions = [
+    { id: "read", label: "Read", description: "See the project and its history" },
+    { id: "write", label: "Write", description: "Push commits and open pull requests" },
+    { id: "admin", label: "Admin", description: "Manage members, billing and settings" },
+  ];
+  const value = ref<string[]>(["read", "write"]);
+
+  function changed(next: string[]): void {
+    value.value = next;
+  }
+
+  function selectAll(): void {
+    value.value = permissions.map((item) => item.id);
+  }
+
+  function clear(): void {
+    value.value = [];
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <CheckboxGroup
+      label="Permissions"
+      :items="permissions"
+      :value="value"
+      :on-value-change="changed"
+    />
+    <div class="row">
+      <button type="button" @click="selectAll">Select all</button>
+      <button type="button" @click="clear">Clear</button>
+    </div>
+    <p data-log>value: {{ value.length === 0 ? "nothing chosen" : value.join(", ") }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { CheckboxGroup } from "@ui-kit/solid";
+
+const permissions = [
+  { id: "read", label: "Read", description: "See the project and its history" },
+  { id: "write", label: "Write", description: "Push commits and open pull requests" },
+  { id: "admin", label: "Admin", description: "Manage members, billing and settings" },
+];
+
+/** Controlled: host buttons write the same value the boxes report. */
+export function Example() {
+  const [value, setValue] = createSignal<string[]>(["read", "write"]);
+  return (
+    <div class="stack">
+      <CheckboxGroup
+        label="Permissions"
+        items={permissions}
+        value={value()}
+        onValueChange={setValue}
+      />
+      <div class="row">
+        <button type="button" onClick={() => setValue(permissions.map((item) => item.id))}>
+          Select all
+        </button>
+        <button type="button" onClick={() => setValue([])}>
+          Clear
+        </button>
+      </div>
+      <p data-log>value: {value().length === 0 ? "nothing chosen" : value().join(", ")}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { CheckboxGroup } from "@ui-kit/svelte";
+
+  let value = $state<string[]>(["read", "write"]);
+
+  const permissions = [
+    { id: "read", label: "Read", description: "See the project and its history" },
+    { id: "write", label: "Write", description: "Push commits and open pull requests" },
+    { id: "admin", label: "Admin", description: "Manage members, billing and settings" },
+  ];
+
+  function changed(next: string[]): void {
+    value = next;
+  }
+</script>
+
+<div class="stack">
+  <CheckboxGroup
+    label="Permissions"
+    {permissions}
+    {value}
+    onValueChange={changed}
+  />
+  <div class="row">
+    <button type="button" onclick={() => (value = permissions.map((item) => item.id))}>
+      Select all
+    </button>
+    <button type="button" onclick={() => (value = [])}>Clear</button>
+  </div>
+  <p data-log>value: {value.length === 0 ? "nothing chosen" : value.join(", ")}</p>
+</div>
+`,
+};
+
+TEMPLATES["checkbox-group/disabled"] = {
+  // A disabled item is skipped by the arrows and cannot be toggled; the
+  // group-level disabled switch disables every box at once.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { CheckboxGroup } from "@ui-kit/vue";
+
+  const groupDisabled = ref(false);
+  const items = [
+    { id: "read", label: "Read", description: "See the project and its history" },
+    { id: "write", label: "Write", description: "Push commits and open pull requests" },
+    { id: "admin", label: "Admin", description: "Manage members, billing and settings", disabled: true },
+  ];
+
+  function toggleGroup(): void {
+    groupDisabled.value = !groupDisabled.value;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <CheckboxGroup
+      label="Permissions"
+      :items="items"
+      :default-value="['read']"
+      :disabled="groupDisabled"
+    />
+    <div class="row">
+      <button type="button" @click="toggleGroup">
+        {{ groupDisabled ? "Enable the group" : "Disable the group" }}
+      </button>
+      <span class="muted">Admin is always disabled</span>
+    </div>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { CheckboxGroup } from "@ui-kit/solid";
+
+const items = [
+  { id: "read", label: "Read", description: "See the project and its history" },
+  { id: "write", label: "Write", description: "Push commits and open pull requests" },
+  { id: "admin", label: "Admin", description: "Manage members, billing and settings", disabled: true },
+];
+
+/** Item disabled is skipped; the group switch disables every box at once. */
+export function Example() {
+  const [groupDisabled, setGroupDisabled] = createSignal(false);
+  return (
+    <div class="stack">
+      <CheckboxGroup
+        label="Permissions"
+        items={items}
+        defaultValue={["read"]}
+        disabled={groupDisabled()}
+      />
+      <div class="row">
+        <button type="button" onClick={() => setGroupDisabled((value) => !value)}>
+          {groupDisabled() ? "Enable the group" : "Disable the group"}
+        </button>
+        <span class="muted">Admin is always disabled</span>
+      </div>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { CheckboxGroup } from "@ui-kit/svelte";
+
+  let groupDisabled = $state(false);
+
+  const items = [
+    { id: "read", label: "Read", description: "See the project and its history" },
+    { id: "write", label: "Write", description: "Push commits and open pull requests" },
+    { id: "admin", label: "Admin", description: "Manage members, billing and settings", disabled: true },
+  ];
+</script>
+
+<div class="stack">
+  <CheckboxGroup
+    label="Permissions"
+    {items}
+    defaultValue={["read"]}
+    disabled={groupDisabled}
+  />
+  <div class="row">
+    <button type="button" onclick={() => (groupDisabled = !groupDisabled)}>
+      {groupDisabled ? "Enable the group" : "Disable the group"}
+    </button>
+    <span class="muted">Admin is always disabled</span>
+  </div>
+</div>
+`,
+};
+
+TEMPLATES["checkbox-group/custom"] = {
+  // An item's icon is a description slot and aria-hidden: the box keeps its
+  // label as its name.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { icon } from "@ui-kit/icons";
+  import { CheckboxGroup } from "@ui-kit/vue";
+
+  const value = ref<string[]>(["write"]);
+  const items = [
+    { id: "read", label: "Read", icon: [icon("eye")] },
+    { id: "write", label: "Write", icon: [icon("edit")] },
+  ];
+
+  function changed(next: string[]): void {
+    value.value = next;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <CheckboxGroup label="Abilities" :items="items" :value="value" :on-value-change="changed" />
+    <p data-log>value: {{ value.join(", ") || "nothing chosen" }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { icon } from "@ui-kit/icons";
+import { CheckboxGroup } from "@ui-kit/solid";
+
+const items = [
+  { id: "read", label: "Read", icon: [icon("eye")] },
+  { id: "write", label: "Write", icon: [icon("edit")] },
+];
+
+/** icon is a description slot: aria-hidden decoration beside the label. */
+export function Example() {
+  const [value, setValue] = createSignal<string[]>(["write"]);
+  return (
+    <div class="stack">
+      <CheckboxGroup
+        label="Abilities"
+        items={items}
+        value={value()}
+        onValueChange={setValue}
+      />
+      <p data-log>value: {value().join(", ") || "nothing chosen"}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { icon } from "@ui-kit/icons";
+  import { CheckboxGroup } from "@ui-kit/svelte";
+
+  let value = $state<string[]>(["write"]);
+
+  const items = [
+    { id: "read", label: "Read", icon: [icon("eye")] },
+    { id: "write", label: "Write", icon: [icon("edit")] },
+  ];
+
+  function changed(next: string[]): void {
+    value = next;
+  }
+</script>
+
+<div class="stack">
+  <CheckboxGroup label="Abilities" {items} {value} onValueChange={changed} />
+  <p data-log>value: {value.join(", ") || "nothing chosen"}</p>
 </div>
 `,
 };

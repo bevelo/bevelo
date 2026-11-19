@@ -37,6 +37,9 @@ import CheckboxDisabled from "../../../examples/components/checkbox/svelte/disab
 import CheckboxIndeterminate from "../../../examples/components/checkbox/svelte/indeterminate.svelte";
 import CheckboxControlled from "../../../examples/components/checkbox/svelte/controlled.svelte";
 import CheckboxGroupBasic from "../../../examples/components/checkbox-group/svelte/basic.svelte";
+import CheckboxGroupCustom from "../../../examples/components/checkbox-group/svelte/custom.svelte";
+import CheckboxGroupDisabled from "../../../examples/components/checkbox-group/svelte/disabled.svelte";
+import CheckboxGroupControlled from "../../../examples/components/checkbox-group/svelte/controlled.svelte";
 import CollapsibleBasic from "../../../examples/components/collapsible/svelte/basic.svelte";
 import CollapsibleDisabled from "../../../examples/components/collapsible/svelte/disabled.svelte";
 import CollapsibleControlled from "../../../examples/components/collapsible/svelte/controlled.svelte";
@@ -189,6 +192,9 @@ const EXAMPLES = [
   ["checkbox/indeterminate", CheckboxIndeterminate],
   ["checkbox/controlled", CheckboxControlled],
   ["checkbox-group/basic", CheckboxGroupBasic],
+  ["checkbox-group/custom", CheckboxGroupCustom],
+  ["checkbox-group/disabled", CheckboxGroupDisabled],
+  ["checkbox-group/controlled", CheckboxGroupControlled],
   ["collapsible/basic", CollapsibleBasic],
   ["collapsible/disabled", CollapsibleDisabled],
   ["collapsible/controlled", CollapsibleControlled],
@@ -318,7 +324,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(150);
+    expect(EXAMPLES).toHaveLength(153);
   });
 
   for (const [name, Example] of EXAMPLES) {
