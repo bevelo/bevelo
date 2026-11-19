@@ -1,0 +1,33 @@
+---
+title: Forms
+description: Which elements submit with a native form, and why the carriers work without ElementInternals.
+---
+
+Form participation lives in the component's DOM, and generated elements are light-DOM: a control that submits renders a real input inside the element — the native control itself, or a hidden carrier the kernel writes — so a `<form>` sees it exactly as it sees a framework adapter's output. No `ElementInternals` is needed for submission; the carrier is a real input in the same tree.
+
+## Submit a value
+
+Give an element a `name` attribute and its value submits with the form:
+
+```html
+<form action="/preferences" method="post">
+  <label>
+    <ui-checkbox name="updates" value="yes"></ui-checkbox>
+    Email me updates
+  </label>
+  <ui-input name="email" type="email"></ui-input>
+  <ui-slider name="weight" min="0" max="100"></ui-slider>
+  <ui-switch name="digest"></ui-switch>
+  <button type="submit">Save</button>
+</form>
+```
+
+`value`-carrying props that have a string form are attributes too: `default-value` on `ui-slider` seeds the carrier. Callbacks and lists stay properties (`el.onValueChange = fn`), which does not affect submission.
+
+One honest limit, same as every adapter: a native `type="reset"` restores real inputs because the browser owns them. Carrier-based controls keep their state — the carrier is rendered *from* the component's value, so a reset has nothing to hand back to.
+
+## What does not submit
+
+- `ui-select` takes no `name` and renders no carrier — it is keyboard- and ARIA-complete but does not join a native form submission yet.
+- `checkbox-group`, `radio`, `otp-input`, `rating` and `number-input` have no pre-defined element; `defineElement` can expose them, and their carriers are light-DOM inputs that submit the same way.
+- `ui-input`, `ui-textarea`, native-mode `ui-checkbox` and the carriers above are the participating set.

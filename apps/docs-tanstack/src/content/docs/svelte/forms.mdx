@@ -1,0 +1,37 @@
+---
+title: Forms
+description: Which controls submit with a native form, and the controls that do not participate yet — identical in Svelte because participation lives in the component's DOM.
+---
+
+Form participation lives in the component's own DOM, not the adapter: a control that submits renders a real input inside its element — the native control itself, or a hidden carrier the kernel writes — so a `<form>` sees it in Svelte exactly as it does in React.
+
+## Submit a value
+
+Give a control a `name` and its value submits with the form. Inputs and textareas are real elements; the composite controls carry a hidden input that reports the value the component shows:
+
+```svelte
+<script lang="ts">
+  import { Checkbox, NumberInput, Slider, Switch } from "@ui-kit/svelte";
+</script>
+
+<form action="/preferences" method="post">
+  <label>
+    <Checkbox name="updates" value="yes" defaultChecked />
+    Email me updates
+  </label>
+  <NumberInput name="volume" defaultValue={50} />
+  <Slider name="weight" defaultValue={30} />
+  <Switch name="digest" defaultChecked />
+  <button type="submit">Save</button>
+</form>
+```
+
+`radio` renders one carrier per item, so a group submits the checked row's value; `otp-input`, `rating` and `switch` report through hidden carriers too.
+
+One honest limit: a native `type="reset"` restores real inputs — `input`, `textarea`, native-mode `checkbox` — because the browser owns them. The carrier-based controls keep their state: the carrier is rendered *from* the component's value, so a reset has nothing to hand back to. Reset a carrier control through its own change callback or by remounting it.
+
+## What does not submit
+
+- `checkbox-group` renders `role=checkbox` rows, not inputs — it has no `name`/`value` submission. Compose one `Checkbox` per row, or mirror the set into your own hidden input.
+- `select`, `combobox`, `autocomplete`, `date-input` and `token-input` take no `name` prop and render no carrier. They are keyboard- and ARIA-complete but do not join a native form submission yet.
+- `input`, `textarea`, native-mode `checkbox` and the carriers above are the participating set; check the component's page for its `name` prop before relying on submission.

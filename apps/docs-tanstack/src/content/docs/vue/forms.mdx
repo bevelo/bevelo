@@ -1,0 +1,41 @@
+---
+title: Forms
+description: Which controls submit with a native form, and the controls that do not participate yet — identical in Vue because participation lives in the component's DOM.
+---
+
+Form participation lives in the component's own DOM, not the adapter: a control that submits renders a real input inside its element — the native control itself, or a hidden carrier the kernel writes — so a `<form>` sees it in Vue exactly as it does in React.
+
+## Submit a value
+
+Give a control a `name` and its value submits with the form. Inputs and textareas are real elements; the composite controls carry a hidden input that reports the value the component shows:
+
+```vue
+<script setup lang="ts">
+import { Checkbox, NumberInput, Slider, Switch } from "@ui-kit/vue";
+</script>
+
+<template>
+  <form action="/preferences" method="post">
+    <label>
+      <Checkbox name="updates" value="yes" :default-checked="true" />
+      Email me updates
+    </label>
+    <NumberInput name="volume" :default-value="50" />
+    <Slider name="weight" :default-value="30" />
+    <Switch name="digest" :default-checked="true" />
+    <button type="submit">Save</button>
+  </form>
+</template>
+```
+
+`radio` renders one carrier per item, so a group submits the checked row's value; `otp-input`, `rating` and `switch` report through hidden carriers too.
+
+One honest limit: a native `type="reset"` restores real inputs — `input`, `textarea`, native-mode `checkbox` — because the browser owns them. The carrier-based controls keep their state: the carrier is rendered *from* the component's value, so a reset has nothing to hand back to.
+
+There is no `v-model` here: the wrapper's contract is props plus `(event, details)` callbacks, not `modelValue`/`update:` emits. Bind `:value` and `:on-change` (or the schema's own callback name) yourself — the same controlled/uncontrolled rule as every other adapter.
+
+## What does not submit
+
+- `checkbox-group` renders `role=checkbox` rows, not inputs — it has no `name`/`value` submission. Compose one `Checkbox` per row, or mirror the set into your own hidden input.
+- `select`, `combobox`, `autocomplete`, `date-input` and `token-input` take no `name` prop and render no carrier.
+- `input`, `textarea`, native-mode `checkbox` and the carriers above are the participating set; check the component's page for its `name` prop before relying on submission.

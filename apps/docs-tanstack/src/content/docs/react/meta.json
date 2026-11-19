@@ -1,4 +1,11 @@
 {
   "title": "React",
-  "pages": ["index", "installation", "first-component", "state-and-events", "react-parity"]
+  "pages": [
+    "index",
+    "installation",
+    "first-component",
+    "state-and-events",
+    "forms",
+    "react-parity"
+  ]
 }
