@@ -46,6 +46,7 @@ import { create as createDom, update as updateDom } from "./render";
 import type { Machine, MachineSpec, Send, StateName } from "./machine";
 import { createMachine } from "./machine";
 import { registerAgentComponent, unregisterAgentComponent } from "./agent";
+import type { AgentContract } from "./agent";
 
 /**
  * A prop declaration. The phantom field carries the value type; `Aliases` carries
@@ -356,6 +357,12 @@ export interface SetupResult<Api> {
   slots?: Slots;
   /** Runs once the root element exists; return a cleanup. */
   mount?(element: HTMLElement): Cleanup | void;
+  /**
+   * Semantic undo for the agent: the component's value as the snapshot
+   * reports it, and its own path back to a previous one. Absent means the
+   * journal's gesture symmetry is all the undo there is.
+   */
+  agent?: AgentContract;
 }
 
 // A slot's ref is cached per slots map, so the ref function keeps its identity
@@ -658,6 +665,7 @@ export function defineComponent<
     registerAgentComponent(element, {
       component: definition.name,
       api: (result.api ?? {}) as Record<string, unknown>,
+      ...(result.agent === undefined ? {} : { agent: result.agent }),
     });
 
     return {

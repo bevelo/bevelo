@@ -16,6 +16,7 @@ import {
 import type { AgentChange, AgentHistory, ObserveMeta } from "../src/agent";
 import { checkbox } from "../src/components/checkbox";
 import { input } from "../src/components/input";
+import { slider } from "../src/components/slider";
 import { flush } from "../src/signal";
 import type { Cleanup } from "../src/signal";
 
@@ -219,6 +220,54 @@ describe("createHistory", () => {
     expect(journal.entries).toHaveLength(1);
     expect(journal.entries[0]!.undoable).toBe(false);
     expect(journal.undo()).toMatchObject({ ok: false, reason: "nothing-to-undo" });
+  });
+
+  it("restores an uncontrolled slider's value through its AgentContract", () => {
+    const instance = mount(slider({ label: "Volume", defaultValue: 30 }));
+    const journal = history();
+    const node = find(snapshot().tree, "slider", "Volume");
+    act({ kind: "press", ref: node!.ref, key: "ArrowRight" });
+    expect(instance.api.value).toBe(31);
+
+    const report = journal.undo();
+    expect(report.restored.some((c) => c.change === "value")).toBe(true);
+    expect(instance.api.value).toBe(30);
+  });
+
+  it("restores a controlled slider when the host honours onChange", () => {
+    const reports: number[] = [];
+    const props = {
+      label: "Volume",
+      value: 30,
+      onChange: (value: number) => {
+        reports.push(value);
+        instance.update({ ...props, value });
+      },
+    };
+    const instance = mount(slider(props));
+    const journal = history();
+    const node = find(snapshot().tree, "slider", "Volume");
+    act({ kind: "press", ref: node!.ref, key: "ArrowRight" });
+    expect(instance.api.value).toBe(31);
+
+    const report = journal.undo();
+    flush();
+    expect(report.restored.some((c) => c.change === "value")).toBe(true);
+    expect(reports).toContain(30);
+    expect(instance.api.value).toBe(30);
+  });
+
+  it("skips a contract restore when the value drifted since the action", () => {
+    const instance = mount(slider({ label: "Volume", defaultValue: 30 }));
+    const journal = history();
+    const node = find(snapshot().tree, "slider", "Volume");
+    act({ kind: "press", ref: node!.ref, key: "ArrowRight" });
+    instance.api.setValue(50);
+
+    const report = journal.undo();
+    expect(report.restored).toHaveLength(0);
+    expect(report.skipped.some((s) => s.reason === "state-moved")).toBe(true);
+    expect(instance.api.value).toBe(50);
   });
 
   it("stops recording after dispose", () => {

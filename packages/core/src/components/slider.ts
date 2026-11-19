@@ -224,6 +224,17 @@ export const slider = defineComponent({
           root = undefined;
         };
       },
+      agent: {
+        state: () => String(currentValue()),
+        restore(value) {
+          const next = Number(value);
+          if (!Number.isFinite(next)) {
+            return false;
+          }
+          settleTo(next);
+          return true;
+        },
+      },
       view() {
         const p = props();
         // Read both sources even when the prop decides: an uncontrolled drag

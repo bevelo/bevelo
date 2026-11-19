@@ -609,10 +609,17 @@ Agent runtime depth landed, all three pieces of §3:
   describes, and register with `navigator.modelContext` (WebMCP) where
   the browser offers it — feature-detected, best-effort, no-op in jsdom.
 
-Deliberately not built: `seek(n)`/`undoSource`, the `AgentContract`
-per-component `state()`/`restore()` opt-in (the honest-skip path is in
-place for it), and snapshot enrichment (`items`/`buttons`/`pending`/
-`error`/`row`) — each is a follow-up, not a blocker.
+`AgentContract` landed after all: `SetupResult.agent` carries
+`{ state, restore }` — the value as the snapshot reports it, and the
+component's own change path back (`onChange` included, so a controlled
+host's veto is honoured the same way it honours a person). The journal's
+`isRestorable` counts a contract as undoable, `undoEntry` runs the same
+drift check (`state-moved`), and `restore` answering false reports
+`restore-failed` rather than claiming a write that did not land.
+`slider` is the first adopter (uncontrolled machine write and controlled
+`onChange` round-trip both tested); other components opt in the same way,
+one at a time. Deliberately still not built: `seek(n)`/`undoSource` and
+snapshot enrichment (`items`/`buttons`/`pending`/`error`/`row`).
 
 `test/agent-runtime.test.ts` covers all three (9 tests): silent baseline,
 programmatic vs modality source, host-markup detection, `within` scoping,

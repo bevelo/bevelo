@@ -79,6 +79,7 @@ export type {
   AgentAction,
   AgentChange,
   AgentComponentInfo,
+  AgentContract,
   AgentHistory,
   AgentHistoryEntry,
   AgentNode,

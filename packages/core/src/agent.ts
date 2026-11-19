@@ -48,6 +48,26 @@ export interface AgentComponentInfo {
   readonly component: string;
   /** Its imperative api; the function-valued keys become `actions`. */
   readonly api: Record<string, unknown>;
+  /** Semantic undo for the component's value, when it offers one. */
+  readonly agent?: AgentContract;
+}
+
+/**
+ * What a component offers the agent's undo beyond gesture symmetry.
+ *
+ * `state` reports the value the way the snapshot does — the same string a
+ * `value` change's `from`/`to` carry — so the journal's drift check compares
+ * like with like. `restore` writes a previous value back through the
+ * component's own change path: the same route a user's gesture takes,
+ * including `onChange` for a controlled host. It answers whether the write
+ * was accepted; a controlled host that ignores `onChange` ignores undo the
+ * same way it ignores a person, which is honest rather than faked.
+ */
+export interface AgentContract {
+  /** The component's current value, or undefined when it has none to report. */
+  state(): string | undefined;
+  /** Writes a previous value back. False means the component refused it. */
+  restore(value: string): boolean;
 }
 
 const components = new WeakMap<Element, AgentComponentInfo>();
@@ -1344,7 +1364,10 @@ function isRestorable(change: AgentChange): boolean {
   if (CLICK_INVERSE.has(change.change)) {
     return true;
   }
-  return change.change === "value" && isHostEditable(element);
+  return (
+    change.change === "value" &&
+    (isHostEditable(element) || componentInfoFor(element)?.agent !== undefined)
+  );
 }
 
 export interface AgentHistoryEntry {
@@ -1455,6 +1478,24 @@ function undoEntry(entry: StoredEntry): AgentUndoReport {
         skipped.push({ change, reason: "no-previous-value" });
       }
       continue;
+    }
+    if (change.change === "value") {
+      const contract = componentInfoFor(element)?.agent;
+      if (contract !== undefined) {
+        const from = change.from;
+        const to = typeof change.to === "string" ? change.to : undefined;
+        const now = contract.state();
+        if (typeof from !== "string") {
+          skipped.push({ change, reason: "no-previous-value" });
+        } else if (to !== undefined && now !== undefined && now !== to) {
+          skipped.push({ change, reason: "state-moved" });
+        } else if (contract.restore(from)) {
+          restored.push(change);
+        } else {
+          skipped.push({ change, reason: "restore-failed" });
+        }
+        continue;
+      }
     }
     skipped.push({ change, reason: "not-undoable" });
   }
