@@ -109,6 +109,7 @@ describe("the generated table", () => {
       "disabled",
       "focusable-when-disabled",
       "type",
+      "variant",
       "label",
     ]);
     expect([...UiMeterElement.observedAttributes]).toContain("optimum");

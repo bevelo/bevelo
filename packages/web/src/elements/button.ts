@@ -3,7 +3,7 @@
 //
 // <ui-button> — the button component as a custom element.
 //
-// Attributes: `disabled` (boolean), `focusable-when-disabled` (boolean), `type` (text), `label` (text).
+// Attributes: `disabled` (boolean), `focusable-when-disabled` (boolean), `type` (text), `variant` (text), `label` (text).
 // Properties (no faithful string form): `children`.
 // Reports: `onClick` -> `ui-click`.
 //
@@ -28,6 +28,7 @@ export const UiButtonElement = defineElement(component, {
     disabled: "boolean",
     focusableWhenDisabled: "boolean",
     type: "text",
+    variant: "text",
     label: "text",
   },
   events: {

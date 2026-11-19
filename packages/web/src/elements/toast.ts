@@ -4,8 +4,8 @@
 // <ui-toast> — the toast component as a custom element.
 //
 // Attributes: `label` (text), `dismiss-label` (text), `position` (text).
-// Properties (no faithful string form): `messages`, `schedule`.
-// Reports: `onDismiss` -> `ui-dismiss`.
+// Properties (no faithful string form): `messages`, `schedule`, `now`.
+// Reports: `onDismiss` -> `ui-dismiss`, `onAction` -> `ui-action`.
 //
 // Content: light-DOM children are adopted into the component's content slot
 // where it renders one. No shadow root is created: the kit's stylesheet is
@@ -31,5 +31,6 @@ export const UiToastElement = defineElement(component, {
   },
   events: {
     onDismiss: "ui-dismiss",
+    onAction: "ui-action",
   },
 });

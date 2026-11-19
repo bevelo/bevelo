@@ -3,7 +3,7 @@
 //
 // <ui-slider> — the slider component as a custom element.
 //
-// Attributes: `min` (number), `max` (number), `step` (number), `value` (number), `default-value` (number), `disabled` (boolean), `read-only` (boolean), `invalid` (boolean), `orientation` (text), `label` (text), `labelled-by` (text).
+// Attributes: `min` (number), `max` (number), `step` (number), `value` (number), `default-value` (number), `disabled` (boolean), `read-only` (boolean), `invalid` (boolean), `orientation` (text), `label` (text), `labelled-by` (text), `name` (text).
 // Properties (no faithful string form): none.
 // Reports: `onChange` -> `ui-change`.
 //
@@ -36,6 +36,7 @@ export const UiSliderElement = defineElement(component, {
     orientation: "text",
     label: "text",
     labelledBy: "text",
+    name: "text",
   },
   events: {
     onChange: "ui-change",
