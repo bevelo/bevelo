@@ -1,0 +1,25 @@
+---
+title: Core
+description: The layer under every adapter — the kernel, the engines, the behaviours and the domain packages, with one contract in every framework.
+---
+
+`@ui-kit/core` is the kit's engine room. Every adapter — React, Vue, Svelte, Solid and the web elements — is a thin shell over it: the component definitions, the state machines, the description renderer, the platform calls and the agent contract all live here, once.
+
+## The two ways behaviour reaches a page
+
+- **A component owns its DOM.** `defineComponent` takes a prop schema, a setup and a `view` that returns a description tree; the instance patches real elements and writes state to `aria-*`, `data-*` and `data-part`. This is what the component pages document.
+- **The host owns the DOM.** `attach()` supplies the same roles, ids, state attributes and listeners to markup that already exists, without creating, moving or removing a node.
+
+Both compose the same engines underneath — there is no second behaviour vocabulary for the second path.
+
+## What is inside
+
+- **Kernel** — `defineComponent`, the description trees `view()` returns, `parts`, signals, machines, and the platform layer (DOM, viewport, input modality). [Define a component](./kernel/define-a-primitive) walks one definition end to end.
+- **Engines** — roving and grid focus, dismissal, positioning: the pieces components are built from.
+- **Behaviours** — `{ state, api, bind, dispose }` factories a host can drive directly: swipe, area selection, repeat, move, lasso, undo stacks and the rest. [Behaviours](./behaviors) groups them by what they do.
+- **Domain packages** — motion, drag and drop, virtualisation, dates and shortcuts ship as packages of their own on top of core.
+- **Agent surface** — `observe`, `act` and the history contract let an agent read and drive the rendered DOM. [Observe](./observe) covers it.
+
+## Reading order
+
+Start with [Define a component](./kernel/define-a-primitive), then [Render a component](./kernel/render-a-primitive) and [Style a component](./kernel/style-a-component). [Compose behaviors](./compose-behaviors) shows the two contracts side by side, and [Reference](./reference) is the generated map of every package when you need a name.

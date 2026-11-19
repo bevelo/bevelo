@@ -1,7 +1,6 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
-import { frameworks, type FrameworkId } from "./framework-meta";
 
 // Reads the examples tree with node:fs and parses it with the TypeScript
 // compiler, so it must never reach a browser bundle. The only module that imports
@@ -21,34 +20,14 @@ export {
 } from "./framework-meta";
 
 // The reference kit keeps one example per variant per framework under
-// examples/components/<name>/<framework>/<variant>.<ext>. A framework's file is
-// the same component written for that adapter, so the docs' tabs can show the
-// same example in each framework instead of a translation of it.
-//
-// The React tree is generated from the authored modules (examples/src/components/<name>.tsx)
-// as thin references, so React's code is read out of the module that owns the
-// variant; every other framework's file is read whole.
+// examples/components/<name>/<framework>/<variant>.<ext>. The React tree is
+// generated from the authored modules (examples/src/components/<name>.tsx) as
+// thin references, so React's code is read out of the module that owns the
+// variant; scripts/generate-framework-examples.mjs reads the other frameworks'
+// files itself when it compiles them.
 
 const repoRoot = path.resolve(/* turbopackIgnore: true */ process.cwd(), "../..");
-const componentsRoot = path.join(/* turbopackIgnore: true */ repoRoot, "examples", "components");
 const modulesRoot = path.join(/* turbopackIgnore: true */ repoRoot, "examples", "src", "components");
-
-/** One framework's version of a component's example. */
-export interface FrameworkPanel {
-  id: FrameworkId;
-  label: string;
-  language: string;
-  code: string;
-}
-
-/** A component's example in every framework that has one. */
-export interface FrameworkExample {
-  component: string;
-  variant: string;
-  panels: FrameworkPanel[];
-  /** Frameworks with no example file yet; the page falls back to React for them. */
-  missing: FrameworkId[];
-}
 
 const textCache = new Map<string, string>();
 
@@ -159,7 +138,7 @@ function indent(value: string, spaces: number): string {
 }
 
 /** One variant's render() body, as a component a reader can copy. */
-function reactVariantSource(component: string, id: string): string | undefined {
+export function reactVariantSource(component: string, id: string): string | undefined {
   const module = moduleSource(component);
   if (module === null) {
     return undefined;
@@ -198,7 +177,7 @@ function reactVariantSource(component: string, id: string): string | undefined {
 // The generated ports open with a banner saying the file is generated. The
 // panel is there to show the port, so the banner goes; a file without one is
 // shown exactly as written.
-function stripBanner(code: string): string {
+export function stripBanner(code: string): string {
   const text = code.trimStart();
   if (text.startsWith("<!--")) {
     const end = text.indexOf("-->");
@@ -217,65 +196,8 @@ function stripBanner(code: string): string {
   return code.trimEnd();
 }
 
-function frameworkFiles(component: string, folder: string, extension: string): string[] {
-  const directory = path.join(/* turbopackIgnore: true */ componentsRoot, component, folder);
-  if (!existsSync(directory)) {
-    return [];
-  }
-  return readdirSync(directory)
-    .filter((name) => name.endsWith("." + extension))
-    .sort();
-}
-
-/** The file a framework keeps the variant in, else its basic one, else its first. */
-function frameworkFile(component: string, folder: string, extension: string, variant: string): string | undefined {
-  const names = frameworkFiles(component, folder, extension);
-  for (const candidate of [variant + "." + extension, "basic." + extension]) {
-    if (names.includes(candidate)) {
-      return path.join(/* turbopackIgnore: true */ componentsRoot, component, folder, candidate);
-    }
-  }
-  const [first] = names;
-  return first === undefined ? undefined : path.join(/* turbopackIgnore: true */ componentsRoot, component, folder, first);
-}
-
 /** A component's own React example, as a component a reader can copy. */
 export function reactExampleSource(component: string, ids: string[]): string | undefined {
   const variant = exampleVariant(component, ids);
   return variant === undefined ? undefined : reactVariantSource(component, variantId(component, variant));
-}
-
-/**
- * A component's example in each framework. React always has one when the
- * component has a variant; another framework is missing until its file exists,
- * which is what the tabs then say.
- */
-export function frameworkExample(component: string, ids: string[]): FrameworkExample | undefined {
-  const variant = exampleVariant(component, ids);
-  if (variant === undefined) {
-    return undefined;
-  }
-  const react = reactVariantSource(component, variantId(component, variant));
-  if (react === undefined) {
-    return undefined;
-  }
-  const panels: FrameworkPanel[] = [{ id: "react", label: "React", language: "tsx", code: react }];
-  const missing: FrameworkId[] = [];
-  for (const framework of frameworks) {
-    if (framework.id === "react") {
-      continue;
-    }
-    const file = frameworkFile(component, framework.folder, framework.extension, variant);
-    if (file === undefined) {
-      missing.push(framework.id);
-      continue;
-    }
-    panels.push({
-      id: framework.id,
-      label: framework.label,
-      language: framework.language,
-      code: stripBanner(readText(file)),
-    });
-  }
-  return { component, variant, panels, missing };
 }

@@ -30,6 +30,7 @@ import { build } from "vite";
 import vue from "@vitejs/plugin-vue";
 import solid from "vite-plugin-solid";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
+import { getHighlighter } from "fumadocs-core/highlight";
 
 // lib/frameworks.ts owns every decision about which file is a component's example
 // (the variant fallbacks, the React source extraction, the generated-file banner),
@@ -49,7 +50,7 @@ const outputDir = join(generatedDir, "framework-examples");
 // under node_modules/.cache rather than in the source tree.
 const cacheDir = join(appDir, "node_modules", ".cache", "framework-examples");
 
-const { frameworkExample, reactExampleSource } = await import("../src/lib/frameworks.ts");
+const { reactVariantSource, stripBanner } = await import("../src/lib/frameworks.ts");
 
 /**
  * The frameworks whose example files need compiling, and the compiler each one
@@ -220,41 +221,102 @@ async function compileFramework(compiler, examples) {
   return Object.keys(entries).length;
 }
 
+/** The variant part of an example id, e.g. "basic" for button-basic. */
+function variantOf(component, id) {
+  return id.startsWith(component + "-") ? id.slice(component.length + 1) : id;
+}
+
+/** The shiki language each framework's source is highlighted as. */
+const highlightLang = { vue: "vue", solid: "tsx", svelte: "svelte", react: "tsx" };
+
+const themes = { light: "github-light-default", dark: "github-dark-default" };
+const highlighters = new Map();
+const highlighted = new Map();
+
 /**
- * The module map. One entry per example the build produced, plus React's own
- * source for every variant an adapter ports, so a tab can show the code next to
- * the live component without the client reading the repository.
+ * One source file as highlighted HTML, computed once per unique (language,
+ * code) pair at build time: the client renders the markup, it never runs a
+ * highlighter. The inner HTML is what sits inside the panel's <code>; the
+ * token spans carry --shiki-light/--shiki-dark variables, which the fumadocs
+ * shiki stylesheet resolves for the active theme.
  */
-function moduleMap(registry, built) {
-  const entries = [];
+async function highlight(code, lang) {
+  const key = lang + "\n" + code;
+  let html = highlighted.get(key);
+  if (html === undefined) {
+    let pending = highlighters.get(lang);
+    if (pending === undefined) {
+      pending = getHighlighter("js", { langs: [lang], themes: [themes.light, themes.dark] });
+      highlighters.set(lang, pending);
+    }
+    const highlighter = await pending;
+    const output = highlighter.codeToHtml(code, { lang, themes, defaultColor: false });
+    html = output.slice(output.indexOf("<code>") + "<code>".length, output.lastIndexOf("</code>"));
+    highlighted.set(key, html);
+  }
+  return html;
+}
+
+/**
+ * The module map. One entry per example file the build produced - every
+ * curated variant, not just a component's first - plus React's own source for
+ * every variant, so a tab can show the code next to the live component without
+ * the client reading the repository.
+ */
+async function moduleMap(registry, built, examples) {
+  const files = new Map();
+  for (const example of examples) {
+    files.set(example.component + "/" + example.framework + "/" + example.variant, example);
+  }
   const reactSources = {};
+  const reactSourceHtml = {};
+  const pending = [];
   for (const doc of registry.components) {
-    const ids = doc.examples.map((example) => example.id);
-    const example = frameworkExample(
-      doc.name,
-      ids,
-    );
-    if (example === undefined) {
-      continue;
-    }
-    const react = reactExampleSource(doc.name, ids);
-    if (react !== undefined) {
-      reactSources[doc.name + "-" + example.variant] = react;
-    }
-    for (const panel of example.panels) {
-      if (panel.id === "react") {
-        continue;
+    for (const example of doc.examples) {
+      const variant = variantOf(doc.name, example.id);
+      const react = reactVariantSource(doc.name, example.id);
+      if (react !== undefined) {
+        reactSources[example.id] = react;
+        pending.push({ kind: "react", id: example.id, code: react });
       }
-      if (!built.has(doc.name + "/" + panel.id + "/" + example.variant)) {
-        continue;
+      for (const compiler of compilers) {
+        const found = files.get(doc.name + "/" + compiler.id + "/" + variant);
+        if (found === undefined || !built.has(doc.name + "/" + compiler.id + "/" + variant)) {
+          continue;
+        }
+        pending.push({
+          kind: "entry",
+          component: doc.name,
+          variant,
+          framework: compiler.id,
+          fileVariant: found.variant,
+          code: stripBanner(readFileSync(found.file, "utf8")),
+        });
       }
-      entries.push({
-        component: doc.name,
-        variant: example.variant,
-        framework: panel.id,
-        code: panel.code,
-        load: "./framework-examples/" + panel.id + "/" + doc.name + "/" + example.variant + ".js",
-      });
+    }
+  }
+  const html = new Map();
+  for (const item of pending) {
+    const lang = highlightLang[item.kind === "react" ? "react" : item.framework];
+    const key = lang + "\n" + item.code;
+    if (!html.has(key)) {
+      html.set(key, await highlight(item.code, lang));
+    }
+    item.codeHtml = html.get(key);
+  }
+  const entries = pending
+    .filter((item) => item.kind === "entry")
+    .map((item) => ({
+      component: item.component,
+      variant: item.variant,
+      framework: item.framework,
+      code: item.code,
+      codeHtml: item.codeHtml,
+      load: "./framework-examples/" + item.framework + "/" + item.component + "/" + item.fileVariant + ".js",
+    }));
+  for (const item of pending) {
+    if (item.kind === "react") {
+      reactSourceHtml[item.id] = item.codeHtml;
     }
   }
   const lines = [
@@ -284,6 +346,8 @@ function moduleMap(registry, built) {
     "  framework: FrameworkId;",
     "  /** The adapter file, banner removed, for the tab's source panel. */",
     "  code: string;",
+    "  /** The same source highlighted by shiki at build time; inner HTML for <code>. */",
+    "  codeHtml: string;",
     "  /** Static dynamic import of the compiled module. */",
     "  load: () => Promise<FrameworkExampleModule>;",
     "}",
@@ -305,6 +369,9 @@ function moduleMap(registry, built) {
         "    code: " +
         JSON.stringify(entry.code) +
         ",\n" +
+        "    codeHtml: " +
+        JSON.stringify(entry.codeHtml) +
+        ",\n" +
         "    load: () => import(" +
         JSON.stringify(entry.load) +
         "),\n" +
@@ -312,10 +379,17 @@ function moduleMap(registry, built) {
     ),
     "];",
     "",
-    "/** React's own example source, by example id, for the variants an adapter ports. */",
+    "/** React's own example source, by example id, for every variant. */",
     "export const reactExampleSources: Record<string, string> = {",
     ...Object.entries(reactSources).map(
       ([id, source]) => "  " + JSON.stringify(id) + ": " + JSON.stringify(source) + ",",
+    ),
+    "};",
+    "",
+    "/** The same sources highlighted by shiki at build time; inner HTML for <code>. */",
+    "export const reactExampleSourceHtml: Record<string, string> = {",
+    ...Object.entries(reactSourceHtml).map(
+      ([id, html]) => "  " + JSON.stringify(id) + ": " + JSON.stringify(html) + ",",
     ),
     "};",
     "",
@@ -373,7 +447,7 @@ for (const compiler of compilers) {
 rmSync(outputDir, { recursive: true, force: true });
 renameSync(stagingDir, outputDir);
 
-writeFileSync(join(generatedDir, "framework-examples.ts"), moduleMap(registry, built));
+writeFileSync(join(generatedDir, "framework-examples.ts"), await moduleMap(registry, built, examples));
 console.log(
   "generate-framework-examples: " +
     built.size +

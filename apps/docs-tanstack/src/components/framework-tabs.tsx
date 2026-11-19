@@ -1,4 +1,5 @@
 import { FrameworkExample } from "@/components/framework-example";
+import { liveEntry } from "@/lib/framework-live";
 import type { FrameworkId } from "@/lib/framework-meta";
 import { useId, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
@@ -27,6 +28,8 @@ export interface FrameworkPanelData {
   language: string;
   /** The example's source, as the adapter file has it; empty when there is none. */
   code: string;
+  /** The same source highlighted at build time; empty falls back to plain code. */
+  codeHtml?: string | undefined;
   /** Whether this framework has an example for this component at all. */
   available: boolean;
   /** Where the tab lives in the repository, said under the stage. */
@@ -79,6 +82,12 @@ export function FrameworkTabs({
   const list = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(initial ?? panels[0]?.id ?? "");
   const [sourceOpen, setSourceOpen] = useState(false);
+  // A panel mounts the first time its tab is opened and stays mounted after:
+  // switching back shows the live framework instance it already built instead
+  // of paying a module fetch and a fresh mount on every visit.
+  const [visited, setVisited] = useState<ReadonlySet<string>>(
+    () => new Set([initial ?? panels[0]?.id ?? ""]),
+  );
   if (panels.length === 0) {
     return null;
   }
@@ -89,6 +98,7 @@ export function FrameworkTabs({
 
   function select(id: FrameworkId, focus: boolean): void {
     setActive(id);
+    setVisited((seen) => (seen.has(id) ? seen : new Set(seen).add(id)));
     if (focus) {
       const buttons = list.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
       panels.forEach((panel, index) => {
@@ -97,6 +107,15 @@ export function FrameworkTabs({
         }
       });
     }
+  }
+
+  // Hovering or tabbing to a framework tab fetches its compiled module before
+  // the click lands, so the mount does not wait on the network.
+  function warm(panel: FrameworkPanelData): void {
+    if (panel.id === "react" || !panel.available) {
+      return;
+    }
+    void liveEntry(component, panel.id, variant)?.load().catch(() => undefined);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
@@ -160,6 +179,8 @@ export function FrameworkTabs({
                 className={tabClass + " " + (panel.id === current.id ? tabSelected : tabIdle)}
                 data-framework-tab={panel.id}
                 onClick={() => select(panel.id, false)}
+                onPointerEnter={() => warm(panel)}
+                onFocus={() => warm(panel)}
               >
                 {panel.label}
               </button>
@@ -189,41 +210,65 @@ export function FrameworkTabs({
             </button>
           )}
         </div>
-        <div
-          role="tabpanel"
-          id={base + "-" + current.id + "-panel"}
-          aria-labelledby={base + "-" + current.id + "-tab"}
-          tabIndex={0}
-          className="flex min-h-56 flex-wrap items-center justify-center gap-3 overflow-x-auto px-6 py-12 text-fd-foreground outline-none focus-visible:ring-2 focus-visible:ring-fd-ring/30 sm:px-10"
-          data-framework-panel={current.id}
-        >
-          {/* The reference's example shape: the preview holds one content column,
-              and the example is mounted inside it. The examples' own layer is
-              written against [data-example-content] (it is the column the
-              reference's frame gets from its layout classes), so an example is
-              given the same box here; the stage scrolls sideways when it is
-              wider than the frame rather than the frame clipping it. */}
-          <div className="docs-example-content" data-example-content>
-            {current.id === "react" ? (
-              react
-            ) : current.available ? (
-              <FrameworkExample component={component} framework={current.id} variant={variant} />
-            ) : (
-              <p className="docs-example-error m-0 text-sm text-fd-muted-foreground" role="note">
-                There is no {current.label} example for this variant yet, so this tab only has the note.
-              </p>
-            )}
-          </div>
-        </div>
-        {sourceOpen && current.code !== "" ? (
+        {/* Every panel stays mounted once visited so a tab's aria-controls
+            always resolves and switching back does not remount the framework
+            instance. Panels nobody opened stay empty and hidden: mounting all
+            four live examples at once would cost every page four times the
+            mounts for tabs nobody opened. */}
+        {panels.map((panel) => {
+          const isCurrent = panel.id === current.id;
+          const isMounted = visited.has(panel.id);
+          return (
+            <div
+              key={panel.id}
+              role="tabpanel"
+              id={base + "-" + panel.id + "-panel"}
+              aria-labelledby={base + "-" + panel.id + "-tab"}
+              hidden={!isCurrent}
+              tabIndex={0}
+              className={
+                isCurrent
+                  ? "flex min-h-56 flex-wrap items-center justify-center gap-3 overflow-x-auto px-6 py-12 text-fd-foreground outline-none focus-visible:ring-2 focus-visible:ring-fd-ring/30 sm:px-10"
+                  : "hidden"
+              }
+              data-framework-panel={panel.id}
+            >
+              {isMounted ? (
+                /* The reference's example shape: the preview holds one content column,
+                   and the example is mounted inside it. The examples' own layer is
+                   written against [data-example-content] (it is the column the
+                   reference's frame gets from its layout classes), so an example is
+                   given the same box here; the stage scrolls sideways when it is
+                   wider than the frame rather than the frame clipping it. */
+                <div className="docs-example-content" data-example-content>
+                  {panel.id === "react" ? (
+                    react
+                  ) : panel.available ? (
+                    <FrameworkExample component={component} framework={panel.id} variant={variant} />
+                  ) : (
+                    <p className="docs-example-error m-0 text-sm text-fd-muted-foreground" role="note">
+                      There is no {panel.label} example for this variant yet, so this tab only has the note.
+                    </p>
+                  )}
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
+        {current.code === "" ? null : (
           <pre
             id={base + "-" + current.id + "-source"}
-            className="m-0 overflow-x-auto border-t border-fd-border bg-fd-muted/30 p-4 font-mono text-xs leading-5 text-fd-foreground/85 outline-none focus-visible:ring-2 focus-visible:ring-fd-ring/30"
+            hidden={!sourceOpen}
+            className="shiki m-0 overflow-x-auto border-t border-fd-border bg-fd-muted/30 p-4 font-mono text-xs leading-5 text-fd-foreground/85 outline-none focus-visible:ring-2 focus-visible:ring-fd-ring/30"
             tabIndex={0}
           >
-            <code>{current.code}</code>
+            {current.codeHtml === undefined || current.codeHtml === "" ? (
+              <code>{current.code}</code>
+            ) : (
+              <code dangerouslySetInnerHTML={{ __html: current.codeHtml }} />
+            )}
           </pre>
-        ) : null}
+        )}
       </div>
       <figcaption
         className="mt-3 px-1 text-sm leading-relaxed text-pretty text-fd-muted-foreground"

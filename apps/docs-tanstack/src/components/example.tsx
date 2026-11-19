@@ -1,6 +1,6 @@
 import { FrameworkTabs } from "@/components/framework-tabs";
 import type { FrameworkPanelData } from "@/components/framework-tabs";
-import { exampleVariantOf, frameworkTabs, reactSourceFor } from "@/lib/framework-live";
+import { exampleVariantOf, frameworkTabs, reactSourceFor, reactSourceHtmlFor } from "@/lib/framework-live";
 import { components } from "@ui-kit/examples";
 import type { ComponentDoc, Example as ExampleData } from "@ui-kit/examples";
 import { Component } from "react";
@@ -105,6 +105,7 @@ export function Example({
     label: tab.label,
     language: tab.language,
     code: tab.live?.code ?? "",
+    codeHtml: tab.live?.codeHtml ?? "",
     available: tab.live !== undefined,
     path: tab.path,
   }));
@@ -121,6 +122,7 @@ export function Example({
       label: "React",
       language: "tsx",
       code: reactSourceFor(component, variant),
+      codeHtml: reactSourceHtmlFor(component, variant),
       available: true,
       path: "examples/src/components/" + component + ".tsx",
     },
@@ -129,6 +131,7 @@ export function Example({
 
   return (
     <FrameworkTabs
+      key={id}
       component={component}
       variant={variant}
       // The variant's own title is part of the tab list's accessible name: a

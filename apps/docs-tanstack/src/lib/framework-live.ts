@@ -1,5 +1,6 @@
 import {
   frameworkExamples,
+  reactExampleSourceHtml,
   reactExampleSources,
   type FrameworkExampleEntry,
 } from "@/generated/framework-examples";
@@ -99,4 +100,9 @@ export function portedExampleId(component: string, ids: string[]): string | unde
 /** React's own source for a ported variant; empty when the map has none. */
 export function reactSourceFor(component: string, variant: string): string {
   return reactExampleSources[component + "-" + variant] ?? "";
+}
+
+/** React's own source, highlighted at build time; empty when the map has none. */
+export function reactSourceHtmlFor(component: string, variant: string): string {
+  return reactExampleSourceHtml[component + "-" + variant] ?? "";
 }
