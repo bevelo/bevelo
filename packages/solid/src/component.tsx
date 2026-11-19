@@ -242,7 +242,7 @@ export function createSolidComponent<
         : undefined;
 
     return (
-      <div ref={host}>
+      <div ref={host} data-ui-kit-container>
         {slot !== undefined && convertsChildren ? <Portal mount={slot}>{content()}</Portal> : null}
       </div>
     );

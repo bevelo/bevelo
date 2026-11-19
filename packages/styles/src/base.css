@@ -105,6 +105,16 @@
 ) {
   display: block;
 }
+
+/* Shared — the adapter container.
+   Every framework adapter mounts the component's element inside one container
+   it owns (the patch boundary React, Vue, Solid and Svelte all keep). The
+   container is layout-transparent: it carries no look and no state, so a flex
+   or grid parent must see the component's own root as the child, or the
+   component's width, align-self and gap would reason about the wrong box. */
+[data-ui-kit-container] {
+  display: contents;
+}
 /* Shared — the focus ring.
    One ring for every focusable thing the kit renders. :focus-visible, not
    :focus, so a pointer press does not leave a ring behind. The ring is a 3px
@@ -3238,6 +3248,7 @@ div:has(> [data-action="toggle-reveal"]) > input {
   align-items: stretch;
   min-inline-size: 0;
   min-block-size: 0;
+  inline-size: 100%;
 }
 
 [role="group"][data-direction="vertical"] {
@@ -3276,6 +3287,10 @@ div:has(> [data-action="toggle-reveal"]) > input {
    data-scrollable-y / data-dragging on the region, data-viewport on the
    viewport, data-scrollbar and data-thumb on the bars, data-axis on both.
    ========================================================================== */
+[data-slot="scroll-area"] {
+  inline-size: 100%;
+}
+
 [data-scroll-x] [data-viewport] {
   overflow: auto;
   scrollbar-width: none;
@@ -3834,6 +3849,7 @@ button[role="combobox"]::after {
   margin: 0;
   padding: 0;
   list-style: none;
+  inline-size: 100%;
 }
 
 [role="list"][data-state][data-orientation="horizontal"] {
@@ -4767,6 +4783,7 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   background: var(--ui-color-surface-raised);
   box-shadow: var(--ui-shadow-drop);
   list-style: none;
+  inline-size: 100%;
 }
 
 [role="tree"] [role="treeitem"] {
@@ -4881,6 +4898,7 @@ button[data-toggle][aria-disabled="true"] {
   border: var(--ui-border-width) solid var(--ui-color-border);
   border-radius: var(--ui-radius-control);
   background: var(--ui-color-surface-raised);
+  inline-size: 100%;
 }
 
 [role="list"][data-visible] > [role="listitem"] {
@@ -4909,6 +4927,7 @@ button[data-toggle][aria-disabled="true"] {
   display: block;
   overflow: auto;
   border-radius: var(--ui-radius-control);
+  inline-size: 100%;
 }
 
 [data-part="container"] > [data-part="item"] {

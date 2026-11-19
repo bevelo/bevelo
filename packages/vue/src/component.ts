@@ -146,9 +146,11 @@ export function createVueComponent<
 
       return () => {
         if (content !== undefined && slot !== undefined) {
-          return h(container, { ref: host }, [h(Teleport, { to: slot }, content())]);
+          return h(container, { ref: host, "data-ui-kit-container": "" }, [
+            h(Teleport, { to: slot }, content()),
+          ]);
         }
-        return h(container, { ref: host });
+        return h(container, { ref: host, "data-ui-kit-container": "" });
       };
     },
   });

@@ -865,7 +865,7 @@ export function createReactComponent<
 
     return reactCreateElement(
       container,
-      { ref: host },
+      { ref: host, "data-ui-kit-container": "" },
       isClient ? [portalled, ...slotPortals] : described,
     );
   }

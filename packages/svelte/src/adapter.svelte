@@ -52,7 +52,7 @@
   onDestroy(() => instance.dispose());
 </script>
 
-<div bind:this={host}></div>
+<div bind:this={host} data-ui-kit-container></div>
 <span bind:this={content}>
   {#if snippet}
     {@render snippet()}
