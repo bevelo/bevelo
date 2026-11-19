@@ -1,0 +1,41 @@
+---
+title: Rendering
+description: How a component's description becomes DOM, and who owns the element afterwards.
+---
+
+Every component is authored once in `@ui-kit/core` as a factory: props in, a description tree plus an `api` out. The React adapter's job is lifetime and placement — nothing else.
+
+## The pipeline
+
+`useComponent(factory, props)` creates one `ComponentInstance` per mounted component and returns it (`undefined` on a host with no DOM). The instance builds and patches its own DOM — React never reconciles inside it. The wrapper renders one container element and, in a layout effect, moves `instance.element` inside it; prop changes flow in through `instance.update(props)` on every render, and the kernel's own patching keeps the DOM in step.
+
+```tsx
+import { useComponent } from "@ui-kit/react";
+import { button } from "@ui-kit/core";
+import { useLayoutEffect, useRef } from "react";
+
+function SaveButton(props: { label?: string }) {
+  const instance = useComponent(button, props);
+  const host = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const parent = host.current;
+    const element = instance?.element;
+    if (parent && element && element.parentElement === null) {
+      parent.replaceChildren(element);
+    }
+  });
+  return <div ref={host} />;
+}
+```
+
+That container-plus-`replaceChildren` pair is the whole mount — every generated wrapper is this plus prop forwarding. `useComponent` also hands you the `ref` channel (`useInstanceRef` resolves a component `ref` to the instance, which is where `{ element, api }` handles come from — see [controllers](/docs/react/controllers)).
+
+## Where the DOM lives
+
+- **Inline components** render inside your tree, in place.
+- **Portalled content** — popup panels, toast regions, tooltip bubbles — mounts into a layer root the platform owns (a lazily created `div` on `document.body`), so a panel is never clipped by an `overflow` ancestor.
+- **Children as content** — a component with a content slot (`dialog`, `card`, `item`) accepts React children; the adapter portals them into the slot element the description declares, which is why children keep their own React identity across moves.
+
+## Server rendering
+
+A server render has no DOM to own: the instance is never created. Instead `factory.describe(props)` produces the same description tree the client would build, and a described pass serializes it — see [server rendering](/docs/react/server-rendering). On hydration the instance takes over the existing DOM rather than replacing it.

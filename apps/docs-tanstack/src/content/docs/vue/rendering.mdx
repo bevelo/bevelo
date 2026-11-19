@@ -1,0 +1,35 @@
+---
+title: Rendering
+description: How a component's description becomes DOM inside a Vue tree.
+---
+
+Every component is authored once in `@ui-kit/core` as a factory: props in, a description tree plus an `api` out. The Vue adapter's job is lifetime and placement — nothing else.
+
+## The pipeline
+
+`createVueComponent(factory)` wraps the factory in a Vue component. In `setup` it calls the factory once — the instance builds and patches its own DOM — and renders one empty container element. A `watchEffect` forwards schema props into `instance.update(...)` and flushes; `onBeforeUnmount` disposes. Vue decides where the container lives; the kernel decides what is inside it, so Vue never diffs the internals.
+
+```vue
+<script setup lang="ts">
+import { useComponent } from "@ui-kit/vue";
+import { button } from "@ui-kit/core";
+
+const { instance, host } = useComponent(button, { label: "Save" });
+</script>
+
+<template>
+  <div :ref="host" />
+</template>
+```
+
+`useComponent` is the same call the generated wrappers make — `host` is the ref callback that adopts the container element.
+
+## Where the DOM lives
+
+- **Inline components** render inside your tree, in place.
+- **Content slots** — a component that declares `instance.slots.content` (dialog body, card body, item content) takes your slot children and moves them in with Vue's `Teleport`, so they keep their Vue identity, reactivity and lifecycle on the other side.
+- **Popup panels** portal to a layer root the platform owns, out of reach of `overflow` ancestors.
+
+## Client-only
+
+The instance needs a DOM at creation, so `setup` throws during server rendering — gate the component behind your framework's client-only mechanism (`<ClientOnly>` in Nuxt, `v-if` on a mounted flag elsewhere). See [server rendering](/docs/vue/server-rendering).
