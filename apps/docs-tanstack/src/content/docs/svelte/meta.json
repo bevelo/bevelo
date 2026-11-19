@@ -5,6 +5,7 @@
     "installation",
     "first-component",
     "state-and-events",
-    "forms"
+    "forms",
+    "server-rendering"
   ]
 }

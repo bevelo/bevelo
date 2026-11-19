@@ -1,0 +1,27 @@
+---
+title: Server rendering
+description: The described pass that puts real markup in the HTML, what hydration replaces, and why form carriers work before any JavaScript runs.
+---
+
+React is the adapter that server-renders. On the server there is no instance and no DOM, so the wrapper runs a **described pass** instead: `describe` executes the component's setup and `view` once against the props, and the resulting description — plain data — is rendered to React elements. That is real markup in the response, and it is the same markup React hydrates against.
+
+```tsx
+// server: renderToString(<Button label="Save" />)
+// -> the button's own element, attributes and hidden carriers, as HTML
+```
+
+On hydration the layout effect replaces the described stand-in with the live element — one commit, invisible to the reader. A component whose root is portalled (a dialog's panel, a menu) keeps its portal home under the layer root on the client exactly as the description placed it.
+
+## What the markup contains
+
+Everything the description declares: roles, `aria-*`, `data-*` state attributes, the visible control — and the **form carriers**. A `NumberInput`'s hidden input is part of the description, so it is in the HTML before hydration: a form that submits during the first paint submits the component's value, not an empty string. That is the reason carriers exist rather than an adapter-managed sync.
+
+## What it does not contain
+
+- **Host React children in slots.** The described pass renders the component's own tree; React content destined for a content slot has no instance to portal into on the server, so it takes the description channel or is refused the same way client-side conversion refuses it. Server-render the shell; let the client fill interactive children.
+- **Open overlays.** A portal'd panel renders where the layer root puts it; an `open` overlay's markup is in the HTML only if the description says so, and dismissal state is client truth.
+- **Event handlers.** Markup carries no listeners; hydration attaches them.
+
+## The rule of thumb
+
+If the component's value matters to a form post or a crawler, it is already correct in the HTML. If it matters to a pointer, it exists after hydration — which is the same trade every React SSR app makes.
