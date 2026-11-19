@@ -57,6 +57,10 @@ import NumberInputFormatted from "../../../examples/components/number-input/vue/
 import NumberInputEmpty from "../../../examples/components/number-input/vue/empty.vue";
 import NumberInputDecimal from "../../../examples/components/number-input/vue/decimal.vue";
 import OtpInputBasic from "../../../examples/components/otp-input/vue/basic.vue";
+import OtpInputDisabled from "../../../examples/components/otp-input/vue/disabled.vue";
+import OtpInputReadonly from "../../../examples/components/otp-input/vue/readonly.vue";
+import OtpInputControlled from "../../../examples/components/otp-input/vue/controlled.vue";
+import OtpInputAlphanumeric from "../../../examples/components/otp-input/vue/alphanumeric.vue";
 import PaginationBasic from "../../../examples/components/pagination/vue/basic.vue";
 import PasswordInputBasic from "../../../examples/components/password-input/vue/basic.vue";
 import PopoverBasic from "../../../examples/components/popover/vue/basic.vue";
@@ -156,6 +160,10 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["number-input/empty", NumberInputEmpty],
   ["number-input/decimal", NumberInputDecimal],
   ["otp-input/basic", OtpInputBasic],
+  ["otp-input/disabled", OtpInputDisabled],
+  ["otp-input/readonly", OtpInputReadonly],
+  ["otp-input/controlled", OtpInputControlled],
+  ["otp-input/alphanumeric", OtpInputAlphanumeric],
   ["pagination/basic", PaginationBasic],
   ["password-input/basic", PasswordInputBasic],
   ["popover/basic", PopoverBasic],
@@ -213,7 +221,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(97);
+    expect(EXAMPLES).toHaveLength(101);
   });
 
   for (const [name, Example] of EXAMPLES) {

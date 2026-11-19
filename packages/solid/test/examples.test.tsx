@@ -57,6 +57,10 @@ import { Example as NumberInputFormatted } from "../../../examples/components/nu
 import { Example as NumberInputEmpty } from "../../../examples/components/number-input/solid/empty";
 import { Example as NumberInputDecimal } from "../../../examples/components/number-input/solid/decimal";
 import { Example as OtpInputBasic } from "../../../examples/components/otp-input/solid/basic";
+import { Example as OtpInputDisabled } from "../../../examples/components/otp-input/solid/disabled";
+import { Example as OtpInputReadonly } from "../../../examples/components/otp-input/solid/readonly";
+import { Example as OtpInputControlled } from "../../../examples/components/otp-input/solid/controlled";
+import { Example as OtpInputAlphanumeric } from "../../../examples/components/otp-input/solid/alphanumeric";
 import { Example as PaginationBasic } from "../../../examples/components/pagination/solid/basic";
 import { Example as PasswordInputBasic } from "../../../examples/components/password-input/solid/basic";
 import { Example as PopoverBasic } from "../../../examples/components/popover/solid/basic";
@@ -156,6 +160,10 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["number-input/empty", NumberInputEmpty],
   ["number-input/decimal", NumberInputDecimal],
   ["otp-input/basic", OtpInputBasic],
+  ["otp-input/disabled", OtpInputDisabled],
+  ["otp-input/readonly", OtpInputReadonly],
+  ["otp-input/controlled", OtpInputControlled],
+  ["otp-input/alphanumeric", OtpInputAlphanumeric],
   ["pagination/basic", PaginationBasic],
   ["password-input/basic", PasswordInputBasic],
   ["popover/basic", PopoverBasic],
@@ -228,7 +236,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(97);
+    expect(EXAMPLES).toHaveLength(101);
   });
 
   for (const [name, Example] of EXAMPLES) {

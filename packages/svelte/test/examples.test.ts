@@ -56,6 +56,10 @@ import NumberInputFormatted from "../../../examples/components/number-input/svel
 import NumberInputEmpty from "../../../examples/components/number-input/svelte/empty.svelte";
 import NumberInputDecimal from "../../../examples/components/number-input/svelte/decimal.svelte";
 import OtpInputBasic from "../../../examples/components/otp-input/svelte/basic.svelte";
+import OtpInputDisabled from "../../../examples/components/otp-input/svelte/disabled.svelte";
+import OtpInputReadonly from "../../../examples/components/otp-input/svelte/readonly.svelte";
+import OtpInputControlled from "../../../examples/components/otp-input/svelte/controlled.svelte";
+import OtpInputAlphanumeric from "../../../examples/components/otp-input/svelte/alphanumeric.svelte";
 import PaginationBasic from "../../../examples/components/pagination/svelte/basic.svelte";
 import PasswordInputBasic from "../../../examples/components/password-input/svelte/basic.svelte";
 import PopoverBasic from "../../../examples/components/popover/svelte/basic.svelte";
@@ -155,6 +159,10 @@ const EXAMPLES = [
   ["number-input/empty", NumberInputEmpty],
   ["number-input/decimal", NumberInputDecimal],
   ["otp-input/basic", OtpInputBasic],
+  ["otp-input/disabled", OtpInputDisabled],
+  ["otp-input/readonly", OtpInputReadonly],
+  ["otp-input/controlled", OtpInputControlled],
+  ["otp-input/alphanumeric", OtpInputAlphanumeric],
   ["pagination/basic", PaginationBasic],
   ["password-input/basic", PasswordInputBasic],
   ["popover/basic", PopoverBasic],
@@ -212,7 +220,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(97);
+    expect(EXAMPLES).toHaveLength(101);
   });
 
   for (const [name, Example] of EXAMPLES) {

@@ -110,6 +110,10 @@ const CURATED = [
   { component: "number-input", variant: "formatted" },
   { component: "number-input", variant: "states" },
   { component: "otp-input", variant: "basic" },
+  { component: "otp-input", variant: "alphanumeric" },
+  { component: "otp-input", variant: "controlled" },
+  { component: "otp-input", variant: "readonly" },
+  { component: "otp-input", variant: "disabled" },
   { component: "pagination", variant: "basic" },
   { component: "password-input", variant: "basic" },
   { component: "popover", variant: "basic" },
@@ -5628,6 +5632,222 @@ export function Example() {
   <OtpInput onValueChange={changed} onComplete={finished} />
   <p data-log>value: {code === "" ? "(empty)" : code}</p>
   <p data-log>completed: {completed}</p>
+</div>
+`,
+};
+
+TEMPLATES["otp-input/alphanumeric"] = {
+  // type=alphanumeric accepts letters as well as digits — what a backup code
+  // printed on paper usually is.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { OtpInput } from "@ui-kit/vue";
+
+  const code = ref("");
+
+  function changed(next: string): void {
+    code.value = next;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <OtpInput type="alphanumeric" label="Backup code" :on-value-change="changed" />
+    <p data-log>value: {{ code === "" ? "(empty)" : code }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { OtpInput } from "@ui-kit/solid";
+
+/** alphanumeric: letters are accepted where a numeric code would refuse them. */
+export function Example() {
+  const [code, setCode] = createSignal("");
+  return (
+    <div class="stack">
+      <OtpInput type="alphanumeric" label="Backup code" onValueChange={setCode} />
+      <p data-log>value: {code() === "" ? "(empty)" : code()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { OtpInput } from "@ui-kit/svelte";
+
+  let code = $state("");
+
+  function changed(next: string): void {
+    code = next;
+  }
+</script>
+
+<div class="stack">
+  <OtpInput type="alphanumeric" label="Backup code" onValueChange={changed} />
+  <p data-log>value: {code === "" ? "(empty)" : code}</p>
+</div>
+`,
+};
+
+TEMPLATES["otp-input/controlled"] = {
+  // value makes the host the source of truth; the buttons write from outside
+  // and a host that ignored onValueChange would keep the old code.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Button, OtpInput } from "@ui-kit/vue";
+
+  const code = ref("");
+
+  function changed(next: string): void {
+    code.value = next;
+  }
+
+  function fill(): void {
+    code.value = "123456";
+  }
+
+  function clear(): void {
+    code.value = "";
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <OtpInput :value="code" label="Verification code" :on-value-change="changed" />
+    <div class="row">
+      <Button label="Fill 123456" :on-press="fill" />
+      <Button label="Clear" :on-press="clear" />
+    </div>
+    <p data-log>value: {{ code === "" ? "(empty)" : code }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Button, OtpInput } from "@ui-kit/solid";
+
+/** Controlled: the cells render what the host passes; buttons write it directly. */
+export function Example() {
+  const [code, setCode] = createSignal("");
+  return (
+    <div class="stack">
+      <OtpInput value={code()} label="Verification code" onValueChange={setCode} />
+      <div class="row">
+        <Button label="Fill 123456" onPress={() => setCode("123456")} />
+        <Button label="Clear" onPress={() => setCode("")} />
+      </div>
+      <p data-log>value: {code() === "" ? "(empty)" : code()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Button, OtpInput } from "@ui-kit/svelte";
+
+  let code = $state("");
+
+  function changed(next: string): void {
+    code = next;
+  }
+</script>
+
+<div class="stack">
+  <OtpInput {code} label="Verification code" onValueChange={changed} />
+  <div class="row">
+    <Button label="Fill 123456" onClick={() => (code = "123456")} />
+    <Button label="Clear" onClick={() => (code = "")} />
+  </div>
+  <p data-log>value: {code === "" ? "(empty)" : code}</p>
+</div>
+`,
+};
+
+TEMPLATES["otp-input/readonly"] = {
+  // readOnly keeps the cells focusable and readable but refuses typing,
+  // Backspace and paste.
+  vue: `<script setup lang="ts">
+  import { OtpInput } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="stack">
+    <OtpInput :value="'482915'" read-only label="Code sent to your phone" />
+    <p class="muted">
+      Typing, Backspace and paste are refused; the cells keep their tab stop and carry
+      aria-readonly.
+    </p>
+  </div>
+</template>
+`,
+  solid: `import { OtpInput } from "@ui-kit/solid";
+
+/** readOnly: the code stays readable and focusable, nothing can change it. */
+export function Example() {
+  return (
+    <div class="stack">
+      <OtpInput value="482915" readOnly label="Code sent to your phone" />
+      <p class="muted">
+        Typing, Backspace and paste are refused; the cells keep their tab stop and carry
+        aria-readonly.
+      </p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { OtpInput } from "@ui-kit/svelte";
+</script>
+
+<div class="stack">
+  <OtpInput value="482915" readOnly label="Code sent to your phone" />
+  <p class="muted">
+    Typing, Backspace and paste are refused; the cells keep their tab stop and carry
+    aria-readonly.
+  </p>
+</div>
+`,
+};
+
+TEMPLATES["otp-input/disabled"] = {
+  // disabled keeps the cells it was given but leaves the tab order entirely;
+  // a partial code is a normal state for a host-supplied value.
+  vue: `<script setup lang="ts">
+  import { OtpInput } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="stack">
+    <OtpInput :value="'48'" disabled label="Verification code" />
+    <p class="muted">
+      The group is aria-disabled and every cell has tabindex -1; the stylesheet dims the
+      group through data-disabled.
+    </p>
+  </div>
+</template>
+`,
+  solid: `import { OtpInput } from "@ui-kit/solid";
+
+/** disabled with a partial code: cells stay rendered, tab stops are gone. */
+export function Example() {
+  return (
+    <div class="stack">
+      <OtpInput value="48" disabled label="Verification code" />
+      <p class="muted">
+        The group is aria-disabled and every cell has tabindex -1; the stylesheet dims the
+        group through data-disabled.
+      </p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { OtpInput } from "@ui-kit/svelte";
+</script>
+
+<div class="stack">
+  <OtpInput value="48" disabled label="Verification code" />
+  <p class="muted">
+    The group is aria-disabled and every cell has tabindex -1; the stylesheet dims the
+    group through data-disabled.
+  </p>
 </div>
 `,
 };
