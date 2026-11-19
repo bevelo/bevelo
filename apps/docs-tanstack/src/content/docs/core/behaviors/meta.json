@@ -1,6 +1,7 @@
 {
   "title": "Behaviors",
   "pages": [
+    "index",
     "focus",
     "selection",
     "drag-and-drop",
