@@ -105,6 +105,7 @@ export type {
 
 export {
   applyInertRegions,
+  bindKeyboardInset,
   bindMediaQueries,
   bindObservation,
   bindViewportMetrics,

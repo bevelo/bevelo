@@ -1540,6 +1540,7 @@ export {
   inertKeys,
   scrollLockEdits,
   applyInertRegions,
+  bindKeyboardInset,
   bindMediaQueries,
   bindObservation,
   bindViewportMetrics,

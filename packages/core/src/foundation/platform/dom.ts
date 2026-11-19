@@ -49,7 +49,7 @@ import {
   type PointerSignal,
   type PointerState,
 } from "./pointer";
-import { sameViewport, viewportMetrics, type Insets, type ViewportMetrics } from "./viewport";
+import { coveredBottom, sameViewport, viewportMetrics, type Insets, type ViewportMetrics } from "./viewport";
 import { crossedVisibility } from "./visibility";
 
 /** A cleanup: the one shape every helper below returns. */
@@ -205,6 +205,50 @@ export function bindViewportMetrics(
     view.removeEventListener("resize", emit);
     visual?.removeEventListener("resize", emit);
     visual?.removeEventListener("scroll", emit);
+  };
+}
+
+/**
+ * The on-screen keyboard's height on one element, as a CSS custom property.
+ *
+ * `coveredBottom` is the decision — how much of the layout viewport the visual
+ * viewport no longer covers, which is the keyboard and not the URL bar (that
+ * collapse resizes the layout viewport too). This writes it to `property`
+ * (`--keyboard-inset` by default) in CSS pixels on bind and on every metrics
+ * change, so a fixed bottom bar can ride above the keyboard with
+ * `bottom: var(--keyboard-inset)`. The element's own value is restored on
+ * release.
+ *
+ * Same contract as {@link bindViewportMetrics}: the write on bind is a style,
+ * not a state update, so it cannot land during render; a document with no
+ * window gets a no-op.
+ * @experimental
+ */
+export function bindKeyboardInset(
+  element: HTMLElement,
+  options?: {
+    /** The custom property to write. @default "--keyboard-inset" */
+    readonly property?: string;
+    /** Called with the inset whenever it is written, the first write included. */
+    readonly onInset?: (pixels: number) => void;
+  },
+): AdapterCleanup {
+  const view = element.ownerDocument.defaultView;
+  if (view === null) {
+    return () => {};
+  }
+  const property = options?.property ?? "--keyboard-inset";
+  const previous = element.style.getPropertyValue(property);
+  const priority = element.style.getPropertyPriority(property);
+  const write = (pixels: number): void => {
+    element.style.setProperty(property, pixels + "px");
+    options?.onInset?.(pixels);
+  };
+  write(coveredBottom(readViewportMetrics(view)));
+  const stop = bindViewportMetrics(view, (metrics) => write(coveredBottom(metrics)));
+  return () => {
+    stop();
+    element.style.setProperty(property, previous, priority);
   };
 }
 

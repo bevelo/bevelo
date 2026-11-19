@@ -4,6 +4,7 @@ import {
   applyInertRegions,
   bindMediaQueries,
   bindObservation,
+  bindKeyboardInset,
   bindViewportMetrics,
   createClipboardPort,
   lockPageScroll,
@@ -39,6 +40,7 @@ afterEach(() => {
   document.documentElement.removeAttribute("style");
   restore(window, "innerWidth");
   restore(window, "innerHeight");
+  restore(window, "visualViewport");
   restore(window, "matchMedia");
   restore(window, "ResizeObserver");
   restore(window, "IntersectionObserver");
@@ -774,5 +776,78 @@ describe("applyInertRegions", () => {
     orphan.body.remove();
     const release = applyInertRegions(orphan);
     expect(() => release()).not.toThrow();
+  });
+});
+
+describe("bindKeyboardInset", () => {
+  function fakeVisualViewport(height: number) {
+    const listeners = new Set<() => void>();
+    return {
+      width: 390,
+      height,
+      offsetLeft: 0,
+      offsetTop: 0,
+      scale: 1,
+      addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+      removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
+      fire: () => listeners.forEach((listener) => listener()),
+    };
+  }
+
+  it("writes the covered bottom on bind and restores the element's own value", () => {
+    setWindowSize(390, 844);
+    override(window, "visualViewport", fakeVisualViewport(500));
+    const bar = document.createElement("div");
+    bar.style.setProperty("--keyboard-inset", "12px");
+    document.body.append(bar);
+    const stop = bindKeyboardInset(bar);
+    expect(bar.style.getPropertyValue("--keyboard-inset")).toBe("344px");
+    stop();
+    expect(bar.style.getPropertyValue("--keyboard-inset")).toBe("12px");
+  });
+
+  it("follows the visual viewport and reports every write", () => {
+    setWindowSize(390, 844);
+    const viewport = fakeVisualViewport(844);
+    override(window, "visualViewport", viewport);
+    const bar = document.createElement("div");
+    document.body.append(bar);
+    const seen: number[] = [];
+    const stop = bindKeyboardInset(bar, { onInset: (px) => seen.push(px) });
+    expect(bar.style.getPropertyValue("--keyboard-inset")).toBe("0px");
+    viewport.height = 500;
+    viewport.fire();
+    expect(bar.style.getPropertyValue("--keyboard-inset")).toBe("344px");
+    expect(seen).toEqual([0, 344]);
+    viewport.height = 844;
+    viewport.fire();
+    expect(bar.style.getPropertyValue("--keyboard-inset")).toBe("0px");
+    stop();
+  });
+
+  it("writes zero where there is no visual viewport to cover", () => {
+    setWindowSize(390, 844);
+    const bar = document.createElement("div");
+    document.body.append(bar);
+    const stop = bindKeyboardInset(bar);
+    expect(bar.style.getPropertyValue("--keyboard-inset")).toBe("0px");
+    stop();
+    expect(bar.style.getPropertyValue("--keyboard-inset")).toBe("");
+  });
+
+  it("honours a custom property name and stops listening on release", () => {
+    setWindowSize(390, 844);
+    const viewport = fakeVisualViewport(844);
+    override(window, "visualViewport", viewport);
+    const bar = document.createElement("div");
+    document.body.append(bar);
+    const stop = bindKeyboardInset(bar, { property: "--kb" });
+    viewport.height = 500;
+    viewport.fire();
+    expect(bar.style.getPropertyValue("--kb")).toBe("344px");
+    stop();
+    viewport.height = 844;
+    viewport.fire();
+    expect(bar.style.getPropertyValue("--kb")).toBe("");
   });
 });

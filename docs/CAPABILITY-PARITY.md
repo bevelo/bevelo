@@ -355,12 +355,21 @@ component's DOM (no portal/adapter plumbing), and every adapter gets it free
   **Reconciles with the existing `InputModality` in
   `focus-visible.ts` — extend it, do not invent a fourth vocabulary.**
   `observe` reads it for `source`; behaviors read it for hover-vs-touch.
-- `bindViewport(el)`: mobile keyboard avoidance — `visualViewport`
-  resize/scroll + focused-editable heuristic → `--keyboard-inset` (or
-  `onInset`) so fixed bottom UI lifts above the keyboard. No-op where
-  `visualViewport` is absent.
-- `onScrollbar`/`pressedScrollbar`, `isRtl`/`physicalSide` (promoted from
-  attached-tabs' private helpers).
+- `bindKeyboardInset(el)` — **landed**: `coveredBottom` (already pure)
+  through `bindViewportMetrics` writes `--keyboard-inset` on bind and on
+  every metrics change, restores the element's own value on release. The
+  focused-editable heuristic was dropped: `coveredBottom` is already the
+  honest number (visual-viewport coverage), and guessing *why* it shrank
+  would be a second, wronger signal.
+- `onScrollbar`/`pressedScrollbar` — **skipped**: the canvas scrollbar
+  overlay already decomposed into pure layout (`experiments/canvas/
+  support/scrollbar.ts`) + host component; no second consumer exists, and
+  the seam rule says no speculative factories.
+- `isRtl`/`physicalSide` — **resolved**: `isRtl` is already a shared,
+  root-exported helper (`interactions/shared.ts`); `physicalSide` was not
+  promoted because `foundation/popups` deliberately keeps placement
+  physical ("start" is the left edge whatever the direction) — a logical
+  resolver would fight that decision, not serve it.
 - `foundation/undo.ts`: `createUndoStack<T>` — generic state history
   (grouped edits, injected clock, limit) for *component-level* undo
   (canvas documents, form drafts). Deliberately separate from agent
@@ -699,3 +708,19 @@ three new factories a host would reach for first, with committed state
 (positions, selection, count) living in React and gesture facts staying
 in custom properties and `data-*` markers. `experiments.test.tsx` mounts
 it like every other demo (31/31).
+
+§5's last open item landed as `bindKeyboardInset` (`foundation/platform/
+dom.ts`, beside `bindViewportMetrics`): the element-facing half of the
+viewport story the pure layer already had. `coveredBottom(metrics)` is the
+inset; the binder writes it to a custom property (`--keyboard-inset`
+default, `onInset` for hosts that want the number) on bind and on every
+metrics change, and restores the element's prior inline value on release —
+the same no-call-on-subscribe contract `bindViewportMetrics` keeps, except
+the initial write is a style, not a state update. jsdom takes the zero
+path; a fake `visualViewport` drives the real numbers in
+`test/foundation/platform-dom.test.ts` (4 cases). The other two §5 rows
+resolved without code: scrollbar press helpers have no second consumer
+(the canvas overlay already split pure layout from host paint), and
+`physicalSide` stays unpromoted because popups placement is physical by
+decision. `trackKeyboard` is `trackInputModality`'s keyboard arm — the
+reconciliation §5 asked for, already landed.
