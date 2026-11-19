@@ -118,6 +118,10 @@ const CURATED = [
   { component: "password-input", variant: "basic" },
   { component: "popover", variant: "basic" },
   { component: "progress", variant: "basic" },
+  { component: "progress", variant: "indeterminate" },
+  { component: "progress", variant: "zero" },
+  { component: "progress", variant: "range" },
+  { component: "progress", variant: "clamped" },
   { component: "radio", variant: "basic" },
   { component: "radio", variant: "controlled" },
   { component: "radio", variant: "horizontal" },
@@ -3619,6 +3623,209 @@ export function Example() {
 </script>
 
 <Progress value={42} label="Uploading report" showValue />
+`,
+};
+
+TEMPLATES["progress/indeterminate"] = {
+  // Omitting value is how indeterminate is asked for: no aria-valuenow, no
+  // data-value, and showValue has nothing to print.
+  vue: `<script setup lang="ts">
+  import { Progress } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="stack">
+    <Progress label="Waiting for the server" :show-value="true" />
+    <p class="muted">
+      aria-valuenow and the data-value/data-percent hooks are absent, and the element
+      carries data-indeterminate.
+    </p>
+  </div>
+</template>
+`,
+  solid: `import { Progress } from "@ui-kit/solid";
+
+/** No value: work is happening without claiming how much. */
+export function Example() {
+  return (
+    <div class="stack">
+      <Progress label="Waiting for the server" showValue />
+      <p class="muted">
+        aria-valuenow and the data-value/data-percent hooks are absent, and the element
+        carries data-indeterminate.
+      </p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Progress } from "@ui-kit/svelte";
+</script>
+
+<div class="stack">
+  <Progress label="Waiting for the server" showValue />
+  <p class="muted">
+    aria-valuenow and the data-value/data-percent hooks are absent, and the element
+    carries data-indeterminate.
+  </p>
+</div>
+`,
+};
+
+TEMPLATES["progress/zero"] = {
+  // Zero is a value: it renders 0% and aria-valuenow=0, which is why
+  // indeterminate cannot be expressed as zero.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Button, Progress } from "@ui-kit/vue";
+
+  const value = ref(0);
+
+  function advance(): void {
+    value.value = Math.min(100, value.value + 25);
+  }
+
+  function reset(): void {
+    value.value = 0;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Progress :value="value" label="Indexing files" :show-value="true" />
+    <div class="row">
+      <Button label="Advance 25" :on-press="advance" />
+      <Button label="Reset" :on-press="reset" />
+    </div>
+    <p data-log>value: {{ value }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Button, Progress } from "@ui-kit/solid";
+
+/** A bar that starts at 0: zero is its own state, not the indeterminate one. */
+export function Example() {
+  const [value, setValue] = createSignal(0);
+  return (
+    <div class="stack">
+      <Progress value={value()} label="Indexing files" showValue />
+      <div class="row">
+        <Button
+          label="Advance 25"
+          onPress={() => setValue((current) => Math.min(100, current + 25))}
+        />
+        <Button label="Reset" onPress={() => setValue(0)} />
+      </div>
+      <p data-log>value: {value()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Button, Progress } from "@ui-kit/svelte";
+
+  let value = $state(0);
+
+  function advance(): void {
+    value = Math.min(100, value + 25);
+  }
+</script>
+
+<div class="stack">
+  <Progress {value} label="Indexing files" showValue />
+  <div class="row">
+    <Button label="Advance 25" onClick={advance} />
+    <Button label="Reset" onClick={() => (value = 0)} />
+  </div>
+  <p data-log>value: {value}</p>
+</div>
+`,
+};
+
+TEMPLATES["progress/range"] = {
+  // min/max describe the scale; valueText gives assistive technology a human
+  // sentence, and showValue prints the same sentence beside the bar.
+  vue: `<script setup lang="ts">
+  import { Progress } from "@ui-kit/vue";
+</script>
+
+<template>
+  <Progress
+    :min="0"
+    :max="10"
+    :value="7"
+    value-text="7 of 10 files copied"
+    :show-value="true"
+    label="Files copied"
+  />
+</template>
+`,
+  solid: `import { Progress } from "@ui-kit/solid";
+
+/** valueText replaces the percentage for both the announcement and the print. */
+export function Example() {
+  return (
+    <Progress
+      min={0}
+      max={10}
+      value={7}
+      valueText="7 of 10 files copied"
+      showValue
+      label="Files copied"
+    />
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Progress } from "@ui-kit/svelte";
+</script>
+
+<Progress
+  min={0}
+  max={10}
+  value={7}
+  valueText="7 of 10 files copied"
+  showValue
+  label="Files copied"
+/>
+`,
+};
+
+TEMPLATES["progress/clamped"] = {
+  // A value outside the range is clamped for both ARIA and styling, so the
+  // bar never overflows.
+  vue: `<script setup lang="ts">
+  import { Progress } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="stack">
+    <Progress :value="140" label="Downloading update" :show-value="true" />
+    <p class="muted">aria-valuenow is 100 and data-percent is 100.</p>
+  </div>
+</template>
+`,
+  solid: `import { Progress } from "@ui-kit/solid";
+
+/** 140 clamps to a full bar: aria-valuenow=100, data-percent=100. */
+export function Example() {
+  return (
+    <div class="stack">
+      <Progress value={140} label="Downloading update" showValue />
+      <p class="muted">aria-valuenow is 100 and data-percent is 100.</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Progress } from "@ui-kit/svelte";
+</script>
+
+<div class="stack">
+  <Progress value={140} label="Downloading update" showValue />
+  <p class="muted">aria-valuenow is 100 and data-percent is 100.</p>
+</div>
 `,
 };
 

@@ -64,6 +64,10 @@ import PaginationBasic from "../../../examples/components/pagination/svelte/basi
 import PasswordInputBasic from "../../../examples/components/password-input/svelte/basic.svelte";
 import PopoverBasic from "../../../examples/components/popover/svelte/basic.svelte";
 import ProgressBasic from "../../../examples/components/progress/svelte/basic.svelte";
+import ProgressClamped from "../../../examples/components/progress/svelte/clamped.svelte";
+import ProgressRange from "../../../examples/components/progress/svelte/range.svelte";
+import ProgressZero from "../../../examples/components/progress/svelte/zero.svelte";
+import ProgressIndeterminate from "../../../examples/components/progress/svelte/indeterminate.svelte";
 import RadioBasic from "../../../examples/components/radio/svelte/basic.svelte";
 import RadioCustomMarks from "../../../examples/components/radio/svelte/custom-marks.svelte";
 import RadioRtl from "../../../examples/components/radio/svelte/rtl.svelte";
@@ -176,6 +180,10 @@ const EXAMPLES = [
   ["password-input/basic", PasswordInputBasic],
   ["popover/basic", PopoverBasic],
   ["progress/basic", ProgressBasic],
+  ["progress/clamped", ProgressClamped],
+  ["progress/range", ProgressRange],
+  ["progress/zero", ProgressZero],
+  ["progress/indeterminate", ProgressIndeterminate],
   ["radio/basic", RadioBasic],
   ["radio/custom-marks", RadioCustomMarks],
   ["radio/rtl", RadioRtl],
@@ -238,7 +246,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(110);
+    expect(EXAMPLES).toHaveLength(114);
   });
 
   for (const [name, Example] of EXAMPLES) {

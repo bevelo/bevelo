@@ -65,6 +65,10 @@ import { Example as PaginationBasic } from "../../../examples/components/paginat
 import { Example as PasswordInputBasic } from "../../../examples/components/password-input/solid/basic";
 import { Example as PopoverBasic } from "../../../examples/components/popover/solid/basic";
 import { Example as ProgressBasic } from "../../../examples/components/progress/solid/basic";
+import { Example as ProgressClamped } from "../../../examples/components/progress/solid/clamped";
+import { Example as ProgressRange } from "../../../examples/components/progress/solid/range";
+import { Example as ProgressZero } from "../../../examples/components/progress/solid/zero";
+import { Example as ProgressIndeterminate } from "../../../examples/components/progress/solid/indeterminate";
 import { Example as RadioBasic } from "../../../examples/components/radio/solid/basic";
 import { Example as RadioCustomMarks } from "../../../examples/components/radio/solid/custom-marks";
 import { Example as RadioRtl } from "../../../examples/components/radio/solid/rtl";
@@ -177,6 +181,10 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["password-input/basic", PasswordInputBasic],
   ["popover/basic", PopoverBasic],
   ["progress/basic", ProgressBasic],
+  ["progress/clamped", ProgressClamped],
+  ["progress/range", ProgressRange],
+  ["progress/zero", ProgressZero],
+  ["progress/indeterminate", ProgressIndeterminate],
   ["radio/basic", RadioBasic],
   ["radio/custom-marks", RadioCustomMarks],
   ["radio/rtl", RadioRtl],
@@ -254,7 +262,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(110);
+    expect(EXAMPLES).toHaveLength(114);
   });
 
   for (const [name, Example] of EXAMPLES) {
