@@ -233,6 +233,25 @@ export const numberInput = defineComponent({
           control?.focus();
         },
       },
+      agent: {
+        // Observation records the input's text (valueOf prefers the DOM value
+        // over aria-valuenow), so state() is the same displayText the view
+        // renders — synchronous with the signals, no flush needed.
+        state: () => displayText(),
+        restore(value) {
+          const p = props.peek();
+          if (p.disabled || p.readOnly) {
+            return false;
+          }
+          const parsed = parseText(value);
+          if (parsed === undefined) {
+            return false;
+          }
+          draft.set(null);
+          report(clampNumber(parsed, p.min, p.max));
+          return true;
+        },
+      },
       mount(element) {
         control = element.querySelector("input") ?? undefined;
         if (control) {

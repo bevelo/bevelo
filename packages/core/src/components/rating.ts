@@ -23,6 +23,7 @@
 // @stable — follows semver.
 
 import { defineComponent, prop } from "../component";
+import { formValueCarrier } from "../foundation/forms";
 import { clampNumber, roundNumber } from "../foundation/number";
 import type { Child } from "../render";
 
@@ -97,6 +98,8 @@ export const rating = defineComponent({
     allowHalf: prop.boolean(false),
     /** Accessible name of the slider. */
     label: prop.text("Rating"),
+    /** Form field name; when present a hidden input submits the rating. */
+    name: prop.text(""),
     /** The new value, after the component accepted it. */
     onChange: prop.fn<(value: number) => void>().aliasedAs("onValueChange"),
   },
@@ -208,11 +211,30 @@ export const rating = defineComponent({
           change(next);
         },
       },
+      agent: {
+        // Observation records aria-valuetext ("1 of 5"), not the bare number:
+        // state() must speak the same string or every undo reads as drifted.
+        state: () => `${displayed()} of ${ratingStarCount(props.peek().max)}`,
+        restore(value) {
+          const next = Number.parseFloat(value);
+          if (!Number.isFinite(next)) {
+            return false;
+          }
+          return change(next);
+        },
+      },
       view() {
         const p = props();
         const count = ratingStarCount(p.max);
         const current = ratingValue(value(), p.max, p.allowHalf);
         const previewIndex = preview();
+        const carrier = formValueCarrier({
+          name: p.name,
+          type: "hidden",
+          value: current === 0 ? "" : String(current),
+          disabled: p.disabled,
+          slot: "rating-input",
+        });
         const stars: Child[] = [];
 
         for (let index = 0; index < count; index += 1) {
@@ -304,7 +326,12 @@ export const rating = defineComponent({
             },
             pointerleave: () => preview.set(null),
           },
-          children: stars,
+          children: [
+            ...stars,
+            ...(carrier === null
+              ? []
+              : [{ tag: "input", attrs: { ...carrier, "data-part": "input" } }]),
+          ],
         };
       },
     };

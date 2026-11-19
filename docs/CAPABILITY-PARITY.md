@@ -550,8 +550,11 @@ shows. One shape for every carrier: gated on `name` (unnamed submits
 nothing, so no element), hidden from the accessibility tree and tab order,
 `type` picks the semantics (`"checkbox"` submits checked state, `"hidden"`
 submits `value` unconditionally), `data-form-value` marks what a form will
-submit. `switch` and `number-input` migrated off their hand-rolled inputs;
-`checkbox` stays out — its input is the control, not a carrier.
+submit. `switch` and `number-input` migrated off their hand-rolled inputs,
+then `slider`, `rating` and `otp-input` joined as hidden carriers and
+`radio` as one hidden radio per item (`"radio"` submits checked state
+like `"checkbox"` does); `checkbox` stays out — its input is the
+control, not a carrier.
 `ElementInternals`/form-associated custom elements remain open and belong
 with the web-adoption work.
 
@@ -616,10 +619,18 @@ host's veto is honoured the same way it honours a person). The journal's
 `isRestorable` counts a contract as undoable, `undoEntry` runs the same
 drift check (`state-moved`), and `restore` answering false reports
 `restore-failed` rather than claiming a write that did not land.
-`slider` is the first adopter (uncontrolled machine write and controlled
-`onChange` round-trip both tested); other components opt in the same way,
-one at a time. Deliberately still not built: `seek(n)`/`undoSource` and
-snapshot enrichment (`items`/`buttons`/`pending`/`error`/`row`).
+`slider`, `rating` and `number-input` are the adopters (uncontrolled
+machine write and controlled `onChange` round-trip both tested per
+component). Two subtleties the contracts had to honour: observation
+records `aria-valuetext` ahead of `aria-valuenow`, so `rating.state()`
+speaks `"1 of 5"` and parses it back with `parseFloat`; and
+`number-input.state()` returns `displayText()` — the same string the
+input renders — because `valueOf` prefers a real input's DOM value over
+its ARIA number. Deliberately skipped: `radio`/`switch`/`checkbox`
+undo through `CLICK_INVERSE` already, and segmented or multi-valued
+components (`otp-input`, `time-input`, `select`, `token-input`) have no
+single honest string to restore. Still not built: `seek(n)`/`undoSource`
+and snapshot enrichment (`items`/`buttons`/`pending`/`error`/`row`).
 
 `test/agent-runtime.test.ts` covers all three (9 tests): silent baseline,
 programmatic vs modality source, host-markup detection, `within` scoping,

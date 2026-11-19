@@ -15,6 +15,8 @@ import {
 } from "../src/agent";
 import type { AgentChange, AgentHistory, ObserveMeta } from "../src/agent";
 import { checkbox } from "../src/components/checkbox";
+import { numberInput } from "../src/components/number-input";
+import { rating } from "../src/components/rating";
 import { input } from "../src/components/input";
 import { slider } from "../src/components/slider";
 import { flush } from "../src/signal";
@@ -268,6 +270,89 @@ describe("createHistory", () => {
     expect(report.restored).toHaveLength(0);
     expect(report.skipped.some((s) => s.reason === "state-moved")).toBe(true);
     expect(instance.api.value).toBe(50);
+  });
+
+  it("restores an uncontrolled rating through its AgentContract", () => {
+    const instance = mount(rating({ label: "Score" }));
+    const journal = history();
+    const node = find(snapshot().tree, "slider", "Score");
+    act({ kind: "press", ref: node!.ref, key: "ArrowRight" });
+    expect(instance.api.value).toBe(1);
+
+    const report = journal.undo();
+    expect(report.restored.some((c) => c.change === "value")).toBe(true);
+    expect(instance.api.value).toBe(0);
+  });
+
+  it("restores a controlled rating when the host honours onChange", () => {
+    const reports: number[] = [];
+    const props = {
+      label: "Score",
+      value: 3,
+      onChange: (value: number) => {
+        reports.push(value);
+        instance.update({ ...props, value });
+      },
+    };
+    const instance = mount(rating(props));
+    const journal = history();
+    const node = find(snapshot().tree, "slider", "Score");
+    act({ kind: "press", ref: node!.ref, key: "ArrowRight" });
+    expect(instance.api.value).toBe(4);
+
+    const report = journal.undo();
+    flush();
+    expect(report.restored.some((c) => c.change === "value")).toBe(true);
+    expect(reports).toContain(3);
+    expect(instance.api.value).toBe(3);
+  });
+
+  it("restores an uncontrolled number input through its AgentContract", () => {
+    const instance = mount(numberInput({ label: "Amount", defaultValue: 30 }));
+    const journal = history();
+    const node = find(snapshot().tree, "spinbutton", "Amount");
+    act({ kind: "press", ref: node!.ref, key: "ArrowUp" });
+    expect(instance.api.value()).toBe(31);
+
+    const report = journal.undo();
+    expect(report.restored.some((c) => c.change === "value")).toBe(true);
+    expect(instance.api.value()).toBe(30);
+  });
+
+  it("restores a controlled number input when the host honours onChange", () => {
+    const reports: (number | undefined)[] = [];
+    const props = {
+      label: "Amount",
+      value: 30,
+      onChange: (value: number | undefined) => {
+        reports.push(value);
+        instance.update({ ...props, value });
+      },
+    };
+    const instance = mount(numberInput(props));
+    const journal = history();
+    const node = find(snapshot().tree, "spinbutton", "Amount");
+    act({ kind: "press", ref: node!.ref, key: "ArrowUp" });
+    expect(instance.api.value()).toBe(31);
+
+    const report = journal.undo();
+    flush();
+    expect(report.restored.some((c) => c.change === "value")).toBe(true);
+    expect(reports).toContain(30);
+    expect(instance.api.value()).toBe(30);
+  });
+
+  it("skips a number-input restore when the text drifted since the action", () => {
+    const instance = mount(numberInput({ label: "Amount", defaultValue: 30 }));
+    const journal = history();
+    const node = find(snapshot().tree, "spinbutton", "Amount");
+    act({ kind: "press", ref: node!.ref, key: "ArrowUp" });
+    instance.api.setValue(50);
+
+    const report = journal.undo();
+    expect(report.restored).toHaveLength(0);
+    expect(report.skipped.some((s) => s.reason === "state-moved")).toBe(true);
+    expect(instance.api.value()).toBe(50);
   });
 
   it("stops recording after dispose", () => {

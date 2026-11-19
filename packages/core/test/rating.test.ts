@@ -328,3 +328,23 @@ describe("rating", () => {
     expect(instance.api.value).toBe(2.5);
   });
 });
+
+describe("form participation", () => {
+  it("submits the rating through a hidden input when named", () => {
+    const instance = mount({ name: "score", value: 4 });
+    const carrier = instance.element.querySelector<HTMLInputElement>(
+      "input[data-form-value]",
+    );
+    expect(carrier?.type).toBe("hidden");
+    expect(carrier?.name).toBe("score");
+    expect(carrier?.value).toBe("4");
+  });
+
+  it("submits an empty value while unrated", () => {
+    const instance = mount({ name: "score" });
+    const carrier = instance.element.querySelector<HTMLInputElement>(
+      "input[data-form-value]",
+    );
+    expect(carrier?.value).toBe("");
+  });
+});
