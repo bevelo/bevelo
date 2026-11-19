@@ -155,6 +155,10 @@ import TextareaClearable from "../../../examples/components/textarea/vue/clearab
 import TextareaAutoresize from "../../../examples/components/textarea/vue/autoresize.vue";
 import TextareaCount from "../../../examples/components/textarea/vue/count.vue";
 import TimeInputBasic from "../../../examples/components/time-input/vue/basic.vue";
+import TimeInputStates from "../../../examples/components/time-input/vue/states.vue";
+import TimeInputControlled from "../../../examples/components/time-input/vue/controlled.vue";
+import TimeInputSingleField from "../../../examples/components/time-input/vue/single-field.vue";
+import TimeInputHour12 from "../../../examples/components/time-input/vue/hour12.vue";
 import TimelineBasic from "../../../examples/components/timeline/vue/basic.vue";
 import TimelineEmpty from "../../../examples/components/timeline/vue/empty.vue";
 import TimelineTimes from "../../../examples/components/timeline/vue/times.vue";
@@ -339,6 +343,10 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["textarea/autoresize", TextareaAutoresize],
   ["textarea/count", TextareaCount],
   ["time-input/basic", TimeInputBasic],
+  ["time-input/states", TimeInputStates],
+  ["time-input/controlled", TimeInputControlled],
+  ["time-input/single-field", TimeInputSingleField],
+  ["time-input/hour12", TimeInputHour12],
   ["timeline/basic", TimelineBasic],
   ["timeline/empty", TimelineEmpty],
   ["timeline/times", TimelineTimes],
@@ -383,7 +391,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(182);
+    expect(EXAMPLES).toHaveLength(186);
   });
 
   for (const [name, Example] of EXAMPLES) {

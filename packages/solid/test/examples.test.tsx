@@ -155,6 +155,10 @@ import { Example as TextareaClearable } from "../../../examples/components/texta
 import { Example as TextareaAutoresize } from "../../../examples/components/textarea/solid/autoresize";
 import { Example as TextareaCount } from "../../../examples/components/textarea/solid/count";
 import { Example as TimeInputBasic } from "../../../examples/components/time-input/solid/basic";
+import { Example as TimeInputStates } from "../../../examples/components/time-input/solid/states";
+import { Example as TimeInputControlled } from "../../../examples/components/time-input/solid/controlled";
+import { Example as TimeInputSingleField } from "../../../examples/components/time-input/solid/single-field";
+import { Example as TimeInputHour12 } from "../../../examples/components/time-input/solid/hour12";
 import { Example as TimelineBasic } from "../../../examples/components/timeline/solid/basic";
 import { Example as TimelineEmpty } from "../../../examples/components/timeline/solid/empty";
 import { Example as TimelineTimes } from "../../../examples/components/timeline/solid/times";
@@ -339,6 +343,10 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["textarea/autoresize", TextareaAutoresize],
   ["textarea/count", TextareaCount],
   ["time-input/basic", TimeInputBasic],
+  ["time-input/states", TimeInputStates],
+  ["time-input/controlled", TimeInputControlled],
+  ["time-input/single-field", TimeInputSingleField],
+  ["time-input/hour12", TimeInputHour12],
   ["timeline/basic", TimelineBasic],
   ["timeline/empty", TimelineEmpty],
   ["timeline/times", TimelineTimes],
@@ -398,7 +406,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(182);
+    expect(EXAMPLES).toHaveLength(186);
   });
 
   for (const [name, Example] of EXAMPLES) {

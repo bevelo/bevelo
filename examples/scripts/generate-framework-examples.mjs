@@ -208,6 +208,10 @@ const CURATED = [
   { component: "textarea", variant: "clearable" },
   { component: "textarea", variant: "states" },
   { component: "time-input", variant: "basic" },
+  { component: "time-input", variant: "hour12" },
+  { component: "time-input", variant: "single-field" },
+  { component: "time-input", variant: "controlled" },
+  { component: "time-input", variant: "states" },
   { component: "timeline", variant: "basic" },
   { component: "timeline", variant: "statuses" },
   { component: "timeline", variant: "horizontal" },
@@ -11844,6 +11848,325 @@ export function Example() {
 `,
 };
 
+
+TEMPLATES["time-input/hour12"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { TimeInput } from "@ui-kit/vue";
+  import type { TimeValue } from "@ui-kit/core";
+
+  const log = ref("14:05");
+
+  function format(value: TimeValue | undefined): string {
+    if (value === undefined) {
+      return "no time";
+    }
+    return String(value.hour).padStart(2, "0") + ":" + String(value.minute).padStart(2, "0");
+  }
+
+  function changed(value: TimeValue | undefined): void {
+    log.value = format(value);
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <TimeInput
+      label="Reminder"
+      hour12
+      :minute-step="5"
+      :default-value="{ hour: 14, minute: 5 }"
+      :on-value-change="changed"
+    />
+    <p data-log>reported: {{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { TimeInput } from "@ui-kit/solid";
+import type { TimeValue } from "@ui-kit/core";
+
+function format(value: TimeValue | undefined): string {
+  if (value === undefined) {
+    return "no time";
+  }
+  return String(value.hour).padStart(2, "0") + ":" + String(value.minute).padStart(2, "0");
+}
+
+/** hour12 is presentation only; the reported value stays 0 to 23. */
+export function Example() {
+  const [log, setLog] = createSignal("14:05");
+  return (
+    <div class="stack">
+      <TimeInput
+        label="Reminder"
+        hour12
+        minuteStep={5}
+        defaultValue={{ hour: 14, minute: 5 }}
+        onValueChange={(value) => setLog(format(value))}
+      />
+      <p data-log>reported: {log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { TimeInput } from "@ui-kit/svelte";
+  import type { TimeValue } from "@ui-kit/core";
+
+  let log = $state("14:05");
+
+  function format(value: TimeValue | undefined): string {
+    if (value === undefined) {
+      return "no time";
+    }
+    return String(value.hour).padStart(2, "0") + ":" + String(value.minute).padStart(2, "0");
+  }
+
+  function changed(value: TimeValue | undefined): void {
+    log = format(value);
+  }
+</script>
+
+<div class="stack">
+  <TimeInput
+    label="Reminder"
+    hour12
+    minuteStep={5}
+    defaultValue={{ hour: 14, minute: 5 }}
+    onValueChange={changed}
+  />
+  <p data-log>reported: {log}</p>
+</div>
+`,
+};
+
+TEMPLATES["time-input/single-field"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { TimeInput } from "@ui-kit/vue";
+  import type { TimeValue } from "@ui-kit/core";
+
+  const log = ref("no change yet");
+
+  function format(value: TimeValue | undefined): string {
+    if (value === undefined) {
+      return "no time";
+    }
+    return String(value.hour).padStart(2, "0") + ":" + String(value.minute).padStart(2, "0");
+  }
+
+  function changed(value: TimeValue | undefined): void {
+    log.value = format(value);
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <TimeInput
+      label="Doors open"
+      single-field
+      :minute-step="15"
+      :default-value="{ hour: 9, minute: 0 }"
+      :on-value-change="changed"
+    />
+    <p data-log>reported: {{ log }}</p>
+    <p class="muted">
+      Type nonsense and press Enter: the text settles back to the time already in effect.
+    </p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { TimeInput } from "@ui-kit/solid";
+import type { TimeValue } from "@ui-kit/core";
+
+function format(value: TimeValue | undefined): string {
+  if (value === undefined) {
+    return "no time";
+  }
+  return String(value.hour).padStart(2, "0") + ":" + String(value.minute).padStart(2, "0");
+}
+
+/** One field parses H:MM; plain arrows step minutes, Shift+Arrow steps the hour. */
+export function Example() {
+  const [log, setLog] = createSignal("no change yet");
+  return (
+    <div class="stack">
+      <TimeInput
+        label="Doors open"
+        singleField
+        minuteStep={15}
+        defaultValue={{ hour: 9, minute: 0 }}
+        onValueChange={(value) => setLog(format(value))}
+      />
+      <p data-log>reported: {log()}</p>
+      <p class="muted">
+        Type nonsense and press Enter: the text settles back to the time already in effect.
+      </p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { TimeInput } from "@ui-kit/svelte";
+  import type { TimeValue } from "@ui-kit/core";
+
+  let log = $state("no change yet");
+
+  function format(value: TimeValue | undefined): string {
+    if (value === undefined) {
+      return "no time";
+    }
+    return String(value.hour).padStart(2, "0") + ":" + String(value.minute).padStart(2, "0");
+  }
+
+  function changed(value: TimeValue | undefined): void {
+    log = format(value);
+  }
+</script>
+
+<div class="stack">
+  <TimeInput
+    label="Doors open"
+    singleField
+    minuteStep={15}
+    defaultValue={{ hour: 9, minute: 0 }}
+    onValueChange={changed}
+  />
+  <p data-log>reported: {log}</p>
+  <p class="muted">
+    Type nonsense and press Enter: the text settles back to the time already in effect.
+  </p>
+</div>
+`,
+};
+
+TEMPLATES["time-input/controlled"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { TimeInput } from "@ui-kit/vue";
+  import type { TimeValue } from "@ui-kit/core";
+
+  const value = ref<TimeValue | undefined>({ hour: 7, minute: 45 });
+
+  function format(next: TimeValue | undefined): string {
+    if (next === undefined) {
+      return "no time";
+    }
+    return String(next.hour).padStart(2, "0") + ":" + String(next.minute).padStart(2, "0");
+  }
+
+  function changed(next: TimeValue | undefined): void {
+    value.value = next;
+  }
+
+  function set(): void {
+    value.value = { hour: 16, minute: 20 };
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <TimeInput
+      label="Stand-up"
+      :value="value"
+      :minute-step="15"
+      :on-value-change="changed"
+    />
+    <p data-log>host value: {{ format(value) }}</p>
+    <button type="button" @click="set">Set 16:20 from the host</button>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { TimeInput } from "@ui-kit/solid";
+import type { TimeValue } from "@ui-kit/core";
+
+function format(value: TimeValue | undefined): string {
+  if (value === undefined) {
+    return "no time";
+  }
+  return String(value.hour).padStart(2, "0") + ":" + String(value.minute).padStart(2, "0");
+}
+
+/** The host owns the time; the fields render whatever the host writes. */
+export function Example() {
+  const [value, setValue] = createSignal<TimeValue | undefined>({ hour: 7, minute: 45 });
+  return (
+    <div class="stack">
+      <TimeInput
+        label="Stand-up"
+        value={value()}
+        minuteStep={15}
+        onValueChange={setValue}
+      />
+      <p data-log>host value: {format(value())}</p>
+      <button type="button" onClick={() => setValue({ hour: 16, minute: 20 })}>
+        Set 16:20 from the host
+      </button>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { TimeInput } from "@ui-kit/svelte";
+  import type { TimeValue } from "@ui-kit/core";
+
+  let value = $state<TimeValue | undefined>({ hour: 7, minute: 45 });
+
+  function format(next: TimeValue | undefined): string {
+    if (next === undefined) {
+      return "no time";
+    }
+    return String(next.hour).padStart(2, "0") + ":" + String(next.minute).padStart(2, "0");
+  }
+</script>
+
+<div class="stack">
+  <TimeInput label="Stand-up" {value} minuteStep={15} onValueChange={(next) => (value = next)} />
+  <p data-log>host value: {format(value)}</p>
+  <button type="button" onclick={() => (value = { hour: 16, minute: 20 })}>
+    Set 16:20 from the host
+  </button>
+</div>
+`,
+};
+
+TEMPLATES["time-input/states"] = {
+  vue: `<script setup lang="ts">
+  import { TimeInput } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="stack">
+    <TimeInput label="Disabled" disabled :default-value="{ hour: 8, minute: 0 }" />
+    <TimeInput label="Read-only" read-only :default-value="{ hour: 8, minute: 0 }" />
+  </div>
+</template>
+`,
+  solid: `import { TimeInput } from "@ui-kit/solid";
+
+/** disabled leaves the tab order; readOnly stays focusable but refuses writes. */
+export function Example() {
+  return (
+    <div class="stack">
+      <TimeInput label="Disabled" disabled defaultValue={{ hour: 8, minute: 0 }} />
+      <TimeInput label="Read-only" readOnly defaultValue={{ hour: 8, minute: 0 }} />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { TimeInput } from "@ui-kit/svelte";
+</script>
+
+<div class="stack">
+  <TimeInput label="Disabled" disabled defaultValue={{ hour: 8, minute: 0 }} />
+  <TimeInput label="Read-only" readOnly defaultValue={{ hour: 8, minute: 0 }} />
+</div>
+`,
+};
 
 TEMPLATES["timeline/basic"] = {
   vue: `<script setup lang="ts">

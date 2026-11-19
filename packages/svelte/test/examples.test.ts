@@ -154,6 +154,10 @@ import TextareaClearable from "../../../examples/components/textarea/svelte/clea
 import TextareaAutoresize from "../../../examples/components/textarea/svelte/autoresize.svelte";
 import TextareaCount from "../../../examples/components/textarea/svelte/count.svelte";
 import TimeInputBasic from "../../../examples/components/time-input/svelte/basic.svelte";
+import TimeInputStates from "../../../examples/components/time-input/svelte/states.svelte";
+import TimeInputControlled from "../../../examples/components/time-input/svelte/controlled.svelte";
+import TimeInputSingleField from "../../../examples/components/time-input/svelte/single-field.svelte";
+import TimeInputHour12 from "../../../examples/components/time-input/svelte/hour12.svelte";
 import TimelineBasic from "../../../examples/components/timeline/svelte/basic.svelte";
 import TimelineEmpty from "../../../examples/components/timeline/svelte/empty.svelte";
 import TimelineTimes from "../../../examples/components/timeline/svelte/times.svelte";
@@ -338,6 +342,10 @@ const EXAMPLES = [
   ["textarea/autoresize", TextareaAutoresize],
   ["textarea/count", TextareaCount],
   ["time-input/basic", TimeInputBasic],
+  ["time-input/states", TimeInputStates],
+  ["time-input/controlled", TimeInputControlled],
+  ["time-input/single-field", TimeInputSingleField],
+  ["time-input/hour12", TimeInputHour12],
   ["timeline/basic", TimelineBasic],
   ["timeline/empty", TimelineEmpty],
   ["timeline/times", TimelineTimes],
@@ -382,7 +390,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(182);
+    expect(EXAMPLES).toHaveLength(186);
   });
 
   for (const [name, Example] of EXAMPLES) {
