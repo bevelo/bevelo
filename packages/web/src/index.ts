@@ -5,6 +5,8 @@
 // the prop properties the adapter installs from the schema.
 
 export { defineElement } from "./element";
+export { adoptParts, restoreParts } from "./parts";
+export type { AdoptedPart } from "./parts";
 export type {
   ComponentFactory,
   DefineElementOptions,

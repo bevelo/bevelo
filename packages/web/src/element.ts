@@ -72,6 +72,8 @@ import type { Coercion } from "./runtime/coercion";
 import { customisedBase, elementBase, hasElementRegistry, registerElement } from "./runtime/element-registry";
 import { createReporter } from "./runtime/events";
 import { adoptServerMarkup, renderElementMarkup } from "./runtime/hydration";
+import { adoptParts, restoreParts } from "./parts";
+import type { AdoptedPart } from "./parts";
 import type { RenderElementOptions } from "./runtime/hydration";
 
 type Schema = Record<string, PropSpec<unknown, readonly string[]>>;
@@ -293,6 +295,8 @@ export function defineElement<Schema_ extends Schema, Api>(
     instance: ComponentInstance<Schema_, Api> | null;
     /** The host's own nodes, moved into the instance's element on connect. */
     adopted: ChildNode[];
+    /** `data-part` children adopted into the instance's part tree. */
+    parts: AdoptedPart[];
     /** The node this adapter placed, or null when the renderer placed a portal. */
     placed: HTMLElement | null;
     /** One stable reporter per event prop, so an update is not a new callback. */
@@ -321,6 +325,7 @@ export function defineElement<Schema_ extends Schema, Api>(
         props: new Map(),
         instance: null,
         adopted: [],
+        parts: [],
         placed: null,
         reporters: new Map(),
         queue: createChangeQueue(() => deliver(element)),
@@ -516,6 +521,13 @@ export function defineElement<Schema_ extends Schema, Api>(
       // and no slot has nowhere to put DOM, so its markup is left alone (the
       // warning below explains why).
       const slot = instance.slots?.content;
+      // `data-part` children are claimed before content adoption: they move
+      // into the instance's part tree, so they must leave `childNodes` first
+      // or the slot would swallow them as ordinary content. Light DOM only —
+      // in a shadow root the host's children are not rendered anyway.
+      if (!useShadow) {
+        state.parts = adoptParts(instance.element, this);
+      }
       const lightChildCount = this.childNodes.length;
       const hostChildren = slot !== undefined || !declaresChildren ? [...this.childNodes] : [];
 
@@ -558,6 +570,14 @@ export function defineElement<Schema_ extends Schema, Api>(
           this.append(node);
         }
         state.adopted = [];
+      }
+
+      // Parts go home before the instance element leaves: their host nodes
+      // live inside it, and the projection's dispose restores their own
+      // attributes and listeners on the way out.
+      if (state.parts.length > 0) {
+        restoreParts(state.parts, this);
+        state.parts = [];
       }
 
       const placed = state.placed;

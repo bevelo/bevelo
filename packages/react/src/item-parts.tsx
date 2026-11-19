@@ -53,6 +53,9 @@ const parts = createParts({
   description: (props, { tag }) => createElement(tag, props, props.children as ReactNode),
   trailing: (props, { tag }) => createElement(tag, props, props.children as ReactNode),
   meta: (props, { tag }) => createElement(tag, props, props.children as ReactNode),
+  "swipe-row": (props, { tag }) => createElement(tag, props, props.children as ReactNode),
+  "swipe-actions": (props, { tag }) => createElement(tag, props, props.children as ReactNode),
+  "swipe-content": (props, { tag }) => createElement(tag, props, props.children as ReactNode),
 });
 
 export const {
@@ -62,6 +65,9 @@ export const {
   description: ItemDescription,
   trailing: ItemTrailing,
   meta: ItemMeta,
+  "swipe-row": ItemSwipeRow,
+  "swipe-actions": ItemSwipeActions,
+  "swipe-content": ItemSwipeContent,
 } = parts;
 
 /** The `leading` part. */
@@ -70,3 +76,6 @@ export const {
 /** The `description` part. */
 /** The `trailing` part. */
 /** The `meta` part. */
+/** The `swipe-row` part. */
+/** The `swipe-actions` part. */
+/** The `swipe-content` part. */

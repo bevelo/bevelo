@@ -6,6 +6,8 @@
 // in ./props and are re-exported here.
 
 export { default as Adapter } from "./adapter.svelte";
+export { default as PartsRoot } from "./parts-root.svelte";
+export { default as PartsPart } from "./parts-part.svelte";
 export { instanceProps, contentSnippet } from "./component";
 export type { ComponentFactory, EventMap, EventPair } from "./component";
 export { default as Icon } from "./icon.svelte";
