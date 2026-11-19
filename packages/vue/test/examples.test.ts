@@ -14,6 +14,10 @@ import AlertDialogDecision from "../../../examples/components/alert-dialog/vue/d
 import AutocompleteBasic from "../../../examples/components/autocomplete/vue/basic.vue";
 import AvatarImage from "../../../examples/components/avatar/vue/image.vue";
 import ButtonBasic from "../../../examples/components/button/vue/basic.vue";
+import ButtonIcon from "../../../examples/components/button/vue/icon.vue";
+import ButtonChildren from "../../../examples/components/button/vue/children.vue";
+import ButtonPending from "../../../examples/components/button/vue/pending.vue";
+import ButtonDisabled from "../../../examples/components/button/vue/disabled.vue";
 import ButtonGroupHorizontal from "../../../examples/components/button-group/vue/horizontal.vue";
 import CalendarBasic from "../../../examples/components/calendar/vue/basic.vue";
 import CarouselBasic from "../../../examples/components/carousel/vue/basic.vue";
@@ -93,6 +97,10 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["autocomplete/basic", AutocompleteBasic],
   ["avatar/image", AvatarImage],
   ["button/basic", ButtonBasic],
+  ["button/icon", ButtonIcon],
+  ["button/children", ButtonChildren],
+  ["button/pending", ButtonPending],
+  ["button/disabled", ButtonDisabled],
   ["button-group/horizontal", ButtonGroupHorizontal],
   ["calendar/basic", CalendarBasic],
   ["carousel/basic", CarouselBasic],
@@ -173,7 +181,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(77);
+    expect(EXAMPLES).toHaveLength(81);
   });
 
   for (const [name, Example] of EXAMPLES) {

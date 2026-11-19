@@ -14,6 +14,10 @@ import { Example as AlertDialogDecision } from "../../../examples/components/ale
 import { Example as AutocompleteBasic } from "../../../examples/components/autocomplete/solid/basic";
 import { Example as AvatarImage } from "../../../examples/components/avatar/solid/image";
 import { Example as ButtonBasic } from "../../../examples/components/button/solid/basic";
+import { Example as ButtonIcon } from "../../../examples/components/button/solid/icon";
+import { Example as ButtonChildren } from "../../../examples/components/button/solid/children";
+import { Example as ButtonPending } from "../../../examples/components/button/solid/pending";
+import { Example as ButtonDisabled } from "../../../examples/components/button/solid/disabled";
 import { Example as ButtonGroupHorizontal } from "../../../examples/components/button-group/solid/horizontal";
 import { Example as CalendarBasic } from "../../../examples/components/calendar/solid/basic";
 import { Example as CarouselBasic } from "../../../examples/components/carousel/solid/basic";
@@ -93,6 +97,10 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["autocomplete/basic", AutocompleteBasic],
   ["avatar/image", AvatarImage],
   ["button/basic", ButtonBasic],
+  ["button/icon", ButtonIcon],
+  ["button/children", ButtonChildren],
+  ["button/pending", ButtonPending],
+  ["button/disabled", ButtonDisabled],
   ["button-group/horizontal", ButtonGroupHorizontal],
   ["calendar/basic", CalendarBasic],
   ["carousel/basic", CarouselBasic],
@@ -188,7 +196,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(77);
+    expect(EXAMPLES).toHaveLength(81);
   });
 
   for (const [name, Example] of EXAMPLES) {

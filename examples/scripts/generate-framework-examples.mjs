@@ -67,6 +67,10 @@ const CURATED = [
   { component: "autocomplete", variant: "basic" },
   { component: "avatar", variant: "image" },
   { component: "button", variant: "basic" },
+  { component: "button", variant: "disabled" },
+  { component: "button", variant: "pending" },
+  { component: "button", variant: "children" },
+  { component: "button", variant: "icon" },
   { component: "button-group", variant: "horizontal" },
   { component: "calendar", variant: "basic" },
   { component: "carousel", variant: "basic" },
@@ -222,6 +226,203 @@ export function Example() {
     <Button label="Save" onPress={pressed} />
   </div>
   <p data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["button/disabled"] = {
+  // disabled leaves the tab order; focusableWhenDisabled keeps it with
+  // aria-disabled so a keyboard user can reach the reason.
+  vue: `<script setup lang="ts">
+  import { Button } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="row">
+    <Button label="Submit" disabled />
+    <Button label="Why not?" disabled focusable-when-disabled />
+  </div>
+</template>
+`,
+  solid: `import { Button } from "@ui-kit/solid";
+
+/** The first leaves the tab order; the second stays reachable, aria-disabled. */
+export function Example() {
+  return (
+    <div class="row">
+      <Button label="Submit" disabled />
+      <Button label="Why not?" disabled focusableWhenDisabled />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Button } from "@ui-kit/svelte";
+</script>
+
+<div class="row">
+  <Button label="Submit" disabled />
+  <Button label="Why not?" disabled focusableWhenDisabled />
+</div>
+`,
+};
+
+TEMPLATES["button/pending"] = {
+  // A promise from onPress holds the busy state; presses meanwhile are ignored.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Button } from "@ui-kit/vue";
+
+  const saved = ref(0);
+
+  async function save(): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    saved.value += 1;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <div class="row">
+      <Button label="Save" :on-press="save" />
+    </div>
+    <p data-log>{{ saved === 0 ? "nothing saved yet" : "saved " + saved + " times" }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Button } from "@ui-kit/solid";
+
+/** The promise keeps the button busy; every press meanwhile is ignored. */
+export function Example() {
+  const [saved, setSaved] = createSignal(0);
+  const save = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    setSaved((count) => count + 1);
+  };
+  return (
+    <div class="stack">
+      <div class="row">
+        <Button label="Save" onPress={save} />
+      </div>
+      <p data-log>{saved() === 0 ? "nothing saved yet" : "saved " + saved() + " times"}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Button } from "@ui-kit/svelte";
+
+  let saved = $state(0);
+
+  async function save(): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    saved += 1;
+  }
+</script>
+
+<div class="stack">
+  <div class="row">
+    <Button label="Save" onPress={save} />
+  </div>
+  <p data-log>{saved === 0 ? "nothing saved yet" : "saved " + saved + " times"}</p>
+</div>
+`,
+};
+
+TEMPLATES["button/children"] = {
+  // children is the content slot: a description object plus a string, the same
+  // Child[] every adapter accepts — no JSX required.
+  vue: `<script setup lang="ts">
+  import { Button } from "@ui-kit/vue";
+
+  const content = [{ tag: "strong", children: ["Publish"] }, " all changes"];
+</script>
+
+<template>
+  <div class="row">
+    <Button label="Publish" :children="content" />
+  </div>
+</template>
+`,
+  solid: `import { Button } from "@ui-kit/solid";
+
+/** children replaces label: a description object and a string child. */
+export function Example() {
+  const content = [{ tag: "strong", children: ["Publish"] }, " all changes"];
+  return (
+    <div class="row">
+      <Button label="Publish" children={content} />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Button } from "@ui-kit/svelte";
+
+  const content = [{ tag: "strong", children: ["Publish"] }, " all changes"];
+</script>
+
+<div class="row">
+  <Button label="Publish" children={content} />
+</div>
+`,
+};
+
+TEMPLATES["button/icon"] = {
+  // The icon is the same description @ui-kit/icons ships everywhere; mixed
+  // with a string child it still names the button when there is no label.
+  vue: `<script setup lang="ts">
+  import { icon } from "@ui-kit/icons";
+  import { ref } from "vue";
+  import { Button } from "@ui-kit/vue";
+
+  const log = ref("idle");
+
+  function downloaded(): void {
+    log.value = "downloaded";
+  }
+
+  function opened(): void {
+    log.value = "opened";
+  }
+</script>
+
+<template>
+  <div class="row">
+    <Button :children="[icon('download'), ' Download']" :on-press="downloaded" />
+    <Button :children="['Open ', icon('external-link')]" :on-press="opened" />
+    <p data-log>last: {{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { icon } from "@ui-kit/icons";
+import { createSignal } from "solid-js";
+import { Button } from "@ui-kit/solid";
+
+/** children mixes icon descriptions and text; the text still names the button. */
+export function Example() {
+  const [log, setLog] = createSignal("idle");
+  return (
+    <div class="row">
+      <Button onPress={() => setLog("downloaded")} children={[icon("download"), " Download"]} />
+      <Button onPress={() => setLog("opened")} children={["Open ", icon("external-link")]} />
+      <p data-log>last: {log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { icon } from "@ui-kit/icons";
+  import { Button } from "@ui-kit/svelte";
+
+  let log = $state("idle");
+</script>
+
+<div class="row">
+  <Button onPress={() => (log = "downloaded")} children={[icon("download"), " Download"]} />
+  <Button onPress={() => (log = "opened")} children={["Open ", icon("external-link")]} />
+  <p data-log>last: {log}</p>
 </div>
 `,
 };

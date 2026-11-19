@@ -13,6 +13,10 @@ import AlertDialogDecision from "../../../examples/components/alert-dialog/svelt
 import AutocompleteBasic from "../../../examples/components/autocomplete/svelte/basic.svelte";
 import AvatarImage from "../../../examples/components/avatar/svelte/image.svelte";
 import ButtonBasic from "../../../examples/components/button/svelte/basic.svelte";
+import ButtonIcon from "../../../examples/components/button/svelte/icon.svelte";
+import ButtonChildren from "../../../examples/components/button/svelte/children.svelte";
+import ButtonPending from "../../../examples/components/button/svelte/pending.svelte";
+import ButtonDisabled from "../../../examples/components/button/svelte/disabled.svelte";
 import ButtonGroupHorizontal from "../../../examples/components/button-group/svelte/horizontal.svelte";
 import CalendarBasic from "../../../examples/components/calendar/svelte/basic.svelte";
 import CarouselBasic from "../../../examples/components/carousel/svelte/basic.svelte";
@@ -92,6 +96,10 @@ const EXAMPLES = [
   ["autocomplete/basic", AutocompleteBasic],
   ["avatar/image", AvatarImage],
   ["button/basic", ButtonBasic],
+  ["button/icon", ButtonIcon],
+  ["button/children", ButtonChildren],
+  ["button/pending", ButtonPending],
+  ["button/disabled", ButtonDisabled],
   ["button-group/horizontal", ButtonGroupHorizontal],
   ["calendar/basic", CalendarBasic],
   ["carousel/basic", CarouselBasic],
@@ -172,7 +180,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(77);
+    expect(EXAMPLES).toHaveLength(81);
   });
 
   for (const [name, Example] of EXAMPLES) {
