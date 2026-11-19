@@ -105,6 +105,9 @@ const CURATED = [
   { component: "select", variant: "basic" },
   { component: "separator", variant: "horizontal" },
   { component: "slider", variant: "basic" },
+  { component: "slider", variant: "step" },
+  { component: "slider", variant: "disabled" },
+  { component: "slider", variant: "rtl" },
   { component: "sortable", variant: "vertical" },
   { component: "switch", variant: "basic" },
   { component: "table", variant: "sortable" },
@@ -517,6 +520,148 @@ export function Example() {
 
 <div class="stack">
   <Slider label="Volume" value={value} step={5} onValueChange={changed} />
+  <p data-log>value: {value}</p>
+</div>
+`,
+};
+
+TEMPLATES["slider/step"] = {
+  // Same controlled shape as basic; the readout keeps one decimal the way the
+  // React variant's toFixed(1) does.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Slider } from "@ui-kit/vue";
+
+  const value = ref(0.4);
+
+  function changed(next: number): void {
+    value.value = next;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Slider
+      label="Completion"
+      :min="0"
+      :max="1"
+      :step="0.1"
+      :value="value"
+      :on-value-change="changed"
+    />
+    <p data-log>value: {{ value.toFixed(1) }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Slider } from "@ui-kit/solid";
+
+/** Controlled, min 0 max 1 step 0.1: every settled value keeps one decimal. */
+export function Example() {
+  const [value, setValue] = createSignal(0.4);
+  return (
+    <div class="stack">
+      <Slider
+        label="Completion"
+        min={0}
+        max={1}
+        step={0.1}
+        value={value()}
+        onValueChange={setValue}
+      />
+      <p data-log>value: {value().toFixed(1)}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Slider } from "@ui-kit/svelte";
+
+  let value = $state(0.4);
+
+  function changed(next: number): void {
+    value = next;
+  }
+</script>
+
+<div class="stack">
+  <Slider label="Completion" min={0} max={1} step={0.1} value={value} onValueChange={changed} />
+  <p data-log>value: {value.toFixed(1)}</p>
+</div>
+`,
+};
+
+TEMPLATES["slider/disabled"] = {
+  vue: `<script setup lang="ts">
+  import { Slider } from "@ui-kit/vue";
+</script>
+
+<template>
+  <Slider label="Volume" :default-value="40" :disabled="true" />
+</template>
+`,
+  solid: `import { Slider } from "@ui-kit/solid";
+
+/** disabled keeps the thumb, leaves the tab order and refuses input. */
+export function Example() {
+  return <Slider label="Volume" defaultValue={40} disabled />;
+}
+`,
+  svelte: `<script lang="ts">
+  import { Slider } from "@ui-kit/svelte";
+</script>
+
+<Slider label="Volume" defaultValue={40} disabled />
+`,
+};
+
+TEMPLATES["slider/rtl"] = {
+  // The React variant reads the value back on pointer/key up; the controlled
+  // port shows it live instead, inside the same dir="rtl" wrapper.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Slider } from "@ui-kit/vue";
+
+  const value = ref(30);
+
+  function changed(next: number): void {
+    value.value = next;
+  }
+</script>
+
+<template>
+  <div dir="rtl" class="stack">
+    <Slider label="Volume" :value="value" :step="10" :on-value-change="changed" />
+    <p data-log>value: {{ value }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Slider } from "@ui-kit/solid";
+
+/** dir="rtl" swaps the horizontal arrows and counts the drag from the right. */
+export function Example() {
+  const [value, setValue] = createSignal(30);
+  return (
+    <div dir="rtl" class="stack">
+      <Slider label="Volume" value={value()} step={10} onValueChange={setValue} />
+      <p data-log>value: {value()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Slider } from "@ui-kit/svelte";
+
+  let value = $state(30);
+
+  function changed(next: number): void {
+    value = next;
+  }
+</script>
+
+<div dir="rtl" class="stack">
+  <Slider label="Volume" value={value} step={10} onValueChange={changed} />
   <p data-log>value: {value}</p>
 </div>
 `,
