@@ -68,6 +68,8 @@ import ListboxBasic from "../../../examples/components/listbox/vue/basic.vue";
 import MenuBasic from "../../../examples/components/menu/vue/basic.vue";
 import MenubarBasic from "../../../examples/components/menubar/vue/basic.vue";
 import MeterBasic from "../../../examples/components/meter/vue/basic.vue";
+import MeterOutOfRange from "../../../examples/components/meter/vue/out-of-range.vue";
+import MeterThresholds from "../../../examples/components/meter/vue/thresholds.vue";
 import NavigationMenuBasic from "../../../examples/components/navigation-menu/vue/basic.vue";
 import NumberInputBasic from "../../../examples/components/number-input/vue/basic.vue";
 import NumberInputStates from "../../../examples/components/number-input/vue/states.vue";
@@ -226,6 +228,8 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["menu/basic", MenuBasic],
   ["menubar/basic", MenubarBasic],
   ["meter/basic", MeterBasic],
+  ["meter/out-of-range", MeterOutOfRange],
+  ["meter/thresholds", MeterThresholds],
   ["navigation-menu/basic", NavigationMenuBasic],
   ["number-input/basic", NumberInputBasic],
   ["number-input/states", NumberInputStates],
@@ -331,7 +335,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(156);
+    expect(EXAMPLES).toHaveLength(158);
   });
 
   for (const [name, Example] of EXAMPLES) {

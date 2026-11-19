@@ -121,6 +121,8 @@ const CURATED = [
   { component: "menu", variant: "basic" },
   { component: "menubar", variant: "basic" },
   { component: "meter", variant: "basic" },
+  { component: "meter", variant: "thresholds" },
+  { component: "meter", variant: "out-of-range" },
   { component: "navigation-menu", variant: "basic" },
   { component: "number-input", variant: "basic" },
   { component: "number-input", variant: "decimal" },
@@ -7497,6 +7499,98 @@ export function Example() {
 <div class="stack">
   <Meter value={62} label="Disk used" valueText="62 percent" />
   <p class="muted">62 of 100</p>
+</div>
+`,
+};
+
+TEMPLATES["meter/thresholds"] = {
+  // The state is computed with the HTML <meter> rules: optimal where the
+  // optimum lives, critical opposite it, suboptimal between.
+  vue: `<script setup lang="ts">
+  import { Meter } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="stack">
+    <Meter :value="90" :low="20" :high="80" :optimum="10" label="Response time" value-text="90 ms" />
+    <p class="muted">Optimum below low: 90 is in the high region, so critical.</p>
+    <Meter :value="90" :low="20" :high="80" :optimum="50" label="Stock level" value-text="90 units" />
+    <p class="muted">Optimum in the middle: 90 is outside the middle, so critical too.</p>
+    <Meter :value="90" :low="20" :high="80" :optimum="95" label="Capacity" value-text="90 percent" />
+    <p class="muted">Optimum above high: 90 is in the high region, so optimal.</p>
+  </div>
+</template>
+`,
+  solid: `import { Meter } from "@ui-kit/solid";
+
+/** Same value, three optimum placements: the state follows the HTML rules. */
+export function Example() {
+  return (
+    <div class="stack">
+      <Meter value={90} low={20} high={80} optimum={10} label="Response time" valueText="90 ms" />
+      <p class="muted">Optimum below low: 90 is in the high region, so critical.</p>
+      <Meter value={90} low={20} high={80} optimum={50} label="Stock level" valueText="90 units" />
+      <p class="muted">Optimum in the middle: 90 is outside the middle, so critical too.</p>
+      <Meter value={90} low={20} high={80} optimum={95} label="Capacity" valueText="90 percent" />
+      <p class="muted">Optimum above high: 90 is in the high region, so optimal.</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Meter } from "@ui-kit/svelte";
+</script>
+
+<div class="stack">
+  <Meter value={90} low={20} high={80} optimum={10} label="Response time" valueText="90 ms" />
+  <p class="muted">Optimum below low: 90 is in the high region, so critical.</p>
+  <Meter value={90} low={20} high={80} optimum={50} label="Stock level" valueText="90 units" />
+  <p class="muted">Optimum in the middle: 90 is outside the middle, so critical too.</p>
+  <Meter value={90} low={20} high={80} optimum={95} label="Capacity" valueText="90 percent" />
+  <p class="muted">Optimum above high: 90 is in the high region, so optimal.</p>
+</div>
+`,
+};
+
+TEMPLATES["meter/out-of-range"] = {
+  // A value beyond max is clamped before it is announced; swapped
+  // thresholds are ordered, not treated as a broken range.
+  vue: `<script setup lang="ts">
+  import { Meter } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="stack">
+    <Meter :value="150" :max="100" label="Over quota" value-text="150 percent requested" />
+    <p class="muted">value 150 with max 100 is announced as 100.</p>
+    <Meter :value="40" :low="80" :high="20" label="Swapped thresholds" value-text="40" />
+    <p class="muted">low 80 and high 20 are ordered to low 20 and high 80.</p>
+  </div>
+</template>
+`,
+  solid: `import { Meter } from "@ui-kit/solid";
+
+/** Out-of-range clamps; swapped low/high are ordered before use. */
+export function Example() {
+  return (
+    <div class="stack">
+      <Meter value={150} max={100} label="Over quota" valueText="150 percent requested" />
+      <p class="muted">value 150 with max 100 is announced as 100.</p>
+      <Meter value={40} low={80} high={20} label="Swapped thresholds" valueText="40" />
+      <p class="muted">low 80 and high 20 are ordered to low 20 and high 80.</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Meter } from "@ui-kit/svelte";
+</script>
+
+<div class="stack">
+  <Meter value={150} max={100} label="Over quota" valueText="150 percent requested" />
+  <p class="muted">value 150 with max 100 is announced as 100.</p>
+  <Meter value={40} low={80} high={20} label="Swapped thresholds" valueText="40" />
+  <p class="muted">low 80 and high 20 are ordered to low 20 and high 80.</p>
 </div>
 `,
 };

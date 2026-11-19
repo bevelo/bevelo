@@ -67,6 +67,8 @@ import ListboxBasic from "../../../examples/components/listbox/svelte/basic.svel
 import MenuBasic from "../../../examples/components/menu/svelte/basic.svelte";
 import MenubarBasic from "../../../examples/components/menubar/svelte/basic.svelte";
 import MeterBasic from "../../../examples/components/meter/svelte/basic.svelte";
+import MeterOutOfRange from "../../../examples/components/meter/svelte/out-of-range.svelte";
+import MeterThresholds from "../../../examples/components/meter/svelte/thresholds.svelte";
 import NavigationMenuBasic from "../../../examples/components/navigation-menu/svelte/basic.svelte";
 import NumberInputBasic from "../../../examples/components/number-input/svelte/basic.svelte";
 import NumberInputStates from "../../../examples/components/number-input/svelte/states.svelte";
@@ -225,6 +227,8 @@ const EXAMPLES = [
   ["menu/basic", MenuBasic],
   ["menubar/basic", MenubarBasic],
   ["meter/basic", MeterBasic],
+  ["meter/out-of-range", MeterOutOfRange],
+  ["meter/thresholds", MeterThresholds],
   ["navigation-menu/basic", NavigationMenuBasic],
   ["number-input/basic", NumberInputBasic],
   ["number-input/states", NumberInputStates],
@@ -330,7 +334,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(156);
+    expect(EXAMPLES).toHaveLength(158);
   });
 
   for (const [name, Example] of EXAMPLES) {

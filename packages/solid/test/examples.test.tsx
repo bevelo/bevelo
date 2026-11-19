@@ -68,6 +68,8 @@ import { Example as ListboxBasic } from "../../../examples/components/listbox/so
 import { Example as MenuBasic } from "../../../examples/components/menu/solid/basic";
 import { Example as MenubarBasic } from "../../../examples/components/menubar/solid/basic";
 import { Example as MeterBasic } from "../../../examples/components/meter/solid/basic";
+import { Example as MeterOutOfRange } from "../../../examples/components/meter/solid/out-of-range";
+import { Example as MeterThresholds } from "../../../examples/components/meter/solid/thresholds";
 import { Example as NavigationMenuBasic } from "../../../examples/components/navigation-menu/solid/basic";
 import { Example as NumberInputBasic } from "../../../examples/components/number-input/solid/basic";
 import { Example as NumberInputStates } from "../../../examples/components/number-input/solid/states";
@@ -226,6 +228,8 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["menu/basic", MenuBasic],
   ["menubar/basic", MenubarBasic],
   ["meter/basic", MeterBasic],
+  ["meter/out-of-range", MeterOutOfRange],
+  ["meter/thresholds", MeterThresholds],
   ["navigation-menu/basic", NavigationMenuBasic],
   ["number-input/basic", NumberInputBasic],
   ["number-input/states", NumberInputStates],
@@ -346,7 +350,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(156);
+    expect(EXAMPLES).toHaveLength(158);
   });
 
   for (const [name, Example] of EXAMPLES) {
