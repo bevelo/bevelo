@@ -8,6 +8,7 @@
     "forms",
     "server-rendering",
     "popups",
+    "lists-and-menus",
     "react-parity"
   ]
 }
