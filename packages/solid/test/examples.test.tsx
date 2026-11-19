@@ -18,6 +18,11 @@ import { Example as ButtonGroupHorizontal } from "../../../examples/components/b
 import { Example as CalendarBasic } from "../../../examples/components/calendar/solid/basic";
 import { Example as CarouselBasic } from "../../../examples/components/carousel/solid/basic";
 import { Example as CheckboxBasic } from "../../../examples/components/checkbox/solid/basic";
+import { Example as CheckboxCustomMark } from "../../../examples/components/checkbox/solid/custom-mark";
+import { Example as CheckboxButtonShape } from "../../../examples/components/checkbox/solid/button-shape";
+import { Example as CheckboxDisabled } from "../../../examples/components/checkbox/solid/disabled";
+import { Example as CheckboxIndeterminate } from "../../../examples/components/checkbox/solid/indeterminate";
+import { Example as CheckboxControlled } from "../../../examples/components/checkbox/solid/controlled";
 import { Example as CheckboxGroupBasic } from "../../../examples/components/checkbox-group/solid/basic";
 import { Example as CollapsibleBasic } from "../../../examples/components/collapsible/solid/basic";
 import { Example as ColorPickerBasic } from "../../../examples/components/color-picker/solid/basic";
@@ -92,6 +97,11 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["calendar/basic", CalendarBasic],
   ["carousel/basic", CarouselBasic],
   ["checkbox/basic", CheckboxBasic],
+  ["checkbox/custom-mark", CheckboxCustomMark],
+  ["checkbox/button-shape", CheckboxButtonShape],
+  ["checkbox/disabled", CheckboxDisabled],
+  ["checkbox/indeterminate", CheckboxIndeterminate],
+  ["checkbox/controlled", CheckboxControlled],
   ["checkbox-group/basic", CheckboxGroupBasic],
   ["collapsible/basic", CollapsibleBasic],
   ["color-picker/basic", ColorPickerBasic],
@@ -178,7 +188,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(72);
+    expect(EXAMPLES).toHaveLength(77);
   });
 
   for (const [name, Example] of EXAMPLES) {

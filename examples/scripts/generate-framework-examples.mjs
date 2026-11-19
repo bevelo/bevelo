@@ -71,6 +71,11 @@ const CURATED = [
   { component: "calendar", variant: "basic" },
   { component: "carousel", variant: "basic" },
   { component: "checkbox", variant: "basic" },
+  { component: "checkbox", variant: "controlled" },
+  { component: "checkbox", variant: "indeterminate" },
+  { component: "checkbox", variant: "disabled" },
+  { component: "checkbox", variant: "button-shape" },
+  { component: "checkbox", variant: "custom-mark" },
   { component: "checkbox-group", variant: "basic" },
   { component: "collapsible", variant: "basic" },
   { component: "color-picker", variant: "basic" },
@@ -676,6 +681,338 @@ export function Example() {
 <div class="stack">
   <Checkbox label="Email me a weekly summary" defaultChecked onCheckedChange={changed} />
   <p class="muted" data-log>Last reported: {last}</p>
+</div>
+`,
+};
+
+TEMPLATES["checkbox/controlled"] = {
+  // checked is the host's: the box reports and moves only when the callback
+  // writes the value back.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Checkbox } from "@ui-kit/vue";
+
+  const accepted = ref(false);
+</script>
+
+<template>
+  <div class="stack">
+    <Checkbox label="I accept the terms" :checked="accepted" :on-checked-change="(next) => (accepted = next)" />
+    <p class="muted" data-log>accepted: {{ accepted }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Checkbox } from "@ui-kit/solid";
+
+/** Controlled: the prop is the value; the report only asks for the next one. */
+export function Example() {
+  const [accepted, setAccepted] = createSignal(false);
+  return (
+    <div class="stack">
+      <Checkbox label="I accept the terms" checked={accepted()} onCheckedChange={setAccepted} />
+      <p class="muted" data-log>accepted: {String(accepted())}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Checkbox } from "@ui-kit/svelte";
+
+  let accepted = $state(false);
+
+  function changed(next: boolean): void {
+    accepted = next;
+  }
+</script>
+
+<div class="stack">
+  <Checkbox label="I accept the terms" checked={accepted} onCheckedChange={changed} />
+  <p class="muted" data-log>accepted: {String(accepted)}</p>
+</div>
+`,
+};
+
+TEMPLATES["checkbox/indeterminate"] = {
+  // The parent mirrors its children: all checked, some checked, none. Its own
+  // report replaces the whole selection, each child's report edits one entry.
+  vue: `<script setup lang="ts">
+  import { computed, ref } from "vue";
+  import { Checkbox } from "@ui-kit/vue";
+
+  const permissions = ["Read", "Write", "Admin"];
+  const selected = ref(["Read"]);
+  const all = computed(() => selected.value.length === permissions.length);
+  const mixed = computed(() => selected.value.length > 0 && !all.value);
+
+  function parentChanged(checked: boolean): void {
+    selected.value = checked ? [...permissions] : [];
+  }
+
+  function childChanged(permission: string, checked: boolean): void {
+    selected.value = checked
+      ? [...selected.value, permission]
+      : selected.value.filter((entry) => entry !== permission);
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Checkbox
+      label="All permissions"
+      :checked="all"
+      :indeterminate="mixed"
+      :on-checked-change="parentChanged"
+    />
+    <div class="stack">
+      <Checkbox
+        v-for="permission in permissions"
+        :key="permission"
+        :label="permission"
+        :checked="selected.includes(permission)"
+        :on-checked-change="(next) => childChanged(permission, next)"
+      />
+    </div>
+    <p class="muted" data-log>{{ selected.length }} of {{ permissions.length }} selected</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Checkbox } from "@ui-kit/solid";
+
+const permissions = ["Read", "Write", "Admin"] as const;
+
+/** The parent mirrors its children; each child edits one entry of the set. */
+export function Example() {
+  const [selected, setSelected] = createSignal<string[]>(["Read"]);
+  const all = () => selected().length === permissions.length;
+  const mixed = () => selected().length > 0 && !all();
+  return (
+    <div class="stack">
+      <Checkbox
+        label="All permissions"
+        checked={all()}
+        indeterminate={mixed()}
+        onCheckedChange={(checked) => setSelected(checked ? [...permissions] : [])}
+      />
+      <div class="stack">
+        {permissions.map((permission) => (
+          <Checkbox
+            label={permission}
+            checked={selected().includes(permission)}
+            onCheckedChange={(checked) =>
+              setSelected((current) =>
+                checked ? [...current, permission] : current.filter((entry) => entry !== permission),
+              )
+            }
+          />
+        ))}
+      </div>
+      <p class="muted" data-log>
+        {selected().length} of {permissions.length} selected
+      </p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Checkbox } from "@ui-kit/svelte";
+
+  const permissions = ["Read", "Write", "Admin"];
+  let selected = $state(["Read"]);
+  const all = $derived(selected.length === permissions.length);
+  const mixed = $derived(selected.length > 0 && !all);
+
+  function parentChanged(checked: boolean): void {
+    selected = checked ? [...permissions] : [];
+  }
+
+  function childChanged(permission: string, checked: boolean): void {
+    selected = checked
+      ? [...selected, permission]
+      : selected.filter((entry) => entry !== permission);
+  }
+</script>
+
+<div class="stack">
+  <Checkbox
+    label="All permissions"
+    checked={all}
+    indeterminate={mixed}
+    onCheckedChange={parentChanged}
+  />
+  <div class="stack">
+    {#each permissions as permission (permission)}
+      <Checkbox
+        label={permission}
+        checked={selected.includes(permission)}
+        onCheckedChange={(next) => childChanged(permission, next)}
+      />
+    {/each}
+  </div>
+  <p class="muted" data-log>{selected.length} of {permissions.length} selected</p>
+</div>
+`,
+};
+
+TEMPLATES["checkbox/disabled"] = {
+  vue: `<script setup lang="ts">
+  import { Checkbox } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="stack">
+    <Checkbox label="Unavailable option" disabled />
+    <Checkbox label="Already agreed" :default-checked="true" disabled />
+  </div>
+</template>
+`,
+  solid: `import { Checkbox } from "@ui-kit/solid";
+
+/** A checked disabled box keeps its state; both leave the tab order. */
+export function Example() {
+  return (
+    <div class="stack">
+      <Checkbox label="Unavailable option" disabled />
+      <Checkbox label="Already agreed" defaultChecked disabled />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Checkbox } from "@ui-kit/svelte";
+</script>
+
+<div class="stack">
+  <Checkbox label="Unavailable option" disabled />
+  <Checkbox label="Already agreed" defaultChecked disabled />
+</div>
+`,
+};
+
+TEMPLATES["checkbox/button-shape"] = {
+  // renderAsButton draws button[role=checkbox]: Space toggles, Enter is
+  // swallowed, and a disabled one carries aria-disabled, not the attribute.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Checkbox } from "@ui-kit/vue";
+
+  const pinned = ref(false);
+</script>
+
+<template>
+  <div class="stack">
+    <Checkbox render-as-button label="Pin to top" :checked="pinned" :on-checked-change="(next) => (pinned = next)" />
+    <Checkbox render-as-button label="Unavailable pin" disabled />
+    <p class="muted" data-log>pinned: {{ pinned }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Checkbox } from "@ui-kit/solid";
+
+/** renderAsButton: role=checkbox on a real button; Enter never activates. */
+export function Example() {
+  const [pinned, setPinned] = createSignal(false);
+  return (
+    <div class="stack">
+      <Checkbox renderAsButton label="Pin to top" checked={pinned()} onCheckedChange={setPinned} />
+      <Checkbox renderAsButton label="Unavailable pin" disabled />
+      <p class="muted" data-log>pinned: {String(pinned())}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Checkbox } from "@ui-kit/svelte";
+
+  let pinned = $state(false);
+</script>
+
+<div class="stack">
+  <Checkbox renderAsButton label="Pin to top" checked={pinned} onCheckedChange={(next) => (pinned = next)} />
+  <Checkbox renderAsButton label="Unavailable pin" disabled />
+  <p class="muted" data-log>pinned: {String(pinned)}</p>
+</div>
+`,
+};
+
+TEMPLATES["checkbox/custom-mark"] = {
+  // indicator replaces the tick with the host's star; the mark stays
+  // aria-hidden, so the label plus state is all a reader hears.
+  vue: `<script setup lang="ts">
+  import { icon } from "@ui-kit/icons";
+  import { ref } from "vue";
+  import { Checkbox } from "@ui-kit/vue";
+
+  const watched = ref(false);
+  const mark = [icon("star")];
+</script>
+
+<template>
+  <div class="stack">
+    <Checkbox
+      label="Watch this repository"
+      :indicator="mark"
+      :checked="watched"
+      :on-checked-change="(next) => (watched = next)"
+    />
+    <Checkbox label="Watch releases" :indicator="mark" :default-checked="true" />
+    <p class="muted" data-log>watching: {{ watched }}</p>
+    <p class="muted">
+      A screen reader reads the label and the checked state, never the star: the mark is
+      decoration, and the label is the checkbox's name.
+    </p>
+  </div>
+</template>
+`,
+  solid: `import { icon } from "@ui-kit/icons";
+import { createSignal } from "solid-js";
+import { Checkbox } from "@ui-kit/solid";
+
+/** indicator replaces the tick; the star is aria-hidden decoration. */
+export function Example() {
+  const [watched, setWatched] = createSignal(false);
+  const mark = [icon("star")];
+  return (
+    <div class="stack">
+      <Checkbox
+        label="Watch this repository"
+        indicator={mark}
+        checked={watched()}
+        onCheckedChange={setWatched}
+      />
+      <Checkbox label="Watch releases" indicator={mark} defaultChecked />
+      <p class="muted" data-log>watching: {String(watched())}</p>
+      <p class="muted">
+        A screen reader reads the label and the checked state, never the star: the mark is
+        decoration, and the label is the checkbox's name.
+      </p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { icon } from "@ui-kit/icons";
+  import { Checkbox } from "@ui-kit/svelte";
+
+  let watched = $state(false);
+  const mark = [icon("star")];
+</script>
+
+<div class="stack">
+  <Checkbox
+    label="Watch this repository"
+    indicator={mark}
+    checked={watched}
+    onCheckedChange={(next) => (watched = next)}
+  />
+  <Checkbox label="Watch releases" indicator={mark} defaultChecked />
+  <p class="muted" data-log>watching: {String(watched)}</p>
+  <p class="muted">
+    A screen reader reads the label and the checked state, never the star: the mark is
+    decoration, and the label is the checkbox's name.
+  </p>
 </div>
 `,
 };

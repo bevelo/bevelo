@@ -18,6 +18,11 @@ import ButtonGroupHorizontal from "../../../examples/components/button-group/vue
 import CalendarBasic from "../../../examples/components/calendar/vue/basic.vue";
 import CarouselBasic from "../../../examples/components/carousel/vue/basic.vue";
 import CheckboxBasic from "../../../examples/components/checkbox/vue/basic.vue";
+import CheckboxCustomMark from "../../../examples/components/checkbox/vue/custom-mark.vue";
+import CheckboxButtonShape from "../../../examples/components/checkbox/vue/button-shape.vue";
+import CheckboxDisabled from "../../../examples/components/checkbox/vue/disabled.vue";
+import CheckboxIndeterminate from "../../../examples/components/checkbox/vue/indeterminate.vue";
+import CheckboxControlled from "../../../examples/components/checkbox/vue/controlled.vue";
 import CheckboxGroupBasic from "../../../examples/components/checkbox-group/vue/basic.vue";
 import CollapsibleBasic from "../../../examples/components/collapsible/vue/basic.vue";
 import ColorPickerBasic from "../../../examples/components/color-picker/vue/basic.vue";
@@ -92,6 +97,11 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["calendar/basic", CalendarBasic],
   ["carousel/basic", CarouselBasic],
   ["checkbox/basic", CheckboxBasic],
+  ["checkbox/custom-mark", CheckboxCustomMark],
+  ["checkbox/button-shape", CheckboxButtonShape],
+  ["checkbox/disabled", CheckboxDisabled],
+  ["checkbox/indeterminate", CheckboxIndeterminate],
+  ["checkbox/controlled", CheckboxControlled],
   ["checkbox-group/basic", CheckboxGroupBasic],
   ["collapsible/basic", CollapsibleBasic],
   ["color-picker/basic", ColorPickerBasic],
@@ -163,7 +173,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(72);
+    expect(EXAMPLES).toHaveLength(77);
   });
 
   for (const [name, Example] of EXAMPLES) {

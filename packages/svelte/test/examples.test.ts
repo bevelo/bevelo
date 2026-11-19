@@ -17,6 +17,11 @@ import ButtonGroupHorizontal from "../../../examples/components/button-group/sve
 import CalendarBasic from "../../../examples/components/calendar/svelte/basic.svelte";
 import CarouselBasic from "../../../examples/components/carousel/svelte/basic.svelte";
 import CheckboxBasic from "../../../examples/components/checkbox/svelte/basic.svelte";
+import CheckboxCustomMark from "../../../examples/components/checkbox/svelte/custom-mark.svelte";
+import CheckboxButtonShape from "../../../examples/components/checkbox/svelte/button-shape.svelte";
+import CheckboxDisabled from "../../../examples/components/checkbox/svelte/disabled.svelte";
+import CheckboxIndeterminate from "../../../examples/components/checkbox/svelte/indeterminate.svelte";
+import CheckboxControlled from "../../../examples/components/checkbox/svelte/controlled.svelte";
 import CheckboxGroupBasic from "../../../examples/components/checkbox-group/svelte/basic.svelte";
 import CollapsibleBasic from "../../../examples/components/collapsible/svelte/basic.svelte";
 import ColorPickerBasic from "../../../examples/components/color-picker/svelte/basic.svelte";
@@ -91,6 +96,11 @@ const EXAMPLES = [
   ["calendar/basic", CalendarBasic],
   ["carousel/basic", CarouselBasic],
   ["checkbox/basic", CheckboxBasic],
+  ["checkbox/custom-mark", CheckboxCustomMark],
+  ["checkbox/button-shape", CheckboxButtonShape],
+  ["checkbox/disabled", CheckboxDisabled],
+  ["checkbox/indeterminate", CheckboxIndeterminate],
+  ["checkbox/controlled", CheckboxControlled],
   ["checkbox-group/basic", CheckboxGroupBasic],
   ["collapsible/basic", CollapsibleBasic],
   ["color-picker/basic", ColorPickerBasic],
@@ -162,7 +172,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(72);
+    expect(EXAMPLES).toHaveLength(77);
   });
 
   for (const [name, Example] of EXAMPLES) {
