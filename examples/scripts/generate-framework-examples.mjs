@@ -129,6 +129,10 @@ const CURATED = [
   { component: "switch", variant: "custom-mark" },
   { component: "table", variant: "sortable" },
   { component: "tabs", variant: "basic" },
+  { component: "tabs", variant: "controlled" },
+  { component: "tabs", variant: "manual" },
+  { component: "tabs", variant: "vertical" },
+  { component: "tabs", variant: "missing-value" },
   { component: "textarea", variant: "basic" },
   { component: "time-input", variant: "basic" },
   { component: "timeline", variant: "basic" },
@@ -1963,6 +1967,262 @@ export function Example() {
 </script>
 
 <Tabs label="Account" defaultValue="profile" items={items} />
+`,
+};
+
+TEMPLATES["tabs/controlled"] = {
+  // The host owns the value: a press reports the next one, and the button
+  // below selects Sent without the tablist ever seeing a private copy.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Tabs } from "@ui-kit/vue";
+
+  const value = ref("inbox");
+
+  const items = [
+    { value: "inbox", label: "Inbox", content: [{ tag: "p", children: ["Four unread messages."] }] },
+    { value: "drafts", label: "Drafts", content: [{ tag: "p", children: ["Two drafts, both unsent for a week."] }] },
+    { value: "sent", label: "Sent", content: [{ tag: "p", children: ["Nothing new since Tuesday."] }] },
+  ];
+</script>
+
+<template>
+  <div class="stack">
+    <Tabs label="Messages" :value="value" :on-value-change="(next) => (value = next)" :items="items" />
+    <p data-log>host value: {{ value }}</p>
+    <button type="button" @click="value = 'sent'">Select Sent from the host</button>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Tabs } from "@ui-kit/solid";
+
+const items = [
+  { value: "inbox", label: "Inbox", content: [{ tag: "p", children: ["Four unread messages."] }] },
+  { value: "drafts", label: "Drafts", content: [{ tag: "p", children: ["Two drafts, both unsent for a week."] }] },
+  { value: "sent", label: "Sent", content: [{ tag: "p", children: ["Nothing new since Tuesday."] }] },
+];
+
+/** Controlled: the prop is the selection; the host button writes it directly. */
+export function Example() {
+  const [value, setValue] = createSignal("inbox");
+  return (
+    <div class="stack">
+      <Tabs label="Messages" value={value()} onValueChange={setValue} items={items} />
+      <p data-log>host value: {value()}</p>
+      <button type="button" onClick={() => setValue("sent")}>
+        Select Sent from the host
+      </button>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Tabs } from "@ui-kit/svelte";
+
+  let value = $state("inbox");
+
+  const items = [
+    { value: "inbox", label: "Inbox", content: [{ tag: "p", children: ["Four unread messages."] }] },
+    { value: "drafts", label: "Drafts", content: [{ tag: "p", children: ["Two drafts, both unsent for a week."] }] },
+    { value: "sent", label: "Sent", content: [{ tag: "p", children: ["Nothing new since Tuesday."] }] },
+  ];
+</script>
+
+<div class="stack">
+  <Tabs label="Messages" value={value} onValueChange={(next) => (value = next)} items={items} />
+  <p data-log>host value: {value}</p>
+  <button type="button" onclick={() => (value = "sent")}>Select Sent from the host</button>
+</div>
+`,
+};
+
+TEMPLATES["tabs/manual"] = {
+  // activationMode=manual: arrows move focus only; Enter or Space selects.
+  // The fourth tab is disabled, so the arrows skip it.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Tabs } from "@ui-kit/vue";
+
+  const value = ref("inbox");
+
+  const items = [
+    { value: "inbox", label: "Inbox", content: [{ tag: "p", children: ["Selected when the host was last told."] }] },
+    { value: "drafts", label: "Drafts", content: [{ tag: "p", children: ["Arrow here and the panel stays on Inbox until you press Enter."] }] },
+    { value: "sent", label: "Sent", content: [{ tag: "p", children: ["Nothing new since Tuesday."] }] },
+    { value: "archive", label: "Archive", disabled: true, content: [{ tag: "p", children: ["Never shown: the tab cannot be selected."] }] },
+  ];
+</script>
+
+<template>
+  <div class="stack">
+    <Tabs
+      label="Mailboxes"
+      activation-mode="manual"
+      :value="value"
+      :on-value-change="(next) => (value = next)"
+      :items="items"
+    />
+    <p data-log>selected: {{ value }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Tabs } from "@ui-kit/solid";
+
+const items = [
+  { value: "inbox", label: "Inbox", content: [{ tag: "p", children: ["Selected when the host was last told."] }] },
+  { value: "drafts", label: "Drafts", content: [{ tag: "p", children: ["Arrow here and the panel stays on Inbox until you press Enter."] }] },
+  { value: "sent", label: "Sent", content: [{ tag: "p", children: ["Nothing new since Tuesday."] }] },
+  { value: "archive", label: "Archive", disabled: true, content: [{ tag: "p", children: ["Never shown: the tab cannot be selected."] }] },
+];
+
+/** Manual activation: arrows move focus, Enter or Space selects. */
+export function Example() {
+  const [value, setValue] = createSignal("inbox");
+  return (
+    <div class="stack">
+      <Tabs
+        label="Mailboxes"
+        activationMode="manual"
+        value={value()}
+        onValueChange={setValue}
+        items={items}
+      />
+      <p data-log>selected: {value()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Tabs } from "@ui-kit/svelte";
+
+  let value = $state("inbox");
+
+  const items = [
+    { value: "inbox", label: "Inbox", content: [{ tag: "p", children: ["Selected when the host was last told."] }] },
+    { value: "drafts", label: "Drafts", content: [{ tag: "p", children: ["Arrow here and the panel stays on Inbox until you press Enter."] }] },
+    { value: "sent", label: "Sent", content: [{ tag: "p", children: ["Nothing new since Tuesday."] }] },
+    { value: "archive", label: "Archive", disabled: true, content: [{ tag: "p", children: ["Never shown: the tab cannot be selected."] }] },
+  ];
+</script>
+
+<div class="stack">
+  <Tabs
+    label="Mailboxes"
+    activationMode="manual"
+    value={value}
+    onValueChange={(next) => (value = next)}
+    items={items}
+  />
+  <p data-log>selected: {value}</p>
+</div>
+`,
+};
+
+TEMPLATES["tabs/vertical"] = {
+  vue: `<script setup lang="ts">
+  import { Tabs } from "@ui-kit/vue";
+
+  const items = [
+    { value: "build", label: "Build", content: [{ tag: "p", children: ["Passed in 3 minutes 40 seconds."] }] },
+    { value: "test", label: "Test", content: [{ tag: "p", children: ["Two flaky specs were retried and passed."] }] },
+    { value: "deploy", label: "Deploy", content: [{ tag: "p", children: ["Waiting for an approver."] }] },
+  ];
+</script>
+
+<template>
+  <Tabs label="Release stages" orientation="vertical" default-value="build" :items="items" />
+</template>
+`,
+  solid: `import { Tabs } from "@ui-kit/solid";
+
+const items = [
+  { value: "build", label: "Build", content: [{ tag: "p", children: ["Passed in 3 minutes 40 seconds."] }] },
+  { value: "test", label: "Test", content: [{ tag: "p", children: ["Two flaky specs were retried and passed."] }] },
+  { value: "deploy", label: "Deploy", content: [{ tag: "p", children: ["Waiting for an approver."] }] },
+];
+
+/** Vertical: the vertical arrows move, the horizontal ones are ignored. */
+export function Example() {
+  return <Tabs label="Release stages" orientation="vertical" defaultValue="build" items={items} />;
+}
+`,
+  svelte: `<script lang="ts">
+  import { Tabs } from "@ui-kit/svelte";
+
+  const items = [
+    { value: "build", label: "Build", content: [{ tag: "p", children: ["Passed in 3 minutes 40 seconds."] }] },
+    { value: "test", label: "Test", content: [{ tag: "p", children: ["Two flaky specs were retried and passed."] }] },
+    { value: "deploy", label: "Deploy", content: [{ tag: "p", children: ["Waiting for an approver."] }] },
+  ];
+</script>
+
+<Tabs label="Release stages" orientation="vertical" defaultValue="build" items={items} />
+`,
+};
+
+TEMPLATES["tabs/missing-value"] = {
+  // A controlled value naming no enabled tab selects nothing — the honest
+  // answer, not a silent fallback to the first tab.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Tabs } from "@ui-kit/vue";
+
+  const value = ref("archived");
+
+  const items = [
+    { value: "inbox", label: "Inbox", content: [{ tag: "p", children: ["Back on a tab that exists."] }] },
+    { value: "drafts", label: "Drafts", content: [{ tag: "p", children: ["Two drafts, both unsent for a week."] }] },
+  ];
+</script>
+
+<template>
+  <div class="stack">
+    <Tabs label="Messages" :value="value" :on-value-change="(next) => (value = next)" :items="items" />
+    <p data-log>host value: {{ value }}</p>
+    <button type="button" @click="value = 'inbox'">Point the value at a real tab</button>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Tabs } from "@ui-kit/solid";
+
+const items = [
+  { value: "inbox", label: "Inbox", content: [{ tag: "p", children: ["Back on a tab that exists."] }] },
+  { value: "drafts", label: "Drafts", content: [{ tag: "p", children: ["Two drafts, both unsent for a week."] }] },
+];
+
+/** A value that names no tab selects nothing; the tab stop still works. */
+export function Example() {
+  const [value, setValue] = createSignal("archived");
+  return (
+    <div class="stack">
+      <Tabs label="Messages" value={value()} onValueChange={setValue} items={items} />
+      <p data-log>host value: {value()}</p>
+      <button type="button" onClick={() => setValue("inbox")}>
+        Point the value at a real tab
+      </button>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Tabs } from "@ui-kit/svelte";
+
+  let value = $state("archived");
+
+  const items = [
+    { value: "inbox", label: "Inbox", content: [{ tag: "p", children: ["Back on a tab that exists."] }] },
+    { value: "drafts", label: "Drafts", content: [{ tag: "p", children: ["Two drafts, both unsent for a week."] }] },
+  ];
+</script>
+
+<div class="stack">
+  <Tabs label="Messages" value={value} onValueChange={(next) => (value = next)} items={items} />
+  <p data-log>host value: {value}</p>
+  <button type="button" onclick={() => (value = "inbox")}>Point the value at a real tab</button>
+</div>
 `,
 };
 

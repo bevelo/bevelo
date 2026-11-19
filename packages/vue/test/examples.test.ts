@@ -76,6 +76,10 @@ import SwitchDisabled from "../../../examples/components/switch/vue/disabled.vue
 import SwitchControlled from "../../../examples/components/switch/vue/controlled.vue";
 import TableSortable from "../../../examples/components/table/vue/sortable.vue";
 import TabsBasic from "../../../examples/components/tabs/vue/basic.vue";
+import TabsMissingValue from "../../../examples/components/tabs/vue/missing-value.vue";
+import TabsVertical from "../../../examples/components/tabs/vue/vertical.vue";
+import TabsManual from "../../../examples/components/tabs/vue/manual.vue";
+import TabsControlled from "../../../examples/components/tabs/vue/controlled.vue";
 import TextareaBasic from "../../../examples/components/textarea/vue/basic.vue";
 import TimeInputBasic from "../../../examples/components/time-input/vue/basic.vue";
 import TimelineBasic from "../../../examples/components/timeline/vue/basic.vue";
@@ -159,6 +163,10 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["switch/controlled", SwitchControlled],
   ["table/sortable", TableSortable],
   ["tabs/basic", TabsBasic],
+  ["tabs/missing-value", TabsMissingValue],
+  ["tabs/vertical", TabsVertical],
+  ["tabs/manual", TabsManual],
+  ["tabs/controlled", TabsControlled],
   ["textarea/basic", TextareaBasic],
   ["time-input/basic", TimeInputBasic],
   ["timeline/basic", TimelineBasic],
@@ -181,7 +189,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(81);
+    expect(EXAMPLES).toHaveLength(85);
   });
 
   for (const [name, Example] of EXAMPLES) {

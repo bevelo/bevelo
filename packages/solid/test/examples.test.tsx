@@ -76,6 +76,10 @@ import { Example as SwitchDisabled } from "../../../examples/components/switch/s
 import { Example as SwitchControlled } from "../../../examples/components/switch/solid/controlled";
 import { Example as TableSortable } from "../../../examples/components/table/solid/sortable";
 import { Example as TabsBasic } from "../../../examples/components/tabs/solid/basic";
+import { Example as TabsMissingValue } from "../../../examples/components/tabs/solid/missing-value";
+import { Example as TabsVertical } from "../../../examples/components/tabs/solid/vertical";
+import { Example as TabsManual } from "../../../examples/components/tabs/solid/manual";
+import { Example as TabsControlled } from "../../../examples/components/tabs/solid/controlled";
 import { Example as TextareaBasic } from "../../../examples/components/textarea/solid/basic";
 import { Example as TimeInputBasic } from "../../../examples/components/time-input/solid/basic";
 import { Example as TimelineBasic } from "../../../examples/components/timeline/solid/basic";
@@ -159,6 +163,10 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["switch/controlled", SwitchControlled],
   ["table/sortable", TableSortable],
   ["tabs/basic", TabsBasic],
+  ["tabs/missing-value", TabsMissingValue],
+  ["tabs/vertical", TabsVertical],
+  ["tabs/manual", TabsManual],
+  ["tabs/controlled", TabsControlled],
   ["textarea/basic", TextareaBasic],
   ["time-input/basic", TimeInputBasic],
   ["timeline/basic", TimelineBasic],
@@ -196,7 +204,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(81);
+    expect(EXAMPLES).toHaveLength(85);
   });
 
   for (const [name, Example] of EXAMPLES) {

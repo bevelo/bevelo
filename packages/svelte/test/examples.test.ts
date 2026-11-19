@@ -75,6 +75,10 @@ import SwitchDisabled from "../../../examples/components/switch/svelte/disabled.
 import SwitchControlled from "../../../examples/components/switch/svelte/controlled.svelte";
 import TableSortable from "../../../examples/components/table/svelte/sortable.svelte";
 import TabsBasic from "../../../examples/components/tabs/svelte/basic.svelte";
+import TabsMissingValue from "../../../examples/components/tabs/svelte/missing-value.svelte";
+import TabsVertical from "../../../examples/components/tabs/svelte/vertical.svelte";
+import TabsManual from "../../../examples/components/tabs/svelte/manual.svelte";
+import TabsControlled from "../../../examples/components/tabs/svelte/controlled.svelte";
 import TextareaBasic from "../../../examples/components/textarea/svelte/basic.svelte";
 import TimeInputBasic from "../../../examples/components/time-input/svelte/basic.svelte";
 import TimelineBasic from "../../../examples/components/timeline/svelte/basic.svelte";
@@ -158,6 +162,10 @@ const EXAMPLES = [
   ["switch/controlled", SwitchControlled],
   ["table/sortable", TableSortable],
   ["tabs/basic", TabsBasic],
+  ["tabs/missing-value", TabsMissingValue],
+  ["tabs/vertical", TabsVertical],
+  ["tabs/manual", TabsManual],
+  ["tabs/controlled", TabsControlled],
   ["textarea/basic", TextareaBasic],
   ["time-input/basic", TimeInputBasic],
   ["timeline/basic", TimelineBasic],
@@ -180,7 +188,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(81);
+    expect(EXAMPLES).toHaveLength(85);
   });
 
   for (const [name, Example] of EXAMPLES) {
