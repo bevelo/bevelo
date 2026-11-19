@@ -1,0 +1,71 @@
+---
+title: Async options
+description: Load search results, cancel stale requests, and fetch the next page — with the state machine, not a hook.
+---
+
+There is no `useAsyncOptions` here — the request lifecycle is host policy, so loading is a state machine (`initialAsyncOptions`, `asyncOptionsStep`, `canLoadMore` from `@ui-kit/core`) that returns the next state plus the work it asks the host for: a `request` to run, an `abort` to honour, a `dueAt` to schedule. The fetch, its cancellation and its caching are yours; the machine guarantees stale answers are dropped structurally because every answer quotes the request id it answers.
+
+The React wiring is a small local hook — this is the pattern the [lists and menus](/docs/react/lists-and-menus) page sketches:
+
+```tsx
+import { useCallback, useEffect, useRef, useState } from "react";
+import { asyncOptionsStep, initialAsyncOptions } from "@ui-kit/core";
+import type { AsyncOptionsState, AsyncOptionsEvent } from "@ui-kit/core";
+
+function useAsyncOptions<Item>(
+  loader: (request: { query: string; signal: AbortSignal }) => Promise<readonly Item[]>,
+) {
+  const [state, setState] = useState<AsyncOptionsState<Item>>(() => initialAsyncOptions<Item>());
+  const stateRef = useRef(state);
+  const loaderRef = useRef(loader);
+  loaderRef.current = loader;
+  const aborts = useRef(new Map<number, AbortController>());
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const dispatch = useCallback((event: AsyncOptionsEvent<Item>) => {
+    const step = asyncOptionsStep(stateRef.current, event);
+    stateRef.current = step.state;
+    setState(step.state);
+
+    if (step.abort !== null) {
+      aborts.current.get(step.abort)?.abort();
+      aborts.current.delete(step.abort);
+    }
+    if (step.state.dueAt !== null) {
+      if (timer.current !== null) clearTimeout(timer.current);
+      timer.current = setTimeout(
+        () => dispatch({ kind: "tick", at: Date.now() }),
+        Math.max(0, step.state.dueAt - Date.now()),
+      );
+    }
+    const request = step.request;
+    if (request !== null) {
+      const controller = new AbortController();
+      aborts.current.set(request.id, controller);
+      loaderRef
+        .current({ query: request.query, signal: controller.signal })
+        .then((items) => dispatch({ kind: "settled", request: request.id, result: { items } }))
+        .catch((error) => dispatch({ kind: "failed", request: request.id, error }));
+    }
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (timer.current !== null) clearTimeout(timer.current);
+      aborts.current.forEach((controller) => controller.abort());
+    },
+    [],
+  );
+
+  return {
+    items: state.items,
+    status: state.status,
+    error: state.error,
+    setQuery: (query: string) => dispatch({ kind: "query", query, at: Date.now() }),
+    loadMore: () => dispatch({ kind: "more", at: Date.now() }),
+    retry: () => dispatch({ kind: "retry", at: Date.now() }),
+  };
+}
+```
+
+`stateRef` mirrors the state so `dispatch` can step synchronously — the machine is pure, so reading the ref and calling `setState` with the same object cannot diverge. Feed `items` to `Autocomplete`'s `options` and `status === "loading"` to its `loading` prop. The machine owns debounce, stale-answer rejection and pagination state; your loader owns the network. If your list library already owns a request lifecycle, skip the machine and pass its output straight to `options` — the component only reads data.
