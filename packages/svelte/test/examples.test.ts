@@ -25,6 +25,9 @@ import ButtonChildren from "../../../examples/components/button/svelte/children.
 import ButtonPending from "../../../examples/components/button/svelte/pending.svelte";
 import ButtonDisabled from "../../../examples/components/button/svelte/disabled.svelte";
 import ButtonGroupHorizontal from "../../../examples/components/button-group/svelte/horizontal.svelte";
+import ButtonGroupFormatting from "../../../examples/components/button-group/svelte/formatting.svelte";
+import ButtonGroupSpaced from "../../../examples/components/button-group/svelte/spaced.svelte";
+import ButtonGroupVertical from "../../../examples/components/button-group/svelte/vertical.svelte";
 import CalendarBasic from "../../../examples/components/calendar/svelte/basic.svelte";
 import CarouselBasic from "../../../examples/components/carousel/svelte/basic.svelte";
 import CheckboxBasic from "../../../examples/components/checkbox/svelte/basic.svelte";
@@ -174,6 +177,9 @@ const EXAMPLES = [
   ["button/pending", ButtonPending],
   ["button/disabled", ButtonDisabled],
   ["button-group/horizontal", ButtonGroupHorizontal],
+  ["button-group/formatting", ButtonGroupFormatting],
+  ["button-group/spaced", ButtonGroupSpaced],
+  ["button-group/vertical", ButtonGroupVertical],
   ["calendar/basic", CalendarBasic],
   ["carousel/basic", CarouselBasic],
   ["checkbox/basic", CheckboxBasic],
@@ -312,7 +318,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(147);
+    expect(EXAMPLES).toHaveLength(150);
   });
 
   for (const [name, Example] of EXAMPLES) {

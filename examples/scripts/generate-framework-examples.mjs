@@ -79,6 +79,9 @@ const CURATED = [
   { component: "button", variant: "children" },
   { component: "button", variant: "icon" },
   { component: "button-group", variant: "horizontal" },
+  { component: "button-group", variant: "vertical" },
+  { component: "button-group", variant: "spaced" },
+  { component: "button-group", variant: "formatting" },
   { component: "calendar", variant: "basic" },
   { component: "carousel", variant: "basic" },
   { component: "checkbox", variant: "basic" },
@@ -5009,6 +5012,268 @@ export function Example() {
       <Button label="Save draft" onClick={saved} />
       <Button label="Preview" onClick={previewed} />
       <Button label="Publish" onClick={published} />
+    </div>
+  </div>
+  <p data-log class="muted">{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["button-group/vertical"] = {
+  // ButtonGroup is ARIA and CSS, not behaviour: the adapters render the same
+  // named role=group markup and the buttons keep their own tab stops.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Button } from "@ui-kit/vue";
+
+  const log = ref("zoom unchanged");
+
+  function zoomedIn(): void {
+    log.value = "zoomed in";
+  }
+
+  function zoomedOut(): void {
+    log.value = "zoomed out";
+  }
+
+  function reset(): void {
+    log.value = "zoom reset";
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <div class="row">
+      <div
+        role="group"
+        aria-label="Zoom"
+        aria-orientation="vertical"
+        data-attached=""
+      >
+        <Button label="Zoom in" :on-press="zoomedIn" />
+        <Button label="Zoom out" :on-press="zoomedOut" />
+        <Button label="Reset zoom" :on-press="reset" />
+      </div>
+    </div>
+    <p data-log class="muted">{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Button } from "@ui-kit/solid";
+
+/** orientation="vertical" is announced on the group and lays the column out. */
+export function Example() {
+  const [log, setLog] = createSignal("zoom unchanged");
+  return (
+    <div class="stack">
+      <div class="row">
+        <div role="group" aria-label="Zoom" aria-orientation="vertical" data-attached="">
+          <Button label="Zoom in" onPress={() => setLog("zoomed in")} />
+          <Button label="Zoom out" onPress={() => setLog("zoomed out")} />
+          <Button label="Reset zoom" onPress={() => setLog("zoom reset")} />
+        </div>
+      </div>
+      <p data-log class="muted">{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Button } from "@ui-kit/svelte";
+
+  let log = $state("zoom unchanged");
+</script>
+
+<div class="stack">
+  <div class="row">
+    <div role="group" aria-label="Zoom" aria-orientation="vertical" data-attached>
+      <Button label="Zoom in" onClick={() => (log = "zoomed in")} />
+      <Button label="Zoom out" onClick={() => (log = "zoomed out")} />
+      <Button label="Reset zoom" onClick={() => (log = "zoom reset")} />
+    </div>
+  </div>
+  <p data-log class="muted">{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["button-group/spaced"] = {
+  // attached={false} drops data-attached entirely: the stylesheet keys on
+  // presence, so the buttons get their own edges again.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Button } from "@ui-kit/vue";
+
+  const log = ref("no page change yet");
+
+  function previous(): void {
+    log.value = "previous page";
+  }
+
+  function next(): void {
+    log.value = "next page";
+  }
+
+  function last(): void {
+    log.value = "last page";
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <div class="row">
+      <div role="group" aria-label="Page actions" aria-orientation="horizontal">
+        <Button label="Previous" :on-press="previous" />
+        <Button label="Next" :on-press="next" />
+        <Button label="Last" :on-press="last" />
+      </div>
+    </div>
+    <p data-log class="muted">{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Button } from "@ui-kit/solid";
+
+/** No data-attached: the buttons keep one name but draw their own edges. */
+export function Example() {
+  const [log, setLog] = createSignal("no page change yet");
+  return (
+    <div class="stack">
+      <div class="row">
+        <div role="group" aria-label="Page actions" aria-orientation="horizontal">
+          <Button label="Previous" onPress={() => setLog("previous page")} />
+          <Button label="Next" onPress={() => setLog("next page")} />
+          <Button label="Last" onPress={() => setLog("last page")} />
+        </div>
+      </div>
+      <p data-log class="muted">{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Button } from "@ui-kit/svelte";
+
+  let log = $state("no page change yet");
+</script>
+
+<div class="stack">
+  <div class="row">
+    <div role="group" aria-label="Page actions" aria-orientation="horizontal">
+      <Button label="Previous" onClick={() => (log = "previous page")} />
+      <Button label="Next" onClick={() => (log = "next page")} />
+      <Button label="Last" onClick={() => (log = "last page")} />
+    </div>
+  </div>
+  <p data-log class="muted">{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["button-group/formatting"] = {
+  // Each button carries an aria-hidden icon before its label; the group names
+  // the whole bar while the buttons stay independent.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Button } from "@ui-kit/vue";
+
+  const log = ref("no command chosen yet");
+
+  const bold = [{ tag: "span", attrs: { "aria-hidden": "true" }, children: ["B"] }, " Bold"];
+  const italic = [{ tag: "span", attrs: { "aria-hidden": "true" }, children: ["I"] }, " Italic"];
+  const underline = [
+    { tag: "span", attrs: { "aria-hidden": "true" }, children: ["U"] },
+    " Underline",
+  ];
+
+  function bolded(): void {
+    log.value = "bold";
+  }
+
+  function italicized(): void {
+    log.value = "italic";
+  }
+
+  function underlined(): void {
+    log.value = "underline";
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <div class="row">
+      <div role="group" aria-label="Text formatting" aria-orientation="horizontal" data-attached="">
+        <Button label="Bold" :children="bold" :on-press="bolded" />
+        <Button label="Italic" :children="italic" :on-press="italicized" />
+        <Button label="Underline" :children="underline" :on-press="underlined" />
+      </div>
+    </div>
+    <p data-log class="muted">{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Button } from "@ui-kit/solid";
+import type { Child } from "@ui-kit/core";
+
+const bold: Child[] = [
+  { tag: "span", attrs: { "aria-hidden": "true" }, children: ["B"] },
+  " Bold",
+];
+const italic: Child[] = [
+  { tag: "span", attrs: { "aria-hidden": "true" }, children: ["I"] },
+  " Italic",
+];
+const underline: Child[] = [
+  { tag: "span", attrs: { "aria-hidden": "true" }, children: ["U"] },
+  " Underline",
+];
+
+/** Formatting bar: aria-hidden icons, labels still name each button. */
+export function Example() {
+  const [log, setLog] = createSignal("no command chosen yet");
+  return (
+    <div class="stack">
+      <div class="row">
+        <div role="group" aria-label="Text formatting" aria-orientation="horizontal" data-attached="">
+          <Button label="Bold" children={bold} onPress={() => setLog("bold")} />
+          <Button label="Italic" children={italic} onPress={() => setLog("italic")} />
+          <Button label="Underline" children={underline} onPress={() => setLog("underline")} />
+        </div>
+      </div>
+      <p data-log class="muted">{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Button } from "@ui-kit/svelte";
+  import type { Child } from "@ui-kit/core";
+
+  let log = $state("no command chosen yet");
+
+  const bold: Child[] = [
+    { tag: "span", attrs: { "aria-hidden": "true" }, children: ["B"] },
+    " Bold",
+  ];
+  const italic: Child[] = [
+    { tag: "span", attrs: { "aria-hidden": "true" }, children: ["I"] },
+    " Italic",
+  ];
+  const underline: Child[] = [
+    { tag: "span", attrs: { "aria-hidden": "true" }, children: ["U"] },
+    " Underline",
+  ];
+</script>
+
+<div class="stack">
+  <div class="row">
+    <div role="group" aria-label="Text formatting" aria-orientation="horizontal" data-attached>
+      <Button label="Bold" children={bold} onClick={() => (log = "bold")} />
+      <Button label="Italic" children={italic} onClick={() => (log = "italic")} />
+      <Button label="Underline" children={underline} onClick={() => (log = "underline")} />
     </div>
   </div>
   <p data-log class="muted">{log}</p>

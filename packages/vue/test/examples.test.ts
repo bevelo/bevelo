@@ -26,6 +26,9 @@ import ButtonChildren from "../../../examples/components/button/vue/children.vue
 import ButtonPending from "../../../examples/components/button/vue/pending.vue";
 import ButtonDisabled from "../../../examples/components/button/vue/disabled.vue";
 import ButtonGroupHorizontal from "../../../examples/components/button-group/vue/horizontal.vue";
+import ButtonGroupFormatting from "../../../examples/components/button-group/vue/formatting.vue";
+import ButtonGroupSpaced from "../../../examples/components/button-group/vue/spaced.vue";
+import ButtonGroupVertical from "../../../examples/components/button-group/vue/vertical.vue";
 import CalendarBasic from "../../../examples/components/calendar/vue/basic.vue";
 import CarouselBasic from "../../../examples/components/carousel/vue/basic.vue";
 import CheckboxBasic from "../../../examples/components/checkbox/vue/basic.vue";
@@ -175,6 +178,9 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["button/pending", ButtonPending],
   ["button/disabled", ButtonDisabled],
   ["button-group/horizontal", ButtonGroupHorizontal],
+  ["button-group/formatting", ButtonGroupFormatting],
+  ["button-group/spaced", ButtonGroupSpaced],
+  ["button-group/vertical", ButtonGroupVertical],
   ["calendar/basic", CalendarBasic],
   ["carousel/basic", CarouselBasic],
   ["checkbox/basic", CheckboxBasic],
@@ -313,7 +319,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(147);
+    expect(EXAMPLES).toHaveLength(150);
   });
 
   for (const [name, Example] of EXAMPLES) {

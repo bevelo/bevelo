@@ -26,6 +26,9 @@ import { Example as ButtonChildren } from "../../../examples/components/button/s
 import { Example as ButtonPending } from "../../../examples/components/button/solid/pending";
 import { Example as ButtonDisabled } from "../../../examples/components/button/solid/disabled";
 import { Example as ButtonGroupHorizontal } from "../../../examples/components/button-group/solid/horizontal";
+import { Example as ButtonGroupFormatting } from "../../../examples/components/button-group/solid/formatting";
+import { Example as ButtonGroupSpaced } from "../../../examples/components/button-group/solid/spaced";
+import { Example as ButtonGroupVertical } from "../../../examples/components/button-group/solid/vertical";
 import { Example as CalendarBasic } from "../../../examples/components/calendar/solid/basic";
 import { Example as CarouselBasic } from "../../../examples/components/carousel/solid/basic";
 import { Example as CheckboxBasic } from "../../../examples/components/checkbox/solid/basic";
@@ -175,6 +178,9 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["button/pending", ButtonPending],
   ["button/disabled", ButtonDisabled],
   ["button-group/horizontal", ButtonGroupHorizontal],
+  ["button-group/formatting", ButtonGroupFormatting],
+  ["button-group/spaced", ButtonGroupSpaced],
+  ["button-group/vertical", ButtonGroupVertical],
   ["calendar/basic", CalendarBasic],
   ["carousel/basic", CarouselBasic],
   ["checkbox/basic", CheckboxBasic],
@@ -328,7 +334,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(147);
+    expect(EXAMPLES).toHaveLength(150);
   });
 
   for (const [name, Example] of EXAMPLES) {
