@@ -67,6 +67,9 @@ import PaginationClamped from "../../../examples/components/pagination/vue/clamp
 import PaginationSiblings from "../../../examples/components/pagination/vue/siblings.vue";
 import PaginationTruncated from "../../../examples/components/pagination/vue/truncated.vue";
 import PasswordInputBasic from "../../../examples/components/password-input/vue/basic.vue";
+import PasswordInputDisabled from "../../../examples/components/password-input/vue/disabled.vue";
+import PasswordInputVisible from "../../../examples/components/password-input/vue/visible.vue";
+import PasswordInputControlled from "../../../examples/components/password-input/vue/controlled.vue";
 import PopoverBasic from "../../../examples/components/popover/vue/basic.vue";
 import ProgressBasic from "../../../examples/components/progress/vue/basic.vue";
 import ProgressClamped from "../../../examples/components/progress/vue/clamped.vue";
@@ -187,6 +190,9 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["pagination/siblings", PaginationSiblings],
   ["pagination/truncated", PaginationTruncated],
   ["password-input/basic", PasswordInputBasic],
+  ["password-input/disabled", PasswordInputDisabled],
+  ["password-input/visible", PasswordInputVisible],
+  ["password-input/controlled", PasswordInputControlled],
   ["popover/basic", PopoverBasic],
   ["progress/basic", ProgressBasic],
   ["progress/clamped", ProgressClamped],
@@ -255,7 +261,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(118);
+    expect(EXAMPLES).toHaveLength(121);
   });
 
   for (const [name, Example] of EXAMPLES) {

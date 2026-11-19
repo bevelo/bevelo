@@ -66,6 +66,9 @@ import PaginationClamped from "../../../examples/components/pagination/svelte/cl
 import PaginationSiblings from "../../../examples/components/pagination/svelte/siblings.svelte";
 import PaginationTruncated from "../../../examples/components/pagination/svelte/truncated.svelte";
 import PasswordInputBasic from "../../../examples/components/password-input/svelte/basic.svelte";
+import PasswordInputDisabled from "../../../examples/components/password-input/svelte/disabled.svelte";
+import PasswordInputVisible from "../../../examples/components/password-input/svelte/visible.svelte";
+import PasswordInputControlled from "../../../examples/components/password-input/svelte/controlled.svelte";
 import PopoverBasic from "../../../examples/components/popover/svelte/basic.svelte";
 import ProgressBasic from "../../../examples/components/progress/svelte/basic.svelte";
 import ProgressClamped from "../../../examples/components/progress/svelte/clamped.svelte";
@@ -186,6 +189,9 @@ const EXAMPLES = [
   ["pagination/siblings", PaginationSiblings],
   ["pagination/truncated", PaginationTruncated],
   ["password-input/basic", PasswordInputBasic],
+  ["password-input/disabled", PasswordInputDisabled],
+  ["password-input/visible", PasswordInputVisible],
+  ["password-input/controlled", PasswordInputControlled],
   ["popover/basic", PopoverBasic],
   ["progress/basic", ProgressBasic],
   ["progress/clamped", ProgressClamped],
@@ -254,7 +260,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(118);
+    expect(EXAMPLES).toHaveLength(121);
   });
 
   for (const [name, Example] of EXAMPLES) {

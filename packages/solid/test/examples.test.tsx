@@ -67,6 +67,9 @@ import { Example as PaginationClamped } from "../../../examples/components/pagin
 import { Example as PaginationSiblings } from "../../../examples/components/pagination/solid/siblings";
 import { Example as PaginationTruncated } from "../../../examples/components/pagination/solid/truncated";
 import { Example as PasswordInputBasic } from "../../../examples/components/password-input/solid/basic";
+import { Example as PasswordInputDisabled } from "../../../examples/components/password-input/solid/disabled";
+import { Example as PasswordInputVisible } from "../../../examples/components/password-input/solid/visible";
+import { Example as PasswordInputControlled } from "../../../examples/components/password-input/solid/controlled";
 import { Example as PopoverBasic } from "../../../examples/components/popover/solid/basic";
 import { Example as ProgressBasic } from "../../../examples/components/progress/solid/basic";
 import { Example as ProgressClamped } from "../../../examples/components/progress/solid/clamped";
@@ -187,6 +190,9 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["pagination/siblings", PaginationSiblings],
   ["pagination/truncated", PaginationTruncated],
   ["password-input/basic", PasswordInputBasic],
+  ["password-input/disabled", PasswordInputDisabled],
+  ["password-input/visible", PasswordInputVisible],
+  ["password-input/controlled", PasswordInputControlled],
   ["popover/basic", PopoverBasic],
   ["progress/basic", ProgressBasic],
   ["progress/clamped", ProgressClamped],
@@ -270,7 +276,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(118);
+    expect(EXAMPLES).toHaveLength(121);
   });
 
   for (const [name, Example] of EXAMPLES) {

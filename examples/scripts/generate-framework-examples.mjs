@@ -120,6 +120,9 @@ const CURATED = [
   { component: "pagination", variant: "clamped" },
   { component: "pagination", variant: "disabled" },
   { component: "password-input", variant: "basic" },
+  { component: "password-input", variant: "controlled" },
+  { component: "password-input", variant: "visible" },
+  { component: "password-input", variant: "disabled" },
   { component: "popover", variant: "basic" },
   { component: "progress", variant: "basic" },
   { component: "progress", variant: "indeterminate" },
@@ -6836,6 +6839,161 @@ export function Example() {
   <p class="muted">
     The Show/Hide button is part of the component; pressing it keeps the caret in the field.
   </p>
+</div>
+`,
+};
+
+TEMPLATES["password-input/controlled"] = {
+  // Controlled: writing value from outside changes the field; the reveal
+  // state is the user's and is unaffected.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Button, PasswordInput } from "@ui-kit/vue";
+
+  const value = ref("correct horse");
+
+  function changed(next: string): void {
+    value.value = next;
+  }
+
+  function suggest(): void {
+    value.value = "battery-staple-19";
+  }
+
+  function clear(): void {
+    value.value = "";
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <PasswordInput :value="value" label="New password" :on-value-change="changed" />
+    <div class="row">
+      <Button label="Suggest one" :on-press="suggest" />
+      <Button label="Clear" :on-press="clear" />
+    </div>
+    <p data-log>{{ value === "" ? "empty" : value.length + " characters held by the host" }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Button, PasswordInput } from "@ui-kit/solid";
+
+/** Controlled: the host owns the text; reveal stays the user's. */
+export function Example() {
+  const [value, setValue] = createSignal("correct horse");
+  return (
+    <div class="stack">
+      <PasswordInput value={value()} label="New password" onValueChange={setValue} />
+      <div class="row">
+        <Button label="Suggest one" onPress={() => setValue("battery-staple-19")} />
+        <Button label="Clear" onPress={() => setValue("")} />
+      </div>
+      <p data-log>{value() === "" ? "empty" : value().length + " characters held by the host"}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Button, PasswordInput } from "@ui-kit/svelte";
+
+  let value = $state("correct horse");
+
+  function changed(next: string): void {
+    value = next;
+  }
+</script>
+
+<div class="stack">
+  <PasswordInput {value} label="New password" onValueChange={changed} />
+  <div class="row">
+    <Button label="Suggest one" onClick={() => (value = "battery-staple-19")} />
+    <Button label="Clear" onClick={() => (value = "")} />
+  </div>
+  <p data-log>{value === "" ? "empty" : value.length + " characters held by the host"}</p>
+</div>
+`,
+};
+
+TEMPLATES["password-input/visible"] = {
+  // visible is the starting state only: once mounted the toggle belongs to
+  // the user and a later prop change is ignored.
+  vue: `<script setup lang="ts">
+  import { PasswordInput } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="stack">
+    <PasswordInput default-value="trial-code-4821" visible label="Trial password" />
+    <p class="muted">
+      Only the starting state comes from the prop; after mount the toggle belongs to the
+      user.
+    </p>
+  </div>
+</template>
+`,
+  solid: `import { PasswordInput } from "@ui-kit/solid";
+
+/** visible=true swaps the starting state; the user owns the toggle after mount. */
+export function Example() {
+  return (
+    <div class="stack">
+      <PasswordInput defaultValue="trial-code-4821" visible label="Trial password" />
+      <p class="muted">
+        Only the starting state comes from the prop; after mount the toggle belongs to the
+        user.
+      </p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { PasswordInput } from "@ui-kit/svelte";
+</script>
+
+<div class="stack">
+  <PasswordInput defaultValue="trial-code-4821" visible label="Trial password" />
+  <p class="muted">
+    Only the starting state comes from the prop; after mount the toggle belongs to the
+    user.
+  </p>
+</div>
+`,
+};
+
+TEMPLATES["password-input/disabled"] = {
+  // A disabled field cannot be typed into or revealed: the input is disabled
+  // and the toggle is disabled and outside the tab order.
+  vue: `<script setup lang="ts">
+  import { PasswordInput } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="stack">
+    <PasswordInput default-value="cannot-edit" disabled label="Password" />
+    <p class="muted">The wrapper carries data-disabled.</p>
+  </div>
+</template>
+`,
+  solid: `import { PasswordInput } from "@ui-kit/solid";
+
+/** disabled: no typing, no reveal, the toggle leaves the tab order. */
+export function Example() {
+  return (
+    <div class="stack">
+      <PasswordInput defaultValue="cannot-edit" disabled label="Password" />
+      <p class="muted">The wrapper carries data-disabled.</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { PasswordInput } from "@ui-kit/svelte";
+</script>
+
+<div class="stack">
+  <PasswordInput defaultValue="cannot-edit" disabled label="Password" />
+  <p class="muted">The wrapper carries data-disabled.</p>
 </div>
 `,
 };
