@@ -150,6 +150,10 @@ import TextareaAutoresize from "../../../examples/components/textarea/vue/autore
 import TextareaCount from "../../../examples/components/textarea/vue/count.vue";
 import TimeInputBasic from "../../../examples/components/time-input/vue/basic.vue";
 import TimelineBasic from "../../../examples/components/timeline/vue/basic.vue";
+import TimelineEmpty from "../../../examples/components/timeline/vue/empty.vue";
+import TimelineTimes from "../../../examples/components/timeline/vue/times.vue";
+import TimelineHorizontal from "../../../examples/components/timeline/vue/horizontal.vue";
+import TimelineStatuses from "../../../examples/components/timeline/vue/statuses.vue";
 import ToastBasic from "../../../examples/components/toast/vue/basic.vue";
 import ToggleBasic from "../../../examples/components/toggle/vue/basic.vue";
 import ToggleDisabled from "../../../examples/components/toggle/vue/disabled.vue";
@@ -315,6 +319,10 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["textarea/count", TextareaCount],
   ["time-input/basic", TimeInputBasic],
   ["timeline/basic", TimelineBasic],
+  ["timeline/empty", TimelineEmpty],
+  ["timeline/times", TimelineTimes],
+  ["timeline/horizontal", TimelineHorizontal],
+  ["timeline/statuses", TimelineStatuses],
   ["toast/basic", ToastBasic],
   ["toggle/basic", ToggleBasic],
   ["toggle/disabled", ToggleDisabled],
@@ -345,7 +353,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(163);
+    expect(EXAMPLES).toHaveLength(167);
   });
 
   for (const [name, Example] of EXAMPLES) {

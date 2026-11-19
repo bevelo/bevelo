@@ -150,6 +150,10 @@ import { Example as TextareaAutoresize } from "../../../examples/components/text
 import { Example as TextareaCount } from "../../../examples/components/textarea/solid/count";
 import { Example as TimeInputBasic } from "../../../examples/components/time-input/solid/basic";
 import { Example as TimelineBasic } from "../../../examples/components/timeline/solid/basic";
+import { Example as TimelineEmpty } from "../../../examples/components/timeline/solid/empty";
+import { Example as TimelineTimes } from "../../../examples/components/timeline/solid/times";
+import { Example as TimelineHorizontal } from "../../../examples/components/timeline/solid/horizontal";
+import { Example as TimelineStatuses } from "../../../examples/components/timeline/solid/statuses";
 import { Example as ToastBasic } from "../../../examples/components/toast/solid/basic";
 import { Example as ToggleBasic } from "../../../examples/components/toggle/solid/basic";
 import { Example as ToggleDisabled } from "../../../examples/components/toggle/solid/disabled";
@@ -315,6 +319,10 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["textarea/count", TextareaCount],
   ["time-input/basic", TimeInputBasic],
   ["timeline/basic", TimelineBasic],
+  ["timeline/empty", TimelineEmpty],
+  ["timeline/times", TimelineTimes],
+  ["timeline/horizontal", TimelineHorizontal],
+  ["timeline/statuses", TimelineStatuses],
   ["toast/basic", ToastBasic],
   ["toggle/basic", ToggleBasic],
   ["toggle/disabled", ToggleDisabled],
@@ -360,7 +368,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(163);
+    expect(EXAMPLES).toHaveLength(167);
   });
 
   for (const [name, Example] of EXAMPLES) {

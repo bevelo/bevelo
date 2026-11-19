@@ -149,6 +149,10 @@ import TextareaAutoresize from "../../../examples/components/textarea/svelte/aut
 import TextareaCount from "../../../examples/components/textarea/svelte/count.svelte";
 import TimeInputBasic from "../../../examples/components/time-input/svelte/basic.svelte";
 import TimelineBasic from "../../../examples/components/timeline/svelte/basic.svelte";
+import TimelineEmpty from "../../../examples/components/timeline/svelte/empty.svelte";
+import TimelineTimes from "../../../examples/components/timeline/svelte/times.svelte";
+import TimelineHorizontal from "../../../examples/components/timeline/svelte/horizontal.svelte";
+import TimelineStatuses from "../../../examples/components/timeline/svelte/statuses.svelte";
 import ToastBasic from "../../../examples/components/toast/svelte/basic.svelte";
 import ToggleBasic from "../../../examples/components/toggle/svelte/basic.svelte";
 import ToggleDisabled from "../../../examples/components/toggle/svelte/disabled.svelte";
@@ -314,6 +318,10 @@ const EXAMPLES = [
   ["textarea/count", TextareaCount],
   ["time-input/basic", TimeInputBasic],
   ["timeline/basic", TimelineBasic],
+  ["timeline/empty", TimelineEmpty],
+  ["timeline/times", TimelineTimes],
+  ["timeline/horizontal", TimelineHorizontal],
+  ["timeline/statuses", TimelineStatuses],
   ["toast/basic", ToastBasic],
   ["toggle/basic", ToggleBasic],
   ["toggle/disabled", ToggleDisabled],
@@ -344,7 +352,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(163);
+    expect(EXAMPLES).toHaveLength(167);
   });
 
   for (const [name, Example] of EXAMPLES) {

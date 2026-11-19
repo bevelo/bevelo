@@ -203,6 +203,10 @@ const CURATED = [
   { component: "textarea", variant: "states" },
   { component: "time-input", variant: "basic" },
   { component: "timeline", variant: "basic" },
+  { component: "timeline", variant: "statuses" },
+  { component: "timeline", variant: "horizontal" },
+  { component: "timeline", variant: "times" },
+  { component: "timeline", variant: "empty" },
   { component: "toast", variant: "basic" },
   { component: "toggle", variant: "basic" },
   { component: "toggle", variant: "icon" },
@@ -11010,6 +11014,191 @@ export function Example() {
 </script>
 
 <Timeline label="Deployment history" {items} />
+`,
+};
+
+TEMPLATES["timeline/statuses"] = {
+  vue: `<script setup lang="ts">
+  import { Timeline } from "@ui-kit/vue";
+  import type { TimelineItem } from "@ui-kit/core";
+
+  const items: TimelineItem[] = [
+    { id: "done", title: "Read the file", description: "18,204 rows parsed.", status: "complete" },
+    { id: "running", title: "Writing contacts", description: "11,900 of 18,204 written.", status: "active" },
+    { id: "queued", title: "Writing companies", description: "Waits for contacts to finish.", status: "pending" },
+    { id: "failed", title: "Deduplicate", description: "Stopped: 214 rows share one email.", status: "error" },
+  ];
+</script>
+
+<template>
+  <Timeline label="Import run" :items="items" />
+</template>
+`,
+  solid: `import { Timeline } from "@ui-kit/solid";
+import type { TimelineItem } from "@ui-kit/core";
+
+const items: readonly TimelineItem[] = [
+  { id: "done", title: "Read the file", description: "18,204 rows parsed.", status: "complete" },
+  { id: "running", title: "Writing contacts", description: "11,900 of 18,204 written.", status: "active" },
+  { id: "queued", title: "Writing companies", description: "Waits for contacts to finish.", status: "pending" },
+  { id: "failed", title: "Deduplicate", description: "Stopped: 214 rows share one email.", status: "error" },
+];
+
+export function Example() {
+  return <Timeline label="Import run" items={items} />;
+}
+`,
+  svelte: `<script lang="ts">
+  import { Timeline } from "@ui-kit/svelte";
+  import type { TimelineItem } from "@ui-kit/core";
+
+  const items: readonly TimelineItem[] = [
+    { id: "done", title: "Read the file", description: "18,204 rows parsed.", status: "complete" },
+    { id: "running", title: "Writing contacts", description: "11,900 of 18,204 written.", status: "active" },
+    { id: "queued", title: "Writing companies", description: "Waits for contacts to finish.", status: "pending" },
+    { id: "failed", title: "Deduplicate", description: "Stopped: 214 rows share one email.", status: "error" },
+  ];
+</script>
+
+<Timeline label="Import run" {items} />
+`,
+};
+
+TEMPLATES["timeline/horizontal"] = {
+  vue: `<script setup lang="ts">
+  import { Timeline } from "@ui-kit/vue";
+  import type { TimelineItem } from "@ui-kit/core";
+
+  const items: TimelineItem[] = [
+    { id: "placed", title: "Placed", time: "10:02", status: "complete" },
+    { id: "packed", title: "Packed", time: "13:40", status: "complete" },
+    { id: "shipped", title: "Shipped", time: "17:15", status: "active" },
+    { id: "delivered", title: "Delivered", status: "pending" },
+  ];
+</script>
+
+<template>
+  <Timeline label="Order stages" orientation="horizontal" :items="items" />
+</template>
+`,
+  solid: `import { Timeline } from "@ui-kit/solid";
+import type { TimelineItem } from "@ui-kit/core";
+
+const items: readonly TimelineItem[] = [
+  { id: "placed", title: "Placed", time: "10:02", status: "complete" },
+  { id: "packed", title: "Packed", time: "13:40", status: "complete" },
+  { id: "shipped", title: "Shipped", time: "17:15", status: "active" },
+  { id: "delivered", title: "Delivered", status: "pending" },
+];
+
+export function Example() {
+  return <Timeline label="Order stages" orientation="horizontal" items={items} />;
+}
+`,
+  svelte: `<script lang="ts">
+  import { Timeline } from "@ui-kit/svelte";
+  import type { TimelineItem } from "@ui-kit/core";
+
+  const items: readonly TimelineItem[] = [
+    { id: "placed", title: "Placed", time: "10:02", status: "complete" },
+    { id: "packed", title: "Packed", time: "13:40", status: "complete" },
+    { id: "shipped", title: "Shipped", time: "17:15", status: "active" },
+    { id: "delivered", title: "Delivered", status: "pending" },
+  ];
+</script>
+
+<Timeline label="Order stages" orientation="horizontal" {items} />
+`,
+};
+
+TEMPLATES["timeline/times"] = {
+  vue: `<script setup lang="ts">
+  import { Timeline } from "@ui-kit/vue";
+  import type { TimelineItem } from "@ui-kit/core";
+
+  const items: TimelineItem[] = [
+    { id: "date", title: "Workspace created", time: "2024-03-01", status: "complete" },
+    { id: "datetime", title: "First deploy", time: "2024-03-02T09:30:00Z", status: "complete" },
+    { id: "daytime", title: "Cache warmed", time: "09:30", status: "complete" },
+    { id: "relative", title: "Last edit", time: "yesterday", status: "active" },
+  ];
+</script>
+
+<template>
+  <Timeline label="Audit log" :items="items" />
+</template>
+`,
+  solid: `import { Timeline } from "@ui-kit/solid";
+import type { TimelineItem } from "@ui-kit/core";
+
+const items: readonly TimelineItem[] = [
+  { id: "date", title: "Workspace created", time: "2024-03-01", status: "complete" },
+  { id: "datetime", title: "First deploy", time: "2024-03-02T09:30:00Z", status: "complete" },
+  { id: "daytime", title: "Cache warmed", time: "09:30", status: "complete" },
+  { id: "relative", title: "Last edit", time: "yesterday", status: "active" },
+];
+
+export function Example() {
+  return <Timeline label="Audit log" items={items} />;
+}
+`,
+  svelte: `<script lang="ts">
+  import { Timeline } from "@ui-kit/svelte";
+  import type { TimelineItem } from "@ui-kit/core";
+
+  const items: readonly TimelineItem[] = [
+    { id: "date", title: "Workspace created", time: "2024-03-01", status: "complete" },
+    { id: "datetime", title: "First deploy", time: "2024-03-02T09:30:00Z", status: "complete" },
+    { id: "daytime", title: "Cache warmed", time: "09:30", status: "complete" },
+    { id: "relative", title: "Last edit", time: "yesterday", status: "active" },
+  ];
+</script>
+
+<Timeline label="Audit log" {items} />
+`,
+};
+
+TEMPLATES["timeline/empty"] = {
+  vue: `<script setup lang="ts">
+  import { Timeline } from "@ui-kit/vue";
+  import type { TimelineItem } from "@ui-kit/core";
+
+  const items: TimelineItem[] = [];
+</script>
+
+<template>
+  <div class="stack">
+    <Timeline label="Deployment history" :items="items" />
+    <p class="muted">No deployments yet. Nothing is rendered for the list itself.</p>
+  </div>
+</template>
+`,
+  solid: `import { Timeline } from "@ui-kit/solid";
+import type { TimelineItem } from "@ui-kit/core";
+
+const items: readonly TimelineItem[] = [];
+
+/** The component renders an empty ordered list; the host owns the empty message. */
+export function Example() {
+  return (
+    <div class="stack">
+      <Timeline label="Deployment history" items={items} />
+      <p class="muted">No deployments yet. Nothing is rendered for the list itself.</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Timeline } from "@ui-kit/svelte";
+  import type { TimelineItem } from "@ui-kit/core";
+
+  const items: readonly TimelineItem[] = [];
+</script>
+
+<div class="stack">
+  <Timeline label="Deployment history" {items} />
+  <p class="muted">No deployments yet. Nothing is rendered for the list itself.</p>
+</div>
 `,
 };
 
