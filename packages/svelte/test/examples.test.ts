@@ -169,6 +169,9 @@ import ToggleGroupDisabled from "../../../examples/components/toggle-group/svelt
 import ToggleGroupMultiple from "../../../examples/components/toggle-group/svelte/multiple.svelte";
 import TokenInputBasic from "../../../examples/components/token-input/svelte/basic.svelte";
 import ToolbarBasic from "../../../examples/components/toolbar/svelte/basic.svelte";
+import ToolbarIcons from "../../../examples/components/toolbar/svelte/icons.svelte";
+import ToolbarDisabled from "../../../examples/components/toolbar/svelte/disabled.svelte";
+import ToolbarVertical from "../../../examples/components/toolbar/svelte/vertical.svelte";
 import TooltipBasic from "../../../examples/components/tooltip/svelte/basic.svelte";
 import TooltipOpenAtMount from "../../../examples/components/tooltip/svelte/open-at-mount.svelte";
 import TooltipControlled from "../../../examples/components/tooltip/svelte/controlled.svelte";
@@ -341,6 +344,9 @@ const EXAMPLES = [
   ["toggle-group/multiple", ToggleGroupMultiple],
   ["token-input/basic", TokenInputBasic],
   ["toolbar/basic", ToolbarBasic],
+  ["toolbar/icons", ToolbarIcons],
+  ["toolbar/disabled", ToolbarDisabled],
+  ["toolbar/vertical", ToolbarVertical],
   ["tooltip/basic", TooltipBasic],
   ["tooltip/open-at-mount", TooltipOpenAtMount],
   ["tooltip/controlled", TooltipControlled],
@@ -358,7 +364,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(170);
+    expect(EXAMPLES).toHaveLength(173);
   });
 
   for (const [name, Example] of EXAMPLES) {

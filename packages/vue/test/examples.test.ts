@@ -170,6 +170,9 @@ import ToggleGroupDisabled from "../../../examples/components/toggle-group/vue/d
 import ToggleGroupMultiple from "../../../examples/components/toggle-group/vue/multiple.vue";
 import TokenInputBasic from "../../../examples/components/token-input/vue/basic.vue";
 import ToolbarBasic from "../../../examples/components/toolbar/vue/basic.vue";
+import ToolbarIcons from "../../../examples/components/toolbar/vue/icons.vue";
+import ToolbarDisabled from "../../../examples/components/toolbar/vue/disabled.vue";
+import ToolbarVertical from "../../../examples/components/toolbar/vue/vertical.vue";
 import TooltipBasic from "../../../examples/components/tooltip/vue/basic.vue";
 import TooltipOpenAtMount from "../../../examples/components/tooltip/vue/open-at-mount.vue";
 import TooltipControlled from "../../../examples/components/tooltip/vue/controlled.vue";
@@ -342,6 +345,9 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["toggle-group/multiple", ToggleGroupMultiple],
   ["token-input/basic", TokenInputBasic],
   ["toolbar/basic", ToolbarBasic],
+  ["toolbar/icons", ToolbarIcons],
+  ["toolbar/disabled", ToolbarDisabled],
+  ["toolbar/vertical", ToolbarVertical],
   ["tooltip/basic", TooltipBasic],
   ["tooltip/open-at-mount", TooltipOpenAtMount],
   ["tooltip/controlled", TooltipControlled],
@@ -359,7 +365,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(170);
+    expect(EXAMPLES).toHaveLength(173);
   });
 
   for (const [name, Example] of EXAMPLES) {

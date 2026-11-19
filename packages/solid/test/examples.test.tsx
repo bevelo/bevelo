@@ -170,6 +170,9 @@ import { Example as ToggleGroupDisabled } from "../../../examples/components/tog
 import { Example as ToggleGroupMultiple } from "../../../examples/components/toggle-group/solid/multiple";
 import { Example as TokenInputBasic } from "../../../examples/components/token-input/solid/basic";
 import { Example as ToolbarBasic } from "../../../examples/components/toolbar/solid/basic";
+import { Example as ToolbarIcons } from "../../../examples/components/toolbar/solid/icons";
+import { Example as ToolbarDisabled } from "../../../examples/components/toolbar/solid/disabled";
+import { Example as ToolbarVertical } from "../../../examples/components/toolbar/solid/vertical";
 import { Example as TooltipBasic } from "../../../examples/components/tooltip/solid/basic";
 import { Example as TooltipOpenAtMount } from "../../../examples/components/tooltip/solid/open-at-mount";
 import { Example as TooltipControlled } from "../../../examples/components/tooltip/solid/controlled";
@@ -342,6 +345,9 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["toggle-group/multiple", ToggleGroupMultiple],
   ["token-input/basic", TokenInputBasic],
   ["toolbar/basic", ToolbarBasic],
+  ["toolbar/icons", ToolbarIcons],
+  ["toolbar/disabled", ToolbarDisabled],
+  ["toolbar/vertical", ToolbarVertical],
   ["tooltip/basic", TooltipBasic],
   ["tooltip/open-at-mount", TooltipOpenAtMount],
   ["tooltip/controlled", TooltipControlled],
@@ -374,7 +380,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(170);
+    expect(EXAMPLES).toHaveLength(173);
   });
 
   for (const [name, Example] of EXAMPLES) {

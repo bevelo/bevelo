@@ -223,6 +223,9 @@ const CURATED = [
   { component: "toggle-group", variant: "vertical-rtl" },
   { component: "token-input", variant: "basic" },
   { component: "toolbar", variant: "basic" },
+  { component: "toolbar", variant: "vertical" },
+  { component: "toolbar", variant: "disabled" },
+  { component: "toolbar", variant: "icons" },
   { component: "tooltip", variant: "basic" },
   { component: "tooltip", variant: "instant" },
   { component: "tooltip", variant: "controlled" },
@@ -12360,6 +12363,272 @@ export function Example() {
 
 <div class="stack">
   <Toolbar label="Clipboard" {items} onAction={changed} />
+  <p class="muted" data-log>last action: {log}</p>
+</div>
+`,
+};
+
+TEMPLATES["toolbar/vertical"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Toolbar } from "@ui-kit/vue";
+  import type { ToolbarItem } from "@ui-kit/core";
+
+  const items: ToolbarItem[] = [
+    { value: "undo", label: "Undo" },
+    { value: "redo", label: "Redo", disabled: true },
+  ];
+  const log = ref("nothing activated");
+
+  function changed(value: string): void {
+    log.value = value;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Toolbar label="History" orientation="vertical" :items="items" :on-action="changed" />
+    <p class="muted" data-log>last action: {{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Toolbar } from "@ui-kit/solid";
+import type { ToolbarItem } from "@ui-kit/core";
+
+const items: readonly ToolbarItem[] = [
+  { value: "undo", label: "Undo" },
+  { value: "redo", label: "Redo", disabled: true },
+];
+
+/** orientation swaps the arrow pair to Up and Down; the look stays the host's. */
+export function Example() {
+  const [log, setLog] = createSignal("nothing activated");
+  return (
+    <div class="stack">
+      <Toolbar
+        label="History"
+        orientation="vertical"
+        items={items}
+        onAction={setLog}
+      />
+      <p class="muted" data-log>last action: {log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Toolbar } from "@ui-kit/svelte";
+  import type { ToolbarItem } from "@ui-kit/core";
+
+  const items: readonly ToolbarItem[] = [
+    { value: "undo", label: "Undo" },
+    { value: "redo", label: "Redo", disabled: true },
+  ];
+  let log = $state("nothing activated");
+
+  function changed(value: string): void {
+    log = value;
+  }
+</script>
+
+<div class="stack">
+  <Toolbar label="History" orientation="vertical" {items} onAction={changed} />
+  <p class="muted" data-log>last action: {log}</p>
+</div>
+`,
+};
+
+TEMPLATES["toolbar/disabled"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Toolbar } from "@ui-kit/vue";
+  import type { ToolbarItem } from "@ui-kit/core";
+
+  const items: ToolbarItem[] = [
+    { value: "cut", label: "Cut" },
+    { value: "copy", label: "Copy" },
+    { value: "paste", label: "Paste" },
+    { value: "paste-special", label: "Paste special", disabled: true },
+    { value: "clear", label: "Clear" },
+  ];
+  const log = ref("nothing activated");
+
+  function changed(value: string): void {
+    log.value = value;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Toolbar label="Clipboard" :items="items" disabled :on-action="changed" />
+    <p class="muted" data-log>last action: {{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Toolbar } from "@ui-kit/solid";
+import type { ToolbarItem } from "@ui-kit/core";
+
+const items: readonly ToolbarItem[] = [
+  { value: "cut", label: "Cut" },
+  { value: "copy", label: "Copy" },
+  { value: "paste", label: "Paste" },
+  { value: "paste-special", label: "Paste special", disabled: true },
+  { value: "clear", label: "Clear" },
+];
+
+/** disabled removes the roving engine: no tab stop, no arrows, no report. */
+export function Example() {
+  const [log, setLog] = createSignal("nothing activated");
+  return (
+    <div class="stack">
+      <Toolbar label="Clipboard" items={items} disabled onAction={setLog} />
+      <p class="muted" data-log>last action: {log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Toolbar } from "@ui-kit/svelte";
+  import type { ToolbarItem } from "@ui-kit/core";
+
+  const items: readonly ToolbarItem[] = [
+    { value: "cut", label: "Cut" },
+    { value: "copy", label: "Copy" },
+    { value: "paste", label: "Paste" },
+    { value: "paste-special", label: "Paste special", disabled: true },
+    { value: "clear", label: "Clear" },
+  ];
+  let log = $state("nothing activated");
+
+  function changed(value: string): void {
+    log = value;
+  }
+</script>
+
+<div class="stack">
+  <Toolbar label="Clipboard" {items} disabled onAction={changed} />
+  <p class="muted" data-log>last action: {log}</p>
+</div>
+`,
+};
+
+TEMPLATES["toolbar/icons"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Toolbar } from "@ui-kit/vue";
+  import type { ToolbarItem } from "@ui-kit/core";
+
+  const items: ToolbarItem[] = [
+    {
+      value: "undo",
+      label: "Undo",
+      icon: [{ tag: "span", attrs: { "aria-hidden": "true" }, children: ["\u21b6"] }],
+    },
+    {
+      value: "redo",
+      label: "Redo",
+      icon: [{ tag: "span", attrs: { "aria-hidden": "true" }, children: ["\u21b7"] }],
+    },
+    {
+      value: "zoom-in",
+      label: "Zoom in",
+      icon: [{ tag: "span", attrs: { "aria-hidden": "true" }, children: ["+"] }],
+    },
+    {
+      value: "zoom-out",
+      label: "Zoom out",
+      icon: [{ tag: "span", attrs: { "aria-hidden": "true" }, children: ["-"] }],
+    },
+  ];
+  const log = ref("nothing activated");
+
+  function changed(value: string): void {
+    log.value = value;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Toolbar label="Zoom and history" :items="items" :on-action="changed" />
+    <p class="muted" data-log>last action: {{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Toolbar } from "@ui-kit/solid";
+import type { ToolbarItem } from "@ui-kit/core";
+
+const items: readonly ToolbarItem[] = [
+  {
+    value: "undo",
+    label: "Undo",
+    icon: [{ tag: "span", attrs: { "aria-hidden": "true" }, children: ["\u21b6"] }],
+  },
+  {
+    value: "redo",
+    label: "Redo",
+    icon: [{ tag: "span", attrs: { "aria-hidden": "true" }, children: ["\u21b7"] }],
+  },
+  {
+    value: "zoom-in",
+    label: "Zoom in",
+    icon: [{ tag: "span", attrs: { "aria-hidden": "true" }, children: ["+"] }],
+  },
+  {
+    value: "zoom-out",
+    label: "Zoom out",
+    icon: [{ tag: "span", attrs: { "aria-hidden": "true" }, children: ["-"] }],
+  },
+];
+
+/** icon is description content; the label stays the accessible name. */
+export function Example() {
+  const [log, setLog] = createSignal("nothing activated");
+  return (
+    <div class="stack">
+      <Toolbar label="Zoom and history" items={items} onAction={setLog} />
+      <p class="muted" data-log>last action: {log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Toolbar } from "@ui-kit/svelte";
+  import type { ToolbarItem } from "@ui-kit/core";
+
+  const items: readonly ToolbarItem[] = [
+    {
+      value: "undo",
+      label: "Undo",
+      icon: [{ tag: "span", attrs: { "aria-hidden": "true" }, children: ["\u21b6"] }],
+    },
+    {
+      value: "redo",
+      label: "Redo",
+      icon: [{ tag: "span", attrs: { "aria-hidden": "true" }, children: ["\u21b7"] }],
+    },
+    {
+      value: "zoom-in",
+      label: "Zoom in",
+      icon: [{ tag: "span", attrs: { "aria-hidden": "true" }, children: ["+"] }],
+    },
+    {
+      value: "zoom-out",
+      label: "Zoom out",
+      icon: [{ tag: "span", attrs: { "aria-hidden": "true" }, children: ["-"] }],
+    },
+  ];
+  let log = $state("nothing activated");
+
+  function changed(value: string): void {
+    log = value;
+  }
+</script>
+
+<div class="stack">
+  <Toolbar label="Zoom and history" {items} onAction={changed} />
   <p class="muted" data-log>last action: {log}</p>
 </div>
 `,
