@@ -1,0 +1,49 @@
+@scope ([data-example]) {
+  /* The tree-grid shares the table family's cell rules (components/table.css);
+     only the hierarchy marks are here: thead[data-sticky-header], rows with
+     aria-level / aria-expanded / data-level / data-expanded, the twisty
+     button[data-toggle] and its spacer data-toggle-placeholder. */
+  table[role="treegrid"] thead[data-sticky-header] th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    background: var(--surface-1);
+  }
+
+  table[role="treegrid"] tbody tr[data-selected] {
+    background: color-mix(in oklab, var(--accent) 12%, transparent);
+  }
+
+  button[data-toggle] {
+    all: unset;
+    display: inline-grid;
+    place-items: center;
+    inline-size: calc(var(--space-1) * 4);
+    block-size: calc(var(--space-1) * 4);
+    margin-inline-end: var(--space-1);
+    border-radius: var(--radius-row);
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  button[data-toggle]::before {
+    content: "\25B8";
+    font-size: var(--text-xs);
+    transition: transform var(--duration) ease-out;
+  }
+
+  button[data-toggle][aria-expanded="true"]::before {
+    transform: rotate(90deg);
+  }
+
+  button[data-toggle][aria-disabled="true"] {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  [data-toggle-placeholder] {
+    display: inline-block;
+    inline-size: calc(var(--space-1) * 4);
+    margin-inline-end: var(--space-1);
+  }
+}

@@ -1,16 +1,17 @@
 # @ui-kit/styles
 
-Design tokens and a base layer for `@ui-kit/core`. The components put their state in
-attributes — `role`, `aria-*`, `data-*` — and this package is the stylesheet that reads
-those attributes. It ships no build step and no JavaScript: three CSS files.
+Design tokens for `@ui-kit/core`, and an optional base layer. The components put their
+state in attributes — `role`, `aria-*`, `data-*` — and the host's stylesheet is what
+reads them; the kit ships no component look by default, the same contract the reference
+kit keeps. It ships no build step and no JavaScript: three CSS files.
 
 ## Files
 
 | file | what it is |
 |---|---|
 | `src/tokens.css` | Design tokens as CSS custom properties: colour, shadow, geometry, size, type, motion. One `light-dark()` pair per colour, one value per theme. |
-| `src/base.css` | The look of every component the kit ships, written against the attributes the components emit. Tokens only — no colour or size of its own. |
-| `src/index.css` | The entry point: `@import` tokens, then base. Import this one file unless you own the tokens already. |
+| `src/base.css` | An optional look for every component the kit ships, written against the attributes the components emit. Tokens only — no colour or size of its own. Not part of the default import. |
+| `src/index.css` | The entry point: the tokens, and nothing else. |
 
 The package exposes exactly three subpaths, in that order of granularity:
 
@@ -27,21 +28,21 @@ The package exposes exactly three subpaths, in that order of granularity:
 ## Installing
 
 ```css
-/* everything: tokens plus the base layer */
+/* the tokens: the values a host's own stylesheet reads */
 @import "@ui-kit/styles/index.css";
 ```
 
 ```css
-/* a host with its own tokens: keep the look, swap the values */
+/* the optional neutral look on top of the tokens */
+@import "@ui-kit/styles/tokens.css";
 @import "@ui-kit/styles/base.css";
-
-:root {
-  --ui-color-accent: #7c3aed;
-}
 ```
 
-Import tokens before base if you import them separately: `base.css` reads the variables
-and does not declare them, so a base-first import paints one frame of browser defaults.
+A host that writes its own component styles imports the tokens and stops there: the
+attributes are the API, and `base.css` is a starting point it can keep, override or
+ignore. Import tokens before base if you import them separately: `base.css` reads the
+variables and does not declare them, so a base-first import paints one frame of browser
+defaults.
 
 ## The token table
 

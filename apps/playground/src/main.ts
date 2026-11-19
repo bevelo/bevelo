@@ -14,10 +14,10 @@
 // that throws shows the error, because a blank page is the one answer that is
 // never true.
 
-// The kit's tokens and base layer, the examples' layout classes, then the
-// reference kit's example style layer (tokens, base and per-component rules,
-// scoped to [data-example] - the stage is the scope), then this app's chrome.
-import "@ui-kit/styles/index.css";
+// The kit's tokens, the examples' layout classes, then the reference kit's
+// example style layer (tokens, base and per-component rules, scoped to
+// [data-example] - the stage is the scope), then this app's chrome.
+import "@ui-kit/styles/tokens.css";
 import "@ui-kit/examples/styles.css";
 import "@ui-kit/examples/styles/index.css";
 import "./index.css";

@@ -1,0 +1,31 @@
+@scope ([data-example]) {
+  /* A windowed list: the root is the scroller (role=list, data-visible is the
+     rendered range), rows are absolutely positioned role=listitem placeholders
+     the host fills, and data-part=spacer reserves the data set's height. The
+     scroller has no intrinsic width — every row is out of flow — so it asks
+     for the column's width outright. */
+  [role="list"][data-visible] {
+    box-sizing: border-box;
+    inline-size: 100%;
+    border-radius: var(--radius-control);
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  [role="list"][data-visible] > [role="listitem"] {
+    padding: var(--space-2) var(--space-3);
+    border-block-end: 1px solid var(--line-faint);
+    color: var(--ink);
+    font-size: var(--text-sm);
+  }
+
+  [data-part="spacer"] {
+    pointer-events: none;
+  }
+
+  [role="list"][data-visible] > [data-empty] {
+    padding: var(--space-4);
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+}

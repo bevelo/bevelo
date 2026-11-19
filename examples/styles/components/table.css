@@ -1,0 +1,101 @@
+@scope ([data-example]) {
+  /* The table family — table[role=table|grid|treegrid] with data-selection and
+     data-empty, thead[data-sticky], th[data-column|data-kind|data-align|
+     data-sortable] and aria-sort, button[data-sort], tr[data-selected|
+     data-disabled], td[data-row-selection]. Rows size to content and the
+     table takes the column's width, so a narrow stage scrolls the panel
+     rather than clipping a cell. */
+  :is(table[role="table"], table[role="grid"], table[role="treegrid"]) {
+    box-sizing: border-box;
+    inline-size: 100%;
+    border-collapse: collapse;
+    color: var(--ink);
+    font-size: var(--text-sm);
+  }
+
+  :is(table[role="table"], table[role="grid"], table[role="treegrid"]) caption {
+    padding-block-end: var(--space-1);
+    color: var(--muted);
+    font-size: var(--text-xs);
+    text-align: start;
+  }
+
+  :is(table[role="table"], table[role="grid"], table[role="treegrid"])
+    :is(th, td) {
+    padding: var(--space-2) var(--space-3);
+    border-block-end: 1px solid var(--line-faint);
+    text-align: start;
+    vertical-align: middle;
+  }
+
+  :is(table[role="table"], table[role="grid"], table[role="treegrid"])
+    thead th {
+    color: var(--muted);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  /* The cell alignment rule has to match the padding rule's specificity, so
+     the table element is part of the selector. */
+  table :is(th, td)[data-align="end"] {
+    text-align: end;
+  }
+
+  table :is(th, td)[data-align="center"] {
+    text-align: center;
+  }
+
+  thead[data-sticky] th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    background: var(--surface-1);
+    box-shadow: 0 1px 0 var(--line-faint);
+  }
+
+  th button[data-sort] {
+    all: unset;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+  }
+
+  th button[data-sort]:focus-visible {
+    outline: 3px solid var(--halo);
+    outline-offset: 2px;
+    border-radius: var(--radius-row);
+  }
+
+  th[aria-sort="ascending"] button[data-sort]::after {
+    content: "\2191";
+    font-size: var(--text-xs);
+  }
+
+  th[aria-sort="descending"] button[data-sort]::after {
+    content: "\2193";
+    font-size: var(--text-xs);
+  }
+
+  tbody tr[data-selected] {
+    background: color-mix(in oklab, var(--ink) 7%, transparent);
+  }
+
+  tbody tr[data-disabled] {
+    opacity: 0.5;
+  }
+
+  tr[data-empty] td,
+  [role="status"][data-empty] {
+    padding: var(--space-4);
+    color: var(--muted);
+    text-align: center;
+  }
+}

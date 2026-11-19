@@ -1,0 +1,59 @@
+@scope ([data-example]) {
+  /* A text field with affixes or an action inside its own box. The group is
+     the box (the shared field rule gives it the width, radius and ring); the
+     add-ons are muted text regions with a hairline toward the control, and
+     the control's own contents flex to fill what the affixes leave. */
+
+  /* An <Input> inside the control is itself an input-group (its wrapper is
+     the reference's field shape). Nested, it is the group's control, not a
+     second box: the outer border and ring are the field's. */
+  [data-slot="input-group"] [data-part="input-wrapper"] {
+    inline-size: auto;
+    padding-inline: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  /* The control's slot element is display:contents, so its child is the flex
+     item that has to grow and shrink. */
+  [data-slot="input-group-control"] > *,
+  [data-slot="input-group"] > :is(input, textarea, select, [data-slot="field-control"]) {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+
+  [data-slot="input-group-addon"] {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--muted);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+
+  [data-slot="input-group-addon"][data-align="inline-start"] {
+    padding-inline: var(--space-3) var(--space-2);
+    border-inline-end: 1px solid var(--line-faint);
+  }
+
+  [data-slot="input-group-addon"][data-align="inline-end"] {
+    padding-inline: var(--space-2) var(--space-3);
+    border-inline-start: 1px solid var(--line-faint);
+  }
+
+  [data-slot="input-group-button"] {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+  }
+
+  [data-slot="input-group"][data-invalid] {
+    box-shadow: inset 0 0 0 1px var(--danger);
+  }
+
+  [data-slot="input-group"][data-disabled] {
+    opacity: 0.6;
+  }
+}

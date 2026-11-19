@@ -15,13 +15,22 @@
    - the docs and playground wrap each demo in [data-example-content], the content
      column the reference's frame gets from its layout classes.
 
-   The layer stays scoped to [data-example]: @ui-kit/styles' base.css is the one
-   stylesheet for the kit, and this one may only win inside an example frame. A rule
-   that paints a component @ui-kit/styles already paints is kept where the
-   reference's version is the one an example should get; the later import wins, and
-   that is this file. */
+   The layer stays scoped to [data-example]: it is the only component stylesheet
+   an example gets — the kit ships tokens, not looks — so inside an example frame
+   these rules are the whole authority, and a host that wants a different look
+   writes it against the same attributes outside the scope. */
 @scope ([data-example]) {
   /* ─── Elements ─── */
+
+  /* The DOM adapters mount a component inside one container they own
+     ([data-ui-kit-container]). It is layout-transparent: a flex or grid parent
+     must see the component's own root as the child, or the component's width,
+     align-self and gap would reason about the wrong box — a shrink-wrapped
+     stack would size the container to a list whose rows are all absolutely
+     positioned, and the list would collapse to nothing. */
+  [data-ui-kit-container] {
+    display: contents;
+  }
 
   :scope {
     color: var(--ink);
@@ -251,6 +260,16 @@
      width keeps the row inside the preview, where its own flex-wrap can work. */
   :is([data-slot="stack"], .stack) > * {
     max-width: 100%;
+  }
+
+  /* adapted: the virtual list's scroller has no intrinsic width — every row is
+     absolutely positioned inside it — and the stylesheet already asks for
+     inline-size: 100%. Inside a shrink-wrapped stack that percentage resolves
+     against the log line's width, so the list renders a sliver. A stack that
+     holds one stretches to the content column instead, and the scroller's own
+     100% then does the rest. */
+  :is([data-slot="stack"], .stack):has([role="list"][data-visible]) {
+    align-self: stretch;
   }
 
   :is([data-slot="card"], [data-slot="field"], button, label)

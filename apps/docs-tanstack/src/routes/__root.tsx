@@ -8,7 +8,7 @@ import { RootProvider } from "fumadocs-ui/provider/tanstack";
 // global.css resolves --font-sans to the family these two files declare.
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
-import "@ui-kit/styles/index.css";
+import "@ui-kit/styles/tokens.css";
 import "@ui-kit/examples/styles.css";
 import "@/styles/global.css";
 

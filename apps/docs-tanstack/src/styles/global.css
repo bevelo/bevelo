@@ -1,13 +1,13 @@
 @import "tailwindcss";
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
-/* The reference's example layer: tokens, the element/layout base and the 54
+/* The reference's example layer: tokens, the element/layout base and the
    per-component sheets, all @scope'd to [data-example]. The docs examples were
    being told to lay out by a layer that was never on the page (the app imported
    @ui-kit/examples/styles.css, the old layout-only file), which is what the
-   visual audit saw as collapsed widths and painted-over parts. It is imported
-   here, after the kit's own base layer, because its rules are the ones an
-   example should win with (the reference imports them in this order too). */
+   visual audit saw as collapsed widths and painted-over parts. It is the only
+   component look on the page: the kit ships tokens, not styles, so inside an
+   example frame this layer is the whole authority. */
 @import "@ui-kit/examples/styles/index.css";
 
 :root {
