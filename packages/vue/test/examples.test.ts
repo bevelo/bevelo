@@ -62,6 +62,10 @@ import OtpInputReadonly from "../../../examples/components/otp-input/vue/readonl
 import OtpInputControlled from "../../../examples/components/otp-input/vue/controlled.vue";
 import OtpInputAlphanumeric from "../../../examples/components/otp-input/vue/alphanumeric.vue";
 import PaginationBasic from "../../../examples/components/pagination/vue/basic.vue";
+import PaginationDisabled from "../../../examples/components/pagination/vue/disabled.vue";
+import PaginationClamped from "../../../examples/components/pagination/vue/clamped.vue";
+import PaginationSiblings from "../../../examples/components/pagination/vue/siblings.vue";
+import PaginationTruncated from "../../../examples/components/pagination/vue/truncated.vue";
 import PasswordInputBasic from "../../../examples/components/password-input/vue/basic.vue";
 import PopoverBasic from "../../../examples/components/popover/vue/basic.vue";
 import ProgressBasic from "../../../examples/components/progress/vue/basic.vue";
@@ -178,6 +182,10 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["otp-input/controlled", OtpInputControlled],
   ["otp-input/alphanumeric", OtpInputAlphanumeric],
   ["pagination/basic", PaginationBasic],
+  ["pagination/disabled", PaginationDisabled],
+  ["pagination/clamped", PaginationClamped],
+  ["pagination/siblings", PaginationSiblings],
+  ["pagination/truncated", PaginationTruncated],
   ["password-input/basic", PasswordInputBasic],
   ["popover/basic", PopoverBasic],
   ["progress/basic", ProgressBasic],
@@ -247,7 +255,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(114);
+    expect(EXAMPLES).toHaveLength(118);
   });
 
   for (const [name, Example] of EXAMPLES) {

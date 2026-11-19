@@ -61,6 +61,10 @@ import OtpInputReadonly from "../../../examples/components/otp-input/svelte/read
 import OtpInputControlled from "../../../examples/components/otp-input/svelte/controlled.svelte";
 import OtpInputAlphanumeric from "../../../examples/components/otp-input/svelte/alphanumeric.svelte";
 import PaginationBasic from "../../../examples/components/pagination/svelte/basic.svelte";
+import PaginationDisabled from "../../../examples/components/pagination/svelte/disabled.svelte";
+import PaginationClamped from "../../../examples/components/pagination/svelte/clamped.svelte";
+import PaginationSiblings from "../../../examples/components/pagination/svelte/siblings.svelte";
+import PaginationTruncated from "../../../examples/components/pagination/svelte/truncated.svelte";
 import PasswordInputBasic from "../../../examples/components/password-input/svelte/basic.svelte";
 import PopoverBasic from "../../../examples/components/popover/svelte/basic.svelte";
 import ProgressBasic from "../../../examples/components/progress/svelte/basic.svelte";
@@ -177,6 +181,10 @@ const EXAMPLES = [
   ["otp-input/controlled", OtpInputControlled],
   ["otp-input/alphanumeric", OtpInputAlphanumeric],
   ["pagination/basic", PaginationBasic],
+  ["pagination/disabled", PaginationDisabled],
+  ["pagination/clamped", PaginationClamped],
+  ["pagination/siblings", PaginationSiblings],
+  ["pagination/truncated", PaginationTruncated],
   ["password-input/basic", PasswordInputBasic],
   ["popover/basic", PopoverBasic],
   ["progress/basic", ProgressBasic],
@@ -246,7 +254,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(114);
+    expect(EXAMPLES).toHaveLength(118);
   });
 
   for (const [name, Example] of EXAMPLES) {

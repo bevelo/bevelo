@@ -115,6 +115,10 @@ const CURATED = [
   { component: "otp-input", variant: "readonly" },
   { component: "otp-input", variant: "disabled" },
   { component: "pagination", variant: "basic" },
+  { component: "pagination", variant: "truncated" },
+  { component: "pagination", variant: "siblings" },
+  { component: "pagination", variant: "clamped" },
+  { component: "pagination", variant: "disabled" },
   { component: "password-input", variant: "basic" },
   { component: "popover", variant: "basic" },
   { component: "progress", variant: "basic" },
@@ -6560,6 +6564,219 @@ export function Example() {
 <div class="stack">
   <Pagination {page} pageCount={8} onPageChange={changed} />
   <p data-log>page: {page}</p>
+</div>
+`,
+};
+
+TEMPLATES["pagination/truncated"] = {
+  // First and last pages always show; gaps become ellipses that are read as
+  // nothing rather than as controls.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Pagination } from "@ui-kit/vue";
+
+  const page = ref(12);
+
+  function changed(next: number): void {
+    page.value = next;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Pagination :page="page" :page-count="24" :on-page-change="changed" />
+    <p class="muted">
+      siblingCount defaults to 1; the range is a pure function of page, pageCount and
+      siblingCount.
+    </p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Pagination } from "@ui-kit/solid";
+
+/** Twenty-four pages: first and last stay, one neighbour each side, gaps ellipsize. */
+export function Example() {
+  const [page, setPage] = createSignal(12);
+  return (
+    <div class="stack">
+      <Pagination page={page()} pageCount={24} onPageChange={setPage} />
+      <p class="muted">
+        siblingCount defaults to 1; the range is a pure function of page, pageCount and
+        siblingCount.
+      </p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Pagination } from "@ui-kit/svelte";
+
+  let page = $state(12);
+
+  function changed(next: number): void {
+    page = next;
+  }
+</script>
+
+<div class="stack">
+  <Pagination {page} pageCount={24} onPageChange={changed} />
+  <p class="muted">
+    siblingCount defaults to 1; the range is a pure function of page, pageCount and
+    siblingCount.
+  </p>
+</div>
+`,
+};
+
+TEMPLATES["pagination/siblings"] = {
+  // siblingCount is how many pages sit on each side of the current one, in
+  // addition to first and last.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Pagination } from "@ui-kit/vue";
+
+  const narrow = ref(15);
+  const wide = ref(15);
+
+  function narrowChanged(next: number): void {
+    narrow.value = next;
+  }
+
+  function wideChanged(next: number): void {
+    wide.value = next;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Pagination :page="narrow" :page-count="30" :sibling-count="0" :on-page-change="narrowChanged" />
+    <Pagination :page="wide" :page-count="30" :sibling-count="2" :on-page-change="wideChanged" />
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Pagination } from "@ui-kit/solid";
+
+/** siblingCount 0 and 2 on the same page count: neighbours on each side. */
+export function Example() {
+  const [narrow, setNarrow] = createSignal(15);
+  const [wide, setWide] = createSignal(15);
+  return (
+    <div class="stack">
+      <Pagination page={narrow()} pageCount={30} siblingCount={0} onPageChange={setNarrow} />
+      <Pagination page={wide()} pageCount={30} siblingCount={2} onPageChange={setWide} />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Pagination } from "@ui-kit/svelte";
+
+  let narrow = $state(15);
+  let wide = $state(15);
+
+  function narrowChanged(next: number): void {
+    narrow = next;
+  }
+
+  function wideChanged(next: number): void {
+    wide = next;
+  }
+</script>
+
+<div class="stack">
+  <Pagination {narrow} pageCount={30} siblingCount={0} onPageChange={narrowChanged} />
+  <Pagination {wide} pageCount={30} siblingCount={2} onPageChange={wideChanged} />
+</div>
+`,
+};
+
+TEMPLATES["pagination/clamped"] = {
+  // The page is controlled by contract: a stale page renders clamped, and the
+  // first press reports the clamped page back.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Pagination } from "@ui-kit/vue";
+
+  const page = ref(999);
+
+  function changed(next: number): void {
+    page.value = next;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Pagination :page="page" :page-count="5" :on-page-change="changed" />
+    <p data-log>page held by the host: {{ page }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Pagination } from "@ui-kit/solid";
+
+/** page=999 on five pages renders page 5; the first press reports 5 back. */
+export function Example() {
+  const [page, setPage] = createSignal(999);
+  return (
+    <div class="stack">
+      <Pagination page={page()} pageCount={5} onPageChange={setPage} />
+      <p data-log>page held by the host: {page()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Pagination } from "@ui-kit/svelte";
+
+  let page = $state(999);
+
+  function changed(next: number): void {
+    page = next;
+  }
+</script>
+
+<div class="stack">
+  <Pagination {page} pageCount={5} onPageChange={changed} />
+  <p data-log>page held by the host: {page}</p>
+</div>
+`,
+};
+
+TEMPLATES["pagination/disabled"] = {
+  // disabled marks the nav aria-disabled and disables every control, which
+  // leaves no tab stop at all.
+  vue: `<script setup lang="ts">
+  import { Pagination } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="stack">
+    <Pagination :page="3" :page-count="10" disabled />
+    <p class="muted">The nav carries aria-disabled and data-disabled.</p>
+  </div>
+</template>
+`,
+  solid: `import { Pagination } from "@ui-kit/solid";
+
+/** disabled: one landmark, every control disabled, no tab stop remains. */
+export function Example() {
+  return (
+    <div class="stack">
+      <Pagination page={3} pageCount={10} disabled />
+      <p class="muted">The nav carries aria-disabled and data-disabled.</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Pagination } from "@ui-kit/svelte";
+</script>
+
+<div class="stack">
+  <Pagination page={3} pageCount={10} disabled />
+  <p class="muted">The nav carries aria-disabled and data-disabled.</p>
 </div>
 `,
 };

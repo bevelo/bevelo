@@ -62,6 +62,10 @@ import { Example as OtpInputReadonly } from "../../../examples/components/otp-in
 import { Example as OtpInputControlled } from "../../../examples/components/otp-input/solid/controlled";
 import { Example as OtpInputAlphanumeric } from "../../../examples/components/otp-input/solid/alphanumeric";
 import { Example as PaginationBasic } from "../../../examples/components/pagination/solid/basic";
+import { Example as PaginationDisabled } from "../../../examples/components/pagination/solid/disabled";
+import { Example as PaginationClamped } from "../../../examples/components/pagination/solid/clamped";
+import { Example as PaginationSiblings } from "../../../examples/components/pagination/solid/siblings";
+import { Example as PaginationTruncated } from "../../../examples/components/pagination/solid/truncated";
 import { Example as PasswordInputBasic } from "../../../examples/components/password-input/solid/basic";
 import { Example as PopoverBasic } from "../../../examples/components/popover/solid/basic";
 import { Example as ProgressBasic } from "../../../examples/components/progress/solid/basic";
@@ -178,6 +182,10 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["otp-input/controlled", OtpInputControlled],
   ["otp-input/alphanumeric", OtpInputAlphanumeric],
   ["pagination/basic", PaginationBasic],
+  ["pagination/disabled", PaginationDisabled],
+  ["pagination/clamped", PaginationClamped],
+  ["pagination/siblings", PaginationSiblings],
+  ["pagination/truncated", PaginationTruncated],
   ["password-input/basic", PasswordInputBasic],
   ["popover/basic", PopoverBasic],
   ["progress/basic", ProgressBasic],
@@ -262,7 +270,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(114);
+    expect(EXAMPLES).toHaveLength(118);
   });
 
   for (const [name, Example] of EXAMPLES) {
