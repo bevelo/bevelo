@@ -20,11 +20,11 @@ const sections = [
 
 const guideUrls = new Set([
   "/docs/getting-started",
-  "/docs/using-react",
-  "/docs/styling",
-  "/docs/keyboard-and-focus",
-  "/docs/server-rendering",
-  "/docs/accessibility",
+  "/docs/guides",
+  "/docs/guides/styling",
+  "/docs/guides/keyboard-and-focus",
+  "/docs/guides/server-rendering",
+  "/docs/guides/accessibility",
 ]);
 
 function isCurrent(href: string, pathname: string): boolean {
@@ -82,22 +82,23 @@ function FrameworkMenu() {
         Frameworks
         <ChevronDown aria-hidden className="site-menu-caret" />
       </button>
-      {open && (
-        <ul id={id} className="site-menu-list">
-          {frameworks.map((framework) => (
-            <li key={framework.id}>
-              <NavLink
-                className="site-menu-item"
-                href={"/for/" + framework.id}
-                activeOptions={{ exact: true }}
-                onClick={() => setOpen(false)}
-              >
-                {framework.label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* Mounted while closed too, so the trigger's aria-controls always
+          resolves; hidden keeps it out of the tab order and the accessibility
+          tree until the menu opens. */}
+      <ul id={id} className="site-menu-list" hidden={!open}>
+        {frameworks.map((framework) => (
+          <li key={framework.id}>
+            <NavLink
+              className="site-menu-item"
+              href={"/for/" + framework.id}
+              activeOptions={{ exact: true }}
+              onClick={() => setOpen(false)}
+            >
+              {framework.label}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

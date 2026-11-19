@@ -1,0 +1,41 @@
+---
+title: First component
+description: Using a pre-defined tag, and defining your own from a component factory.
+---
+
+The fastest path needs no `defineElement` call: importing `@ui-kit/web/elements` defines every pre-built tag (`<ui-button>`, `<ui-input>`, `<ui-tabs>`, ...) as a side effect.
+
+```ts
+import "@ui-kit/web/elements";
+```
+
+```html
+<ui-button label="Save"></ui-button>
+```
+
+Reports arrive as `ui-*` CustomEvents. `detail` carries the callback's arguments — a single argument as itself, several as an array, so a press reports `[event, details]`.
+
+```html
+<script>
+  document.querySelector("ui-button").addEventListener("ui-click", (event) => {
+    console.log(event.detail[1].source); // "mouse" | "keyboard" | "programmatic"
+  });
+</script>
+```
+
+## Defining your own
+
+`defineElement` takes a component factory — the same object the framework adapters wrap — and options that declare the contract:
+
+```ts
+import { defineElement } from "@ui-kit/web";
+import { button } from "@ui-kit/core/button";
+
+defineElement(button, {
+  tag: "ui-button",
+  bindings: { disabled: "boolean", label: "text" },
+  events: { onClick: "ui-click" },
+});
+```
+
+`bindings` says which props an attribute can carry and how its string is read; a prop absent from it is property-only, which is how callbacks and objects stay off the attribute channel. `events` names the DOM event each callback prop reports as. `shadow: true` moves the component's element into a shadow root, and `hydrate: true` adopts server-rendered markup on connect instead of replacing it. A connected element exposes `instance` and `api`, the same handles the framework adapters keep private.

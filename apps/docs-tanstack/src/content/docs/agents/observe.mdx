@@ -1,0 +1,33 @@
+---
+title: Observe
+description: The change feed hears every committed change in a scope, batched per gesture, and says who caused it.
+---
+
+`snapshot` answers "what is here" once; `observe` answers "what changed" continuously.
+
+```ts
+import { observe } from "@ui-kit/core";
+
+const stop = observe((changes, meta) => {
+  for (const change of changes) {
+    console.log(change.ref, change.change, change.from, "->", change.to);
+  }
+  console.log("source:", meta.source); // "pointer" | "keyboard" | "none" | "programmatic"
+}, { within: document.querySelector("#panel") });
+
+stop(); // returns a cleanup
+```
+
+## What it hears
+
+Every committed change to the described UI inside `within` — kit components and host markup alike, because both are described by the same walk `snapshot` uses. Commit detection has exactly two sources: the renderer's patch hook for kit DOM, and a `MutationObserver` plus input/change/focus events for host markup (a property-level write like an input's `value` never reaches a MutationObserver). Everything batches into one microtask scan, so a gesture that moves through twenty frames reports once — at commit, because drafts never reach the view.
+
+The first scan is a silent baseline: subscribing is not a change.
+
+## What a change carries
+
+An `AgentChange` names the node (`ref`, `role`, `name`, `component`) and the `change` kind — `value`, `checked`, `selected`, `expanded`, `pressed`, `disabled`, `focus`, `added` or `removed` — with `from`/`to` when the change has two sides.
+
+## Source attribution
+
+`meta.source` tells a person's input from the agent's own work. While `act` runs, the changes it causes report `"programmatic"`; otherwise the source is the last trusted input modality (`"pointer"`, `"keyboard"` or `"none"`), tracked from `isTrusted` events only — untrusted synthetic events cannot pose as a person. This is what lets a host log "the user typed" versus "the agent typed" without instrumenting either.

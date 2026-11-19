@@ -1,0 +1,35 @@
+---
+title: Svelte
+description: The Svelte adapter renders each component as a Svelte 5 component, with props as attributes and events as callback props.
+---
+
+`@ui-kit/svelte` exposes every component as a Svelte 5 component. Import it, render it, and the adapter mounts the kernel's element inside a container it owns. Callbacks are ordinary props — `onPress` — and receive the `(event, details)` pair the kernel emits, so `details.source` distinguishes `"mouse"`, `"keyboard"` and `"programmatic"` presses.
+
+```svelte
+<script lang="ts">
+  import { Button } from "@ui-kit/svelte";
+
+  let log = $state("nothing pressed yet");
+
+  function pressed(_event: Event | undefined, details: { source: string }): void {
+    log = "pressed via " + details.source;
+  }
+</script>
+
+<Button label="Save" {onPress} />
+<p>{log}</p>
+```
+
+Svelte runes drive the host side; the component itself is framework-free, so its state never leaves the attributes the kernel writes. The pages in this section cover installation and a first component; the [component pages](/docs/components) run every variant live in Svelte.
+
+
+Every component also has a Svelte gallery at [/for/svelte](/for/svelte), where each curated example mounts live in the browser.
+
+<Cards>
+<Card title="Installation" href="/docs/svelte/installation">
+The package and what it needs beside it.
+</Card>
+<Card title="First component" href="/docs/svelte/first-component">
+A button in a component, end to end.
+</Card>
+</Cards>

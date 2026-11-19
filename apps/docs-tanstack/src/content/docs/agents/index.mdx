@@ -1,0 +1,36 @@
+---
+title: Agents
+description: The agent surface reads what is on screen, does what a user would do, hears what changed, and takes its work back.
+---
+
+`@ui-kit/core` ships the layer an agent operates a finished interface through. It is not a screenshot loop and not a selector DSL: the same description walk that gives a component its accessibility tree gives an agent its map, so what the agent sees is what a screen reader announces.
+
+Four verbs cover the loop:
+
+- **Read** — `snapshot(scope)` describes the UI as nodes (role, accessible name, ARIA state, value, focus, and for kit components the `component`, its `actions` and any `confirm` a person must approve). `query(...)` finds nodes without listing the page.
+- **Act** — `act(...)` clicks, focuses, presses a key or types, naming a node by `ref` or by `target`. It stops at the first refusal and says why.
+- **Observe** — `observe(listener)` is the change feed: every committed change inside a scope, batched per gesture, with `meta.source` telling a person's input from the agent's own `act` calls.
+- **Undo** — `createHistory(...)` journals `act` calls and takes them back, gesture-symmetric where it can and honestly `skipped` where it cannot.
+
+Around those sit the tool surface (`agentTools`, `agentToolSurface()`, `registerAgentTools`) for hosts that expose tools to a model — including WebMCP where the browser offers `navigator.modelContext` — and `registerAgentComponent` / `AgentContract` for components that want semantic value restore. A consumer skill ships inside `@ui-kit/core` at `skills/ui-kit/`, covering composition, behaviors, agent-ready interfaces and testing; [The ui-kit skill](/docs/agents/skills) says how to install and use it.
+
+<Cards>
+<Card title="Snapshot, query, act" href="/docs/agents/snapshot-query-act">
+The read and act verbs, with signatures.
+</Card>
+<Card title="Observe" href="/docs/agents/observe">
+The change feed and its source attribution.
+</Card>
+<Card title="History and undo" href="/docs/agents/history-and-undo">
+Journaling `act` calls and taking them back.
+</Card>
+<Card title="WebMCP" href="/docs/agents/webmcp">
+The tool surface and browser-native registration.
+</Card>
+<Card title="Your components" href="/docs/agents/your-components">
+`AgentContract`: semantic state and restore for your own components.
+</Card>
+<Card title="The ui-kit skill" href="/docs/agents/skills">
+The consumer skill that ships in `@ui-kit/core`.
+</Card>
+</Cards>

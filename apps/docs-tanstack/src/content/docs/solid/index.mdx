@@ -1,0 +1,35 @@
+---
+title: Solid
+description: The Solid adapter renders each component as a Solid component, with fine-grained reactivity kept out of the component's own DOM.
+---
+
+`@ui-kit/solid` wraps the same kernel factories in Solid components. The syntax is the closest of the JSX adapters to React's — `createSignal` for host state, props as JSX attributes, callbacks as `(event, details)` handlers — but the component's own DOM is never reconciled by Solid: the adapter mounts the kernel's element once and patches it from the description, so fine-grained updates never touch it.
+
+```tsx
+import { createSignal } from "solid-js";
+import { Button } from "@ui-kit/solid";
+
+export function SaveBar() {
+  const [log, setLog] = createSignal("nothing pressed yet");
+  return (
+    <div class="stack">
+      <Button label="Save" onPress={(_event, details) => setLog("pressed via " + details.source)} />
+      <p data-log>{log()}</p>
+    </div>
+  );
+}
+```
+
+`details.source` is `"mouse"`, `"keyboard"` or `"programmatic"`. Controlled and uncontrolled props follow the shared contract (`value` + change callback, or `defaultValue`); the [component pages](/docs/components) run every variant live in Solid.
+
+
+Every component also has a Solid gallery at [/for/solid](/for/solid), where each curated example mounts live in the browser.
+
+<Cards>
+<Card title="Installation" href="/docs/solid/installation">
+The package and what it needs beside it.
+</Card>
+<Card title="First component" href="/docs/solid/first-component">
+A button in JSX, end to end.
+</Card>
+</Cards>

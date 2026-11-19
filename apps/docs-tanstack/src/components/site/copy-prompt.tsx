@@ -10,7 +10,7 @@ function setupPrompt(origin: string): string {
     "Set up ui-kit in this project.",
     "",
     "1. Install @ui-kit/core and one adapter with the project's package manager: @ui-kit/react for React, @ui-kit/web for custom elements. Do not upgrade anything else.",
-    "2. Read " + origin + "/llms.txt, then " + origin + "/docs/getting-started, " + origin + "/docs/using-react and " + origin + "/docs/styling.",
+    "2. Read " + origin + "/llms.txt, then " + origin + "/docs/getting-started, " + origin + "/docs/react/state-and-events and " + origin + "/docs/guides/styling.",
     "3. Build the screen from the kit's components. Import from the barrel or a subpath, style with @ui-kit/styles and the data-* attributes a component sets, and keep every component's markup in its own element.",
     "4. Do not re-implement keyboard handling, focus order or ARIA for a component the kit already ships: check its docs page, then use it.",
   ].join("\n");

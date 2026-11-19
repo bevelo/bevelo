@@ -31,4 +31,4 @@ The adapter asks React for its *server snapshot* rather than checking for a `doc
 
 Every component page mounts its examples live: the page's build renders each example through React's server renderer, so the HTML that arrives already contains the component's real markup, and hydration makes it interactive. There is no static/live switch, because there is nothing to switch to.
 
-That is also the acceptance test for the kit's SSR story, at a scale one page cannot fake: 61 component pages, 277 examples, all rendered once at build time with no DOM.
+That is also the acceptance test for the kit's SSR story, at a scale one page cannot fake: every component page mounts its examples live, and the build renders each one through the server renderer before hydration.

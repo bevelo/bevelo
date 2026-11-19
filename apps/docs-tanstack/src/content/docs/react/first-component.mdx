@@ -1,0 +1,24 @@
+---
+title: First component
+description: A button in JSX, from import to press, with no kit-specific setup.
+---
+
+There is no provider and no build step: import the component and render it. The adapter creates the container, the kernel creates the element inside it, and the press handler receives the same `(event, details)` pair every framework gets.
+
+```tsx
+import { Button } from "@ui-kit/react";
+
+export function SaveBar() {
+  return <Button label="Save" onPress={(_event, details) => console.log(details.source)} />;
+}
+```
+
+`details.source` says what asked for the press — `"mouse"`, `"keyboard"` or `"programmatic"` — which is how an application tells a click from an Enter key without instrumenting the DOM.
+
+## Props in, attributes out
+
+You never touch the DOM the component owns. Props are the schema the component declares; state the component keeps internally (focus, open, disabled) shows up on the element as `data-*` and `aria-*`, which is what a stylesheet or a test selects on. Change a prop and the adapter re-renders the container; the component patches only what changed.
+
+## Where state lives
+
+A component that needs a controlled value takes `value` plus `onValueChange` (or the checked/selected spelling for its kind); uncontrolled usage passes `defaultValue` instead. The [component pages](/docs/components) list every prop a component's schema declares — the table is generated from that schema, so it cannot offer a prop the component does not have.

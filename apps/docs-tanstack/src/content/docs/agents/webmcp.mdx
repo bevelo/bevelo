@@ -1,0 +1,30 @@
+---
+title: WebMCP
+description: The agent tool surface — snapshot, query, act — plus how hosts register their own tools and how the browser's modelContext picks them up.
+---
+
+The agent functions are a library API; `agentTools` is the same surface expressed as tool schemas a model host can consume directly.
+
+```ts
+import { agentTools, agentToolSurface, registerAgentTools } from "@ui-kit/core";
+```
+
+`agentTools` declares three tools — `snapshot` (describe what is on screen), `query` (find nodes by text, kind or scope) and `act` (click, focus, press, type or invoke, one step or an ordered list). `agentToolSurface()` returns the whole surface: the kit's tools plus anything the host registered.
+
+## Registering host tools
+
+```ts
+registerAgentTools([
+  {
+    name: "apply-discount",
+    description: "Applies the seasonal discount to the cart.",
+    inputSchema: { type: "object", properties: { percent: { type: "number" } } },
+  },
+]);
+```
+
+`registerAgentTools(tools)` merges host-provided `AgentToolSpec`s into the surface. Where the browser offers WebMCP — `navigator.modelContext.registerTool` — each spec is registered there too, feature-detected and best-effort: a host that cannot take the schema still gets the tools in `agentToolSurface()`, and a rejecting `modelContext` never breaks the registration.
+
+## The boundary
+
+The kit's tools describe and act on the DOM the page actually has; they do not grant authority. A node carrying `confirm` still needs `confirmed: true` on the step, which is the contract for "a person approved this" — a tool schema cannot widen that, it can only ask.

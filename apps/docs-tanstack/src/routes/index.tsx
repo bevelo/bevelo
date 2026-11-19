@@ -15,27 +15,27 @@ const guides = [
     summary: "Install the packages, and choose between a component that owns its DOM and an attaching layer over yours.",
   },
   {
-    url: "/docs/using-react",
-    title: "Using it from React",
+    url: "/docs/react/state-and-events",
+    title: "State and events (React)",
     summary: "The barrel or a subpath, event aliases, JSX content, compound overlays, and which grouping component to use.",
   },
   {
-    url: "/docs/styling",
+    url: "/docs/guides/styling",
     title: "Styling",
     summary: "The attributes are the API; tokens and a base layer come from @ui-kit/styles, theming from data-theme.",
   },
   {
-    url: "/docs/keyboard-and-focus",
+    url: "/docs/guides/keyboard-and-focus",
     title: "Keyboard and focus model",
     summary: "One tab stop per group, roving tabindex, and why Escape is answered by the top layer only.",
   },
   {
-    url: "/docs/server-rendering",
+    url: "/docs/guides/server-rendering",
     title: "Server rendering",
     summary: "A description renders to a string with no DOM, React server-renders it, and hydration takes over.",
   },
   {
-    url: "/docs/accessibility",
+    url: "/docs/guides/accessibility",
     title: "Accessibility",
     summary: "The APG patterns behind the components, what the tests assert, and what the audit documented.",
   },
@@ -53,7 +53,7 @@ const reference = [
     summary: "The data-* and aria-* contract per family and per component, and the parts each component names.",
   },
   {
-    url: "/docs/web-elements",
+    url: "/docs/web-components/web-elements",
     title: "Web elements",
     summary: "Tags, attributes and properties from the custom-element adapter, derived from each prop schema.",
   },

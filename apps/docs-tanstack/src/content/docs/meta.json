@@ -3,18 +3,20 @@
   "pages": [
     "index",
     "getting-started",
-    "---Guides---",
-    "using-react",
-    "styling",
-    "keyboard-and-focus",
-    "server-rendering",
-    "accessibility",
+    "---Learn---",
     "core",
+    "agents",
+    "guides",
+    "---Frameworks---",
+    "react",
+    "vue",
+    "svelte",
+    "solid",
+    "web-components",
     "---Reference---",
+    "components",
     "tokens",
     "data-attributes",
-    "web-elements",
-    "changelog",
-    "components"
+    "changelog"
   ]
 }

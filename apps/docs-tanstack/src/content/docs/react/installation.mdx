@@ -1,0 +1,20 @@
+---
+title: Installation
+description: The React adapter and what it needs beside it.
+---
+
+```bash
+pnpm add @ui-kit/core @ui-kit/react
+```
+
+`@ui-kit/react` peers on `react` and `react-dom` 19 or newer; everything else it needs (`@ui-kit/core` and the motion, drag-and-drop, virtualisation and date packages the components build on) is a dependency it declares itself.
+
+The stylesheet is a package too, and optional: `@ui-kit/styles` ships the design tokens and the attribute-keyed base layer the components are written against. A host that wants the kit's look installs it; a host with its own design system can skip it, because the components write state to attributes, never to class names.
+
+```bash
+pnpm add @ui-kit/styles
+```
+
+```ts
+import "@ui-kit/styles/index.css";
+```

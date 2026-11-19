@@ -1,0 +1,4 @@
+{
+  "title": "Agents",
+  "pages": ["index", "snapshot-query-act", "observe", "history-and-undo", "webmcp", "your-components", "skills"]
+}
