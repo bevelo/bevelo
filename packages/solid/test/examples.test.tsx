@@ -138,6 +138,10 @@ import { Example as SliderDisabled } from "../../../examples/components/slider/s
 import { Example as SliderRtl } from "../../../examples/components/slider/solid/rtl";
 import { Example as SliderStep } from "../../../examples/components/slider/solid/step";
 import { Example as SortableVertical } from "../../../examples/components/sortable/solid/vertical";
+import { Example as SortableGapSpeed } from "../../../examples/components/sortable/solid/gap-speed";
+import { Example as SortableDistance } from "../../../examples/components/sortable/solid/distance";
+import { Example as SortableDisabled } from "../../../examples/components/sortable/solid/disabled";
+import { Example as SortableHorizontal } from "../../../examples/components/sortable/solid/horizontal";
 import { Example as SwitchBasic } from "../../../examples/components/switch/solid/basic";
 import { Example as SwitchCustomMark } from "../../../examples/components/switch/solid/custom-mark";
 import { Example as SwitchKeyboard } from "../../../examples/components/switch/solid/keyboard";
@@ -191,6 +195,9 @@ import { Example as TreeBasic } from "../../../examples/components/tree/solid/ba
 import { Example as TreeGridBasic } from "../../../examples/components/tree-grid/solid/basic";
 import { Example as TriggerMenuBasic } from "../../../examples/components/trigger-menu/solid/basic";
 import { Example as VirtualListBasic } from "../../../examples/components/virtual-list/solid/basic";
+import { Example as VirtualListRenderRow } from "../../../examples/components/virtual-list/solid/render-row";
+import { Example as VirtualListOverscan } from "../../../examples/components/virtual-list/solid/overscan";
+import { Example as VirtualListEmpty } from "../../../examples/components/virtual-list/solid/empty";
 import { Example as WaterfallBasic } from "../../../examples/components/waterfall/solid/basic";
 import { Example as WaterfallGap } from "../../../examples/components/waterfall/solid/gap";
 import { Example as WaterfallColumns } from "../../../examples/components/waterfall/solid/columns";
@@ -326,6 +333,10 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["slider/rtl", SliderRtl],
   ["slider/disabled", SliderDisabled],
   ["sortable/vertical", SortableVertical],
+  ["sortable/gap-speed", SortableGapSpeed],
+  ["sortable/distance", SortableDistance],
+  ["sortable/disabled", SortableDisabled],
+  ["sortable/horizontal", SortableHorizontal],
   ["switch/basic", SwitchBasic],
   ["switch/custom-mark", SwitchCustomMark],
   ["switch/keyboard", SwitchKeyboard],
@@ -379,6 +390,9 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["tree-grid/basic", TreeGridBasic],
   ["trigger-menu/basic", TriggerMenuBasic],
   ["virtual-list/basic", VirtualListBasic],
+  ["virtual-list/render-row", VirtualListRenderRow],
+  ["virtual-list/overscan", VirtualListOverscan],
+  ["virtual-list/empty", VirtualListEmpty],
   ["waterfall/basic", WaterfallBasic],
   ["waterfall/gap", WaterfallGap],
   ["waterfall/columns", WaterfallColumns],
@@ -406,7 +420,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(186);
+    expect(EXAMPLES).toHaveLength(193);
   });
 
   for (const [name, Example] of EXAMPLES) {

@@ -138,6 +138,10 @@ import SliderDisabled from "../../../examples/components/slider/vue/disabled.vue
 import SliderRtl from "../../../examples/components/slider/vue/rtl.vue";
 import SliderStep from "../../../examples/components/slider/vue/step.vue";
 import SortableVertical from "../../../examples/components/sortable/vue/vertical.vue";
+import SortableGapSpeed from "../../../examples/components/sortable/vue/gap-speed.vue";
+import SortableDistance from "../../../examples/components/sortable/vue/distance.vue";
+import SortableDisabled from "../../../examples/components/sortable/vue/disabled.vue";
+import SortableHorizontal from "../../../examples/components/sortable/vue/horizontal.vue";
 import SwitchBasic from "../../../examples/components/switch/vue/basic.vue";
 import SwitchCustomMark from "../../../examples/components/switch/vue/custom-mark.vue";
 import SwitchKeyboard from "../../../examples/components/switch/vue/keyboard.vue";
@@ -191,6 +195,9 @@ import TreeBasic from "../../../examples/components/tree/vue/basic.vue";
 import TreeGridBasic from "../../../examples/components/tree-grid/vue/basic.vue";
 import TriggerMenuBasic from "../../../examples/components/trigger-menu/vue/basic.vue";
 import VirtualListBasic from "../../../examples/components/virtual-list/vue/basic.vue";
+import VirtualListRenderRow from "../../../examples/components/virtual-list/vue/render-row.vue";
+import VirtualListOverscan from "../../../examples/components/virtual-list/vue/overscan.vue";
+import VirtualListEmpty from "../../../examples/components/virtual-list/vue/empty.vue";
 import WaterfallBasic from "../../../examples/components/waterfall/vue/basic.vue";
 import WaterfallGap from "../../../examples/components/waterfall/vue/gap.vue";
 import WaterfallColumns from "../../../examples/components/waterfall/vue/columns.vue";
@@ -326,6 +333,10 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["slider/rtl", SliderRtl],
   ["slider/disabled", SliderDisabled],
   ["sortable/vertical", SortableVertical],
+  ["sortable/gap-speed", SortableGapSpeed],
+  ["sortable/distance", SortableDistance],
+  ["sortable/disabled", SortableDisabled],
+  ["sortable/horizontal", SortableHorizontal],
   ["switch/basic", SwitchBasic],
   ["switch/custom-mark", SwitchCustomMark],
   ["switch/keyboard", SwitchKeyboard],
@@ -379,6 +390,9 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["tree-grid/basic", TreeGridBasic],
   ["trigger-menu/basic", TriggerMenuBasic],
   ["virtual-list/basic", VirtualListBasic],
+  ["virtual-list/render-row", VirtualListRenderRow],
+  ["virtual-list/overscan", VirtualListOverscan],
+  ["virtual-list/empty", VirtualListEmpty],
   ["waterfall/basic", WaterfallBasic],
   ["waterfall/gap", WaterfallGap],
   ["waterfall/columns", WaterfallColumns],
@@ -391,7 +405,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(186);
+    expect(EXAMPLES).toHaveLength(193);
   });
 
   for (const [name, Example] of EXAMPLES) {

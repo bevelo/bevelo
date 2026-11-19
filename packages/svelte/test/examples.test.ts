@@ -137,6 +137,10 @@ import SliderDisabled from "../../../examples/components/slider/svelte/disabled.
 import SliderRtl from "../../../examples/components/slider/svelte/rtl.svelte";
 import SliderStep from "../../../examples/components/slider/svelte/step.svelte";
 import SortableVertical from "../../../examples/components/sortable/svelte/vertical.svelte";
+import SortableGapSpeed from "../../../examples/components/sortable/svelte/gap-speed.svelte";
+import SortableDistance from "../../../examples/components/sortable/svelte/distance.svelte";
+import SortableDisabled from "../../../examples/components/sortable/svelte/disabled.svelte";
+import SortableHorizontal from "../../../examples/components/sortable/svelte/horizontal.svelte";
 import SwitchBasic from "../../../examples/components/switch/svelte/basic.svelte";
 import SwitchCustomMark from "../../../examples/components/switch/svelte/custom-mark.svelte";
 import SwitchKeyboard from "../../../examples/components/switch/svelte/keyboard.svelte";
@@ -190,6 +194,9 @@ import TreeBasic from "../../../examples/components/tree/svelte/basic.svelte";
 import TreeGridBasic from "../../../examples/components/tree-grid/svelte/basic.svelte";
 import TriggerMenuBasic from "../../../examples/components/trigger-menu/svelte/basic.svelte";
 import VirtualListBasic from "../../../examples/components/virtual-list/svelte/basic.svelte";
+import VirtualListRenderRow from "../../../examples/components/virtual-list/svelte/render-row.svelte";
+import VirtualListOverscan from "../../../examples/components/virtual-list/svelte/overscan.svelte";
+import VirtualListEmpty from "../../../examples/components/virtual-list/svelte/empty.svelte";
 import WaterfallBasic from "../../../examples/components/waterfall/svelte/basic.svelte";
 import WaterfallGap from "../../../examples/components/waterfall/svelte/gap.svelte";
 import WaterfallColumns from "../../../examples/components/waterfall/svelte/columns.svelte";
@@ -325,6 +332,10 @@ const EXAMPLES = [
   ["slider/rtl", SliderRtl],
   ["slider/disabled", SliderDisabled],
   ["sortable/vertical", SortableVertical],
+  ["sortable/gap-speed", SortableGapSpeed],
+  ["sortable/distance", SortableDistance],
+  ["sortable/disabled", SortableDisabled],
+  ["sortable/horizontal", SortableHorizontal],
   ["switch/basic", SwitchBasic],
   ["switch/custom-mark", SwitchCustomMark],
   ["switch/keyboard", SwitchKeyboard],
@@ -378,6 +389,9 @@ const EXAMPLES = [
   ["tree-grid/basic", TreeGridBasic],
   ["trigger-menu/basic", TriggerMenuBasic],
   ["virtual-list/basic", VirtualListBasic],
+  ["virtual-list/render-row", VirtualListRenderRow],
+  ["virtual-list/overscan", VirtualListOverscan],
+  ["virtual-list/empty", VirtualListEmpty],
   ["waterfall/basic", WaterfallBasic],
   ["waterfall/gap", WaterfallGap],
   ["waterfall/columns", WaterfallColumns],
@@ -390,7 +404,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(186);
+    expect(EXAMPLES).toHaveLength(193);
   });
 
   for (const [name, Example] of EXAMPLES) {

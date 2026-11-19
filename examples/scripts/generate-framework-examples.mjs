@@ -191,6 +191,10 @@ const CURATED = [
   { component: "slider", variant: "disabled" },
   { component: "slider", variant: "rtl" },
   { component: "sortable", variant: "vertical" },
+  { component: "sortable", variant: "horizontal" },
+  { component: "sortable", variant: "disabled" },
+  { component: "sortable", variant: "distance" },
+  { component: "sortable", variant: "gap-speed" },
   { component: "switch", variant: "basic" },
   { component: "switch", variant: "controlled" },
   { component: "switch", variant: "disabled" },
@@ -244,6 +248,9 @@ const CURATED = [
   { component: "tree-grid", variant: "basic" },
   { component: "trigger-menu", variant: "basic" },
   { component: "virtual-list", variant: "basic" },
+  { component: "virtual-list", variant: "empty" },
+  { component: "virtual-list", variant: "overscan" },
+  { component: "virtual-list", variant: "render-row" },
   { component: "waterfall", variant: "basic" },
   { component: "waterfall", variant: "visible" },
   { component: "waterfall", variant: "columns" },
@@ -11428,6 +11435,468 @@ export function Example() {
 `,
 };
 
+TEMPLATES["sortable/horizontal"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Sortable } from "@ui-kit/vue";
+
+  interface Row {
+    id: string;
+    label: string;
+  }
+
+  const initial: Row[] = [
+    { id: "guide", label: "Write the guide" },
+    { id: "tokens", label: "Audit the tokens" },
+    { id: "motion", label: "Tune the motion" },
+  ];
+  const rows = ref<Row[]>(initial);
+  const log = ref("initial order");
+
+  function inOrder(items: Row[], ids: string[]): Row[] {
+    const byId = new Map(items.map((item) => [item.id, item]));
+    const next: Row[] = [];
+    for (const id of ids) {
+      const item = byId.get(id);
+      if (item !== undefined) {
+        next.push(item);
+      }
+    }
+    return next;
+  }
+
+  function reordered(ids: string[]): void {
+    rows.value = inOrder(rows.value, ids);
+    log.value = ids.join(" → ");
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Sortable
+      label="Steps"
+      orientation="horizontal"
+      :items="rows"
+      :on-reorder="reordered"
+    />
+    <p data-log>{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Sortable } from "@ui-kit/solid";
+import type { SortableItem } from "@ui-kit/core";
+
+const initial: readonly SortableItem[] = [
+  { id: "guide", label: "Write the guide" },
+  { id: "tokens", label: "Audit the tokens" },
+  { id: "motion", label: "Tune the motion" },
+];
+
+function inOrder(items: readonly SortableItem[], ids: string[]): SortableItem[] {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const next: SortableItem[] = [];
+  for (const id of ids) {
+    const item = byId.get(id);
+    if (item !== undefined) {
+      next.push(item);
+    }
+  }
+  return next;
+}
+
+/** The host owns the order: the list reports the ids a drag settled on. */
+export function Example() {
+  const [rows, setRows] = createSignal<readonly SortableItem[]>(initial);
+  const [log, setLog] = createSignal("initial order");
+  return (
+    <div class="stack">
+      <Sortable
+        label="Steps"
+        orientation="horizontal"
+        items={rows()}
+        onReorder={(ids) => {
+          setRows(inOrder(rows(), ids));
+          setLog(ids.join(" → "));
+        }}
+      />
+      <p data-log>{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Sortable } from "@ui-kit/svelte";
+  import type { SortableItem } from "@ui-kit/core";
+
+  const initial: readonly SortableItem[] = [
+    { id: "guide", label: "Write the guide" },
+    { id: "tokens", label: "Audit the tokens" },
+    { id: "motion", label: "Tune the motion" },
+  ];
+  let rows = $state<readonly SortableItem[]>(initial);
+  let log = $state("initial order");
+
+  function inOrder(items: readonly SortableItem[], ids: string[]): SortableItem[] {
+    const byId = new Map(items.map((item) => [item.id, item]));
+    const next: SortableItem[] = [];
+    for (const id of ids) {
+      const item = byId.get(id);
+      if (item !== undefined) {
+        next.push(item);
+      }
+    }
+    return next;
+  }
+
+  function reordered(ids: string[]): void {
+    rows = inOrder(rows, ids);
+    log = ids.join(" → ");
+  }
+</script>
+
+<div class="stack">
+  <Sortable label="Steps" orientation="horizontal" items={rows} onReorder={reordered} />
+  <p data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["sortable/disabled"] = {
+  vue: `<script setup lang="ts">
+  import { Sortable } from "@ui-kit/vue";
+
+  interface Row {
+    id: string;
+    label: string;
+  }
+
+  const rows: Row[] = [
+    { id: "guide", label: "Write the guide" },
+    { id: "tokens", label: "Audit the tokens" },
+    { id: "motion", label: "Tune the motion" },
+    { id: "release", label: "Cut the release" },
+  ];
+</script>
+
+<template>
+  <Sortable label="Locked order" :items="rows" disabled />
+</template>
+`,
+  solid: `import { Sortable } from "@ui-kit/solid";
+import type { SortableItem } from "@ui-kit/core";
+
+const rows: readonly SortableItem[] = [
+  { id: "guide", label: "Write the guide" },
+  { id: "tokens", label: "Audit the tokens" },
+  { id: "motion", label: "Tune the motion" },
+  { id: "release", label: "Cut the release" },
+];
+
+/** Disabled: no tab stop, no drag; the rows stay in the rendered order. */
+export function Example() {
+  return <Sortable label="Locked order" items={rows} disabled />;
+}
+`,
+  svelte: `<script lang="ts">
+  import { Sortable } from "@ui-kit/svelte";
+  import type { SortableItem } from "@ui-kit/core";
+
+  const rows: readonly SortableItem[] = [
+    { id: "guide", label: "Write the guide" },
+    { id: "tokens", label: "Audit the tokens" },
+    { id: "motion", label: "Tune the motion" },
+    { id: "release", label: "Cut the release" },
+  ];
+</script>
+
+<Sortable label="Locked order" items={rows} disabled />
+`,
+};
+
+TEMPLATES["sortable/distance"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Sortable } from "@ui-kit/vue";
+
+  interface Row {
+    id: string;
+    label: string;
+  }
+
+  const initial: Row[] = [
+    { id: "guide", label: "Write the guide" },
+    { id: "tokens", label: "Audit the tokens" },
+    { id: "motion", label: "Tune the motion" },
+    { id: "release", label: "Cut the release" },
+  ];
+  const rows = ref<Row[]>(initial);
+  const log = ref("no drag yet");
+
+  function inOrder(items: Row[], ids: string[]): Row[] {
+    const byId = new Map(items.map((item) => [item.id, item]));
+    const next: Row[] = [];
+    for (const id of ids) {
+      const item = byId.get(id);
+      if (item !== undefined) {
+        next.push(item);
+      }
+    }
+    return next;
+  }
+
+  function reordered(ids: string[]): void {
+    rows.value = inOrder(rows.value, ids);
+    log.value = "dragged: " + ids.join(" → ");
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Sortable
+      label="Links"
+      :items="rows"
+      :activation-distance="24"
+      :on-reorder="reordered"
+    />
+    <p data-log>{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Sortable } from "@ui-kit/solid";
+import type { SortableItem } from "@ui-kit/core";
+
+const initial: readonly SortableItem[] = [
+  { id: "guide", label: "Write the guide" },
+  { id: "tokens", label: "Audit the tokens" },
+  { id: "motion", label: "Tune the motion" },
+  { id: "release", label: "Cut the release" },
+];
+
+function inOrder(items: readonly SortableItem[], ids: string[]): SortableItem[] {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const next: SortableItem[] = [];
+  for (const id of ids) {
+    const item = byId.get(id);
+    if (item !== undefined) {
+      next.push(item);
+    }
+  }
+  return next;
+}
+
+/** A 24px activation distance: a short press never becomes a drag. */
+export function Example() {
+  const [rows, setRows] = createSignal<readonly SortableItem[]>(initial);
+  const [log, setLog] = createSignal("no drag yet");
+  return (
+    <div class="stack">
+      <Sortable
+        label="Links"
+        items={rows()}
+        activationDistance={24}
+        onReorder={(ids) => {
+          setRows(inOrder(rows(), ids));
+          setLog("dragged: " + ids.join(" → "));
+        }}
+      />
+      <p data-log>{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Sortable } from "@ui-kit/svelte";
+  import type { SortableItem } from "@ui-kit/core";
+
+  const initial: readonly SortableItem[] = [
+    { id: "guide", label: "Write the guide" },
+    { id: "tokens", label: "Audit the tokens" },
+    { id: "motion", label: "Tune the motion" },
+    { id: "release", label: "Cut the release" },
+  ];
+  let rows = $state<readonly SortableItem[]>(initial);
+  let log = $state("no drag yet");
+
+  function inOrder(items: readonly SortableItem[], ids: string[]): SortableItem[] {
+    const byId = new Map(items.map((item) => [item.id, item]));
+    const next: SortableItem[] = [];
+    for (const id of ids) {
+      const item = byId.get(id);
+      if (item !== undefined) {
+        next.push(item);
+      }
+    }
+    return next;
+  }
+
+  function reordered(ids: string[]): void {
+    rows = inOrder(rows, ids);
+    log = "dragged: " + ids.join(" → ");
+  }
+</script>
+
+<div class="stack">
+  <Sortable
+    label="Links"
+    items={rows}
+    activationDistance={24}
+    onReorder={reordered}
+  />
+  <p data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["sortable/gap-speed"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Sortable } from "@ui-kit/vue";
+
+  interface Row {
+    id: string;
+    label: string;
+  }
+
+  const initial: Row[] = [
+    { id: "guide", label: "Write the guide" },
+    { id: "tokens", label: "Audit the tokens" },
+    { id: "motion", label: "Tune the motion" },
+    { id: "release", label: "Cut the release" },
+  ];
+  const rows = ref<Row[]>(initial);
+  const instant = ref(false);
+
+  function inOrder(items: Row[], ids: string[]): Row[] {
+    const byId = new Map(items.map((item) => [item.id, item]));
+    const next: Row[] = [];
+    for (const id of ids) {
+      const item = byId.get(id);
+      if (item !== undefined) {
+        next.push(item);
+      }
+    }
+    return next;
+  }
+
+  function reordered(ids: string[]): void {
+    rows.value = inOrder(rows.value, ids);
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <div class="row">
+      <button type="button" @click="instant = !instant">
+        {{ instant ? "Animate the gaps" : "Make the gaps instant" }}
+      </button>
+      <span class="muted">{{ instant ? "animateGaps: false" : "gapDurationMs: 400" }}</span>
+    </div>
+    <Sortable
+      label="Rows with configurable gaps"
+      :items="rows"
+      :animate-gaps="!instant"
+      :gap-duration-ms="400"
+      :on-reorder="reordered"
+    />
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Sortable } from "@ui-kit/solid";
+import type { SortableItem } from "@ui-kit/core";
+
+const initial: readonly SortableItem[] = [
+  { id: "guide", label: "Write the guide" },
+  { id: "tokens", label: "Audit the tokens" },
+  { id: "motion", label: "Tune the motion" },
+  { id: "release", label: "Cut the release" },
+];
+
+function inOrder(items: readonly SortableItem[], ids: string[]): SortableItem[] {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const next: SortableItem[] = [];
+  for (const id of ids) {
+    const item = byId.get(id);
+    if (item !== undefined) {
+      next.push(item);
+    }
+  }
+  return next;
+}
+
+/** gapDurationMs sets the slide; animateGaps={false} removes it entirely. */
+export function Example() {
+  const [rows, setRows] = createSignal<readonly SortableItem[]>(initial);
+  const [instant, setInstant] = createSignal(false);
+  return (
+    <div class="stack">
+      <div class="row">
+        <button type="button" onClick={() => setInstant((value) => !value)}>
+          {instant() ? "Animate the gaps" : "Make the gaps instant"}
+        </button>
+        <span class="muted">{instant() ? "animateGaps: false" : "gapDurationMs: 400"}</span>
+      </div>
+      <Sortable
+        label="Rows with configurable gaps"
+        items={rows()}
+        animateGaps={!instant()}
+        gapDurationMs={400}
+        onReorder={(ids) => setRows(inOrder(rows(), ids))}
+      />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Sortable } from "@ui-kit/svelte";
+  import type { SortableItem } from "@ui-kit/core";
+
+  const initial: readonly SortableItem[] = [
+    { id: "guide", label: "Write the guide" },
+    { id: "tokens", label: "Audit the tokens" },
+    { id: "motion", label: "Tune the motion" },
+    { id: "release", label: "Cut the release" },
+  ];
+  let rows = $state<readonly SortableItem[]>(initial);
+  let instant = $state(false);
+
+  function inOrder(items: readonly SortableItem[], ids: string[]): SortableItem[] {
+    const byId = new Map(items.map((item) => [item.id, item]));
+    const next: SortableItem[] = [];
+    for (const id of ids) {
+      const item = byId.get(id);
+      if (item !== undefined) {
+        next.push(item);
+      }
+    }
+    return next;
+  }
+
+  function reordered(ids: string[]): void {
+    rows = inOrder(rows, ids);
+  }
+</script>
+
+<div class="stack">
+  <div class="row">
+    <button type="button" onclick={() => (instant = !instant)}>
+      {instant ? "Animate the gaps" : "Make the gaps instant"}
+    </button>
+    <span class="muted">{instant ? "animateGaps: false" : "gapDurationMs: 400"}</span>
+  </div>
+  <Sortable
+    label="Rows with configurable gaps"
+    items={rows}
+    animateGaps={!instant}
+    gapDurationMs={400}
+    onReorder={reordered}
+  />
+</div>
+`,
+};
+
 TEMPLATES["textarea/basic"] = {
   vue: `<script setup lang="ts">
   import { ref } from "vue";
@@ -14023,6 +14492,479 @@ export function Example() {
   <VirtualList label="Invoices" count={1000} itemSize={28} height={200} renderRow={row} />
   <p class="muted" data-log>
     rendered window: measured through the instance api, which no adapter exposes
+  </p>
+</div>
+`,
+};
+
+TEMPLATES["virtual-list/empty"] = {
+  // The React variant fills the data-empty slot and reads data-visible through
+  // the instance. The port reaches the same public attributes through a
+  // MutationObserver on the wrapper: data-visible is the documented contract,
+  // not adapter-private state.
+  vue: `<script setup lang="ts">
+  import { onMounted, onUnmounted, ref } from "vue";
+  import { VirtualList } from "@ui-kit/vue";
+
+  const wrap = ref<HTMLElement | null>(null);
+  const windowText = ref("");
+  let observer: MutationObserver | undefined;
+
+  onMounted(() => {
+    const root = wrap.value;
+    if (root === null) {
+      return;
+    }
+    const scroller = root.querySelector<HTMLElement>("[data-visible]");
+    if (scroller === null) {
+      return;
+    }
+    const fill = (): void => {
+      const empty = scroller.querySelector<HTMLElement>("[data-empty]");
+      if (empty !== null && empty.textContent !== "No invoices match this filter") {
+        empty.textContent = "No invoices match this filter";
+      }
+      windowText.value = scroller.getAttribute("data-visible") ?? "";
+    };
+    fill();
+    observer = new MutationObserver(fill);
+    observer.observe(scroller, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-visible"],
+    });
+  });
+  onUnmounted(() => observer?.disconnect());
+</script>
+
+<template>
+  <div ref="wrap" class="stack">
+    <VirtualList label="Invoices" :count="0" :item-size="28" :height="80" />
+    <p class="muted" data-log>
+      data-visible: {{ windowText === "" ? "not measured yet" : windowText }}
+    </p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal, onCleanup, onMount } from "solid-js";
+import { VirtualList } from "@ui-kit/solid";
+
+/** count=0 renders the data-empty slot; the host fills it and reads data-visible. */
+export function Example() {
+  const [windowText, setWindowText] = createSignal("");
+  let wrap: HTMLDivElement | undefined;
+
+  onMount(() => {
+    const scroller = wrap?.querySelector<HTMLElement>("[data-visible]");
+    if (scroller === undefined || scroller === null) {
+      return;
+    }
+    const fill = (): void => {
+      const empty = scroller.querySelector<HTMLElement>("[data-empty]");
+      if (empty !== null && empty.textContent !== "No invoices match this filter") {
+        empty.textContent = "No invoices match this filter";
+      }
+      setWindowText(scroller.getAttribute("data-visible") ?? "");
+    };
+    fill();
+    const observer = new MutationObserver(fill);
+    observer.observe(scroller, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-visible"],
+    });
+    onCleanup(() => observer.disconnect());
+  });
+
+  return (
+    <div ref={wrap} class="stack">
+      <VirtualList label="Invoices" count={0} itemSize={28} height={80} />
+      <p class="muted" data-log>
+        data-visible: {windowText() === "" ? "not measured yet" : windowText()}
+      </p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { onMount } from "svelte";
+  import { VirtualList } from "@ui-kit/svelte";
+
+  let wrap: HTMLDivElement | undefined;
+  let windowText = $state("");
+
+  onMount(() => {
+    const scroller = wrap?.querySelector<HTMLElement>("[data-visible]");
+    if (scroller === undefined || scroller === null) {
+      return;
+    }
+    const fill = (): void => {
+      const empty = scroller.querySelector<HTMLElement>("[data-empty]");
+      if (empty !== null && empty.textContent !== "No invoices match this filter") {
+        empty.textContent = "No invoices match this filter";
+      }
+      windowText = scroller.getAttribute("data-visible") ?? "";
+    };
+    fill();
+    const observer = new MutationObserver(fill);
+    observer.observe(scroller, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-visible"],
+    });
+    return () => observer.disconnect();
+  });
+</script>
+
+<div bind:this={wrap} class="stack">
+  <VirtualList label="Invoices" count={0} itemSize={28} height={80} />
+  <p class="muted" data-log>
+    data-visible: {windowText === "" ? "not measured yet" : windowText}
+  </p>
+</div>
+`,
+};
+
+TEMPLATES["virtual-list/overscan"] = {
+  // Same public-attribute read as empty: two scrollers under one wrapper,
+  // matched to their log lines by DOM order.
+  vue: `<script setup lang="ts">
+  import { onMounted, onUnmounted, ref } from "vue";
+  import { VirtualList } from "@ui-kit/vue";
+
+  const wrap = ref<HTMLElement | null>(null);
+  const tightWindow = ref("");
+  const looseWindow = ref("");
+  let observer: MutationObserver | undefined;
+
+  onMounted(() => {
+    const root = wrap.value;
+    if (root === null) {
+      return;
+    }
+    const scrollers = [...root.querySelectorAll<HTMLElement>("[data-visible]")];
+    const fill = (): void => {
+      for (const row of root.querySelectorAll<HTMLElement>("[data-index]")) {
+        const index = Number(row.dataset.index ?? "");
+        if (!Number.isFinite(index)) {
+          continue;
+        }
+        const text = "Invoice " + (index + 1);
+        if (row.textContent !== text) {
+          row.textContent = text;
+        }
+      }
+      scrollers.forEach((scroller, position) => {
+        const text = scroller.getAttribute("data-visible") ?? "";
+        if (position === 0) {
+          tightWindow.value = text;
+        } else {
+          looseWindow.value = text;
+        }
+      });
+    };
+    fill();
+    observer = new MutationObserver(fill);
+    observer.observe(root, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-visible"],
+    });
+  });
+  onUnmounted(() => observer?.disconnect());
+</script>
+
+<template>
+  <div ref="wrap" class="stack">
+    <VirtualList
+      label="Invoices, no overscan"
+      :count="500"
+      :item-size="28"
+      :height="140"
+      :overscan="0"
+    />
+    <p class="muted" data-log>
+      overscan 0: {{ tightWindow === "" ? "not measured yet" : tightWindow }}
+    </p>
+    <VirtualList
+      label="Invoices, overscan three"
+      :count="500"
+      :item-size="28"
+      :height="140"
+      :overscan="3"
+    />
+    <p class="muted" data-log>
+      overscan 3: {{ looseWindow === "" ? "not measured yet" : looseWindow }}
+    </p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal, onCleanup, onMount } from "solid-js";
+import { VirtualList } from "@ui-kit/solid";
+
+/** overscan is the extra rows above and below the viewport: 0 tight, 3 roomy. */
+export function Example() {
+  const [tightWindow, setTightWindow] = createSignal("");
+  const [looseWindow, setLooseWindow] = createSignal("");
+  let wrap: HTMLDivElement | undefined;
+
+  onMount(() => {
+    if (wrap === undefined) {
+      return;
+    }
+    const scrollers = [...wrap.querySelectorAll<HTMLElement>("[data-visible]")];
+    const fill = (): void => {
+      for (const row of wrap?.querySelectorAll<HTMLElement>("[data-index]") ?? []) {
+        const index = Number(row.dataset.index ?? "");
+        if (!Number.isFinite(index)) {
+          continue;
+        }
+        const text = "Invoice " + (index + 1);
+        if (row.textContent !== text) {
+          row.textContent = text;
+        }
+      }
+      scrollers.forEach((scroller, position) => {
+        const text = scroller.getAttribute("data-visible") ?? "";
+        if (position === 0) {
+          setTightWindow(text);
+        } else {
+          setLooseWindow(text);
+        }
+      });
+    };
+    fill();
+    const observer = new MutationObserver(fill);
+    observer.observe(wrap, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-visible"],
+    });
+    onCleanup(() => observer.disconnect());
+  });
+
+  return (
+    <div ref={wrap} class="stack">
+      <VirtualList
+        label="Invoices, no overscan"
+        count={500}
+        itemSize={28}
+        height={140}
+        overscan={0}
+      />
+      <p class="muted" data-log>
+        overscan 0: {tightWindow() === "" ? "not measured yet" : tightWindow()}
+      </p>
+      <VirtualList
+        label="Invoices, overscan three"
+        count={500}
+        itemSize={28}
+        height={140}
+        overscan={3}
+      />
+      <p class="muted" data-log>
+        overscan 3: {looseWindow() === "" ? "not measured yet" : looseWindow()}
+      </p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { onMount } from "svelte";
+  import { VirtualList } from "@ui-kit/svelte";
+
+  let wrap: HTMLDivElement | undefined;
+  let tightWindow = $state("");
+  let looseWindow = $state("");
+
+  onMount(() => {
+    if (wrap === undefined) {
+      return;
+    }
+    const scrollers = [...wrap.querySelectorAll<HTMLElement>("[data-visible]")];
+    const fill = (): void => {
+      for (const row of wrap?.querySelectorAll<HTMLElement>("[data-index]") ?? []) {
+        const index = Number(row.dataset.index ?? "");
+        if (!Number.isFinite(index)) {
+          continue;
+        }
+        const text = "Invoice " + (index + 1);
+        if (row.textContent !== text) {
+          row.textContent = text;
+        }
+      }
+      scrollers.forEach((scroller, position) => {
+        const text = scroller.getAttribute("data-visible") ?? "";
+        if (position === 0) {
+          tightWindow = text;
+        } else {
+          looseWindow = text;
+        }
+      });
+    };
+    fill();
+    const observer = new MutationObserver(fill);
+    observer.observe(wrap, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-visible"],
+    });
+    return () => observer.disconnect();
+  });
+</script>
+
+<div bind:this={wrap} class="stack">
+  <VirtualList
+    label="Invoices, no overscan"
+    count={500}
+    itemSize={28}
+    height={140}
+    overscan={0}
+  />
+  <p class="muted" data-log>
+    overscan 0: {tightWindow === "" ? "not measured yet" : tightWindow}
+  </p>
+  <VirtualList
+    label="Invoices, overscan three"
+    count={500}
+    itemSize={28}
+    height={140}
+    overscan={3}
+  />
+  <p class="muted" data-log>
+    overscan 3: {looseWindow === "" ? "not measured yet" : looseWindow}
+  </p>
+</div>
+`,
+};
+
+TEMPLATES["virtual-list/render-row"] = {
+  // renderRow fills the rows, so the observer only reads data-visible —
+  // the same split the React variant's useVisibleWindow makes.
+  vue: `<script setup lang="ts">
+  import { onMounted, onUnmounted, ref } from "vue";
+  import { VirtualList } from "@ui-kit/vue";
+
+  const wrap = ref<HTMLElement | null>(null);
+  const windowText = ref("");
+  let observer: MutationObserver | undefined;
+
+  function row(index: number): string[] {
+    const invoice = String(index + 1).padStart(4, "0");
+    return ["INV-" + invoice + " · £" + ((index % 9) + 1) * 25 + ".00"];
+  }
+
+  onMounted(() => {
+    const scroller = wrap.value?.querySelector<HTMLElement>("[data-visible]");
+    if (scroller === undefined || scroller === null) {
+      return;
+    }
+    const read = (): void => {
+      windowText.value = scroller.getAttribute("data-visible") ?? "";
+    };
+    read();
+    observer = new MutationObserver(read);
+    observer.observe(scroller, { attributes: true, attributeFilter: ["data-visible"] });
+  });
+  onUnmounted(() => observer?.disconnect());
+</script>
+
+<template>
+  <div ref="wrap" class="stack">
+    <VirtualList
+      label="Invoices, rendered from JSX"
+      :count="1000"
+      :item-size="28"
+      :height="200"
+      :render-row="row"
+    />
+    <p class="muted" data-log>
+      rendered window (end exclusive): {{ windowText === "" ? "not measured yet" : windowText }}
+    </p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal, onCleanup, onMount } from "solid-js";
+import { VirtualList } from "@ui-kit/solid";
+
+/** renderRow is a function of the data index; the window is read off data-visible. */
+export function Example() {
+  const [windowText, setWindowText] = createSignal("");
+  let wrap: HTMLDivElement | undefined;
+
+  onMount(() => {
+    const scroller = wrap?.querySelector<HTMLElement>("[data-visible]");
+    if (scroller === undefined || scroller === null) {
+      return;
+    }
+    const read = (): void => setWindowText(scroller.getAttribute("data-visible") ?? "");
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(scroller, { attributes: true, attributeFilter: ["data-visible"] });
+    onCleanup(() => observer.disconnect());
+  });
+
+  return (
+    <div ref={wrap} class="stack">
+      <VirtualList
+        label="Invoices, rendered from JSX"
+        count={1000}
+        itemSize={28}
+        height={200}
+        renderRow={(index) => [
+          "INV-" + String(index + 1).padStart(4, "0") + " · £" + ((index % 9) + 1) * 25 + ".00",
+        ]}
+      />
+      <p class="muted" data-log>
+        rendered window (end exclusive): {windowText() === "" ? "not measured yet" : windowText()}
+      </p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { onMount } from "svelte";
+  import { VirtualList } from "@ui-kit/svelte";
+
+  let wrap: HTMLDivElement | undefined;
+  let windowText = $state("");
+
+  function row(index: number): string[] {
+    const invoice = String(index + 1).padStart(4, "0");
+    return ["INV-" + invoice + " · £" + ((index % 9) + 1) * 25 + ".00"];
+  }
+
+  onMount(() => {
+    const scroller = wrap?.querySelector<HTMLElement>("[data-visible]");
+    if (scroller === undefined || scroller === null) {
+      return;
+    }
+    const read = (): void => {
+      windowText = scroller.getAttribute("data-visible") ?? "";
+    };
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(scroller, { attributes: true, attributeFilter: ["data-visible"] });
+    return () => observer.disconnect();
+  });
+</script>
+
+<div bind:this={wrap} class="stack">
+  <VirtualList
+    label="Invoices, rendered from JSX"
+    count={1000}
+    itemSize={28}
+    height={200}
+    renderRow={row}
+  />
+  <p class="muted" data-log>
+    rendered window (end exclusive): {windowText === "" ? "not measured yet" : windowText}
   </p>
 </div>
 `,
