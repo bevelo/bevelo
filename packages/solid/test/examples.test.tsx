@@ -60,6 +60,9 @@ import { Example as FileInputDisabled } from "../../../examples/components/file-
 import { Example as FileInputMultipleDropzone } from "../../../examples/components/file-input/solid/multiple-dropzone";
 import { Example as FileInputConstraints } from "../../../examples/components/file-input/solid/constraints";
 import { Example as HoverCardBasic } from "../../../examples/components/hover-card/solid/basic";
+import { Example as HoverCardPlacement } from "../../../examples/components/hover-card/solid/placement";
+import { Example as HoverCardFocus } from "../../../examples/components/hover-card/solid/focus";
+import { Example as HoverCardControlled } from "../../../examples/components/hover-card/solid/controlled";
 import { Example as ImageCropperBasic } from "../../../examples/components/image-cropper/solid/basic";
 import { Example as InputBasic } from "../../../examples/components/input/solid/basic";
 import { Example as InputControlled } from "../../../examples/components/input/solid/controlled";
@@ -241,6 +244,9 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["file-input/multiple-dropzone", FileInputMultipleDropzone],
   ["file-input/constraints", FileInputConstraints],
   ["hover-card/basic", HoverCardBasic],
+  ["hover-card/placement", HoverCardPlacement],
+  ["hover-card/focus", HoverCardFocus],
+  ["hover-card/controlled", HoverCardControlled],
   ["image-cropper/basic", ImageCropperBasic],
   ["input/basic", InputBasic],
   ["input/invalid", InputInvalid],
@@ -392,7 +398,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(179);
+    expect(EXAMPLES).toHaveLength(182);
   });
 
   for (const [name, Example] of EXAMPLES) {

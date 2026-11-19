@@ -113,6 +113,9 @@ const CURATED = [
   { component: "file-input", variant: "multiple-dropzone" },
   { component: "file-input", variant: "disabled" },
   { component: "hover-card", variant: "basic" },
+  { component: "hover-card", variant: "controlled" },
+  { component: "hover-card", variant: "focus" },
+  { component: "hover-card", variant: "placement" },
   { component: "image-cropper", variant: "basic" },
   { component: "input", variant: "basic" },
   { component: "input", variant: "controlled" },
@@ -7439,6 +7442,400 @@ export function Example() {
     children={preview}
     onOpenChange={changed}
   />
+</div>
+`,
+};
+
+TEMPLATES["hover-card/controlled"] = {
+  // Same api-to-controlled adaptation as hover-card/basic: the host writes open.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { HoverCard } from "@ui-kit/vue";
+  import type { Child } from "@ui-kit/core";
+
+  const trigger = ref<HTMLButtonElement | null>(null);
+  const open = ref(false);
+  const preview: Child[] = [
+    { tag: "strong", children: ["Grace Hopper"] },
+    { tag: "p", children: ["Rear admiral, compiler pioneer"] },
+    { tag: "p", children: ["Popularised the term debugging after a moth in a relay."] },
+  ];
+
+  function anchor(): Element | undefined {
+    return trigger.value ?? undefined;
+  }
+
+  function changed(next: boolean): void {
+    open.value = next;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <div class="row">
+      <button
+        ref="trigger"
+        type="button"
+        @pointerenter="open = true"
+        @pointerleave="open = false"
+      >
+        Grace Hopper
+      </button>
+    </div>
+    <HoverCard
+      :open="open"
+      :anchor="anchor"
+      label="Grace Hopper"
+      :children="preview"
+      :on-open-change="changed"
+    />
+    <p class="muted" data-log>{{ open ? "open (host owns the value)" : "closed (host owns the value)" }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { HoverCard } from "@ui-kit/solid";
+import type { Child } from "@ui-kit/core";
+
+const preview: Child[] = [
+  { tag: "strong", children: ["Grace Hopper"] },
+  { tag: "p", children: ["Rear admiral, compiler pioneer"] },
+  { tag: "p", children: ["Popularised the term debugging after a moth in a relay."] },
+];
+
+/** Controlled: the pointer handlers ask, the host's open is the only truth. */
+export function Example() {
+  let trigger!: HTMLButtonElement;
+  const [open, setOpen] = createSignal(false);
+  return (
+    <div class="stack">
+      <div class="row">
+        <button
+          ref={trigger}
+          type="button"
+          onPointerEnter={() => setOpen(true)}
+          onPointerLeave={() => setOpen(false)}
+        >
+          Grace Hopper
+        </button>
+      </div>
+      <HoverCard
+        open={open()}
+        onOpenChange={setOpen}
+        anchor={() => trigger}
+        label="Grace Hopper"
+        children={preview}
+      />
+      <p class="muted" data-log>{open() ? "open (host owns the value)" : "closed (host owns the value)"}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { HoverCard } from "@ui-kit/svelte";
+  import type { Child } from "@ui-kit/core";
+
+  let trigger = $state<HTMLButtonElement | undefined>(undefined);
+  let open = $state(false);
+  const preview: Child[] = [
+    { tag: "strong", children: ["Grace Hopper"] },
+    { tag: "p", children: ["Rear admiral, compiler pioneer"] },
+    { tag: "p", children: ["Popularised the term debugging after a moth in a relay."] },
+  ];
+
+  function anchor(): Element | undefined {
+    return trigger;
+  }
+
+  function changed(next: boolean): void {
+    open = next;
+  }
+</script>
+
+<div class="stack">
+  <div class="row">
+    <button
+      bind:this={trigger}
+      type="button"
+      onpointerenter={() => (open = true)}
+      onpointerleave={() => (open = false)}
+    >
+      Grace Hopper
+    </button>
+  </div>
+  <HoverCard {open} anchor={anchor} label="Grace Hopper" children={preview} onOpenChange={changed} />
+  <p class="muted" data-log>{open ? "open (host owns the value)" : "closed (host owns the value)"}</p>
+</div>
+`,
+};
+
+TEMPLATES["hover-card/focus"] = {
+  // Same api-to-controlled adaptation; focus and blur join the pointer pair.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { HoverCard } from "@ui-kit/vue";
+  import type { Child } from "@ui-kit/core";
+
+  const trigger = ref<HTMLButtonElement | null>(null);
+  const open = ref(false);
+  const log = ref("not shown yet");
+  const preview: Child[] = [
+    { tag: "strong", children: ["Preview by focus"] },
+    { tag: "p", children: ["No focus is moved"] },
+    { tag: "p", children: ["Tab away and the card goes with it."] },
+  ];
+
+  function anchor(): Element | undefined {
+    return trigger.value ?? undefined;
+  }
+
+  function changed(next: boolean): void {
+    open.value = next;
+    log.value = next ? "opened" : "closed";
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <div class="row">
+      <button
+        ref="trigger"
+        type="button"
+        @pointerenter="open = true"
+        @pointerleave="open = false"
+        @focus="open = true"
+        @blur="open = false"
+      >
+        Keyboard-reachable trigger
+      </button>
+    </div>
+    <HoverCard
+      :open="open"
+      :anchor="anchor"
+      :open-delay="0"
+      :close-delay="0"
+      label="Preview"
+      :children="preview"
+      :on-open-change="changed"
+    />
+    <p class="muted" data-log>{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { HoverCard } from "@ui-kit/solid";
+import type { Child } from "@ui-kit/core";
+
+const preview: Child[] = [
+  { tag: "strong", children: ["Preview by focus"] },
+  { tag: "p", children: ["No focus is moved"] },
+  { tag: "p", children: ["Tab away and the card goes with it."] },
+];
+
+/** Focus shows the card too; Escape still closes it and focus never moves in. */
+export function Example() {
+  let trigger!: HTMLButtonElement;
+  const [open, setOpen] = createSignal(false);
+  const [log, setLog] = createSignal("not shown yet");
+  return (
+    <div class="stack">
+      <div class="row">
+        <button
+          ref={trigger}
+          type="button"
+          onPointerEnter={() => setOpen(true)}
+          onPointerLeave={() => setOpen(false)}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setOpen(false)}
+        >
+          Keyboard-reachable trigger
+        </button>
+      </div>
+      <HoverCard
+        open={open()}
+        onOpenChange={(next) => {
+          setOpen(next);
+          setLog(next ? "opened" : "closed");
+        }}
+        anchor={() => trigger}
+        openDelay={0}
+        closeDelay={0}
+        label="Preview"
+        children={preview}
+      />
+      <p class="muted" data-log>{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { HoverCard } from "@ui-kit/svelte";
+  import type { Child } from "@ui-kit/core";
+
+  let trigger = $state<HTMLButtonElement | undefined>(undefined);
+  let open = $state(false);
+  let log = $state("not shown yet");
+  const preview: Child[] = [
+    { tag: "strong", children: ["Preview by focus"] },
+    { tag: "p", children: ["No focus is moved"] },
+    { tag: "p", children: ["Tab away and the card goes with it."] },
+  ];
+
+  function anchor(): Element | undefined {
+    return trigger;
+  }
+
+  function changed(next: boolean): void {
+    open = next;
+    log = next ? "opened" : "closed";
+  }
+</script>
+
+<div class="stack">
+  <div class="row">
+    <button
+      bind:this={trigger}
+      type="button"
+      onpointerenter={() => (open = true)}
+      onpointerleave={() => (open = false)}
+      onfocus={() => (open = true)}
+      onblur={() => (open = false)}
+    >
+      Keyboard-reachable trigger
+    </button>
+  </div>
+  <HoverCard
+    {open}
+    anchor={anchor}
+    openDelay={0}
+    closeDelay={0}
+    label="Preview"
+    children={preview}
+    onOpenChange={changed}
+  />
+  <p class="muted" data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["hover-card/placement"] = {
+  // Same api-to-controlled adaptation; placement is the only new prop.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { HoverCard } from "@ui-kit/vue";
+  import type { Child } from "@ui-kit/core";
+
+  const trigger = ref<HTMLButtonElement | null>(null);
+  const open = ref(false);
+  const preview: Child[] = [
+    { tag: "strong", children: ["Prefers top"] },
+    { tag: "p", children: ['placement="top"'] },
+    { tag: "p", children: ["It flips to the bottom when there is not enough room above."] },
+  ];
+
+  function anchor(): Element | undefined {
+    return trigger.value ?? undefined;
+  }
+
+  function changed(next: boolean): void {
+    open.value = next;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <div class="row">
+      <button
+        ref="trigger"
+        type="button"
+        @pointerenter="open = true"
+        @pointerleave="open = false"
+      >
+        Placed above
+      </button>
+    </div>
+    <HoverCard
+      :open="open"
+      :anchor="anchor"
+      placement="top"
+      label="Placed above"
+      :children="preview"
+      :on-open-change="changed"
+    />
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { HoverCard } from "@ui-kit/solid";
+import type { Child } from "@ui-kit/core";
+
+const preview: Child[] = [
+  { tag: "strong", children: ["Prefers top"] },
+  { tag: "p", children: ['placement="top"'] },
+  { tag: "p", children: ["It flips to the bottom when there is not enough room above."] },
+];
+
+/** placement is a preference; the engine flips when the side has no room. */
+export function Example() {
+  let trigger!: HTMLButtonElement;
+  const [open, setOpen] = createSignal(false);
+  return (
+    <div class="stack">
+      <div class="row">
+        <button
+          ref={trigger}
+          type="button"
+          onPointerEnter={() => setOpen(true)}
+          onPointerLeave={() => setOpen(false)}
+        >
+          Placed above
+        </button>
+      </div>
+      <HoverCard
+        open={open()}
+        onOpenChange={setOpen}
+        anchor={() => trigger}
+        placement="top"
+        label="Placed above"
+        children={preview}
+      />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { HoverCard } from "@ui-kit/svelte";
+  import type { Child } from "@ui-kit/core";
+
+  let trigger = $state<HTMLButtonElement | undefined>(undefined);
+  let open = $state(false);
+  const preview: Child[] = [
+    { tag: "strong", children: ["Prefers top"] },
+    { tag: "p", children: ['placement="top"'] },
+    { tag: "p", children: ["It flips to the bottom when there is not enough room above."] },
+  ];
+
+  function anchor(): Element | undefined {
+    return trigger;
+  }
+
+  function changed(next: boolean): void {
+    open = next;
+  }
+</script>
+
+<div class="stack">
+  <div class="row">
+    <button
+      bind:this={trigger}
+      type="button"
+      onpointerenter={() => (open = true)}
+      onpointerleave={() => (open = false)}
+    >
+      Placed above
+    </button>
+  </div>
+  <HoverCard {open} anchor={anchor} placement="top" label="Placed above" children={preview} onOpenChange={changed} />
 </div>
 `,
 };

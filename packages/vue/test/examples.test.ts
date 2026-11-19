@@ -60,6 +60,9 @@ import FileInputDisabled from "../../../examples/components/file-input/vue/disab
 import FileInputMultipleDropzone from "../../../examples/components/file-input/vue/multiple-dropzone.vue";
 import FileInputConstraints from "../../../examples/components/file-input/vue/constraints.vue";
 import HoverCardBasic from "../../../examples/components/hover-card/vue/basic.vue";
+import HoverCardPlacement from "../../../examples/components/hover-card/vue/placement.vue";
+import HoverCardFocus from "../../../examples/components/hover-card/vue/focus.vue";
+import HoverCardControlled from "../../../examples/components/hover-card/vue/controlled.vue";
 import ImageCropperBasic from "../../../examples/components/image-cropper/vue/basic.vue";
 import InputBasic from "../../../examples/components/input/vue/basic.vue";
 import InputControlled from "../../../examples/components/input/vue/controlled.vue";
@@ -241,6 +244,9 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["file-input/multiple-dropzone", FileInputMultipleDropzone],
   ["file-input/constraints", FileInputConstraints],
   ["hover-card/basic", HoverCardBasic],
+  ["hover-card/placement", HoverCardPlacement],
+  ["hover-card/focus", HoverCardFocus],
+  ["hover-card/controlled", HoverCardControlled],
   ["image-cropper/basic", ImageCropperBasic],
   ["input/basic", InputBasic],
   ["input/invalid", InputInvalid],
@@ -377,7 +383,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(179);
+    expect(EXAMPLES).toHaveLength(182);
   });
 
   for (const [name, Example] of EXAMPLES) {

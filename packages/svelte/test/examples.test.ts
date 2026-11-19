@@ -59,6 +59,9 @@ import FileInputDisabled from "../../../examples/components/file-input/svelte/di
 import FileInputMultipleDropzone from "../../../examples/components/file-input/svelte/multiple-dropzone.svelte";
 import FileInputConstraints from "../../../examples/components/file-input/svelte/constraints.svelte";
 import HoverCardBasic from "../../../examples/components/hover-card/svelte/basic.svelte";
+import HoverCardPlacement from "../../../examples/components/hover-card/svelte/placement.svelte";
+import HoverCardFocus from "../../../examples/components/hover-card/svelte/focus.svelte";
+import HoverCardControlled from "../../../examples/components/hover-card/svelte/controlled.svelte";
 import ImageCropperBasic from "../../../examples/components/image-cropper/svelte/basic.svelte";
 import InputBasic from "../../../examples/components/input/svelte/basic.svelte";
 import InputControlled from "../../../examples/components/input/svelte/controlled.svelte";
@@ -240,6 +243,9 @@ const EXAMPLES = [
   ["file-input/multiple-dropzone", FileInputMultipleDropzone],
   ["file-input/constraints", FileInputConstraints],
   ["hover-card/basic", HoverCardBasic],
+  ["hover-card/placement", HoverCardPlacement],
+  ["hover-card/focus", HoverCardFocus],
+  ["hover-card/controlled", HoverCardControlled],
   ["image-cropper/basic", ImageCropperBasic],
   ["input/basic", InputBasic],
   ["input/invalid", InputInvalid],
@@ -376,7 +382,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(179);
+    expect(EXAMPLES).toHaveLength(182);
   });
 
   for (const [name, Example] of EXAMPLES) {
