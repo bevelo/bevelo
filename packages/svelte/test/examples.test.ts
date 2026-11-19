@@ -125,6 +125,10 @@ import ToggleControlled from "../../../examples/components/toggle/svelte/control
 import ToggleIconOnly from "../../../examples/components/toggle/svelte/icon-only.svelte";
 import ToggleIcon from "../../../examples/components/toggle/svelte/icon.svelte";
 import ToggleGroupBasic from "../../../examples/components/toggle-group/svelte/basic.svelte";
+import ToggleGroupVerticalRtl from "../../../examples/components/toggle-group/svelte/vertical-rtl.svelte";
+import ToggleGroupControlled from "../../../examples/components/toggle-group/svelte/controlled.svelte";
+import ToggleGroupDisabled from "../../../examples/components/toggle-group/svelte/disabled.svelte";
+import ToggleGroupMultiple from "../../../examples/components/toggle-group/svelte/multiple.svelte";
 import TokenInputBasic from "../../../examples/components/token-input/svelte/basic.svelte";
 import ToolbarBasic from "../../../examples/components/toolbar/svelte/basic.svelte";
 import TooltipBasic from "../../../examples/components/tooltip/svelte/basic.svelte";
@@ -252,6 +256,10 @@ const EXAMPLES = [
   ["toggle/icon-only", ToggleIconOnly],
   ["toggle/icon", ToggleIcon],
   ["toggle-group/basic", ToggleGroupBasic],
+  ["toggle-group/vertical-rtl", ToggleGroupVerticalRtl],
+  ["toggle-group/controlled", ToggleGroupControlled],
+  ["toggle-group/disabled", ToggleGroupDisabled],
+  ["toggle-group/multiple", ToggleGroupMultiple],
   ["token-input/basic", TokenInputBasic],
   ["toolbar/basic", ToolbarBasic],
   ["tooltip/basic", TooltipBasic],
@@ -268,7 +276,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(125);
+    expect(EXAMPLES).toHaveLength(129);
   });
 
   for (const [name, Example] of EXAMPLES) {

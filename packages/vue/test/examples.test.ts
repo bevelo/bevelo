@@ -126,6 +126,10 @@ import ToggleControlled from "../../../examples/components/toggle/vue/controlled
 import ToggleIconOnly from "../../../examples/components/toggle/vue/icon-only.vue";
 import ToggleIcon from "../../../examples/components/toggle/vue/icon.vue";
 import ToggleGroupBasic from "../../../examples/components/toggle-group/vue/basic.vue";
+import ToggleGroupVerticalRtl from "../../../examples/components/toggle-group/vue/vertical-rtl.vue";
+import ToggleGroupControlled from "../../../examples/components/toggle-group/vue/controlled.vue";
+import ToggleGroupDisabled from "../../../examples/components/toggle-group/vue/disabled.vue";
+import ToggleGroupMultiple from "../../../examples/components/toggle-group/vue/multiple.vue";
 import TokenInputBasic from "../../../examples/components/token-input/vue/basic.vue";
 import ToolbarBasic from "../../../examples/components/toolbar/vue/basic.vue";
 import TooltipBasic from "../../../examples/components/tooltip/vue/basic.vue";
@@ -253,6 +257,10 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["toggle/icon-only", ToggleIconOnly],
   ["toggle/icon", ToggleIcon],
   ["toggle-group/basic", ToggleGroupBasic],
+  ["toggle-group/vertical-rtl", ToggleGroupVerticalRtl],
+  ["toggle-group/controlled", ToggleGroupControlled],
+  ["toggle-group/disabled", ToggleGroupDisabled],
+  ["toggle-group/multiple", ToggleGroupMultiple],
   ["token-input/basic", TokenInputBasic],
   ["toolbar/basic", ToolbarBasic],
   ["tooltip/basic", TooltipBasic],
@@ -269,7 +277,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(125);
+    expect(EXAMPLES).toHaveLength(129);
   });
 
   for (const [name, Example] of EXAMPLES) {

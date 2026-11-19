@@ -179,6 +179,10 @@ const CURATED = [
   { component: "toggle", variant: "controlled" },
   { component: "toggle", variant: "disabled" },
   { component: "toggle-group", variant: "basic" },
+  { component: "toggle-group", variant: "multiple" },
+  { component: "toggle-group", variant: "disabled" },
+  { component: "toggle-group", variant: "controlled" },
+  { component: "toggle-group", variant: "vertical-rtl" },
   { component: "token-input", variant: "basic" },
   { component: "toolbar", variant: "basic" },
   { component: "tooltip", variant: "basic" },
@@ -8313,6 +8317,373 @@ export function Example() {
 <div class="stack">
   <Toggle label="Pin to top" onPressedChange={changed} />
   <p data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["toggle-group/multiple"] = {
+  // type="multiple" keeps a set: every button is independent and the
+  // reported value list grows and shrinks.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { ToggleGroup } from "@ui-kit/vue";
+
+  const log = ref("bold + underline pressed");
+  const formatting = [
+    { value: "bold", label: "Bold" },
+    { value: "italic", label: "Italic" },
+    { value: "underline", label: "Underline" },
+  ];
+
+  function changed(values: string[]): void {
+    log.value = values.length === 0 ? "nothing pressed" : values.join(" + ") + " pressed";
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <ToggleGroup
+      label="Text style"
+      type="multiple"
+      :items="formatting"
+      :default-value="['bold', 'underline']"
+      :on-value-change="changed"
+    />
+    <p class="muted" data-log>{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { ToggleGroup } from "@ui-kit/solid";
+
+const formatting = [
+  { value: "bold", label: "Bold" },
+  { value: "italic", label: "Italic" },
+  { value: "underline", label: "Underline" },
+];
+
+/** multiple: the value is a set and every button toggles independently. */
+export function Example() {
+  const [log, setLog] = createSignal("bold + underline pressed");
+  return (
+    <div class="stack">
+      <ToggleGroup
+        label="Text style"
+        type="multiple"
+        items={formatting}
+        defaultValue={["bold", "underline"]}
+        onValueChange={(values) =>
+          setLog(values.length === 0 ? "nothing pressed" : values.join(" + ") + " pressed")
+        }
+      />
+      <p class="muted" data-log>{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { ToggleGroup } from "@ui-kit/svelte";
+
+  let log = $state("bold + underline pressed");
+
+  const formatting = [
+    { value: "bold", label: "Bold" },
+    { value: "italic", label: "Italic" },
+    { value: "underline", label: "Underline" },
+  ];
+
+  function changed(values: string[]): void {
+    log = values.length === 0 ? "nothing pressed" : values.join(" + ") + " pressed";
+  }
+</script>
+
+<div class="stack">
+  <ToggleGroup
+    label="Text style"
+    type="multiple"
+    items={formatting}
+    defaultValue={["bold", "underline"]}
+    onValueChange={changed}
+  />
+  <p class="muted" data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["toggle-group/disabled"] = {
+  // Group disabled has no tab stop at all; an item-level disabled button is
+  // skipped by the arrows and cannot be pressed.
+  vue: `<script setup lang="ts">
+  import { ToggleGroup } from "@ui-kit/vue";
+
+  const formatting = [
+    { value: "bold", label: "Bold" },
+    { value: "italic", label: "Italic" },
+    { value: "underline", label: "Underline" },
+  ];
+  const alignment = [
+    { value: "left", label: "Left" },
+    { value: "center", label: "Centre", disabled: true },
+    { value: "right", label: "Right" },
+  ];
+</script>
+
+<template>
+  <div class="stack">
+    <ToggleGroup
+      label="Disabled group"
+      :items="formatting"
+      :default-value="['italic']"
+      disabled
+    />
+    <ToggleGroup label="One disabled button" :items="alignment" :default-value="['left']" />
+    <p class="muted">
+      Tab skips the first group. In the second, ArrowRight moves from Left to Right.
+    </p>
+  </div>
+</template>
+`,
+  solid: `import { ToggleGroup } from "@ui-kit/solid";
+
+const formatting = [
+  { value: "bold", label: "Bold" },
+  { value: "italic", label: "Italic" },
+  { value: "underline", label: "Underline" },
+];
+const alignment = [
+  { value: "left", label: "Left" },
+  { value: "center", label: "Centre", disabled: true },
+  { value: "right", label: "Right" },
+];
+
+/** Group disabled has no tab stop; an item disabled is skipped by the arrows. */
+export function Example() {
+  return (
+    <div class="stack">
+      <ToggleGroup
+        label="Disabled group"
+        items={formatting}
+        defaultValue={["italic"]}
+        disabled
+      />
+      <ToggleGroup label="One disabled button" items={alignment} defaultValue={["left"]} />
+      <p class="muted">
+        Tab skips the first group. In the second, ArrowRight moves from Left to Right.
+      </p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { ToggleGroup } from "@ui-kit/svelte";
+
+  const formatting = [
+    { value: "bold", label: "Bold" },
+    { value: "italic", label: "Italic" },
+    { value: "underline", label: "Underline" },
+  ];
+  const alignment = [
+    { value: "left", label: "Left" },
+    { value: "center", label: "Centre", disabled: true },
+    { value: "right", label: "Right" },
+  ];
+</script>
+
+<div class="stack">
+  <ToggleGroup label="Disabled group" items={formatting} defaultValue={["italic"]} disabled />
+  <ToggleGroup label="One disabled button" items={alignment} defaultValue={["left"]} />
+  <p class="muted">
+    Tab skips the first group. In the second, ArrowRight moves from Left to Right.
+  </p>
+</div>
+`,
+};
+
+TEMPLATES["toggle-group/controlled"] = {
+  // Controlled: value puts the host in charge; a host button can clear the
+  // set from outside.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { ToggleGroup } from "@ui-kit/vue";
+
+  const pressed = ref<string[]>(["italic"]);
+  const formatting = [
+    { value: "bold", label: "Bold" },
+    { value: "italic", label: "Italic" },
+    { value: "underline", label: "Underline" },
+  ];
+
+  function changed(values: string[]): void {
+    pressed.value = values;
+  }
+
+  function clear(): void {
+    pressed.value = [];
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <ToggleGroup
+      label="Controlled formatting"
+      :items="formatting"
+      :value="pressed"
+      :on-value-change="changed"
+    />
+    <div class="row">
+      <button type="button" @click="clear">Clear from the host</button>
+      <p class="muted" data-log>{{ pressed.length === 0 ? "nothing pressed" : pressed.join(" + ") }}</p>
+    </div>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { ToggleGroup } from "@ui-kit/solid";
+
+const formatting = [
+  { value: "bold", label: "Bold" },
+  { value: "italic", label: "Italic" },
+  { value: "underline", label: "Underline" },
+];
+
+/** Controlled: the host owns the list and can clear it without a press. */
+export function Example() {
+  const [pressed, setPressed] = createSignal<string[]>(["italic"]);
+  return (
+    <div class="stack">
+      <ToggleGroup
+        label="Controlled formatting"
+        items={formatting}
+        value={pressed()}
+        onValueChange={setPressed}
+      />
+      <div class="row">
+        <button type="button" onClick={() => setPressed([])}>
+          Clear from the host
+        </button>
+        <p class="muted" data-log>
+          {pressed().length === 0 ? "nothing pressed" : pressed().join(" + ")}
+        </p>
+      </div>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { ToggleGroup } from "@ui-kit/svelte";
+
+  let pressed = $state<string[]>(["italic"]);
+
+  const formatting = [
+    { value: "bold", label: "Bold" },
+    { value: "italic", label: "Italic" },
+    { value: "underline", label: "Underline" },
+  ];
+
+  function changed(values: string[]): void {
+    pressed = values;
+  }
+</script>
+
+<div class="stack">
+  <ToggleGroup
+    label="Controlled formatting"
+    items={formatting}
+    {pressed}
+    onValueChange={changed}
+  />
+  <div class="row">
+    <button type="button" onclick={() => (pressed = [])}>Clear from the host</button>
+    <p class="muted" data-log>{pressed.length === 0 ? "nothing pressed" : pressed.join(" + ")}</p>
+  </div>
+</div>
+`,
+};
+
+TEMPLATES["toggle-group/vertical-rtl"] = {
+  // orientation changes which arrow pair moves; a horizontal group inside
+  // dir=rtl follows the reading direction.
+  vue: `<script setup lang="ts">
+  import { ToggleGroup } from "@ui-kit/vue";
+
+  const formatting = [
+    { value: "bold", label: "Bold" },
+    { value: "italic", label: "Italic" },
+    { value: "underline", label: "Underline" },
+  ];
+</script>
+
+<template>
+  <div class="row">
+    <ToggleGroup
+      label="Vertical formatting"
+      orientation="vertical"
+      :items="formatting"
+      :default-value="['bold']"
+    />
+    <div dir="rtl">
+      <ToggleGroup
+        label="Formatting, right to left"
+        :items="formatting"
+        :default-value="['underline']"
+      />
+    </div>
+  </div>
+</template>
+`,
+  solid: `import { ToggleGroup } from "@ui-kit/solid";
+
+const formatting = [
+  { value: "bold", label: "Bold" },
+  { value: "italic", label: "Italic" },
+  { value: "underline", label: "Underline" },
+];
+
+/** Vertical moves on the up/down pair; RTL swaps the horizontal pair. */
+export function Example() {
+  return (
+    <div class="row">
+      <ToggleGroup
+        label="Vertical formatting"
+        orientation="vertical"
+        items={formatting}
+        defaultValue={["bold"]}
+      />
+      <div dir="rtl">
+        <ToggleGroup
+          label="Formatting, right to left"
+          items={formatting}
+          defaultValue={["underline"]}
+        />
+      </div>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { ToggleGroup } from "@ui-kit/svelte";
+
+  const formatting = [
+    { value: "bold", label: "Bold" },
+    { value: "italic", label: "Italic" },
+    { value: "underline", label: "Underline" },
+  ];
+</script>
+
+<div class="row">
+  <ToggleGroup
+    label="Vertical formatting"
+    orientation="vertical"
+    items={formatting}
+    defaultValue={["bold"]}
+  />
+  <div dir="rtl">
+    <ToggleGroup
+      label="Formatting, right to left"
+      items={formatting}
+      defaultValue={["underline"]}
+    />
+  </div>
 </div>
 `,
 };
