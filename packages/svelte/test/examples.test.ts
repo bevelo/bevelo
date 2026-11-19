@@ -154,6 +154,9 @@ import TimelineTimes from "../../../examples/components/timeline/svelte/times.sv
 import TimelineHorizontal from "../../../examples/components/timeline/svelte/horizontal.svelte";
 import TimelineStatuses from "../../../examples/components/timeline/svelte/statuses.svelte";
 import ToastBasic from "../../../examples/components/toast/svelte/basic.svelte";
+import ToastSchedule from "../../../examples/components/toast/svelte/schedule.svelte";
+import ToastPosition from "../../../examples/components/toast/svelte/position.svelte";
+import ToastStatuses from "../../../examples/components/toast/svelte/statuses.svelte";
 import ToggleBasic from "../../../examples/components/toggle/svelte/basic.svelte";
 import ToggleDisabled from "../../../examples/components/toggle/svelte/disabled.svelte";
 import ToggleControlled from "../../../examples/components/toggle/svelte/controlled.svelte";
@@ -323,6 +326,9 @@ const EXAMPLES = [
   ["timeline/horizontal", TimelineHorizontal],
   ["timeline/statuses", TimelineStatuses],
   ["toast/basic", ToastBasic],
+  ["toast/schedule", ToastSchedule],
+  ["toast/position", ToastPosition],
+  ["toast/statuses", ToastStatuses],
   ["toggle/basic", ToggleBasic],
   ["toggle/disabled", ToggleDisabled],
   ["toggle/controlled", ToggleControlled],
@@ -352,7 +358,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(167);
+    expect(EXAMPLES).toHaveLength(170);
   });
 
   for (const [name, Example] of EXAMPLES) {

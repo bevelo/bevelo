@@ -208,6 +208,9 @@ const CURATED = [
   { component: "timeline", variant: "times" },
   { component: "timeline", variant: "empty" },
   { component: "toast", variant: "basic" },
+  { component: "toast", variant: "statuses" },
+  { component: "toast", variant: "position" },
+  { component: "toast", variant: "schedule" },
   { component: "toggle", variant: "basic" },
   { component: "toggle", variant: "icon" },
   { component: "toggle", variant: "icon-only" },
@@ -3535,6 +3538,334 @@ export function Example() {
 <div class="stack">
   <button type="button" onclick={add}>Add a toast</button>
   <Toast {messages} onDismiss={dismissed} />
+</div>
+`,
+};
+
+TEMPLATES["toast/statuses"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Toast } from "@ui-kit/vue";
+  import type { ToastMessage } from "@ui-kit/core";
+
+  const allStatuses: ToastMessage[] = [
+    { id: "info", title: "Sync started", description: "Pulling 1,204 contacts.", status: "info" },
+    { id: "success", title: "Contacts synced", description: "1,204 written, none skipped.", status: "success" },
+    { id: "warning", title: "Two fields ignored", description: "The CSV has no company column.", status: "warning" },
+    { id: "error", title: "Import stopped", description: "Row 508 has an unreadable date.", status: "error" },
+  ];
+  const messages = ref<ToastMessage[]>(allStatuses);
+
+  function dismissed(id: string): void {
+    messages.value = messages.value.filter((message) => message.id !== id);
+  }
+
+  function reset(): void {
+    messages.value = allStatuses;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Toast label="Import notifications" :messages="messages" :on-dismiss="dismissed" />
+    <div class="row">
+      <button type="button" @click="reset">Show all four again</button>
+    </div>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Toast } from "@ui-kit/solid";
+import type { ToastMessage } from "@ui-kit/core";
+
+const allStatuses: readonly ToastMessage[] = [
+  { id: "info", title: "Sync started", description: "Pulling 1,204 contacts.", status: "info" },
+  { id: "success", title: "Contacts synced", description: "1,204 written, none skipped.", status: "success" },
+  { id: "warning", title: "Two fields ignored", description: "The CSV has no company column.", status: "warning" },
+  { id: "error", title: "Import stopped", description: "Row 508 has an unreadable date.", status: "error" },
+];
+
+/** No duration means each message stays until it is dismissed. */
+export function Example() {
+  const [messages, setMessages] = createSignal<readonly ToastMessage[]>(allStatuses);
+  return (
+    <div class="stack">
+      <Toast
+        label="Import notifications"
+        messages={messages()}
+        onDismiss={(id) => setMessages((current) => current.filter((message) => message.id !== id))}
+      />
+      <div class="row">
+        <button type="button" onClick={() => setMessages(allStatuses)}>Show all four again</button>
+      </div>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Toast } from "@ui-kit/svelte";
+  import type { ToastMessage } from "@ui-kit/core";
+
+  const allStatuses: readonly ToastMessage[] = [
+    { id: "info", title: "Sync started", description: "Pulling 1,204 contacts.", status: "info" },
+    { id: "success", title: "Contacts synced", description: "1,204 written, none skipped.", status: "success" },
+    { id: "warning", title: "Two fields ignored", description: "The CSV has no company column.", status: "warning" },
+    { id: "error", title: "Import stopped", description: "Row 508 has an unreadable date.", status: "error" },
+  ];
+  let messages = $state<readonly ToastMessage[]>(allStatuses);
+
+  function dismissed(id: string): void {
+    messages = messages.filter((message) => message.id !== id);
+  }
+</script>
+
+<div class="stack">
+  <Toast label="Import notifications" {messages} onDismiss={dismissed} />
+  <div class="row">
+    <button type="button" onclick={() => (messages = allStatuses)}>Show all four again</button>
+  </div>
+</div>
+`,
+};
+
+TEMPLATES["toast/position"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Toast } from "@ui-kit/vue";
+  import type { ToastMessage, ToastPosition } from "@ui-kit/core";
+
+  const position = ref<ToastPosition>("top-center");
+  const messages = ref<ToastMessage[]>([
+    { id: "away", title: "You are back online", status: "success" },
+  ]);
+
+  function dismissed(id: string): void {
+    messages.value = messages.value.filter((message) => message.id !== id);
+  }
+
+  function show(): void {
+    messages.value = [{ id: "away", title: "You are back online", status: "success" }];
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <div class="row">
+      <button type="button" @click="position = 'top-center'">top-center</button>
+      <button type="button" @click="position = 'bottom-right'">bottom-right</button>
+      <button type="button" @click="show">Show the message again</button>
+    </div>
+    <Toast :position="position" :messages="messages" :on-dismiss="dismissed" />
+    <p data-log>region data-position: {{ position }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Toast } from "@ui-kit/solid";
+import type { ToastMessage, ToastPosition } from "@ui-kit/core";
+
+/** position is a data attribute on the region; placing it is the stylesheet's job. */
+export function Example() {
+  const [position, setPosition] = createSignal<ToastPosition>("top-center");
+  const [messages, setMessages] = createSignal<ToastMessage[]>([
+    { id: "away", title: "You are back online", status: "success" },
+  ]);
+  return (
+    <div class="stack">
+      <div class="row">
+        <button type="button" onClick={() => setPosition("top-center")}>top-center</button>
+        <button type="button" onClick={() => setPosition("bottom-right")}>bottom-right</button>
+        <button
+          type="button"
+          onClick={() => setMessages([{ id: "away", title: "You are back online", status: "success" }])}
+        >
+          Show the message again
+        </button>
+      </div>
+      <Toast
+        position={position()}
+        messages={messages()}
+        onDismiss={(id) => setMessages((current) => current.filter((message) => message.id !== id))}
+      />
+      <p data-log>region data-position: {position()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Toast } from "@ui-kit/svelte";
+  import type { ToastMessage, ToastPosition } from "@ui-kit/core";
+
+  let position = $state<ToastPosition>("top-center");
+  let messages = $state<ToastMessage[]>([
+    { id: "away", title: "You are back online", status: "success" },
+  ]);
+
+  function dismissed(id: string): void {
+    messages = messages.filter((message) => message.id !== id);
+  }
+</script>
+
+<div class="stack">
+  <div class="row">
+    <button type="button" onclick={() => (position = "top-center")}>top-center</button>
+    <button type="button" onclick={() => (position = "bottom-right")}>bottom-right</button>
+    <button
+      type="button"
+      onclick={() => (messages = [{ id: "away", title: "You are back online", status: "success" }])}
+    >
+      Show the message again
+    </button>
+  </div>
+  <Toast {position} {messages} onDismiss={dismissed} />
+  <p data-log>region data-position: {position}</p>
+</div>
+`,
+};
+
+TEMPLATES["toast/schedule"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Toast } from "@ui-kit/vue";
+  import type { ToastMessage, ToastSchedule } from "@ui-kit/core";
+
+  const messages = ref<ToastMessage[]>([
+    {
+      id: "expiring",
+      title: "Session expiring",
+      description: "Dismissed by the queued callback, not by a clock.",
+      duration: 3000,
+    },
+  ]);
+  let queued: (() => void) | null = null;
+
+  const schedule: ToastSchedule = (run) => {
+    queued = run;
+    return {
+      cancel: () => {
+        queued = null;
+      },
+    };
+  };
+
+  function dismissed(id: string): void {
+    messages.value = messages.value.filter((message) => message.id !== id);
+    queued = null;
+  }
+
+  function fire(): void {
+    const run = queued;
+    queued = null;
+    run?.();
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Toast :messages="messages" :on-dismiss="dismissed" :schedule="schedule" />
+    <button type="button" :disabled="messages.length === 0" @click="fire">
+      Fire the queued dismiss
+    </button>
+    <p class="muted">
+      Cancel first with the close button: the queued callback is cancelled with the message,
+      so the button has nothing left to fire.
+    </p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Toast } from "@ui-kit/solid";
+import type { ToastMessage, ToastSchedule } from "@ui-kit/core";
+
+/** An injected schedule stores the callback; nothing fires until the host does. */
+export function Example() {
+  const [messages, setMessages] = createSignal<ToastMessage[]>([
+    {
+      id: "expiring",
+      title: "Session expiring",
+      description: "Dismissed by the queued callback, not by a clock.",
+      duration: 3000,
+    },
+  ]);
+  let queued: (() => void) | null = null;
+  const schedule: ToastSchedule = (run) => {
+    queued = run;
+    return {
+      cancel: () => {
+        queued = null;
+      },
+    };
+  };
+  const fire = (): void => {
+    const run = queued;
+    queued = null;
+    run?.();
+  };
+  return (
+    <div class="stack">
+      <Toast
+        messages={messages()}
+        onDismiss={(id) => {
+          setMessages((current) => current.filter((message) => message.id !== id));
+          queued = null;
+        }}
+        schedule={schedule}
+      />
+      <button type="button" disabled={messages().length === 0} onClick={fire}>
+        Fire the queued dismiss
+      </button>
+      <p class="muted">
+        Cancel first with the close button: the queued callback is cancelled with the message,
+        so the button has nothing left to fire.
+      </p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Toast } from "@ui-kit/svelte";
+  import type { ToastMessage, ToastSchedule } from "@ui-kit/core";
+
+  let messages = $state<ToastMessage[]>([
+    {
+      id: "expiring",
+      title: "Session expiring",
+      description: "Dismissed by the queued callback, not by a clock.",
+      duration: 3000,
+    },
+  ]);
+  let queued: (() => void) | null = null;
+
+  const schedule: ToastSchedule = (run) => {
+    queued = run;
+    return {
+      cancel: () => {
+        queued = null;
+      },
+    };
+  };
+
+  function dismissed(id: string): void {
+    messages = messages.filter((message) => message.id !== id);
+    queued = null;
+  }
+
+  function fire(): void {
+    const run = queued;
+    queued = null;
+    run?.();
+  }
+</script>
+
+<div class="stack">
+  <Toast {messages} onDismiss={dismissed} {schedule} />
+  <button type="button" disabled={messages.length === 0} onclick={fire}>
+    Fire the queued dismiss
+  </button>
+  <p class="muted">
+    Cancel first with the close button: the queued callback is cancelled with the message,
+    so the button has nothing left to fire.
+  </p>
 </div>
 `,
 };

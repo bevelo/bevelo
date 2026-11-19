@@ -155,6 +155,9 @@ import TimelineTimes from "../../../examples/components/timeline/vue/times.vue";
 import TimelineHorizontal from "../../../examples/components/timeline/vue/horizontal.vue";
 import TimelineStatuses from "../../../examples/components/timeline/vue/statuses.vue";
 import ToastBasic from "../../../examples/components/toast/vue/basic.vue";
+import ToastSchedule from "../../../examples/components/toast/vue/schedule.vue";
+import ToastPosition from "../../../examples/components/toast/vue/position.vue";
+import ToastStatuses from "../../../examples/components/toast/vue/statuses.vue";
 import ToggleBasic from "../../../examples/components/toggle/vue/basic.vue";
 import ToggleDisabled from "../../../examples/components/toggle/vue/disabled.vue";
 import ToggleControlled from "../../../examples/components/toggle/vue/controlled.vue";
@@ -324,6 +327,9 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["timeline/horizontal", TimelineHorizontal],
   ["timeline/statuses", TimelineStatuses],
   ["toast/basic", ToastBasic],
+  ["toast/schedule", ToastSchedule],
+  ["toast/position", ToastPosition],
+  ["toast/statuses", ToastStatuses],
   ["toggle/basic", ToggleBasic],
   ["toggle/disabled", ToggleDisabled],
   ["toggle/controlled", ToggleControlled],
@@ -353,7 +359,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(167);
+    expect(EXAMPLES).toHaveLength(170);
   });
 
   for (const [name, Example] of EXAMPLES) {

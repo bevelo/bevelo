@@ -155,6 +155,9 @@ import { Example as TimelineTimes } from "../../../examples/components/timeline/
 import { Example as TimelineHorizontal } from "../../../examples/components/timeline/solid/horizontal";
 import { Example as TimelineStatuses } from "../../../examples/components/timeline/solid/statuses";
 import { Example as ToastBasic } from "../../../examples/components/toast/solid/basic";
+import { Example as ToastSchedule } from "../../../examples/components/toast/solid/schedule";
+import { Example as ToastPosition } from "../../../examples/components/toast/solid/position";
+import { Example as ToastStatuses } from "../../../examples/components/toast/solid/statuses";
 import { Example as ToggleBasic } from "../../../examples/components/toggle/solid/basic";
 import { Example as ToggleDisabled } from "../../../examples/components/toggle/solid/disabled";
 import { Example as ToggleControlled } from "../../../examples/components/toggle/solid/controlled";
@@ -324,6 +327,9 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["timeline/horizontal", TimelineHorizontal],
   ["timeline/statuses", TimelineStatuses],
   ["toast/basic", ToastBasic],
+  ["toast/schedule", ToastSchedule],
+  ["toast/position", ToastPosition],
+  ["toast/statuses", ToastStatuses],
   ["toggle/basic", ToggleBasic],
   ["toggle/disabled", ToggleDisabled],
   ["toggle/controlled", ToggleControlled],
@@ -368,7 +374,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(167);
+    expect(EXAMPLES).toHaveLength(170);
   });
 
   for (const [name, Example] of EXAMPLES) {
