@@ -37,6 +37,8 @@ import { Example as DatePickerBasic } from "../../../examples/components/date-pi
 import { Example as DialogBasic } from "../../../examples/components/dialog/solid/basic";
 import { Example as DrawerRight } from "../../../examples/components/drawer/solid/right";
 import { Example as FieldBasic } from "../../../examples/components/field/solid/basic";
+import { Example as FieldDisabled } from "../../../examples/components/field/solid/disabled";
+import { Example as FieldInvalid } from "../../../examples/components/field/solid/invalid";
 import { Example as FileInputBasic } from "../../../examples/components/file-input/solid/basic";
 import { Example as HoverCardBasic } from "../../../examples/components/hover-card/solid/basic";
 import { Example as ImageCropperBasic } from "../../../examples/components/image-cropper/solid/basic";
@@ -168,6 +170,8 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["dialog/basic", DialogBasic],
   ["drawer/right", DrawerRight],
   ["field/basic", FieldBasic],
+  ["field/disabled", FieldDisabled],
+  ["field/invalid", FieldInvalid],
   ["file-input/basic", FileInputBasic],
   ["hover-card/basic", HoverCardBasic],
   ["image-cropper/basic", ImageCropperBasic],
@@ -292,7 +296,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(129);
+    expect(EXAMPLES).toHaveLength(131);
   });
 
   for (const [name, Example] of EXAMPLES) {

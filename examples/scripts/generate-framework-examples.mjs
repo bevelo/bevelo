@@ -90,6 +90,8 @@ const CURATED = [
   { component: "dialog", variant: "basic" },
   { component: "drawer", variant: "right" },
   { component: "field", variant: "basic" },
+  { component: "field", variant: "invalid" },
+  { component: "field", variant: "disabled" },
   { component: "file-input", variant: "basic" },
   { component: "hover-card", variant: "basic" },
   { component: "image-cropper", variant: "basic" },
@@ -5475,6 +5477,224 @@ export function Example() {
   <ImageCropper src={photo} aspect={1} label="Portrait crop" onCropChange={changed} />
   <p class="muted" data-log>{log}</p>
 </div>
+`,
+};
+
+TEMPLATES["field/invalid"] = {
+  // Both hint and error render, so describedBy names both, hint first. The
+  // control carries aria-invalid itself; the field's data-invalid is styling.
+  vue: `<script setup lang="ts">
+  import { computed, ref } from "vue";
+  import { Field } from "@ui-kit/vue";
+  import type { Child } from "@ui-kit/core";
+
+  const value = ref("4242");
+  const invalid = computed(() => value.value.length < 16);
+
+  const children = computed<Child[]>(() => [
+    {
+      tag: "input",
+      attrs: {
+        id: "card-number",
+        name: "card-number",
+        inputmode: "numeric",
+        autocomplete: "cc-number",
+        "aria-invalid": invalid.value ? "true" : undefined,
+        "aria-describedby": invalid.value
+          ? "card-number-hint card-number-error"
+          : "card-number-hint",
+      },
+      on: {
+        input: (event) => {
+          if (event.target instanceof HTMLInputElement) {
+            value.value = event.target.value;
+          }
+        },
+      },
+    },
+  ]);
+</script>
+
+<template>
+  <Field
+    id="card-number"
+    label="Card number"
+    hint="16 digits, no spaces."
+    :error="invalid ? 'That is not 16 digits.' : ''"
+    :invalid="invalid"
+    :children="children"
+  />
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Field } from "@ui-kit/solid";
+import type { Child } from "@ui-kit/core";
+
+/** Error beside a hint: describedBy names both, hint first. */
+export function Example() {
+  const [value, setValue] = createSignal("4242");
+  const invalid = () => value().length < 16;
+  const control = (): Child[] => [
+    {
+      tag: "input",
+      attrs: {
+        id: "card-number",
+        name: "card-number",
+        inputmode: "numeric",
+        autocomplete: "cc-number",
+        "aria-invalid": invalid() ? "true" : undefined,
+        "aria-describedby": invalid()
+          ? "card-number-hint card-number-error"
+          : "card-number-hint",
+      },
+      on: {
+        input: (event) => {
+          if (event.target instanceof HTMLInputElement) {
+            setValue(event.target.value);
+          }
+        },
+      },
+    },
+  ];
+  return (
+    <Field
+      id="card-number"
+      label="Card number"
+      hint="16 digits, no spaces."
+      error={invalid() ? "That is not 16 digits." : ""}
+      invalid={invalid()}
+      children={control()}
+    />
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Field } from "@ui-kit/svelte";
+  import type { Child } from "@ui-kit/core";
+
+  let value = $state("4242");
+  const invalid = $derived(value.length < 16);
+
+  const children = $derived<Child[]>([
+    {
+      tag: "input",
+      attrs: {
+        id: "card-number",
+        name: "card-number",
+        inputmode: "numeric",
+        autocomplete: "cc-number",
+        "aria-invalid": invalid ? "true" : undefined,
+        "aria-describedby": invalid
+          ? "card-number-hint card-number-error"
+          : "card-number-hint",
+      },
+      on: {
+        input: (event) => {
+          if (event.target instanceof HTMLInputElement) {
+            value = event.target.value;
+          }
+        },
+      },
+    },
+  ]);
+</script>
+
+<Field
+  id="card-number"
+  label="Card number"
+  hint="16 digits, no spaces."
+  error={invalid ? "That is not 16 digits." : ""}
+  {invalid}
+  {children}
+/>
+`,
+};
+
+TEMPLATES["field/disabled"] = {
+  // The field marks itself disabled and swallows caption clicks, but the
+  // control is still the host's to disable — shown together here.
+  vue: `<script setup lang="ts">
+  import { Field } from "@ui-kit/vue";
+  import type { Child } from "@ui-kit/core";
+
+  const control: Child[] = [
+    {
+      tag: "input",
+      attrs: {
+        id: "workspace-name",
+        value: "acme",
+        readonly: true,
+        disabled: true,
+        "aria-describedby": "workspace-name-hint",
+      },
+    },
+  ];
+</script>
+
+<template>
+  <Field
+    id="workspace-name"
+    label="Workspace name"
+    hint="Read-only for the free plan."
+    disabled
+    :children="control"
+  />
+</template>
+`,
+  solid: `import { Field } from "@ui-kit/solid";
+import type { Child } from "@ui-kit/core";
+
+const control: Child[] = [
+  {
+    tag: "input",
+    attrs: {
+      id: "workspace-name",
+      value: "acme",
+      readonly: true,
+      disabled: true,
+      "aria-describedby": "workspace-name-hint",
+    },
+  },
+];
+
+/** The field disables its caption; the control is the host's to disable too. */
+export function Example() {
+  return (
+    <Field
+      id="workspace-name"
+      label="Workspace name"
+      hint="Read-only for the free plan."
+      disabled
+      children={control}
+    />
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Field } from "@ui-kit/svelte";
+  import type { Child } from "@ui-kit/core";
+
+  const control: Child[] = [
+    {
+      tag: "input",
+      attrs: {
+        id: "workspace-name",
+        value: "acme",
+        readonly: true,
+        disabled: true,
+        "aria-describedby": "workspace-name-hint",
+      },
+    },
+  ];
+</script>
+
+<Field
+  id="workspace-name"
+  label="Workspace name"
+  hint="Read-only for the free plan."
+  disabled
+  children={control}
+/>
 `,
 };
 

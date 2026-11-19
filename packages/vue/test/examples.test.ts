@@ -37,6 +37,8 @@ import DatePickerBasic from "../../../examples/components/date-picker/vue/basic.
 import DialogBasic from "../../../examples/components/dialog/vue/basic.vue";
 import DrawerRight from "../../../examples/components/drawer/vue/right.vue";
 import FieldBasic from "../../../examples/components/field/vue/basic.vue";
+import FieldDisabled from "../../../examples/components/field/vue/disabled.vue";
+import FieldInvalid from "../../../examples/components/field/vue/invalid.vue";
 import FileInputBasic from "../../../examples/components/file-input/vue/basic.vue";
 import HoverCardBasic from "../../../examples/components/hover-card/vue/basic.vue";
 import ImageCropperBasic from "../../../examples/components/image-cropper/vue/basic.vue";
@@ -168,6 +170,8 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["dialog/basic", DialogBasic],
   ["drawer/right", DrawerRight],
   ["field/basic", FieldBasic],
+  ["field/disabled", FieldDisabled],
+  ["field/invalid", FieldInvalid],
   ["file-input/basic", FileInputBasic],
   ["hover-card/basic", HoverCardBasic],
   ["image-cropper/basic", ImageCropperBasic],
@@ -277,7 +281,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(129);
+    expect(EXAMPLES).toHaveLength(131);
   });
 
   for (const [name, Example] of EXAMPLES) {

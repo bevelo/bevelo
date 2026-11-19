@@ -36,6 +36,8 @@ import DatePickerBasic from "../../../examples/components/date-picker/svelte/bas
 import DialogBasic from "../../../examples/components/dialog/svelte/basic.svelte";
 import DrawerRight from "../../../examples/components/drawer/svelte/right.svelte";
 import FieldBasic from "../../../examples/components/field/svelte/basic.svelte";
+import FieldDisabled from "../../../examples/components/field/svelte/disabled.svelte";
+import FieldInvalid from "../../../examples/components/field/svelte/invalid.svelte";
 import FileInputBasic from "../../../examples/components/file-input/svelte/basic.svelte";
 import HoverCardBasic from "../../../examples/components/hover-card/svelte/basic.svelte";
 import ImageCropperBasic from "../../../examples/components/image-cropper/svelte/basic.svelte";
@@ -167,6 +169,8 @@ const EXAMPLES = [
   ["dialog/basic", DialogBasic],
   ["drawer/right", DrawerRight],
   ["field/basic", FieldBasic],
+  ["field/disabled", FieldDisabled],
+  ["field/invalid", FieldInvalid],
   ["file-input/basic", FileInputBasic],
   ["hover-card/basic", HoverCardBasic],
   ["image-cropper/basic", ImageCropperBasic],
@@ -276,7 +280,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(129);
+    expect(EXAMPLES).toHaveLength(131);
   });
 
   for (const [name, Example] of EXAMPLES) {
