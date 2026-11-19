@@ -190,6 +190,22 @@ export interface AgentNode {
    * Absent for a node a host wrote itself. */
   readonly component?: string;
   readonly actions?: readonly string[];
+  /** The item-role descendants (`option`, `menuitem`, `radio`, `tab`, `row`, …),
+   * flat and in document order, so a composite widget's choices are one list
+   * instead of a subtree walk. Capped at 50. */
+  readonly items?: readonly { readonly ref: string; readonly name: string }[];
+  /** The `button` descendants, flat like `items`, for the actions inside a
+   * dialog or card. Capped at 50. */
+  readonly buttons?: readonly { readonly ref: string; readonly name: string }[];
+  /** True when something inside this node is `aria-busy`: the node itself busy
+   * already reads through `states.busy`, so this is the descendant signal. */
+  readonly pending?: boolean;
+  /** The first `role=alert` text inside this node, or what its
+   * `aria-errormessage` points at — why the widget is refusing, in one string. */
+  readonly error?: string;
+  /** The nearest row-like ancestor's text (`row`, `listitem`, `option`, …), so a
+   * control inside a member's row says whose row it is. */
+  readonly row?: string;
   /** What `data-agent-confirm` says this action does. A step on a node with this
    * is refused until the caller passes `confirmed: true`, which is how a person
    * stays in the loop for a destructive change. */
@@ -335,6 +351,7 @@ const DESCRIBED_ROLES = new Set([
   "paragraph",
   "progressbar",
   "radio",
+  "radiogroup",
   "region",
   "row",
   "rowgroup",
@@ -360,6 +377,34 @@ const DESCRIBED_ROLES = new Set([
 const SKIPPED_TAGS = new Set(["script", "style", "template", "noscript", "head"]);
 
 const FIELD_ROLES = new Set(["combobox", "searchbox", "spinbutton", "textbox"]);
+
+/** Roles whose descendants a snapshot flattens into `items`. */
+const ITEM_ROLES = new Set([
+  "menuitem",
+  "menuitemcheckbox",
+  "menuitemradio",
+  "option",
+  "radio",
+  "row",
+  "tab",
+  "treeitem",
+]);
+const BUTTON_ROLES = new Set(["button"]);
+/** Roles that make their text a `row` for everything inside them. */
+const ROW_ROLES = new Set([
+  "cell",
+  "gridcell",
+  "listitem",
+  "menuitem",
+  "menuitemcheckbox",
+  "menuitemradio",
+  "option",
+  "row",
+  "tab",
+  "treeitem",
+]);
+const MAX_ITEM_REFS = 50;
+const MAX_TEXT = 200;
 
 /** ref -> element, pruned on every snapshot, with the reverse index for lookups. */
 const registry = new Map<string, Element>();
@@ -558,38 +603,120 @@ interface Walk {
  * is walked through, not reported, which is what keeps the tree an outline of the
  * UI instead of an outline of the DOM.
  */
-function describeElement(element: Element): AgentNode | null {
+interface Described {
+  readonly node: AgentNode;
+  /** `aria-busy` anywhere in this subtree, this element included. */
+  readonly busy: boolean;
+  /** Item-role descendants, capped — what `items` reports. */
+  readonly items: readonly { readonly ref: string; readonly name: string }[];
+  readonly buttons: readonly { readonly ref: string; readonly name: string }[];
+  /** The first alert text anywhere below, capped. */
+  readonly alert?: string;
+  /** The row text this element's children inherit. */
+  readonly rowText?: string;
+}
+
+const clipped = (text: string | null | undefined): string | undefined => {
+  const trimmed = (text ?? "").replace(/\s+/gu, " ").trim();
+  return trimmed === "" ? undefined : trimmed.slice(0, MAX_TEXT);
+};
+
+/** The error an element advertises: its `aria-errormessage` target first, then
+ * whatever alert text its subtree carries (rolled up in `Described.alert`). */
+function errorTextOf(element: Element): string | undefined {
+  const ids = element.getAttribute("aria-errormessage");
+  if (ids !== null) {
+    for (const id of ids.split(/\s+/u)) {
+      const target = element.ownerDocument?.getElementById(id);
+      const text = clipped(target?.textContent);
+      if (text !== undefined) {
+        return text;
+      }
+    }
+  }
+  return undefined;
+}
+
+function describeElement(element: Element, rowText?: string): Described | null {
   const role = accessibleRole(element);
   const described = role !== undefined && DESCRIBED_ROLES.has(role);
+  const selfRow =
+    role !== undefined && ROW_ROLES.has(role) ? clipped(element.textContent) : rowText;
   const children: AgentNode[] = [];
+  const parts: Described[] = [];
   for (const child of element.children) {
     const tag = child.tagName.toLowerCase();
     if (SKIPPED_TAGS.has(tag) || !isExposed(child) || isOffLimitsForAgent(child)) {
       continue;
     }
-    const describedChild = describeElement(child);
+    const describedChild = describeElement(child, selfRow);
     if (describedChild !== null) {
-      children.push(describedChild);
+      parts.push(describedChild);
+      children.push(describedChild.node);
     }
   }
+
+  const selfBusy = element.getAttribute("aria-busy") === "true";
+  const busy = selfBusy || parts.some((part) => part.busy);
+  const descendantBusy = parts.some((part) => part.busy);
+  const items = parts.flatMap((part) => [
+    ...(ITEM_ROLES.has(part.node.role)
+      ? [{ ref: part.node.ref, name: part.node.name }]
+      : []),
+    ...part.items,
+  ]).slice(0, MAX_ITEM_REFS);
+  const buttons = parts.flatMap((part) => [
+    ...(BUTTON_ROLES.has(part.node.role)
+      ? [{ ref: part.node.ref, name: part.node.name }]
+      : []),
+    ...part.buttons,
+  ]).slice(0, MAX_ITEM_REFS);
+  const alert =
+    (role === "alert" ? clipped(element.textContent) : undefined) ??
+    parts.find((part) => part.alert !== undefined)?.alert;
+  const rowFor = (node: AgentNode): string | undefined =>
+    rowText !== undefined && rowText !== node.name ? rowText : undefined;
+
+  const withEnrichment = (node: AgentNode, error?: string): AgentNode => {
+    const row = rowFor(node);
+    return {
+      ...node,
+      ...(items.length === 0 ? {} : { items }),
+      ...(buttons.length === 0 ? {} : { buttons }),
+      ...(descendantBusy ? { pending: true } : {}),
+      ...(error === undefined ? {} : { error }),
+      ...(row === undefined ? {} : { row }),
+    };
+  };
+
   if (!described) {
     // Not described itself: it only exists in the snapshot through its children.
     // A node with exactly one child is reported as that child, so a wrapper does
     // not add a level of nesting a model has to learn.
-    if (children.length === 1) {
-      return children[0] ?? null;
+    if (parts.length === 1) {
+      return parts[0] ?? null;
     }
-    if (children.length === 0) {
+    if (parts.length === 0) {
       return null;
     }
     // Several described children: keep them together under the parent's role,
     // which for a plain container is "group".
     const name = accessibleName(element);
     return {
-      ref: refFor(element),
-      role: role ?? "group",
-      name,
-      children,
+      node: withEnrichment(
+        {
+          ref: refFor(element),
+          role: role ?? "group",
+          name,
+          children,
+        },
+        errorTextOf(element) ?? alert,
+      ),
+      busy,
+      items,
+      buttons,
+      ...(alert === undefined ? {} : { alert }),
+      ...(selfRow === undefined ? {} : { rowText: selfRow }),
     };
   }
   const name = accessibleName(element);
@@ -607,6 +734,7 @@ function describeElement(element: Element): AgentNode | null {
       ? // A leaf: its text is its content (a cell, a paragraph, a static label).
         (element.textContent ?? "").replace(/\s+/gu, " ").trim()
       : undefined;
+  const error = errorTextOf(element) ?? alert;
   const node: AgentNode = {
     ref: refFor(element),
     role,
@@ -619,7 +747,14 @@ function describeElement(element: Element): AgentNode | null {
     ...(text === undefined || text === "" || text === name ? {} : { text }),
     ...(children.length === 0 ? {} : { children }),
   };
-  return node;
+  return {
+    node: withEnrichment(node, error),
+    busy,
+    items,
+    buttons,
+    ...(alert === undefined ? {} : { alert }),
+    ...(selfRow === undefined ? {} : { rowText: selfRow }),
+  };
 }
 
 function outlineOf(node: AgentNode, depth = 0): string[] {
@@ -647,6 +782,12 @@ function outlineOf(node: AgentNode, depth = 0): string[] {
   }
   if (states?.busy === true) {
     parts.push("busy");
+  }
+  if (node.pending === true) {
+    parts.push("pending");
+  }
+  if (node.error !== undefined) {
+    parts.push(`error="${node.error}"`);
   }
   if (states?.level !== undefined && node.role === "heading") {
     parts.push(`level=${String(states.level)}`);
@@ -680,7 +821,7 @@ export function snapshot(scope: Element | Document = document.body): AgentSnapsh
   prune(scope);
   const rootElement =
     scope instanceof Document ? (scope.body ?? scope.documentElement) : scope;
-  const tree = describeElement(rootElement) ?? {
+  const tree = describeElement(rootElement)?.node ?? {
     ref: refFor(rootElement),
     role: "document",
     name: "",
@@ -753,7 +894,7 @@ function stateOf(node: AgentNode): NodeState {
 
 function fingerprint(scope: Element | Document = document.body): Map<string, NodeState> {
   const rootElement = scope instanceof Document ? (scope.body ?? scope.documentElement) : scope;
-  const tree = describeElement(rootElement);
+  const tree = describeElement(rootElement)?.node;
   const map = new Map<string, NodeState>();
   const walk = (node: AgentNode): void => {
     map.set(node.ref, stateOf(node));
@@ -761,7 +902,7 @@ function fingerprint(scope: Element | Document = document.body): Map<string, Nod
       walk(child);
     }
   };
-  if (tree !== null) {
+  if (tree !== undefined) {
     walk(tree);
   }
   return map;

@@ -320,11 +320,17 @@ and registers them with `navigator.modelContext` (WebMCP) when present —
 feature-detected, no-op in jsdom. ~40 lines; the agent surface stays the
 single description of "what an agent can do".
 
-### Snapshot enrichment (no contract needed)
+### Snapshot enrichment (no contract needed) — landed
 
-`AgentNode` gains DOM-derivable conveniences: `items` (option/menuitem/radio
-descendants), `buttons`, `pending`/`error`, `row` — every component benefits
-without opting in.
+`AgentNode` carries DOM-derivable conveniences, rolled up during the one
+snapshot walk rather than re-scanned per node: `items` flattens
+option/menuitem/radio/tab/row descendants (capped at 50), `buttons` lists
+button descendants the same way, `pending` marks a node whose subtree holds
+an `aria-busy` element (self-busy stays on `states.busy`), `error` is the
+`aria-errormessage` target or first `role=alert` text below, and `row` is
+the nearest row-like ancestor's text so a control inside a member's row says
+whose it is. `radiogroup` joined `DESCRIBED_ROLES` — the radio group was
+silently degrading to a plain `group`.
 
 ## 4. Forms participation — through the component's own DOM
 
@@ -629,8 +635,7 @@ input renders — because `valueOf` prefers a real input's DOM value over
 its ARIA number. Deliberately skipped: `radio`/`switch`/`checkbox`
 undo through `CLICK_INVERSE` already, and segmented or multi-valued
 components (`otp-input`, `time-input`, `select`, `token-input`) have no
-single honest string to restore. Still not built: `seek(n)`/`undoSource`
-and snapshot enrichment (`items`/`buttons`/`pending`/`error`/`row`).
+single honest string to restore. Still not built: `seek(n)`/`undoSource`.
 
 `test/agent-runtime.test.ts` covers all three (9 tests): silent baseline,
 programmatic vs modality source, host-markup detection, `within` scoping,

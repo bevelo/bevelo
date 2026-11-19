@@ -16,6 +16,7 @@ import {
 import type { AgentChange, AgentHistory, ObserveMeta } from "../src/agent";
 import { checkbox } from "../src/components/checkbox";
 import { numberInput } from "../src/components/number-input";
+import { radio } from "../src/components/radio";
 import { rating } from "../src/components/rating";
 import { input } from "../src/components/input";
 import { slider } from "../src/components/slider";
@@ -380,5 +381,71 @@ describe("registerAgentTools", () => {
     const surface = agentToolSurface();
     expect(surface.length).toBe(before + 1);
     expect(surface.at(-1)).toMatchObject({ name: "host-tool" });
+  });
+});
+
+describe("snapshot enrichment", () => {
+  const html = (markup: string): HTMLElement => {
+    const host = document.createElement("div");
+    host.innerHTML = markup;
+    document.body.append(host);
+    flush();
+    return host;
+  };
+
+  it("flattens a radiogroup's radios into items", () => {
+    const instance = mount(
+      radio({
+        label: "Flavour",
+        items: [
+          { value: "a", label: "Alpha" },
+          { value: "b", label: "Bravo" },
+          { value: "c", label: "Charlie" },
+        ],
+      }),
+    );
+    const group = find(snapshot().tree, "radiogroup", "Flavour");
+    expect(group?.items).toHaveLength(3);
+    expect(group?.items?.map((item) => item.name)).toEqual([
+      "Alpha",
+      "Bravo",
+      "Charlie",
+    ]);
+    const radios = (group?.children ?? []).filter((child) => child.role === "radio");
+    expect(group?.items?.map((item) => item.ref)).toEqual(radios.map((child) => child.ref));
+    instance.dispose();
+  });
+
+  it("lists a dialog's buttons and surfaces its alert as error", () => {
+    html(
+      `<div role="dialog" aria-label="Confirm">` +
+        `<button>Delete</button><button>Cancel</button>` +
+        `<p role="alert">Name required</p></div>`,
+    );
+    const dialog = find(snapshot().tree, "dialog", "Confirm");
+    expect(dialog?.buttons?.map((button) => button.name)).toEqual(["Delete", "Cancel"]);
+    expect(dialog?.error).toBe("Name required");
+  });
+
+  it("marks ancestors pending while a descendant is aria-busy", () => {
+    html(
+      `<div role="form" aria-label="Details">` +
+        `<button aria-busy="true">Save</button><span>quiet</span></div>`,
+    );
+    const form = find(snapshot().tree, "form", "Details");
+    expect(form?.pending).toBe(true);
+    const save = find(snapshot().tree, "button", "Save");
+    expect(save?.states?.busy).toBe(true);
+    expect(save?.pending).toBeUndefined();
+  });
+
+  it("names the row a control sits in", () => {
+    html(
+      `<div role="list" aria-label="Members"><div role="listitem">` +
+        `<span>Ada</span><button aria-label="Actions">…</button>` +
+        `</div></div>`,
+    );
+    const button = find(snapshot().tree, "button", "Actions");
+    expect(button?.row).toContain("Ada");
   });
 });
