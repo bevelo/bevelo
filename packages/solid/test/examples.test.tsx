@@ -64,6 +64,8 @@ import { Example as InputClearable } from "../../../examples/components/input/so
 import { Example as InputClearableToggled } from "../../../examples/components/input/solid/clearable-toggled";
 import { Example as InputInvalid } from "../../../examples/components/input/solid/invalid";
 import { Example as LabelBasic } from "../../../examples/components/label/solid/basic";
+import { Example as LabelDisabled } from "../../../examples/components/label/solid/disabled";
+import { Example as LabelRequired } from "../../../examples/components/label/solid/required";
 import { Example as ListboxBasic } from "../../../examples/components/listbox/solid/basic";
 import { Example as MenuBasic } from "../../../examples/components/menu/solid/basic";
 import { Example as MenubarBasic } from "../../../examples/components/menubar/solid/basic";
@@ -227,6 +229,8 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["input/clearable", InputClearable],
   ["input/controlled", InputControlled],
   ["label/basic", LabelBasic],
+  ["label/disabled", LabelDisabled],
+  ["label/required", LabelRequired],
   ["listbox/basic", ListboxBasic],
   ["menu/basic", MenuBasic],
   ["menubar/basic", MenubarBasic],
@@ -356,7 +360,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(161);
+    expect(EXAMPLES).toHaveLength(163);
   });
 
   for (const [name, Example] of EXAMPLES) {

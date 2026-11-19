@@ -64,6 +64,8 @@ import InputClearable from "../../../examples/components/input/vue/clearable.vue
 import InputClearableToggled from "../../../examples/components/input/vue/clearable-toggled.vue";
 import InputInvalid from "../../../examples/components/input/vue/invalid.vue";
 import LabelBasic from "../../../examples/components/label/vue/basic.vue";
+import LabelDisabled from "../../../examples/components/label/vue/disabled.vue";
+import LabelRequired from "../../../examples/components/label/vue/required.vue";
 import ListboxBasic from "../../../examples/components/listbox/vue/basic.vue";
 import MenuBasic from "../../../examples/components/menu/vue/basic.vue";
 import MenubarBasic from "../../../examples/components/menubar/vue/basic.vue";
@@ -227,6 +229,8 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["input/clearable", InputClearable],
   ["input/controlled", InputControlled],
   ["label/basic", LabelBasic],
+  ["label/disabled", LabelDisabled],
+  ["label/required", LabelRequired],
   ["listbox/basic", ListboxBasic],
   ["menu/basic", MenuBasic],
   ["menubar/basic", MenubarBasic],
@@ -341,7 +345,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(161);
+    expect(EXAMPLES).toHaveLength(163);
   });
 
   for (const [name, Example] of EXAMPLES) {

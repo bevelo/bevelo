@@ -63,6 +63,8 @@ import InputClearable from "../../../examples/components/input/svelte/clearable.
 import InputClearableToggled from "../../../examples/components/input/svelte/clearable-toggled.svelte";
 import InputInvalid from "../../../examples/components/input/svelte/invalid.svelte";
 import LabelBasic from "../../../examples/components/label/svelte/basic.svelte";
+import LabelDisabled from "../../../examples/components/label/svelte/disabled.svelte";
+import LabelRequired from "../../../examples/components/label/svelte/required.svelte";
 import ListboxBasic from "../../../examples/components/listbox/svelte/basic.svelte";
 import MenuBasic from "../../../examples/components/menu/svelte/basic.svelte";
 import MenubarBasic from "../../../examples/components/menubar/svelte/basic.svelte";
@@ -226,6 +228,8 @@ const EXAMPLES = [
   ["input/clearable", InputClearable],
   ["input/controlled", InputControlled],
   ["label/basic", LabelBasic],
+  ["label/disabled", LabelDisabled],
+  ["label/required", LabelRequired],
   ["listbox/basic", ListboxBasic],
   ["menu/basic", MenuBasic],
   ["menubar/basic", MenubarBasic],
@@ -340,7 +344,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(161);
+    expect(EXAMPLES).toHaveLength(163);
   });
 
   for (const [name, Example] of EXAMPLES) {

@@ -117,6 +117,8 @@ const CURATED = [
   { component: "input", variant: "clearable-toggled" },
   { component: "input", variant: "invalid" },
   { component: "label", variant: "basic" },
+  { component: "label", variant: "required" },
+  { component: "label", variant: "disabled" },
   { component: "listbox", variant: "basic" },
   { component: "menu", variant: "basic" },
   { component: "menubar", variant: "basic" },
@@ -7272,6 +7274,79 @@ export function Example() {
 <div class="stack">
   <Label label="Email address" for="label-basic-email" />
   <Input id="label-basic-email" type="email" placeholder="you@example.com" />
+</div>
+`,
+};
+
+TEMPLATES["label/required"] = {
+  vue: `<script setup lang="ts">
+  import { Input, Label } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="stack">
+    <Label label="Full name" for="label-required-name" required />
+    <Input id="label-required-name" required autocomplete="name" />
+    <p class="muted">The marker is visual only; the control carries required.</p>
+  </div>
+</template>
+`,
+  solid: `import { Input, Label } from "@ui-kit/solid";
+
+/** required marks the control; the label only draws the marker. */
+export function Example() {
+  return (
+    <div class="stack">
+      <Label label="Full name" for="label-required-name" required />
+      <Input id="label-required-name" required autocomplete="name" />
+      <p class="muted">The marker is visual only; the control carries required.</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Input, Label } from "@ui-kit/svelte";
+</script>
+
+<div class="stack">
+  <Label label="Full name" for="label-required-name" required />
+  <Input id="label-required-name" required autocomplete="name" />
+  <p class="muted">The marker is visual only; the control carries required.</p>
+</div>
+`,
+};
+
+TEMPLATES["label/disabled"] = {
+  vue: `<script setup lang="ts">
+  import { Input, Label } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="stack">
+    <Label label="Account number" for="label-disabled-account" disabled />
+    <Input id="label-disabled-account" default-value="GB29 NWBK 6016 1331" disabled />
+  </div>
+</template>
+`,
+  solid: `import { Input, Label } from "@ui-kit/solid";
+
+/** The label swallows its click so the words cannot reach a disabled control. */
+export function Example() {
+  return (
+    <div class="stack">
+      <Label label="Account number" for="label-disabled-account" disabled />
+      <Input id="label-disabled-account" defaultValue="GB29 NWBK 6016 1331" disabled />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Input, Label } from "@ui-kit/svelte";
+</script>
+
+<div class="stack">
+  <Label label="Account number" for="label-disabled-account" disabled />
+  <Input id="label-disabled-account" defaultValue="GB29 NWBK 6016 1331" disabled />
 </div>
 `,
 };
