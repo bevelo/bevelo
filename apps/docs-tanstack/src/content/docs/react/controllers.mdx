@@ -1,0 +1,39 @@
+---
+title: Controllers
+description: Imperative access where the adapter offers it — and why controlled props are still the primary channel.
+---
+
+Most driving happens through props and events; controllers are for the cases props cannot express — scrolling a list to an index, reading a selection without subscribing, toggling a dialog from a toolbar button outside the tree.
+
+## The instance handle
+
+Pass a `ref` to any component — it resolves to the instance handle: `{ element, api }`, where `api` is the same object the component's own wrapper drives. `useComponent(factory, options)` creates an instance yourself when you are not rendering the wrapper at all, and `usePrimitive(factory, options)` exposes `handle.api` inside a composition.
+
+```tsx
+import { useState } from "react";
+import { VirtualList } from "@ui-kit/react";
+
+function JumpToLatest() {
+  const [list, setList] = useState<{
+    element: HTMLElement;
+    api: { scrollToIndex(index: number, align?: "start" | "center" | "end"): void };
+  } | null>(null);
+
+  return (
+    <>
+      <button onClick={() => list?.api.scrollToIndex(999, "end")}>Latest</button>
+      <VirtualList ref={setList} count={1000} itemSize={48} height={400} renderRow={(index) => <div>Row {index + 1}</div>} />
+    </>
+  );
+}
+```
+
+Component `api` objects are per-component and documented on each component page — `select` reads and drives the picker (`values()`, `value()`, `isOpen`, `open()`, `close()`, `toggle()`, `clear()`, `focus()`), `dialog`/`menu` expose `isOpen`/`open`/`close`/`toggle`, and so on. The handle is `null` during the first server-rendered hydration pass — hold it in state (a ref callback that calls `setState`) rather than reading a ref object once, or effects keyed on it never re-run when the instance arrives.
+
+## Dedicated hooks
+
+A few surfaces ship their own hook because the api cannot name what they do — `useVirtualizer`/`useWindowVirtualizer` for lists you virtualise yourself, `useInputHistory` for the undo stack, `StageHandle`/`DragControlsHandle` for canvas and drag. See each component's page for its handle.
+
+## The rule
+
+Reach for a controller only when the prop surface genuinely cannot say it. Controlled `value`/`open` plus change events cover almost everything, keep state in one place, and render correctly on the server — an imperative call does neither.

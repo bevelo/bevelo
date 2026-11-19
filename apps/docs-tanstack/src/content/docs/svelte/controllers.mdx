@@ -1,0 +1,19 @@
+---
+title: Controllers
+description: No instance api on this adapter — controlled props, events and the DOM contract are the channels.
+---
+
+The Svelte adapter creates each component's instance inside the wrapper and does not expose it: there is no `api` object, no exported handle, nothing to call `open()` on. That is deliberate — the instance is an implementation detail the kernel owns, and the supported channels are the ones that survive server rendering and rune updates.
+
+## What you use instead
+
+- **Controlled props.** `open`, `value`, `defaultOpen` and friends are ordinary props — pass them and drive changes through `onOpenChange`-style callbacks.
+- **Events.** `onOpenChange`-style callbacks report every transition the machine makes, whoever caused it.
+- **The DOM contract.** `data-state`, `data-part`, `aria-*` and `data-*` attributes on the rendered element are readable and observable — a `MutationObserver` or a test can read exactly what the machine believes.
+- **Composition.** `PartsRoot`/`PartsPart` give you the instance's *shape* — which parts exist and what they carry — without handing you the instance.
+
+## The one exception
+
+`PartsRoot` creates the `ComponentInstance` and provides it through Svelte context keyed by the factory — the same channel `PartsPart` uses. A component you write inside the root can `getContext(factory)` and reach `instance.api`, the same per-component api React exposes (`select`'s `values()`/`open()`, `dialog`'s `isOpen`/`toggle()`). That is [custom parts](/docs/svelte/custom-parts) territory: you opted into the composition layer, so the instance is yours to drive.
+
+Reach for it only when props and events genuinely cannot say what you need. Everything else belongs in props.

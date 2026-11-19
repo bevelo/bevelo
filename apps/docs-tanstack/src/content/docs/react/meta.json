@@ -12,6 +12,7 @@
     "styling-and-animation",
     "parts-and-composition",
     "custom-parts",
-    "react-parity"
+    "react-parity",
+    "controllers"
   ]
 }

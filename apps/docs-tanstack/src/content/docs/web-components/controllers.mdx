@@ -1,0 +1,27 @@
+---
+title: Controllers
+description: Custom elements expose the instance and its api directly — the one non-React adapter with imperative access.
+---
+
+A defined element carries two getters once connected: `element.instance` (the `ComponentInstance` the kernel owns) and `element.api` (the per-component api — `select`'s `values()`/`open()`/`close()`, `dialog`'s `isOpen`/`toggle()`). Both throw if read before `connectedCallback` runs.
+
+```html
+<ui-dialog id="confirm"></ui-dialog>
+<button id="ask">Ask</button>
+
+<script>
+  const dialog = document.getElementById("confirm");
+  document.getElementById("ask").addEventListener("click", () => {
+    dialog.api.open();
+  });
+  dialog.addEventListener("ui-open-change", (event) => {
+    console.log("open?", event.detail);
+  });
+</script>
+```
+
+`element.hydrated` reports whether server-rendered markup was adopted. For components you define yourself, `defineElement` returns a constructor whose instances carry the same getters — the api surface follows the component's schema, not the element's name.
+
+## The rule, same as everywhere
+
+Reach for `api` only when attributes, properties and `ui-*` events cannot say what you need — an imperative scroll, a read of selection state without subscribing. Controlled properties plus events cover almost everything, keep state declarative, and survive server rendering; an imperative call does neither.

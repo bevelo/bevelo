@@ -12,6 +12,7 @@
     "styling-and-animation",
     "parts-and-composition",
     "custom-parts",
-    "web-elements"
+    "web-elements",
+    "controllers"
   ]
 }
