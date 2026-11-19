@@ -182,6 +182,9 @@ import { Example as TreeGridBasic } from "../../../examples/components/tree-grid
 import { Example as TriggerMenuBasic } from "../../../examples/components/trigger-menu/solid/basic";
 import { Example as VirtualListBasic } from "../../../examples/components/virtual-list/solid/basic";
 import { Example as WaterfallBasic } from "../../../examples/components/waterfall/solid/basic";
+import { Example as WaterfallGap } from "../../../examples/components/waterfall/solid/gap";
+import { Example as WaterfallColumns } from "../../../examples/components/waterfall/solid/columns";
+import { Example as WaterfallVisible } from "../../../examples/components/waterfall/solid/visible";
 
 const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["accordion/basic", AccordionBasic],
@@ -357,6 +360,9 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["trigger-menu/basic", TriggerMenuBasic],
   ["virtual-list/basic", VirtualListBasic],
   ["waterfall/basic", WaterfallBasic],
+  ["waterfall/gap", WaterfallGap],
+  ["waterfall/columns", WaterfallColumns],
+  ["waterfall/visible", WaterfallVisible],
 ];
 
 let container: HTMLDivElement | undefined;
@@ -380,7 +386,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(173);
+    expect(EXAMPLES).toHaveLength(176);
   });
 
   for (const [name, Example] of EXAMPLES) {

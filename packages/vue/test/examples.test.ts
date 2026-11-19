@@ -182,6 +182,9 @@ import TreeGridBasic from "../../../examples/components/tree-grid/vue/basic.vue"
 import TriggerMenuBasic from "../../../examples/components/trigger-menu/vue/basic.vue";
 import VirtualListBasic from "../../../examples/components/virtual-list/vue/basic.vue";
 import WaterfallBasic from "../../../examples/components/waterfall/vue/basic.vue";
+import WaterfallGap from "../../../examples/components/waterfall/vue/gap.vue";
+import WaterfallColumns from "../../../examples/components/waterfall/vue/columns.vue";
+import WaterfallVisible from "../../../examples/components/waterfall/vue/visible.vue";
 
 const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["accordion/basic", AccordionBasic],
@@ -357,6 +360,9 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["trigger-menu/basic", TriggerMenuBasic],
   ["virtual-list/basic", VirtualListBasic],
   ["waterfall/basic", WaterfallBasic],
+  ["waterfall/gap", WaterfallGap],
+  ["waterfall/columns", WaterfallColumns],
+  ["waterfall/visible", WaterfallVisible],
 ];
 
 afterEach(() => {
@@ -365,7 +371,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(173);
+    expect(EXAMPLES).toHaveLength(176);
   });
 
   for (const [name, Example] of EXAMPLES) {

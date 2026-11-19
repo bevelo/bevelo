@@ -235,6 +235,9 @@ const CURATED = [
   { component: "trigger-menu", variant: "basic" },
   { component: "virtual-list", variant: "basic" },
   { component: "waterfall", variant: "basic" },
+  { component: "waterfall", variant: "visible" },
+  { component: "waterfall", variant: "columns" },
+  { component: "waterfall", variant: "gap" },
 ];
 
 /** The three frameworks, in the order the files are written. */
@@ -13184,6 +13187,297 @@ export function Example() {
 </script>
 
 <Waterfall label="Notes" items={notes} columns={2} gap={8} children={cards} />
+`,
+};
+
+TEMPLATES["waterfall/visible"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Waterfall } from "@ui-kit/vue";
+  import type { Child, WaterfallItem } from "@ui-kit/core";
+
+  const archive: WaterfallItem[] = Array.from({ length: 12 }, (_, index) => ({
+    id: "note-" + String(index + 1),
+    height: 110,
+  }));
+  const cards: Child[] = archive.map((item) => ({
+    tag: "div",
+    attrs: {
+      style:
+        "height: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-surface)",
+    },
+    children: [item.id],
+  }));
+  const visible = ref("nothing reported yet");
+
+  function changed(ids: string[]): void {
+    visible.value = ids.length === 0 ? "nothing visible" : ids.join(", ");
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <div :style="{ display: 'grid', gridTemplateRows: 'minmax(0, 1fr)', height: '200px' }">
+      <Waterfall
+        label="Archive"
+        :items="archive"
+        :columns="2"
+        :gap="8"
+        :children="cards"
+        :on-visible-change="changed"
+      />
+    </div>
+    <p class="muted" data-log>visible: {{ visible }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Waterfall } from "@ui-kit/solid";
+import type { Child, WaterfallItem } from "@ui-kit/core";
+
+const archive: readonly WaterfallItem[] = Array.from({ length: 12 }, (_, index) => ({
+  id: "note-" + String(index + 1),
+  height: 110,
+}));
+const cards: Child[] = archive.map((item) => ({
+  tag: "div",
+  attrs: {
+    style:
+      "height: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-surface)",
+  },
+  children: [item.id],
+}));
+
+/** The host constrains the root's height; the component reports what scrolls into view. */
+export function Example() {
+  const [visible, setVisible] = createSignal("nothing reported yet");
+  return (
+    <div class="stack">
+      <div style={{ display: "grid", "grid-template-rows": "minmax(0, 1fr)", height: "200px" }}>
+        <Waterfall
+          label="Archive"
+          items={archive}
+          columns={2}
+          gap={8}
+          children={cards}
+          onVisibleChange={(ids) =>
+            setVisible(ids.length === 0 ? "nothing visible" : ids.join(", "))
+          }
+        />
+      </div>
+      <p class="muted" data-log>visible: {visible()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Waterfall } from "@ui-kit/svelte";
+  import type { Child, WaterfallItem } from "@ui-kit/core";
+
+  const archive: readonly WaterfallItem[] = Array.from({ length: 12 }, (_, index) => ({
+    id: "note-" + String(index + 1),
+    height: 110,
+  }));
+  const cards: Child[] = archive.map((item) => ({
+    tag: "div",
+    attrs: {
+      style:
+        "height: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-surface)",
+    },
+    children: [item.id],
+  }));
+  let visible = $state("nothing reported yet");
+
+  function changed(ids: string[]): void {
+    visible = ids.length === 0 ? "nothing visible" : ids.join(", ");
+  }
+</script>
+
+<div class="stack">
+  <div style="display: grid; grid-template-rows: minmax(0, 1fr); height: 200px">
+    <Waterfall
+      label="Archive"
+      items={archive}
+      columns={2}
+      gap={8}
+      children={cards}
+      onVisibleChange={changed}
+    />
+  </div>
+  <p class="muted" data-log>visible: {visible}</p>
+</div>
+`,
+};
+
+TEMPLATES["waterfall/columns"] = {
+  vue: `<script setup lang="ts">
+  import { Waterfall } from "@ui-kit/vue";
+  import type { Child, WaterfallItem } from "@ui-kit/core";
+
+  const samples: WaterfallItem[] = [
+    { id: "one", height: 60 },
+    { id: "two", height: 78 },
+    { id: "three", height: 44 },
+  ];
+  const cards: Child[] = samples.map((item) => ({
+    tag: "div",
+    attrs: {
+      style:
+        "height: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-surface)",
+    },
+    children: [item.id],
+  }));
+</script>
+
+<template>
+  <div class="stack">
+    <p class="muted">columns=&quot;{0}&quot;, three items</p>
+    <Waterfall label="One column" :items="samples" :columns="0" :gap="8" :children="cards" />
+    <p class="muted">columns=&quot;{4}&quot;, the same three items</p>
+    <Waterfall label="Four columns" :items="samples" :columns="4" :gap="8" :children="cards" />
+  </div>
+</template>
+`,
+  solid: `import { Waterfall } from "@ui-kit/solid";
+import type { Child, WaterfallItem } from "@ui-kit/core";
+
+const samples: readonly WaterfallItem[] = [
+  { id: "one", height: 60 },
+  { id: "two", height: 78 },
+  { id: "three", height: 44 },
+];
+const cards: Child[] = samples.map((item) => ({
+  tag: "div",
+  attrs: {
+    style:
+      "height: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-surface)",
+  },
+  children: [item.id],
+}));
+
+/** columns is clamped to at least one; extra columns stay empty. */
+export function Example() {
+  return (
+    <div class="stack">
+      <p class="muted">columns={"{0}"}, three items</p>
+      <Waterfall label="One column" items={samples} columns={0} gap={8} children={cards} />
+      <p class="muted">columns={"{4}"}, the same three items</p>
+      <Waterfall label="Four columns" items={samples} columns={4} gap={8} children={cards} />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Waterfall } from "@ui-kit/svelte";
+  import type { Child, WaterfallItem } from "@ui-kit/core";
+
+  const samples: readonly WaterfallItem[] = [
+    { id: "one", height: 60 },
+    { id: "two", height: 78 },
+    { id: "three", height: 44 },
+  ];
+  const cards: Child[] = samples.map((item) => ({
+    tag: "div",
+    attrs: {
+      style:
+        "height: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-surface)",
+    },
+    children: [item.id],
+  }));
+</script>
+
+<div class="stack">
+  <p class="muted">columns="{'{0}'}", three items</p>
+  <Waterfall label="One column" items={samples} columns={0} gap={8} children={cards} />
+  <p class="muted">columns="{'{4}'}", the same three items</p>
+  <Waterfall label="Four columns" items={samples} columns={4} gap={8} children={cards} />
+</div>
+`,
+};
+
+TEMPLATES["waterfall/gap"] = {
+  vue: `<script setup lang="ts">
+  import { Waterfall } from "@ui-kit/vue";
+  import type { Child, WaterfallItem } from "@ui-kit/core";
+
+  const samples: WaterfallItem[] = [
+    { id: "one", height: 60 },
+    { id: "two", height: 78 },
+    { id: "three", height: 44 },
+  ];
+  const cards: Child[] = samples.map((item) => ({
+    tag: "div",
+    attrs: {
+      style:
+        "height: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-surface)",
+    },
+    children: [item.id],
+  }));
+</script>
+
+<template>
+  <div class="stack">
+    <p class="muted">gap=&quot;{0}&quot;</p>
+    <Waterfall label="Tight" :items="samples" :columns="2" :gap="0" :children="cards" />
+    <p class="muted">gap=&quot;{24}&quot;</p>
+    <Waterfall label="Loose" :items="samples" :columns="2" :gap="24" :children="cards" />
+  </div>
+</template>
+`,
+  solid: `import { Waterfall } from "@ui-kit/solid";
+import type { Child, WaterfallItem } from "@ui-kit/core";
+
+const samples: readonly WaterfallItem[] = [
+  { id: "one", height: 60 },
+  { id: "two", height: 78 },
+  { id: "three", height: 44 },
+];
+const cards: Child[] = samples.map((item) => ({
+  tag: "div",
+  attrs: {
+    style:
+      "height: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-surface)",
+  },
+  children: [item.id],
+}));
+
+/** gap is the vertical space between stacked items; the gutter is the card's padding. */
+export function Example() {
+  return (
+    <div class="stack">
+      <p class="muted">gap={"{0}"}</p>
+      <Waterfall label="Tight" items={samples} columns={2} gap={0} children={cards} />
+      <p class="muted">gap={"{24}"}</p>
+      <Waterfall label="Loose" items={samples} columns={2} gap={24} children={cards} />
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Waterfall } from "@ui-kit/svelte";
+  import type { Child, WaterfallItem } from "@ui-kit/core";
+
+  const samples: readonly WaterfallItem[] = [
+    { id: "one", height: 60 },
+    { id: "two", height: 78 },
+    { id: "three", height: 44 },
+  ];
+  const cards: Child[] = samples.map((item) => ({
+    tag: "div",
+    attrs: {
+      style:
+        "height: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-surface)",
+    },
+    children: [item.id],
+  }));
+</script>
+
+<div class="stack">
+  <p class="muted">gap="{'{0}'}"</p>
+  <Waterfall label="Tight" items={samples} columns={2} gap={0} children={cards} />
+  <p class="muted">gap="{'{24}'}"</p>
+  <Waterfall label="Loose" items={samples} columns={2} gap={24} children={cards} />
+</div>
 `,
 };
 

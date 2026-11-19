@@ -181,6 +181,9 @@ import TreeGridBasic from "../../../examples/components/tree-grid/svelte/basic.s
 import TriggerMenuBasic from "../../../examples/components/trigger-menu/svelte/basic.svelte";
 import VirtualListBasic from "../../../examples/components/virtual-list/svelte/basic.svelte";
 import WaterfallBasic from "../../../examples/components/waterfall/svelte/basic.svelte";
+import WaterfallGap from "../../../examples/components/waterfall/svelte/gap.svelte";
+import WaterfallColumns from "../../../examples/components/waterfall/svelte/columns.svelte";
+import WaterfallVisible from "../../../examples/components/waterfall/svelte/visible.svelte";
 
 const EXAMPLES = [
   ["accordion/basic", AccordionBasic],
@@ -356,6 +359,9 @@ const EXAMPLES = [
   ["trigger-menu/basic", TriggerMenuBasic],
   ["virtual-list/basic", VirtualListBasic],
   ["waterfall/basic", WaterfallBasic],
+  ["waterfall/gap", WaterfallGap],
+  ["waterfall/columns", WaterfallColumns],
+  ["waterfall/visible", WaterfallVisible],
 ] as const;
 
 afterEach(() => {
@@ -364,7 +370,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(173);
+    expect(EXAMPLES).toHaveLength(176);
   });
 
   for (const [name, Example] of EXAMPLES) {
