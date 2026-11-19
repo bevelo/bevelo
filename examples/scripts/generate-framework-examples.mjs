@@ -119,6 +119,11 @@ const CURATED = [
   { component: "popover", variant: "basic" },
   { component: "progress", variant: "basic" },
   { component: "radio", variant: "basic" },
+  { component: "radio", variant: "controlled" },
+  { component: "radio", variant: "horizontal" },
+  { component: "radio", variant: "disabled" },
+  { component: "radio", variant: "rtl" },
+  { component: "radio", variant: "custom-marks" },
   { component: "rating", variant: "basic" },
   { component: "rating", variant: "half" },
   { component: "rating", variant: "readonly" },
@@ -1306,6 +1311,452 @@ export function Example() {
 <div class="stack">
   <Radio label="Plan" defaultValue="standard" items={plans} onValueChange={changed} />
   <p data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["radio/controlled"] = {
+  // Controlled: the host owns the selection and can clear it; with nothing
+  // checked the group still has exactly one tab stop on the first radio.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Button, Radio } from "@ui-kit/vue";
+
+  const value = ref("free");
+  const plans = [
+    { value: "free", label: "Free" },
+    { value: "standard", label: "Standard" },
+    { value: "pro", label: "Pro" },
+  ];
+
+  function changed(next: string): void {
+    value.value = next;
+  }
+
+  function clear(): void {
+    value.value = "";
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Radio label="Plan" :value="value" :items="plans" :on-value-change="changed" />
+    <div class="row">
+      <Button label="Clear selection" :on-press="clear" />
+    </div>
+    <p data-log>{{ value === "" ? "nothing selected" : "selected: " + value }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Button, Radio } from "@ui-kit/solid";
+
+const plans = [
+  { value: "free", label: "Free" },
+  { value: "standard", label: "Standard" },
+  { value: "pro", label: "Pro" },
+];
+
+/** Controlled: clearing the host value leaves no radio checked, one tab stop stays. */
+export function Example() {
+  const [value, setValue] = createSignal("free");
+  return (
+    <div class="stack">
+      <Radio label="Plan" value={value()} items={plans} onValueChange={setValue} />
+      <div class="row">
+        <Button label="Clear selection" onPress={() => setValue("")} />
+      </div>
+      <p data-log>{value() === "" ? "nothing selected" : "selected: " + value()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Button, Radio } from "@ui-kit/svelte";
+
+  let value = $state("free");
+
+  const plans = [
+    { value: "free", label: "Free" },
+    { value: "standard", label: "Standard" },
+    { value: "pro", label: "Pro" },
+  ];
+
+  function changed(next: string): void {
+    value = next;
+  }
+</script>
+
+<div class="stack">
+  <Radio label="Plan" {value} items={plans} onValueChange={changed} />
+  <div class="row">
+    <Button label="Clear selection" onClick={() => (value = "")} />
+  </div>
+  <p data-log>{value === "" ? "nothing selected" : "selected: " + value}</p>
+</div>
+`,
+};
+
+TEMPLATES["radio/horizontal"] = {
+  // orientation=horizontal makes the left/right arrows the moving pair;
+  // up and down are ignored.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Radio } from "@ui-kit/vue";
+
+  const value = ref("m");
+  const sizes = [
+    { value: "s", label: "Small" },
+    { value: "m", label: "Medium" },
+    { value: "l", label: "Large" },
+    { value: "xl", label: "Extra large" },
+  ];
+
+  function changed(next: string): void {
+    value.value = next;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Radio
+      label="T-shirt size"
+      orientation="horizontal"
+      :value="value"
+      :items="sizes"
+      :on-value-change="changed"
+    />
+    <p data-log>selected: {{ value }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Radio } from "@ui-kit/solid";
+
+const sizes = [
+  { value: "s", label: "Small" },
+  { value: "m", label: "Medium" },
+  { value: "l", label: "Large" },
+  { value: "xl", label: "Extra large" },
+];
+
+/** Horizontal: ArrowLeft/ArrowRight move and select; the vertical arrows idle. */
+export function Example() {
+  const [value, setValue] = createSignal("m");
+  return (
+    <div class="stack">
+      <Radio
+        label="T-shirt size"
+        orientation="horizontal"
+        value={value()}
+        items={sizes}
+        onValueChange={setValue}
+      />
+      <p data-log>selected: {value()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Radio } from "@ui-kit/svelte";
+
+  let value = $state("m");
+
+  const sizes = [
+    { value: "s", label: "Small" },
+    { value: "m", label: "Medium" },
+    { value: "l", label: "Large" },
+    { value: "xl", label: "Extra large" },
+  ];
+
+  function changed(next: string): void {
+    value = next;
+  }
+</script>
+
+<div class="stack">
+  <Radio
+    label="T-shirt size"
+    orientation="horizontal"
+    {value}
+    items={sizes}
+    onValueChange={changed}
+  />
+  <p data-log>selected: {value}</p>
+</div>
+`,
+};
+
+TEMPLATES["radio/disabled"] = {
+  // An item-level disabled radio is skipped by movement and clicks; a
+  // group-level disabled marks the whole radiogroup aria-disabled.
+  vue: `<script setup lang="ts">
+  import { Radio } from "@ui-kit/vue";
+</script>
+
+<template>
+  <div class="stack">
+    <Radio
+      label="Delivery"
+      default-value="standard"
+      :items="[
+        { value: 'standard', label: 'Standard, 3 to 5 days' },
+        { value: 'express', label: 'Express, next day' },
+        { value: 'pickup', label: 'Collection', disabled: true },
+      ]"
+    />
+    <Radio
+      label="Payment method"
+      disabled
+      default-value="card"
+      :items="[
+        { value: 'card', label: 'Card' },
+        { value: 'invoice', label: 'Invoice' },
+      ]"
+    />
+    <p class="muted">
+      A disabled item is skipped by movement and clicks; a disabled group is aria-disabled
+      and has no tab stop at all.
+    </p>
+  </div>
+</template>
+`,
+  solid: `import { Radio } from "@ui-kit/solid";
+
+const delivery = [
+  { value: "standard", label: "Standard, 3 to 5 days" },
+  { value: "express", label: "Express, next day" },
+  { value: "pickup", label: "Collection", disabled: true },
+];
+const payment = [
+  { value: "card", label: "Card" },
+  { value: "invoice", label: "Invoice" },
+];
+
+/** Item disabled is skipped; group disabled is aria-disabled with no tab stop. */
+export function Example() {
+  return (
+    <div class="stack">
+      <Radio label="Delivery" defaultValue="standard" items={delivery} />
+      <Radio label="Payment method" disabled defaultValue="card" items={payment} />
+      <p class="muted">
+        A disabled item is skipped by movement and clicks; a disabled group is aria-disabled
+        and has no tab stop at all.
+      </p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Radio } from "@ui-kit/svelte";
+
+  const delivery = [
+    { value: "standard", label: "Standard, 3 to 5 days" },
+    { value: "express", label: "Express, next day" },
+    { value: "pickup", label: "Collection", disabled: true },
+  ];
+  const payment = [
+    { value: "card", label: "Card" },
+    { value: "invoice", label: "Invoice" },
+  ];
+</script>
+
+<div class="stack">
+  <Radio label="Delivery" defaultValue="standard" items={delivery} />
+  <Radio label="Payment method" disabled defaultValue="card" items={payment} />
+  <p class="muted">
+    A disabled item is skipped by movement and clicks; a disabled group is aria-disabled
+    and has no tab stop at all.
+  </p>
+</div>
+`,
+};
+
+TEMPLATES["radio/rtl"] = {
+  // Inside dir=rtl the horizontal arrows swap: ArrowLeft moves forward and
+  // the first radio sits on the right.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Radio } from "@ui-kit/vue";
+
+  const value = ref("standard");
+  const plans = [
+    { value: "free", label: "Free" },
+    { value: "standard", label: "Standard" },
+    { value: "pro", label: "Pro" },
+  ];
+
+  function changed(next: string): void {
+    value.value = next;
+  }
+</script>
+
+<template>
+  <div dir="rtl" class="stack">
+    <Radio
+      label="Plan"
+      orientation="horizontal"
+      :value="value"
+      :items="plans"
+      :on-value-change="changed"
+    />
+    <p data-log>selected: {{ value }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Radio } from "@ui-kit/solid";
+
+const plans = [
+  { value: "free", label: "Free" },
+  { value: "standard", label: "Standard" },
+  { value: "pro", label: "Pro" },
+];
+
+/** dir=rtl swaps the horizontal arrows; no provider is involved. */
+export function Example() {
+  const [value, setValue] = createSignal("standard");
+  return (
+    <div dir="rtl" class="stack">
+      <Radio
+        label="Plan"
+        orientation="horizontal"
+        value={value()}
+        items={plans}
+        onValueChange={setValue}
+      />
+      <p data-log>selected: {value()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Radio } from "@ui-kit/svelte";
+
+  let value = $state("standard");
+
+  const plans = [
+    { value: "free", label: "Free" },
+    { value: "standard", label: "Standard" },
+    { value: "pro", label: "Pro" },
+  ];
+
+  function changed(next: string): void {
+    value = next;
+  }
+</script>
+
+<div dir="rtl" class="stack">
+  <Radio
+    label="Plan"
+    orientation="horizontal"
+    {value}
+    items={plans}
+    onValueChange={changed}
+  />
+  <p data-log>selected: {value}</p>
+</div>
+`,
+};
+
+TEMPLATES["radio/custom-marks"] = {
+  // indicator replaces the drawn circle for every radio; an item's icon
+  // renders before its label. Both slots are aria-hidden.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { icon } from "@ui-kit/icons";
+  import { Radio } from "@ui-kit/vue";
+
+  const value = ref("light");
+  const themes = [
+    { value: "light", label: "Light", icon: [icon("sun")] },
+    { value: "dark", label: "Dark", icon: [icon("moon")] },
+    { value: "system", label: "System", icon: [icon("monitor")] },
+  ];
+
+  function changed(next: string): void {
+    value.value = next;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Radio
+      label="Theme"
+      :value="value"
+      :items="themes"
+      :indicator="[icon('check')]"
+      :on-value-change="changed"
+    />
+    <p class="muted" data-log>selected: {{ value }}</p>
+    <p class="muted">
+      The check is the group's mark; the sun, moon and monitor are each item's icon. Both
+      are aria-hidden, so Light, Dark and System remain the accessible names.
+    </p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { icon } from "@ui-kit/icons";
+import { Radio } from "@ui-kit/solid";
+
+const themes = [
+  { value: "light", label: "Light", icon: [icon("sun")] },
+  { value: "dark", label: "Dark", icon: [icon("moon")] },
+  { value: "system", label: "System", icon: [icon("monitor")] },
+];
+
+/** indicator and item icons are aria-hidden slots; labels still name the radios. */
+export function Example() {
+  const [value, setValue] = createSignal("light");
+  return (
+    <div class="stack">
+      <Radio
+        label="Theme"
+        value={value()}
+        items={themes}
+        indicator={[icon("check")]}
+        onValueChange={setValue}
+      />
+      <p class="muted" data-log>selected: {value()}</p>
+      <p class="muted">
+        The check is the group's mark; the sun, moon and monitor are each item's icon. Both
+        are aria-hidden, so Light, Dark and System remain the accessible names.
+      </p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { icon } from "@ui-kit/icons";
+  import { Radio } from "@ui-kit/svelte";
+
+  let value = $state("light");
+
+  const themes = [
+    { value: "light", label: "Light", icon: [icon("sun")] },
+    { value: "dark", label: "Dark", icon: [icon("moon")] },
+    { value: "system", label: "System", icon: [icon("monitor")] },
+  ];
+
+  function changed(next: string): void {
+    value = next;
+  }
+</script>
+
+<div class="stack">
+  <Radio
+    label="Theme"
+    {value}
+    items={themes}
+    indicator={[icon("check")]}
+    onValueChange={changed}
+  />
+  <p class="muted" data-log>selected: {value}</p>
+  <p class="muted">
+    The check is the group's mark; the sun, moon and monitor are each item's icon. Both
+    are aria-hidden, so Light, Dark and System remain the accessible names.
+  </p>
 </div>
 `,
 };

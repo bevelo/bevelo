@@ -66,6 +66,11 @@ import PasswordInputBasic from "../../../examples/components/password-input/vue/
 import PopoverBasic from "../../../examples/components/popover/vue/basic.vue";
 import ProgressBasic from "../../../examples/components/progress/vue/basic.vue";
 import RadioBasic from "../../../examples/components/radio/vue/basic.vue";
+import RadioCustomMarks from "../../../examples/components/radio/vue/custom-marks.vue";
+import RadioRtl from "../../../examples/components/radio/vue/rtl.vue";
+import RadioDisabled from "../../../examples/components/radio/vue/disabled.vue";
+import RadioHorizontal from "../../../examples/components/radio/vue/horizontal.vue";
+import RadioControlled from "../../../examples/components/radio/vue/controlled.vue";
 import RatingBasic from "../../../examples/components/rating/vue/basic.vue";
 import RatingMax from "../../../examples/components/rating/vue/max.vue";
 import RatingDisabled from "../../../examples/components/rating/vue/disabled.vue";
@@ -169,6 +174,11 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["popover/basic", PopoverBasic],
   ["progress/basic", ProgressBasic],
   ["radio/basic", RadioBasic],
+  ["radio/custom-marks", RadioCustomMarks],
+  ["radio/rtl", RadioRtl],
+  ["radio/disabled", RadioDisabled],
+  ["radio/horizontal", RadioHorizontal],
+  ["radio/controlled", RadioControlled],
   ["rating/basic", RatingBasic],
   ["rating/max", RatingMax],
   ["rating/disabled", RatingDisabled],
@@ -221,7 +231,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(101);
+    expect(EXAMPLES).toHaveLength(106);
   });
 
   for (const [name, Example] of EXAMPLES) {

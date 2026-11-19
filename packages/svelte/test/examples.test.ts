@@ -65,6 +65,11 @@ import PasswordInputBasic from "../../../examples/components/password-input/svel
 import PopoverBasic from "../../../examples/components/popover/svelte/basic.svelte";
 import ProgressBasic from "../../../examples/components/progress/svelte/basic.svelte";
 import RadioBasic from "../../../examples/components/radio/svelte/basic.svelte";
+import RadioCustomMarks from "../../../examples/components/radio/svelte/custom-marks.svelte";
+import RadioRtl from "../../../examples/components/radio/svelte/rtl.svelte";
+import RadioDisabled from "../../../examples/components/radio/svelte/disabled.svelte";
+import RadioHorizontal from "../../../examples/components/radio/svelte/horizontal.svelte";
+import RadioControlled from "../../../examples/components/radio/svelte/controlled.svelte";
 import RatingBasic from "../../../examples/components/rating/svelte/basic.svelte";
 import RatingMax from "../../../examples/components/rating/svelte/max.svelte";
 import RatingDisabled from "../../../examples/components/rating/svelte/disabled.svelte";
@@ -168,6 +173,11 @@ const EXAMPLES = [
   ["popover/basic", PopoverBasic],
   ["progress/basic", ProgressBasic],
   ["radio/basic", RadioBasic],
+  ["radio/custom-marks", RadioCustomMarks],
+  ["radio/rtl", RadioRtl],
+  ["radio/disabled", RadioDisabled],
+  ["radio/horizontal", RadioHorizontal],
+  ["radio/controlled", RadioControlled],
   ["rating/basic", RatingBasic],
   ["rating/max", RatingMax],
   ["rating/disabled", RatingDisabled],
@@ -220,7 +230,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(101);
+    expect(EXAMPLES).toHaveLength(106);
   });
 
   for (const [name, Example] of EXAMPLES) {
