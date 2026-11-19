@@ -62,6 +62,10 @@ import ResizableBasic from "../../../examples/components/resizable/svelte/basic.
 import ScrollAreaVertical from "../../../examples/components/scroll-area/svelte/vertical.svelte";
 import SegmentedControlBasic from "../../../examples/components/segmented-control/svelte/basic.svelte";
 import SelectBasic from "../../../examples/components/select/svelte/basic.svelte";
+import SelectDisabled from "../../../examples/components/select/svelte/disabled.svelte";
+import SelectGroups from "../../../examples/components/select/svelte/groups.svelte";
+import SelectMultiple from "../../../examples/components/select/svelte/multiple.svelte";
+import SelectControlled from "../../../examples/components/select/svelte/controlled.svelte";
 import SeparatorHorizontal from "../../../examples/components/separator/svelte/horizontal.svelte";
 import SliderBasic from "../../../examples/components/slider/svelte/basic.svelte";
 import SliderDisabled from "../../../examples/components/slider/svelte/disabled.svelte";
@@ -149,6 +153,10 @@ const EXAMPLES = [
   ["scroll-area/vertical", ScrollAreaVertical],
   ["segmented-control/basic", SegmentedControlBasic],
   ["select/basic", SelectBasic],
+  ["select/disabled", SelectDisabled],
+  ["select/groups", SelectGroups],
+  ["select/multiple", SelectMultiple],
+  ["select/controlled", SelectControlled],
   ["separator/horizontal", SeparatorHorizontal],
   ["slider/basic", SliderBasic],
   ["slider/step", SliderStep],
@@ -188,7 +196,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(85);
+    expect(EXAMPLES).toHaveLength(89);
   });
 
   for (const [name, Example] of EXAMPLES) {

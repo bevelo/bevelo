@@ -116,6 +116,10 @@ const CURATED = [
   { component: "scroll-area", variant: "vertical" },
   { component: "segmented-control", variant: "basic" },
   { component: "select", variant: "basic" },
+  { component: "select", variant: "controlled" },
+  { component: "select", variant: "multiple" },
+  { component: "select", variant: "groups" },
+  { component: "select", variant: "disabled" },
   { component: "separator", variant: "horizontal" },
   { component: "slider", variant: "basic" },
   { component: "slider", variant: "step" },
@@ -1889,6 +1893,308 @@ export function Example() {
   />
   <p data-log>{log}</p>
 </div>
+`,
+};
+
+TEMPLATES["select/controlled"] = {
+  // value is string | string[] | null: null is "controlled and empty",
+  // undefined would hand control back. The host writes back what it accepts.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Select } from "@ui-kit/vue";
+
+  const value = ref<string | string[] | null>("small");
+  const sizes = [
+    { value: "small", label: "Small" },
+    { value: "medium", label: "Medium" },
+    { value: "large", label: "Large" },
+  ];
+</script>
+
+<template>
+  <div class="stack">
+    <Select
+      label="Controlled size"
+      :options="sizes"
+      :value="value ?? undefined"
+      :on-value-change="(next) => (value = next ?? null)"
+    />
+    <p data-log>value: {{ value === null ? "nothing selected" : value }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Select } from "@ui-kit/solid";
+
+const sizes = [
+  { value: "small", label: "Small" },
+  { value: "medium", label: "Medium" },
+  { value: "large", label: "Large" },
+];
+
+/** Controlled: null is the empty selection; undefined would be uncontrolled. */
+export function Example() {
+  const [value, setValue] = createSignal<string | string[] | null>("small");
+  return (
+    <div class="stack">
+      <Select
+        label="Controlled size"
+        options={sizes}
+        value={value() ?? undefined}
+        onValueChange={(next) => setValue(next ?? null)}
+      />
+      <p data-log>value: {value() === null ? "nothing selected" : String(value())}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Select } from "@ui-kit/svelte";
+
+  let value = $state<string | string[] | null>("small");
+
+  const sizes = [
+    { value: "small", label: "Small" },
+    { value: "medium", label: "Medium" },
+    { value: "large", label: "Large" },
+  ];
+</script>
+
+<div class="stack">
+  <Select
+    label="Controlled size"
+    options={sizes}
+    value={value ?? undefined}
+    onValueChange={(next) => (value = next ?? null)}
+  />
+  <p data-log>value: {value === null ? "nothing selected" : String(value)}</p>
+</div>
+`,
+};
+
+TEMPLATES["select/multiple"] = {
+  // multiple keeps the panel open on every toggle; the report is the array.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Select } from "@ui-kit/vue";
+
+  const log = ref("nothing chosen");
+  const toppings = [
+    { value: "cheese", label: "Cheese" },
+    { value: "mushroom", label: "Mushroom" },
+    { value: "olive", label: "Olive" },
+    { value: "pepper", label: "Pepper" },
+    { value: "anchovy", label: "Anchovy (out of stock)", disabled: true },
+  ];
+
+  function changed(value: string | string[] | null | undefined): void {
+    log.value = Array.isArray(value) && value.length > 0 ? value.join(", ") : "nothing chosen";
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Select
+      label="Toppings"
+      multiple
+      :options="toppings"
+      placeholder="Choose toppings"
+      :on-value-change="changed"
+    />
+    <p data-log>{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Select } from "@ui-kit/solid";
+
+const toppings = [
+  { value: "cheese", label: "Cheese" },
+  { value: "mushroom", label: "Mushroom" },
+  { value: "olive", label: "Olive" },
+  { value: "pepper", label: "Pepper" },
+  { value: "anchovy", label: "Anchovy (out of stock)", disabled: true },
+];
+
+/** multiple: Enter, Space and clicks toggle the row and keep the panel open. */
+export function Example() {
+  const [log, setLog] = createSignal("nothing chosen");
+  return (
+    <div class="stack">
+      <Select
+        label="Toppings"
+        multiple
+        options={toppings}
+        placeholder="Choose toppings"
+        onValueChange={(value) =>
+          setLog(Array.isArray(value) && value.length > 0 ? value.join(", ") : "nothing chosen")
+        }
+      />
+      <p data-log>{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Select } from "@ui-kit/svelte";
+
+  let log = $state("nothing chosen");
+
+  const toppings = [
+    { value: "cheese", label: "Cheese" },
+    { value: "mushroom", label: "Mushroom" },
+    { value: "olive", label: "Olive" },
+    { value: "pepper", label: "Pepper" },
+    { value: "anchovy", label: "Anchovy (out of stock)", disabled: true },
+  ];
+
+  function changed(value: string | string[] | null | undefined): void {
+    log = Array.isArray(value) && value.length > 0 ? value.join(", ") : "nothing chosen";
+  }
+</script>
+
+<div class="stack">
+  <Select
+    label="Toppings"
+    multiple
+    options={toppings}
+    placeholder="Choose toppings"
+    onValueChange={changed}
+  />
+  <p data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["select/groups"] = {
+  // Options sharing a group render inside one labelled group; a disabled row
+  // is announced but can be neither chosen nor reached with the arrows.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Select } from "@ui-kit/vue";
+
+  const log = ref("nothing chosen");
+  const produce = [
+    { value: "apple", label: "Apple", group: "Fruit" },
+    { value: "pear", label: "Pear", group: "Fruit" },
+    { value: "carrot", label: "Carrot", group: "Vegetables" },
+    { value: "leek", label: "Leek", group: "Vegetables" },
+  ];
+
+  function changed(value: string | string[] | null | undefined): void {
+    log.value = value === undefined ? "nothing chosen" : String(value);
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Select
+      label="Produce"
+      :options="produce"
+      placeholder="Pick one"
+      placement="bottom-start"
+      :on-value-change="changed"
+    />
+    <p data-log>{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Select } from "@ui-kit/solid";
+
+const produce = [
+  { value: "apple", label: "Apple", group: "Fruit" },
+  { value: "pear", label: "Pear", group: "Fruit" },
+  { value: "carrot", label: "Carrot", group: "Vegetables" },
+  { value: "leek", label: "Leek", group: "Vegetables" },
+];
+
+/** Grouped rows sit in labelled groups; disabled rows cannot be chosen. */
+export function Example() {
+  const [log, setLog] = createSignal("nothing chosen");
+  return (
+    <div class="stack">
+      <Select
+        label="Produce"
+        options={produce}
+        placeholder="Pick one"
+        placement="bottom-start"
+        onValueChange={(value) => setLog(value === undefined ? "nothing chosen" : String(value))}
+      />
+      <p data-log>{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Select } from "@ui-kit/svelte";
+
+  let log = $state("nothing chosen");
+
+  const produce = [
+    { value: "apple", label: "Apple", group: "Fruit" },
+    { value: "pear", label: "Pear", group: "Fruit" },
+    { value: "carrot", label: "Carrot", group: "Vegetables" },
+    { value: "leek", label: "Leek", group: "Vegetables" },
+  ];
+
+  function changed(value: string | string[] | null | undefined): void {
+    log = value === undefined ? "nothing chosen" : String(value);
+  }
+</script>
+
+<div class="stack">
+  <Select
+    label="Produce"
+    options={produce}
+    placeholder="Pick one"
+    placement="bottom-start"
+    onValueChange={changed}
+  />
+  <p data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["select/disabled"] = {
+  vue: `<script setup lang="ts">
+  import { Select } from "@ui-kit/vue";
+
+  const sizes = [
+    { value: "small", label: "Small" },
+    { value: "medium", label: "Medium" },
+    { value: "large", label: "Large" },
+  ];
+</script>
+
+<template>
+  <Select label="Size" :options="sizes" default-value="large" disabled />
+</template>
+`,
+  solid: `import { Select } from "@ui-kit/solid";
+
+const sizes = [
+  { value: "small", label: "Small" },
+  { value: "medium", label: "Medium" },
+  { value: "large", label: "Large" },
+];
+
+/** disabled removes the tab stop and refuses every key and click. */
+export function Example() {
+  return <Select label="Size" options={sizes} defaultValue="large" disabled />;
+}
+`,
+  svelte: `<script lang="ts">
+  import { Select } from "@ui-kit/svelte";
+
+  const sizes = [
+    { value: "small", label: "Small" },
+    { value: "medium", label: "Medium" },
+    { value: "large", label: "Large" },
+  ];
+</script>
+
+<Select label="Size" options={sizes} defaultValue="large" disabled />
 `,
 };
 

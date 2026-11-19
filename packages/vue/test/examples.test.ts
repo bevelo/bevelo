@@ -63,6 +63,10 @@ import ResizableBasic from "../../../examples/components/resizable/vue/basic.vue
 import ScrollAreaVertical from "../../../examples/components/scroll-area/vue/vertical.vue";
 import SegmentedControlBasic from "../../../examples/components/segmented-control/vue/basic.vue";
 import SelectBasic from "../../../examples/components/select/vue/basic.vue";
+import SelectDisabled from "../../../examples/components/select/vue/disabled.vue";
+import SelectGroups from "../../../examples/components/select/vue/groups.vue";
+import SelectMultiple from "../../../examples/components/select/vue/multiple.vue";
+import SelectControlled from "../../../examples/components/select/vue/controlled.vue";
 import SeparatorHorizontal from "../../../examples/components/separator/vue/horizontal.vue";
 import SliderBasic from "../../../examples/components/slider/vue/basic.vue";
 import SliderDisabled from "../../../examples/components/slider/vue/disabled.vue";
@@ -150,6 +154,10 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["scroll-area/vertical", ScrollAreaVertical],
   ["segmented-control/basic", SegmentedControlBasic],
   ["select/basic", SelectBasic],
+  ["select/disabled", SelectDisabled],
+  ["select/groups", SelectGroups],
+  ["select/multiple", SelectMultiple],
+  ["select/controlled", SelectControlled],
   ["separator/horizontal", SeparatorHorizontal],
   ["slider/basic", SliderBasic],
   ["slider/step", SliderStep],
@@ -189,7 +197,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(85);
+    expect(EXAMPLES).toHaveLength(89);
   });
 
   for (const [name, Example] of EXAMPLES) {
