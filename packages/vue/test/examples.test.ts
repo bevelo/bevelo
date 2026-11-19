@@ -32,6 +32,10 @@ import FileInputBasic from "../../../examples/components/file-input/vue/basic.vu
 import HoverCardBasic from "../../../examples/components/hover-card/vue/basic.vue";
 import ImageCropperBasic from "../../../examples/components/image-cropper/vue/basic.vue";
 import InputBasic from "../../../examples/components/input/vue/basic.vue";
+import InputControlled from "../../../examples/components/input/vue/controlled.vue";
+import InputClearable from "../../../examples/components/input/vue/clearable.vue";
+import InputClearableToggled from "../../../examples/components/input/vue/clearable-toggled.vue";
+import InputInvalid from "../../../examples/components/input/vue/invalid.vue";
 import LabelBasic from "../../../examples/components/label/vue/basic.vue";
 import ListboxBasic from "../../../examples/components/listbox/vue/basic.vue";
 import MenuBasic from "../../../examples/components/menu/vue/basic.vue";
@@ -52,6 +56,9 @@ import SegmentedControlBasic from "../../../examples/components/segmented-contro
 import SelectBasic from "../../../examples/components/select/vue/basic.vue";
 import SeparatorHorizontal from "../../../examples/components/separator/vue/horizontal.vue";
 import SliderBasic from "../../../examples/components/slider/vue/basic.vue";
+import SliderDisabled from "../../../examples/components/slider/vue/disabled.vue";
+import SliderRtl from "../../../examples/components/slider/vue/rtl.vue";
+import SliderStep from "../../../examples/components/slider/vue/step.vue";
 import SortableVertical from "../../../examples/components/sortable/vue/vertical.vue";
 import SwitchBasic from "../../../examples/components/switch/vue/basic.vue";
 import TableSortable from "../../../examples/components/table/vue/sortable.vue";
@@ -95,6 +102,10 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["hover-card/basic", HoverCardBasic],
   ["image-cropper/basic", ImageCropperBasic],
   ["input/basic", InputBasic],
+  ["input/invalid", InputInvalid],
+  ["input/clearable-toggled", InputClearableToggled],
+  ["input/clearable", InputClearable],
+  ["input/controlled", InputControlled],
   ["label/basic", LabelBasic],
   ["listbox/basic", ListboxBasic],
   ["menu/basic", MenuBasic],
@@ -115,6 +126,9 @@ const EXAMPLES: readonly (readonly [string, Component])[] = [
   ["select/basic", SelectBasic],
   ["separator/horizontal", SeparatorHorizontal],
   ["slider/basic", SliderBasic],
+  ["slider/step", SliderStep],
+  ["slider/rtl", SliderRtl],
+  ["slider/disabled", SliderDisabled],
   ["sortable/vertical", SortableVertical],
   ["switch/basic", SwitchBasic],
   ["table/sortable", TableSortable],
@@ -141,7 +155,7 @@ afterEach(() => {
 
 describe("generated Vue examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(61);
+    expect(EXAMPLES).toHaveLength(68);
   });
 
   for (const [name, Example] of EXAMPLES) {

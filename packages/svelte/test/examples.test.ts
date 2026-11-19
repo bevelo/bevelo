@@ -31,6 +31,10 @@ import FileInputBasic from "../../../examples/components/file-input/svelte/basic
 import HoverCardBasic from "../../../examples/components/hover-card/svelte/basic.svelte";
 import ImageCropperBasic from "../../../examples/components/image-cropper/svelte/basic.svelte";
 import InputBasic from "../../../examples/components/input/svelte/basic.svelte";
+import InputControlled from "../../../examples/components/input/svelte/controlled.svelte";
+import InputClearable from "../../../examples/components/input/svelte/clearable.svelte";
+import InputClearableToggled from "../../../examples/components/input/svelte/clearable-toggled.svelte";
+import InputInvalid from "../../../examples/components/input/svelte/invalid.svelte";
 import LabelBasic from "../../../examples/components/label/svelte/basic.svelte";
 import ListboxBasic from "../../../examples/components/listbox/svelte/basic.svelte";
 import MenuBasic from "../../../examples/components/menu/svelte/basic.svelte";
@@ -51,6 +55,9 @@ import SegmentedControlBasic from "../../../examples/components/segmented-contro
 import SelectBasic from "../../../examples/components/select/svelte/basic.svelte";
 import SeparatorHorizontal from "../../../examples/components/separator/svelte/horizontal.svelte";
 import SliderBasic from "../../../examples/components/slider/svelte/basic.svelte";
+import SliderDisabled from "../../../examples/components/slider/svelte/disabled.svelte";
+import SliderRtl from "../../../examples/components/slider/svelte/rtl.svelte";
+import SliderStep from "../../../examples/components/slider/svelte/step.svelte";
 import SortableVertical from "../../../examples/components/sortable/svelte/vertical.svelte";
 import SwitchBasic from "../../../examples/components/switch/svelte/basic.svelte";
 import TableSortable from "../../../examples/components/table/svelte/sortable.svelte";
@@ -94,6 +101,10 @@ const EXAMPLES = [
   ["hover-card/basic", HoverCardBasic],
   ["image-cropper/basic", ImageCropperBasic],
   ["input/basic", InputBasic],
+  ["input/invalid", InputInvalid],
+  ["input/clearable-toggled", InputClearableToggled],
+  ["input/clearable", InputClearable],
+  ["input/controlled", InputControlled],
   ["label/basic", LabelBasic],
   ["listbox/basic", ListboxBasic],
   ["menu/basic", MenuBasic],
@@ -114,6 +125,9 @@ const EXAMPLES = [
   ["select/basic", SelectBasic],
   ["separator/horizontal", SeparatorHorizontal],
   ["slider/basic", SliderBasic],
+  ["slider/step", SliderStep],
+  ["slider/rtl", SliderRtl],
+  ["slider/disabled", SliderDisabled],
   ["sortable/vertical", SortableVertical],
   ["switch/basic", SwitchBasic],
   ["table/sortable", TableSortable],
@@ -140,7 +154,7 @@ afterEach(() => {
 
 describe("generated Svelte examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(61);
+    expect(EXAMPLES).toHaveLength(68);
   });
 
   for (const [name, Example] of EXAMPLES) {

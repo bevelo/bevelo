@@ -85,6 +85,10 @@ const CURATED = [
   { component: "hover-card", variant: "basic" },
   { component: "image-cropper", variant: "basic" },
   { component: "input", variant: "basic" },
+  { component: "input", variant: "controlled" },
+  { component: "input", variant: "clearable" },
+  { component: "input", variant: "clearable-toggled" },
+  { component: "input", variant: "invalid" },
   { component: "label", variant: "basic" },
   { component: "listbox", variant: "basic" },
   { component: "menu", variant: "basic" },
@@ -288,6 +292,328 @@ export function Example() {
     onEnter={entered}
   />
   <p class="muted" data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["input/controlled"] = {
+  // The React variant's host accepts digits only; the port keeps the same
+  // refusal — the prop is the truth and a rejected keystroke snaps back.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Input } from "@ui-kit/vue";
+
+  const value = ref("42");
+
+  function changed(next: string): void {
+    if (/^\d*$/.test(next)) {
+      value.value = next;
+    }
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Input label="Quantity" input-mode="numeric" :value="value" :on-value-change="changed" />
+    <p class="muted" data-log>value prop "{{ value }}"</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Input } from "@ui-kit/solid";
+
+/** Controlled, digits only: anything else is reported, refused and rewritten. */
+export function Example() {
+  const [value, setValue] = createSignal("42");
+  return (
+    <div class="stack">
+      <Input
+        label="Quantity"
+        inputMode="numeric"
+        value={value()}
+        onValueChange={(next) => {
+          if (/^\d*$/.test(next)) {
+            setValue(next);
+          }
+        }}
+      />
+      <p class="muted" data-log>value prop "{value()}"</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Input } from "@ui-kit/svelte";
+
+  let value = $state("42");
+
+  function changed(next: string): void {
+    if (/^\d*$/.test(next)) {
+      value = next;
+    }
+  }
+</script>
+
+<div class="stack">
+  <Input label="Quantity" inputMode="numeric" value={value} onValueChange={changed} />
+  <p class="muted" data-log>value prop "{value}"</p>
+</div>
+`,
+};
+
+TEMPLATES["input/clearable"] = {
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Input } from "@ui-kit/vue";
+
+  const log = ref("nothing cleared yet");
+
+  function changed(value: string): void {
+    log.value = value === "" ? "empty" : '"' + value + '"';
+  }
+
+  function cleared(): void {
+    log.value = "cleared";
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Input
+      label="Nickname"
+      default-value="ada"
+      clearable
+      :on-value-change="changed"
+      :on-clear="cleared"
+    />
+    <p class="muted" data-log>{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Input } from "@ui-kit/solid";
+
+/** clearable: the button and Escape share the clear path and its report. */
+export function Example() {
+  const [log, setLog] = createSignal("nothing cleared yet");
+  return (
+    <div class="stack">
+      <Input
+        label="Nickname"
+        defaultValue="ada"
+        clearable
+        onValueChange={(value) => setLog(value === "" ? "empty" : value)}
+        onClear={() => setLog("cleared")}
+      />
+      <p class="muted" data-log>{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Input } from "@ui-kit/svelte";
+
+  let log = $state("nothing cleared yet");
+
+  function changed(value: string): void {
+    log = value === "" ? "empty" : '"' + value + '"';
+  }
+
+  function cleared(): void {
+    log = "cleared";
+  }
+</script>
+
+<div class="stack">
+  <Input
+    label="Nickname"
+    defaultValue="ada"
+    clearable
+    onValueChange={changed}
+    onClear={cleared}
+  />
+  <p class="muted" data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["input/clearable-toggled"] = {
+  // The React variant flips clearable after mount; the port does the same —
+  // the wrapper root never swaps, so the caret survives the toggle.
+  vue: `<script setup lang="ts">
+  import { ref } from "vue";
+  import { Input } from "@ui-kit/vue";
+
+  const clearable = ref(false);
+  const log = ref("nothing cleared yet");
+
+  function changed(value: string): void {
+    log.value = value === "" ? "empty" : '"' + value + '"';
+  }
+
+  function cleared(): void {
+    log.value = "cleared by button or Escape";
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <div class="row">
+      <button type="button" @click="clearable = !clearable">clearable: {{ clearable ? "on" : "off" }}</button>
+    </div>
+    <Input
+      label="Nickname"
+      default-value="ada"
+      :clearable="clearable"
+      :on-value-change="changed"
+      :on-clear="cleared"
+    />
+    <p class="muted" data-log>{{ log }}</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Input } from "@ui-kit/solid";
+
+/** clearable switched on after mount: same root, same caret, new button. */
+export function Example() {
+  const [clearable, setClearable] = createSignal(false);
+  const [log, setLog] = createSignal("nothing cleared yet");
+  return (
+    <div class="stack">
+      <div class="row">
+        <button type="button" onClick={() => setClearable((on) => !on)}>
+          clearable: {clearable() ? "on" : "off"}
+        </button>
+      </div>
+      <Input
+        label="Nickname"
+        defaultValue="ada"
+        clearable={clearable()}
+        onValueChange={(value) => setLog(value === "" ? "empty" : value)}
+        onClear={() => setLog("cleared by button or Escape")}
+      />
+      <p class="muted" data-log>{log()}</p>
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Input } from "@ui-kit/svelte";
+
+  let clearable = $state(false);
+  let log = $state("nothing cleared yet");
+
+  function changed(value: string): void {
+    log = value === "" ? "empty" : '"' + value + '"';
+  }
+
+  function cleared(): void {
+    log = "cleared by button or Escape";
+  }
+</script>
+
+<div class="stack">
+  <div class="row">
+    <button type="button" onclick={() => (clearable = !clearable)}>
+      clearable: {clearable ? "on" : "off"}
+    </button>
+  </div>
+  <Input
+    label="Nickname"
+    defaultValue="ada"
+    clearable={clearable}
+    onValueChange={changed}
+    onClear={cleared}
+  />
+  <p class="muted" data-log>{log}</p>
+</div>
+`,
+};
+
+TEMPLATES["input/invalid"] = {
+  // invalid is the host's call: the input mirrors aria-invalid and
+  // describedBy, and the error text is the host's own element.
+  vue: `<script setup lang="ts">
+  import { computed, ref } from "vue";
+  import { Input } from "@ui-kit/vue";
+
+  const value = ref("not-an-address");
+  const invalid = computed(() => !value.value.includes("@"));
+
+  function changed(next: string): void {
+    value.value = next;
+  }
+</script>
+
+<template>
+  <div class="stack">
+    <Input
+      label="Contact email"
+      type="email"
+      :value="value"
+      :invalid="invalid"
+      :described-by="invalid ? 'contact-email-error' : ''"
+      :on-value-change="changed"
+    />
+    <p v-if="invalid" class="muted" id="contact-email-error">Enter an address containing @.</p>
+    <p v-else class="muted">Address looks plausible.</p>
+  </div>
+</template>
+`,
+  solid: `import { createSignal } from "solid-js";
+import { Input } from "@ui-kit/solid";
+
+/** invalid mirrors aria-invalid; describedBy points at the host's message. */
+export function Example() {
+  const [value, setValue] = createSignal("not-an-address");
+  const invalid = () => !value().includes("@");
+  return (
+    <div class="stack">
+      <Input
+        label="Contact email"
+        type="email"
+        value={value()}
+        invalid={invalid()}
+        describedBy={invalid() ? "contact-email-error" : ""}
+        onValueChange={setValue}
+      />
+      {invalid() ? (
+        <p class="muted" id="contact-email-error">
+          Enter an address containing @.
+        </p>
+      ) : (
+        <p class="muted">Address looks plausible.</p>
+      )}
+    </div>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { Input } from "@ui-kit/svelte";
+
+  let value = $state("not-an-address");
+  const invalid = $derived(!value.includes("@"));
+
+  function changed(next: string): void {
+    value = next;
+  }
+</script>
+
+<div class="stack">
+  <Input
+    label="Contact email"
+    type="email"
+    value={value}
+    invalid={invalid}
+    describedBy={invalid ? "contact-email-error" : ""}
+    onValueChange={changed}
+  />
+  {#if invalid}
+    <p class="muted" id="contact-email-error">Enter an address containing @.</p>
+  {:else}
+    <p class="muted">Address looks plausible.</p>
+  {/if}
 </div>
 `,
 };

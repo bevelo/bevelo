@@ -32,6 +32,10 @@ import { Example as FileInputBasic } from "../../../examples/components/file-inp
 import { Example as HoverCardBasic } from "../../../examples/components/hover-card/solid/basic";
 import { Example as ImageCropperBasic } from "../../../examples/components/image-cropper/solid/basic";
 import { Example as InputBasic } from "../../../examples/components/input/solid/basic";
+import { Example as InputControlled } from "../../../examples/components/input/solid/controlled";
+import { Example as InputClearable } from "../../../examples/components/input/solid/clearable";
+import { Example as InputClearableToggled } from "../../../examples/components/input/solid/clearable-toggled";
+import { Example as InputInvalid } from "../../../examples/components/input/solid/invalid";
 import { Example as LabelBasic } from "../../../examples/components/label/solid/basic";
 import { Example as ListboxBasic } from "../../../examples/components/listbox/solid/basic";
 import { Example as MenuBasic } from "../../../examples/components/menu/solid/basic";
@@ -52,6 +56,9 @@ import { Example as SegmentedControlBasic } from "../../../examples/components/s
 import { Example as SelectBasic } from "../../../examples/components/select/solid/basic";
 import { Example as SeparatorHorizontal } from "../../../examples/components/separator/solid/horizontal";
 import { Example as SliderBasic } from "../../../examples/components/slider/solid/basic";
+import { Example as SliderDisabled } from "../../../examples/components/slider/solid/disabled";
+import { Example as SliderRtl } from "../../../examples/components/slider/solid/rtl";
+import { Example as SliderStep } from "../../../examples/components/slider/solid/step";
 import { Example as SortableVertical } from "../../../examples/components/sortable/solid/vertical";
 import { Example as SwitchBasic } from "../../../examples/components/switch/solid/basic";
 import { Example as TableSortable } from "../../../examples/components/table/solid/sortable";
@@ -95,6 +102,10 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["hover-card/basic", HoverCardBasic],
   ["image-cropper/basic", ImageCropperBasic],
   ["input/basic", InputBasic],
+  ["input/invalid", InputInvalid],
+  ["input/clearable-toggled", InputClearableToggled],
+  ["input/clearable", InputClearable],
+  ["input/controlled", InputControlled],
   ["label/basic", LabelBasic],
   ["listbox/basic", ListboxBasic],
   ["menu/basic", MenuBasic],
@@ -115,6 +126,9 @@ const EXAMPLES: readonly (readonly [string, () => JSX.Element])[] = [
   ["select/basic", SelectBasic],
   ["separator/horizontal", SeparatorHorizontal],
   ["slider/basic", SliderBasic],
+  ["slider/step", SliderStep],
+  ["slider/rtl", SliderRtl],
+  ["slider/disabled", SliderDisabled],
   ["sortable/vertical", SortableVertical],
   ["switch/basic", SwitchBasic],
   ["table/sortable", TableSortable],
@@ -156,7 +170,7 @@ afterEach(() => {
 
 describe("generated Solid examples", () => {
   it("has a port for every curated variant", () => {
-    expect(EXAMPLES).toHaveLength(61);
+    expect(EXAMPLES).toHaveLength(68);
   });
 
   for (const [name, Example] of EXAMPLES) {
