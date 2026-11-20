@@ -37,7 +37,7 @@ export const doc: ComponentDoc = {
   notes: [
     "The list is controlled: props.items is what is rendered. A drag translates rows to show the order it would commit; onReorder is called once per drag with the id list, and a host that ignores it leaves the list unchanged.",
     "Rows are { id, label } and the label is text, so a row cannot contain another component or markup.",
-    "Gap motion is 150ms and is skipped under prefers-reduced-motion; the lifted row still follows the pointer because that is direct manipulation, not an animation.",
+    "Gap motion is 180ms and is skipped under prefers-reduced-motion; the lifted row still follows the pointer because that is direct manipulation, not an animation.",
     "One row at a time is tabbable (roving tabindex), and disabled removes that tab stop as well as every drag.",
     "The list is role=list with an optional label; the rows are role=listitem. Nothing describes the keyboard drag to the user, so a host should put the instructions in visible copy.",
     "orientation changes the axis a gap opens on and the arrow pair, and sets data-orientation; laying the rows out along that axis is the stylesheet's job.",
