@@ -16,7 +16,9 @@ export function Example() {
     if (scroller === undefined || scroller === null) {
       return;
     }
-    const read = (): void => setWindowText(scroller.getAttribute("data-visible") ?? "");
+    const read = (): void => {
+      setWindowText(scroller.getAttribute("data-visible") ?? "");
+    };
     read();
     const observer = new MutationObserver(read);
     observer.observe(scroller, { attributes: true, attributeFilter: ["data-visible"] });

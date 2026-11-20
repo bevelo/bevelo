@@ -16,8 +16,7 @@
     "typecheck:framework": "tsc -p tsconfig.frameworks.json",
     "split": "node scripts/split.mjs",
     "frameworks": "node scripts/generate-framework-examples.mjs",
-    "registry": "node scripts/registry.mjs",
-    "prerender": "node scripts/prerender.mjs"
+    "registry": "node scripts/registry.mjs"
   },
   "dependencies": {
     "@ui-kit/canvas": "workspace:*",
@@ -33,6 +32,7 @@
     "@ui-kit/svelte": "workspace:*",
     "@ui-kit/virtual": "workspace:*",
     "@ui-kit/vue": "workspace:*",
+    "@ui-kit/web": "workspace:*",
     "react": "19.1.1",
     "react-dom": "19.1.1"
   },

@@ -4,7 +4,7 @@ import {
   reactExampleSources,
   type FrameworkExampleEntry,
 } from "@/generated/framework-examples";
-import { frameworks, type FrameworkId } from "./framework-meta";
+import { exampleFrameworks, type FrameworkId } from "./framework-meta";
 
 // The live half of the framework tabs: which examples were compiled (the map
 // scripts/generate-framework-examples.mjs wrote), and what to call to mount one.
@@ -54,7 +54,7 @@ export interface FrameworkTabEntry {
 export function frameworkTabs(component: string, variant: string): FrameworkTabEntry[] {
   // React is the default panel every example already renders, so it is not a tab
   // of its own: including it produced a duplicate tab and a duplicate element id.
-  return frameworks.filter((framework) => framework.id !== "react").map((framework) => ({
+  return exampleFrameworks.filter((framework) => framework.id !== "react").map((framework) => ({
     framework: framework.id,
     label: framework.label,
     language: framework.language,

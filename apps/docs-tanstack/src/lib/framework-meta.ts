@@ -9,16 +9,33 @@ export const frameworks = [
   { id: "svelte", label: "Svelte", folder: "svelte", extension: "svelte", language: "svelte" },
 ] as const;
 
-export type FrameworkId = (typeof frameworks)[number]["id"];
+// Web components are an example runtime, not a docs framework section: there is
+// no /for/web page and no web-components entry in the header nav, but a
+// component's example tabs do offer it. Its examples are plain mount() modules
+// under examples/components/<name>/web/, the same contract the compiled Vue,
+// Solid and Svelte modules honour.
+export const webFramework = {
+  id: "web",
+  label: "Web Components",
+  folder: "web",
+  extension: "ts",
+  language: "ts",
+} as const;
 
-export const frameworkIds: FrameworkId[] = frameworks.map((framework) => framework.id);
+/** Every runtime a component page can mount an example in, React excluded. */
+export const exampleFrameworks = [...frameworks, webFramework] as const;
 
-export function isFramework(value: string): value is FrameworkId {
+export type FrameworkId = (typeof exampleFrameworks)[number]["id"];
+export type NavFrameworkId = (typeof frameworks)[number]["id"];
+
+export const frameworkIds: NavFrameworkId[] = frameworks.map((framework) => framework.id);
+
+export function isFramework(value: string): value is NavFrameworkId {
   return (frameworkIds as string[]).includes(value);
 }
 
 export function frameworkLabel(id: FrameworkId): string {
-  return frameworks.find((framework) => framework.id === id)?.label ?? id;
+  return exampleFrameworks.find((framework) => framework.id === id)?.label ?? id;
 }
 
 // The curated set examples/scripts/generate-framework-examples.mjs writes Vue,

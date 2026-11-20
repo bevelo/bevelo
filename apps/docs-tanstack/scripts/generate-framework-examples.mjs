@@ -142,6 +142,27 @@ const compilers = [
         "",
       ].join("\n"),
   },
+  {
+    id: "web",
+    folder: "web",
+    extension: "ts",
+    // Web examples need no framework compiler: they are plain TypeScript that
+    // imports @ui-kit/web's element definitions and exports mount() itself.
+    plugins: () => [],
+    entry: (component, variant, file) =>
+      [
+        "// Generated entry: mounts the web-components example.",
+        "import * as example from " + JSON.stringify(file) + ";",
+        "",
+        "export const framework = " + JSON.stringify("web") + ";",
+        "export const component = " + JSON.stringify(component) + ";",
+        "export const variant = " + JSON.stringify(variant) + ";",
+        "",
+        "/** Mount the example into element; the returned function unmounts it. */",
+        "export const mount = example.mount;",
+        "",
+      ].join("\n"),
+  },
 ];
 
 function readRegistry() {
@@ -227,7 +248,7 @@ function variantOf(component, id) {
 }
 
 /** The shiki language each framework's source is highlighted as. */
-const highlightLang = { vue: "vue", solid: "tsx", svelte: "svelte", react: "tsx" };
+const highlightLang = { vue: "vue", solid: "tsx", svelte: "svelte", react: "tsx", web: "typescript" };
 
 const themes = { light: "github-light-default", dark: "github-dark-default" };
 const highlighters = new Map();
