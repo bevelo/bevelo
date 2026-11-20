@@ -66,8 +66,12 @@ neither is virtualisation.
 
 | dnd-kit | here |
 |---|---|
-| rect geometry, five collision strategies with deterministic tie-breaks | same, plus `spatial` for direction-aware keyboard arrow steps |
+| rect geometry, five collision strategies with deterministic tie-breaks | same, plus `spatial` for direction-aware keyboard arrow steps — wired into the compat keyboard lift, so a rail answers Left/Right and a board answers all four |
 | pointer sensor, keyboard sensor | **both as pure reducers over one session machine** — a keyboard drag is the same code path, not a reimplementation |
+| `PointerSensor`/`MouseSensor`/`TouchSensor`/`KeyboardSensor` composed as a list | the same four as marker tokens: pointer-family descriptors contribute `activationConstraint` plus a pointer-type claim to one racing guard (first satisfied wins); the keyboard token drives the engine's own sensor over the measured layout |
+| `activationConstraint` (`distance`, `delay`+`tolerance`) and `DndContext.activation` | the pointer tracker's `ActivationOptions`, including a per-press `(event, node)` resolver that may refuse a press by returning `null` |
+| `dropAnimation` | `DropAnimation` options or a function receiving an honest `DropAnimationContext` subset (`active`/`element`/`overlay`/`from`/`to`/`moved`/`translate`/`source`/`feedbackElement`/`placeholder`), flown as one WAAPI segment before the settle is released |
+| `dragControls.start/stop/cancel` | `start(event)` dispatches a synthetic pointerdown through the real pipeline (activation constraints still apply); `stop`/`cancel` end a live drag |
 | modifiers (restrict to window/rect, grid snap, axis lock) | the `Modifier` chain, applied once per move |
 | autoScroll (edge scrolling near viewport bounds) | `autoScroll` on the controller and on the compat `DndContext`: window plus every scrollable ancestor, `threshold` kept, `maxSpeed` this engine's own cap |
 | scroll compensation while autoscrolling | `snapshot.compensation` plus the rect cache's scroll/resize invalidation |
@@ -88,7 +92,9 @@ not own is file drops, which is a deliberate gap: the engine would have nothing 
 | keyframes, one driver, reduced-motion | `keyframesSegment`, one driver, reduced motion as policy |
 | variants, stagger, orchestration | `variants` (including propagation to descendants), `group` (stagger, before/after relations), `timeline` |
 | layout animation / FLIP | `layout.ts` (measure, mutate, measure, invert) and the scene; the compat surface adds `layout`, `layoutId` and `layoutDependency` |
-| gesture-driven motion (`drag`, `whileHover`, `whileTap`) | `live/gesture.ts` for state, `@ui-kit/dnd` for the drag itself; the compat surface wires both |
+| gesture-driven motion (`drag`, `whileHover`, `whileTap`, `whileFocus`, `whileDrag`) | `live/gesture.ts` for state, `live/pinch.ts` for two-pointer scale/rotate/pan, `@ui-kit/dnd` for the drag itself; the compat surface wires all of them, with the reference's state priority order |
+| `onViewportEnter`/`onViewportLeave`, `viewport.{once,amount,margin}` | share `whileInView`'s single `createInView` observation; callbacks receive the real `IntersectionObserverEntry` where the platform has one |
+| `AnimatePresence initial={false}`, `useIsPresent` | implemented: first-commit children mount at their animate target while later additions still animate in; `useIsPresent` flips false once a key begins exiting |
 | presence, exit animations | `createPresenceList`: a key stays listed until its own stage settles |
 | SVG path animation | `live/svg.ts` |
 | WAAPI, scroll-linked motion | `live/waapi.ts` (segment acceleration) and `live/scroll.ts` (with an in-view fallback) |
