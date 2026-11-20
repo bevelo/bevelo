@@ -10,9 +10,10 @@ import { registryComponent } from "@/lib/registry";
  * entry's, not a writer's memory of it.
  */
 
-/** The package subpath a component is imported from. */
-function packagePath(component: string): string {
-  return "@ui-kit/react/" + component;
+/** The package subpath a component is imported from, in the page's framework. */
+function packagePath(component: string, framework = "react"): string {
+  const pkg = framework === "web-components" ? "web" : framework;
+  return "@ui-kit/" + pkg + "/" + component;
 }
 
 /**
@@ -67,14 +68,20 @@ function specHref(spec: string): string | undefined {
 }
 
 const linkClass =
-  "text-fd-muted-foreground underline decoration-fd-muted-foreground/45 underline-offset-[3px] outline-none transition-colors hover:text-fd-foreground hover:decoration-fd-foreground/50 focus-visible:text-fd-foreground";
+  "text-muted-foreground underline decoration-muted-foreground/45 underline-offset-[3px] outline-none transition-colors hover:text-foreground hover:decoration-foreground/50 focus-visible:text-foreground";
 
 /**
  * A component page's title, package chip and description. The page renders it
  * instead of DocsTitle/DocsDescription so the chip can sit beside the title, as
  * on the reference's pages.
  */
-export function ComponentHeader({ component }: { component: string }) {
+export function ComponentHeader({
+  component,
+  framework,
+}: {
+  component: string;
+  framework?: string | undefined;
+}) {
   const doc = registryComponent(component);
   if (doc === undefined) {
     return null;
@@ -82,14 +89,14 @@ export function ComponentHeader({ component }: { component: string }) {
   return (
     <header data-component-header={component} className="not-prose mb-6">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h1 className="text-[28px]! leading-tight! font-medium! tracking-[-0.02em]! text-fd-foreground! text-balance">
+        <h1 className="text-[28px]! leading-tight! font-medium! tracking-[-0.02em]! text-foreground! text-balance">
           {doc.title}
         </h1>
-        <code className="shrink-0 rounded-md border border-fd-border bg-fd-muted/50 px-2 py-[3px] font-mono text-xs text-fd-muted-foreground">
-          {packagePath(component)}
+        <code className="shrink-0 rounded-md border border-border bg-muted/50 px-2 py-[3px] font-mono text-xs text-muted-foreground">
+          {packagePath(component, framework)}
         </code>
       </div>
-      <p className="mt-3 text-[17px] leading-relaxed text-pretty text-fd-muted-foreground sm:text-[15px]">
+      <p className="mt-3 text-[17px] leading-relaxed text-pretty text-subtle sm:text-[15px]">
         {doc.description}
       </p>
     </header>
@@ -110,7 +117,7 @@ export function ComponentMeta({ component }: { component: string }) {
   const keyboard = doc.keyboard?.length ?? 0;
   const href = doc.spec === undefined ? undefined : specHref(doc.spec);
   return (
-    <p className="not-prose !-mt-2 mb-8 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-fd-muted-foreground">
+    <p className="not-prose !-mt-2 mb-8 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
       {doc.spec === undefined ? null : href === undefined ? (
         <span>{doc.spec}</span>
       ) : (

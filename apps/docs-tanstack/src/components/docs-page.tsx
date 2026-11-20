@@ -1,4 +1,3 @@
-import { ComponentExample } from "@/components/component-example";
 import { ComponentHeader } from "@/components/component-meta";
 import { PageToc } from "@/components/site/page-toc";
 import { getMDXComponents } from "@/components/mdx";
@@ -9,10 +8,8 @@ import { ogImageSize } from "@/lib/og-image";
 import { registryComponent } from "@/lib/registry";
 import { pageTitle, SITE_DESCRIPTION } from "@/lib/site";
 import { source } from "@/lib/source";
-import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/page";
-import type { MDXComponents } from "mdx/types";
+import { DocsBody, DocsPage } from "fumadocs-ui/page";
 import { notFound } from "@tanstack/react-router";
-import type { ComponentProps } from "react";
 
 // What the Next app's app/docs/[[...slug]]/page.tsx did, as one component. One
 // page serves every docs page: the slug is the file path under src/content/docs,
@@ -37,79 +34,8 @@ export function pageTargetOf(
 }
 
 /**
- * A section heading on a component page: the reference draws a hairline from an
- * h2 to the right edge, and links the heading to itself without the page icon
- * fumadocs' default heading adds. The id comes from the MDX heading slug.
+ * One docs page's body. The route decides the slug and that it exists.
  */
-function heading(level: 2 | 3 | 4) {
-  const Tag = level === 2 ? "h2" : level === 3 ? "h3" : "h4";
-  return function Heading({ id, children, ...props }: ComponentProps<"h2">) {
-    return (
-      <Tag
-        id={id}
-        className={
-          (level === 2
-            ? "mt-14 mb-4 flex items-center gap-4 text-lg leading-snug font-medium tracking-[-0.01em] after:h-px after:flex-1 after:bg-fd-border/70 "
-            : "mt-10 mb-3 text-[17px] leading-snug font-medium sm:text-[15px] ") +
-          "scroll-mt-28 text-fd-foreground"
-        }
-        {...props}
-      >
-        {id ? (
-          <a
-            href={`#${id}`}
-            className="no-underline outline-none hover:no-underline focus-visible:underline focus-visible:underline-offset-4"
-          >
-            {children}
-          </a>
-        ) : (
-          children
-        )}
-      </Tag>
-    );
-  };
-}
-
-/**
- * The prose a component page's generated MDX renders around its examples, in
- * the reference docs' type scale. An example's caption is its prose: the
- * component itself supplies the live example, its framework tabs and the source
- * toggle, so a variant's section reads title, caption, example.
- */
-const componentProse: MDXComponents = {
-  h2: heading(2),
-  h3: heading(3),
-  h4: heading(4),
-  p: (props) => <p className="my-4 text-[17px] leading-[1.65] text-fd-foreground/75 sm:text-[15px]" {...props} />,
-  ul: (props) => (
-    <ul
-      className="my-4 flex list-disc flex-col gap-1.5 ps-5 text-[17px] leading-[1.65] text-fd-foreground/75 marker:text-fd-foreground/25 sm:text-[15px]"
-      {...props}
-    />
-  ),
-  ol: (props) => (
-    <ol
-      className="my-4 flex list-decimal flex-col gap-1.5 ps-5 text-[17px] leading-[1.65] text-fd-foreground/75 marker:text-fd-foreground/40 sm:text-[15px]"
-      {...props}
-    />
-  ),
-  li: (props) => <li className="ps-1 [&>p]:my-0" {...props} />,
-  hr: () => <hr className="my-10 border-fd-border/70" />,
-};
-
-/**
- * The MDX components for one page. Component pages carry the shared prose
- * styles; <ComponentExample> itself comes from getMDXComponents and reads the
- * loader's example data from context.
- */
-function pageComponents(target: { component: string; framework?: DocsFramework } | undefined): MDXComponents {
-  if (target === undefined) {
-    return getMDXComponents();
-  }
-  return getMDXComponents(componentProse);
-}
-
-/** One docs page's body. The route decides the slug and that it exists. */
 export function DocsPageContent({
   slug,
   exampleData,
@@ -128,7 +54,7 @@ export function DocsPageContent({
   const MDX = page.data.body;
   const body = (
     <DocsBody>
-      <MDX components={pageComponents(target)} />
+      <MDX components={getMDXComponents()} />
     </DocsBody>
   );
   // The loader resolves example data for whatever <ComponentExample> markers
@@ -145,8 +71,17 @@ export function DocsPageContent({
     <DocsPage toc={page.data.toc} full={page.data.full} tableOfContent={{ component: <PageToc /> }}>
       {target === undefined ? (
         <>
-          <DocsTitle>{page.data.title}</DocsTitle>
-          <DocsDescription>{page.data.description}</DocsDescription>
+          {/* The reference article's header: 28px title, subtle description. */}
+          <header className="mb-10">
+            <h1 className="text-[28px] leading-tight font-medium tracking-[-0.02em] text-balance text-foreground">
+              {page.data.title}
+            </h1>
+            {page.data.description !== undefined && (
+              <p className="mt-3 text-[17px] leading-relaxed text-pretty text-subtle sm:text-[15px]">
+                {page.data.description}
+              </p>
+            )}
+          </header>
           {content}
         </>
       ) : (
@@ -156,7 +91,7 @@ export function DocsPageContent({
           {/* The title carries the package chip and the description sits under
               it, as on the reference's component pages; the MDX's
               <ComponentMeta /> marker follows with the pattern and count links. */}
-          <ComponentHeader component={target.component} />
+          <ComponentHeader component={target.component} framework={target.framework} />
           {content}
         </div>
       )}

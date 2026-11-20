@@ -161,7 +161,7 @@ export function ExamplePreview({
       ref={frame}
       data-example={exampleId}
       className={
-        "flex min-w-0 flex-1 flex-col items-center justify-center overflow-x-auto px-6 text-fd-foreground sm:px-10 " +
+        "flex min-w-0 flex-1 flex-col items-center justify-center overflow-x-auto px-6 text-foreground sm:px-10 " +
         (compact ? "min-h-32 py-6" : tall ? "min-h-64 py-12" : "min-h-56 py-12")
       }
     >
@@ -169,7 +169,7 @@ export function ExamplePreview({
         <ExampleBoundary
           key={run}
           fallback={
-            <p className="text-sm text-fd-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               This example didn&apos;t run.
             </p>
           }

@@ -1,14 +1,19 @@
+import { CodeBlock } from "@/components/code";
+import { CopyButton } from "@/components/copy-button";
+import { Frame } from "@/components/frame";
+import { ResetButton } from "@/components/reset-button";
+import { StackedPanel, TabBar, tabSelected } from "@/components/code-tabs";
 import { ExamplePreview } from "@/components/example-preview";
 import { isDocsFramework, runtimeFramework, useExamplePageData } from "@/lib/example-data";
-import type { DocsFramework, ExampleSourceFile } from "@/lib/example-data";
+import type { DocsFramework } from "@/lib/example-data";
+import { FileIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 
-// Ported from the reference kit's apps/docs/components/component-example.tsx,
-// with the data source swapped: the reference reads example sources and
-// manifests at request time, while this app's route loader resolves the same
-// payload once per page (lib/example-data.ts) and the figure reads it from
-// context, so an MDX marker stays synchronous.
+// Ported from the reference docs' component-example.tsx, with the data source
+// swapped: the reference reads example sources and manifests at request time,
+// while this app's route loader resolves the same payload once per page
+// (lib/example-data.ts) and the figure reads it from context.
 //
 // One figure is one example: a Preview/Code tab pair over the live stage and
 // the example's own source, a reset and a copy button, and the caption under
@@ -19,57 +24,6 @@ import type { KeyboardEvent } from "react";
 // marker's own framework="..." attribute, else the page section's, else
 // react - so a react page, a vue page and a core guide can carry the same
 // marker and each shows its own framework's example.
-
-/** Dispatches the event ExamplePreview listens for: a fresh mount of the example. */
-function ResetButton({ className }: { className?: string }) {
-  return (
-    <button
-      type="button"
-      className={
-        "h-6 rounded-sm px-1.5 font-mono text-[11px] tracking-[0.04em] text-fd-muted-foreground uppercase outline-none transition-colors hover:text-fd-foreground focus-visible:ring-2 focus-visible:ring-fd-ring/40 " +
-        (className ?? "")
-      }
-      onClick={(event) => {
-        event.currentTarget.closest("figure")?.dispatchEvent(new Event("example-reset"));
-      }}
-    >
-      Reset
-    </button>
-  );
-}
-
-/** Copies the code panel's active file; the label says so until the next click. */
-function CopyButton({ code }: { code: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <button
-      type="button"
-      className="h-6 rounded-sm px-1.5 font-mono text-[11px] tracking-[0.04em] text-fd-muted-foreground uppercase outline-none transition-colors hover:text-fd-foreground focus-visible:ring-2 focus-visible:ring-fd-ring/40"
-      onClick={() => {
-        void navigator.clipboard.writeText(code).then(() => {
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1500);
-        });
-      }}
-    >
-      {copied ? "Copied" : "Copy"}
-    </button>
-  );
-}
-
-function CodeBlock({ file }: { file: ExampleSourceFile }) {
-  return (
-    <pre className="shiki m-0 max-h-[32rem] overflow-auto border-t border-fd-border bg-fd-muted/30 p-4 font-mono text-xs leading-5 text-fd-foreground/85 outline-none focus-visible:ring-2 focus-visible:ring-fd-ring/30">
-      <code dangerouslySetInnerHTML={{ __html: file.codeHtml }} />
-    </pre>
-  );
-}
-
-const tabClass =
-  "h-auto! justify-start! rounded-none! shadow-none! border! px-2.5! py-1! font-mono! text-[11px]! font-medium! tracking-[0.04em]! uppercase! outline-none transition-colors focus-visible:ring-2 focus-visible:ring-fd-ring/40";
-const tabSelected = "border-fd-border! bg-fd-background! text-fd-foreground!";
-const tabIdle =
-  "border-transparent! bg-transparent! text-fd-muted-foreground! hover:text-fd-foreground! focus-visible:text-fd-foreground!";
 
 export function ComponentExample({
   name,
@@ -97,7 +51,9 @@ export function ComponentExample({
   const [fileIndex, setFileIndex] = useState(0);
 
   const component = name.split("/")[0] ?? name;
-  const framework: DocsFramework = isDocsFramework(wanted) ? wanted : (page?.framework ?? "react");
+  const framework: DocsFramework = isDocsFramework(wanted)
+    ? wanted
+    : (page?.framework ?? "react");
   const payload = page?.data[framework + "/" + component]?.[name];
   const modules = payload?.modules;
   const sources = payload?.sources ?? [];
@@ -106,10 +62,11 @@ export function ComponentExample({
     // marker renders nothing rather than another framework's copy.
     return null;
   }
-  const exampleId = name.replace("/", "-");
   const file = sources[Math.min(fileIndex, sources.length - 1)];
   const showCode = !hideCode && sources.length > 0;
   const showTabs = !hideTabs && showCode;
+  const single = sources.length === 1;
+  const deferred = !hideCode && !hideTabs;
 
   function select(next: "preview" | "code", focus: boolean): void {
     setView(next);
@@ -153,51 +110,76 @@ export function ComponentExample({
       tall={tall}
     />
   ) : (
-    <div className="flex min-h-56 items-center justify-center px-6 py-12 text-sm text-fd-muted-foreground sm:px-10">
+    <div className="flex min-h-56 items-center justify-center px-6 py-12 text-sm text-muted-foreground sm:px-10">
       This example has no built module for {framework}.
     </div>
   );
 
-  const codePanel = file === undefined ? null : (
+  const source = single ? (
+    <CodeBlock
+      html={sources[0]!.codeHtml}
+      lang={sources[0]!.lang}
+      copy={false}
+      deferred={deferred}
+    />
+  ) : (
     <div>
-      {sources.length > 1 && (
-        <div className="flex flex-wrap items-center gap-1 border-b border-fd-border px-2 py-1.5" role="tablist" aria-label="Files">
-          {sources.map((entry, index) => (
-            <button
-              key={entry.name}
-              type="button"
-              role="tab"
-              aria-selected={index === Math.min(fileIndex, sources.length - 1)}
-              className={tabClass + " " + (index === Math.min(fileIndex, sources.length - 1) ? tabSelected : tabIdle)}
-              onClick={() => setFileIndex(index)}
-            >
-              {entry.name}
-            </button>
-          ))}
-        </div>
+      <div
+        role="tablist"
+        aria-label="Files"
+        className="flex min-w-0 items-center gap-1 overflow-x-auto scrollbar-none border-b border-border/60 p-frame"
+      >
+        {sources.map((entry, index) => (
+          <button
+            key={entry.name}
+            type="button"
+            role="tab"
+            aria-selected={index === Math.min(fileIndex, sources.length - 1)}
+            className={tabSelected(
+              index === Math.min(fileIndex, sources.length - 1),
+              "text-xs tracking-normal normal-case",
+            )}
+            onClick={() => setFileIndex(index)}
+          >
+            {entry.name}
+          </button>
+        ))}
+      </div>
+      {file !== undefined && (
+        <CodeBlock
+          html={file.codeHtml}
+          lang={file.lang}
+          copy={false}
+          deferred={deferred}
+        />
       )}
-      <CodeBlock file={file} />
     </div>
   );
 
+  const flat =
+    "[&_[data-code-frame]]:my-0 [&_[data-code-frame]]:rounded-none [&_[data-code-frame]]:bg-transparent [&_[data-code-frame]]:shadow-none [&_[data-code-frame]]:ring-0";
+
   return (
-    <figure
-      className="my-8"
-      data-component={component}
-      data-example={exampleId}
-    >
+    <figure className="my-8" data-component={component}>
       {modules?.styles.map((href) => (
         <link key={href} rel="stylesheet" href={href} precedence="examples" />
       ))}
-      <div className="overflow-hidden border border-fd-border bg-fd-background">
-        {showTabs ? (
-          <>
-            <div className="flex flex-wrap items-center gap-2 border-b border-fd-border px-2 py-1.5">
+      {hideCode || hideTabs ? (
+        <Frame className="flex flex-col overflow-hidden">
+          {preview}
+          {!hideCode && (
+            <div className={"border-t border-border/60 " + flat}>{source}</div>
+          )}
+        </Frame>
+      ) : (
+        <Frame>
+          <div data-copy-scope="" className="group/example flex flex-col">
+            <TabBar>
               <div
                 ref={list}
                 role="tablist"
                 aria-label="Example"
-                className="flex flex-wrap items-center gap-1"
+                className="flex min-w-0 items-center gap-1 overflow-x-auto scrollbar-none"
                 onKeyDown={onKeyDown}
               >
                 <button
@@ -207,7 +189,7 @@ export function ComponentExample({
                   aria-selected={view === "preview"}
                   aria-controls={base + "-preview-panel"}
                   tabIndex={view === "preview" ? 0 : -1}
-                  className={tabClass + " " + (view === "preview" ? tabSelected : tabIdle)}
+                  className={tabSelected(view === "preview")}
                   onClick={() => select("preview", false)}
                 >
                   Preview
@@ -216,52 +198,58 @@ export function ComponentExample({
                   type="button"
                   role="tab"
                   id={base + "-code-tab"}
+                  data-code-tab=""
                   aria-selected={view === "code"}
                   aria-controls={base + "-code-panel"}
                   tabIndex={view === "code" ? 0 : -1}
-                  className={tabClass + " " + (view === "code" ? tabSelected : tabIdle)}
+                  className={tabSelected(view === "code")}
                   onClick={() => select("code", false)}
                 >
                   Code
                 </button>
               </div>
-              <span className="ms-auto font-mono text-[11px] tracking-[0.04em] text-fd-muted-foreground uppercase">
-                {view === "code" && file !== undefined ? file.name : framework}
-              </span>
-              {view === "preview" ? <ResetButton /> : <CopyButton code={file?.code ?? ""} />}
-            </div>
+              {single && file !== undefined && (
+                <span className="ms-auto hidden min-w-0 items-center gap-1.5 truncate font-mono text-xs text-muted-foreground group-has-[[data-code-tab][aria-selected=true]]/example:flex">
+                  <FileIcon aria-hidden className="size-3.5 shrink-0" />
+                  {file.name}
+                </span>
+              )}
+              <ResetButton className="ms-auto group-has-[[data-code-tab][aria-selected=true]]/example:hidden" />
+              <CopyButton className="hidden group-has-[[data-code-tab][aria-selected=true]]/example:inline-flex" />
+            </TabBar>
             <div className="grid [&>*]:min-w-0 [&>*]:[grid-area:1/1] [&>[data-inactive]]:invisible">
-              <div
-                role="tabpanel"
-                id={base + "-preview-panel"}
-                aria-labelledby={base + "-preview-tab"}
-                aria-hidden={view !== "preview" || undefined}
-                data-inactive={view !== "preview" || undefined}
-                className="relative outline-none focus-visible:ring-2 focus-visible:ring-fd-ring/30"
+              <StackedPanel
+                inactive={view !== "preview"}
+                className="relative grid rounded-b-frame outline-none focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:ring-inset"
               >
-                {preview}
-              </div>
-              <div
-                role="tabpanel"
-                id={base + "-code-panel"}
-                aria-labelledby={base + "-code-tab"}
-                aria-hidden={view !== "code" || undefined}
-                data-inactive={view !== "code" || undefined}
-                className="overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-fd-ring/30"
+                <div
+                  role="tabpanel"
+                  id={base + "-preview-panel"}
+                  aria-labelledby={base + "-preview-tab"}
+                  className="contents"
+                >
+                  {preview}
+                </div>
+              </StackedPanel>
+              <StackedPanel
+                inactive={view !== "code"}
+                className={"overflow-hidden rounded-b-frame outline-none " + flat}
               >
-                {codePanel}
-              </div>
+                <div
+                  role="tabpanel"
+                  id={base + "-code-panel"}
+                  aria-labelledby={base + "-code-tab"}
+                  className="contents"
+                >
+                  {source}
+                </div>
+              </StackedPanel>
             </div>
-          </>
-        ) : (
-          <>
-            {preview}
-            {showCode && codePanel}
-          </>
-        )}
-      </div>
-      {caption !== undefined && (
-        <figcaption className="mt-3 px-1 text-sm leading-relaxed text-pretty text-fd-muted-foreground">
+          </div>
+        </Frame>
+      )}
+      {caption && (
+        <figcaption className="mt-3 px-1 text-sm leading-relaxed text-balance text-muted-foreground">
           {caption}
         </figcaption>
       )}
