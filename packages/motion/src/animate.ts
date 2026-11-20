@@ -1,9 +1,10 @@
 // One animation loop, driven by an injected scheduler.
 //
-// The loop owns exactly one piece of state (the start timestamp) and derives
-// everything else from it: value = f(elapsed). That is why stopping is cheap and
-// why nothing drifts — there is no accumulating integration step to get out of
-// sync with the clock.
+// The loop owns one piece of playback state — `elapsedMs`, integrated from
+// frame deltas — and derives everything else from it: value = f(elapsed / d).
+// Pause freezes the integration, speed scales it, reverse negates it, and a
+// time jump rewrites it. There is no accumulating *value* to drift: every tick
+// re-reads the clock, so a missed frame costs its delta, never its position.
 //
 // Rejected alternatives:
 // - Requesting the next frame before running the current one (a self-rescheduling
@@ -40,6 +41,32 @@ export interface Animation {
   stop(): void;
   /** Resolves when the motion ends, by completion or by `stop()`. Never rejects. */
   readonly finished: Promise<void>;
+  /**
+   * Freezes the motion where it is: no frames are requested and `finished` stays
+   * pending. `play()` resumes from the same value — the pause is not a jump.
+   */
+  pause(): void;
+  /** Resumes a paused motion. A no-op while running, paused-never, or done. */
+  play(): void;
+  /**
+   * Swaps the direction of travel: a motion heading for `to` turns back toward
+   * `from` and completes there. Reversing twice returns to the original
+   * direction. A no-op once `done` — a finished motion does not resurrect.
+   */
+  reverse(): void;
+  /**
+   * The position inside the motion, in milliseconds (0 to `durationMs`).
+   * Setting it renders the jumped-to value synchronously — a scrubber sees the
+   * card move while paused — but does not restart timing, so a jump mid-flight
+   * keeps the current rate. Ignored once `done`.
+   */
+  time: number;
+  /**
+   * Playback rate multiplier: 1 is real time, 2 is double, -1 plays backwards
+   * (the same thing `reverse()` sets up). `0` freezes the motion in place like
+   * `pause()` but keeps the frame alive. Must be finite.
+   */
+  speed: number;
 }
 
 /** Default duration for an easing motion when the caller does not supply one. */
@@ -124,6 +151,19 @@ export function animate(options: AnimateOptions): Animation {
     resolveFinished = resolve;
   });
 
+  /**
+   * Playback state. The motion is integrated, not timestamp-derived: each tick
+   * adds `dt * rate` to `elapsedMs`, which is what makes pause (rate frozen),
+   * speed (rate scaled) and reverse (rate negated) three views of one number
+   * rather than three loops. Drift is bounded by the same argument the old
+   * timestamp model made — every tick re-reads the clock, so a missed frame
+   * costs its delta, never its position.
+   */
+  let elapsedMs = 0;
+  let lastNow = 0;
+  let rate = 1;
+  let playing = true;
+
   /** Ends the motion from the outside: no final update, no onComplete. */
   const stop = (): void => {
     if (done) return;
@@ -135,6 +175,14 @@ export function animate(options: AnimateOptions): Animation {
     resolveFinished();
   };
 
+  /** The finish both directions share: the boundary value, the callback, the promise. */
+  const finishAt = (value: number, progress: number): void => {
+    done = true;
+    onUpdate?.(value, progress);
+    onComplete?.();
+    resolveFinished();
+  };
+
   const completeNow = (): void => {
     done = true;
     onUpdate?.(to, 1);
@@ -142,29 +190,70 @@ export function animate(options: AnimateOptions): Animation {
     resolveFinished();
   };
 
+  const pause = (): void => {
+    playing = false;
+    if (handle !== null) {
+      driver.scheduler.cancel(handle);
+      handle = null;
+    }
+  };
+
+  const play = (): void => {
+    if (done || playing) return;
+    playing = true;
+    lastNow = driver.scheduler.now();
+    handle = driver.scheduler.request(tick);
+  };
+
+  const reverse = (): void => {
+    if (done) return;
+    // rate 0 is the frozen state speed allows; reversing it picks the backward
+    // direction rather than staying parked at zero.
+    rate = rate === 0 ? -1 : -rate;
+    // A paused motion keeps its pause; play() picks the new direction up.
+  };
+
   if (durationMs <= 0 || driver.reducedMotion()) {
     completeNow();
-    return { get done() { return done; }, stop: () => {}, finished };
+    return {
+      get done() { return done; },
+      stop: () => {},
+      finished,
+      pause: () => {},
+      play: () => {},
+      reverse: () => {},
+      get time() { return done ? durationMs : elapsedMs; },
+      set time(_ms: number) {},
+      get speed() { return rate; },
+      set speed(_v: number) {},
+    };
   }
 
-  const start = driver.scheduler.now();
+  lastNow = driver.scheduler.now();
   const tick = (now: number): void => {
     handle = null;
-    if (done) return;
-    const elapsed = Math.max(0, now - start);
-    const progress = Math.min(elapsed / durationMs, 1);
-    if (progress >= 1) {
+    if (done || !playing) return;
+    elapsedMs += (now - lastNow) * rate;
+    lastNow = now;
+    // Boundaries are rate-aware: a reversed motion parked at the top by a time
+    // jump must travel back, not complete forwards; a frozen rate (speed 0)
+    // reaches neither and keeps sampling its held position.
+    if (rate > 0 && elapsedMs >= durationMs) {
       // Mark done before the callbacks: onUpdate or onComplete may call stop(),
       // which must not resolve `finished` or cancel a frame twice.
-      done = true;
-      onUpdate?.(to, 1);
-      onComplete?.();
-      resolveFinished();
+      finishAt(to, 1);
       return;
     }
+    if (rate < 0 && elapsedMs <= 0) {
+      // The reversed finish: the motion arrived at `from`, which is a completion
+      // like any other — the promise resolves and onComplete fires.
+      finishAt(from, 0);
+      return;
+    }
+    const progress = elapsedMs / durationMs;
     onUpdate?.(sample(progress), progress);
-    // onUpdate may have stopped the motion; do not extend its life by a frame.
-    if (done) return;
+    // onUpdate may have stopped or paused the motion; do not extend its life.
+    if (done || !playing) return;
     handle = driver.scheduler.request(tick);
   };
 
@@ -176,5 +265,32 @@ export function animate(options: AnimateOptions): Animation {
     },
     stop,
     finished,
+    pause,
+    play,
+    reverse,
+    get time() {
+      // elapsedMs overshoots the boundary on the finishing tick and dips below
+      // zero on a reversed finish; clamping reports the boundary it landed on.
+      // After stop() it is simply where the motion was interrupted.
+      return Math.min(Math.max(elapsedMs, 0), durationMs);
+    },
+    set time(ms: number) {
+      if (done || !Number.isFinite(ms)) return;
+      elapsedMs = Math.min(Math.max(ms, 0), durationMs);
+      // A jump renders now, not on the next tick: scrubbing a paused motion has
+      // to move the value or the control feels dead. The scheduled tick still
+      // owns completion — setting time to the end while paused does not finish.
+      const progress = elapsedMs / durationMs;
+      onUpdate?.(sample(progress), progress);
+    },
+    get speed() {
+      return rate;
+    },
+    set speed(value: number) {
+      if (!Number.isFinite(value)) {
+        throw new RangeError(`animate speed must be finite, received ${value}`);
+      }
+      rate = value;
+    },
   };
 }

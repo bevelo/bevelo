@@ -27,3 +27,6 @@ export const OtpInputSeparator = createSolidPart(OtpInputContext, "separator");
 
 /** The `group` part. */
 export const OtpInputGroup = createSolidPart(OtpInputContext, "group");
+
+/** The `input` part. */
+export const OtpInputInput = createSolidPart(OtpInputContext, "input");

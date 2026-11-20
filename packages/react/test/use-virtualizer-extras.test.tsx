@@ -9,6 +9,7 @@ import type { RangeExtractor } from "@ui-kit/virtual";
 
 import { useVirtualizer, useWindowVirtualizer } from "../src/virtual";
 import type { ReactVirtualizer } from "../src/virtual";
+import type { VirtualizerFollowOnAppend } from "@ui-kit/virtual";
 
 let root: Root | undefined;
 afterEach(() => {
@@ -36,6 +37,9 @@ interface HarnessProps {
   horizontal?: boolean;
   scrollMargin?: number;
   rangeExtractor?: RangeExtractor;
+  anchorTo?: "start" | "end";
+  followOnAppend?: VirtualizerFollowOnAppend;
+  scrollEndThreshold?: number;
   onReady?: (virtualizer: ReactVirtualizer) => void;
 }
 
@@ -49,6 +53,11 @@ function Harness(props: HarnessProps): React.ReactElement {
     ...(props.horizontal === undefined ? {} : { horizontal: props.horizontal }),
     ...(props.scrollMargin === undefined ? {} : { scrollMargin: props.scrollMargin }),
     ...(props.rangeExtractor === undefined ? {} : { rangeExtractor: props.rangeExtractor }),
+    ...(props.anchorTo === undefined ? {} : { anchorTo: props.anchorTo }),
+    ...(props.followOnAppend === undefined ? {} : { followOnAppend: props.followOnAppend }),
+    ...(props.scrollEndThreshold === undefined
+      ? {}
+      : { scrollEndThreshold: props.scrollEndThreshold }),
   });
   props.onReady?.(virtualizer);
   return createElement("div", {
@@ -250,6 +259,104 @@ describe("scrollMargin", () => {
     const items = withMargin.getVirtualItems();
     expect(items[0]?.index).toBe(9);
     expect(items.find((item) => item.index === 10)?.start).toBe(200);
+  });
+});
+
+describe("end anchoring", () => {
+  it("isAtEnd, getDistanceFromEnd and scrollToEnd delegate to the engine", async () => {
+    const { virtualizer, scroller } = mountReady({ count: 100, itemSize: 20 });
+    // 100 rows of 20 in a 100px viewport: total 2000, scrollable 1900.
+    act(() => {
+      scroller.scrollTop = 1900;
+      scroller.dispatchEvent(new Event("scroll"));
+    });
+    await frame();
+    expect(virtualizer.getDistanceFromEnd()).toBe(0);
+    expect(virtualizer.isAtEnd()).toBe(true);
+
+    act(() => {
+      scroller.scrollTop = 0;
+      scroller.dispatchEvent(new Event("scroll"));
+    });
+    await frame();
+    expect(virtualizer.getDistanceFromEnd()).toBe(1900);
+    expect(virtualizer.isAtEnd()).toBe(false);
+
+    act(() => {
+      virtualizer.scrollToEnd();
+    });
+    expect(scroller.scrollTop).toBe(1900);
+    expect(virtualizer.isAtEnd()).toBe(true);
+  });
+
+  it("followOnAppend keeps a pinned chat at the newest row across a count change", async () => {
+    let virtualizer: ReactVirtualizer | undefined;
+    const host = mount(
+      createElement(Harness, {
+        count: 10,
+        itemSize: 20,
+        followOnAppend: true,
+        onReady: (value) => { virtualizer = value; },
+      }),
+    );
+    const scroller = scrollerOf(host);
+    // 10 rows of 20 in a 100px viewport: scrollable 100. Park at the end.
+    act(() => {
+      scroller.scrollTop = 100;
+      scroller.dispatchEvent(new Event("scroll"));
+    });
+    await frame();
+    expect(virtualizer?.isAtEnd()).toBe(true);
+
+    // Ten more messages arrive: a re-render, not a scroll. The hook's count effect
+    // asks the engine to update, and the follow moves the scroller to the new max
+    // (20 rows = 400 total, 300 scrollable).
+    act(() => {
+      root?.render(
+        createElement(Harness, {
+          count: 20,
+          itemSize: 20,
+          followOnAppend: true,
+          onReady: (value) => { virtualizer = value; },
+        }),
+      );
+    });
+    await frame();
+    expect(scroller.scrollTop).toBe(300);
+    expect(virtualizer?.isAtEnd()).toBe(true);
+    expect(virtualizer?.getTotalSize()).toBe(400);
+  });
+
+  it("an append does not follow a reader who scrolled into history", async () => {
+    let virtualizer: ReactVirtualizer | undefined;
+    const host = mount(
+      createElement(Harness, {
+        count: 10,
+        itemSize: 20,
+        followOnAppend: true,
+        onReady: (value) => { virtualizer = value; },
+      }),
+    );
+    const scroller = scrollerOf(host);
+    act(() => {
+      scroller.scrollTop = 0;
+      scroller.dispatchEvent(new Event("scroll"));
+    });
+    await frame();
+    expect(virtualizer?.isAtEnd()).toBe(false);
+
+    act(() => {
+      root?.render(
+        createElement(Harness, {
+          count: 20,
+          itemSize: 20,
+          followOnAppend: true,
+          onReady: (value) => { virtualizer = value; },
+        }),
+      );
+    });
+    await frame();
+    expect(scroller.scrollTop).toBe(0);
   });
 });
 

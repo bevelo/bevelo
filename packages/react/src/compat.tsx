@@ -58,8 +58,11 @@
 //   collisionDetection        an engine Strategy, or one of the three strategy names
 //                             the dnd package exports (pointerWithin needs a point)
 //   modifiers                 the engine's Modifier chain, applied once per move
-//   activation (our addition) the pointer tracker's ActivationOptions
-//   sensors                   the keyboard one only: createKeyboardSensor over the
+//   activation               the pointer tracker's ActivationOptions, a racing
+//                             list of them, or a per-press resolver
+//   sensors                   PointerSensor contributes its activationConstraint
+//                             to that same guard (several stack as a race);
+//                             KeyboardSensor is createKeyboardSensor over the
 //                             measured layout, announcements through announceDrag
 //                             (GAPS.14)
 //   onDragStart/Move/Over/End the controller's DragLifecycleEvent stream, mapped 1:1
@@ -75,7 +78,9 @@
 //   SortableContext           a passthrough (GAPS.19): the plan already covers every
 //                             registered draggable, and a sorting strategy is not a
 //                             strategy here - the plan is measured slots
-//   DragOverlay               a portalled element at rect + delta (GAPS.20)
+//   DragOverlay               a portalled element at rect + delta that flies to
+//                             the post-commit home on drop and back on cancel,
+//                             owning the settle while it does (GAPS.20/25)
 //
 // ===========================================================================
 // GAPS: every one of these is a real difference from the reference surface
@@ -201,28 +206,37 @@
 //     AnimatePresence and the motion components, which is where the engine's presence
 //     list attaches a key to a stage.
 //
-// 14. SENSORS: THE KEYBOARD ONE IS SUPPORTED WITH THESE LIMITS, EVERY OTHER IS REFUSED.
-//     sensors accepts the KeyboardSensor this file exports, alone or inside a descriptor
-//     shaped {sensor, options} (useSensor builds that descriptor and useSensors collects
-//     them; both are identity helpers, and the refusal below is still the gate), and a
-//     descriptor's sortableKeyboardCoordinates is accepted
-//     and ignored: the insertion point is the plan's answer, not a coordinate getter's.
-//     The keyboard path is the engine's own - createKeyboardSensor, moveWithin, reorder
-//     and announceDrag - driven by the same controller lifecycle: Space or Enter on a
-//     focused draggable lifts it, the arrows move the insertion point, Space or Enter
-//     drops and Escape cancels, and every step writes its announcement into the live
-//     region this provider renders. The limits: the order a lift steps through is the
-//     measured layout read top-to-bottom then left-to-right (SortableContext items are
-//     not consulted, because a plan is measurement); one arrow is one slot in that reading
-//     order, and Shift is the sensor's large pixel step rather than a second slot, so a
-//     grid steps along its reading order instead of geometrically (dnd/spatial.ts is the
-//     engine's answer for a board whose arrows must follow direction, and it is not wired
-//     here); the drop is reported through onDragEnd/onDragCancel and the host commits its
-//     own arrayMove; a row that was never measured cannot be lifted; and a sensor that is
-//     not the keyboard one (a
-//     pointer sensor, a subclass of it, a custom sensor) throws the message that names
-//     activation={distance, delayMs, tolerance}, because the engine has one pointer
-//     pipeline and ActivationOptions is its one activation guard.
+// 14. SENSORS: THE POINTER AND KEYBOARD ONES, AS A LIST. sensors accepts
+//     PointerSensor and KeyboardSensor, bare or inside a descriptor shaped
+//     {sensor, options} (useSensor builds that descriptor and useSensors collects
+//     them; both are identity helpers). A pointer descriptor's activationConstraint
+//     is read: {distance} and {delay, tolerance} map field-for-field onto the
+//     tracker's options (delay becomes delayMs), a bare PointerSensor is dnd-kit's
+//     default {distance: 0}, and several pointer sensors stack as a constraint
+//     list the tracker races first-satisfied-wins — the same outcome dnd-kit's
+//     independent sensor instances produce, because the first to satisfy starts
+//     the one drag. The keyboard path is the engine's own - createKeyboardSensor,
+//     moveWithin, reorder and announceDrag - driven by the same controller
+//     lifecycle, and a descriptor's sortableKeyboardCoordinates is accepted and
+//     ignored (the insertion point is the plan's answer, not a coordinate
+//     getter's). The limits: the order a lift steps through is the measured
+//     layout read top-to-bottom then left-to-right (SortableContext items are
+//     not consulted, because a plan is measurement); one arrow is one slot in
+//     that reading order, and Shift is the sensor's large pixel step rather
+//     than a second slot, so a grid steps along its reading order instead of
+//     geometrically (dnd/spatial.ts is the engine's answer for a board whose
+//     arrows must follow direction, and it is not wired here); the drop is
+//     reported through onDragEnd/onDragCancel and the host commits its own
+//     arrayMove or adopts event.order; a row that was never measured cannot be
+//     lifted; and a sensor that is neither token (a custom sensor, a subclass)
+//     throws the message naming the two this engine runs. The pointer pipeline
+//     itself is always on — dnd-kit requires PointerSensor in the list for a
+//     pointer drag, this bridge does not, so the token's presence tunes the
+//     activation guard rather than gating the input. activation={distance,
+//     delayMs, tolerance} — object, list, or a function resolved per pointerdown
+//     with (event, node) — replaces every pointer sensor's constraint when
+//     given, and the function's `null` answer is the target-based refusal the
+//     sensor list cannot express: event.target says WHERE the press landed.
 //
 // 15. collisionDetection/modifiers MUST BE THE ENGINE'S OWN (@ui-kit/dnd), not
 //     dnd-kit's: a foreign strategy would be called with a different argument shape
@@ -268,11 +282,22 @@
 //     draggable in its space, so several SortableContexts inside one DndContext are
 //     planned as one list, and a dnd-kit sorting strategy has no seam here.
 //
-// 20. DragOverlay IS A PORTAL, NOT A CLONE. The host supplies the children (dnd-kit
-//     requires the same), className is applied to the portalled box, and dropAnimation's
-//     type (DropAnimation) exists so an import resolves while the value still accepts only
-//     null: a drop animation is a settle that needs a stage, and this component owns none.
-//     The overlay disappears on release, not after an animation.
+// 20. DragOverlay IS A PORTAL, NOT A CLONE — AND IT NOW FLIES. The host supplies
+//     the children (dnd-kit requires the same), className is applied to the
+//     portalled box, and dropAnimation is honoured in both of the reference's
+//     forms: an options bag ({duration, easing}; sideEffects and keyframes are
+//     accepted-and-ignored) animates the frozen overlay box onto the dragged
+//     element's post-commit rect over WAAPI, and a function owns the visuals
+//     with the settle landing when its returned promise does. What is still
+//     different: there is no clone or placeholder element — the box IS the
+//     visual, so a host that wants the source hidden styles it through
+//     isDragging, which stays true for the whole flight; the function's context
+//     is the honest subset {active, element, overlay, from, to, translate,
+//     moved} — translate being the drawn offset at release, the reference's own
+//     field name — not the reference's {source, feedbackElement, placeholder,
+//     translate} element handles; and the flight is one WAAPI animation, not
+//     the reference's animateTransform pipeline (no running-animation
+//     pause/resume, no frame-transform math).
 //
 // 21. DNDCONTEXT READS ITS OPTIONS WHEN THE CONTROLLER IS CREATED (collision,
 //     modifiers, activation, frame, and whether there is a keyboard path): changing them
@@ -280,15 +305,18 @@
 //     move, from whichever input produced it: that is what dnd-kit does too, and it is
 //     the one place this surface is not render-free.
 //
-// 22. EVENT SHAPE: {active: {id, data}, over: {id, data} | null, delta}. The
-//     DragStartEvent/DragMoveEvent/DragEndEvent aliases are exported and ARE this shape,
-//     honestly: dnd-kit's activatorEvent, collisions and rect/transform payloads are
-//     absent (the engine measures through its own rect cache, not dnd-kit's rect
-//     adapters), and active.data/over.data are the values the host registered, not
-//     dnd-kit's {current} wrapper (they are TYPED as a bag, Record<string, unknown>, because
-//     that is the shape a dnd-kit host writes - the value is not reshaped, GAPS.26).
-//     useDndMonitor hands the same fields plus the engine's snapshot, because a monitor is
-//     the same stream with a different lifetime.
+// 22. EVENT SHAPE: {active: {id, data}, over: {id, data} | null, delta, order}.
+//     The DragStartEvent/DragMoveEvent/DragEndEvent aliases are exported and ARE
+//     this shape, honestly: dnd-kit's activatorEvent, collisions and rect/transform
+//     payloads are absent (the engine measures through its own rect cache, not
+//     dnd-kit's rect adapters), and active.data/over.data are the values the host
+//     registered, not dnd-kit's {current} wrapper (they are TYPED as a bag,
+//     Record<string, unknown>, because that is the shape a dnd-kit host writes -
+//     the value is not reshaped, GAPS.26). `order` is this bridge's one addition
+//     over the reference: the plan's prospective order, which a sortable host
+//     adopts directly instead of recomputing arrayMove from over.id. useDndMonitor
+//     hands the same fields plus the engine's snapshot, because a monitor is the
+//     same stream with a different lifetime.
 //
 // 23. RECT SHAPE: the engine's Rect is {x, y, width, height}; dnd-kit's is
 //     {width, height, top, left}. useDroppable().rect reads the space's cached table
@@ -296,23 +324,31 @@
 //     is a cached read when the host reads it during render: still a read outside the
 //     frame's read beat, which the engine otherwise never does.
 //
-// 24. AUTOSCROLL AND MORE THAN TWO INPUTS ARE NOT WIRED. A pointer drag near the viewport
-//     edge does not scroll it: computeAutoscroll is the engine's pure answer and this
-//     bridge calls no binding for it. Nor is the sensor list a composition - it names the
-//     keyboard sensor or it does not - so two pointer sensors cannot be stacked into a
-//     distance one plus a delay one; the runtime's pointer tracker owns the document's
-//     one activation guard (GAPS.14). That guard is also the only one: a dnd-kit activation
-//     constraint that refused a press by the event's target (a nested button, a cell editor)
-//     has no counterpart here, because activation={distance, delayMs, tolerance} says when,
-//     not where. Disable the row, or give it a handle, when a press on a control inside it
-//     must stay the control's.
+// 24. AUTOSCROLL IS WIRED; THE SENSOR LIST COMPOSES. The autoScroll prop reaches the
+//     controller's edge scrolling - the window and every scrollable ancestor of the
+//     dragged node, the same computeAutoscroll the engine's own sortable uses - with
+//     dnd-kit's threshold kept and its other AutoScrollOptions fields accepted-and-
+//     ignored because the engine discovers its scrollers from the DOM. The sensor
+//     list composes too (GAPS.14): PointerSensor descriptors contribute their
+//     activationConstraint and several stack as racing constraints. What is still
+//     not expressible is a sensor that is not one of the two tokens — a custom
+//     sensor class, a MouseSensor/TouchSensor split (the pointer pipeline already
+//     separates them through the resolver's event.pointerType), or per-sensor
+//     activator events: dnd-kit sensors can listen on events this bridge does not
+//     surface, and the honest answer stays the refusal that names the two tokens.
 //
-// 25. THE DRAG SETTLES AS SOON AS IT ENDS. The engine's controller stays in its settling
-//     phase until the host says its drop animation finished (controller.settle()). This
-//     bridge owns no drop animation, so it calls settle() right after onDragEnd: the
-//     hooks clear isDragging and the transform on the same event instead of freezing the
-//     last delta. A host that wants a drop animation has to own the stage that animates
-//     it, which is exactly the code this file will not write for it.
+// 25. THE SETTLE BELONGS TO WHOEVER OWNS THE FLIGHT. The engine's controller
+//     stays in its settling phase until someone calls settle() — that phase IS
+//     the drop animation's window. A mounted DragOverlay with a configured
+//     dropAnimation owns it: the context skips its immediate settle on the end
+//     event, the overlay measures the post-commit home, flies, and calls
+//     settleDrop() when the animation lands (the same notify tail every event
+//     ends with, because controller.settle() alone moves the snapshot silently).
+//     With no overlay, or dropAnimation={null}, the bridge still settles right
+//     after onDragEnd, so isDragging and the transform clear on the same event.
+//     A cancel never enters settling — the machine goes straight home — so the
+//     overlay's return flight is driven off the monitor stream and needs no
+//     settle at all.
 //
 // 26. THE MIGRATION SURFACE, AND WHAT IS ACCEPTED-AND-IGNORED. A dnd-kit host imports a
 //     wider vocabulary than the three strategies this file used to take, so the names are
@@ -379,7 +415,7 @@ import type {
 } from "react";
 import { createPortal } from "react-dom";
 import { createFrameLoop } from "@ui-kit/runtime";
-import type { ActivationOptions, FrameLoop, Rect } from "@ui-kit/runtime";
+import type { ActivationConstraints, ActivationOptions, FrameLoop, Rect } from "@ui-kit/runtime";
 import { DEFAULT_TWEEN_MS, animate, createGestureState, createInView, createPresenceList, createScheduler, createScrollSource, cubicBezier, easeOut, easeOutCubic, inertiaSegment, keyframesSegment, springSegment } from "@ui-kit/motion";
 import type { Animation } from "@ui-kit/motion";
 import type { Driver, Easing } from "@ui-kit/motion";
@@ -2270,17 +2306,44 @@ function animateKeyframes(
   const finished = new Promise<void>((resolve) => {
     resolveFinished = resolve;
   });
-  const start = driver.scheduler.now();
-  const tick = (): void => {
-    if (stop) return;
-    const elapsed = driver.scheduler.now() - start;
-    const done = segment.done(elapsed);
-    writeNumeric(node, property, segment.at(Math.min(elapsed, done ? elapsed : elapsed)).value);
-    if (done) {
-      writeNumeric(node, property, values[values.length - 1] as number);
-      resolveFinished?.();
+  // The same playback model `animate` runs: one integrated clock, rate for
+  // speed/reverse, elapsed for pause/time. `stop` doubles as the done flag.
+  const spanMs = segment.durationMs;
+  let elapsedMs = 0;
+  let lastNow = driver.scheduler.now();
+  let rate = 1;
+  let playing = true;
+
+  const endMotion = (atEnd: boolean): void => {
+    stop = true;
+    if (handle !== undefined) {
+      driver.scheduler.cancel(handle);
+      handle = undefined;
+    }
+    // The boundary value is written exactly, not sampled: a segment's last
+    // stop must land on the requested keyframe, epsilon and all.
+    writeNumeric(node, property, atEnd ? (values[values.length - 1] as number) : (values[0] as number));
+    resolveFinished?.();
+  };
+
+  const tick = (now: number): void => {
+    handle = undefined;
+    if (stop || !playing) return;
+    elapsedMs += (now - lastNow) * rate;
+    lastNow = now;
+    // Boundaries are rate-aware: a reversed motion parked at the top by a time
+    // jump must travel back, not complete forwards; a frozen rate (speed 0)
+    // reaches neither and keeps sampling its held position.
+    if (rate > 0 && (elapsedMs >= spanMs || segment.done(elapsedMs))) {
+      endMotion(true);
       return;
     }
+    if (rate < 0 && elapsedMs <= 0) {
+      endMotion(false);
+      return;
+    }
+    writeNumeric(node, property, segment.at(elapsedMs).value);
+    if (stop || !playing) return;
     handle = driver.scheduler.request(tick);
   };
   handle = driver.scheduler.request(tick);
@@ -2289,11 +2352,49 @@ function animateKeyframes(
       return stop;
     },
     stop: () => {
+      if (stop) return;
       stop = true;
-      if (handle !== undefined) driver.scheduler.cancel(handle);
+      if (handle !== undefined) {
+        driver.scheduler.cancel(handle);
+        handle = undefined;
+      }
       resolveFinished?.();
     },
     finished,
+    pause: () => {
+      playing = false;
+      if (handle !== undefined) {
+        driver.scheduler.cancel(handle);
+        handle = undefined;
+      }
+    },
+    play: () => {
+      if (stop || playing) return;
+      playing = true;
+      lastNow = driver.scheduler.now();
+      handle = driver.scheduler.request(tick);
+    },
+    reverse: () => {
+      if (stop) return;
+      rate = rate === 0 ? -1 : -rate;
+    },
+    get time() {
+      return Math.min(Math.max(elapsedMs, 0), spanMs);
+    },
+    set time(ms: number) {
+      if (stop || !Number.isFinite(ms)) return;
+      elapsedMs = Math.min(Math.max(ms, 0), spanMs);
+      writeNumeric(node, property, segment.at(elapsedMs).value);
+    },
+    get speed() {
+      return rate;
+    },
+    set speed(value: number) {
+      if (!Number.isFinite(value)) {
+        throw new RangeError(`animate speed must be finite, received ${value}`);
+      }
+      rate = value;
+    },
   };
 }
 
@@ -2507,6 +2608,24 @@ export interface KeyboardSensorToken {
 export const KeyboardSensor: KeyboardSensorToken = Object.freeze({ sensorKind: "keyboard" });
 
 /**
+ * The pointer sensor, under the name a dnd-kit host imports.
+ *
+ * Same marker shape as the keyboard token: the engine's pointer pipeline is always
+ * on (the runtime tracker is the one activation guard per document), so the token
+ * carries no behaviour of its own — what it contributes is its descriptor's
+ * `activationConstraint`, mapped onto the tracker's constraint list. A bare
+ * PointerSensor means dnd-kit's default constraint, `{distance: 0}`: the drag
+ * starts on the first move, exactly as the reference's default sensor does
+ * (GAPS.14).
+ */
+export interface PointerSensorToken {
+  readonly sensorKind: "pointer";
+}
+
+/** The pointer sensor, under the name a dnd-kit host imports. */
+export const PointerSensor: PointerSensorToken = Object.freeze({ sensorKind: "pointer" });
+
+/**
  * The sortable coordinate getter a dnd-kit host passes beside the keyboard sensor.
  *
  * Accepted and ignored, by design: in dnd-kit the getter decides which row the keyboard
@@ -2709,19 +2828,49 @@ export type AnimateLayoutChanges = boolean | ((args: AnimateLayoutChangesArgs) =
 export const defaultAnimateLayoutChanges: AnimateLayoutChanges = () => false;
 
 /**
- * dnd-kit's DropAnimation, accepted as a type and still refused as a value by DragOverlay.
+ * dnd-kit's DropAnimationOptions: the object form of the drop animation.
  *
- * It exists so a host's annotation resolves; passing one to DragOverlay throws the GAPS.20
- * refusal, because a settle needs a stage this component does not own. The fields are typed
- * permissively for the same reason: the failure must be the one sentence that explains it,
- * not a shape complaint.
+ * `duration` and `easing` are honoured; `sideEffects` and `keyframes` are accepted so a
+ * host's annotation resolves, and ignored: side effects are the host's own styles to
+ * write, and a keyframes override is the function form's job (GAPS.20).
  */
-export interface DropAnimation {
+export interface DropAnimationOptions {
   readonly duration?: number;
   readonly easing?: string;
   readonly sideEffects?: unknown;
   readonly keyframes?: unknown;
 }
+
+/**
+ * What a host's drop-animation function is handed — the honest subset of the
+ * reference's context.
+ *
+ * `from`/`to` are viewport top-left positions in pixels: where the overlay was
+ * released and where the dragged element now lives. `element` is the source
+ * draggable's node when it is still mounted, `overlay` the portalled box the
+ * bridge is animating, and `moved` whether the drag travelled at all — the same
+ * fact the reference's `moved` reports, computed from the final delta.
+ */
+export interface DropAnimationContext {
+  readonly active: { readonly id: string; readonly data: Record<string, unknown> };
+  readonly element: Element | null;
+  readonly overlay: HTMLElement | null;
+  readonly from: { readonly x: number; readonly y: number };
+  readonly to: { readonly x: number; readonly y: number };
+  /**
+   * The drawn translation the overlay was carrying when the drag ended —
+   * pointer travel plus any scroll compensation, the same `delta` the drag
+   * events report. The reference's `translate` field, under the same name.
+   */
+  readonly translate: { readonly x: number; readonly y: number };
+  readonly moved: boolean;
+}
+
+/** dnd-kit's function form: own the visuals, settle when the returned promise lands. */
+export type DropAnimationFunction = (context: DropAnimationContext) => void | Promise<void>;
+
+/** dnd-kit's DropAnimation: options bag or a function that owns the settle. */
+export type DropAnimation = DropAnimationOptions | DropAnimationFunction;
 
 /**
  * The per-role disabled bag dnd-kit's hooks accept.
@@ -2748,6 +2897,20 @@ interface DragEngine {
   readonly keyboard: KeyboardDriver | null;
   /** The id of the instructions element every draggable describes itself by (GAPS.16). */
   readonly describedBy: string;
+  /**
+   * True while a mounted DragOverlay owns the post-drop settle: the context then
+   * leaves the controller in its settling phase on the end event instead of
+   * settling immediately, because the settling phase IS the drop animation's
+   * window (GAPS.20). Written by the overlay, read by the event handler.
+   */
+  ownsDropSettle: boolean;
+  /**
+   * Ends the settling phase and tells the hooks: `controller.settle()` alone moves
+   * the snapshot to idle silently, which would leave every subscriber rendering
+   * the settling frame forever. The drop flight calls this when its animation
+   * lands, the same notify tail every lifecycle event ends with.
+   */
+  settleDrop(): void;
   /**
    * The drag as it stands: the keyboard lift while one is running, the controller's
    * snapshot otherwise. Cached per event, because useSyncExternalStore compares by identity.
@@ -2789,6 +2952,13 @@ export interface DndDragEvent {
   readonly active: { readonly id: string; readonly data: Record<string, unknown> };
   readonly over: Over | null;
   readonly delta: { readonly x: number; readonly y: number };
+  /**
+   * The order the drag would produce if it ended now — the engine's prospective
+   * order, our addition over the reference's shape: dnd-kit hosts recompute it
+   * from over.id and arrayMove, while the plan already resolved direction and
+   * offset, so adopting this is both shorter and more accurate (GAPS.22).
+   */
+  readonly order: readonly string[];
 }
 
 /**
@@ -2810,8 +2980,9 @@ export interface DndDragEvent {
  *                       over.data ARE the value the host registered; a host that read
  *                       .current must drop the wrapper.
  *
- * What IS present: active.id, over (null when nothing is under the drag), and delta, which
- * is the pointer's travel for the active item, or the plan's offset for a keyboard lift.
+ * What IS present: active.id, over (null when nothing is under the drag), delta — the
+ * pointer's travel for the active item, or the plan's offset for a keyboard lift — and
+ * order, the prospective order this bridge adds over the reference's shape (GAPS.22).
  */
 export type DragStartEvent = DndDragEvent;
 
@@ -2863,13 +3034,36 @@ export interface DndContextProps {
   /** The engine's modifier chain, applied once per move before collision. */
   readonly modifiers?: readonly Modifier[];
   /**
-   * dnd-kit's sensor list, as far as this bridge has an equivalent: the keyboard one, bare
-   * or inside a {sensor, options} descriptor. Any other sensor is refused with the message
-   * that names activation, because the engine has one pointer pipeline (GAPS.14).
+   * dnd-kit's sensor list: PointerSensor and KeyboardSensor, bare or inside a
+   * {sensor, options} descriptor, in any number and order. Pointer descriptors
+   * contribute their activationConstraint to the pointer pipeline — several
+   * stack as racing constraints, first satisfied wins; a bare PointerSensor is
+   * dnd-kit's default {distance: 0}. Any other sensor is refused with the
+   * message that names the two this engine runs (GAPS.14).
    */
   readonly sensors?: readonly unknown[];
-  /** When a press becomes a drag: the runtime pointer tracker's options. */
-  readonly activation?: ActivationOptions;
+  /**
+   * When a press becomes a drag — and, through the function form, WHERE it may:
+   * the runtime pointer tracker's activation, one constraint or several racing.
+   *
+   * An object or a list applies to every draggable; a function is resolved per
+   * pointerdown with the event and the node, so `event.target` can refuse a press
+   * on a nested control by answering `null` — the "when, not where" gap GAPS.14
+   * used to name. When this prop is given it replaces every PointerSensor
+   * descriptor's activationConstraint; the keyboard sensor is unaffected.
+   */
+  readonly activation?: ActivationConstraints | DndActivationResolver;
+  /**
+   * dnd-kit's autoScroll, as far as this bridge has an equivalent: `true` or an
+   * options bag enables the controller's edge scrolling on the window and every
+   * scrollable ancestor of the dragged node. `threshold` keeps dnd-kit's meaning
+   * (pixels from the edge that starts the scroll); `maxSpeed` is this engine's
+   * own cap, which dnd-kit derives from `acceleration` instead. dnd-kit's
+   * remaining AutoScrollOptions fields — acceleration, activator, canScroll,
+   * draggingRect, order, interval — are accepted and ignored (GAPS.24): the
+   * engine's scrollers are discovered from the DOM, not configured.
+   */
+  readonly autoScroll?: boolean | DndAutoScrollOptions;
   readonly onDragStart?: (event: DndDragEvent) => void;
   readonly onDragMove?: (event: DndDragEvent) => void;
   readonly onDragOver?: (event: DndDragEvent) => void;
@@ -2891,14 +3085,36 @@ export interface DndContextProps {
   readonly id?: string;
 }
 
+/** dnd-kit's AutoScrollOptions shape, with this engine's two tunings named. */
+export interface DndAutoScrollOptions {
+  /** Pixels from the scrollable edge that starts the scroll. Same meaning as dnd-kit's. */
+  readonly threshold?: number;
+  /** Fastest scroll speed, in px per frame tick. This engine's cap; dnd-kit has no name for it. */
+  readonly maxSpeed?: number;
+  /** dnd-kit's other AutoScrollOptions fields land here and are ignored (GAPS.24). */
+  readonly [option: string]: unknown;
+}
+
+/**
+ * The per-press activation resolver DndContext's `activation` prop accepts in
+ * function form: the pointerdown event (whose `target` says where the press
+ * landed) and the draggable it landed on. `undefined` falls back to the tracker
+ * defaults, `null` refuses the press entirely (GAPS.14).
+ */
+export type DndActivationResolver = (
+  event: PointerEvent,
+  node: DraggableNode,
+) => ActivationConstraints | null | undefined;
+
 /**
  * dnd-kit props this bridge refuses: each one is a mechanism the engine either has under
  * another name or deliberately does not have. measuring is NOT here any more: it is
- * accepted and ignored (GAPS.26) because the engine measures per frame.
+ * accepted and ignored (GAPS.26) because the engine measures per frame. autoScroll is
+ * NOT here either: it is wired to the controller since GAPS.24 was written (the prop
+ * comment says which of its fields are read).
  */
 const UNSUPPORTED_DND_PROPS: readonly string[] = [
   "cancelDrop",
-  "autoScroll",
   "accessibility",
   "modifier",
   "container",
@@ -2926,6 +3142,80 @@ function isKeyboardSensor(entry: unknown): boolean {
     entry !== null &&
     (entry as { readonly sensor?: unknown }).sensor === KeyboardSensor
   );
+}
+
+/**
+ * Whether one entry of a host's sensors list is the pointer sensor: the same two
+ * shapes as the keyboard token. The pointer pipeline is always on, so the token
+ * contributes only what its descriptor configures - the activation constraint.
+ */
+function isPointerSensor(entry: unknown): boolean {
+  if (entry === PointerSensor) return true;
+  return (
+    typeof entry === "object" &&
+    entry !== null &&
+    (entry as { readonly sensor?: unknown }).sensor === PointerSensor
+  );
+}
+
+/** dnd-kit's PointerSensor default activationConstraint: activate on the first move. */
+const POINTER_DEFAULT_CONSTRAINT: ActivationOptions = Object.freeze({ distance: 0 });
+
+/**
+ * The activationConstraint a pointer sensor descriptor carries, as the tracker's
+ * ActivationOptions.
+ *
+ * dnd-kit's constraint is a union - {distance} or {delay, tolerance} - and this
+ * engine's is the same three fields under delayMs, so the mapping is field-for-field.
+ * A constraint that names both shapes is refused rather than silently picking one,
+ * because dnd-kit's own type would not have compiled it (GAPS.14).
+ */
+function pointerConstraintOf(entry: unknown): ActivationOptions {
+  if (entry === PointerSensor) return POINTER_DEFAULT_CONSTRAINT;
+  const options = (entry as { readonly options?: unknown }).options;
+  if (options === undefined) return POINTER_DEFAULT_CONSTRAINT;
+  if (typeof options !== "object" || options === null) {
+    refuse("sensors descriptor options must be an object (GAPS.14)");
+  }
+  const record = options as Readonly<Record<string, unknown>>;
+  for (const name of Object.keys(record)) {
+    if (name !== "activationConstraint") {
+      refuse(
+        "sensors options." +
+          name +
+          " is not read by this bridge: the pointer path's only tunable is activationConstraint (GAPS.14)",
+      );
+    }
+  }
+  const constraint = record.activationConstraint;
+  if (constraint === undefined) return POINTER_DEFAULT_CONSTRAINT;
+  if (typeof constraint !== "object" || constraint === null) {
+    refuse("sensors options.activationConstraint must be an object (GAPS.14)");
+  }
+  const bag = constraint as Readonly<Record<string, unknown>>;
+  const hasDistance = bag.distance !== undefined;
+  const hasDelay = bag.delay !== undefined;
+  if (hasDistance && hasDelay) {
+    refuse(
+      "sensors options.activationConstraint names both distance and delay: dnd-kit's constraint is one or the other, and this engine reads it the same way (GAPS.14)",
+    );
+  }
+  if (hasDistance) {
+    if (typeof bag.distance !== "number") {
+      refuse("sensors options.activationConstraint.distance must be a number (GAPS.14)");
+    }
+    return { distance: bag.distance };
+  }
+  if (hasDelay) {
+    if (typeof bag.delay !== "number") {
+      refuse("sensors options.activationConstraint.delay must be a number (GAPS.14)");
+    }
+    return {
+      delayMs: bag.delay,
+      ...(typeof bag.tolerance === "number" ? { tolerance: bag.tolerance } : {}),
+    };
+  }
+  return POINTER_DEFAULT_CONSTRAINT;
 }
 
 /**
@@ -2969,27 +3259,44 @@ function assertKeyboardOptions(entry: unknown): void {
   }
 }
 
+/** What the sensors list resolves to: which paths exist, and the pointer constraints to race. */
+interface SensorPlan {
+  readonly keyboard: boolean;
+  /** One entry per pointer sensor in the list, in order; empty when none was named. */
+  readonly pointer: readonly ActivationOptions[];
+}
+
 /**
  * The whole sensors prop, checked once at the call that passed it.
  *
- * Refused rather than filtered: a list that names a pointer sensor is a host wiring
- * activation through a class, and this engine's activation is DndContext's own prop. Running
- * the drag without the sensor it asked for, on its threshold, is the silent difference the
- * header refuses (GAPS.14).
+ * Two sensor kinds run here: the keyboard path and the pointer pipeline's
+ * activation constraints. Several pointer sensors stack as a constraint list —
+ * the runtime tracker races them first-satisfied-wins, which is what dnd-kit's
+ * independent sensor instances do (GAPS.14). A sensor that is neither is refused:
+ * running the drag without it, on a threshold the host did not ask for, is the
+ * silent difference the header refuses.
  */
-function assertSensors(sensors: readonly unknown[] | undefined): boolean {
-  if (sensors === undefined || sensors.length === 0) return false;
-  let keyboard = false;
-  for (const entry of sensors) {
-    if (!isKeyboardSensor(entry)) {
-      refuse(
-        "sensors is not expressible: this engine has one input (the runtime pointer tracker). Pass activation={distance, delayMs, tolerance} instead of a sensor class (GAPS.14)",
-      );
-    }
-    assertKeyboardOptions(entry);
-    keyboard = true;
+function assertSensors(sensors: readonly unknown[] | undefined): SensorPlan {
+  if (sensors === undefined || sensors.length === 0) {
+    return { keyboard: false, pointer: [] };
   }
-  return keyboard;
+  let keyboard = false;
+  const pointer: ActivationOptions[] = [];
+  for (const entry of sensors) {
+    if (isKeyboardSensor(entry)) {
+      assertKeyboardOptions(entry);
+      keyboard = true;
+      continue;
+    }
+    if (isPointerSensor(entry)) {
+      pointer.push(pointerConstraintOf(entry));
+      continue;
+    }
+    refuse(
+      "sensors is not expressible: this engine runs the pointer pipeline and the keyboard path only. Pass PointerSensor or KeyboardSensor (bare or as a {sensor, options} descriptor), or activation on DndContext for the pointer guard (GAPS.14)",
+    );
+  }
+  return { keyboard, pointer };
 }
 
 /** The dnd-kit strategy name as the engine's strategy, or undefined for "the default". */
@@ -3179,6 +3486,8 @@ function liftSnapshot(lift: KeyboardLift, phase: "dragging" | "settling"): DragS
     phase,
     activeId: lift.id,
     delta: { x: entry?.x ?? 0, y: entry?.y ?? 0 },
+    // A keyboard lift has no pointer and no scroll: compensation is always zero.
+    compensation: { x: 0, y: 0 },
     overId: liftOverId(lift),
     overContainerId: undefined,
     order: liftOrder(lift),
@@ -3191,6 +3500,7 @@ function idleSnapshotOf(order: readonly string[]): DragSnapshot {
     phase: "idle",
     activeId: undefined,
     delta: { x: 0, y: 0 },
+    compensation: { x: 0, y: 0 },
     overId: undefined,
     overContainerId: undefined,
     order,
@@ -3483,6 +3793,7 @@ export function DndContext(props: DndContextProps): ReactElement {
     modifiers,
     sensors,
     activation,
+    autoScroll,
     onDragStart,
     onDragMove,
     onDragOver,
@@ -3493,7 +3804,8 @@ export function DndContext(props: DndContextProps): ReactElement {
   } = props;
   // Checked during render, at the call that asked for it: a sensor this engine cannot run is a
   // refusal, not a warning, and the message names the prop that replaces it (GAPS.14).
-  const keyboardEnabled = assertSensors(sensors);
+  const sensorPlan = assertSensors(sensors);
+  const keyboardEnabled = sensorPlan.keyboard;
   const announcementId = ANNOUNCEMENT_PREFIX + useId();
   const describedBy = announcementId + "-instructions";
   const record = props as unknown as Readonly<Record<string, unknown>>;
@@ -3529,8 +3841,20 @@ export function DndContext(props: DndContextProps): ReactElement {
   // The controller's options are fixed at creation (GAPS.21), so they are read through a
   // ref: an inline collision function or modifier array in the host's render would otherwise
   // re-create the controller on every render and drop every registration.
-  const optionsRef = useRef({ collisionDetection, modifiers, activation });
-  optionsRef.current = { collisionDetection, modifiers, activation };
+  const optionsRef = useRef({
+    collisionDetection,
+    modifiers,
+    activation,
+    autoScroll,
+    sensorPointer: sensorPlan.pointer,
+  });
+  optionsRef.current = {
+    collisionDetection,
+    modifiers,
+    activation,
+    autoScroll,
+    sensorPointer: sensorPlan.pointer,
+  };
 
   useIsomorphicLayoutEffect(() => {
     const space = createDragSpace();
@@ -3539,6 +3863,10 @@ export function DndContext(props: DndContextProps): ReactElement {
     const monitors = new Set<(event: DndMonitorEvent) => void>();
     let cachedView: DragView | null = null;
     let settleAfterEnd: (() => void) | null = null;
+    // The overlay's claim on the settle, as a box the event handler can read before
+    // engineValue exists: a drag cannot end before the engine is built, but the
+    // handler is defined first and the box keeps the read honest.
+    const dropSettle = { owned: false };
 
     /**
      * One event, both audiences: the props' callbacks, then the monitors, then the re-render.
@@ -3559,7 +3887,16 @@ export function DndContext(props: DndContextProps): ReactElement {
           overId === undefined
             ? null
             : { id: overId, data: asDragData(droppableData(space, overId)) },
-        delta: snapshot.delta,
+        // The drawn translation, scroll shift included: what an overlay or a
+        // follower needs is where the element visually is, not where the pointer
+        // travelled relative to a layout that has since moved.
+        delta: {
+          x: snapshot.delta.x + snapshot.compensation.x,
+          y: snapshot.delta.y + snapshot.compensation.y,
+        },
+        // The prospective order the plan already computed: what a sortable host
+        // adopts on drag end, without re-deriving it from over.id (GAPS.22).
+        order: snapshot.order,
       };
       const current = callbacks.current;
       switch (event.type) {
@@ -3584,11 +3921,12 @@ export function DndContext(props: DndContextProps): ReactElement {
       }
       const monitored: DndMonitorEvent = { type: event.type, ...detail, snapshot };
       for (const monitor of [...monitors]) monitor(monitored);
-      // The controller's settle() is the host's own drop animation finishing. This bridge owns
-      // no drop animation (GAPS.25), so it settles immediately after the end event: without it
-      // the controller would stay in its settling phase forever, and every hook would keep the
-      // last delta and isDragging = true after the drag had ended.
-      if (event.type === "end") settleAfterEnd?.();
+      // The controller's settle() is the host's own drop animation finishing. When no
+      // overlay owns the settle (GAPS.20/25), this bridge settles immediately after the
+      // end event: without it the controller would stay in its settling phase forever,
+      // and every hook would keep the last delta and isDragging = true after the drag
+      // had ended.
+      if (event.type === "end" && !dropSettle.owned) settleAfterEnd?.();
       // Every event is also a new answer for the hooks: nothing is re-read per frame.
       cachedView = null;
       for (const listener of [...listeners]) listener();
@@ -3600,12 +3938,39 @@ export function DndContext(props: DndContextProps): ReactElement {
       options.collisionDetection === undefined
         ? undefined
         : resolveCollision(options.collisionDetection);
+    // dnd-kit's boolean|options bag onto the controller's {threshold?, maxSpeed?}:
+    // true means "on with the engine's defaults", an object passes the two tunings
+    // it names and ignores the rest (GAPS.24).
+    const autoScrollOption =
+      options.autoScroll === undefined || options.autoScroll === false
+        ? undefined
+        : options.autoScroll === true
+          ? {}
+          : {
+              ...(typeof options.autoScroll.threshold === "number"
+                ? { threshold: options.autoScroll.threshold }
+                : {}),
+              ...(typeof options.autoScroll.maxSpeed === "number"
+                ? { maxSpeed: options.autoScroll.maxSpeed }
+                : {}),
+            };
+    // The activation the controller gets: the prop wins outright when given (it
+    // is the documented replacement for sensor constraints, GAPS.14); otherwise
+    // the pointer sensors' constraints race as a list, and no sensors at all
+    // means the tracker's own default.
+    const resolvedActivation =
+      options.activation !== undefined
+        ? options.activation
+        : options.sensorPointer.length > 0
+          ? options.sensorPointer
+          : undefined;
     const controller = createDragController({
       space,
       frame: loop,
       ...(collision === undefined ? {} : { collision }),
       ...(options.modifiers === undefined ? {} : { modifiers: options.modifiers }),
-      ...(options.activation === undefined ? {} : { activation: options.activation }),
+      ...(resolvedActivation === undefined ? {} : { activation: resolvedActivation }),
+      ...(autoScrollOption === undefined ? {} : { autoScroll: autoScrollOption }),
       onEvent: handleEvent,
     });
     settleAfterEnd = () => {
@@ -3623,6 +3988,22 @@ export function DndContext(props: DndContextProps): ReactElement {
       controller,
       keyboard,
       describedBy,
+      // Backed by the box the event handler reads: the overlay writes through this
+      // accessor and the end event sees the same value, whichever side ran first.
+      get ownsDropSettle(): boolean {
+        return dropSettle.owned;
+      },
+      set ownsDropSettle(value: boolean) {
+        dropSettle.owned = value;
+      },
+      settleDrop(): void {
+        controller.settle();
+        // The silent settle moves the snapshot to idle without an event; the hooks
+        // only re-render when the notify tail runs, so the drop flight ends with the
+        // same invalidation and fan-out every lifecycle event ends with.
+        cachedView = null;
+        for (const listener of [...listeners]) listener();
+      },
       get view(): DragView {
         const cached = cachedView;
         if (cached !== null) return cached;
@@ -3712,6 +4093,7 @@ const IDLE_SNAPSHOT: DragSnapshot = Object.freeze({
   phase: "idle",
   activeId: undefined,
   delta: { x: 0, y: 0 },
+  compensation: { x: 0, y: 0 },
   overId: undefined,
   overContainerId: undefined,
   order: [],
@@ -3952,8 +4334,15 @@ export function useDraggable(options: UseDraggableOptions): DraggableState {
   const view = useDragView();
   const { snapshot } = view;
   const active = snapshot.activeId === id;
+  // The delta only means something while the drag is live: in the settling phase
+  // the host's onDragEnd has already committed the reorder, so the element sits
+  // at its new home and a stale delta would only displace it away from it — the
+  // overlay owns the travel home from there (GAPS.20).
   const transform = useMemo<DndTransform | null>(
-    () => (active ? { x: snapshot.delta.x, y: snapshot.delta.y, scaleX: 1, scaleY: 1 } : null),
+    () =>
+      active && snapshot.phase === "dragging"
+        ? { x: snapshot.delta.x, y: snapshot.delta.y, scaleX: 1, scaleY: 1 }
+        : null,
     [active, snapshot],
   );
   const over = useMemo<Over | null>(() => {
@@ -4149,6 +4538,34 @@ function useAnimatedGaps(
           animationY.stop();
         },
         finished: Promise.all([animationX.finished, animationY.finished]).then(() => undefined),
+        // Both axes run the same policy on the same clock, so they share
+        // duration and rate; the composite forwards every control to both.
+        pause: () => {
+          animationX.pause();
+          animationY.pause();
+        },
+        play: () => {
+          animationX.play();
+          animationY.play();
+        },
+        reverse: () => {
+          animationX.reverse();
+          animationY.reverse();
+        },
+        get time() {
+          return animationX.time;
+        },
+        set time(ms: number) {
+          animationX.time = ms;
+          animationY.time = ms;
+        },
+        get speed() {
+          return animationX.speed;
+        },
+        set speed(value: number) {
+          animationX.speed = value;
+          animationY.speed = value;
+        },
       },
       x: current.x,
       y: current.y,
@@ -4209,6 +4626,17 @@ function animateScalar(
     },
     stop: () => undefined,
     finished: Promise.resolve(),
+    pause: () => undefined,
+    play: () => undefined,
+    reverse: () => undefined,
+    get time() {
+      return 0;
+    },
+    set time(_ms: number) {},
+    get speed() {
+      return 1;
+    },
+    set speed(_value: number) {},
   };
 }
 
@@ -4323,49 +4751,350 @@ export interface DragOverlayProps {
   /** Applied to the portalled box, where dnd-kit applies it (GAPS.20). */
   readonly className?: string;
   /**
-   * The reference's drop animation. Typed so an import and an annotation resolve; the
-   * VALUE still accepts only null, because the engine's settle needs a stage this
-   * component does not own (GAPS.20).
+   * The drop animation, in the reference's two forms.
+   *
+   * Absent means the default flight: 250ms on `ease`, the reference's own
+   * numbers. `null` ends the drag with no return flight, exactly as the
+   * reference's `dropAnimation={null}` does. An options bag tunes
+   * `duration`/`easing`; `sideEffects` and `keyframes` are accepted for
+   * migration and ignored (GAPS.20). A function owns the visuals itself and
+   * the settle lands when its returned promise does.
    */
   readonly dropAnimation?: DropAnimation | null;
 }
 
 /**
- * The dragged element's stand-in: a portalled box at the active item's rect plus delta.
+ * One drop or return flight: the frozen box the overlay was painting when the
+ * drag ended, and the measured box it is flying to.
  *
- * The closest honest mapping (GAPS.20): the controller reports where the drag is, so a
- * portal can follow it, but nothing here clones the source element or animates a drop -
- * that is a stage, and the host owns the DOM the drag came from.
+ * Both ends carry size because the reference's drop animation morphs the
+ * overlay onto the element's final rect, not only its position: a drag released
+ * over a differently-sized droppable still lands flush.
+ */
+interface OverlayFlight {
+  /** The drag it belongs to, for the function form's context bag. */
+  readonly id: string;
+  /** "end" flies to the post-reorder home; "cancel" flies back to the origin. */
+  readonly mode: "end" | "cancel";
+  readonly from: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  };
+  readonly to: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  };
+  /** Whether the pointer travelled at all, the reference's `moved` fact. */
+  readonly moved: boolean;
+  /** The drawn translation at release, for the function form's `translate`. */
+  readonly translate: { readonly x: number; readonly y: number };
+}
+
+/** The reference's default drop animation: 250ms on `ease`. */
+const DROP_DURATION_MS = 250;
+const DROP_EASING = "ease";
+
+/** The user's motion preference, read once per flight rather than subscribed. */
+function prefersReducedMotionNow(): boolean {
+  return (
+    typeof matchMedia === "function" &&
+    matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
+/**
+ * The dragged element's stand-in: a portalled box that follows the drag, then
+ * flies to its landing spot when the drag ends.
+ *
+ * While a dropAnimation is configured this component owns the controller's
+ * settle: the context leaves it in the settling phase on the end event, the
+ * flight measures where the dragged element landed, animates the frozen box
+ * there, and only then calls `settleDrop` — the same seam a host's own drop
+ * animation would end on (GAPS.20). A cancel never enters that phase, so its
+ * return flight is driven off the monitor stream instead, back to the origin
+ * rect the space still has cached because nothing reordered.
  */
 export function DragOverlay(props: DragOverlayProps): ReactElement | null {
   const { children, style, className, dropAnimation } = props;
-  if (dropAnimation !== undefined && dropAnimation !== null) {
-    refuse(
-      "DragOverlay dropAnimation is not expressible: a drop animation is a settle that needs a stage, and this component owns none. Pass dropAnimation={null} (GAPS.20)",
-    );
-  }
   const { engine } = useDragContext();
   const view = useDragView();
-  const activeId = view.snapshot.activeId;
-  if (engine === null || activeId === undefined || typeof document === "undefined") return null;
-  const rect = engine.space.rectOf(activeId);
-  const delta = view.snapshot.delta;
-  const placement: CSSProperties = {
-    position: "fixed",
-    left: (rect?.x ?? 0) + delta.x,
-    top: (rect?.y ?? 0) + delta.y,
-    ...(rect === undefined ? {} : { width: rect.width, height: rect.height }),
-    // The overlay is decoration over the drag: a pointer event on it must reach the
-    // element underneath, exactly as the reference makes its overlay pointer-transparent.
-    pointerEvents: "none",
-    ...style,
-  };
+  const snapshot = view.snapshot;
+  const activeId = snapshot.activeId;
+  const phase = snapshot.phase;
+
+  const [flight, setFlight] = useState<OverlayFlight | null>(null);
+  const overlayRef = useRef<HTMLDivElement | null>(null);
+  // `flight` mirrored for the monitor callback and the layout effects, which
+  // cannot read the state they are about to set.
+  const flightRef = useRef<OverlayFlight | null>(null);
+  // An end the monitor saw but no flight has measured yet. The monitor runs
+  // inside the event dispatch, before the listeners' re-render commits the
+  // host's onDragEnd reorder to the DOM — measuring there would read the OLD
+  // layout. The consume effect below runs after that commit instead.
+  const pendingEnd = useRef<{
+    readonly id: string;
+    readonly moved: boolean;
+    readonly translate: { readonly x: number; readonly y: number };
+  } | null>(null);
+  // The last drawn translation a live drag event reported. A cancel's own
+  // event reads delta 0 — the snapshot has already reset — so the return
+  // flight's `translate` comes from here instead of the event.
+  const lastDelta = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  // The last box the overlay painted while the drag was live: the position a
+  // drop or a cancel animates away from. Written from the measured rect plus
+  // delta each render, which is exactly what the portal is about to paint.
+  const lastBox = useRef<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    moved: boolean;
+  } | null>(null);
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  // dropAnimation read through a ref inside the effects: a host writes the bag or
+  // the function inline, so its identity changes every render, and an effect that
+  // depended on it would cancel a running flight — or invoke the host's function
+  // a second time — on every unrelated re-render.
+  const dropAnimationRef = useRef(dropAnimation);
+  dropAnimationRef.current = dropAnimation;
+
+  // While a dropAnimation is configured the overlay owns the settle. The claim
+  // is the overlay's lifetime, not the phase's: it is taken on mount and handed
+  // back on unmount, and an unmount mid-settle would strand the controller in
+  // its settling phase with every hook reporting isDragging forever, so the
+  // cleanup settles it through the same notifying path the flight ends on.
+  //
+  // The dep is the BOOLEAN, not the spec: an inline options bag is a new object
+  // every render, and a cleanup keyed on that identity would fire mid-flight —
+  // phase is still "settling" while the animation runs, so it would settle the
+  // drag out from under its own animation.
+  const ownsSettle = dropAnimation !== null;
+  useIsomorphicLayoutEffect(() => {
+    if (engine === null) return undefined;
+    engine.ownsDropSettle = ownsSettle;
+    return () => {
+      engine.ownsDropSettle = false;
+      if (ownsSettle && phaseRef.current === "settling") engine.settleDrop();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [engine, ownsSettle]);
+
+  // Both endings arrive on the monitor stream, because they are the same fact:
+  // the drag is over and the overlay still has a box to fly home with. A cancel
+  // goes straight back — nothing reordered, so the space's cached rect is still
+  // the origin and the flight can start inside the callback. An end only RECORDS
+  // the pending flight: the host's onDragEnd commits in the same batch as the
+  // snapshot that follows, and the consume effect below measures once that
+  // commit is in the document. This one path covers the pointer pipeline's
+  // settling phase and the keyboard lift's transient one alike (GAPS.20).
+  useIsomorphicLayoutEffect(() => {
+    if (engine === null) return undefined;
+    return engine.monitor((event) => {
+      if (dropAnimationRef.current === null || flightRef.current !== null) return;
+      const box = lastBox.current;
+      const id = event.active.id === "" ? undefined : event.active.id;
+      if (box === null || id === undefined) return;
+      if (event.type !== "cancel") lastDelta.current = event.delta;
+      if (event.type === "cancel") {
+        const home = engine.space.rectOf(id);
+        if (home === undefined || (home.width === 0 && home.height === 0)) return;
+        const next: OverlayFlight = {
+          id,
+          mode: "cancel",
+          from: { x: box.x, y: box.y, width: box.width, height: box.height },
+          to: { x: home.x, y: home.y, width: home.width, height: home.height },
+          moved: box.moved,
+          translate: lastDelta.current,
+        };
+        flightRef.current = next;
+        setFlight(next);
+        return;
+      }
+      if (event.type === "end") {
+        pendingEnd.current = { id, moved: box.moved, translate: event.delta };
+      }
+    });
+    // dropAnimation is read through the ref for the same reason as above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [engine]);
+
+  // The pending end, consumed after the commit that carries the reorder: the
+  // layout effect runs post-mutation, so invalidate-then-measure reads where
+  // the dragged element actually landed. The space's cache only knows scroll
+  // and resize — the reorder that just landed is neither, which is why the
+  // invalidate comes first.
+  useIsomorphicLayoutEffect(() => {
+    if (engine === null) return;
+    const pending = pendingEnd.current;
+    if (pending === null || flightRef.current !== null) return;
+    pendingEnd.current = null;
+    const box = lastBox.current;
+    if (box === null) {
+      engine.settleDrop();
+      return;
+    }
+    engine.space.invalidate(pending.id);
+    const home = engine.space.rectOf(pending.id);
+    if (home === undefined || (home.width === 0 && home.height === 0)) {
+      engine.settleDrop();
+      return;
+    }
+    const next: OverlayFlight = {
+      id: pending.id,
+      mode: "end",
+      from: { x: box.x, y: box.y, width: box.width, height: box.height },
+      to: { x: home.x, y: home.y, width: home.width, height: home.height },
+      moved: pending.moved,
+      translate: pending.translate,
+    };
+    flightRef.current = next;
+    setFlight(next);
+  });
+
+  // The flight itself: one WAAPI animation of the frozen box onto the measured
+  // home for the options forms, the host's own function for the function form —
+  // which owns the visuals and the settle lands when its promise does. Reduced
+  // motion and a zero duration both collapse to the same immediate settle.
+  useIsomorphicLayoutEffect(() => {
+    const node = overlayRef.current;
+    const current = flightRef.current;
+    if (node === null || current === null || engine === null) return undefined;
+    const animationSpec = dropAnimationRef.current;
+    const finish = (): void => {
+      if (flightRef.current !== current) return;
+      flightRef.current = null;
+      setFlight(null);
+      if (current.mode === "end") engine.settleDrop();
+    };
+    if (typeof animationSpec === "function") {
+      const element =
+        engine.space.draggables().find((draggable) => draggable.id === current.id)
+          ?.element ?? null;
+      void Promise.resolve(
+        animationSpec({
+          active: {
+            id: current.id,
+            data: asDragData(draggableData(engine.space, current.id)),
+          },
+          element,
+          overlay: node,
+          from: { x: current.from.x, y: current.from.y },
+          to: { x: current.to.x, y: current.to.y },
+          translate: current.translate,
+          moved: current.moved,
+        }),
+      ).then(finish, finish);
+      return undefined;
+    }
+    const options =
+      typeof animationSpec === "object" && animationSpec !== null ? animationSpec : {};
+    const duration = prefersReducedMotionNow() ? 0 : (options.duration ?? DROP_DURATION_MS);
+    const easing = options.easing ?? DROP_EASING;
+    if (duration <= 0 || typeof node.animate !== "function") {
+      finish();
+      return undefined;
+    }
+    const dx = current.to.x - current.from.x;
+    const dy = current.to.y - current.from.y;
+    // Size is only a keyframe when it actually changes: the reference morphs
+    // min/max constraints for the same reason — a same-size drop (every sortable
+    // row) should not pay a layout pass per frame for a no-op.
+    const sizeDiffers =
+      current.from.width !== current.to.width || current.from.height !== current.to.height;
+    const animation = node.animate(
+      [
+        {
+          transform: "translate(0px, 0px)",
+          ...(sizeDiffers
+            ? {
+                width: `${String(current.from.width)}px`,
+                height: `${String(current.from.height)}px`,
+              }
+            : {}),
+        },
+        {
+          transform: `translate(${String(dx)}px, ${String(dy)}px)`,
+          ...(sizeDiffers
+            ? {
+                width: `${String(current.to.width)}px`,
+                height: `${String(current.to.height)}px`,
+              }
+            : {}),
+        },
+      ],
+      { duration, easing },
+    );
+    void animation.finished.then(finish, finish);
+    return () => {
+      animation.cancel();
+    };
+    // dropAnimation is read through the ref: the flight is keyed on `flight`,
+    // and a new spec mid-flight is the host's problem to express as a new drag.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flight, engine]);
+
+  // The release position tracker: while the drag is live the overlay paints
+  // rect + delta, and this mirrors exactly that box so a flight has a `from`.
+  // Skipped during a flight, when the painted box is the frozen `from` anyway.
+  useIsomorphicLayoutEffect(() => {
+    if (engine === null || flightRef.current !== null) return;
+    if (activeId === undefined) {
+      lastBox.current = null;
+      return;
+    }
+    const rect = engine.space.rectOf(activeId);
+    if (rect === undefined) return;
+    lastBox.current = {
+      x: rect.x + snapshot.delta.x,
+      y: rect.y + snapshot.delta.y,
+      width: rect.width,
+      height: rect.height,
+      moved: snapshot.delta.x !== 0 || snapshot.delta.y !== 0,
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+
+  if (engine === null || typeof document === "undefined") return null;
+  const flying = flight !== null;
+  if (!flying && activeId === undefined) return null;
+
+  let placement: CSSProperties;
+  if (flying && flight !== null) {
+    // The flight's frozen start box: left/top/size stay put and the WAAPI
+    // animation carries the travel on transform + size, so the React style
+    // never fights the animation's own writes.
+    placement = {
+      position: "fixed",
+      left: flight.from.x,
+      top: flight.from.y,
+      width: flight.from.width,
+      height: flight.from.height,
+      // The overlay is decoration over the drag: a pointer event on it must reach the
+      // element underneath, exactly as the reference makes its overlay pointer-transparent.
+      pointerEvents: "none",
+      ...style,
+    };
+  } else {
+    const rect = activeId === undefined ? undefined : engine.space.rectOf(activeId);
+    const delta = snapshot.delta;
+    placement = {
+      position: "fixed",
+      left: (rect?.x ?? 0) + delta.x,
+      top: (rect?.y ?? 0) + delta.y,
+      ...(rect === undefined ? {} : { width: rect.width, height: rect.height }),
+      pointerEvents: "none",
+      ...style,
+    };
+  }
   return createPortal(
     createElement(
       "div",
-      className === undefined
-        ? { style: placement, "data-drag-overlay": "" }
-        : { className, style: placement, "data-drag-overlay": "" },
+      { ref: overlayRef, className, style: placement, "data-drag-overlay": "" },
       children,
     ),
     document.body,

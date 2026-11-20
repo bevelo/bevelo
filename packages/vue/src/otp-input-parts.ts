@@ -21,3 +21,6 @@ export const OtpInputSeparator = createVuePart(otpInput, "separator");
 
 /** The `group` part. */
 export const OtpInputGroup = createVuePart(otpInput, "group");
+
+/** The `input` part. */
+export const OtpInputInput = createVuePart(otpInput, "input");

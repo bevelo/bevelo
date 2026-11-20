@@ -21,8 +21,7 @@ export default defineConfig({
   plugins: [
     // The cast is cross-package plumbing, not a type gap: the framework plugins
     // are typed against Vite's own Plugin, and vite-plus re-exports a
-    // structurally identical type from its bundled core - the same cast
-    // apps/docs uses for its React plugin.
+    // structurally identical type from its bundled core.
     react({ exclude: solidFiles }) as unknown as Plugin,
     vue() as unknown as Plugin,
     svelte() as unknown as Plugin,

@@ -13,6 +13,12 @@ import { experiment as dragBounds } from "./motion-drag-bounds";
 import { experiment as scroll } from "./motion-scroll";
 import { experiment as svgPath } from "./motion-svg-path";
 import { experiment as springLab } from "./motion-spring-lab";
+import { experiment as inview } from "./motion-inview";
+import { experiment as playback } from "./motion-playback";
+import { experiment as viewPair } from "./motion-view-pair";
+import { experiment as pathMorph } from "./motion-path-morph";
+import { experiment as pinch } from "./motion-pinch";
+import { experiment as waapi } from "./motion-waapi";
 
 export const EXPERIMENTS: readonly Experiment[] = [
   presence,
@@ -22,6 +28,12 @@ export const EXPERIMENTS: readonly Experiment[] = [
   gesture,
   dragBounds,
   scroll,
+  inview,
   svgPath,
   springLab,
+  playback,
+  viewPair,
+  pathMorph,
+  pinch,
+  waapi,
 ];

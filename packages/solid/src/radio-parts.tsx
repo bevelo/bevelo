@@ -33,3 +33,6 @@ export const RadioLabel = createSolidPart(RadioContext, "label");
 
 /** The `group` part. */
 export const RadioGroupPart = createSolidPart(RadioContext, "group");
+
+/** The `input` part. */
+export const RadioInput = createSolidPart(RadioContext, "input");

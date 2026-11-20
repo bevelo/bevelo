@@ -671,7 +671,7 @@
 }
 
 /* -------------------------------------------------------------- spring lab */
-@scope ([data-example="motion-spring-lab"]) {
+@scope ([data-example="motion-spring-lab"], [data-example="motion-playback"]) {
   [data-slot="m-lab"] {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 250px;
@@ -715,9 +715,15 @@
     text-transform: uppercase;
   }
 
-  [data-slot="m-position"] {
+  [data-slot="m-position"],
+  [data-slot="m-progress"] {
     color: var(--ink);
     font: 15px/1.2 ui-monospace, "SF Mono", Menlo, monospace;
+  }
+
+  [data-slot="m-progress"] {
+    font-size: 11px;
+    color: var(--ink-muted);
   }
 
   [data-slot="m-panel"] {
@@ -790,5 +796,344 @@
     [data-slot="m-lab"] {
       grid-template-columns: minmax(0, 1fr);
     }
+  }
+}
+
+/* The in-view gallery: Motion's whileInView surface — a short scroller of cards
+   that each answer for themselves. */
+@scope ([data-example="motion-inview"]) {
+  [data-slot="m-view-scroller"] {
+    height: 340px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--border, #2a2a2f);
+    border-radius: 12px;
+    padding: 14px;
+    scrollbar-width: thin;
+  }
+
+  [data-slot="m-view-grid"] {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+
+  [data-slot="m-view-card"] {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 96px;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border, #2a2a2f);
+    background: linear-gradient(160deg, #20202b, #17171d);
+    will-change: transform, opacity;
+  }
+
+  [data-slot="m-view-index"] {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: #7a7a86;
+  }
+
+  [data-slot="m-view-title"] {
+    font-size: 15px;
+  }
+
+  [data-slot="m-view-note"] {
+    font-size: 11.5px;
+    color: #8b8b96;
+  }
+
+  [data-slot="m-view-tail"] {
+    height: 40vh;
+  }
+}
+
+/* ------------------------------------------------------------ view pair */
+/* The native counterpart of the scene morph: the browser snapshots both
+   states, we only hand it a shared view-transition-name per pair. */
+@scope ([data-example="motion-view-pair"]) {
+  [data-slot="v-grid"] {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  [data-slot="v-cell"] {
+    display: flex;
+  }
+
+  [data-slot="v-card"] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    inline-size: 100%;
+    padding: 14px 10px;
+    border: 1px solid var(--line, #2a2a2f);
+    border-radius: 14px;
+    background: var(--surface, #1b1b20);
+    color: var(--ink, #e8e8ec);
+    cursor: pointer;
+  }
+
+  /* The open card stays rendered for the snapshot but invisible — the same
+     visibility trick Motion's view-pair page uses. */
+  [data-slot="v-card"][data-open] {
+    visibility: hidden;
+  }
+
+  [data-slot="v-glyph"] {
+    display: grid;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    border-radius: 12px;
+    color: #fff;
+    font: 700 20px/1 ui-monospace, "SF Mono", Menlo, monospace;
+  }
+
+  [data-slot="v-name"] {
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  [data-slot="v-panel"] {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-block-start: 14px;
+    padding: 18px;
+    border: 1px solid var(--line, #2a2a2f);
+    border-radius: 18px;
+    background: linear-gradient(140deg, #23232b, #17171c);
+  }
+
+  [data-slot="v-panel-glyph"] {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 64px;
+    block-size: 64px;
+    border-radius: 18px;
+    color: #fff;
+    font: 700 30px/1 ui-monospace, "SF Mono", Menlo, monospace;
+  }
+
+  [data-slot="v-panel-text"] {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  [data-slot="v-panel-title"] {
+    margin: 0 0 4px;
+    font-size: 18px;
+    color: var(--ink, #e8e8ec);
+  }
+
+  [data-slot="v-panel-body"] {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink-muted, #9a9aa4);
+  }
+
+  [data-slot="v-close"] {
+    flex: none;
+    padding: 8px 14px;
+    border: 1px solid var(--line, #2a2a2f);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink, #e8e8ec);
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+
+  [data-slot="v-close"]:hover {
+    border-color: var(--accent, #7c6cf0);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    /* The platform skips view transitions under reduced motion natively;
+       nothing to override here — the swap is instant either way. */
+  }
+}
+
+/* ------------------------------------------- view-transition variants */
+/* The pair's pseudo-elements hang off the root element, so variant gating
+   goes through documentElement[data-vt] — @scope cannot reach them. Duration
+   and easing are retimed by animateView; these rules only swap keyframes,
+   Motion's view-slide / view-exit-opacity / view-crop shapes. */
+@keyframes vt-slide-out {
+  to {
+    transform: translateX(-56px);
+    opacity: 0.1;
+  }
+}
+
+@keyframes vt-slide-in {
+  from {
+    transform: translateX(56px);
+    opacity: 0;
+  }
+}
+
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-crop-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+html[data-vt="slide"]::view-transition-old(ui-morph) {
+  animation-name: vt-slide-out;
+}
+
+html[data-vt="slide"]::view-transition-new(ui-morph) {
+  animation-name: vt-slide-in;
+}
+
+html[data-vt="fade"]::view-transition-old(ui-morph) {
+  animation-name: vt-fade-out;
+}
+
+html[data-vt="fade"]::view-transition-new(ui-morph) {
+  animation-name: none;
+}
+
+html[data-vt="crop"]::view-transition-new(ui-morph) {
+  animation-name: vt-crop-in;
+}
+
+/* Path-data morph: the `d` attribute itself interpolates — no dash tricks. */
+@scope ([data-example="motion-path-morph"]) {
+  [data-slot="v-svg"] {
+    display: block;
+    inline-size: min(220px, 100%);
+    block-size: auto;
+    margin-inline: auto;
+    overflow: visible;
+  }
+
+  [data-slot="v-blob"] {
+    filter: drop-shadow(0 10px 24px rgb(124 108 240 / 0.35));
+    transition: filter 200ms ease;
+  }
+
+  [data-example="motion-path-morph"] [data-slot="m-lab"] {
+    justify-items: center;
+  }
+}
+
+/* Pinch to resize: the box is the gesture surface — touch-action none so the
+   browser's own pinch-zoom never competes with the tracked pointers. */
+@scope ([data-example="motion-pinch"]) {
+  [data-slot="p-stage"] {
+    display: grid;
+    place-items: center;
+    gap: 18px;
+    min-block-size: 300px;
+    border: 1px dashed var(--border, #2a2a2f);
+    border-radius: 14px;
+  }
+
+  [data-slot="p-box"] {
+    inline-size: 180px;
+    block-size: 180px;
+    display: grid;
+    place-items: center;
+    border-radius: 22px;
+    background: linear-gradient(135deg, #7c6cf0, #3fa7d6);
+    color: #fff;
+    font-weight: 600;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    will-change: transform;
+    box-shadow: 0 14px 34px rgb(124 108 240 / 0.4);
+    transition: box-shadow 200ms ease;
+  }
+
+  [data-slot="p-box"][data-active] {
+    box-shadow: 0 18px 44px rgb(63 167 214 / 0.5);
+  }
+
+  [data-slot="p-box-label"] {
+    pointer-events: none;
+  }
+
+  [data-slot="p-hint"] {
+    font-size: 12px;
+    opacity: 0.6;
+  }
+}
+
+/* Compositor handoff: the stage area the WAAPI driver writes into. */
+@scope ([data-example="motion-waapi"]) {
+  [data-slot="wa-stage"] {
+    display: grid;
+    gap: 12px;
+    justify-items: center;
+  }
+
+  [data-slot="wa-card"] {
+    inline-size: 180px;
+    block-size: 120px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #8fe0b0, #3fa7d6);
+    box-shadow: 0 12px 30px rgb(63 167 214 / 0.35);
+    will-change: transform, opacity;
+  }
+
+  [data-slot="wa-targets"] {
+    display: flex;
+    gap: 8px;
+  }
+
+  [data-slot="m-action"][data-active] {
+    outline: 2px solid #7c6cf0;
+    outline-offset: 1px;
+  }
+
+  [data-slot="m-select"] {
+    font: inherit;
+    padding: 4px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border, #2a2a2f);
+    background: var(--surface, #16161a);
+    color: inherit;
+  }
+
+  [data-slot="wa-log"] {
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+    font-family: ui-monospace, monospace;
+    font-size: 11.5px;
+    display: grid;
+    gap: 3px;
+    max-inline-size: 640px;
+  }
+
+  [data-slot="wa-log-line"] {
+    opacity: 0.75;
+    overflow-wrap: anywhere;
+  }
+
+  [data-slot="wa-log-line"]:first-child {
+    opacity: 1;
+    color: #8fe0b0;
   }
 }

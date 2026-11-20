@@ -233,8 +233,8 @@ own foundation underneath:
 | ~51 components and ~113k lines in core | 2 components, ~1.7k lines in core | This is a foundation first; components are added once the layers they need exist. |
 
 The project layout mirrors ui-sdk deliberately — `packages/core`,
-`packages/react`, `examples/`, `apps/docs`, `apps/playground`, all in one pnpm
-workspace — so that growth follows the same seams.
+`packages/react`, `examples/`, `apps/docs-tanstack`, `apps/playground`, all in
+one pnpm workspace — so that growth follows the same seams.
 ---
 
 ## 7. Workspace layout: where a capability lives

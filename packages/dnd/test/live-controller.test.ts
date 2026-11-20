@@ -300,6 +300,7 @@ describe("createDragController", () => {
       phase: "dragging",
       activeId: "b",
       delta: { x: 0, y: 0 },
+      compensation: { x: 0, y: 0 },
       overId: undefined,
       overContainerId: undefined,
       order: ["a", "b", "c"],
@@ -398,6 +399,7 @@ describe("createDragController", () => {
       phase: "idle",
       activeId: undefined,
       delta: { x: 0, y: 0 },
+      compensation: { x: 0, y: 0 },
       overId: undefined,
       overContainerId: undefined,
       order: ["a", "b", "c"],
@@ -584,6 +586,7 @@ describe("createDragController", () => {
       phase: "idle",
       activeId: undefined,
       delta: { x: 0, y: 0 },
+      compensation: { x: 0, y: 0 },
       overId: undefined,
       overContainerId: undefined,
       // The idle order is the registered list even though no drag has measured it: "the order

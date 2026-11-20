@@ -15,15 +15,22 @@ export {
 
 export {
   cubicBezier,
+  easeEmphasis,
+  easeEnter,
+  easeExit,
   easeIn,
   easeInOut,
   easeInOutCubic,
+  easeMove,
   easeOut,
   easeOutBack,
   easeOutCubic,
   easeOutExpo,
   easeOutQuint,
+  easePop,
+  easeSpringSettle,
   linear,
+  linearEasing,
   type Easing,
 } from "./easing";
 
@@ -161,6 +168,8 @@ export type {
 // notice the pointer moved would report the hover after the frame that reacted to it.
 export { createGestureState } from "./live/gesture";
 export type { GestureSnapshot, GestureState, GestureStateOptions } from "./live/gesture";
+export { createPinchGesture } from "./live/pinch";
+export type { PinchGesture, PinchGestureOptions, PinchPoint, PinchSnapshot } from "./live/pinch";
 
 
 // Layout, acceleration, scroll and SVG.
@@ -172,3 +181,7 @@ export { createInView, createScrollSource } from "./live/scroll";
 export type { InView, InViewOptions, ScrollAxis, ScrollSource, ScrollSourceOptions, ScrollState } from "./live/scroll";
 export { SVG_ATTRIBUTE_NAMES, composePathDash, composeSvgTransform, createSvgStage, createSvgWriter, isSvgAttribute } from "./live/svg";
 export type { PathDash, SvgPathMetrics, SvgStage, SvgStageOptions, SvgWriterOptions } from "./live/svg";
+export { animateView } from "./live/view";
+export type { ViewTransition, ViewTransitionOptions } from "./live/view";
+export { morphPath } from "./pure/path";
+export type { PathMorph } from "./pure/path";

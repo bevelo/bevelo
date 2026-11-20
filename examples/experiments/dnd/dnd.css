@@ -944,3 +944,23 @@
     box-shadow: 0 16px 34px rgba(0, 0, 0, 0.5);
   }
 }
+
+/* The autoscroll demo: the same rows, but the list is a fixed-height scroller
+   so edge autoscroll has somewhere to go. The <ul> itself is the scrollable
+   ancestor the controller walks — no extra wrapper needed. */
+@scope ([data-example="dnd-autoscroll"]) {
+  [data-slot="dnd-list"][data-scroll] {
+    max-width: 420px;
+    max-height: 320px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Rows keep the canonical gap rhythm; the scroller's own padding keeps the
+       first and last rows clear of the edge autoscroll zone. */
+    padding-block: 2px;
+    scrollbar-width: thin;
+  }
+
+  [data-slot="dnd-list"] > [data-slot="dnd-row"]:last-child {
+    margin-block-end: 2px;
+  }
+}

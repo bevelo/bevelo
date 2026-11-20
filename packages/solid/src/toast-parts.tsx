@@ -22,11 +22,35 @@ const ToastContext = createContext<PartsContextValue | undefined>();
  */
 export const ToastRoot = createSolidPartsRoot(toast, ToastContext);
 
+/** The `timer-ring` part. */
+export const ToastTimerRing = createSolidPart(ToastContext, "timer-ring");
+
+/** The `timer-ring-fill` part. */
+export const ToastTimerRingFill = createSolidPart(ToastContext, "timer-ring-fill");
+
 /** The `title` part. */
 export const ToastTitle = createSolidPart(ToastContext, "title");
 
+/** The `icon` part. */
+export const ToastIcon = createSolidPart(ToastContext, "icon");
+
 /** The `description` part. */
 export const ToastDescription = createSolidPart(ToastContext, "description");
+
+/** The `actions` part. */
+export const ToastActions = createSolidPart(ToastContext, "actions");
+
+/** The `action` part. */
+export const ToastAction = createSolidPart(ToastContext, "action");
+
+/** The `progress` part. */
+export const ToastProgress = createSolidPart(ToastContext, "progress");
+
+/** The `progress-fill` part. */
+export const ToastProgressFill = createSolidPart(ToastContext, "progress-fill");
+
+/** The `footer` part. */
+export const ToastFooter = createSolidPart(ToastContext, "footer");
 
 /** The `close` part. */
 export const ToastClose = createSolidPart(ToastContext, "close");

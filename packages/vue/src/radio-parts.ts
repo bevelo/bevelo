@@ -27,3 +27,6 @@ export const RadioLabel = createVuePart(radio, "label");
 
 /** The `group` part. */
 export const RadioGroupPart = createVuePart(radio, "group");
+
+/** The `input` part. */
+export const RadioInput = createVuePart(radio, "input");

@@ -27,6 +27,15 @@ export interface Scheduler {
 /** Where an item should sit in the viewport after {@link Virtualizer.scrollToIndex}. */
 export type VirtualizerAlign = "start" | "center" | "end";
 
+/**
+ * How {@link VirtualizerOptions.followOnAppend} scrolls when it follows.
+ *
+ * `true` and `"auto"`/`"instant"` all land instantly — the assignment form has no
+ * animation to configure — and `"smooth"` asks the element for an animated scroll
+ * where the platform offers one.
+ */
+export type VirtualizerFollowOnAppend = boolean | "auto" | "smooth" | "instant";
+
 /** Everything {@link createVirtualizer} needs. */
 export interface VirtualizerOptions {
   /**
@@ -90,6 +99,45 @@ export interface VirtualizerOptions {
   readonly scrollPaddingStart?: number;
   /** The equivalent at the far edge, for `align: "end"` and the scrollable maximum. */
   readonly scrollPaddingEnd?: number;
+  /**
+   * Which edge of the content the viewport treats as its anchor as the data changes.
+   *
+   * `"start"` (the default) is the plain list contract: nothing is pinned, the window
+   * follows the scroll offset. `"end"` is the chat/log contract: while the viewport is
+   * within {@link VirtualizerOptions.scrollEndThreshold} of the end, growth of the
+   * content's total size — a streaming last row reporting a taller measurement, say —
+   * keeps the end pinned instead of leaving the new pixels below the fold.
+   *
+   * This is the scroll-pinning half of the reference's `anchorTo`. Its other half —
+   * keeping the visible item stable across a prepend by key — stays host-driven here:
+   * `anchorFor` and `reconcileAnchor` are the primitives for it, and this module
+   * deliberately does not diff keys across a count change.
+   */
+  readonly anchorTo?: "start" | "end";
+  /**
+   * Whether appending items scrolls a pinned-to-end viewport along to the new end.
+   *
+   * `true` and `"auto"` scroll instantly, `"instant"` is the same thing spelled out,
+   * `"smooth"` asks the element for a smooth scroll where the platform offers one and
+   * falls back to instant where it does not. `false` (the default) never follows: an
+   * append leaves the scroll offset alone even at the end.
+   *
+   * The follow fires only when the viewport was already within
+   * {@link VirtualizerOptions.scrollEndThreshold} of the end *before* the append — a
+   * reader scrolled up through history is not pulled back down. It fires on count
+   * growth only; a trim-from-the-front update that keeps the count is not followed
+   * (the reference covers that case with retained-key diffing, which this module does
+   * not do — see {@link VirtualizerOptions.anchorTo}).
+   */
+  readonly followOnAppend?: VirtualizerFollowOnAppend;
+  /**
+   * Pixel distance from the end that still counts as "at the end", for
+   * {@link Virtualizer.isAtEnd}, {@link Virtualizer.getDistanceFromEnd}-relative pinning
+   * and {@link VirtualizerOptions.followOnAppend}. Defaults to 1, matching the
+   * reference; a chat UI that wants "within a row of the bottom counts" passes the row
+   * height here.
+   */
+  readonly scrollEndThreshold?: number;
   /** Called with a new range only when it differs from the previous one. */
   readonly onRange: (range: Range) => void;
   /** Injected frame driver for scroll batching. */
@@ -138,6 +186,26 @@ export interface Virtualizer {
   /** Total pixel size of the list, excluding the margin. O(1). */
   getTotalSize(): number;
   /**
+   * Pixels between the viewport's bottom edge and the end of the list's content.
+   *
+   * Zero or negative means the end is visible (negative is overscroll, which browsers
+   * produce on rubber-banding). The measurement assumes the list is the last content
+   * inside its scroller — trailing siblings below it are not modelled, the same
+   * limitation every element virtualiser has.
+   */
+  getDistanceFromEnd(): number;
+  /**
+   * Whether the viewport is within `threshold` pixels of the end.
+   *
+   * `threshold` defaults to {@link VirtualizerOptions.scrollEndThreshold} (itself
+   * defaulting to 1). This is the same predicate {@link VirtualizerOptions.anchorTo}
+   * and {@link VirtualizerOptions.followOnAppend} consult, exposed so a host can draw
+   * its own "jump to latest" affordance on the same rule.
+   */
+  isAtEnd(threshold?: number): boolean;
+  /** Scrolls so the end of the list sits at the bottom of the viewport. */
+  scrollToEnd(): void;
+  /**
    * Forgets one item's measured size.
    *
    * The seam for an item whose content changed without its element being replaced — an
@@ -173,6 +241,14 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
   let destroyed = false;
   let pendingFrame: number | undefined;
   let lastRange: Range | undefined;
+  // End-anchor bookkeeping: what the previous update saw, so this one can tell an
+  // append (count grew) from a resize (total grew). "Was the viewport at the end"
+  // is deliberately *not* stored — it is recomputed from the live scroll offset
+  // against the previous total inside `followEndIfPinned`, so an explicit
+  // `scrollToIndex` in the same frame as an append wins over the follow instead of
+  // being overridden by a stale pin.
+  let lastCount = -1;
+  let lastTotal = -1;
   // Measured sizes live here, not in the caller: a host that passes no `measured` reader
   // still gets dynamic heights, which is the whole point of measuring elements.
   const sizes = new Map<string | number, number>();
@@ -320,12 +396,109 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
     };
   };
 
+  /**
+   * Pixels between the viewport's bottom edge and the end of the list's content.
+   *
+   * The scrollable maximum is `margin + total - viewport`: the margin is content
+   * before the list inside the same scroller, the total is the list's own height,
+   * and the viewport is what is visible. Negative means overscroll. The formula
+   * assumes the list is the last content in its scroller — trailing siblings are
+   * not modelled, the same limitation every element virtualiser has.
+   */
+  const distanceFromEnd = (): number => {
+    const count = normalizeCount(countOf());
+    const total = ensureIndex(count).total();
+    const margin = readMargin(options.scrollMargin);
+    return margin + total - axis.viewport() - axis.scroll();
+  };
+
+  /**
+   * Scrolls so the list's end meets the viewport's bottom edge.
+   *
+   * The assignment can land short: the host's geometry — a spacer whose height
+   * comes from the range this update is about to report, trailing siblings — may
+   * still describe the previous content when the write runs, and the browser
+   * clamps to that stale maximum. One frame later the commit has landed, so an
+   * instant scroll re-asserts its target — but only while the scroll offset is
+   * still exactly where the clamp left it. Any other value means the reader (or
+   * a newer pin) moved it, and the stale target is dropped rather than fought.
+   */
+  const scrollToEndPosition = (smooth: boolean): void => {
+    const count = normalizeCount(countOf());
+    const total = ensureIndex(count).total();
+    const margin = readMargin(options.scrollMargin);
+    const target = Math.max(
+      0,
+      margin + total - axis.viewport() + normalizePadding(options.scrollPaddingEnd),
+    );
+    axis.setScroll(target, smooth ? "smooth" : undefined);
+    if (smooth || destroyed) return;
+    const landed = axis.scroll();
+    if (landed === target) return;
+    scheduler.request(() => {
+      if (destroyed || axis.scroll() !== landed) return;
+      axis.setScroll(target);
+    });
+  };
+
+  /**
+   * Whether the viewport was at the end as of the *previous* update's content.
+   *
+   * The live scroll offset is read against `lastTotal`, not the total about to be
+   * computed: after an append the scroll has not moved but the total has, so asking
+   * "am I at the end of the new content" would always answer no. Asking "was I at
+   * the end of the old content" is the question the follow actually needs — and
+   * reading the live offset (rather than a flag refreshed by the last update) means
+   * a `scrollToIndex` earlier in the same frame already counts as "the reader left".
+   */
+  const wasAtEndBefore = (): boolean => {
+    if (lastCount < 0 || lastTotal < 0) return false;
+    const margin = readMargin(options.scrollMargin);
+    return margin + lastTotal - axis.viewport() - axis.scroll() <= endThreshold();
+  };
+
+  /**
+   * Applies the end-anchor rules ahead of a range rebuild.
+   *
+   * Two independent triggers, matching the reference's split between `anchorTo` and
+   * `followOnAppend`:
+   *
+   * - count grew and `followOnAppend` is set: scroll to the new end, because the
+   *   viewport was pinned before the append.
+   * - `anchorTo: "end"` and the total grew at the same count — a streaming last row
+   *   reporting a taller measurement, a font swap, a `forget` — and the viewport was
+   *   pinned: keep it pinned. Instant always; animating a per-frame resize pin
+   *   would lag the content it is chasing.
+   */
+  const followEndIfPinned = (): void => {
+    if (!wasAtEndBefore()) return;
+    const count = normalizeCount(countOf());
+    const follow = options.followOnAppend;
+    if (count > lastCount && follow !== undefined && follow !== false) {
+      scrollToEndPosition(follow === "smooth");
+      return;
+    }
+    if (options.anchorTo === "end" && count === lastCount) {
+      const total = ensureIndex(count).total();
+      if (total > lastTotal) {
+        scrollToEndPosition(false);
+      }
+    }
+  };
+
+  const endThreshold = (): number => normalizeEndThreshold(options.scrollEndThreshold);
+
   const update = (): void => {
     if (destroyed) return;
+    followEndIfPinned();
     const next = buildRange();
-    if (lastRange !== undefined && sameRange(lastRange, next)) return;
-    lastRange = next;
-    options.onRange(next);
+    if (lastRange === undefined || !sameRange(lastRange, next)) {
+      lastRange = next;
+      options.onRange(next);
+    }
+    const count = normalizeCount(countOf());
+    lastCount = count;
+    lastTotal = ensureIndex(count).total();
   };
 
   // Coalesce: while a frame is queued every further scroll event is dropped,
@@ -538,6 +711,14 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
     offsetOf: offsetOfIndex,
     indexAt: indexAtOffset,
     getTotalSize: () => ensureIndex(normalizeCount(countOf())).total(),
+    getDistanceFromEnd: distanceFromEnd,
+    isAtEnd: (threshold?: number) =>
+      distanceFromEnd() <= normalizeEndThreshold(threshold ?? options.scrollEndThreshold),
+    scrollToEnd: () => {
+      if (destroyed) return;
+      scrollToEndPosition(false);
+      update();
+    },
     forget,
   };
 }
@@ -552,15 +733,33 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
  */
 interface Axis {
   scroll(): number;
-  setScroll(value: number): void;
+  /**
+   * `"smooth"` asks the element for an animated scroll where the platform offers
+   * one (`Element.scrollTo` with a behavior) and falls back to the instant
+   * assignment everywhere else — jsdom, older embedders, or a scrollTo that throws.
+   */
+  setScroll(value: number, behavior?: "smooth"): void;
   viewport(): number;
 }
 
 function createAxis(element: HTMLElement, horizontal: boolean): Axis {
+  const smoothScrollTo = (value: number): boolean => {
+    try {
+      if (horizontal) {
+        element.scrollTo({ left: value, behavior: "smooth" });
+      } else {
+        element.scrollTo({ top: value, behavior: "smooth" });
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  };
   if (horizontal) {
     return {
       scroll: () => element.scrollLeft,
-      setScroll: (value) => {
+      setScroll: (value, behavior) => {
+        if (behavior === "smooth" && smoothScrollTo(value)) return;
         element.scrollLeft = value;
       },
       viewport: () => element.clientWidth,
@@ -568,7 +767,8 @@ function createAxis(element: HTMLElement, horizontal: boolean): Axis {
   }
   return {
     scroll: () => element.scrollTop,
-    setScroll: (value) => {
+    setScroll: (value, behavior) => {
+      if (behavior === "smooth" && smoothScrollTo(value)) return;
       element.scrollTop = value;
     },
     viewport: () => element.clientHeight,
@@ -597,6 +797,12 @@ function normalizeLengthish(value: number): number {
 function normalizeLanesOption(value: number | undefined): number {
   if (value === undefined || !Number.isFinite(value) || value < 1) return 1;
   return Math.max(1, Math.floor(value));
+}
+
+/** A non-negative finite pixel threshold; anything else means the 1px default. */
+function normalizeEndThreshold(value: number | undefined): number {
+  if (value !== undefined && Number.isFinite(value) && value >= 0) return value;
+  return 1;
 }
 
 function constantSize(size: number): (index: number) => number {

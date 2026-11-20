@@ -41,6 +41,12 @@ export const loader = defineComponent({
     label: prop.text("Loading"),
     /** How long to stay invisible before showing, in milliseconds. */
     delay: prop.number(300),
+    /** The least time the loader stays painted once shown, in milliseconds, so
+        a wait that ends just after the delay does not flash a spinner that
+        barely turns. 0 hides as soon as the work ends. */
+    minDuration: prop.number(500),
+    /** The clock the minimum reads. Defaults to Date.now. */
+    now: prop.fn<() => number>(),
     size: prop.choice(["sm", "md", "lg"] as const, "md"),
     /** The clock the delay runs on. Defaults to setTimeout. */
     schedule: prop.fn<Schedule>(),
@@ -49,9 +55,17 @@ export const loader = defineComponent({
   },
   setup({ props, machine, scope }) {
     let timer: ScheduleHandle | undefined;
+    let hideTimer: ScheduleHandle | undefined;
+    // The timestamp a hide may proceed after; set when the loader paints.
+    let hiddenAfter = 0;
+    const now = (): number => props.peek().now?.() ?? Date.now();
     const disarm = (): void => {
       timer?.cancel();
       timer = undefined;
+    };
+    const disarmHide = (): void => {
+      hideTimer?.cancel();
+      hideTimer = undefined;
     };
 
     const arm = (): void => {
@@ -83,6 +97,10 @@ export const loader = defineComponent({
             show: {
               to: "shown",
               effect: () => {
+                // The minimum is measured from the paint, not from the request:
+                // a wait that was already long when it showed has earned its
+                // turn, and one that barely showed keeps painting until it has.
+                hiddenAfter = now() + loaderDelay(props.peek().minDuration);
                 props.peek().onVisibleChange?.(true);
               },
             },
@@ -108,15 +126,31 @@ export const loader = defineComponent({
     });
 
     scope.add(disarm);
+    scope.add(disarmHide);
 
     // loading is a controlled prop, so it is mirrored into the graph here rather
     // than by the host calling the api: a host that flips the prop off mid-delay
-    // must not be left with a spinner nobody asked for.
+    // must not be left with a spinner nobody asked for. Once shown, the same
+    // prop waits out the minimum before the cancel reaches the machine, so a
+    // fast wait does not flash a spinner that barely turns.
     scope.effect(() => {
       const loading = props().loading;
       if (loading) {
+        disarmHide();
         m.send("load", undefined);
         return;
+      }
+      if (m.state() === "shown") {
+        const remaining = hiddenAfter - now();
+        if (remaining > 0) {
+          disarmHide();
+          const schedule = props.peek().schedule ?? scheduleWithTimeout;
+          hideTimer = schedule(() => {
+            hideTimer = undefined;
+            m.send("cancel", undefined);
+          }, remaining);
+          return;
+        }
       }
       m.send("cancel", undefined);
     });

@@ -322,3 +322,125 @@ describe("toast announcements", () => {
     expect(items()[0]?.getAttribute("aria-atomic")).toBe("true");
   });
 });
+describe("toast pause and resume", () => {
+  it("banks the remaining time on pointerenter and resumes with it on pointerleave", () => {
+    let clock = 1000;
+    const { schedule, scheduled } = scheduler();
+    mount({
+      messages: [message({ duration: 4000 })],
+      schedule,
+      now: () => clock,
+    });
+    flush();
+    expect(scheduled).toHaveLength(1);
+    expect(scheduled[0]?.ms).toBe(4000);
+
+    // Half the toast's life passes under the pointer: the timer is parked with
+    // ~2000ms left rather than restarted or left running.
+    clock += 2000;
+    region()?.dispatchEvent(new Event("pointerenter"));
+    flush();
+    expect(scheduled[0]?.cancelled).toBe(true);
+    expect(scheduled).toHaveLength(1);
+
+    clock += 5000;
+    region()?.dispatchEvent(new Event("pointerleave"));
+    flush();
+    expect(scheduled).toHaveLength(2);
+    expect(scheduled[1]?.ms).toBe(2000);
+    expect(scheduled[1]?.cancelled).toBe(false);
+  });
+
+  it("pauses on focus inside the region and resumes when focus leaves", () => {
+    let clock = 0;
+    const { schedule, scheduled } = scheduler();
+    mount({
+      messages: [message({ duration: 3000 })],
+      schedule,
+      now: () => clock,
+    });
+    flush();
+
+    clock += 1000;
+    region()?.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    flush();
+    expect(scheduled[0]?.cancelled).toBe(true);
+
+    clock += 4000;
+    region()?.dispatchEvent(
+      new FocusEvent("focusout", { bubbles: true, relatedTarget: document.body }),
+    );
+    flush();
+    expect(scheduled).toHaveLength(2);
+    expect(scheduled[1]?.ms).toBe(2000);
+  });
+
+  it("keeps a paused timer paused while either pointer or focus remains", () => {
+    let clock = 0;
+    const { schedule, scheduled } = scheduler();
+    mount({
+      messages: [message({ duration: 2000 })],
+      schedule,
+      now: () => clock,
+    });
+    flush();
+
+    region()?.dispatchEvent(new Event("pointerenter"));
+    region()?.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    flush();
+    region()?.dispatchEvent(new Event("pointerleave"));
+    flush();
+    // Focus is still inside: no resume yet.
+    expect(scheduled).toHaveLength(1);
+
+    region()?.dispatchEvent(
+      new FocusEvent("focusout", { bubbles: true, relatedTarget: document.body }),
+    );
+    flush();
+    expect(scheduled).toHaveLength(2);
+  });
+});
+
+describe("toast action and progress", () => {
+  it("renders an action button that reports its message id", () => {
+    const onAction = vi.fn();
+    mount({
+      messages: [message({ id: "undo-me", title: "Deleted", action: { label: "Undo" }, duration: 5000 })],
+      onAction,
+    });
+    flush();
+
+    const action = items()[0]?.querySelector<HTMLElement>('[data-part="action"]');
+    expect(action?.textContent).toBe("Undo");
+    // An auto-dismissing action toast carries its remaining-time ring.
+    expect(items()[0]?.querySelector('[data-part="timer-ring"]')).not.toBeNull();
+
+    action?.click();
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onAction).toHaveBeenCalledWith("undo-me");
+  });
+
+  it("renders no ring for an action toast that never dismisses itself", () => {
+    mount({
+      messages: [message({ id: "stay", title: "Pinned", action: { label: "Open" } })],
+    });
+    flush();
+    expect(items()[0]?.querySelector('[data-part="timer-ring"]')).toBeNull();
+  });
+
+  it("renders a determinate progress bar clamped to 0-100", () => {
+    mount({
+      messages: [
+        message({ id: "p1", title: "Half", progress: 0.5 }),
+        message({ id: "p2", title: "Over", progress: 1.7 }),
+      ],
+    });
+    flush();
+
+    const bars = [...document.querySelectorAll<HTMLElement>('[role="progressbar"]')];
+    expect(bars).toHaveLength(2);
+    expect(bars[0]?.getAttribute("aria-valuenow")).toBe("50");
+    expect(bars[1]?.getAttribute("aria-valuenow")).toBe("100");
+    expect(bars[0]?.querySelector('[data-part="progress-fill"]')?.getAttribute("style")).toContain("50%");
+  });
+});

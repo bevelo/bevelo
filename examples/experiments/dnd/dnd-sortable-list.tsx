@@ -108,13 +108,20 @@ function Demo(): JSX.Element {
     (snapshot: DragSnapshot, plan: ReadonlyMap<string, PlanEntry>): void => {
       const next = new Map<string, PlanEntry>(plan);
       if (snapshot.activeId !== undefined) {
-        next.set(snapshot.activeId, { x: snapshot.delta.x, y: snapshot.delta.y });
+        // delta + compensation: the pointer's travel plus how far the layout
+        // scrolled out from under the drag — the row stays glued to the finger
+        // while the list moves beneath it (zero without a scroll).
+        next.set(snapshot.activeId, {
+          x: snapshot.delta.x + snapshot.compensation.x,
+          y: snapshot.delta.y + snapshot.compensation.y,
+        });
       }
       targets.current = next;
       for (const [id, rig] of rigs.current) {
         if (id === snapshot.activeId) {
-          rig.x.jump(snapshot.delta.x);
-          rig.y.jump(snapshot.delta.y);
+          const entry = next.get(id);
+          rig.x.jump(entry?.x ?? 0);
+          rig.y.jump(entry?.y ?? 0);
           rig.stage.flush();
           continue;
         }

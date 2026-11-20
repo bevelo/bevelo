@@ -165,6 +165,16 @@ function release(clientY = 170): void {
   flush();
 }
 
+/**
+ * A drop commits when the landing glide finishes, not at pointerup: the dragged
+ * row animates to its prospective slot for `gapDurationMs` (180 by default)
+ * before the host is told to adopt the order. Tests that assert the commit
+ * await the glide; tests about the drag itself never reach it.
+ */
+function afterDrop(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 260));
+}
+
 afterEach(() => {
   for (const instance of instances.splice(0)) instance.dispose();
   for (const frame of loops.splice(0)) frame.dispose();
@@ -214,7 +224,7 @@ describe("sortable engine rendering", () => {
 });
 
 describe("sortable engine pointer drag", () => {
-  it("reorders past the activation distance and reports the order once", () => {
+  it("reorders past the activation distance and reports the order once", async () => {
     const calls: string[][] = [];
     let current: Instance | undefined;
     const { instance, frame } = mount({
@@ -236,6 +246,7 @@ describe("sortable engine pointer drag", () => {
     expect(instance.api.order()).toEqual(["b", "a", "c"]);
 
     release();
+    await afterDrop();
     expect(calls).toEqual([["b", "a", "c"]]);
     expect(instance.element.getAttribute("data-state")).toBe("idle");
     expect(item(instance, "a").hasAttribute("data-dragging")).toBe(false);
@@ -245,7 +256,7 @@ describe("sortable engine pointer drag", () => {
     expect(tabbable(instance)).toHaveLength(1);
   });
 
-  it("measures the adopted order before the next drag", () => {
+  it("measures the adopted order before the next drag", async () => {
     const calls: string[][] = [];
     let current: Instance | undefined;
     // update() refills defaults, so the host passes the callback it still wants.
@@ -259,6 +270,7 @@ describe("sortable engine pointer drag", () => {
     press(instance, "a");
     travel(instance, 1);
     release();
+    await afterDrop();
     expect(itemsOf(instance)).toEqual(["b", "a", "c"]);
 
     // The host reordered the DOM, which is a layout change no scroll reports: the next
@@ -269,6 +281,7 @@ describe("sortable engine pointer drag", () => {
     expect(instance.api.overId).toBe("a");
     expect(instance.api.order()).toEqual(["a", "b", "c"]);
     release();
+    await afterDrop();
     expect(calls).toEqual([
       ["b", "a", "c"],
       ["a", "b", "c"],
@@ -326,7 +339,7 @@ describe("sortable engine pointer drag", () => {
     expect(instance.api.order()).toEqual(["a", "b", "c"]);
   });
 
-  it("drags along the horizontal axis with the plan on x", () => {
+  it("drags along the horizontal axis with the plan on x", async () => {
     const calls: string[][] = [];
     const { instance, frame } = mount({
       orientation: "horizontal",
@@ -340,6 +353,7 @@ describe("sortable engine pointer drag", () => {
     frame.advance(400);
     expect(translateOf(item(instance, "b"))).toEqual({ x: -ROW, y: 0 });
     release();
+    await afterDrop();
     expect(calls).toEqual([["b", "a", "c"]]);
   });
 
@@ -357,7 +371,7 @@ describe("sortable engine pointer drag", () => {
     expect(itemsOf(instance)).toEqual(["a", "b", "c"]);
   });
 
-  it("drags from the handle only when a handle is asked for", () => {
+  it("drags from the handle only when a handle is asked for", async () => {
     const calls: string[][] = [];
     const { instance } = mount({ handle: true, onSortChange: (ids) => calls.push(ids) });
     stubLayout(instance);
@@ -375,6 +389,7 @@ describe("sortable engine pointer drag", () => {
     travel(instance, 1);
     expect(instance.api.overId).toBe("b");
     release();
+    await afterDrop();
     expect(calls).toEqual([["b", "a", "c"]]);
   });
 

@@ -44,8 +44,10 @@
 
 import type {
   DragController,
+  DragControllerOptions,
   DragLifecycleEvent,
   DragSpace,
+  DraggableNode,
   PlanEntry,
 } from "@ui-kit/dnd";
 import {
@@ -58,7 +60,7 @@ import {
   sortablePlan,
   sortableStrategy,
 } from "@ui-kit/dnd";
-import type { FrameLoop, Rect } from "@ui-kit/runtime";
+import type { ActivationOptions, FrameLoop, Rect } from "@ui-kit/runtime";
 import { createFrameLoop } from "@ui-kit/runtime";
 import type { ResolvedPolicy, Stage, Track } from "@ui-kit/motion";
 import { createStage, tweenSegment } from "@ui-kit/motion";
@@ -173,6 +175,8 @@ export const sortableEngine = defineComponent({
     orientation: prop.choice(["vertical", "horizontal"], "vertical"),
     /** Pointer travel, in pixels, that turns a press into a drag. */
     activationDistance: prop.number(4),
+    /** Edge scrolling while a drag is in flight: the window and scrollable ancestors. */
+    autoScroll: prop.boolean(true),
     /** Drag only from each row's handle element, when the row body must stay clickable. */
     handle: prop.boolean(false),
     disabled: prop.boolean(false),
@@ -242,6 +246,9 @@ export const sortableEngine = defineComponent({
 
     /** The keyboard gesture, if one is lifted. Pointer drags live in the controller. */
     let keyboard: KeyboardDrag | undefined;
+    /** A drop's settle glide in flight; the commit waits for it so the host's
+     * reorder lands on the arrangement the rows already show. */
+    let glideTimer: ReturnType<typeof setTimeout> | undefined;
 
     /**
      * The gap policy, resolved once but reading its duration at build time: the duration
@@ -356,9 +363,50 @@ export const sortableEngine = defineComponent({
       });
     };
 
+    /**
+     * Where the dragged row should land when the drag ends, in layout offsets —
+     * or undefined when there is nothing to animate (no reorder, instant gaps,
+     * reduced motion, a broken rect).
+     *
+     * `moveWithin` answers centre-to-centre in the *current* layout, which is
+     * exactly the frame the glide runs in: the rows still show the prospective
+     * arrangement, so the dragged row sliding to its slot offset finishes the
+     * picture the pointer started. The commit then adopts that same order, and
+     * every offset returns to zero on a layout that already matches it.
+     */
+    const glideTarget = (
+      activeId: string | undefined,
+      order: readonly string[],
+    ): Offset | undefined => {
+      if (activeId === undefined) return undefined;
+      const p = props.peek();
+      if (!p.animateGaps || p.gapDurationMs <= 0) return undefined;
+      if (p.reducedMotion ?? prefersReducedMotion()) return undefined;
+      const ids = p.items;
+      const from = ids.indexOf(activeId);
+      const to = order.indexOf(activeId);
+      if (from < 0 || to < 0 || from === to) return undefined;
+      const rects = ids.map((id) => space.rectOf(id) ?? ZERO_RECT);
+      const move = moveWithin(rects, from, to);
+      const landed = move?.moved;
+      if (landed === undefined) return undefined;
+      if (!Number.isFinite(landed.dx) || !Number.isFinite(landed.dy)) return undefined;
+      if (landed.dx === 0 && landed.dy === 0) return undefined;
+      return { x: landed.dx, y: landed.dy };
+    };
+
+    const clearGlide = (): void => {
+      if (glideTimer === undefined) return;
+      clearTimeout(glideTimer);
+      glideTimer = undefined;
+    };
+
     /** The drag's own answers, mirrored into the one signal the view reads. */
     const onDragEvent = (event: DragLifecycleEvent): void => {
       const snapshot = event.snapshot;
+      // A new gesture or an abandoned one supersedes a drop glide still waiting
+      // on its timer: the commit it carries belongs to a drag that is over.
+      if (event.type === "start" || event.type === "cancel") clearGlide();
       publishInteraction({
         phase: snapshot.phase,
         activeId: snapshot.activeId,
@@ -372,20 +420,51 @@ export const sortableEngine = defineComponent({
           const next = new Map<string, Offset>();
           for (const [id, entry] of plan) next.set(id, { x: entry.x, y: entry.y });
           const activeId = snapshot.activeId;
-          // The plan deliberately has no entry for the dragged row; its own intent is the
-          // pointer, and the jump below is what keeps the lane from re-segmenting to zero.
-          if (activeId !== undefined) next.set(activeId, { x: snapshot.delta.x, y: snapshot.delta.y });
+          // The plan deliberately has no entry for the dragged row; its own intent is
+          // where the pointer put it — delta plus the scroll the layout took under the
+          // drag, which is what keeps it glued while the list moves beneath it.
+          const visual =
+            activeId === undefined
+              ? undefined
+              : {
+                  x: snapshot.delta.x + snapshot.compensation.x,
+                  y: snapshot.delta.y + snapshot.compensation.y,
+                };
+          if (activeId !== undefined && visual !== undefined) next.set(activeId, visual);
           applyPlan(next);
-          if (activeId !== undefined) follow(activeId, snapshot.delta);
+          if (activeId !== undefined && visual !== undefined) follow(activeId, visual);
           return;
         }
         case "end": {
-          // One commit per gesture, with the order the drag was showing. The host is
-          // expected to adopt it; until it does, the rows go back to their slots.
-          commit(snapshot.order);
-          resetOffsets();
+          const order = snapshot.order;
+          const activeId = snapshot.activeId;
+          // The session leaves "settling" now — the glide is the component's own
+          // animation, not the engine's, so the controller is free for the next
+          // press while the row finishes its slide.
           controller?.settle();
-          publishInteraction(IDLE);
+          publishInteraction({ phase: "settling", activeId, overId: undefined });
+          const finish = (): void => {
+            glideTimer = undefined;
+            // One commit per gesture, with the order the drag was showing. The host is
+            // expected to adopt it; until it does, the rows go back to their slots.
+            commit(order);
+            resetOffsets();
+            publishInteraction(IDLE);
+          };
+          const landing = glideTarget(activeId, order);
+          if (activeId === undefined || landing === undefined) {
+            finish();
+            return;
+          }
+          // Glide in the prospective frame: the displaced rows already show their
+          // new slots, so the dragged row animating to its own slot offset completes
+          // the arrangement instead of snapping. intent() reads `targets`, so the
+          // track re-segments from the value follow() last jumped to.
+          const next = new Map(targets);
+          next.set(activeId, landing);
+          targets = next;
+          rows.get(activeId)?.stage.request();
+          glideTimer = setTimeout(finish, Math.max(1, props.peek().gapDurationMs));
           return;
         }
         case "cancel": {
@@ -394,6 +473,32 @@ export const sortableEngine = defineComponent({
           return;
         }
       }
+    };
+
+    /**
+     * The activation contract, resolved per pointerdown — the split dnd-kit's
+     * PointerSensor makes between its activators:
+     *
+     *   touch    a 250 ms hold with 5 px of drift tolerance, so a scroll gesture
+     *            wins the press instead of becoming a drag
+     *   handle   any movement grabs immediately; the press itself still has to
+     *            happen, so a click on the handle survives
+     *   mouse    `activationDistance` of travel, or a 200 ms hold — the dnd-kit
+     *            distance-or-delay default
+     */
+    const activationFor = (): (
+      event: PointerEvent,
+      node: DraggableNode,
+    ) => ActivationOptions | undefined => {
+      return (event: PointerEvent, node: DraggableNode): ActivationOptions | undefined => {
+        if (event.pointerType === "touch") return { delayMs: 250, tolerance: 5 };
+        if (node.handle !== undefined) return { distance: 0 };
+        return {
+          distance: props.peek().activationDistance,
+          delayMs: 200,
+          tolerance: 10,
+        };
+      };
     };
 
     /** The strategy the controller collides with: the list's axis first, centre as fallback. */
@@ -474,7 +579,8 @@ export const sortableEngine = defineComponent({
         if (element !== undefined) ensureStage(id, element);
       }
 
-      const desiredKey = p.orientation + ":" + String(p.activationDistance);
+      const desiredKey =
+        p.orientation + ":" + String(p.activationDistance) + ":" + (p.autoScroll ? "1" : "0");
       if (controller !== undefined && controllerKey !== desiredKey) {
         // Orientation and the activation threshold are controller options, fixed when it
         // is created. Re-creating is the honest way to honour a host that changes them.
@@ -496,7 +602,8 @@ export const sortableEngine = defineComponent({
           space,
           frame: frame(),
           collision: collisionFor(p.orientation),
-          activation: { distance: p.activationDistance },
+          activation: activationFor(),
+          ...(p.autoScroll ? { autoScroll: {} } : {}),
           onEvent: onDragEvent,
         });
         controllerKey = desiredKey;
@@ -716,6 +823,7 @@ export const sortableEngine = defineComponent({
     };
 
     scope.add(() => {
+      clearGlide();
       teardownAttachments();
       controller?.dispose();
       controller = undefined;

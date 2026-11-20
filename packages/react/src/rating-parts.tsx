@@ -49,12 +49,15 @@ export const RatingRoot = Object.assign(
 const parts = createParts({
   star: (props, { tag }) => createElement(tag, props, props.children as ReactNode),
   rating: (props, { tag }) => createElement(tag, props, props.children as ReactNode),
+  input: (props, { tag }) => createElement(tag, props, props.children as ReactNode),
 });
 
 export const {
   star: RatingStar,
   rating: RatingSurface,
+  input: RatingInput,
 } = parts;
 
 /** The `star` part. */
 /** The `rating` part. */
+/** The `input` part. */

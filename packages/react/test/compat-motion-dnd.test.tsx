@@ -17,6 +17,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createManualFrameLoop } from "@ui-kit/runtime";
 import type { ManualFrameLoop } from "@ui-kit/runtime";
 import type {
+  DropAnimationContext,
   MotionProps,
   MotionTransition,
   MotionValueFacade,
@@ -715,13 +716,191 @@ describe("the documented gaps are refused rather than approximated", () => {
     expectRefusal(<Loose />);
   });
 
-  it("refuses a DragOverlay drop animation", () => {
-    expectRefusal(
-      <DndContext>
-        <DragOverlay dropAnimation={{ duration: 0.2 }}>
+  it("accepts a DragOverlay dropAnimation options bag without refusing", () => {
+    // jsdom has no WAAPI, so the flight collapses to the same immediate settle
+    // dropAnimation={null} gives — what is asserted here is that the value is
+    // no longer refused at all.
+    const frames = loop();
+    let ended = 0;
+    function Row(): ReactElement {
+      const state = useDraggable({ id: "a" });
+      return <div ref={state.setNodeRef} data-row="a" />;
+    }
+    const mounted = mount(
+      <DndContext frame={frames} onDragEnd={() => ended++}>
+        <Row />
+        <DragOverlay dropAnimation={{ duration: 120, easing: "ease-out" }}>
           <span />
         </DragOverlay>
       </DndContext>,
     );
+    const element = mustElement(mounted.container, "[data-row='a']");
+    stubRect(element, { x: 0, y: 0, width: 100, height: 40 });
+    act(() => {
+      element.dispatchEvent(pointerEvent("pointerdown", { clientX: 50, clientY: 50 }));
+    });
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: 50, clientY: 60, timeStamp: 1010 }));
+    });
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointerup", { clientX: 50, clientY: 60, timeStamp: 1020 }));
+    });
+    expect(ended).toBe(1);
+    expect(document.querySelector("[data-drag-overlay]")).toBeNull();
+    mounted.unmount();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// DragOverlay dropAnimation: the flight owns the settle
+// ---------------------------------------------------------------------------
+
+describe("DragOverlay dropAnimation", () => {
+  /** A rect the test can move mid-drag, the way a committed reorder moves the row. */
+  function mutableRect(
+    element: Element,
+    home: () => { x: number; y: number; width: number; height: number },
+  ): void {
+    Object.defineProperty(element, "getBoundingClientRect", {
+      configurable: true,
+      value: () => {
+        const box = home();
+        return {
+          ...box,
+          top: box.y,
+          left: box.x,
+          right: box.x + box.width,
+          bottom: box.y + box.height,
+          toJSON: () => box,
+        };
+      },
+    });
+  }
+
+  function dragRow(element: HTMLElement, toY: number): void {
+    act(() => {
+      element.dispatchEvent(pointerEvent("pointerdown", { clientX: 50, clientY: 50 }));
+    });
+    // The first move is the activation: the drag's origin becomes that point,
+    // so the delta the flight measures is toY - 52, not toY - 50.
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: 50, clientY: 52, timeStamp: 1005 }));
+    });
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: 50, clientY: toY, timeStamp: 1010 }));
+    });
+  }
+
+  it("holds the settle for the function's promise and hands it the flight context", async () => {
+    const frames = loop();
+    const seen: DropAnimationContext[] = [];
+    let release: (() => void) | undefined;
+    const dropAnimation = (context: DropAnimationContext): Promise<void> => {
+      seen.push(context);
+      return new Promise<void>((resolve) => {
+        release = resolve;
+      });
+    };
+    let isDragging = false;
+    function Row(): ReactElement {
+      const state = useDraggable({ id: "a", data: { kind: "row" } });
+      isDragging = state.isDragging;
+      return <div ref={state.setNodeRef} data-row="a" />;
+    }
+    // The row's home starts at y=0; onDragEnd "commits" it at y=200, which is
+    // what the flight's `to` must measure AFTER the commit, not before.
+    let home = { x: 0, y: 0, width: 100, height: 40 };
+    const mounted = mount(
+      <DndContext
+        frame={frames}
+        onDragEnd={() => {
+          home = { x: 0, y: 200, width: 100, height: 40 };
+        }}
+      >
+        <Row />
+        <DragOverlay dropAnimation={dropAnimation}>
+          <span data-ghost="" />
+        </DragOverlay>
+      </DndContext>,
+    );
+    const element = mustElement(mounted.container, "[data-row='a']");
+    mutableRect(element, () => home);
+    dragRow(element, 122);
+
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointerup", { clientX: 50, clientY: 122, timeStamp: 1020 }));
+    });
+
+    // The end event did not settle: the overlay is still mounted, still dragging,
+    // and the host's function has been handed the measured flight exactly once.
+    const overlay = document.querySelector("[data-drag-overlay]");
+    expect(overlay).not.toBeNull();
+    expect(isDragging).toBe(true);
+    expect(seen).toHaveLength(1);
+    const context = seen[0];
+    expect(context?.active.id).toBe("a");
+    expect(context?.active.data).toEqual({ kind: "row" });
+    expect(context?.element).toBe(element);
+    expect(context?.overlay).toBe(overlay);
+    // Released at home(0) + delta(70); the committed home is y=200.
+    expect(context?.from).toEqual({ x: 0, y: 70 });
+    expect(context?.to).toEqual({ x: 0, y: 200 });
+    // The drawn translation at release: the same delta the drag events report.
+    expect(context?.translate).toEqual({ x: 0, y: 70 });
+    expect(context?.moved).toBe(true);
+
+    await act(async () => {
+      release?.();
+    });
+    expect(document.querySelector("[data-drag-overlay]")).toBeNull();
+    expect(isDragging).toBe(false);
+    mounted.unmount();
+  });
+
+  it("flies the overlay back to its origin on cancel", async () => {
+    const frames = loop();
+    const seen: DropAnimationContext[] = [];
+    let release: (() => void) | undefined;
+    const dropAnimation = (context: DropAnimationContext): Promise<void> => {
+      seen.push(context);
+      return new Promise<void>((resolve) => {
+        release = resolve;
+      });
+    };
+    function Row(): ReactElement {
+      const state = useDraggable({ id: "a" });
+      return <div ref={state.setNodeRef} data-row="a" />;
+    }
+    const home = { x: 0, y: 0, width: 100, height: 40 };
+    const mounted = mount(
+      <DndContext frame={frames}>
+        <Row />
+        <DragOverlay dropAnimation={dropAnimation}>
+          <span />
+        </DragOverlay>
+      </DndContext>,
+    );
+    const element = mustElement(mounted.container, "[data-row='a']");
+    mutableRect(element, () => home);
+    dragRow(element, 122);
+
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointercancel", { clientX: 50, clientY: 122, timeStamp: 1020 }));
+    });
+
+    // A cancel never enters the settling phase; the return flight still runs and
+    // the function still owns its completion.
+    expect(document.querySelector("[data-drag-overlay]")).not.toBeNull();
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.from).toEqual({ x: 0, y: 70 });
+    expect(seen[0]?.to).toEqual({ x: 0, y: 0 });
+    expect(seen[0]?.translate).toEqual({ x: 0, y: 70 });
+    expect(seen[0]?.moved).toBe(true);
+
+    await act(async () => {
+      release?.();
+    });
+    expect(document.querySelector("[data-drag-overlay]")).toBeNull();
+    mounted.unmount();
   });
 });

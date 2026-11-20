@@ -27,3 +27,6 @@ export const RatingStar = createSolidPart(RatingContext, "star");
 
 /** The `rating` part. */
 export const RatingSurface = createSolidPart(RatingContext, "rating");
+
+/** The `input` part. */
+export const RatingInput = createSolidPart(RatingContext, "input");

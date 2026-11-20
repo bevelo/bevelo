@@ -11,16 +11,10 @@
 // frameworks is a mapping, and a hand-written mapping drifts the first time a
 // port is added.
 //
-// The React tree is the only one with more than one variant per component, so the
-// React fixture takes the variant the other three frameworks port: the ports are
-// generated from a curated variant list (examples/scripts/generate-framework-examples.mjs),
-// and the port file's own name is that variant. Where a component has no ports at
-// all (slider-ported), React falls back to its basic variant, then to its first.
-//
-// It refuses to guess: a framework directory with more than one file, a React
-// component with no variants, or a React variant id the doc module does not
-// declare all throw with the path that is wrong, rather than emitting a fixture
-// that mounts nothing.
+// A fixture mounts one variant per framework, so a ported directory may carry
+// several (input and slider port every variant): the pick is "basic" when the
+// port has it, else the first variant — the same rule reactVariant applies to
+// React's own fallback. The React fixture takes the variant the ports picked.
 //
 // It is idempotent: a file is written only when its content differs, and files it
 // wrote for a component or framework that is gone are removed. --check reports
@@ -66,6 +60,9 @@ function variantsOf(component, framework) {
 function components() {
   return readdirSync(componentsRoot, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
+    // A component can ship framework ports the harness does not mount — sheet is
+    // web-components-only — and a fixture needs the React variant to anchor on.
+    .filter((entry) => existsSync(join(componentsRoot, entry.name, "react")))
     .map((entry) => entry.name)
     .sort();
 }
@@ -305,14 +302,11 @@ for (const component of names) {
   const ports = {};
   for (const framework of ["vue", "solid", "svelte"]) {
     const variants = variantsOf(component, framework);
-    if (variants.length > 1) {
-      throw new Error(
-        `examples/components/${component}/${framework} has ${variants.length} variants (${variants.map((entry) => entry.variant).join(", ")}); a fixture mounts one. Pick one in the generator.`,
-      );
+    if (variants.length === 0) {
+      continue;
     }
-    if (variants.length === 1) {
-      ports[framework] = variants[0].variant;
-    }
+    const basic = variants.find((entry) => entry.variant === "basic");
+    ports[framework] = (basic ?? variants[0]).variant;
   }
 
   const keep = ["styles.css"];

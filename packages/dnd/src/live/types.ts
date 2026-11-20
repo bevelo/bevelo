@@ -7,7 +7,7 @@
 //
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
-import type { FrameLoop, Rect, RectCache } from "@ui-kit/runtime";
+import type { ActivationConstraints, FrameLoop, Rect, RectCache } from "@ui-kit/runtime";
 import type { Strategy } from "../collision";
 import type { Point } from "../geometry";
 import type { Modifier } from "../modifiers";
@@ -41,6 +41,14 @@ export interface DragSnapshot {
   readonly activeId: string | undefined;
   /** Where the pointer has taken the active node, from the activation point. */
   readonly delta: Point;
+  /**
+   * How far the layout moved under the drag since activation — what a scroll
+   * (manual or auto) did to every item's slot. `delta + compensation` is the
+   * translate that keeps the dragged element under the pointer; `delta` alone is
+   * what collision and ordering reason about, because candidate rects are
+   * measured in the same moved layout.
+   */
+  readonly compensation: Point;
   readonly overId: string | undefined;
   readonly overContainerId: string | undefined;
   /** The order the list would have if the drag ended now, in item order. */
@@ -110,8 +118,27 @@ export interface DragControllerOptions {
   readonly modifiers?: readonly Modifier[];
   /** The rect cache. Without one, one is created per controller. */
   readonly cache?: RectCache;
-  /** When a press becomes a drag. Passed to the pointer tracker. */
-  readonly activation?: { readonly distance?: number; readonly delayMs?: number; readonly tolerance?: number };
+  /**
+   * When a press becomes a drag. A plain object applies to every node; a list is
+   * several constraints racing on the same press (the dnd-kit shape of stacked
+   * pointer sensors, first satisfied wins); a function is resolved per pointerdown
+   * with the node and the event, which is how touch gets a long-press while a
+   * handle gets an instant grab — or how a press on a nested control is refused
+   * by answering `null` (the dnd-kit PointerSensor activator split, extended to
+   * the target).
+   */
+  readonly activation?:
+    | ActivationConstraints
+    | ((
+        event: PointerEvent,
+        node: DraggableNode,
+      ) => ActivationConstraints | null | undefined);
+  /**
+   * Edge scrolling while dragging: the window and the active element's scrollable
+   * ancestors scroll when the pointer sits in their edge zone. Undefined disables
+   * it; an empty object takes the policy's defaults.
+   */
+  readonly autoScroll?: { readonly threshold?: number; readonly maxSpeed?: number };
   /** Called for every event, in order. */
   readonly onEvent?: (event: DragLifecycleEvent) => void;
   /** The order the items would take, when the host wants sortable behaviour. */

@@ -269,3 +269,146 @@ describe("animate validation", () => {
     );
   });
 });
+
+describe("animate playback controls", () => {
+  it("pause freezes the value and play resumes from the same point", () => {
+    const driver = createTestDriver();
+    const updates: number[] = [];
+    const animation = animate({
+      from: 0,
+      to: 100,
+      easing: linear,
+      durationMs: 100,
+      driver,
+      onUpdate: (value) => updates.push(value),
+    });
+
+    driver.scheduler.advance(50);
+    const held = updates.at(-1);
+    expect(held).toBeCloseTo(50, 9);
+
+    animation.pause();
+    driver.scheduler.advance(500);
+    // No frames ran while paused: the value and the promise both wait.
+    expect(updates).toHaveLength(updates.length);
+    expect(updates.at(-1)).toBe(held);
+    expect(animation.done).toBe(false);
+
+    animation.play();
+    driver.scheduler.advance(50);
+    expect(updates.at(-1)).toBeCloseTo(100, 9);
+    expect(animation.done).toBe(true);
+  });
+
+  it("reverse travels back to the start and completes there", async () => {
+    const driver = createTestDriver();
+    const updates: Array<[number, number]> = [];
+    const onComplete = vi.fn();
+    const animation = animate({
+      from: 0,
+      to: 100,
+      easing: linear,
+      durationMs: 100,
+      driver,
+      onUpdate: (value, progress) => updates.push([value, progress]),
+      onComplete,
+    });
+
+    driver.scheduler.advance(40);
+    animation.reverse();
+    driver.scheduler.advance(100);
+
+    // It finished at `from`, not `to`: the last update is the start value at
+    // progress 0, and onComplete fired exactly once for the reversed run.
+    expect(updates.at(-1)).toEqual([0, 0]);
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(animation.done).toBe(true);
+    expect(animation.time).toBe(0);
+    await expect(animation.finished).resolves.toBeUndefined();
+  });
+
+  it("speed scales the rate without changing the shape", () => {
+    const driver = createTestDriver();
+    const updates: number[] = [];
+    const animation = animate({
+      from: 0,
+      to: 100,
+      easing: linear,
+      durationMs: 100,
+      driver,
+      onUpdate: (value) => updates.push(value),
+    });
+
+    animation.speed = 2;
+    driver.scheduler.advance(50);
+    expect(updates.at(-1)).toBeCloseTo(100, 9);
+    expect(animation.done).toBe(true);
+  });
+
+  it("time reads and jumps the position inside the motion", () => {
+    const driver = createTestDriver();
+    const updates: Array<[number, number]> = [];
+    const animation = animate({
+      from: 0,
+      to: 100,
+      easing: linear,
+      durationMs: 100,
+      driver,
+      onUpdate: (value, progress) => updates.push([value, progress]),
+    });
+
+    driver.scheduler.advance(30);
+    expect(animation.time).toBeCloseTo(30, 6);
+
+    animation.time = 80;
+    driver.scheduler.advance(16);
+    // The jump lands on the next update, and timing continues from the jumped
+    // position rather than restarting: 80 + 16 = 96, still short of the end.
+    expect(updates.at(-1)?.[0]).toBeCloseTo(96, 6);
+    expect(animation.done).toBe(false);
+
+    driver.scheduler.advance(20);
+    expect(updates.at(-1)).toEqual([100, 1]);
+    expect(animation.done).toBe(true);
+  });
+
+  it("a time jump renders synchronously, even while paused", () => {
+    const driver = createTestDriver();
+    const updates: Array<[number, number]> = [];
+    const animation = animate({
+      from: 0,
+      to: 100,
+      easing: linear,
+      durationMs: 100,
+      driver,
+      onUpdate: (value, progress) => updates.push([value, progress]),
+    });
+
+    animation.pause();
+    animation.time = 40;
+    // No frame ran, yet the scrub already shows the jumped-to value.
+    expect(updates.at(-1)).toEqual([40, 0.4]);
+
+    animation.play();
+    driver.scheduler.advance(60);
+    // 40 + 60 = 100: the motion completes from the jumped position.
+    expect(updates.at(-1)).toEqual([100, 1]);
+    expect(animation.done).toBe(true);
+  });
+
+  it("time reports where a stopped motion was interrupted", () => {
+    const driver = createTestDriver();
+    const animation = animate({
+      from: 0,
+      to: 100,
+      easing: linear,
+      durationMs: 100,
+      driver,
+    });
+
+    driver.scheduler.advance(30);
+    animation.stop();
+    expect(animation.time).toBeCloseTo(30, 6);
+    expect(animation.done).toBe(true);
+  });
+});

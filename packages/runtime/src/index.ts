@@ -2,7 +2,8 @@
 // a media query, a pointer — and the types that describe them.
 
 export type {
-  ActivationOptions, Beat, CancelReason, Environment, FrameJob, FrameLoop, FrameStats,
+  ActivationConstraints, ActivationOptions, ActivationResolver, Beat, CancelReason,
+  Environment, FrameJob, FrameLoop, FrameStats,
   JobKind, ManualFrameLoop, MeasureOptions, Point, PointerSignal, PointerTracker,
   PointerTrackerOptions, Rect, RectCache, Scheduler, SignalBase, Size,
 } from "./types";

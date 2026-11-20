@@ -38,6 +38,8 @@ Where the surface is the same, the names are the same on purpose: a host that mo
 | `scrollMargin` | same | item offsets stay **list-relative** rather than including the margin, so a renderer never subtracts it |
 | `scrollPaddingStart` / `scrollPaddingEnd` | same | affects `scrollToIndex` only; the window is unchanged, so rows under translucent chrome stay mounted |
 | `rangeExtractor` | same shape, `{ range, count }` | answers are normalised (in-range, ascending, de-duplicated); `withStickyIndices([0])` is the pinned-header policy |
+| `anchorTo: "end"`, `followOnAppend`, `scrollEndThreshold` | same names, chat contract | an at-end viewport stays pinned while the total grows, and appends follow only when the reader was already within the threshold; prepend-stability by key stays host-driven through `anchorFor`/`reconcileAnchor` |
+| `isAtEnd`, `getDistanceFromEnd`, `scrollToEnd` | same | the "jump to latest" affordance reads the same predicate the pin consults |
 | `useWindowVirtualizer` | same | binds to `document.scrollingElement`, so it is the same engine path, not a second one |
 | `measureElement` per-element `ResizeObserver` bookkeeping | inlined in the engine | one observer per element, reused across re-renders |
 | — | **`gridWindow`** | both axes windowed independently, with frozen rows/columns reported separately |
@@ -67,6 +69,8 @@ neither is virtualisation.
 | rect geometry, five collision strategies with deterministic tie-breaks | same, plus `spatial` for direction-aware keyboard arrow steps |
 | pointer sensor, keyboard sensor | **both as pure reducers over one session machine** — a keyboard drag is the same code path, not a reimplementation |
 | modifiers (restrict to window/rect, grid snap, axis lock) | the `Modifier` chain, applied once per move |
+| autoScroll (edge scrolling near viewport bounds) | `autoScroll` on the controller and on the compat `DndContext`: window plus every scrollable ancestor, `threshold` kept, `maxSpeed` this engine's own cap |
+| scroll compensation while autoscrolling | `snapshot.compensation` plus the rect cache's scroll/resize invalidation |
 | multiple containers, cross-container dragging | `containerAt`, `insertionFor`, `moveAcrossContainers`, `applyBoardMove` |
 | sortable, animation of siblings | the plan (measured slots) plus `sortable-engine`, which applies it through motion stages |
 | droppable zones, file drops | not implemented: a file drop is a `drop` event and a policy, not a decision the engine has an opinion about |

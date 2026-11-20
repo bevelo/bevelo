@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import type { RefObject } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { VirtualList } from "@ui-kit/react";
 import type { VirtualListAlign } from "@ui-kit/core";
 import type { ComponentDoc } from "../types";
@@ -8,6 +7,25 @@ import type { ComponentDoc } from "../types";
 interface VirtualListHandle {
   element: HTMLElement;
   api: { scrollToIndex(index: number, align?: VirtualListAlign): void };
+}
+
+/**
+ * The instance handle as state, plus the ref callback that feeds it.
+ *
+ * A ref object is not enough here: on a server-rendered page the first
+ * hydration pass has no instance, so an effect that reads `ref.current` once
+ * finds nothing and never looks again — the rows stay empty forever. State
+ * re-runs the effect when the instance actually arrives.
+ */
+function useVirtualListHandle(): readonly [
+  VirtualListHandle | null,
+  (value: unknown) => void,
+] {
+  const [handle, setHandle] = useState<VirtualListHandle | null>(null);
+  const ref = useCallback((value: unknown) => {
+    setHandle(value as VirtualListHandle | null);
+  }, []);
+  return [handle, ref] as const;
 }
 
 const invoiceLabel = (index: number): string => "Invoice " + String(index + 1);
@@ -19,13 +37,13 @@ const invoiceLabel = (index: number): string => "Invoice " + String(index + 1);
  * a render prop the component deliberately does not have.
  */
 function useFilledRows(
-  list: RefObject<VirtualListHandle | null>,
+  list: VirtualListHandle | null,
   format: (index: number) => string,
   onWindow: (visible: string) => void,
   emptyText = "",
 ): void {
   useEffect(() => {
-    const root = list.current?.element;
+    const root = list?.element;
     if (root === undefined) {
       return;
     }
@@ -63,11 +81,11 @@ function useFilledRows(
  * the renderRow variant needs the window, not the row text.
  */
 function useVisibleWindow(
-  list: RefObject<VirtualListHandle | null>,
+  list: VirtualListHandle | null,
   onWindow: (visible: string) => void,
 ): void {
   useEffect(() => {
-    const root = list.current?.element;
+    const root = list?.element;
     if (root === undefined) {
       return;
     }
@@ -110,12 +128,12 @@ export const doc: ComponentDoc = {
       description:
         "A thousand rows in a 200px scroller. Only the visible window exists, and the log reads the component's own data-visible attribute as the window moves.",
       render() {
-        const list = useRef<VirtualListHandle | null>(null);
+        const [list, listRef] = useVirtualListHandle();
         const [windowText, setWindowText] = useState("");
         useFilledRows(list, invoiceLabel, setWindowText);
         return (
           <div className="stack">
-            <VirtualList ref={list} label="Invoices" count={1000} itemSize={28} height={200} />
+            <VirtualList ref={listRef} label="Invoices" count={1000} itemSize={28} height={200} />
             <p className="muted" data-log>
               rendered window (end exclusive): {windowText === "" ? "not measured yet" : windowText}
             </p>
@@ -129,12 +147,12 @@ export const doc: ComponentDoc = {
       description:
         "count={0} renders the data-empty slot instead of rows. The component has no message of its own, so the example fills that slot the same way it fills rows.",
       render() {
-        const list = useRef<VirtualListHandle | null>(null);
+        const [list, listRef] = useVirtualListHandle();
         const [windowText, setWindowText] = useState("");
         useFilledRows(list, invoiceLabel, setWindowText, "No invoices match this filter");
         return (
           <div className="stack">
-            <VirtualList ref={list} label="Invoices" count={0} itemSize={28} height={80} />
+            <VirtualList ref={listRef} label="Invoices" count={0} itemSize={28} height={80} />
             <p className="muted" data-log>
               data-visible: {windowText === "" ? "not measured yet" : windowText}
             </p>
@@ -148,23 +166,23 @@ export const doc: ComponentDoc = {
       description:
         "scrollToIndex is the imperative API: the host can put any row at the start, centre or end of the viewport without knowing the scroll arithmetic, and the window follows.",
       render() {
-        const list = useRef<VirtualListHandle | null>(null);
+        const [list, listRef] = useVirtualListHandle();
         const [windowText, setWindowText] = useState("");
         useFilledRows(list, invoiceLabel, setWindowText);
         return (
           <div className="stack">
             <div className="row">
-              <button type="button" onClick={() => list.current?.api.scrollToIndex(0, "start")}>
+              <button type="button" onClick={() => list?.api.scrollToIndex(0, "start")}>
                 First row
               </button>
-              <button type="button" onClick={() => list.current?.api.scrollToIndex(500, "center")}>
+              <button type="button" onClick={() => list?.api.scrollToIndex(500, "center")}>
                 Row 500 in the centre
               </button>
-              <button type="button" onClick={() => list.current?.api.scrollToIndex(999, "end")}>
+              <button type="button" onClick={() => list?.api.scrollToIndex(999, "end")}>
                 Last row
               </button>
             </div>
-            <VirtualList ref={list} label="Invoices" count={1000} itemSize={28} height={200} />
+            <VirtualList ref={listRef} label="Invoices" count={1000} itemSize={28} height={200} />
             <p className="muted" data-log>
               rendered window: {windowText === "" ? "not measured yet" : windowText}
             </p>
@@ -178,8 +196,8 @@ export const doc: ComponentDoc = {
       description:
         "overscan is how many extra rows exist above and below the viewport. Zero keeps the window tight; three buys a little scrolling room at the cost of more nodes.",
       render() {
-        const tight = useRef<VirtualListHandle | null>(null);
-        const loose = useRef<VirtualListHandle | null>(null);
+        const [tight, tightRef] = useVirtualListHandle();
+        const [loose, looseRef] = useVirtualListHandle();
         const [tightWindow, setTightWindow] = useState("");
         const [looseWindow, setLooseWindow] = useState("");
         useFilledRows(tight, invoiceLabel, setTightWindow);
@@ -187,7 +205,7 @@ export const doc: ComponentDoc = {
         return (
           <div className="stack">
             <VirtualList
-              ref={tight}
+              ref={tightRef}
               label="Invoices, no overscan"
               count={500}
               itemSize={28}
@@ -198,7 +216,7 @@ export const doc: ComponentDoc = {
               overscan 0: {tightWindow === "" ? "not measured yet" : tightWindow}
             </p>
             <VirtualList
-              ref={loose}
+              ref={looseRef}
               label="Invoices, overscan three"
               count={500}
               itemSize={28}
@@ -218,13 +236,13 @@ export const doc: ComponentDoc = {
       description:
         "renderRow is a function of the data index: the React adapter converts the JSX it returns, so the row reads as a formatted invoice with a data-invoice attribute and still no per-row component state. Scroll it and the window line follows.",
       render() {
-        const list = useRef<VirtualListHandle | null>(null);
+        const [list, listRef] = useVirtualListHandle();
         const [windowText, setWindowText] = useState("");
         useVisibleWindow(list, setWindowText);
         return (
           <div className="stack">
             <VirtualList
-              ref={list}
+              ref={listRef}
               label="Invoices, rendered from JSX"
               count={1000}
               itemSize={28}

@@ -10,14 +10,20 @@
 
 import {
   cubicBezier,
+  easeEmphasis,
+  easeEnter,
+  easeExit,
   easeIn,
   easeInOut,
   easeInOutCubic,
+  easeMove,
   easeOut,
   easeOutBack,
   easeOutCubic,
   easeOutExpo,
   easeOutQuint,
+  easePop,
+  easeSpringSettle,
   linear,
   type Easing,
 } from "../easing";
@@ -61,6 +67,12 @@ const NAMED_EASES: Readonly<Record<EaseName, Easing>> = {
   easeOutQuint,
   easeOutExpo,
   easeOutBack,
+  easeEnter,
+  easeExit,
+  easeMove,
+  easeEmphasis,
+  easePop,
+  easeSpringSettle,
 };
 
 /** True for a four-number tuple: a cubic bezier, never a per-segment list. */

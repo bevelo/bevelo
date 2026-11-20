@@ -1,12 +1,8 @@
 // The jsdom harness the DOM-based checks share: a jsdom, the module hooks the
 // workspace's TypeScript needs, and one function that mounts an example.
 //
-// Two build-time scripts use it and they must see the same DOM:
-//   scripts/prerender.mjs   serialises each example's markup for the docs
-//   ../../scripts/check-a11y.mjs  mounts each example and checks its ARIA
-// A second copy of the jsdom setup would drift, and then the markup the docs
-// ship and the markup the accessibility gate inspects would not be the same
-// markup. The SSR gate deliberately does *not* use this file: it renders with no
+// ../../scripts/check-a11y.mjs mounts each example and checks its ARIA through
+// it. The SSR gate deliberately does *not* use this file: it renders with no
 // DOM at all, which is the only way to prove the server path works.
 //
 // Import order matters: the globals below have to exist before react-dom and

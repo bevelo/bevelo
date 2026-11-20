@@ -51,6 +51,7 @@ const parts = createParts({
   radio: (props, { tag }) => createElement(tag, props, props.children as ReactNode),
   label: (props, { tag }) => createElement(tag, props, props.children as ReactNode),
   group: (props, { tag }) => createElement(tag, props, props.children as ReactNode),
+  input: (props, { tag }) => createElement(tag, props, props.children as ReactNode),
 });
 
 export const {
@@ -58,9 +59,11 @@ export const {
   radio: RadioSurface,
   label: RadioLabel,
   group: RadioGroupPart,
+  input: RadioInput,
 } = parts;
 
 /** The `indicator` part. */
 /** The `radio` part. */
 /** The `label` part. */
 /** The `group` part. */
+/** The `input` part. */

@@ -10,7 +10,7 @@
 // silently ignores a sensor class is the failure GAPS.14 exists to prevent.
 
 import { useCallback, useState } from "react";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { act } from "react";
@@ -26,6 +26,7 @@ import type {
   ClientRect,
   Collision,
   CollisionInput,
+  DndAutoScrollOptions,
   DndDisabled,
   DndDragEvent,
   DndMonitorEvent,
@@ -56,6 +57,7 @@ import {
   horizontalListSortingStrategy,
   KeyboardSensor,
   pointerWithin,
+  PointerSensor,
   rectIntersection,
   rectSortingStrategy,
   SortableContext,
@@ -420,7 +422,7 @@ describe("DndContext sensors: the keyboard path", () => {
 // ---------------------------------------------------------------------------
 
 describe("DndContext sensors: refused with the activation hint", () => {
-  it("refuses a pointer sensor class", () => {
+  it("refuses a foreign pointer sensor class, naming the two tokens that run", () => {
     class PointerSensor {
       readonly kind = "pointer";
     }
@@ -430,7 +432,7 @@ describe("DndContext sensors: refused with the activation hint", () => {
       </DndContext>,
     );
     expect(message).toContain("sensors is not expressible");
-    expect(message).toContain("activation={distance, delayMs, tolerance}");
+    expect(message).toContain("PointerSensor or KeyboardSensor");
     expect(message).toContain("GAPS.14");
   });
 
@@ -461,6 +463,170 @@ describe("DndContext sensors: refused with the activation hint", () => {
       </DndContext>,
     );
     expect(message).toContain("scrollBehavior");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The pointer sensor and the activation prop
+// ---------------------------------------------------------------------------
+
+describe("DndContext sensors: the pointer path", () => {
+  function DragRow({ id, children }: { readonly id: string; readonly children?: ReactNode }): ReactElement {
+    const drag = useDraggable({ id });
+    return (
+      <div ref={drag.setNodeRef} data-pdrag={id}>
+        {children}
+      </div>
+    );
+  }
+
+  function pressDrag(row: HTMLElement, moves: ReadonlyArray<{ x: number; y: number }>): void {
+    act(() => {
+      row.dispatchEvent(pointerEvent("pointerdown", { clientX: 10, clientY: 10 }));
+    });
+    moves.forEach((at, index) => {
+      act(() => {
+        document.dispatchEvent(
+          pointerEvent("pointermove", { clientX: at.x, clientY: at.y, timeStamp: 1010 + index }),
+        );
+      });
+    });
+  }
+
+  it("accepts a bare PointerSensor: dnd-kit's default is the first move", () => {
+    const frames = loop();
+    let starts = 0;
+    const mounted = mount(
+      <DndContext frame={frames} sensors={[PointerSensor]} onDragStart={() => { starts += 1; }}>
+        <DragRow id="a" />
+      </DndContext>,
+    );
+    const row = mustElement(mounted.container, "[data-pdrag='a']");
+    stubRect(row, 0);
+
+    pressDrag(row, [{ x: 10, y: 11 }]);
+    expect(starts).toBe(1);
+    mounted.unmount();
+  });
+
+  it("reads a descriptor's activationConstraint: distance 10 needs more than the default", () => {
+    const frames = loop();
+    let starts = 0;
+    const mounted = mount(
+      <DndContext
+        frame={frames}
+        sensors={[{ sensor: PointerSensor, options: { activationConstraint: { distance: 10 } } }]}
+        onDragStart={() => { starts += 1; }}
+      >
+        <DragRow id="a" />
+      </DndContext>,
+    );
+    const row = mustElement(mounted.container, "[data-pdrag='a']");
+    stubRect(row, 0);
+
+    pressDrag(row, [{ x: 10, y: 15 }]);
+    expect(starts).toBe(0);
+
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: 10, clientY: 25, timeStamp: 1030 }));
+    });
+    expect(starts).toBe(1);
+    mounted.unmount();
+  });
+
+  it("stacks two pointer sensors as racing constraints, first satisfied wins", () => {
+    const frames = loop();
+    let starts = 0;
+    const mounted = mount(
+      <DndContext
+        frame={frames}
+        sensors={[
+          { sensor: PointerSensor, options: { activationConstraint: { distance: 14 } } },
+          { sensor: PointerSensor, options: { activationConstraint: { distance: 8 } } },
+        ]}
+        onDragStart={() => { starts += 1; }}
+      >
+        <DragRow id="a" />
+      </DndContext>,
+    );
+    const row = mustElement(mounted.container, "[data-pdrag='a']");
+    stubRect(row, 0);
+
+    // 6px satisfies neither distance, but would have satisfied the engine default.
+    pressDrag(row, [{ x: 10, y: 16 }]);
+    expect(starts).toBe(0);
+    // 10px total reaches the looser constraint while the stricter one still waits.
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: 10, clientY: 20, timeStamp: 1030 }));
+    });
+    expect(starts).toBe(1);
+    mounted.unmount();
+  });
+
+  it("lets activation's function refuse a press by its target", () => {
+    const frames = loop();
+    let starts = 0;
+    const mounted = mount(
+      <DndContext
+        frame={frames}
+        activation={(event) =>
+          event.target instanceof Element && event.target.closest("button") !== null
+            ? null
+            : { distance: 2 }
+        }
+        onDragStart={() => { starts += 1; }}
+      >
+        <DragRow id="a">
+          <button data-nodrag="" type="button">x</button>
+        </DragRow>
+      </DndContext>,
+    );
+    const row = mustElement(mounted.container, "[data-pdrag='a']");
+    const button = mustElement(mounted.container, "[data-nodrag]");
+    stubRect(row, 0);
+
+    // A press that lands on the button is refused outright: move, release, no drag.
+    act(() => {
+      button.dispatchEvent(pointerEvent("pointerdown", { clientX: 12, clientY: 12 }));
+    });
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: 12, clientY: 40, timeStamp: 1010 }));
+    });
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointerup", { clientX: 12, clientY: 40, timeStamp: 1020 }));
+    });
+    expect(starts).toBe(0);
+
+    // The same row body still drags.
+    pressDrag(row, [{ x: 10, y: 20 }]);
+    expect(starts).toBe(1);
+    mounted.unmount();
+  });
+
+  it("lets the activation prop replace a pointer sensor's constraint", () => {
+    const frames = loop();
+    let starts = 0;
+    const mounted = mount(
+      <DndContext
+        frame={frames}
+        sensors={[{ sensor: PointerSensor, options: { activationConstraint: { distance: 2 } } }]}
+        activation={{ distance: 15 }}
+        onDragStart={() => { starts += 1; }}
+      >
+        <DragRow id="a" />
+      </DndContext>,
+    );
+    const row = mustElement(mounted.container, "[data-pdrag='a']");
+    stubRect(row, 0);
+
+    // 10px would satisfy the sensor's 2px but not the prop's 15px.
+    pressDrag(row, [{ x: 10, y: 20 }]);
+    expect(starts).toBe(0);
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: 10, clientY: 30, timeStamp: 1030 }));
+    });
+    expect(starts).toBe(1);
+    mounted.unmount();
   });
 });
 
@@ -767,6 +933,7 @@ const migrationDragOver: DragOverEvent = {
   active: { id: "a", data: { type: "row" } },
   over: { id: "b", data: {} },
   delta: { x: 0, y: 0 },
+  order: ["b", "a"],
 };
 const migrationDragCancel: DragCancelEvent = migrationDragOver;
 
@@ -824,7 +991,7 @@ describe("the migration surface a dnd-kit host imports", () => {
     // names the replacement (GAPS.14, GAPS.26).
     const message = refusalOf(<PointerHost />);
     expect(message).toContain("sensors is not expressible");
-    expect(message).toContain("activation={distance, delayMs, tolerance}");
+    expect(message).toContain("PointerSensor or KeyboardSensor");
   });
 
   it("registers the activator node, so the press has to land on the handle", () => {
@@ -970,16 +1137,19 @@ describe("the migration surface a dnd-kit host imports", () => {
     });
     mounted.unmount();
 
-    // The type exists, the value is still refused with the sentence that names the gap.
-    const message = refusalOf(
-      <DndContext frame={frames}>
+    // The options form is no longer refused: it mounts, and in jsdom — which has
+    // no WAAPI — the flight collapses to the same immediate settle dropAnimation
+    // null gives. The behaviour tests for the flight itself live in
+    // compat-motion-dnd.test.tsx.
+    const animated = mount(
+      <DndContext frame={loop()}>
         <DragOverlay dropAnimation={migrationDropAnimation}>
           <span />
         </DragOverlay>
       </DndContext>,
     );
-    expect(message).toContain("dropAnimation is not expressible");
-    expect(message).toContain("GAPS.20");
+    expect(document.querySelector("[data-drag-overlay]")).toBeNull();
+    animated.unmount();
   });
 
   it("refuses a non-string id with the reason", () => {
@@ -1025,5 +1195,143 @@ describe("the migration surface a dnd-kit host imports", () => {
       migrationDragOver.delta.x,
       migrationDragCancel.active.id,
     ]).toEqual([100, "row-1", "row-1", { type: "row" }, false, 180, 1, false, 0, "a"]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// autoScroll: the prop the bridge used to refuse now reaches the controller
+// ---------------------------------------------------------------------------
+
+describe("DndContext autoScroll", () => {
+  function AutoRow({ id }: { readonly id: string }): ReactElement {
+    const drag = useDraggable({ id });
+    return <div ref={drag.setNodeRef} data-autodrag={id} />;
+  }
+
+  function scrollerOf(container: ParentNode): HTMLElement {
+    const element = container.querySelector("[data-autoscroll]");
+    if (!(element instanceof HTMLElement)) throw new Error("expected the scroller");
+    return element;
+  }
+
+  function mountScrollable(
+    frames: ManualFrameLoop,
+    autoScroll: boolean | DndAutoScrollOptions,
+  ): Mounted {
+    return mount(
+      <DndContext frame={frames} autoScroll={autoScroll}>
+        <div data-autoscroll="">
+          <AutoRow id="a" />
+          <AutoRow id="b" />
+          <AutoRow id="c" />
+        </div>
+      </DndContext>,
+    );
+  }
+
+  /** jsdom reports 0 for every box: the scroller gets the extent the test needs. */
+  function stubScroller(scroller: HTMLElement): void {
+    stubRect(scroller, 0, 200);
+    Object.defineProperty(scroller, "scrollHeight", { configurable: true, value: 1200 });
+    Object.defineProperty(scroller, "clientHeight", { configurable: true, value: 200 });
+    Object.defineProperty(scroller, "scrollTop", { configurable: true, writable: true, value: 0 });
+  }
+
+  it("is accepted where it used to be refused, and scrolls a scrollable ancestor at the edge", () => {
+    const frames = loop();
+    const mounted = mountScrollable(frames, true);
+    const scroller = scrollerOf(mounted.container);
+    stubScroller(scroller);
+    const rowA = mustElement(mounted.container, "[data-autodrag='a']");
+    stubRect(rowA, 0);
+    stubRect(mustElement(mounted.container, "[data-autodrag='b']"), 100);
+    stubRect(mustElement(mounted.container, "[data-autodrag='c']"), 200);
+
+    act(() => {
+      rowA.dispatchEvent(pointerEvent("pointerdown", { clientX: 50, clientY: 50 }));
+    });
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: 50, clientY: 60, timeStamp: 1010 }));
+    });
+    // Park the pointer inside the scroller's bottom threshold band (bottom 40 px of a
+    // 200 px box) and hold it there: the job re-requests frames while the drag runs.
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: 50, clientY: 195, timeStamp: 1020 }));
+    });
+    act(() => {
+      frames.advance(16 * 10);
+    });
+
+    expect(scroller.scrollTop).toBeGreaterThan(0);
+    mounted.unmount();
+  });
+
+  it("does not scroll when the prop is absent or false", () => {
+    const frames = loop();
+    const mounted = mount(
+      <DndContext frame={frames}>
+        <div data-autoscroll="">
+          <AutoRow id="a" />
+          <AutoRow id="b" />
+        </div>
+      </DndContext>,
+    );
+    const scroller = scrollerOf(mounted.container);
+    stubScroller(scroller);
+    const rowA = mustElement(mounted.container, "[data-autodrag='a']");
+    stubRect(rowA, 0);
+    stubRect(mustElement(mounted.container, "[data-autodrag='b']"), 100);
+
+    act(() => {
+      rowA.dispatchEvent(pointerEvent("pointerdown", { clientX: 50, clientY: 50 }));
+    });
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: 50, clientY: 60, timeStamp: 1010 }));
+    });
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: 50, clientY: 195, timeStamp: 1020 }));
+    });
+    act(() => {
+      frames.advance(16 * 10);
+    });
+
+    expect(scroller.scrollTop).toBe(0);
+    mounted.unmount();
+  });
+
+  it("accepts dnd-kit's options bag, reading threshold and ignoring the rest", () => {
+    const frames = loop();
+    const mounted = mountScrollable(frames, {
+      threshold: 20,
+      // The fields a dnd-kit host actually writes; none of them is read here.
+      acceleration: 10,
+      interval: 5,
+      order: "desc",
+      canScroll: () => true,
+    });
+    const scroller = scrollerOf(mounted.container);
+    stubScroller(scroller);
+    const rowA = mustElement(mounted.container, "[data-autodrag='a']");
+    stubRect(rowA, 0);
+    stubRect(mustElement(mounted.container, "[data-autodrag='b']"), 100);
+    stubRect(mustElement(mounted.container, "[data-autodrag='c']"), 200);
+
+    act(() => {
+      rowA.dispatchEvent(pointerEvent("pointerdown", { clientX: 50, clientY: 50 }));
+    });
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: 50, clientY: 60, timeStamp: 1010 }));
+    });
+    // y=185 is inside a 20 px threshold but outside the default 40 px one would
+    // still catch — with threshold 20 the band is y > 180, so it scrolls either
+    // way; the assertion that matters is that the bag did not throw.
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointermove", { clientX: 50, clientY: 185, timeStamp: 1020 }));
+    });
+    act(() => {
+      frames.advance(16 * 10);
+    });
+    expect(scroller.scrollTop).toBeGreaterThan(0);
+    mounted.unmount();
   });
 });

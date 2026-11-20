@@ -19,6 +19,7 @@
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type {
+  ActivationConstraints,
   PointerSignal,
   PointerTracker,
   PointerTrackerOptions,
@@ -26,6 +27,7 @@ import type {
   Size,
 } from "@ui-kit/runtime";
 import { createPointerTracker, createRectCache } from "@ui-kit/runtime";
+import { computeAutoscroll } from "../autoscroll";
 import { systemClock } from "../clock";
 import type { Point, Rect } from "../geometry";
 import type { ModifierFrame } from "../modifiers";
@@ -107,6 +109,7 @@ export function createDragController(options: DragControllerOptions): DragContro
   const collision = options.collision ?? sortableStrategy("vertical");
   const modifiers = options.modifiers ?? [];
   const activation = options.activation;
+  const autoScroll = options.autoScroll;
   const hostListener = options.onEvent;
   const ordering = options.ordering ?? defaultOrdering;
 
@@ -129,6 +132,19 @@ export function createDragController(options: DragControllerOptions): DragContro
   let stale = false;
   let disposed = false;
   let snapshot: DragSnapshot = idleSnapshot([]);
+  /**
+   * How far the layout moved under the drag since activation, in viewport pixels.
+   *
+   * Recomputed from fresh measurements rather than accumulated from scroll events:
+   * the pinned activation rect minus the element's transform-agnostic rect *is*
+   * the total scroll, however it happened — wheel, autoscroll, a nested container,
+   * or the window itself. An accumulator would drift on the first missed event.
+   */
+  let compensation: Point = ORIGIN;
+  /** The pointer's last reported position; autoscroll polls it every frame. */
+  let lastPointer: Point = ORIGIN;
+  /** The previous autoscroll tick's timestamp, for the policy's interval. */
+  let autoScrollLastAt = 0;
 
   /**
    * The frame a modifier chain is given: the active rect as it was measured when the drag
@@ -213,18 +229,32 @@ export function createDragController(options: DragControllerOptions): DragContro
   function remeasure(): void {
     space.invalidate();
     refresh();
+    // Fresh candidate rects and a fresh compensation in the same pass: a scroll
+    // moved both, and publishing them separately would show the dragged row a
+    // frame out of step with the order it is colliding against.
+    updateCompensation();
     publishResolved();
   }
 
   /**
    * One re-resolve per frame, not one per scroll notification: a wheel or a trackpad sends
    * dozens of them per frame, and each one would otherwise measure every item.
+   *
+   * Two channels report staleness, and both are subscribed: the space's cache —
+   * the one whose reads fill the rects a drag collides against, and the only one
+   * that installs scroll and resize listeners on its own — and the controller's
+   * `cache` option, which a host may share with whatever else measures the same
+   * elements. Subscribing to only the option was the old bug: with no option
+   * passed, the controller's own cache is never read, so its observers were
+   * never installed and a scroll left every candidate rect stale.
    */
-  const stopWaitingForStaleRects = cache.onChange(() => {
+  const markStale = (): void => {
     if (disposed || session.state.phase !== "dragging") return;
     stale = true;
     frame.request();
-  });
+  };
+  const stopWaitingForSpace = space.cache().onChange(markStale);
+  const stopWaitingForCache = cache.onChange(markStale);
 
   const stopRemeasuring = frame.job({
     kind: "read",
@@ -234,6 +264,122 @@ export function createDragController(options: DragControllerOptions): DragContro
       if (!stale) return;
       stale = false;
       remeasure();
+    },
+  });
+
+  /**
+   * The dragged element's layout shift since activation, or zero.
+   *
+   * `activeRect` is pinned in activation-time viewport coordinates and the fresh
+   * measurement is transform-agnostic, so their difference is exactly the scroll
+   * the layout took underneath the drag — for the window, a nested scroller, or
+   * both at once. It is what a host adds to `delta` to keep the dragged element
+   * glued to the pointer.
+   */
+  function computeCompensation(): Point {
+    if (activeId === undefined || activeRect === undefined) return ORIGIN;
+    // Through the space, not the element: `activeRect` was pinned from
+    // `space.rectOf`, so the fresh read must come from the same source or the
+    // two coordinate systems disagree (a fake space has no DOM rects at all).
+    // The space's cache is transform-agnostic and scroll-invalidated, which is
+    // exactly the freshness this comparison needs.
+    const fresh = space.rectOf(activeId);
+    if (fresh === undefined) return ORIGIN;
+    return { x: activeRect.x - fresh.x, y: activeRect.y - fresh.y };
+  }
+
+  /**
+   * Re-reads the compensation and reports it when it moved.
+   *
+   * Called from the remeasure pass (a scroll notification landed) and from the
+   * autoscroll tick (the controller itself moved the layout). A change publishes
+   * a "move" so the host's dragged-row transform tracks the scroll in the same
+   * frame rather than on the next pointer sample — an autoscrolling pointer is
+   * often perfectly still.
+   */
+  function updateCompensation(): void {
+    if (session.state.phase !== "dragging") {
+      compensation = ORIGIN;
+      return;
+    }
+    const next = computeCompensation();
+    if (next.x === compensation.x && next.y === compensation.y) return;
+    compensation = next;
+    publishResolved();
+  }
+
+  /**
+   * Edge scrolling, one tick per frame while a drag is in flight.
+   *
+   * The policy (`computeAutoscroll`) is pure and per-container; this is the loop
+   * it deliberately does not own. Two kinds of target, matching what dnd-kit's
+   * autoscroll plugins cover: the window, and every ancestor of the dragged
+   * element that can actually scroll. A container that cannot scroll is skipped
+   * by its own extent check, so the walk is cheap and needs no computed style.
+   *
+   * The job re-requests a frame only while a drag runs with autoscroll configured:
+   * an idle page and a drag without the option schedule nothing.
+   */
+  const stopAutoscroll = frame.job({
+    kind: "read",
+    beat: "sample",
+    name: "drag:autoscroll",
+    run: (now: number) => {
+      if (disposed || autoScroll === undefined || session.state.phase !== "dragging") return;
+      frame.request();
+      const attachment = owner;
+      if (attachment === undefined) return;
+      const lastAt = autoScrollLastAt === 0 ? now : autoScrollLastAt;
+      autoScrollLastAt = now;
+      const input = {
+        pointer: lastPointer,
+        now,
+        lastAt,
+        ...(autoScroll.threshold === undefined ? {} : { threshold: autoScroll.threshold }),
+        ...(autoScroll.maxSpeed === undefined ? {} : { maxSpeed: autoScroll.maxSpeed }),
+      };
+      const view = doc?.defaultView;
+      const root = doc?.scrollingElement ?? doc?.documentElement;
+      // The extent check the ancestor loop applies, applied to the window too:
+      // a page that cannot scroll must not pay for a scrollBy per frame, and in
+      // a DOM without layout (jsdom) scrollHeight is 0, which would otherwise
+      // read as "scrollable" against a 0x0 viewport and call scrollBy forever.
+      if (
+        view !== null && view !== undefined &&
+        root !== null && root !== undefined &&
+        (root.scrollHeight > root.clientHeight + 1 || root.scrollWidth > root.clientWidth + 1)
+      ) {
+        const step = computeAutoscroll({
+          ...input,
+          viewport: { x: 0, y: 0, width: view.innerWidth, height: view.innerHeight },
+        });
+        if (step !== undefined) {
+          if (typeof view.scrollBy === "function") view.scrollBy(step.x, step.y);
+          else {
+            root.scrollTop += step.y;
+            root.scrollLeft += step.x;
+          }
+        }
+      }
+      for (let element = attachment.node.element.parentElement; element !== null; element = element.parentElement) {
+        if (element.scrollHeight <= element.clientHeight + 1 && element.scrollWidth <= element.clientWidth + 1) {
+          continue;
+        }
+        const bounds = element.getBoundingClientRect();
+        const step = computeAutoscroll({
+          ...input,
+          viewport: { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height },
+        });
+        if (step === undefined) continue;
+        if (element.scrollHeight > element.clientHeight + 1) element.scrollTop += step.y;
+        if (element.scrollWidth > element.clientWidth + 1) element.scrollLeft += step.x;
+      }
+      // The scroll this tick applied (or a wheel the user applied between ticks)
+      // moved every slot; the dragged row's translate has to move with them now,
+      // not when the pointer next reports — autoscroll's whole point is a still
+      // pointer. The space's cache hears the scroll event on its own schedule;
+      // the compensation read here is transform-agnostic and does not wait for it.
+      updateCompensation();
     },
   });
 
@@ -330,6 +476,7 @@ export function createDragController(options: DragControllerOptions): DragContro
       phase: state.phase === "dragging" ? "dragging" : state.phase === "settling" ? "settling" : "idle",
       activeId: currentId,
       delta: state.context.delta,
+      compensation,
       overId,
       overContainerId: containerOf(overId),
       order: orderOf(currentId, overId),
@@ -341,6 +488,7 @@ export function createDragController(options: DragControllerOptions): DragContro
       phase: "idle",
       activeId: undefined,
       delta: ORIGIN,
+      compensation: ORIGIN,
       overId: undefined,
       overContainerId: undefined,
       order,
@@ -366,7 +514,16 @@ export function createDragController(options: DragControllerOptions): DragContro
       publish({ type: "over", snapshot: next });
       return;
     }
-    if (!sameOrder(next.order, previous.order)) publish({ type: "move", snapshot: next });
+    // Compensation is part of "move": a scroll that moved the layout under a
+    // still pointer changes what the dragged row must draw, which is a move the
+    // host has to hear about even though the order did not change.
+    if (
+      next.compensation.x !== previous.compensation.x ||
+      next.compensation.y !== previous.compensation.y ||
+      !sameOrder(next.order, previous.order)
+    ) {
+      publish({ type: "move", snapshot: next });
+    }
   }
 
   function endPress(): void {
@@ -393,6 +550,9 @@ export function createDragController(options: DragControllerOptions): DragContro
     }
     activeId = attachment.node.id;
     activeRect = rect;
+    compensation = ORIGIN;
+    autoScrollLastAt = 0;
+    lastPointer = { x: signal.x, y: signal.y };
     // Everything a cancel has to put back: the list as it stands before this drag moves anything.
     orderAtStart = reconcile(resolvedOrder.length > 0 ? resolvedOrder : measuredIds());
     measureAll();
@@ -428,6 +588,9 @@ export function createDragController(options: DragControllerOptions): DragContro
 
   function receive(attachment: Attachment, signal: PointerSignal): void {
     if (disposed || !attachments.has(attachment)) return;
+    // Every signal carries a position; autoscroll polls the latest one between
+    // pointer events, which is the only position a still finger ever reports.
+    lastPointer = { x: signal.x, y: signal.y };
 
     switch (signal.phase) {
       case "press": {
@@ -474,6 +637,7 @@ export function createDragController(options: DragControllerOptions): DragContro
         session.dispatch({ type: "pointerup", pointerId: signal.id, at: { x: signal.x, y: signal.y } });
         activeId = undefined;
         activeRect = undefined;
+        compensation = ORIGIN;
         publish({ type: "end", snapshot: snapshotOf(session.state) });
         return;
       }
@@ -488,6 +652,7 @@ export function createDragController(options: DragControllerOptions): DragContro
         session.dispatch({ type: "pointercancel", pointerId: signal.id, at: { x: signal.x, y: signal.y } });
         activeId = undefined;
         activeRect = undefined;
+        compensation = ORIGIN;
         stale = false;
         resolvedOrder = orderAtStart;
         publish({ type: "cancel", snapshot: snapshotOf(session.state), reason: signal.reason });
@@ -517,6 +682,7 @@ export function createDragController(options: DragControllerOptions): DragContro
     session.cancel();
     activeId = undefined;
     activeRect = undefined;
+    compensation = ORIGIN;
     stale = false;
     resolvedOrder = orderAtStart;
     publish({ type: "cancel", snapshot: snapshotOf(session.state), reason });
@@ -528,6 +694,7 @@ export function createDragController(options: DragControllerOptions): DragContro
     session.settle();
     activeId = undefined;
     activeRect = undefined;
+    compensation = ORIGIN;
     // No event: the drag was already reported as ended, and the host called this because its
     // own animation finished. The snapshot moves to idle silently.
     snapshot = snapshotOf(session.state);
@@ -554,7 +721,20 @@ export function createDragController(options: DragControllerOptions): DragContro
       },
     };
     const withDocument: PointerTrackerOptions = doc === undefined ? base : { ...base, document: doc };
-    return activation === undefined ? withDocument : { ...withDocument, activation };
+    if (activation === undefined) return withDocument;
+    // A function activation is resolved per pointerdown with the node, so a
+    // handle can answer differently from the row body and touch from a mouse.
+    // The tracker only ever sees the event, so the node is closed over here.
+    if (typeof activation === "function") {
+      const resolve = activation;
+      const node = attachment.node;
+      return {
+        ...withDocument,
+        activation: (event: PointerEvent): ActivationConstraints | null | undefined =>
+          resolve(event, node),
+      };
+    }
+    return { ...withDocument, activation };
   }
 
   function attach(node: DraggableNode): () => void {
@@ -605,7 +785,9 @@ export function createDragController(options: DragControllerOptions): DragContro
     disposed = true;
     for (const attachment of [...attachments.keys()]) detach(attachment);
     stopRemeasuring();
-    stopWaitingForStaleRects();
+    stopAutoscroll();
+    stopWaitingForSpace();
+    stopWaitingForCache();
     session.cancel();
     listeners.clear();
     endPress();

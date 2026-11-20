@@ -21,3 +21,6 @@ export const RatingStar = createVuePart(rating, "star");
 
 /** The `rating` part. */
 export const RatingSurface = createVuePart(rating, "rating");
+
+/** The `input` part. */
+export const RatingInput = createVuePart(rating, "input");

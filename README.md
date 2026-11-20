@@ -18,7 +18,6 @@ packages/icons    @ui-kit/icons    54 icons as plain description data, no depend
 examples          @ui-kit/examples runnable examples, one file per component
 apps/playground   the examples, with a nav — the place to poke at behaviour
 apps/docs-tanstack the docs site: TanStack Start + fumadocs — component pages, guides, reference
-apps/docs         the older Vite docs app, kept as a preview and Fast Refresh surface
 ```
 
 Dependency direction is enforced by the workspace: core depends on no other package,
@@ -41,7 +40,6 @@ pnpm build         # every app
 
 pnpm playground    # http://localhost:5320, the examples with a nav
 pnpm run docs      # http://localhost:5322, the docs site (apps/docs-tanstack)
-pnpm docs:vite     # http://localhost:5323, the old Vite docs app
 ```
 
 `pnpm run docs` rather than `pnpm docs`: pnpm ships a `docs` command of its own
@@ -51,8 +49,7 @@ reachable through `run`.
 [apps/docs-tanstack](./apps/docs-tanstack) is the docs site. Its component pages are
 generated from the registry and its tokens, data-attribute, web-element and changelog
 pages are generated from their sources, so a docs page cannot disagree with the code it
-documents. [docs/README.md](./docs/README.md) explains that layout, why the older Vite
-app is still in the tree, and the one surface only it still owns.
+documents. [docs/README.md](./docs/README.md) explains that layout.
 
 ## Using it
 
@@ -154,7 +151,7 @@ framework breadth and on a coverage report. The environment has network access. 
 
 That is 2,775 tests. `pnpm verify` runs the gates in order: typecheck every project, run every
 suite, validate the capability registry (including that every export a capability names exists),
-check public exports, size budgets, the stylesheet, the generated `llms.txt`, server-render every
+check public exports, size budgets, the stylesheet, server-render every
 example with no DOM, check the accessibility of every example, build every app, and drive the built
 docs in Chrome.
 

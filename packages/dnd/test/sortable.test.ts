@@ -102,4 +102,46 @@ describe("sortableStrategy", () => {
     expect(sortableStrategy("vertical")(input(rect(0, 0, 10, 10), []))).toBeUndefined();
     expect(sortableStrategy("horizontal")(input(rect(0, 0, 10, 10), []))).toBeUndefined();
   });
+
+  describe("hysteresis", () => {
+    // Three rows, centres at y = 20, 120, 220; the active rect is 40 tall, so the
+    // default band is 0.25 * 40 = 10px of score, ±5px around each midpoint.
+    const rows = [
+      { id: "a", rect: rect(0, 0, 100, 40) },
+      { id: "b", rect: rect(0, 100, 100, 40) },
+      { id: "c", rect: rect(0, 200, 100, 40) },
+    ];
+    const at = (strategy: ReturnType<typeof sortableStrategy>, y: number) =>
+      strategy(input(rect(0, y - 20, 100, 40), rows))?.id;
+
+    it("keeps the over id while a challenger is inside the band", () => {
+      const strategy = sortableStrategy("vertical");
+      expect(at(strategy, 80)).toBe("b"); // past the a/b midpoint at 70
+      expect(at(strategy, 66)).toBe("b"); // jitter back before it: still b
+      expect(at(strategy, 40)).toBe("a"); // well past the band: a takes over
+      expect(at(strategy, 74)).toBe("a"); // inside the band again: a holds
+      expect(at(strategy, 78)).toBe("b"); // past midpoint + margin/2: b returns
+    });
+
+    it("answers the pure argmin when hysteresis is zero", () => {
+      const strategy = sortableStrategy("vertical", { hysteresis: 0 });
+      expect(at(strategy, 80)).toBe("b");
+      expect(at(strategy, 66)).toBe("a"); // no memory: the nearer row wins at once
+    });
+
+    it("forgets the band when a different item starts dragging", () => {
+      const strategy = sortableStrategy("vertical");
+      // The first drag settles on "a"; its stick must not leak into the next drag.
+      const first = { active: { id: "first", rect: rect(0, 10, 100, 40) }, candidates: rows };
+      expect(strategy(first)?.id).toBe("a");
+      // The second drag's first sample sits just past the a/b midpoint, inside
+      // the band a leaked stick would have covered: the argmin answers "b".
+      const second = { active: { id: "second", rect: rect(0, 52, 100, 40) }, candidates: rows };
+      expect(strategy(second)?.id).toBe("b");
+      // From then on the new drag's own band applies: jitter back before the
+      // midpoint and "b" still holds.
+      const jittered = { active: { id: "second", rect: rect(0, 46, 100, 40) }, candidates: rows };
+      expect(strategy(jittered)?.id).toBe("b");
+    });
+  });
 });

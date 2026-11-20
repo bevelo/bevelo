@@ -53,6 +53,67 @@ export const easeOutBack: Easing = (progress) => {
   return 1 + (back + 1) * shifted ** 3 + back * shifted ** 2;
 };
 
+/**
+ * CSS `linear()` as an Easing: piecewise-linear through the given y stops,
+ * evenly spaced in x, first stop at progress 0 and last at progress 1. This is
+ * how a spring is written as a timing function — sampled, not solved — so the
+ * curve is exact at every stop and cheap everywhere between.
+ */
+export function linearEasing(...stops: readonly number[]): Easing {
+  if (stops.length === 0) {
+    throw new RangeError("linearEasing needs at least one stop");
+  }
+  for (const stop of stops) {
+    if (!Number.isFinite(stop)) {
+      throw new RangeError(`linearEasing stops must be finite, received ${stop}`);
+    }
+  }
+  const last = stops.length - 1;
+  const first = stops[0] as number;
+  const final = stops[last] as number;
+  return (progress) => {
+    if (!Number.isFinite(progress)) {
+      throw new RangeError(`linearEasing easing needs a finite progress, received ${progress}`);
+    }
+    if (progress <= 0) return first;
+    if (progress >= 1) return final;
+    const position = progress * last;
+    const index = Math.min(Math.floor(position), last - 1);
+    const fraction = position - index;
+    const from = stops[index] as number;
+    const to = stops[index + 1] as number;
+    return from + (to - from) * fraction;
+  };
+}
+
+/* -------------------------------------------------------------------------
+   Role curves.
+   Pick by what the motion does, not by tuning each component: something
+   arriving, something leaving, something moving on screen, a small
+   confirmation, and settling after a drag or release. They are the same
+   values the stylesheet exposes as --ui-ease-* tokens, so a JS-driven motion
+   and a CSS transition speak one vocabulary.
+   ------------------------------------------------------------------------- */
+
+/** Entrances: fast start, gentle settle. Panels, toasts, popovers arriving. */
+export const easeEnter = cubicBezier(0, 0, 0.58, 1);
+
+/** Exits: slow start, fast finish. Things leaving should get out of the way. */
+export const easeExit = cubicBezier(0.42, 0, 1, 1);
+
+/** On-screen moves: symmetric. Reorders, slides, position changes in place. */
+export const easeMove = cubicBezier(0.42, 0, 0.58, 1);
+
+/** Strong ease-out for small click-confirmation parts — a check, a tick. */
+export const easeEmphasis = cubicBezier(0.22, 1, 0.36, 1);
+
+/** Overshoot for small confirmations that should feel sprung, not eased. */
+export const easePop = cubicBezier(0.34, 1.56, 0.64, 1);
+
+/** Post-drag settling: a sampled spring (the CSS linear() curve), with a
+    slight overshoot and a soft return. Fallback where springs are too heavy. */
+export const easeSpringSettle = linearEasing(0, 0.32, 0.78, 1.04, 1.09, 1.06, 1.02, 1, 0.99, 0.99, 1);
+
 const NEWTON_ITERATIONS = 12;
 /** Below this slope Newton's step explodes or lands outside [0,1]. */
 const NEWTON_MIN_SLOPE = 0.001;

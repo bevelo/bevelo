@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createPointerTracker } from "../src/pointer";
-import type { ActivationOptions, PointerSignal, PointerTracker } from "../src/types";
+import type { ActivationConstraints, ActivationOptions, ActivationResolver, PointerSignal, PointerTracker } from "../src/types";
 
 interface PointerInit {
   readonly pointerId?: number;
@@ -64,7 +64,7 @@ function mount(): HTMLElement {
   return node;
 }
 
-function createTestTracker(activation?: ActivationOptions): {
+function createTestTracker(activation?: ActivationConstraints | ActivationResolver): {
   readonly tracker: PointerTracker;
   readonly signals: PointerSignal[];
 } {
@@ -202,6 +202,165 @@ describe("createPointerTracker", () => {
     expect(tracker.active).toBe(false);
     vi.advanceTimersByTime(500);
     expect(phases(signals)).toEqual(["press", "cancel:tolerance"]);
+  });
+
+  it("resolves activation per pointerdown, so touch holds while the mouse drags", () => {
+    vi.useFakeTimers();
+    const node = mount();
+    // The split dnd-kit makes between its PointerSensor activators: a touch
+    // contact is a long-press, a mouse is a distance drag. The resolver sees
+    // the pointerdown event, which is the only place pointerType is known.
+    const { tracker, signals } = createTestTracker((event) =>
+      event.pointerType === "touch"
+        ? { delayMs: 250, tolerance: 8 }
+        : { distance: 4 },
+    );
+    tracker.attach(node);
+
+    // Touch: no distance activation — 10px of drift inside tolerance stays a
+    // press, and the hold alone activates it.
+    node.dispatchEvent(down({ pointerId: 1, pointerType: "touch", clientX: 0, clientY: 0, timeStamp: 1000 }));
+    document.dispatchEvent(move(6, 0, 1100, { pointerId: 1, pointerType: "touch" }));
+    expect(phases(signals)).toEqual(["press"]);
+    vi.advanceTimersByTime(250);
+    expect(phases(signals)).toEqual(["press", "activate"]);
+    document.dispatchEvent(up(6, 0, 1400, { pointerId: 1, pointerType: "touch" }));
+    expect(phases(signals)).toEqual(["press", "activate", "release"]);
+
+    // Mouse on the same tracker: distance activation, no delay involved.
+    node.dispatchEvent(down({ pointerId: 2, pointerType: "mouse", clientX: 0, clientY: 0, timeStamp: 2000 }));
+    document.dispatchEvent(move(4, 0, 2010, { pointerId: 2, pointerType: "mouse" }));
+    expect(phases(signals)).toEqual(["press", "activate", "release", "press", "activate"]);
+  });
+
+  it("races a list of constraints: the first satisfied wins", () => {
+    vi.useFakeTimers();
+    const node = mount();
+    // The dnd-kit shape of two pointer sensors stacked: a distance grab and a
+    // long-press hold on the same element. Whichever lands first is the drag.
+    const { tracker, signals } = createTestTracker([
+      { distance: 6 },
+      { delayMs: 250, tolerance: 8 },
+    ]);
+    tracker.attach(node);
+    node.dispatchEvent(down({ clientX: 0, clientY: 0, timeStamp: 1000 }));
+
+    // A 4px drift satisfies neither: not far enough for the distance, and the
+    // delay's own timer has not elapsed.
+    document.dispatchEvent(move(4, 0, 1100));
+    expect(phases(signals)).toEqual(["press"]);
+
+    // The hold wins first here: 250ms with the pointer still.
+    vi.advanceTimersByTime(250);
+    expect(phases(signals)).toEqual(["press", "activate"]);
+    document.dispatchEvent(up(4, 0, 1400));
+
+    // A second press goes the other way: 6px of travel beats the pending delay.
+    node.dispatchEvent(down({ clientX: 0, clientY: 0, timeStamp: 2000 }));
+    document.dispatchEvent(move(6, 0, 2010));
+    expect(phases(signals)).toEqual([
+      "press", "activate", "release", "press", "activate",
+    ]);
+    vi.advanceTimersByTime(500);
+    expect(tracker.active).toBe(true);
+  });
+
+  it("retires only the tolerance-breached candidate, not the press", () => {
+    vi.useFakeTimers();
+    const node = mount();
+    // The long-press candidate's 5px tolerance dies on an 8px drift, but the
+    // 10px distance candidate is still live — the press is not cancelled.
+    const { tracker, signals } = createTestTracker([
+      { distance: 10 },
+      { delayMs: 250, tolerance: 5 },
+    ]);
+    tracker.attach(node);
+    node.dispatchEvent(down({ clientX: 0, clientY: 0, timeStamp: 1000 }));
+    document.dispatchEvent(move(8, 0, 1100));
+    expect(phases(signals)).toEqual(["press"]);
+
+    // The delay candidate is dead, so its timer firing later must not activate;
+    // the distance candidate still can.
+    vi.advanceTimersByTime(500);
+    expect(phases(signals)).toEqual(["press"]);
+    document.dispatchEvent(move(10, 0, 1600));
+    expect(phases(signals)).toEqual(["press", "activate"]);
+  });
+
+  it("cancels with tolerance only when every candidate has retired", () => {
+    vi.useFakeTimers();
+    const node = mount();
+    const { tracker, signals } = createTestTracker([
+      { delayMs: 250, tolerance: 5 },
+      { delayMs: 400, tolerance: 3 },
+    ]);
+    tracker.attach(node);
+    node.dispatchEvent(down({ clientX: 0, clientY: 0, timeStamp: 1000 }));
+    document.dispatchEvent(move(0, 6, 1100));
+
+    // 6px breaches both tolerances: no candidate can still fire, so the press
+    // is abandoned with the same reason a single-spec press reports.
+    expect(phases(signals)).toEqual(["press", "cancel:tolerance"]);
+    vi.advanceTimersByTime(1000);
+    expect(phases(signals)).toEqual(["press", "cancel:tolerance"]);
+  });
+
+  it("never activates a press the resolver refuses with null", () => {
+    const node = mount();
+    // The target-based refusal: the event's target decides, and null means this
+    // press is not a drag candidate at all — the signals still flow honestly.
+    const { tracker, signals } = createTestTracker((event) =>
+      (event.target as Element).tagName === "BUTTON" ? null : { distance: 2 },
+    );
+    tracker.attach(node);
+    const button = document.createElement("button");
+    node.appendChild(button);
+
+    button.dispatchEvent(down({ clientX: 0, clientY: 0, timeStamp: 1000 }));
+    document.dispatchEvent(move(20, 0, 1010));
+    document.dispatchEvent(up(20, 0, 1020));
+    expect(phases(signals)).toEqual(["press", "release"]);
+    expect(tracker.active).toBe(false);
+
+    // The same press on the row body still drags.
+    node.dispatchEvent(down({ clientX: 0, clientY: 0, timeStamp: 2000 }));
+    document.dispatchEvent(move(4, 0, 2010));
+    expect(phases(signals)).toEqual(["press", "release", "press", "activate"]);
+  });
+
+  it("never activates on an empty constraint list", () => {
+    const node = mount();
+    const { tracker, signals } = createTestTracker([]);
+    tracker.attach(node);
+    node.dispatchEvent(down({ clientX: 0, clientY: 0, timeStamp: 1000 }));
+    document.dispatchEvent(move(50, 0, 1010));
+    document.dispatchEvent(up(50, 0, 1020));
+    expect(phases(signals)).toEqual(["press", "release"]);
+    expect(tracker.active).toBe(false);
+  });
+
+  it("lets a resolver answer a list per pointerdown", () => {
+    vi.useFakeTimers();
+    const node = mount();
+    const { tracker, signals } = createTestTracker((event) =>
+      event.pointerType === "touch"
+        ? [{ delayMs: 200, tolerance: 6 }]
+        : [{ distance: 4 }, { delayMs: 300, tolerance: 6 }],
+    );
+    tracker.attach(node);
+
+    node.dispatchEvent(down({ pointerId: 1, pointerType: "touch", clientX: 0, clientY: 0, timeStamp: 1000 }));
+    // A drift inside tolerance keeps the hold alive; the delay alone activates.
+    document.dispatchEvent(move(3, 0, 1050, { pointerId: 1, pointerType: "touch" }));
+    expect(phases(signals)).toEqual(["press"]);
+    vi.advanceTimersByTime(200);
+    expect(phases(signals)).toEqual(["press", "activate"]);
+    document.dispatchEvent(up(3, 0, 1300, { pointerId: 1, pointerType: "touch" }));
+
+    // Mouse: the distance candidate wins long before either delay.
+    node.dispatchEvent(down({ pointerId: 2, pointerType: "mouse", clientX: 0, clientY: 0, timeStamp: 2000 }));
+    document.dispatchEvent(move(4, 0, 2010, { pointerId: 2, pointerType: "mouse" }));
+    expect(phases(signals)).toEqual(["press", "activate", "release", "press", "activate"]);
   });
 
   it("ignores a right button and a non-primary pointer", () => {

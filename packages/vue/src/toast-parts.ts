@@ -16,11 +16,35 @@ import { createVuePart, createVuePartsRoot } from "./parts";
  */
 export const ToastRoot = createVuePartsRoot(toast);
 
+/** The `timer-ring` part. */
+export const ToastTimerRing = createVuePart(toast, "timer-ring");
+
+/** The `timer-ring-fill` part. */
+export const ToastTimerRingFill = createVuePart(toast, "timer-ring-fill");
+
 /** The `title` part. */
 export const ToastTitle = createVuePart(toast, "title");
 
+/** The `icon` part. */
+export const ToastIcon = createVuePart(toast, "icon");
+
 /** The `description` part. */
 export const ToastDescription = createVuePart(toast, "description");
+
+/** The `actions` part. */
+export const ToastActions = createVuePart(toast, "actions");
+
+/** The `action` part. */
+export const ToastAction = createVuePart(toast, "action");
+
+/** The `progress` part. */
+export const ToastProgress = createVuePart(toast, "progress");
+
+/** The `progress-fill` part. */
+export const ToastProgressFill = createVuePart(toast, "progress-fill");
+
+/** The `footer` part. */
+export const ToastFooter = createVuePart(toast, "footer");
 
 /** The `close` part. */
 export const ToastClose = createVuePart(toast, "close");

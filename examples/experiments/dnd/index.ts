@@ -15,9 +15,11 @@ import { experiment as overlay } from "./dnd-overlay";
 import { experiment as multiSelect } from "./dnd-multi-select";
 import { experiment as keyboard } from "./dnd-keyboard";
 import { experiment as modifiers } from "./dnd-modifiers";
+import { experiment as autoscroll } from "./dnd-autoscroll";
 
 export const EXPERIMENTS: readonly Experiment[] = [
   sortableList,
+  autoscroll,
   sortableGrid,
   handle,
   kanban,

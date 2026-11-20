@@ -11,9 +11,11 @@ import { EXPERIMENTS as DND } from "./dnd/index";
 import { EXPERIMENTS as COMPAT } from "./compat/index";
 import { EXPERIMENTS as CANVAS } from "./canvas/index";
 import { EXPERIMENTS as BEHAVIORS } from "./behaviors/index";
+import { EXPERIMENTS as EFFECTS } from "./effects/index";
+import { EXPERIMENTS as VIRTUAL } from "./virtual/index";
 
 /** All of them, in reading order. */
-export const EXPERIMENTS: readonly Experiment[] = [...MOTION, ...DND, ...COMPAT, ...CANVAS, ...BEHAVIORS];
+export const EXPERIMENTS: readonly Experiment[] = [...MOTION, ...DND, ...COMPAT, ...CANVAS, ...BEHAVIORS, ...EFFECTS, ...VIRTUAL];
 
 /** The groups, with the sentence that says what each half is. */
 export const EXPERIMENT_GROUPS: readonly { id: ExperimentGroup; label: string; blurb: string }[] = [
@@ -22,6 +24,8 @@ export const EXPERIMENT_GROUPS: readonly { id: ExperimentGroup; label: string; b
   { id: "compat", label: "framer-motion / dnd-kit shape", blurb: "The same engine behind the props a host already writes." },
   { id: "canvas", label: "Canvas", blurb: "A camera over a board: wheel, pinch, drag and keys reduced to one transform." },
   { id: "behaviors", label: "Behaviours", blurb: "The interaction factories on plain DOM: move, lasso, repeat." },
+  { id: "effects", label: "Effects", blurb: "Design-tip demonstrations: materials, media that reads pixels, motion that never touches layout." },
+  { id: "virtual", label: "Virtual lists", blurb: "Windowed scrolling contracts: chat anchoring, grids, and the seams hosts compose with." },
 ];
 
 /** One experiment by id, for a page that takes it from the URL. */

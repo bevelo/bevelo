@@ -6,3 +6,5 @@
 @import "./dnd/dnd.css";
 @import "./compat/compat.css";
 @import "./canvas/canvas.css";
+@import "./effects/effects.css";
+@import "./virtual/virtual.css";

@@ -38,6 +38,7 @@ export type {
   Scheduler,
   Virtualizer,
   VirtualizerAlign,
+  VirtualizerFollowOnAppend,
   VirtualizerOptions,
 } from "./dom";
 

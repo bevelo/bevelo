@@ -44,7 +44,6 @@ import type {
   DragItem,
   KeyboardSensorEvent,
   KeyboardSensorState,
-  MeasuredSource,
   Point,
   PointerSensorEvent,
   PointerSensorState,
@@ -54,13 +53,15 @@ import {
   applySort,
   closestCenter,
   composeStrategies,
+  computeAutoscroll,
   createKeyboardSensor,
   createPointerSensor,
-  measureRects,
+  moveWithin,
   sortableStrategy,
   systemClock,
   translateRect,
 } from "@ui-kit/dnd";
+import { getTransformAgnosticClientRect } from "@ui-kit/runtime";
 import type { Animation, Driver, Scheduler } from "@ui-kit/motion";
 import { animate, createScheduler, easeOut } from "@ui-kit/motion";
 import { defineComponent, prop } from "../component";
@@ -237,6 +238,16 @@ export const sortable = defineComponent({
 
     /** The layout measured at activation; the drag is compared against it. */
     const rects = signal<readonly DragItem[]>([]);
+    /**
+     * The active item's activation-time rect, pinned for the whole drag.
+     *
+     * Candidates re-measure on scroll; the active one must not, because its
+     * collision rect is "where the pointer took it" — origin plus delta — and a
+     * fresh measurement would already contain the scroll, making the collision
+     * immune to it. The same pin gives scroll compensation for free: pinned
+     * minus fresh layout rect is exactly how far the world moved underneath.
+     */
+    let pinnedActive: DragItem | undefined;
     /** The item a press or a lift belongs to, mirrored so the view can read it. */
     const active = signal<string | undefined>(undefined);
     /** The roving tab stop: the one item that is tabbable. */
@@ -261,10 +272,50 @@ export const sortable = defineComponent({
     let pointerState: PointerSensorState | undefined;
     let keyboardState: KeyboardSensorState | undefined;
     let pointerDistance = props.peek().activationDistance;
+    /**
+     * The activation contract the current press runs under, keyed by pointer
+     * type — the split dnd-kit's PointerSensor makes: a touch waits out a
+     * long-press so a scroll wins the gesture, everything else travels the
+     * configured distance. The sensor is a pure reducer with fixed options, so
+     * a press of a different kind rebuilds it (the same move a changed
+     * activationDistance already made).
+     */
+    interface PointerSpec {
+      readonly distance: number;
+      readonly delayMs: number;
+      readonly delayTolerance: number | undefined;
+    }
+    let pointerSpec: PointerSpec = {
+      distance: pointerDistance,
+      delayMs: 0,
+      delayTolerance: undefined,
+    };
+    let activePointerType = "mouse";
+    const specFor = (type: string): PointerSpec =>
+      type === "touch"
+        ? { distance: Number.POSITIVE_INFINITY, delayMs: 250, delayTolerance: 5 }
+        : {
+            distance: props.peek().activationDistance,
+            delayMs: 0,
+            delayTolerance: undefined,
+          };
     let pointerSensor = createPointerSensor({
-      activationDistance: pointerDistance,
+      activationDistance: pointerSpec.distance,
+      delayMs: pointerSpec.delayMs,
+      ...(pointerSpec.delayTolerance === undefined
+        ? {}
+        : { delayTolerance: pointerSpec.delayTolerance }),
       clock: systemClock,
     });
+    /** The last pointer position; autoscroll polls it between pointer events. */
+    let lastPointer: Point = ORIGIN;
+    /** Edge-scroll loop state: the interval, and the previous tick's timestamp. */
+    let scrollTimer: ReturnType<typeof setInterval> | undefined;
+    let scrollLastAt = 0;
+    /** A touch press's long-press ticker: feeds the held point once the delay passes. */
+    let holdTimer: ReturnType<typeof setTimeout> | undefined;
+    let holdPointerId = 0;
+    let holdPoint: Point = ORIGIN;
     // A keyboard step is one slot, and a slot is only known once the drag has
     // measured the list. The sensor is rebuilt when the measurement arrives; it
     // is a pure reducer, so the running gesture's state is kept in
@@ -296,13 +347,24 @@ export const sortable = defineComponent({
       return ref;
     };
 
+    /**
+     * The list's layout, transform-agnostic.
+     *
+     * A gap offset is a transform, not a layout change: measuring with
+     * getBoundingClientRect mid-drag would read the displaced rows where they
+     * are *drawn* rather than where their slots are, and every collision and
+     * slot offset computed from that is wrong by exactly the gap. The runtime's
+     * transform-agnostic read gives the slot rect at activation and after every
+     * scroll, which is the only measurement a reorder can reason about.
+     */
     const measure = (): readonly DragItem[] => {
-      const sources: MeasuredSource[] = [];
+      const measured: DragItem[] = [];
       for (const item of props.peek().items) {
         const element = elements.get(item.id);
-        if (element !== undefined) sources.push({ id: item.id, element });
+        if (element === undefined) continue;
+        measured.push({ id: item.id, rect: getTransformAgnosticClientRect(element) });
       }
-      return measureRects(sources);
+      return measured;
     };
 
     // Built once per orientation: a closure per pointermove would allocate on
@@ -325,7 +387,10 @@ export const sortable = defineComponent({
 
     const overFor = (id: string, delta: Point): string | undefined => {
       const measured = rects.peek();
-      const activeItem = measured.find((item) => item.id === id);
+      // The pinned activation rect, not a fresh one: after a scroll the fresh
+      // rect already contains the shift, and translating it by delta would
+      // collide against a position the pointer never took the item to.
+      const activeItem = pinnedActive ?? measured.find((item) => item.id === id);
       if (activeItem === undefined) return undefined;
       // The active item is never a candidate for itself: "over" means another
       // item, and answering with the active id would make applySort a no-op that
@@ -361,6 +426,9 @@ export const sortable = defineComponent({
             pointerState = undefined;
             keyboardState = undefined;
             input = undefined;
+            pinnedActive = undefined;
+            clearHoldTimer();
+            stopScrollLoop();
           },
           on: {
             start: {
@@ -384,8 +452,14 @@ export const sortable = defineComponent({
               effect: () => {
                 // Measured once, at activation. The drag is compared against the
                 // layout the user started from, and measuring again mid-drag
-                // would move the target under the item that is chasing it.
-                rects.set(measure());
+                // would move the target under the item that is chasing it. The
+                // active item's rect is pinned out of the set: it is the one
+                // rect a scroll must not refresh (see pinnedActive).
+                const measured = measure();
+                rects.set(measured);
+                pinnedActive = measured.find(
+                  (item) => item.id === m.machine.context().activeId,
+                );
               },
             },
             // A drop from pending is a press that never crossed the threshold:
@@ -415,22 +489,40 @@ export const sortable = defineComponent({
             },
             drop: {
               to: "settling",
-              effect: (context) => {
-                // One commit per gesture, with the order the drag was showing.
-                props.peek().onReorder?.([...context.order]);
-              },
+              // The commit moved to settling.enter: it waits for the dragged
+              // row's glide so the host's reorder lands on the arrangement the
+              // rows already show, the same ordering the engine component uses.
             },
             cancel: { to: "idle" },
           },
         },
         settling: {
-          // Entered and left in the same tick: the items were already drawn in
-          // the slots the drag chose, so there is no motion to await. The state
-          // exists because it is the one place an asynchronous drop would live
-          // (a spring back into place, a server round trip), and because it
-          // keeps "dragging" from being the last word a subscriber sees.
-          enter: (_context, _from) => {
-            m.send("settle", undefined);
+          // The drop's last motion: the dragged row slides the rest of the way
+          // into its slot while the displaced rows hold the prospective offsets
+          // they already show. When the glide lands — or immediately, when there
+          // is nothing to animate — the order is committed and the machine goes
+          // home. A host that ignores onReorder gets the rows back either way.
+          enter: (context) => {
+            const p = props.peek();
+            const activeId = context.activeId;
+            const element = activeId === undefined ? undefined : elements.get(activeId);
+            const landing = glideLanding(context);
+            const commit = (): void => {
+              p.onReorder?.([...context.order]);
+              m.send("settle", undefined);
+            };
+            if (
+              activeId === undefined ||
+              element === undefined ||
+              landing === undefined ||
+              !p.animateGaps ||
+              p.gapDurationMs <= 0 ||
+              isReduced()
+            ) {
+              commit();
+              return;
+            }
+            shiftTo(activeId, element, landing, commit);
           },
           on: {
             settle: { to: "idle" },
@@ -489,14 +581,26 @@ export const sortable = defineComponent({
     };
 
     const feedPointer = (event: PointerSensorEvent): void => {
-      const distance = props.peek().activationDistance;
-      if (distance !== pointerDistance) {
-        // A sensor's options are fixed when it is created, so a host that changes
-        // the threshold replaces the sensor; a press in flight is dropped rather
-        // than finished under a threshold nobody chose.
-        pointerDistance = distance;
+      // The spec follows the pointer type of the press in flight: touch waits
+      // out a long-press, everything else travels the configured distance. A
+      // changed spec — a different pointer kind, or a host that changed the
+      // threshold — replaces the sensor; a press in flight is dropped rather
+      // than finished under options nobody chose.
+      const desired = specFor(activePointerType);
+      if (
+        desired.distance !== pointerSpec.distance ||
+        desired.delayMs !== pointerSpec.delayMs ||
+        desired.delayTolerance !== pointerSpec.delayTolerance ||
+        props.peek().activationDistance !== pointerDistance
+      ) {
+        pointerDistance = props.peek().activationDistance;
+        pointerSpec = desired;
         pointerSensor = createPointerSensor({
-          activationDistance: distance,
+          activationDistance: desired.distance,
+          delayMs: desired.delayMs,
+          ...(desired.delayTolerance === undefined
+            ? {}
+            : { delayTolerance: desired.delayTolerance }),
           clock: systemClock,
         });
         pointerState = undefined;
@@ -504,6 +608,7 @@ export const sortable = defineComponent({
       const result = pointerSensor(pointerState, event);
       pointerState = result.state;
       feed(result.emit, "pointer");
+      if (m.machine.state() === "dragging") ensureScrollLoop();
     };
 
     const feedKeyboard = (event: KeyboardSensorEvent): void => {
@@ -547,7 +652,12 @@ export const sortable = defineComponent({
      * what makes a second move compose instead of jumping: the new motion starts
      * exactly where the old one was interrupted.
      */
-    const shiftTo = (id: string, element: HTMLElement, target: Point): void => {
+    const shiftTo = (
+      id: string,
+      element: HTMLElement,
+      target: Point,
+      then?: () => void,
+    ): void => {
       const motion = record(id);
       // Settled already: nothing to write and nothing to cancel.
       if (
@@ -555,6 +665,7 @@ export const sortable = defineComponent({
         motion.applied.x === target.x &&
         motion.applied.y === target.y
       ) {
+        then?.();
         return;
       }
       const from = motion.applied;
@@ -569,6 +680,7 @@ export const sortable = defineComponent({
       const durationMs = Number.isFinite(requested) && requested > 0 ? requested : 0;
       if (!props.peek().animateGaps || durationMs === 0 || isReduced()) {
         showInstantly(motion, element, target);
+        then?.();
         return;
       }
       // A cancelled motion can leave the visible offset exactly on the target
@@ -576,6 +688,7 @@ export const sortable = defineComponent({
       // there, so finish it rather than start a zero-length animation.
       if (from.x === target.x && from.y === target.y) {
         showInstantly(motion, element, target);
+        then?.();
         return;
       }
       motion.animation = animate({
@@ -597,6 +710,7 @@ export const sortable = defineComponent({
           motion.applied = target;
           motion.animation = undefined;
           writeOffset(element, target);
+          then?.();
         },
       });
     };
@@ -629,6 +743,141 @@ export const sortable = defineComponent({
       }
     };
 
+    /**
+     * Where the dragged row lands when the drag ends, as a layout offset — or
+     * undefined when there is nothing to animate.
+     *
+     * Fresh transform-agnostic rects, because the glide runs in the frame the
+     * rows already show: the prospective arrangement. `moveWithin` answers
+     * centre-to-centre between the row's own slot and the slot the order gives
+     * it, which is exactly the last few pixels the pointer left unfinished.
+     */
+    const glideLanding = (context: SortableContext): Point | undefined => {
+      const activeId = context.activeId;
+      if (activeId === undefined) return undefined;
+      const items = props.peek().items;
+      const from = items.findIndex((item) => item.id === activeId);
+      const to = context.order.indexOf(activeId);
+      if (from < 0 || to < 0 || from === to) return undefined;
+      const fresh = measure();
+      if (fresh.length !== items.length) return undefined;
+      const move = moveWithin(
+        fresh.map((item) => item.rect),
+        from,
+        to,
+      );
+      const landed = move?.moved;
+      if (landed === undefined) return undefined;
+      if (!Number.isFinite(landed.dx) || !Number.isFinite(landed.dy)) return undefined;
+      if (landed.dx === 0 && landed.dy === 0) return undefined;
+      return { x: landed.dx, y: landed.dy };
+    };
+
+    /**
+     * The dragged row's translate: pointer delta plus the scroll the layout
+     * took underneath the drag.
+     *
+     * `delta` is pointer-pure; the pinned activation rect minus the element's
+     * fresh transform-agnostic rect is the total scroll — wheel, autoscroll, a
+     * nested scroller, the window — however it happened. Without it a scroll
+     * mid-drag leaves the row floating where the layout used to be.
+     */
+    const compensatedDelta = (id: string, delta: Point): Point => {
+      if (pinnedActive === undefined) return delta;
+      const element = elements.get(id);
+      if (element === undefined) return delta;
+      const fresh = getTransformAgnosticClientRect(element);
+      return {
+        x: delta.x + pinnedActive.rect.x - fresh.x,
+        y: delta.y + pinnedActive.rect.y - fresh.y,
+      };
+    };
+
+    /** One autoscroll policy tick: the window, then every scrollable ancestor. */
+    const autoscrollTick = (): void => {
+      if (root === undefined || m.machine.state() !== "dragging") {
+        stopScrollLoop();
+        return;
+      }
+      const now = systemClock.now();
+      const lastAt = scrollLastAt === 0 ? now : scrollLastAt;
+      scrollLastAt = now;
+      const input = { pointer: lastPointer, now, lastAt };
+      const doc = root.ownerDocument;
+      const view = doc.defaultView;
+      const scroller = doc.scrollingElement ?? doc.documentElement;
+      // Same extent check the ancestor loop applies: a page that cannot scroll
+      // must not pay for a scrollBy per tick, and in a DOM without layout
+      // (jsdom) scrollHeight is 0, which would read as scrollable against a
+      // 0x0 viewport and call the unimplemented scrollBy forever.
+      if (
+        view !== null &&
+        scroller !== null &&
+        (scroller.scrollHeight > scroller.clientHeight + 1 ||
+          scroller.scrollWidth > scroller.clientWidth + 1)
+      ) {
+        const step = computeAutoscroll({
+          ...input,
+          viewport: { x: 0, y: 0, width: view.innerWidth, height: view.innerHeight },
+        });
+        if (step !== undefined) {
+          if (typeof view.scrollBy === "function") view.scrollBy(step.x, step.y);
+          else {
+            scroller.scrollTop += step.y;
+            scroller.scrollLeft += step.x;
+          }
+        }
+      }
+      for (
+        let element = root.parentElement;
+        element !== null;
+        element = element.parentElement
+      ) {
+        if (!(element instanceof HTMLElement)) continue;
+        const scrollableY = element.scrollHeight > element.clientHeight + 1;
+        const scrollableX = element.scrollWidth > element.clientWidth + 1;
+        if (!scrollableY && !scrollableX) continue;
+        const bounds = element.getBoundingClientRect();
+        const step = computeAutoscroll({
+          ...input,
+          viewport: { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height },
+        });
+        if (step === undefined) continue;
+        if (scrollableY) element.scrollTop += step.y;
+        if (scrollableX) element.scrollLeft += step.x;
+      }
+    };
+
+    const ensureScrollLoop = (): void => {
+      if (scrollTimer !== undefined) return;
+      scrollLastAt = 0;
+      scrollTimer = setInterval(autoscrollTick, 16);
+    };
+
+    const stopScrollLoop = (): void => {
+      if (scrollTimer === undefined) return;
+      clearInterval(scrollTimer);
+      scrollTimer = undefined;
+    };
+
+    /**
+     * A scroll moved every slot under the drag. Candidates re-measure (fresh,
+     * transform-agnostic) and the offsets re-apply: the active row picks up the
+     * compensation, the displaced rows keep the same slot diffs — scroll moves
+     * both ends of a diff equally, so their targets do not change.
+     */
+    const onScroll = (): void => {
+      if (!m.machine.matches("dragging")) return;
+      rects.set(measure());
+      applyOffsets();
+    };
+
+    const clearHoldTimer = (): void => {
+      if (holdTimer === undefined) return;
+      clearTimeout(holdTimer);
+      holdTimer = undefined;
+    };
+
     /** Returns every item to its rendered slot, cancelling whatever was in flight. */
     const resetOffsets = (): void => {
       for (const [id, motion] of motions) {
@@ -642,12 +891,20 @@ export const sortable = defineComponent({
       motions.clear();
     };
 
-    scope.effect(() => {
+    /**
+     * Writes every row's offset for the machine's current state.
+     *
+     * Runs as the state effect and again from the scroll handler: a scroll
+     * changes what "the slot" means in viewport pixels without changing the
+     * machine, so the offsets have to be recomputed against fresh measurements
+     * rather than waiting for the next pointer sample.
+     */
+    const applyOffsets = (): void => {
       const p = props();
       const phase = m.state();
       const context = m.context();
 
-      if (phase !== "dragging") {
+      if (phase === "idle") {
         // Nothing is in flight: an item that was showing a prospective slot is
         // back where the host rendered it. This is also the task in which the
         // host is expected to adopt the order onReorder handed it, so the DOM
@@ -665,8 +922,13 @@ export const sortable = defineComponent({
       p.items.forEach((item, index) => {
         const element = elements.get(item.id);
         if (element === undefined) return;
-        if (input === "pointer" && item.id === context.activeId) {
-          followPointer(item.id, element, context.delta);
+        // Settling: the drop glide owns the dragged row's motion record — a
+        // slot write here would cancel the animation mid-flight. The displaced
+        // rows keep their prospective offsets; when the host adopts the order
+        // their slot math answers ORIGIN and they animate home on their own.
+        if (phase === "settling" && item.id === context.activeId) return;
+        if (input === "pointer" && phase === "dragging" && item.id === context.activeId) {
+          followPointer(item.id, element, compensatedDelta(item.id, context.delta));
           return;
         }
         const slot = order.indexOf(item.id);
@@ -687,9 +949,13 @@ export const sortable = defineComponent({
       });
 
       prune(p.items);
-    });
+    };
+
+    scope.effect(applyOffsets);
 
     scope.add(() => {
+      clearHoldTimer();
+      stopScrollLoop();
       resetOffsets();
       elements.clear();
       refs.clear();
@@ -775,7 +1041,26 @@ export const sortable = defineComponent({
       // move focus ourselves, so the roving tab stop and the drag agree.
       event.preventDefault();
       elements.get(id)?.focus();
+      activePointerType = event.pointerType;
+      lastPointer = pointOf(event);
       feedPointer({ type: "pointerdown", id, pointerId: event.pointerId, at: pointOf(event) });
+      // A touch drag is a long-press: the sensor only sees real moves, and a
+      // held-still finger reports none — so the binding feeds the held point
+      // once the delay has passed, which is what "held long enough" means to a
+      // reducer with no timer of its own.
+      if (event.pointerType === "touch") {
+        holdPointerId = event.pointerId;
+        holdPoint = pointOf(event);
+        holdTimer = setTimeout(() => {
+          holdTimer = undefined;
+          if (!m.machine.matches("pending")) return;
+          feedPointer({
+            type: "pointermove",
+            pointerId: holdPointerId,
+            at: holdPoint,
+          });
+        }, 250);
+      }
       try {
         root?.setPointerCapture?.(event.pointerId);
       } catch {
@@ -785,6 +1070,8 @@ export const sortable = defineComponent({
 
     const onPointerMove = (event: Event): void => {
       if (!(event instanceof PointerEvent) || props.peek().disabled) return;
+      lastPointer = pointOf(event);
+      holdPoint = lastPointer;
       feedPointer({ type: "pointermove", pointerId: event.pointerId, at: pointOf(event) });
       if (m.machine.state() === "dragging") {
         // A drag owns the pointer: nothing else should follow it across the list.
@@ -794,12 +1081,14 @@ export const sortable = defineComponent({
 
     const onPointerUp = (event: Event): void => {
       if (!(event instanceof PointerEvent)) return;
+      clearHoldTimer();
       feedPointer({ type: "pointerup", pointerId: event.pointerId, at: pointOf(event) });
       releaseCapture(event.pointerId);
     };
 
     const onPointerCancel = (event: Event): void => {
       if (!(event instanceof PointerEvent)) return;
+      clearHoldTimer();
       feedPointer({ type: "pointercancel", pointerId: event.pointerId, at: pointOf(event) });
       releaseCapture(event.pointerId);
     };
@@ -871,7 +1160,13 @@ export const sortable = defineComponent({
       } satisfies SortableApi,
       mount(element: HTMLElement) {
         root = element;
+        // Capture phase on the document: scroll does not bubble, but capture
+        // still reaches the scrolling element, so one listener covers the
+        // window, the list's own scroller and every nested one.
+        const doc = element.ownerDocument;
+        doc.addEventListener("scroll", onScroll, { capture: true, passive: true });
         return () => {
+          doc.removeEventListener("scroll", onScroll, { capture: true });
           root = undefined;
         };
       },

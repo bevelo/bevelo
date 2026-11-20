@@ -244,6 +244,47 @@
   box-shadow: var(--ui-shadow-3);
 }
 
+/* Shared — typography.
+   The reading rules every text element inherits. Headings balance so the last
+   line does not orphan; running text (paragraphs, list items, descriptions)
+   is set pretty so a stray word does not sit alone; anything that changes
+   value quickly keeps a constant width through tabular figures; and controls
+   and chips never wrap their label. Each is an element-level default a
+   component may still override. */
+:where(h1, h2, h3, h4, h5, h6, [data-slot$="-title"], [data-slot="title"], [data-part="title"]) {
+  text-wrap: balance;
+}
+
+:where(
+  p,
+  li,
+  blockquote,
+  [data-slot$="-description"],
+  [data-slot="description"],
+  [data-part="description"]
+) {
+  text-wrap: pretty;
+}
+
+/* A number that changes — a count, a timer, a readout — keeps its width so the
+   layout does not breathe while it ticks. */
+:where([data-part="value"], [data-slot="meter-value"], [data-slot="count"], time[data-part="time"]) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mixed Chinese and Latin text: the browser's own spacing rules do the work —
+   autospace adds the gap CJK typesetting expects between scripts, and
+   trim-start pulls a line-start punctuation mark inside the margin. Both are
+   inherited and both are ignored where unsupported; :lang keeps them off
+   non-Chinese pages. Deliberately absent: keep-all without a break-point
+   dictionary (it overflows on unspaced text) and line-break: anywhere (it
+   breaks anywhere, not where a reader would). Long-form justify stays a
+   per-page choice, not a kit default. */
+:lang(zh) {
+  text-autospace: normal;
+  text-spacing-trim: trim-start;
+}
+
 /* Shared — transitions.
    Only properties that a state change actually moves; never layout. Reduced
    motion turns them off at the end of the file. */
@@ -462,6 +503,8 @@ div[data-orientation][data-type]:not([role]) [role="region"][data-value] {
   padding: 0;
   border: 0;
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
   background: transparent;
   color: var(--ui-color-muted);
   font: inherit;
@@ -627,6 +670,8 @@ div[data-orientation][data-type]:not([role]) [role="region"][data-value] {
   block-size: calc(var(--ui-space-1) * 8);
   border: var(--ui-border-width) solid var(--ui-color-border);
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
   background: var(--ui-color-surface-raised);
   color: var(--ui-color-text-muted);
   font-size: var(--ui-text-sm);
@@ -663,6 +708,8 @@ div[data-orientation][data-type]:not([role]) [role="region"][data-value] {
   padding-inline: var(--ui-space-2);
   border: var(--ui-border-width) solid transparent;
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
   background: var(--ui-color-tint);
   color: var(--ui-color-ink);
   font-size: var(--ui-text-xs);
@@ -717,6 +764,8 @@ div[data-orientation][data-type]:not([role]) [role="region"][data-value] {
   inline-size: 6px;
   block-size: 6px;
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
   background: currentColor;
 }
 
@@ -876,6 +925,128 @@ button[data-state="disabled"],
 button[aria-disabled="true"] {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* ==========================================================================
+   Tactile variants — data-variant=primary|secondary|tertiary|ghost|text on the
+   button (and on icon-button's hosted button, which is the same element).
+   The three filled variants are a five-layer material: face gradient, edge
+   border, top-highlight and bottom-shade insets, two-level drop shadow. Pressed
+   keeps the same layer count — two insets, two drops — so the shadows animate
+   rather than jump, the surface drops a pixel, the face darkens and the ink
+   settles last. Ghost has no face at rest; text is a quiet underlined label.
+   The material tokens live in tokens.css; neutral grayscale, fixed top light.
+   ========================================================================== */
+:is(button, [role="button"])[data-variant="primary"] {
+  background: var(--ui-btn-primary-face);
+  border-color: var(--ui-btn-primary-edge);
+  color: var(--ui-btn-primary-ink);
+  box-shadow: var(--ui-btn-inset), var(--ui-btn-drop);
+  transition:
+    transform var(--ui-duration-press-move) var(--ui-ease-emphasis),
+    box-shadow var(--ui-duration-press-shade) var(--ui-ease-emphasis),
+    background-color var(--ui-duration-press-ink) var(--ui-ease-standard),
+    border-color var(--ui-duration-press-ink) var(--ui-ease-standard),
+    color var(--ui-duration-press-ink) var(--ui-ease-standard);
+}
+
+:is(button, [role="button"])[data-variant="secondary"],
+:is(button, [role="button"])[data-variant="tertiary"] {
+  background: var(--ui-btn-secondary-face);
+  border-color: var(--ui-btn-key-edge);
+  color: var(--ui-btn-key-ink);
+  box-shadow: var(--ui-btn-inset), var(--ui-btn-drop);
+  transition:
+    transform var(--ui-duration-press-move) var(--ui-ease-emphasis),
+    box-shadow var(--ui-duration-press-shade) var(--ui-ease-emphasis),
+    background-color var(--ui-duration-press-ink) var(--ui-ease-standard),
+    border-color var(--ui-duration-press-ink) var(--ui-ease-standard),
+    color var(--ui-duration-press-ink) var(--ui-ease-standard);
+}
+
+:is(button, [role="button"])[data-variant="tertiary"] {
+  background: var(--ui-btn-tertiary-face);
+}
+
+:is(button, [role="button"])[data-variant="primary"]:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled]) {
+  border-color: var(--ui-btn-primary-edge);
+  filter: brightness(1.04);
+}
+
+:is(button, [role="button"])[data-variant="secondary"]:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled]),
+:is(button, [role="button"])[data-variant="tertiary"]:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled]) {
+  border-color: var(--ui-btn-key-edge);
+  filter: brightness(1.04);
+}
+
+:is(button, [role="button"])[data-variant="primary"]:active:not(:disabled):not([aria-disabled="true"]):not([data-disabled]) {
+  background: var(--ui-btn-primary-face-pressed);
+  box-shadow: var(--ui-btn-inset-pressed), var(--ui-btn-drop-pressed);
+  transform: translateY(calc(var(--ui-space-1) / 4));
+  filter: none;
+}
+
+:is(button, [role="button"])[data-variant="secondary"]:active:not(:disabled):not([aria-disabled="true"]):not([data-disabled]) {
+  background: var(--ui-btn-secondary-face-pressed);
+  box-shadow: var(--ui-btn-inset-pressed), var(--ui-btn-drop-pressed);
+  transform: translateY(calc(var(--ui-space-1) / 4));
+  filter: none;
+}
+
+:is(button, [role="button"])[data-variant="tertiary"]:active:not(:disabled):not([aria-disabled="true"]):not([data-disabled]) {
+  background: var(--ui-btn-tertiary-face-pressed);
+  box-shadow: var(--ui-btn-inset-pressed), var(--ui-btn-drop-pressed);
+  transform: translateY(calc(var(--ui-space-1) / 4));
+  filter: none;
+}
+
+/* Ghost: no face at rest, a quiet tint on hover, recessed on press. */
+:is(button, [role="button"])[data-variant="ghost"] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--ui-color-muted);
+  transition:
+    transform var(--ui-duration-press-move) var(--ui-ease-emphasis),
+    box-shadow var(--ui-duration-press-shade) var(--ui-ease-emphasis),
+    background-color var(--ui-duration-press-ink) var(--ui-ease-standard),
+    color var(--ui-duration-press-ink) var(--ui-ease-standard);
+}
+
+:is(button, [role="button"])[data-variant="ghost"]:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled]) {
+  background: var(--ui-color-tint);
+  border-color: transparent;
+  color: var(--ui-color-text);
+}
+
+:is(button, [role="button"])[data-variant="ghost"]:active:not(:disabled):not([aria-disabled="true"]):not([data-disabled]) {
+  background: color-mix(in oklab, var(--ui-color-ink) 8%, transparent);
+  box-shadow: var(--ui-btn-inset-pressed);
+  transform: translateY(calc(var(--ui-space-1) / 4));
+}
+
+/* Text: a quiet underlined label; the underline strengthens on hover. */
+:is(button, [role="button"])[data-variant="text"] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--ui-color-muted);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+  text-underline-offset: calc(var(--ui-space-1) * 0.75);
+  transition:
+    color var(--ui-duration-press-ink) var(--ui-ease-standard),
+    text-decoration-color var(--ui-duration-press-ink) var(--ui-ease-standard);
+}
+
+:is(button, [role="button"])[data-variant="text"]:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled]) {
+  border-color: transparent;
+  color: var(--ui-color-text);
+  text-decoration-color: currentColor;
+}
+
+:is(button, [role="button"])[data-variant="text"]:active:not(:disabled):not([aria-disabled="true"]):not([data-disabled]) {
+  color: var(--ui-color-text);
 }
 
 /* Chrome buttons: drawn flat inside a larger control or on the page — a stepper
@@ -1147,6 +1318,8 @@ div[role="grid"] [role="gridcell"][data-disabled] {
   block-size: calc(var(--ui-space-1) * 9);
   padding: 0;
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
   background: var(--ui-color-surface-raised);
   box-shadow: var(--ui-shadow-drop);
 }
@@ -1177,6 +1350,8 @@ div[role="grid"] [role="gridcell"][data-disabled] {
   padding: 0;
   border: 0;
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
   background: color-mix(in oklab, var(--ui-color-text) 22%, transparent);
 }
 
@@ -1189,6 +1364,8 @@ div[role="grid"] [role="gridcell"][data-disabled] {
   block-size: calc(var(--ui-space-1) * 9);
   padding: 0;
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
 }
 
 /* ==========================================================================
@@ -1533,6 +1710,8 @@ button[aria-expanded]:not([aria-haspopup]):not([role]):not([data-value]) {
   inline-size: calc(var(--ui-space-1) * 60);
   block-size: calc(var(--ui-space-2) * 3);
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
   cursor: pointer;
   background: linear-gradient(
     to right,
@@ -1848,6 +2027,8 @@ div:has(> [data-picker-toggle]) > input {
   block-size: var(--ui-space-8);
   margin-block-end: var(--ui-space-1);
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
   background: var(--ui-color-tint);
   color: var(--ui-color-muted);
 }
@@ -1895,6 +2076,8 @@ div:has(> [data-picker-toggle]) > input {
   block-size: var(--ui-space-8);
   margin-block-end: var(--ui-space-1);
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
   background: color-mix(in oklab, var(--ui-color-danger) 10%, transparent);
   color: var(--ui-color-danger);
 }
@@ -2692,6 +2875,8 @@ label[data-disabled] {
 
 [role="menu"] [role="menuitemradio"]::before {
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
 }
 
 [role="menu"] [role="menuitemcheckbox"][aria-checked="true"]::before,
@@ -2794,6 +2979,8 @@ ul[role="menubar"] > li {
   block-size: calc(var(--ui-space-1) * 2);
   overflow: hidden;
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
 }
 
 /* display and will-change undo the carousel's generic [data-part="track"]. */
@@ -3070,6 +3257,8 @@ div:has(> [data-action="toggle-reveal"]) > input {
   block-size: calc(var(--ui-space-1) * 2);
   overflow: hidden;
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
 }
 
 /* display and will-change undo the carousel's generic [data-part="track"]. */
@@ -3148,6 +3337,8 @@ div:has(> [data-action="toggle-reveal"]) > input {
   padding: 0;
   border: var(--ui-border-width) solid var(--ui-color-border-strong);
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
   background: var(--ui-color-surface-raised);
   box-shadow: none;
   cursor: pointer;
@@ -3175,6 +3366,8 @@ div:has(> [data-action="toggle-reveal"]) > input {
 
 [role="radio"] > [data-indicator] {
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
 }
 
 /* The optional icon and description slots are the row's, beside the dot: the
@@ -3303,6 +3496,8 @@ div:has(> [data-action="toggle-reveal"]) > input {
 [data-scrollbar] {
   position: absolute;
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
   background: color-mix(in oklab, var(--ui-color-text) 8%, transparent);
   z-index: var(--ui-z-layer);
 }
@@ -3322,6 +3517,8 @@ div:has(> [data-action="toggle-reveal"]) > input {
 [role="scrollbar"][data-thumb] {
   position: absolute;
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
   background: color-mix(in oklab, var(--ui-color-text) 32%, transparent);
   cursor: grab;
   touch-action: none;
@@ -3567,6 +3764,8 @@ button[role="combobox"]::after {
   padding: 0;
   border: 0;
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
   background: var(--ui-color-line-faint);
   cursor: grab;
   touch-action: none;
@@ -3621,6 +3820,8 @@ button[role="combobox"]::after {
   padding: 0;
   border: 0;
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
   background: transparent;
   color: var(--ui-color-muted);
   font-size: var(--ui-text-lg);
@@ -3705,6 +3906,8 @@ button[role="combobox"]::after {
   inline-size: var(--ui-size-control-md);
   block-size: var(--ui-size-control-md);
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
 }
 
 [data-slot="skeleton"][data-shape="rectangular"] {
@@ -3740,7 +3943,54 @@ button[role="combobox"]::after {
     var(--ui-color-tint)
   );
   background-size: 200% 100%;
-  animation: ui-skeleton-sweep 1.4s var(--ui-ease-out) infinite;
+  /* The sweep is a marquee, not an entrance: constant speed, linear role curve. */
+  animation: ui-skeleton-sweep 1.4s var(--ui-ease-linear) infinite;
+}
+
+/* Rows arrive in sequence rather than all at once: each line fades in a step
+   behind the one above it, so a multi-line placeholder reads as content
+   resolving top to bottom. The stagger caps at the sixth line — past that the
+   delay would exceed the fade itself. An animated skeleton keeps its sweep on
+   the same lines, phase-shifted by the same delay so the shimmer ripples down
+   the rows too. */
+[data-slot="skeleton"][data-lines] > [data-slot="skeleton-line"] {
+  animation: ui-skeleton-line-in var(--ui-duration-fast) var(--ui-ease-enter) both;
+}
+
+[data-slot="skeleton"][data-animated][data-lines] > [data-slot="skeleton-line"] {
+  animation:
+    ui-skeleton-line-in var(--ui-duration-fast) var(--ui-ease-enter) both,
+    ui-skeleton-sweep 1.4s var(--ui-ease-linear) infinite;
+}
+
+[data-slot="skeleton"][data-lines] > [data-slot="skeleton-line"]:nth-child(2) {
+  animation-delay: 30ms;
+}
+
+[data-slot="skeleton"][data-lines] > [data-slot="skeleton-line"]:nth-child(3) {
+  animation-delay: 60ms;
+}
+
+[data-slot="skeleton"][data-lines] > [data-slot="skeleton-line"]:nth-child(4) {
+  animation-delay: 90ms;
+}
+
+[data-slot="skeleton"][data-lines] > [data-slot="skeleton-line"]:nth-child(5) {
+  animation-delay: 120ms;
+}
+
+[data-slot="skeleton"][data-lines] > [data-slot="skeleton-line"]:nth-child(n + 6) {
+  animation-delay: 150ms;
+}
+
+@keyframes ui-skeleton-line-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes ui-skeleton-sweep {
@@ -3769,6 +4019,8 @@ button[role="combobox"]::after {
   padding: 0;
   border: 0;
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
   cursor: pointer;
   touch-action: none;
 }
@@ -3807,6 +4059,8 @@ button[role="combobox"]::after {
   block-size: calc(var(--ui-space-1) * 4);
   border: calc(var(--ui-border-width) * 2) solid var(--ui-color-accent);
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
   background: var(--ui-color-surface);
   box-shadow: var(--ui-shadow-drop);
 }
@@ -3865,9 +4119,20 @@ button[role="combobox"]::after {
   cursor: grab;
 }
 
+/* The dragged row rides above its siblings: later rows in DOM order also carry
+   transforms while displaced, and without an explicit layer they paint over it.
+   The lift is the dnd-kit `data-shadow` look — a deep soft shadow — and
+   translucency would show the displaced rows through it. No scale here: the
+   row's transform is engine-owned, and a CSS `scale` property would compose
+   with it by magnifying the translate itself, putting the row ahead of the
+   pointer. */
 [role="list"][data-state] > [role="listitem"][data-dragging] {
+  position: relative;
+  z-index: 1;
   cursor: grabbing;
-  opacity: 0.6;
+  box-shadow:
+    0 12px 32px -8px color-mix(in srgb, var(--ui-color-shadow, #000) 28%, transparent),
+    0 4px 12px -4px color-mix(in srgb, var(--ui-color-shadow, #000) 18%, transparent);
 }
 
 [role="list"][data-state] > [role="listitem"][data-over] {
@@ -3900,7 +4165,11 @@ button[role="combobox"]::after {
   border: calc(var(--ui-border-width) * 2) solid var(--ui-color-line-faint);
   border-block-start-color: var(--ui-color-accent);
   border-radius: var(--ui-radius-full);
-  animation: ui-spin 0.7s linear infinite;
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
+  /* A spinner is genuinely constant-speed motion: the linear role curve, not
+     an ease that would read as pulsing. */
+  animation: ui-spin 0.7s var(--ui-ease-linear) infinite;
 }
 
 [data-slot="spinner"][data-size="sm"] {
@@ -3990,6 +4259,8 @@ button[data-slot="steps-step"]:hover {
   block-size: 22px;
   border: var(--ui-border-width) solid var(--ui-color-line);
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
   font-size: var(--ui-text-xs);
   font-variant-numeric: tabular-nums;
 }
@@ -4066,6 +4337,8 @@ button[data-slot="steps-step"]:hover {
   padding: var(--ui-border-width);
   border: var(--ui-border-width) solid var(--ui-color-border-strong);
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
   background: color-mix(in oklab, var(--ui-color-text) 15%, transparent);
   box-shadow: none;
   cursor: pointer;
@@ -4102,6 +4375,8 @@ button[data-slot="steps-step"]:hover {
   block-size: calc(var(--ui-space-1) * 5);
   border: 0;
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
   background: var(--ui-color-surface);
   color: var(--ui-color-text);
   box-shadow: var(--ui-shadow-drop);
@@ -4410,6 +4685,8 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   inline-size: calc(var(--ui-space-1) * 2);
   block-size: calc(var(--ui-space-1) * 2);
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
   background: var(--ui-color-border-strong);
 }
 
@@ -4437,6 +4714,8 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   inline-size: calc(var(--ui-space-1) * 6);
   block-size: calc(var(--ui-space-1) * 6);
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
   background: color-mix(in oklab, var(--ui-color-accent) 22%, transparent);
   color: var(--ui-color-accent);
 }
@@ -4564,8 +4843,29 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
 }
 
 [role="region"][data-position] [data-part="title"] {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
   font-size: var(--ui-text-sm);
   font-weight: var(--ui-weight-semibold);
+}
+
+[role="region"][data-position] [data-part="icon"] {
+  display: inline-flex;
+  flex: none;
+  color: var(--ui-color-muted);
+}
+
+[role="region"][data-position] > [data-status="success"] [data-part="icon"] {
+  color: var(--ui-color-success);
+}
+
+[role="region"][data-position] > [data-status="warning"] [data-part="icon"] {
+  color: var(--ui-color-warning);
+}
+
+[role="region"][data-position] > [data-status="error"] [data-part="icon"] {
+  color: var(--ui-color-danger);
 }
 
 [role="region"][data-position] [data-part="description"] {
@@ -4573,6 +4873,77 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   margin: 0;
   color: var(--ui-color-text-muted);
   font-size: var(--ui-text-sm);
+}
+
+/* The footer row: an action (Undo and friends) with its remaining-time ring,
+   or a determinate progress bar for work still running. */
+[role="region"][data-position] [data-part="footer"] {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-2);
+  margin-block-start: var(--ui-space-1);
+}
+
+[role="region"][data-position] [data-part="actions"] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+
+[role="region"][data-position] [data-part="action"] {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-color-accent);
+  font: inherit;
+  font-weight: var(--ui-weight-semibold);
+  cursor: pointer;
+}
+
+[role="region"][data-position] [data-part="timer-ring"] {
+  display: inline-flex;
+  color: var(--ui-color-accent);
+}
+
+[role="region"][data-position] [data-part="timer-ring-fill"] {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: rotate(-90deg);
+  animation: ui-toast-ring linear forwards;
+}
+
+/* The ring holds with the dismiss timer: both pause while the pointer or
+   focus is inside the region (data-expanded), and both resume together. */
+[role="region"][data-position][data-expanded] [data-part="timer-ring-fill"] {
+  animation-play-state: paused;
+}
+
+@keyframes ui-toast-ring {
+  to {
+    stroke-dashoffset: 100;
+  }
+}
+
+[role="region"][data-position] [data-part="progress"] {
+  display: block;
+  flex: 1;
+  block-size: calc(var(--ui-border-width) * 3);
+  border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
+  background: var(--ui-color-tint);
+  overflow: hidden;
+}
+
+[role="region"][data-position] [data-part="progress-fill"] {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--ui-color-accent);
 }
 
 [role="region"][data-position] [data-part="close"] {
@@ -4685,6 +5056,8 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   padding: 0;
   border: 0;
   border-radius: var(--ui-radius-full);
+  /* Pills and circles keep round corners even where corner-shape is supported. */
+  corner-shape: round;
   background: transparent;
   color: var(--ui-color-text-muted);
   font-size: var(--ui-text-sm);

@@ -15,7 +15,7 @@ import type { Clock } from "./clock";
 import type { Point } from "./geometry";
 
 /** Why a drag was cancelled; the binding forwards this to its announcements. */
-export type CancelReason = "escape" | "pointercancel" | "released" | "external";
+export type CancelReason = "escape" | "pointercancel" | "released" | "external" | "tolerance";
 
 /**
  * What a sensor produces. The session consumes it, so the pointer sensor and the
@@ -48,6 +48,15 @@ export interface PointerSensorOptions {
   readonly activationDistance?: number;
   /** How long a press must be held before it activates regardless of distance. */
   readonly delayMs?: number;
+  /**
+   * How far a press waiting on `delayMs` may drift before the wait is abandoned.
+   *
+   * This is what keeps a touch long-press from stealing a scroll: the finger
+   * travels past the tolerance while the delay is still pending, the press is
+   * cancelled, and the browser's own scroll wins. Without it a held-then-scrolled
+   * touch activates mid-gesture, which is the bug the delay exists to prevent.
+   */
+  readonly delayTolerance?: number;
   /** Injected so a test can decide what "held long enough" means. */
   readonly clock: Clock;
 }
@@ -104,7 +113,7 @@ const IDLE_POINTER: IdlePointerState = { phase: "idle" };
 export function createPointerSensor(
   options: PointerSensorOptions,
 ): SensorReducer<PointerSensorState, PointerSensorEvent> {
-  const { activationDistance = 4, delayMs = 0, clock } = options;
+  const { activationDistance = 4, delayMs = 0, delayTolerance, clock } = options;
   return (state, event) => {
     const current = state ?? IDLE_POINTER;
 
@@ -142,20 +151,29 @@ export function createPointerSensor(
       // starts. The reducer has no timer, so the binding ticks it with a
       // pointermove at the held point once the delay has passed.
       const held = delayMs > 0 && elapsed >= delayMs;
-      if (!held && distance < activationDistance) return { state: current };
-
-      return {
-        state: {
-          phase: "active",
-          id: current.id,
-          pointerId: current.pointerId,
-          last: event.at,
-          startedAt: now,
-        },
-        // No move is emitted for the distance already travelled: the drag starts
-        // at the activation point, so the preview does not jump by the threshold.
-        emit: [{ type: "activate" }],
-      };
+      // Still waiting on the delay and the pointer has drifted past the
+      // tolerance: the gesture is a scroll or a sloppy press, not a long-press
+      // drag. The check runs before activation so distance cannot rescue a
+      // scroll — dnd-kit's tolerance bounds every sample inside the delay
+      // window, not only the ones under the distance threshold.
+      if (delayMs > 0 && delayTolerance !== undefined && !held && distance > delayTolerance) {
+        return { state: IDLE_POINTER, emit: [{ type: "cancel", reason: "tolerance" }] };
+      }
+      if (held || distance >= activationDistance) {
+        return {
+          state: {
+            phase: "active",
+            id: current.id,
+            pointerId: current.pointerId,
+            last: event.at,
+            startedAt: now,
+          },
+          // No move is emitted for the distance already travelled: the drag starts
+          // at the activation point, so the preview does not jump by the threshold.
+          emit: [{ type: "activate" }],
+        };
+      }
+      return { state: current };
     }
 
     if (event.type === "pointerdown") return { state: current };

@@ -45,6 +45,22 @@ export function applySort(
 }
 
 /**
+ * Tuning for {@link sortableStrategy}. All fields optional; the defaults are
+ * what a plain sortable list wants.
+ */
+export interface SortableStrategyOptions {
+  /**
+   * Dead band around a slot boundary, as a fraction of the active item's size
+   * along the list's axis. Pointer samples jitter by a pixel or two and a pure
+   * argmin flips the over id back and forth across the midpoint, so every
+   * sample restarts the displaced rows' gap motion and the list visibly
+   * oscillates. With a band, a challenger must beat the current target by this
+   * much before the target changes; 0 restores the pure nearest-axis answer.
+   */
+  readonly hysteresis?: number;
+}
+
+/**
  * A collision strategy that prefers candidates sharing the list's perpendicular
  * axis, and falls back to the axis distance alone when none does.
  *
@@ -52,28 +68,63 @@ export function applySort(
  * candidate off the axis, which loses the target as soon as a row is dragged
  * half outside its column and leaves the session with no over id mid-gesture.
  * Grid defers to closestCenter, where both axes participate equally.
+ *
+ * The answer is sticky inside `hysteresis`: the over id a drag already has is
+ * kept until a challenger beats it by the band, keyed by active id so a new
+ * drag starts clean. The state lives in the returned closure, so a host that
+ * builds the strategy once per list (the sortable component does) gets the
+ * dead band for free; a strategy rebuilt per sample would never remember it.
  */
-export function sortableStrategy(orientation: Orientation): Strategy {
+export function sortableStrategy(
+  orientation: Orientation,
+  options: SortableStrategyOptions = {},
+): Strategy {
   if (orientation === "grid") return closestCenter;
 
   const vertical = orientation === "vertical";
+  const hysteresis = options.hysteresis ?? 0.25;
+  let stick: { readonly activeId: string; readonly overId: string } | undefined;
   return (input) => {
     const active = center(input.active.rect);
+    const activeSize = vertical ? input.active.rect.height : input.active.rect.width;
+    const margin = hysteresis * (Number.isFinite(activeSize) ? activeSize : 0);
     const preferred: CollisionCandidate[] = [];
     for (const candidate of input.candidates) {
       if (overlapsAcross(input.active.rect, candidate.rect, vertical)) preferred.push(candidate);
     }
     const pool = preferred.length > 0 ? preferred : input.candidates;
     let best: Collision | undefined;
+    let stickScore: number | undefined;
     for (const candidate of pool) {
       const other = center(candidate.rect);
       // Ranking by the axis coordinate only: the item travels along one axis, so
       // the perpendicular offset is noise, not a reason to prefer a neighbour.
       const distance = vertical ? Math.abs(other.y - active.y) : Math.abs(other.x - active.x);
+      if (
+        stick !== undefined &&
+        stick.activeId === input.active.id &&
+        candidate.id === stick.overId
+      ) {
+        stickScore = distance;
+      }
       if (best === undefined || distance < best.score) {
         best = { id: candidate.id, score: distance };
       }
     }
+    if (best === undefined) {
+      stick = undefined;
+      return undefined;
+    }
+    if (
+      stick !== undefined &&
+      stick.activeId === input.active.id &&
+      stickScore !== undefined &&
+      best.id !== stick.overId &&
+      best.score >= stickScore - margin
+    ) {
+      return { id: stick.overId, score: stickScore };
+    }
+    stick = { activeId: input.active.id, overId: best.id };
     return best;
   };
 }

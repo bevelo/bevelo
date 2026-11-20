@@ -174,7 +174,16 @@ export function createDragSelection(options: DragSelectionOptions): DragSelectio
     // settle is the host's animation; a plan recomputed during it would fight the values
     // that animation is writing.
     if (snapshot.phase !== "dragging" || snapshot.activeId === undefined) return NO_PLAN;
-    return groupPlan({ plan: controller.plan(), delta: snapshot.delta, travelling });
+    // The dragged item's drawn offset is delta plus the layout shift a scroll
+    // caused; the plan positions it where the pointer actually is.
+    return groupPlan({
+      plan: controller.plan(),
+      delta: {
+        x: snapshot.delta.x + snapshot.compensation.x,
+        y: snapshot.delta.y + snapshot.compensation.y,
+      },
+      travelling,
+    });
   }
 
   return {

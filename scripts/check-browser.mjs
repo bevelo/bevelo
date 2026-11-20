@@ -11,17 +11,23 @@
 // http server. Playwright would be nicer and is not installable offline; this
 // covers the four things only a browser can answer.
 //
-// Run after `pnpm build` (it needs apps/docs/dist): `pnpm check:browser`.
+// Run after `pnpm build` (it needs apps/docs-tanstack/dist): `pnpm check:browser`.
+//
+// The docs site is a server-rendered app, not a directory of files: the gate
+// starts its built server (apps/docs-tanstack/server.mjs over dist/) on a free
+// port and drives that, the same way a deployment serves it.
 
 import { createServer } from "node:http";
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { extname, join, normalize, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
-const dist = resolve(here, "..", "apps", "docs", "dist");
+const repoRoot = resolve(here, "..");
+const docsApp = join(repoRoot, "apps", "docs-tanstack");
+const docsDist = join(docsApp, "dist");
 const CHROME =
   process.env.CHROME_PATH ??
   [
@@ -31,8 +37,8 @@ const CHROME =
     "/usr/bin/chromium",
   ].find((candidate) => existsSync(candidate));
 
-if (!existsSync(dist)) {
-  console.log("browser: apps/docs/dist is missing — run `pnpm build` first");
+if (!existsSync(join(docsDist, "server", "server.js"))) {
+  console.log("browser: apps/docs-tanstack/dist is missing — run `pnpm build` first");
   process.exit(1);
 }
 if (CHROME === undefined) {
@@ -40,49 +46,53 @@ if (CHROME === undefined) {
   process.exit(1);
 }
 
-const MIME = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".woff2": "font/woff2",
-  ".txt": "text/plain; charset=utf-8",
-};
-
-/** A file for a path: `/x` is `x.html`, `/x/` is `x/index.html`, `/` is index. */
-function fileFor(pathname) {
-  const clean = normalize(decodeURIComponent(pathname.split("?")[0])).replace(/^(\.\.[/\\])+/, "");
-  const candidates = [
-    join(dist, clean),
-    join(dist, clean + ".html"),
-    join(dist, clean, "index.html"),
-    join(dist, "404.html"),
-  ];
-  for (const candidate of candidates) {
-    if (!candidate.startsWith(dist)) {
-      continue;
-    }
-    if (existsSync(candidate) && statSync(candidate).isFile()) {
-      return candidate;
-    }
-  }
-  return undefined;
+/** A port nothing else is using, for the docs server this gate starts. */
+async function freePort() {
+  const probe = createServer();
+  await new Promise((done) => probe.listen(0, "127.0.0.1", done));
+  const { port } = probe.address();
+  await new Promise((done) => probe.close(done));
+  return port;
 }
 
-const server = createServer((request, response) => {
-  const file = fileFor(request.url ?? "/");
-  if (file === undefined) {
-    response.writeHead(404, { "content-type": MIME[".html"] });
-    response.end("not found");
-    return;
-  }
-  response.writeHead(200, { "content-type": MIME[extname(file)] ?? "application/octet-stream" });
-  response.end(readFileSync(file));
+const port = await freePort();
+const origin = "http://127.0.0.1:" + String(port);
+const docsServer = spawn(
+  process.execPath,
+  [join(docsApp, "server.mjs")],
+  {
+    cwd: docsApp,
+    env: { ...process.env, PORT: String(port), HOST: "127.0.0.1" },
+    stdio: ["ignore", "ignore", "pipe"],
+  },
+);
+let docsServerStderr = "";
+docsServer.stderr.on("data", (chunk) => {
+  docsServerStderr += String(chunk);
 });
-await new Promise((done) => server.listen(0, "127.0.0.1", done));
-const origin = "http://127.0.0.1:" + String(server.address().port);
+
+/** Waits until the built server answers, or fails with what it printed. */
+async function docsReady() {
+  const deadline = Date.now() + 20_000;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(origin + "/docs", { signal: AbortSignal.timeout(2000) });
+      if (response.status < 500) {
+        return;
+      }
+    } catch {
+      // Not listening yet.
+    }
+    await new Promise((done) => setTimeout(done, 150));
+  }
+  throw new Error("the docs server never answered:\n" + docsServerStderr);
+}
+try {
+  await docsReady();
+} catch (error) {
+  docsServer.kill("SIGKILL");
+  throw error;
+}
 
 const profile = mkdtempSync(join(tmpdir(), "ui-kit-browser-"));
 const chrome = spawn(
@@ -268,14 +278,18 @@ try {
   // 1. Icons are real SVG and paint. jsdom reports a namespace it never checked
   //    and a bounding box of zero, so this is the assertion that failed silently
   //    for the whole life of the icons package.
-  await open("/components/checkbox", "svg");
+  await open("/docs/components/checkbox", "svg");
   const icons = await evaluate(`
-    [...document.querySelectorAll("svg")].map((svg) => ({
-      namespace: svg.namespaceURI,
-      width: Math.round(svg.getBBox().width),
-      height: Math.round(svg.getBBox().height),
-      box: Math.round(svg.getBoundingClientRect().width),
-    }))
+    [...document.querySelectorAll("svg")].map((svg) => {
+      const rect = svg.getBoundingClientRect();
+      return {
+        namespace: svg.namespaceURI,
+        width: Math.round(svg.getBBox().width),
+        height: Math.round(svg.getBBox().height),
+        box: Math.round(rect.width),
+        visible: rect.width > 0 || rect.height > 0,
+      };
+    })
   `);
   check("icons: at least one svg on the page", icons.length > 0, String(icons.length));
   for (const icon of icons) {
@@ -284,13 +298,18 @@ try {
       icon.namespace === "http://www.w3.org/2000/svg",
       icon.namespace,
     );
-    check("icons: svg paints a box", icon.width > 0, JSON.stringify(icon));
+    // The docs chrome keeps icons mounted inside display:none regions (the
+    // phone bar, the collapsed sidebar, the page-actions row); only a rendered
+    // icon owes the page a painted box.
+    if (icon.visible) {
+      check("icons: svg paints a box", icon.width > 0, JSON.stringify(icon));
+    }
   }
   check("page: no console errors", errors.length === 0, errors.join(" | "));
 
   // 2. A slider dragged with real pointer coordinates. This is the only check in
   //    the repo that proves the geometry works, because jsdom has no boxes.
-  await open("/components/slider", '[role="slider"]');
+  await open("/docs/components/slider", '[role="slider"]');
   const before = await evaluate(`
     (() => {
       const slider = document.querySelector('[role="slider"]');
@@ -314,7 +333,7 @@ try {
 
   // 3. A modal dialog: a real box, an inert background, Escape closes it and puts
   //    focus back on the trigger. jsdom has no inert semantics at all.
-  await open("/components/dialog", "button");
+  await open("/docs/components/dialog", "button");
   // Clicking is one step and measuring is another: React flushes the host's state
   // after the handler returns, so reading in the same task would measure the old
   // tree. A frame is also what the panel's entry animation needs.
@@ -370,7 +389,7 @@ try {
         hidden: panel === null || panel.hidden || panel.getBoundingClientRect().width === 0,
         inertSiblings: [...document.body.children].filter((child) => child.hasAttribute("inert")).length,
         focusIsTrigger: /^open\\b/i.test((document.activeElement?.textContent ?? "").trim()),
-        mismatchedIds: [...document.querySelectorAll("[aria-controls]")].filter(
+        mismatchedIds: [...document.querySelectorAll("[data-example] [aria-controls]")].filter(
           (element) => document.getElementById(element.getAttribute("aria-controls")) === null,
         ).length,
       };
@@ -380,7 +399,9 @@ try {
   check("dialog: the page becomes interactive again", closed.inertSiblings === 0, String(closed.inertSiblings));
   check("dialog: focus returns to the trigger", closed.focusIsTrigger === true);
   // The a11y gate in jsdom checks this on the mounted tree; here it is the tree a
-  // browser actually has after a live open/close cycle.
+  // browser actually has after a live open/close cycle. The audit is scoped to
+  // the example figures: the docs chrome around them (menus, the mobile
+  // sidebar) mounts its controlled panels lazily by design.
   check("dialog: every aria-controls resolves", closed.mismatchedIds === 0, String(closed.mismatchedIds));
   check("page: no console errors", errors.length === 0, errors.join(" | "));
 } catch (error) {
@@ -392,7 +413,7 @@ try {
     // The socket is going away with the process anyway.
   }
   chrome.kill("SIGKILL");
-  server.close();
+  docsServer.kill("SIGKILL");
   // Chrome writes into the profile while it is dying; a failed cleanup is not a
   // test result.
   try {

@@ -156,10 +156,117 @@
      appears; the two easings still separate "this responds to me" from "this
      arrived". Reduced motion sets the duration itself to 0s, so the transitions
      stay declared and every consumer (including base.css) inherits the switch.
+
+     The role curves and duration steps come from the easing guidance: pick a
+     curve by what the motion *does*, not by tuning each component. enter is
+     for things arriving, exit for things leaving, move for on-screen position
+     changes, emphasis for small click confirmations, pop for the small
+     overshoot, spring for settling after a drag or a release, and linear only
+     for motion that is genuinely constant-speed (spinners, marquees).
      --------------------------------------------------------------------- */
   --ui-duration: 0.15s;
   --ui-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ui-ease-out: cubic-bezier(0, 0, 0.2, 1);
+
+  /* Role-based curves. */
+  --ui-ease-linear: linear;
+  --ui-ease-enter: cubic-bezier(0, 0, 0.58, 1);
+  --ui-ease-exit: cubic-bezier(0.42, 0, 1, 1);
+  --ui-ease-move: cubic-bezier(0.42, 0, 0.58, 1);
+  --ui-ease-emphasis: cubic-bezier(0.22, 1, 0.36, 1);
+  --ui-ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Spring settle: a real linear() spring where supported, the strong ease-out
+     as the fallback for engines without it. */
+  --ui-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Role durations: quick is an exit or a small state change, fast a small
+     entrance, base the medium default, slow a large or full-surface move and
+     spring the ~1.5x a springy settle asks for. */
+  --ui-duration-quick: 0.12s;
+  --ui-duration-fast: 0.2s;
+  --ui-duration-base: 0.3s;
+  --ui-duration-slow: 0.45s;
+  --ui-duration-spring: 0.45s;
+
+  /* Press feedback splits by property so the eye reads a key going down: the
+     surface moves first, the material shading catches up, the ink settles
+     last. The filled button variants below use exactly these three. */
+  --ui-duration-press-move: 0.12s;
+  --ui-duration-press-shade: 0.14s;
+  --ui-duration-press-ink: 0.16s;
+
+  /* ---------------------------------------------------------------------
+     Liquid glass (opt-in surface material for panels over imagery).
+     A surface opts in by reading these; nothing applies them by default.
+     tint is the translucent colour the glass paints, filter the backdrop
+     treatment (blur, saturation lift and the brightness that keeps it from
+     going milky), edge the rim light and inset shade, and ink the text colour
+     drawn on the glass with its blend mode. Density scales tint between the
+     thin and dense stops: busier backgrounds read denser.
+     --------------------------------------------------------------------- */
+  --ui-glass-tint: light-dark(rgb(255 255 255 / 14%), rgb(20 20 24 / 27%));
+  --ui-glass-tint-dense: light-dark(rgb(255 255 255 / 22%), rgb(20 20 24 / 38%));
+  --ui-glass-filter: light-dark(blur(2px) saturate(180%) brightness(1.06), blur(2px) saturate(160%) brightness(0.8));
+  --ui-glass-edge:
+    inset 1.5px 1.5px 1px -1px light-dark(rgb(255 255 255 / 95%), rgb(255 255 255 / 10%)),
+    inset -1.5px -1.5px 1px -1px light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 6%)),
+    inset 0 0 0 0.5px light-dark(rgb(255 255 255 / 30%), rgb(255 255 255 / 8%)),
+    0 0 0 0.5px light-dark(rgb(0 0 0 / 6%), rgb(0 0 0 / 40%)),
+    0 6px 24px light-dark(rgb(0 0 0 / 8%), rgb(0 0 0 / 30%));
+  --ui-glass-ink: light-dark(rgb(23 23 23 / 86%), rgb(255 255 255 / 94%));
+  --ui-glass-ink-secondary: light-dark(rgb(60 60 67 / 70%), rgb(235 235 245 / 64%));
+
+  /* ---------------------------------------------------------------------
+     Tactile button material — the key faces behind data-variant on button
+     (primary / secondary / tertiary; ghost and text are flat). Neutral
+     grayscale only, light source fixed at the top, so the same inset layers
+     read as a raised key in both themes. Each filled variant is five layers:
+     face gradient, edge border, top-highlight and bottom-shade insets, and a
+     two-level drop shadow. Rest and pressed keep the same layer count — two
+     insets and two drops each — so the shadows animate instead of jumping.
+     --------------------------------------------------------------------- */
+  --ui-btn-primary-face: linear-gradient(
+    180deg,
+    light-dark(#404859, #333a4d),
+    light-dark(#273042, #1e2432)
+  );
+  --ui-btn-primary-face-pressed: linear-gradient(
+    180deg,
+    light-dark(#2e3750, #262e3f),
+    light-dark(#1a2130, #151a26)
+  );
+  --ui-btn-secondary-face: linear-gradient(
+    180deg,
+    light-dark(#ffffff, #2c2c2a),
+    light-dark(#f4f4f2, #232322)
+  );
+  --ui-btn-secondary-face-pressed: linear-gradient(
+    180deg,
+    light-dark(#ededeb, #282826),
+    light-dark(#dcdcd9, #1e1e1d)
+  );
+  --ui-btn-tertiary-face: linear-gradient(
+    180deg,
+    light-dark(#f4f4f2, #30302e),
+    light-dark(#e7e7e3, #282724)
+  );
+  --ui-btn-tertiary-face-pressed: linear-gradient(
+    180deg,
+    light-dark(#e3e3df, #2b2b29),
+    light-dark(#d3d3ce, #232220)
+  );
+  --ui-btn-primary-ink: light-dark(#ffffff, #f4f4f2);
+  --ui-btn-key-ink: light-dark(#1f1f1d, #ececea);
+  --ui-btn-primary-edge: light-dark(#2c3550, #454e66);
+  --ui-btn-key-edge: light-dark(#c6c6c1, #4c4c48);
+  --ui-btn-inset: inset 0 1px 0 light-dark(rgb(255 255 255 / 50%), rgb(255 255 255 / 6%)),
+    inset 0 -1px 0 light-dark(rgb(23 23 23 / 6%), rgb(0 0 0 / 24%));
+  --ui-btn-inset-pressed: inset 0 2px 3px light-dark(rgb(23 23 23 / 12%), rgb(0 0 0 / 30%)),
+    inset 0 -1px 0 light-dark(rgb(255 255 255 / 35%), rgb(255 255 255 / 4%));
+  --ui-btn-drop: 0 1px 1px light-dark(rgb(23 23 23 / 8%), rgb(0 0 0 / 30%)),
+    0 6px 14px -4px light-dark(rgb(23 23 23 / 14%), rgb(0 0 0 / 45%));
+  --ui-btn-drop-pressed: 0 1px 1px light-dark(rgb(23 23 23 / 6%), rgb(0 0 0 / 26%)),
+    0 2px 5px -2px light-dark(rgb(23 23 23 / 8%), rgb(0 0 0 / 34%));
 
   /* ---------------------------------------------------------------------
      Aliases
@@ -209,5 +316,34 @@
 @media (prefers-reduced-motion: reduce) {
   :root {
     --ui-duration: 0s;
+    --ui-duration-quick: 0s;
+    --ui-duration-fast: 0s;
+    --ui-duration-base: 0s;
+    --ui-duration-slow: 0s;
+    --ui-duration-spring: 0s;
+    --ui-duration-press-move: 0s;
+    --ui-duration-press-shade: 0s;
+    --ui-duration-press-ink: 0s;
+  }
+}
+
+/* Engines with linear() easing get the real spring curve for --ui-ease-spring;
+   everywhere else it stays the strong ease-out fallback declared above. */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --ui-ease-spring: linear(0, 0.32, 0.78, 1.04, 1.09, 1.06, 1.02, 1, 0.99, 0.99, 1);
+  }
+}
+
+/* Continuous corners: where corner-shape is supported, every surface gets the
+   superellipse(1.25) curve — the same family as iOS — which rounds the corner
+   without the pinched look of a plain arc. border-radius is unchanged, so
+   engines without support render exactly what they did before. The nested
+   radius rule (inner radius = outer radius - padding, minimum 4px) is a
+   per-component contract; base.css applies the curve and leaves the radii
+   themselves to the tokens. */
+@supports (corner-shape: superellipse(1.25)) {
+  :where(*) {
+    corner-shape: superellipse(1.25);
   }
 }

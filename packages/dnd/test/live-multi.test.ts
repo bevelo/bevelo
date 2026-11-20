@@ -322,6 +322,7 @@ function snapshotWith(
     phase,
     activeId,
     delta: { x: 0, y: 0 },
+    compensation: { x: 0, y: 0 },
     overId: undefined,
     overContainerId: undefined,
     order,

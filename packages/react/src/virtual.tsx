@@ -38,7 +38,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createVirtualizer } from "@ui-kit/virtual";
-import type { Range, RangeExtractor, Virtualizer, VirtualizerAlign } from "@ui-kit/virtual";
+import type {
+  Range,
+  RangeExtractor,
+  Virtualizer,
+  VirtualizerAlign,
+  VirtualizerFollowOnAppend,
+} from "@ui-kit/virtual";
 import { createScheduler } from "@ui-kit/motion";
 
 /** What one rendered item is, as the host reads it. */
@@ -84,6 +90,20 @@ export interface UseVirtualizerOptions {
   /** Sticky chrome covering the bottom of the viewport. */
   readonly scrollPaddingEnd?: number;
   /**
+   * `"end"` pins an at-end viewport while the content's total grows — the chat
+   * contract. `"start"` (the default) is the plain list. Bound when the engine is
+   * created, like `scrollPaddingEnd`, so changing it does not rebuild measurements.
+   */
+  readonly anchorTo?: "start" | "end";
+  /**
+   * Scroll to the end when items are appended while the viewport is already at the
+   * end. `true`/`"auto"`/`"instant"` land instantly; `"smooth"` animates where the
+   * platform offers it. Bound at engine creation, like `anchorTo`.
+   */
+  readonly followOnAppend?: VirtualizerFollowOnAppend;
+  /** Pixel distance from the end that counts as "at the end". Defaults to 1. */
+  readonly scrollEndThreshold?: number;
+  /**
    * Which indices to render. The default is the window itself.
    *
    * `withStickyIndices([0])` from `@ui-kit/virtual` is the pinned-header policy; a host with
@@ -112,6 +132,12 @@ export interface ReactVirtualizer {
   offsetOf(index: number): number;
   /** The item at a pixel offset from the list's start. */
   indexAt(offset: number): number;
+  /** Pixels between the viewport's bottom edge and the end of the list. */
+  getDistanceFromEnd(): number;
+  /** Whether the viewport is within `scrollEndThreshold` of the end. */
+  isAtEnd(threshold?: number): boolean;
+  /** Scrolls so the end of the list sits at the bottom of the viewport. */
+  scrollToEnd(): void;
   /** Re-measures after the data changed size without a scroll. */
   measure(): void;
   /** Drops one item's measured height, for content that changed in place. */
@@ -169,8 +195,15 @@ export function useVirtualizer(options: UseVirtualizerOptions): ReactVirtualizer
       ...(lanes === undefined ? {} : { lanes }),
       ...(horizontal === undefined ? {} : { horizontal }),
       // The engine keys measurements by this, so a reorder keeps every height. Without it a
-      // row's size would describe whatever index it used to occupy.
-      ...(getItemKey === undefined ? {} : { getItemKey }),
+      // row's size would describe whatever index it used to occupy. It goes through
+      // `keyReader` rather than the render's own function: an inline `(i) => items[i].id`
+      // is a new identity every render, and depending on it would rebuild the engine —
+      // and drop every measurement — once per render, which is the loop the comment
+      // above the effect exists to prevent.
+      getItemKey: (index: number) => {
+        const read = keyReader.current;
+        return read === undefined ? index : read(index);
+      },
       // Passed as a reader even when it is a number, so a margin that changes after layout
       // (the normal case: `offsetTop` before the first paint is zero) is re-read per range
       // rather than frozen at mount.
@@ -183,6 +216,13 @@ export function useVirtualizer(options: UseVirtualizerOptions): ReactVirtualizer
       ...(latest.current.scrollPaddingEnd === undefined
         ? {}
         : { scrollPaddingEnd: latest.current.scrollPaddingEnd }),
+      ...(latest.current.anchorTo === undefined ? {} : { anchorTo: latest.current.anchorTo }),
+      ...(latest.current.followOnAppend === undefined
+        ? {}
+        : { followOnAppend: latest.current.followOnAppend }),
+      ...(latest.current.scrollEndThreshold === undefined
+        ? {}
+        : { scrollEndThreshold: latest.current.scrollEndThreshold }),
     });
     virtualizerRef.current = virtualizer;
     // The first window is the caller's decision, per the engine's contract.
@@ -191,7 +231,17 @@ export function useVirtualizer(options: UseVirtualizerOptions): ReactVirtualizer
       virtualizer.destroy();
       virtualizerRef.current = null;
     };
-  }, [overscan, lanes, getItemKey, horizontal, marginKey]);
+  }, [overscan, lanes, horizontal, marginKey]);
+
+  // A count change is data, and the engine only looks at data when asked: without
+  // this the window, the total and the end-anchor bookkeeping all stay at the old
+  // count until the next scroll or measurement — which for an append at the bottom
+  // of a chat is never, because the new row is not in the window that would measure
+  // it. One update per count change is the hook's half of the reference's onChange.
+  const itemCount = options.count;
+  useEffect(() => {
+    virtualizerRef.current?.update();
+  }, [itemCount]);
 
   // Computed every render rather than memoised.
   //
@@ -224,12 +274,19 @@ export function useVirtualizer(options: UseVirtualizerOptions): ReactVirtualizer
   if (handleRef.current === null) {
     handleRef.current = {
       getVirtualItems: () => live.current.items,
-      getTotalSize: () => live.current.range.total,
+      // The engine's total, not the range state's: the range only catches up one
+      // commit after the data changes, and a spacer sized from it clamps the
+      // end-pin scroll that same commit triggers. The engine answers the same
+      // question synchronously, so the height is right in the render that needs it.
+      getTotalSize: () => virtualizerRef.current?.getTotalSize() ?? live.current.range.total,
       measureElement,
       scrollToIndex: (index, align) => virtualizerRef.current?.scrollToIndex(index, align),
       scrollToOffset: (offset) => virtualizerRef.current?.scrollToOffset(offset),
       offsetOf: (index) => virtualizerRef.current?.offsetOf(index) ?? 0,
       indexAt: (offset) => virtualizerRef.current?.indexAt(offset) ?? 0,
+      getDistanceFromEnd: () => virtualizerRef.current?.getDistanceFromEnd() ?? 0,
+      isAtEnd: (threshold) => virtualizerRef.current?.isAtEnd(threshold) ?? false,
+      scrollToEnd: () => virtualizerRef.current?.scrollToEnd(),
       measure: () => virtualizerRef.current?.update(),
       forget: (key) => {
         virtualizerRef.current?.forget(key);

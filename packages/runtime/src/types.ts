@@ -127,6 +127,11 @@ export type PointerSignal =
 /**
  * When a press becomes a drag. `distance` defaults to 2px when no delay is given and
  * to "not by distance" when one is; `tolerance` cancels a held press that drifts.
+ *
+ * An array is several constraints racing on the same press — the dnd-kit shape of
+ * two pointer sensors stacked, where the first satisfied wins and the rest never
+ * fire. An empty list (or a resolver's `null`) is a press that can never activate:
+ * the signals still flow, but nothing becomes a drag.
  */
 export interface ActivationOptions {
   readonly distance?: number;
@@ -134,10 +139,24 @@ export interface ActivationOptions {
   readonly tolerance?: number;
 }
 
+/** One constraint or several racing ones. */
+export type ActivationConstraints = ActivationOptions | readonly ActivationOptions[];
+
+/**
+ * A function resolves the constraints per pointerdown instead: the event carries
+ * `pointerType` and `target`, which is how a touch long-press and a mouse drag
+ * threshold coexist on one tracker (the dnd-kit PointerSensor split), and how a
+ * press on a nested control is refused outright. Returning `undefined` falls back
+ * to the same defaults as passing no activation at all; `null` refuses the press.
+ */
+export type ActivationResolver = (
+  event: PointerEvent,
+) => ActivationConstraints | null | undefined;
+
 /** What a tracker needs to run. */
 export interface PointerTrackerOptions {
   readonly onSignal: (signal: PointerSignal) => void;
-  readonly activation?: ActivationOptions;
+  readonly activation?: ActivationConstraints | ActivationResolver;
   readonly document?: Document;
 }
 

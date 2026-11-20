@@ -642,9 +642,10 @@ describe("toast parts", () => {
     settle();
 
     // The names repeat per message: two titles and two close buttons, one
-    // description because only one message has supporting text. The set is what
-    // the component names; the markers are one per element.
-    expect(partSet(instance.element)).toEqual(["close", "description", "title"]);
+    // description because only one message has supporting text, and the status
+    // glyph every message carries. The set is what the component names; the
+    // markers are one per element.
+    expect(partSet(instance.element)).toEqual(["close", "description", "icon", "title"]);
     const markedElements = marked(instance.element);
     const titles = markedElements.filter(
       (element) => element.getAttribute("data-part") === "title",

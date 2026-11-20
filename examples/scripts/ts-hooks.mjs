@@ -3,10 +3,9 @@
 // extensionless relative imports the packages use. Nothing here touches the DOM,
 // so a check that must run *without* one (the SSR gate) can import this alone.
 //
-// Three scripts use it:
-//   examples/scripts/harness.mjs   DOM + mounting (prerender, check-a11y)
-//   ../../scripts/check-ssr.mjs    React's server renderer, no DOM at all
-//   ../../scripts/check-a11y.mjs   via the harness
+// Two scripts use it:
+//   examples/scripts/harness.mjs   DOM + mounting (used by check-a11y)
+//   examples/scripts/ssr.mjs       React's server renderer, no DOM at all
 
 import { registerHooks } from "node:module";
 import { existsSync, readFileSync } from "node:fs";

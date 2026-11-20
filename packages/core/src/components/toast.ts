@@ -59,8 +59,16 @@ export interface ToastMessage {
   readonly description?: string;
   /** Defaults to "info". */
   readonly status?: ToastStatus;
-  /** Auto-dismiss after this many ms. Absent or non-positive means "stay". */
+  /** Auto-dismiss after this many ms. Absent or non-positive means "stay" —
+      which is also how a notification (someone else's message, handled by a
+      person) differs from a toast (feedback on the reader's own action). */
   readonly duration?: number;
+  /** An action the message offers, like Undo. Rendered as a button; the press
+      is reported through onAction with the message id. */
+  readonly action?: { readonly label: string };
+  /** Determinate progress, 0 to 1, drawn as a thin bar for work still running.
+      Out-of-range values are clamped, not rejected. */
+  readonly progress?: number;
 }
 
 /** What an injected scheduler returns; either shape can be cancelled. */
@@ -85,6 +93,88 @@ function cancelHandle(handle: ToastScheduleHandle): void {
   handle?.cancel?.();
 }
 
+/** The status glyph: a 16px stroke icon, decorative — the live region's text is
+ * the announcement, so the mark is hidden from the tree. */
+function statusGlyph(status: ToastStatus): Description {
+  const svg: Description = {
+    tag: "svg",
+    attrs: {
+      viewBox: "0 0 16 16",
+      width: "16",
+      height: "16",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "1.5",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      "aria-hidden": "true",
+      focusable: "false",
+    },
+    children: [],
+  };
+  const path = (d: string): Description => ({ tag: "path", attrs: { d } });
+  const dot = (cx: number, cy: number, r: number): Description => ({
+    tag: "circle",
+    attrs: { cx: String(cx), cy: String(cy), r: String(r), fill: "currentColor", stroke: "none" },
+  });
+  switch (status) {
+    case "success":
+      svg.children = [path("M3.5 8.5l3 3 6-7")];
+      break;
+    case "warning":
+      svg.children = [path("M8 3L14.5 13.5h-13z"), path("M8 6.8v3"), dot(8, 11.7, 0.7)];
+      break;
+    case "error":
+      svg.children = [
+        { tag: "circle", attrs: { cx: "8", cy: "8", r: "6" } },
+        path("M6 6l4 4M10 6l-4 4"),
+      ];
+      break;
+    default:
+      svg.children = [
+        { tag: "circle", attrs: { cx: "8", cy: "8", r: "6" } },
+        path("M8 7.4v3.4"),
+        dot(8, 5, 0.7),
+      ];
+  }
+  return svg;
+}
+
+/** The remaining-time ring on an action toast: a circle that depletes over the
+ * message's own duration, paused with the dismiss timer while the region is
+ * hovered or focused (the stylesheet keys the pause off data-expanded). */
+function timerRing(duration: number): Description {
+  return {
+    tag: "span",
+    attrs: { "data-part": "timer-ring", "aria-hidden": "true" },
+    children: [
+      {
+        tag: "svg",
+        attrs: { viewBox: "0 0 16 16", width: "16", height: "16", focusable: "false" },
+        children: [
+          {
+            tag: "circle",
+            attrs: {
+              cx: "8", cy: "8", r: "7",
+              fill: "none", stroke: "currentColor", "stroke-width": "2", opacity: "0.25",
+            },
+          },
+          {
+            tag: "circle",
+            attrs: {
+              cx: "8", cy: "8", r: "7",
+              fill: "none", stroke: "currentColor", "stroke-width": "2",
+              "stroke-linecap": "round", pathLength: "100",
+              "data-part": "timer-ring-fill",
+              style: "animation-duration: " + String(duration) + "ms",
+            },
+          },
+        ],
+      },
+    ],
+  };
+}
+
 export const toast = defineComponent({
   name: "toast",
   props: {
@@ -101,8 +191,13 @@ export const toast = defineComponent({
     ),
     /** Reports a removal; the host owns the list that follows. */
     onDismiss: prop.fn<(id: string) => void>(),
+    /** Reports an action-button press; the host decides what it does. */
+    onAction: prop.fn<(id: string) => void>(),
     /** Timer injection; defaults to a setTimeout wrapper. */
     schedule: prop.fn<ToastSchedule>(),
+    /** The clock remaining-time math reads while a timer is paused. Defaults
+        to Date.now. */
+    now: prop.fn<() => number>(),
   },
   setup({ props, scope }) {
     // Ids that left early. A set signal, so the view re-renders on dismissal and
@@ -111,7 +206,15 @@ export const toast = defineComponent({
     // The stack expands while the pointer or focus is inside it: the reference
     // reads the same fact through data-expanded on the region and on each toast.
     const expanded = atom(false);
-    const timers = new Map<string, ToastScheduleHandle>();
+    const now = (): number => props.peek().now?.() ?? Date.now();
+    // A running auto-dismiss keeps its deadline, not just its handle, so a
+    // hover pause can bank the remainder instead of restarting the count.
+    const timers = new Map<string, { handle: ToastScheduleHandle; endsAt: number }>();
+    // Timers parked by a hover/focus pause, id → banked remainder in ms.
+    const paused = new Map<string, number>();
+    let pointerInside = false;
+    let focusInside = false;
+    let timersPaused = false;
     // Messages whose exit is still playing, snapshotted so the node survives the
     // host removing the message from `messages` the moment onDismiss returns.
     const exiting = atom<ReadonlyMap<string, ToastMessage>>(new Map());
@@ -188,6 +291,46 @@ export const toast = defineComponent({
       return { cancel: () => clearTimeout(timer) };
     };
 
+    /** Park every running timer at its banked remainder. */
+    const pauseTimers = (): void => {
+      if (timersPaused) {
+        return;
+      }
+      timersPaused = true;
+      for (const [id, entry] of [...timers]) {
+        cancelHandle(entry.handle);
+        timers.delete(id);
+        paused.set(id, Math.max(0, entry.endsAt - now()));
+      }
+    };
+
+    /** Restart every parked timer with the time it had left. */
+    const resumeTimers = (): void => {
+      if (!timersPaused) {
+        return;
+      }
+      timersPaused = false;
+      for (const [id, remaining] of [...paused]) {
+        paused.delete(id);
+        timers.set(id, {
+          endsAt: now() + remaining,
+          handle: schedule(() => {
+            timers.delete(id);
+            dismiss(id);
+          }, remaining),
+        });
+      }
+    };
+
+    /** The pointer or focus is inside the region: timers hold; both gone: run. */
+    const syncTimers = (): void => {
+      if (pointerInside || focusInside) {
+        pauseTimers();
+        return;
+      }
+      resumeTimers();
+    };
+
     const dismiss = (id: string): void => {
       const current = dismissed.peek();
       if (current.has(id)) {
@@ -225,7 +368,7 @@ export const toast = defineComponent({
           continue;
         }
         live.add(message.id);
-        if (timers.has(message.id)) {
+        if (timers.has(message.id) || paused.has(message.id)) {
           continue;
         }
         const duration = message.duration;
@@ -233,18 +376,23 @@ export const toast = defineComponent({
           continue;
         }
         const id = message.id;
-        timers.set(
-          id,
-          schedule(() => {
+        timers.set(id, {
+          endsAt: now() + duration,
+          handle: schedule(() => {
             timers.delete(id);
             dismiss(id);
           }, duration),
-        );
+        });
       }
-      for (const [id, handle] of [...timers]) {
+      for (const [id, entry] of [...timers]) {
         if (!live.has(id)) {
-          cancelHandle(handle);
+          cancelHandle(entry.handle);
           timers.delete(id);
+        }
+      }
+      for (const id of [...paused.keys()]) {
+        if (!live.has(id)) {
+          paused.delete(id);
         }
       }
     });
@@ -278,10 +426,11 @@ export const toast = defineComponent({
     });
 
     scope.add(() => {
-      for (const handle of timers.values()) {
-        cancelHandle(handle);
+      for (const entry of timers.values()) {
+        cancelHandle(entry.handle);
       }
       timers.clear();
+      paused.clear();
       // A pending exit must not call `settle` on a disposed instance.
       for (const stop of [...exitWatchers.values()]) {
         stop();
@@ -320,7 +469,14 @@ export const toast = defineComponent({
             {
               tag: "div",
               attrs: { "data-part": "title", "data-slot": "toast-title" },
-              children: [message.title],
+              children: [
+                {
+                  tag: "span",
+                  attrs: { "data-part": "icon", "aria-hidden": "true" },
+                  children: [statusGlyph(status)],
+                },
+                message.title,
+              ],
             },
           ];
           if (message.description !== undefined && message.description !== "") {
@@ -328,6 +484,60 @@ export const toast = defineComponent({
               tag: "p",
               attrs: { "data-part": "description", "data-slot": "toast-description" },
               children: [message.description],
+            });
+          }
+          // The footer row exists only when the message has something to put in
+          // it: an action (with its remaining-time ring when the toast also
+          // auto-dismisses) or a determinate progress bar.
+          const footer: Child[] = [];
+          if (message.action !== undefined && message.action.label !== "") {
+            const duration = message.duration;
+            footer.push({
+              tag: "span",
+              attrs: { "data-part": "actions", "data-slot": "toast-actions" },
+              children: [
+                duration !== undefined && duration > 0 ? timerRing(duration) : null,
+                {
+                  tag: "button",
+                  attrs: {
+                    type: "button",
+                    "data-part": "action",
+                    "data-slot": "toast-action",
+                  },
+                  on: { click: () => props.peek().onAction?.(message.id) },
+                  children: [message.action.label],
+                },
+              ],
+            });
+          }
+          if (message.progress !== undefined) {
+            const percent = Math.round(Math.min(1, Math.max(0, message.progress)) * 100);
+            footer.push({
+              tag: "span",
+              attrs: {
+                "data-part": "progress",
+                "data-slot": "toast-progress",
+                role: "progressbar",
+                "aria-valuemin": "0",
+                "aria-valuemax": "100",
+                "aria-valuenow": String(percent),
+              },
+              children: [
+                {
+                  tag: "span",
+                  attrs: {
+                    "data-part": "progress-fill",
+                    style: "inline-size: " + String(percent) + "%",
+                  },
+                },
+              ],
+            });
+          }
+          if (footer.length > 0) {
+            content.push({
+              tag: "div",
+              attrs: { "data-part": "footer", "data-slot": "toast-footer" },
+              children: footer,
             });
           }
           content.push({
@@ -400,18 +610,30 @@ export const toast = defineComponent({
             "data-expanded": isExpanded ? "" : undefined,
           },
           on: {
-            pointerenter: () => expanded.set(true),
-            pointerleave: () => expanded.set(false),
-            focusin: () => expanded.set(true),
+            pointerenter: () => {
+              pointerInside = true;
+              expanded.set(true);
+              syncTimers();
+            },
+            pointerleave: () => {
+              pointerInside = false;
+              expanded.set(false);
+              syncTimers();
+            },
+            focusin: () => {
+              focusInside = true;
+              expanded.set(true);
+              syncTimers();
+            },
             focusout: (event) => {
               const region = event.currentTarget;
               const next = (event as FocusEvent).relatedTarget;
               // Focus moving between two toasts stays inside; leaving the
               // region collapses the stack again.
-              if (region instanceof Node && next instanceof Node && region.contains(next)) {
-                return;
-              }
-              expanded.set(false);
+              const stays = region instanceof Node && next instanceof Node && region.contains(next);
+              focusInside = stays;
+              expanded.set(stays);
+              syncTimers();
             },
           },
           children,

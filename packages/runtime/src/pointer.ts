@@ -5,6 +5,8 @@
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type {
+  ActivationConstraints,
+  ActivationOptions,
   CancelReason,
   PointerSignal,
   PointerTracker,
@@ -35,6 +37,16 @@ interface Attachment {
   readonly listener: EventListener;
 }
 
+/** One activation constraint as the press runs it: resolved numbers plus its own delay timer. */
+interface ActivationCandidate {
+  readonly distance: number;
+  readonly delayMs: number | undefined;
+  readonly tolerance: number | undefined;
+  timer: ReturnType<typeof setTimeout> | undefined;
+  /** True once tolerance retired this candidate; the others keep racing. */
+  dead: boolean;
+}
+
 /** The one press in flight. A second pointer never gets this far. */
 interface Press {
   readonly attachment: Attachment;
@@ -60,24 +72,19 @@ interface Press {
   movedAt: number;
   /** True between activate and release/cancel. */
   active: boolean;
-  timer: ReturnType<typeof setTimeout> | undefined;
+  /**
+   * The constraints this press resolved at pointerdown, racing: the first one
+   * satisfied activates, and one tolerance breach retires only its own
+   * candidate. An empty list is a press that can never activate.
+   */
+  readonly candidates: readonly ActivationCandidate[];
 }
 
 const noop = (): void => {};
 
 /** Creates a tracker that emits press/activate/move/release/cancel signals. */
 export function createPointerTracker(options: PointerTrackerOptions): PointerTracker {
-  const activation = options.activation;
-  const delayMs = activation?.delayMs;
-  const tolerance = activation?.tolerance;
-  // The 2 px default exists so an ordinary press can become a drag. Asking for a
-  // delay is asking for a different activation, so the distance default steps
-  // aside and the delay is the only route (the contract says "2px when no delay is
-  // given, and 'not by distance' when one is"). Rejected alternative: keeping 2 px
-  // next to a 250 ms delay, where the first 2 px of finger jitter turns a
-  // long-press into an instant drag. An explicit `distance` always combines.
-  const distance =
-    activation?.distance ?? (delayMs === undefined ? DEFAULT_DISTANCE : Number.POSITIVE_INFINITY);
+  const activationOption = options.activation;
   const explicitDocument = options.document;
   const attachments = new Set<Attachment>();
   let press: Press | null = null;
@@ -120,14 +127,20 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
     };
   };
 
+  const clearCandidateTimers = (current: Press): void => {
+    for (const candidate of current.candidates) {
+      if (candidate.timer !== undefined) {
+        clearTimeout(candidate.timer);
+        candidate.timer = undefined;
+      }
+    }
+  };
+
   const endPress = (): void => {
     const current = press;
     if (current === null) return;
     press = null;
-    if (current.timer !== undefined) {
-      clearTimeout(current.timer);
-      current.timer = undefined;
-    }
+    clearCandidateTimers(current);
     releaseCapture(current);
     unbind(current);
   };
@@ -144,10 +157,7 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
   const activate = (current: Press): void => {
     if (current.active) return;
     current.active = true;
-    if (current.timer !== undefined) {
-      clearTimeout(current.timer);
-      current.timer = undefined;
-    }
+    clearCandidateTimers(current);
     // The activation sample seeds `dx`/`dy`. Rejected alternative: seeding at the
     // press, which would make the first move report the whole activation travel a
     // second time on top of the drag offset the host already applied.
@@ -192,18 +202,37 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
           current.lastX - current.startX,
           current.lastY - current.startY,
         );
-        // Distance first: a press that has travelled far enough is a drag, and
-        // tolerance only describes the wait for the delay. With neither reached,
-        // a held press that drifts past tolerance is abandoned.
-        if (travelled >= distance) {
-          activate(current);
-          continue;
+        // Distance first across every live candidate: a press that has travelled
+        // far enough for any of them is a drag. Tolerance is each delay candidate's
+        // own guard — "while waiting for the delay" is literal, so it only applies
+        // while that candidate's timer is still pending, and a breach retires that
+        // candidate alone, not the press (the dnd-kit shape of stacked sensors,
+        // where one sensor's failed delay leaves the others racing).
+        for (const candidate of current.candidates) {
+          if (!candidate.dead && travelled >= candidate.distance) {
+            activate(current);
+            break;
+          }
         }
-        // "While waiting for the delay" is literal: tolerance is the guard for a
-        // held press, so it only applies while the delay timer is still pending.
-        if (current.timer !== undefined && tolerance !== undefined && travelled > tolerance) {
-          cancel("tolerance");
+        if (current.active) continue;
+        let anyLive = false;
+        for (const candidate of current.candidates) {
+          if (candidate.dead) continue;
+          if (
+            candidate.timer !== undefined &&
+            candidate.tolerance !== undefined &&
+            travelled > candidate.tolerance
+          ) {
+            candidate.dead = true;
+            clearTimeout(candidate.timer);
+            candidate.timer = undefined;
+            continue;
+          }
+          anyLive = true;
         }
+        // Every candidate retired means the press can never activate; the reason
+        // is still "tolerance", the same abandonment the single-spec press reports.
+        if (!anyLive && current.candidates.length > 0) cancel("tolerance");
         continue;
       }
       const dx = current.lastX - current.emitX;
@@ -273,6 +302,40 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
     current.window?.removeEventListener("resize", onResize);
   };
 
+  /**
+   * The activation constraints one press runs under, resolved at pointerdown.
+   *
+   * The 2 px default exists so an ordinary press can become a drag. Asking for a
+   * delay is asking for a different activation, so the distance default steps
+   * aside and the delay is the only route (the contract says "2px when no delay is
+   * given, and 'not by distance' when one is"). Rejected alternative: keeping 2 px
+   * next to a 250 ms delay, where the first 2 px of finger jitter turns a
+   * long-press into an instant drag. An explicit `distance` always combines.
+   *
+   * A resolver is called with the pointerdown event, so touch can get the
+   * long-press contract while a mouse keeps the distance one — the split dnd-kit
+   * makes between its PointerSensor activators. It may also answer a LIST of
+   * constraints (several sensors racing) or `null` (this press never activates,
+   * which is how a target-based refusal is expressed).
+   */
+  const resolveCandidates = (event: PointerEvent): ActivationCandidate[] => {
+    const resolved =
+      typeof activationOption === "function" ? activationOption(event) : activationOption;
+    if (resolved === null) return [];
+    const list: readonly ActivationOptions[] = Array.isArray(resolved)
+      ? resolved
+      : resolved === undefined
+        ? [{}]
+        : [resolved];
+    return list.map((options) => ({
+      distance: options.distance ?? (options.delayMs === undefined ? DEFAULT_DISTANCE : Number.POSITIVE_INFINITY),
+      delayMs: options.delayMs,
+      tolerance: options.tolerance,
+      timer: undefined,
+      dead: false,
+    }));
+  };
+
   const beginPress = (attachment: Attachment, event: PointerEvent): void => {
     if (disposed || press !== null) return;
     // Only the primary pointer of a sequence starts a drag; a second finger must
@@ -283,6 +346,7 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
     if (event.pointerType === "mouse" && event.button !== 0) return;
     const doc = explicitDocument ?? attachment.node.ownerDocument;
     if (doc === null) return;
+    const candidates = resolveCandidates(event);
     const started: Press = {
       attachment,
       document: doc,
@@ -301,19 +365,22 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
       movedVy: 0,
       movedAt: 0,
       active: false,
-      timer: undefined,
+      candidates,
     };
     press = started;
     bind(started);
-    if (delayMs !== undefined) {
+    for (const candidate of candidates) {
+      if (candidate.delayMs === undefined) continue;
       // The ambient timer, resolved when the press starts rather than captured at
       // creation, so a test that installs fake timers after building the tracker
-      // still controls the delay.
-      started.timer = setTimeout(() => {
-        if (press !== started) return;
-        started.timer = undefined;
+      // still controls the delay. Each candidate keeps its own: the first delay
+      // to elapse wins the press, exactly as the first sensor to satisfy its
+      // constraint wins in dnd-kit.
+      candidate.timer = setTimeout(() => {
+        if (press !== started || candidate.dead) return;
+        candidate.timer = undefined;
         activate(started);
-      }, delayMs);
+      }, candidate.delayMs);
     }
     // Press last: a consumer that calls `dispose()` from its press handler must
     // find everything already registered, so the teardown undoes it all.

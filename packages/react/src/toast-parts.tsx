@@ -47,17 +47,41 @@ export const ToastRoot = Object.assign(
 );
 
 const parts = createParts({
+  "timer-ring": (props, { tag }) => createElement(tag, props, props.children as ReactNode),
+  "timer-ring-fill": (props, { tag }) => createElement(tag, props, props.children as ReactNode),
   title: (props, { tag }) => createElement(tag, props, props.children as ReactNode),
+  icon: (props, { tag }) => createElement(tag, props, props.children as ReactNode),
   description: (props, { tag }) => createElement(tag, props, props.children as ReactNode),
+  actions: (props, { tag }) => createElement(tag, props, props.children as ReactNode),
+  action: (props, { tag }) => createElement(tag, props, props.children as ReactNode),
+  progress: (props, { tag }) => createElement(tag, props, props.children as ReactNode),
+  "progress-fill": (props, { tag }) => createElement(tag, props, props.children as ReactNode),
+  footer: (props, { tag }) => createElement(tag, props, props.children as ReactNode),
   close: (props, { tag }) => createElement(tag, props, props.children as ReactNode),
 });
 
 export const {
+  "timer-ring": ToastTimerRing,
+  "timer-ring-fill": ToastTimerRingFill,
   title: ToastTitle,
+  icon: ToastIcon,
   description: ToastDescription,
+  actions: ToastActions,
+  action: ToastAction,
+  progress: ToastProgress,
+  "progress-fill": ToastProgressFill,
+  footer: ToastFooter,
   close: ToastClose,
 } = parts;
 
+/** The `timer-ring` part. */
+/** The `timer-ring-fill` part. */
 /** The `title` part. */
+/** The `icon` part. */
 /** The `description` part. */
+/** The `actions` part. */
+/** The `action` part. */
+/** The `progress` part. */
+/** The `progress-fill` part. */
+/** The `footer` part. */
 /** The `close` part. */

@@ -49,12 +49,15 @@ export const OtpInputRoot = Object.assign(
 const parts = createParts({
   separator: (props, { tag }) => createElement(tag, props, props.children as ReactNode),
   group: (props, { tag }) => createElement(tag, props, props.children as ReactNode),
+  input: (props, { tag }) => createElement(tag, props, props.children as ReactNode),
 });
 
 export const {
   separator: OtpInputSeparator,
   group: OtpInputGroup,
+  input: OtpInputInput,
 } = parts;
 
 /** The `separator` part. */
 /** The `group` part. */
+/** The `input` part. */

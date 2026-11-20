@@ -58,6 +58,11 @@ export const button = defineComponent({
     focusableWhenDisabled: prop.boolean(false),
     /** What a native button does in a form. */
     type: prop.choice(["button", "submit", "reset"], "button"),
+    /** The material: five neutral key faces plus two flat styles. */
+    variant: prop.choice(
+      ["primary", "secondary", "tertiary", "ghost", "text"] as const,
+      "secondary",
+    ),
     /** Text when the host passes no children. */
     label: prop.text(""),
     /** Content nodes; composition is by description, not by slot names. */
@@ -153,6 +158,7 @@ export const button = defineComponent({
             "data-state": pending ? "pending" : disabled ? "disabled" : "idle",
             "data-pending": pending ? "" : undefined,
             "data-disabled": disabled ? "" : undefined,
+            "data-variant": p.variant,
           },
           on: {
             click: (event) => press(event),

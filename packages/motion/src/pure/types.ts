@@ -32,7 +32,8 @@ export interface Segment {
 /** The names a policy may use instead of an easing function. */
 export type EaseName =
   | "linear" | "easeIn" | "easeOut" | "easeInOut" | "easeOutCubic"
-  | "easeInOutCubic" | "easeOutQuint" | "easeOutExpo" | "easeOutBack";
+  | "easeInOutCubic" | "easeOutQuint" | "easeOutExpo" | "easeOutBack"
+  | "easeEnter" | "easeExit" | "easeMove" | "easeEmphasis" | "easePop" | "easeSpringSettle";
 
 /** An easing: a named one, four bezier numbers, a function, or one per keyframe segment. */
 export type Ease =

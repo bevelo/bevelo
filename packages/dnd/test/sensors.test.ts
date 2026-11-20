@@ -147,6 +147,41 @@ describe("pointer sensor", () => {
     expect(harness.state()?.phase).toBe("active");
   });
 
+  it("abandons a pending long-press when the finger scrolls past the tolerance", () => {
+    // The touch configuration the sortables use: no distance activation, the
+    // delay is the only route, and tolerance bounds the drift inside it.
+    const harness = pointerHarness({
+      activationDistance: Number.POSITIVE_INFINITY,
+      delayMs: 250,
+      delayTolerance: 5,
+    });
+    harness.press({ x: 0, y: 0 });
+    harness.advance(100);
+    // A scroll gesture: the finger travels well past the tolerance before the
+    // delay completes, so the press is a scroll, not a long-press drag.
+    expect(harness.move({ x: 0, y: 20 })).toEqual([{ type: "cancel", reason: "tolerance" }]);
+    expect(harness.state()?.phase).toBe("idle");
+    // And the gesture stays dead: a later hold cannot resurrect it.
+    harness.advance(500);
+    expect(harness.move({ x: 0, y: 20 })).toEqual([]);
+    expect(harness.state()?.phase).toBe("idle");
+  });
+
+  it("keeps a pending long-press inside the tolerance", () => {
+    const harness = pointerHarness({
+      activationDistance: Number.POSITIVE_INFINITY,
+      delayMs: 250,
+      delayTolerance: 5,
+    });
+    harness.press({ x: 0, y: 0 });
+    harness.advance(100);
+    expect(harness.move({ x: 0, y: 4 })).toEqual([]);
+    expect(harness.state()?.phase).toBe("pressed");
+    harness.advance(200);
+    expect(harness.move({ x: 0, y: 4 })).toEqual([{ type: "activate" }]);
+    expect(harness.state()?.phase).toBe("active");
+  });
+
   it("honours a custom activation distance", () => {
     const harness = pointerHarness({ activationDistance: 20 });
     harness.press({ x: 0, y: 0 });
