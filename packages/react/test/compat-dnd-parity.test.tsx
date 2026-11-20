@@ -56,12 +56,14 @@ import {
   DragOverlay,
   horizontalListSortingStrategy,
   KeyboardSensor,
+  MouseSensor,
   pointerWithin,
   PointerSensor,
   rectIntersection,
   rectSortingStrategy,
   SortableContext,
   sortableKeyboardCoordinates,
+  TouchSensor,
   useDndMonitor,
   useDraggable,
   useDroppable,
@@ -140,7 +142,14 @@ function define(event: Event, property: string, value: unknown): void {
 
 function pointerEvent(
   type: string,
-  init: { readonly clientX?: number; readonly clientY?: number; readonly timeStamp?: number } = {},
+  init: {
+    readonly clientX?: number;
+    readonly clientY?: number;
+    readonly timeStamp?: number;
+    readonly pointerType?: string;
+    readonly isPrimary?: boolean;
+    readonly pointerId?: number;
+  } = {},
 ): PointerEvent {
   const event = new MouseEvent(type, {
     bubbles: true,
@@ -149,9 +158,9 @@ function pointerEvent(
     clientX: init.clientX ?? 0,
     clientY: init.clientY ?? 0,
   });
-  define(event, "pointerId", 1);
-  define(event, "isPrimary", true);
-  define(event, "pointerType", "mouse");
+  define(event, "pointerId", init.pointerId ?? 1);
+  define(event, "isPrimary", init.isPrimary ?? true);
+  define(event, "pointerType", init.pointerType ?? "mouse");
   define(event, "timeStamp", init.timeStamp ?? 1000);
   return event as unknown as PointerEvent;
 }
@@ -432,7 +441,7 @@ describe("DndContext sensors: refused with the activation hint", () => {
       </DndContext>,
     );
     expect(message).toContain("sensors is not expressible");
-    expect(message).toContain("PointerSensor or KeyboardSensor");
+    expect(message).toContain("PointerSensor, MouseSensor, TouchSensor or KeyboardSensor");
     expect(message).toContain("GAPS.14");
   });
 
@@ -625,6 +634,150 @@ describe("DndContext sensors: the pointer path", () => {
     act(() => {
       document.dispatchEvent(pointerEvent("pointermove", { clientX: 10, clientY: 30, timeStamp: 1030 }));
     });
+    expect(starts).toBe(1);
+    mounted.unmount();
+  });
+
+  it("a MouseSensor-only list drags the mouse and refuses touch outright", () => {
+    const frames = loop();
+    let starts = 0;
+    const mounted = mount(
+      <DndContext frame={frames} sensors={[MouseSensor]} onDragStart={() => { starts += 1; }}>
+        <DragRow id="a" />
+      </DndContext>,
+    );
+    const row = mustElement(mounted.container, "[data-pdrag='a']");
+    stubRect(row, 0);
+
+    // A touch press is claimed by no sensor: it never becomes a drag.
+    act(() => {
+      row.dispatchEvent(pointerEvent("pointerdown", { clientX: 10, clientY: 10, pointerType: "touch" }));
+    });
+    act(() => {
+      document.dispatchEvent(
+        pointerEvent("pointermove", { clientX: 10, clientY: 40, timeStamp: 1010, pointerType: "touch" }),
+      );
+    });
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointerup", { clientX: 10, clientY: 40, timeStamp: 1020, pointerType: "touch" }));
+    });
+    expect(starts).toBe(0);
+
+    // The mouse still drags on the first move.
+    pressDrag(row, [{ x: 10, y: 11 }]);
+    expect(starts).toBe(1);
+    mounted.unmount();
+  });
+
+  it("a TouchSensor claims touch presses and maps the canonical delay constraint", () => {
+    vi.useFakeTimers();
+    try {
+      const frames = loop();
+      let starts = 0;
+      const mounted = mount(
+        <DndContext
+          frame={frames}
+          sensors={[
+            {
+              sensor: TouchSensor,
+              options: { activationConstraint: { delay: 250, tolerance: 5 } },
+            },
+          ]}
+          onDragStart={() => { starts += 1; }}
+        >
+          <DragRow id="a" />
+        </DndContext>,
+      );
+      const row = mustElement(mounted.container, "[data-pdrag='a']");
+      stubRect(row, 0);
+
+      // The mouse is claimed by no sensor here: press, move, release, no drag.
+      pressDrag(row, [{ x: 10, y: 40 }]);
+      act(() => {
+        document.dispatchEvent(pointerEvent("pointerup", { clientX: 10, clientY: 40, timeStamp: 1020 }));
+      });
+      expect(starts).toBe(0);
+
+      // Touch holds for the delay and activates without moving — dnd-kit's recipe.
+      act(() => {
+        row.dispatchEvent(pointerEvent("pointerdown", { clientX: 10, clientY: 10, pointerType: "touch" }));
+      });
+      act(() => {
+        vi.advanceTimersByTime(250);
+      });
+      expect(starts).toBe(1);
+      mounted.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("routes each pointer type to its own sensor's constraint", () => {
+    const frames = loop();
+    let starts = 0;
+    const mounted = mount(
+      <DndContext
+        frame={frames}
+        sensors={[
+          { sensor: PointerSensor, options: { activationConstraint: { distance: 10 } } },
+          { sensor: TouchSensor, options: { activationConstraint: { distance: 4 } } },
+        ]}
+        onDragStart={() => { starts += 1; }}
+      >
+        <DragRow id="a" />
+      </DndContext>,
+    );
+    const row = mustElement(mounted.container, "[data-pdrag='a']");
+    stubRect(row, 0);
+
+    // 5px is under the PointerSensor's 10 but over the TouchSensor's 4: the
+    // touch press activates only because both claims raced and the looser won.
+    act(() => {
+      row.dispatchEvent(pointerEvent("pointerdown", { clientX: 10, clientY: 10, pointerType: "touch" }));
+    });
+    act(() => {
+      document.dispatchEvent(
+        pointerEvent("pointermove", { clientX: 10, clientY: 15, timeStamp: 1010, pointerType: "touch" }),
+      );
+    });
+    expect(starts).toBe(1);
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointerup", { clientX: 10, clientY: 15, timeStamp: 1020, pointerType: "touch" }));
+    });
+    mounted.unmount();
+  });
+
+  it("keeps the sensor type gate when the activation prop is given", () => {
+    const frames = loop();
+    let starts = 0;
+    const mounted = mount(
+      <DndContext
+        frame={frames}
+        sensors={[MouseSensor]}
+        activation={{ distance: 2 }}
+        onDragStart={() => { starts += 1; }}
+      >
+        <DragRow id="a" />
+      </DndContext>,
+    );
+    const row = mustElement(mounted.container, "[data-pdrag='a']");
+    stubRect(row, 0);
+
+    // The prop replaces the constraint, not the claim: touch still never drags.
+    act(() => {
+      row.dispatchEvent(pointerEvent("pointerdown", { clientX: 10, clientY: 10, pointerType: "touch" }));
+    });
+    act(() => {
+      document.dispatchEvent(
+        pointerEvent("pointermove", { clientX: 10, clientY: 40, timeStamp: 1010, pointerType: "touch" }),
+      );
+    });
+    act(() => {
+      document.dispatchEvent(pointerEvent("pointerup", { clientX: 10, clientY: 40, timeStamp: 1020, pointerType: "touch" }));
+    });
+    expect(starts).toBe(0);
+
+    pressDrag(row, [{ x: 10, y: 13 }]);
     expect(starts).toBe(1);
     mounted.unmount();
   });
@@ -991,7 +1144,7 @@ describe("the migration surface a dnd-kit host imports", () => {
     // names the replacement (GAPS.14, GAPS.26).
     const message = refusalOf(<PointerHost />);
     expect(message).toContain("sensors is not expressible");
-    expect(message).toContain("PointerSensor or KeyboardSensor");
+    expect(message).toContain("PointerSensor, MouseSensor, TouchSensor or KeyboardSensor");
   });
 
   it("registers the activator node, so the press has to land on the handle", () => {

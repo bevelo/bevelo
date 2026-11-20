@@ -292,6 +292,42 @@ describe("motion.*", () => {
     mounted.unmount();
   });
 
+  it("carries whileFocus from keyboard focus, and a pointer-driven focus does not raise it", () => {
+    const frames = loop();
+    const mounted = mount(
+      <motion.button
+        frame={frames}
+        animate={{ opacity: 1 }}
+        whileFocus={{ opacity: 0.25 }}
+        transition={{ type: "tween", duration: 0.2, ease: "linear" }}
+      />,
+    );
+    const element = mustElement(mounted.container, "button");
+
+    // The page's first focus is keyboard focus by the platform heuristic, so a
+    // programmatic focus() raises the target.
+    act(() => {
+      element.focus();
+    });
+    act(() => frames.advance(16));
+    act(() => frames.advance(100));
+    const focused = Number(element.style.opacity);
+    expect(focused).toBeLessThan(1);
+    expect(focused).toBeGreaterThan(0.25);
+
+    // A pointer press anywhere demotes the modality: the next focus is a mouse
+    // focus, which :focus-visible says should not raise the ring.
+    act(() => {
+      element.dispatchEvent(pointerEvent("pointerdown", { clientX: 5, clientY: 5 }));
+      document.dispatchEvent(pointerEvent("pointerup", { clientX: 5, clientY: 5 }));
+      element.blur();
+      element.focus();
+    });
+    act(() => frames.advance(300));
+    expect(Number(element.style.opacity)).toBe(1);
+    mounted.unmount();
+  });
+
   it("server-renders the initial target as inline style, with no stage", () => {
     // React asks the adapter whether this is a client render (useIsClient), so this takes
     // the server path even though jsdom exists: no stage, the intent is the markup.

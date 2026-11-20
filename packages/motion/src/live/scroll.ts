@@ -358,8 +358,14 @@ export interface InView {
    * created it.
    */
   readonly inView: boolean;
-  /** Fires with the new answer only when it changed. Returns the unsubscribe. */
-  subscribe(listener: (inView: boolean) => void): () => void;
+  /**
+   * Fires with the new answer only when it changed. Returns the unsubscribe.
+   *
+   * The second argument is the observer's own IntersectionObserverEntry when the
+   * platform has one; on the per-frame measurement fallback there is no entry to
+   * hand over, so it is undefined — a listener that needs entry fields must check.
+   */
+  subscribe(listener: (inView: boolean, entry?: IntersectionObserverEntry) => void): () => void;
   /** Releases the observer (or the job and listeners) and stops reporting. */
   dispose(): void;
 }
@@ -505,7 +511,7 @@ export function createInView(element: Element, options: InViewOptions = {}): InV
   let visible = false;
   let stopped = false;
   let disposed = false;
-  const listeners = new Set<(inView: boolean) => void>();
+  const listeners = new Set<(inView: boolean, entry?: IntersectionObserverEntry) => void>();
 
   /** Releases whatever measurement this source started; assigned by the path it took. */
   let release: () => void = NOOP;
@@ -516,12 +522,12 @@ export function createInView(element: Element, options: InViewOptions = {}): InV
     release();
   };
 
-  const report = (next: boolean): void => {
+  const report = (next: boolean, entry?: IntersectionObserverEntry): void => {
     if (next === visible) return;
     visible = next;
     for (const listener of [...listeners]) {
       if (disposed) return;
-      listener(next);
+      listener(next, entry);
     }
     // After the notification: the host must hear "true" before the source stops caring,
     // otherwise once() turns a reveal into no event at all.
@@ -540,7 +546,7 @@ export function createInView(element: Element, options: InViewOptions = {}): InV
       // queue delivered late can carry more, and the newest answer is the true one.
       const entry = entries[entries.length - 1];
       if (entry === undefined) return;
-      report(entry.isIntersecting);
+      report(entry.isIntersecting, entry);
     }, init);
     observer.observe(element);
     release = () => {
@@ -603,7 +609,7 @@ export function createInView(element: Element, options: InViewOptions = {}): InV
       return visible;
     },
 
-    subscribe(listener: (inView: boolean) => void): () => void {
+    subscribe(listener: (inView: boolean, entry?: IntersectionObserverEntry) => void): () => void {
       // Inert after dispose, for the same reason the scroll source is: teardown order is
       // not a programming error.
       if (disposed) return NOOP;

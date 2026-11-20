@@ -60,8 +60,9 @@
 //   modifiers                 the engine's Modifier chain, applied once per move
 //   activation               the pointer tracker's ActivationOptions, a racing
 //                             list of them, or a per-press resolver
-//   sensors                   PointerSensor contributes its activationConstraint
-//                             to that same guard (several stack as a race);
+//   sensors                   PointerSensor/MouseSensor/TouchSensor contribute
+//                             activationConstraint plus a pointer-type claim to
+//                             that same guard (matching claims race); the
 //                             KeyboardSensor is createKeyboardSensor over the
 //                             measured layout, announcements through announceDrag
 //                             (GAPS.14)
@@ -142,8 +143,12 @@
 //  8. initial IS ONE TARGET, NOT PER-KEY HISTORY. It fires on mount only; a later
 //     animate change re-segments from continuity, never from a per-key from-value.
 //
-//  9. THE REMAINING PROP REFUSALS: dragListener, whileFocus, onViewportEnter,
-//     onViewportLeave, custom, inherit, transformTemplate, transitionEnd, onUpdate.
+//  9. THE REMAINING PROP REFUSALS: dragListener, custom, inherit,
+//     transformTemplate, transitionEnd, onUpdate. whileFocus, onViewportEnter and
+//     onViewportLeave are IMPLEMENTED: focus reads the gesture state's
+//     :focus-visible answer, and the two viewport callbacks share whileInView's
+//     one observation — the entry argument is the observer's own where the
+//     platform has one and undefined on the measurement fallback.
 //
 //     `drag` IS IMPLEMENTED (drag | "x" | "y", with dragConstraints as a number or an
 //     object of bounds, dragElastic easing the overshoot, and the three callbacks). The
@@ -152,10 +157,13 @@
 //     inertia launcher and a policy decision the host should make; `dragControls` because
 //     there is no imperative start/stop seam on the controller yet.
 //
-//     `whileInView` and `whileDrag` ARE IMPLEMENTED. In-view runs over the engine's
-//     createInView with `viewport: {once, amount, margin}`; whileDrag reads the drag
-//     controller's phase. Both write a ref the intent's getters read, so neither costs a
-//     React render.
+//     `whileInView`, `whileFocus` and `whileDrag` ARE IMPLEMENTED. In-view runs over
+//     the engine's createInView with `viewport: {once, amount, margin}`; whileDrag
+//     reads the drag controller's phase; focus reads the gesture snapshot. All
+//     write a ref the intent's getters read, so none costs a React render. The
+//     state order follows the reference's variantPriorityOrder — exit, drag,
+//     tap, hover, focus, in-view — so a pressed drag reads as dragged and a
+//     hovered reveal reads as hovered.
 //
 //     `dragMomentum` IS IMPLEMENTED. The controller's snapshot carries no release velocity,
 //     so the hook samples its own — the last two deltas over the time between them, with a
@@ -212,16 +220,20 @@
 //     machine (a stageless exit settles on its own frame today), and exporting
 //     the tuple without it would promise a call that cannot work.
 //
-// 14. SENSORS: THE POINTER AND KEYBOARD ONES, AS A LIST. sensors accepts
-//     PointerSensor and KeyboardSensor, bare or inside a descriptor shaped
-//     {sensor, options} (useSensor builds that descriptor and useSensors collects
-//     them; both are identity helpers). A pointer descriptor's activationConstraint
-//     is read: {distance} and {delay, tolerance} map field-for-field onto the
-//     tracker's options (delay becomes delayMs), a bare PointerSensor is dnd-kit's
-//     default {distance: 0}, and several pointer sensors stack as a constraint
-//     list the tracker races first-satisfied-wins — the same outcome dnd-kit's
+// 14. SENSORS: THE POINTER FAMILY AND THE KEYBOARD ONE, AS A LIST. sensors accepts
+//     PointerSensor, MouseSensor, TouchSensor and KeyboardSensor, bare or inside
+//     a descriptor shaped {sensor, options} (useSensor builds that descriptor and
+//     useSensors collects them; both are identity helpers). A pointer descriptor's
+//     activationConstraint is read: {distance} and {delay, tolerance} map
+//     field-for-field onto the tracker's options (delay becomes delayMs), a bare
+//     token is {distance: 0}, and several pointer sensors stack as claims the
+//     per-press resolver races first-satisfied-wins — the same outcome dnd-kit's
 //     independent sensor instances produce, because the first to satisfy starts
-//     the one drag. The keyboard path is the engine's own - createKeyboardSensor,
+//     the one drag. The MouseSensor/TouchSensor split is the class division made
+//     literal: each claims only its pointerType's presses, so a MouseSensor-only
+//     list never drags a touch and a TouchSensor-only list never drags a mouse —
+//     the touch gesture's multi-finger refusal is the tracker's isPrimary guard.
+//     The keyboard path is the engine's own - createKeyboardSensor,
 //     moveWithin, reorder and announceDrag - driven by the same controller
 //     lifecycle, and a descriptor's sortableKeyboardCoordinates is accepted and
 //     ignored (the insertion point is the plan's answer, not a coordinate
@@ -234,15 +246,16 @@
 //     arrows must follow direction, and it is not wired here); the drop is
 //     reported through onDragEnd/onDragCancel and the host commits its own
 //     arrayMove or adopts event.order; a row that was never measured cannot be
-//     lifted; and a sensor that is neither token (a custom sensor, a subclass)
-//     throws the message naming the two this engine runs. The pointer pipeline
-//     itself is always on — dnd-kit requires PointerSensor in the list for a
-//     pointer drag, this bridge does not, so the token's presence tunes the
-//     activation guard rather than gating the input. activation={distance,
-//     delayMs, tolerance} — object, list, or a function resolved per pointerdown
-//     with (event, node) — replaces every pointer sensor's constraint when
-//     given, and the function's `null` answer is the target-based refusal the
-//     sensor list cannot express: event.target says WHERE the press landed.
+//     lifted; and a sensor that is not one of the four tokens (a custom sensor,
+//     a subclass) throws the message naming them. The pointer pipeline itself
+//     is always on — dnd-kit requires a pointer-family sensor in the list for a
+//     pointer drag, this bridge does not, so the tokens' presence tunes the
+//     activation guard and the claimed pointer types rather than gating the
+//     input outright. activation={distance, delayMs, tolerance} — object, list,
+//     or a function resolved per pointerdown with (event, node) — replaces
+//     every pointer claim's constraint when given (the type gate still
+//     applies), and the function's `null` answer is the target-based refusal
+//     the sensor list cannot express: event.target says WHERE the press landed.
 //
 // 15. collisionDetection/modifiers MUST BE THE ENGINE'S OWN (@ui-kit/dnd), not
 //     dnd-kit's: a foreign strategy would be called with a different argument shape
@@ -336,13 +349,13 @@
 //     dragged node, the same computeAutoscroll the engine's own sortable uses - with
 //     dnd-kit's threshold kept and its other AutoScrollOptions fields accepted-and-
 //     ignored because the engine discovers its scrollers from the DOM. The sensor
-//     list composes too (GAPS.14): PointerSensor descriptors contribute their
-//     activationConstraint and several stack as racing constraints. What is still
-//     not expressible is a sensor that is not one of the two tokens — a custom
-//     sensor class, a MouseSensor/TouchSensor split (the pointer pipeline already
-//     separates them through the resolver's event.pointerType), or per-sensor
-//     activator events: dnd-kit sensors can listen on events this bridge does not
-//     surface, and the honest answer stays the refusal that names the two tokens.
+//     list composes too (GAPS.14): PointerSensor/MouseSensor/TouchSensor
+//     descriptors contribute their activationConstraint and pointer-type claim,
+//     and matching claims stack as racing constraints. What is still not
+//     expressible is a sensor that is not one of the four tokens — a custom
+//     sensor class — or per-sensor activator events: dnd-kit sensors can listen
+//     on events this bridge does not surface, and the honest answer stays the
+//     refusal that names the tokens.
 //
 // 25. THE SETTLE BELONGS TO WHOEVER OWNS THE FLIGHT. The engine's controller
 //     stays in its settling phase until someone calls settle() — that phase IS
@@ -780,6 +793,14 @@ export interface MotionSharedProps {
   readonly whileHover?: MotionTarget | string;
   readonly whileTap?: MotionTarget | string;
   /**
+   * The target while the element has keyboard focus.
+   *
+   * "Focus" here is the gesture state's `:focus-visible` answer, not `:focus`: a
+   * mouse click that focuses the element does not raise this target, because a
+   * focus ring means the keyboard is driving (GAPS.9).
+   */
+  readonly whileFocus?: MotionTarget | string;
+  /**
    * The target while the element is in the viewport.
    *
    * `viewport` tunes it: `once` stops watching after the first entry (the animation the
@@ -788,6 +809,17 @@ export interface MotionSharedProps {
    */
   readonly whileInView?: MotionTarget | string;
   readonly viewport?: { readonly once?: boolean; readonly amount?: number | "some" | "all"; readonly margin?: string };
+  /**
+   * Called when the element enters the viewport, and when it leaves.
+   *
+   * They share the `viewport` configuration and the same observer `whileInView`
+   * uses — one element, one observation. The argument is the observer's own
+   * IntersectionObserverEntry where the platform has one; on the measurement
+   * fallback (no IntersectionObserver: jsdom, older engines) it is undefined,
+   * so a handler that reads entry fields must check (GAPS.9).
+   */
+  readonly onViewportEnter?: (entry: IntersectionObserverEntry | undefined) => void;
+  readonly onViewportLeave?: (entry: IntersectionObserverEntry | undefined) => void;
   /** Called on the first frame of a target change, before the value moves. */
   readonly onAnimationStart?: (target: MotionResolvedTarget) => void;
   /** Called on the frame the last track settles, with the target it settled on. */
@@ -896,7 +928,6 @@ export type MotionProps<Tag extends StageTag = "div"> = Omit<
  */
 const UNSUPPORTED_MOTION_PROPS: readonly string[] = [
   "dragListener",
-  "whileFocus",
   "custom",
   "inherit",
   "transformTemplate",
@@ -988,6 +1019,8 @@ interface MotionLive {
   leave: MotionResolvedTarget | undefined;
   hover: MotionResolvedTarget | undefined;
   tap: MotionResolvedTarget | undefined;
+  /** The target while the element has keyboard focus; see the whileFocus prop. */
+  focus: MotionResolvedTarget | undefined;
   /** The target while the element is in view; see the whileInView prop. */
   inView: MotionResolvedTarget | undefined;
   /** The target while a drag is live; see the whileDrag prop. */
@@ -1004,28 +1037,40 @@ interface MotionLive {
   previous: MotionResolvedTarget;
 }
 
-/** The value a key should have right now: state first, then rest, then the channel's neutral. */
+/**
+ * The value a key should have right now: state first, then rest, then the channel's neutral.
+ *
+ * The order is the reference's variantPriorityOrder read from the top: exit claims
+ * everything, then drag, tap, hover, focus and in-view in that order — a pressed
+ * element that is also dragged reads as dragged, a hovered element that is also
+ * in view reads as hovered. Initial sits under every live state because it is the
+ * mount's own answer, not a state.
+ */
 function valueFor(live: MotionLive, property: string): number {
   const gesture: GestureSnapshot = live.gesture.state;
   if (live.phase === "exiting" && live.leave !== undefined) {
     const leaving = live.leave[property];
     if (leaving !== undefined) return leaving;
   }
-  if (gesture.pressed && live.tap !== undefined) {
-    const pressed = live.tap[property];
-    if (pressed !== undefined) return pressed;
-  }
   if (live.draggingNow?.current === true && live.drag !== undefined) {
     const dragging = live.drag[property];
     if (dragging !== undefined) return dragging;
   }
-  if (live.inViewNow?.current === true && live.inView !== undefined) {
-    const inView = live.inView[property];
-    if (inView !== undefined) return inView;
+  if (gesture.pressed && live.tap !== undefined) {
+    const pressed = live.tap[property];
+    if (pressed !== undefined) return pressed;
   }
   if (gesture.hovered && live.hover !== undefined) {
     const hovered = live.hover[property];
     if (hovered !== undefined) return hovered;
+  }
+  if (gesture.focused && live.focus !== undefined) {
+    const focused = live.focus[property];
+    if (focused !== undefined) return focused;
+  }
+  if (live.inViewNow?.current === true && live.inView !== undefined) {
+    const inView = live.inView[property];
+    if (inView !== undefined) return inView;
   }
   if (!live.entered && live.start !== undefined) {
     const starting = live.start[property];
@@ -1276,6 +1321,9 @@ function useCompatMotion<Tag extends StageTag>(
     onDragEnd,
     whileHover,
     whileTap,
+    whileFocus,
+    onViewportEnter,
+    onViewportLeave,
     onAnimationStart,
     onAnimationComplete,
     frame,
@@ -1317,9 +1365,10 @@ function useCompatMotion<Tag extends StageTag>(
   const leave = resolveTarget(exit, resolvedVariants, "exit");
   const hover = resolveTarget(whileHover, resolvedVariants, "whileHover");
   const tap = resolveTarget(whileTap, resolvedVariants, "whileTap");
+  const focus = resolveTarget(whileFocus, resolvedVariants, "whileFocus");
   const inViewTarget = resolveTarget(whileInView, resolvedVariants, "whileInView");
   const dragTarget = resolveTarget(whileDrag, resolvedVariants, "whileDrag");
-  const keys = targetKeys([rest, start, leave, hover, tap, inViewTarget, dragTarget]);
+  const keys = targetKeys([rest, start, leave, hover, tap, focus, inViewTarget, dragTarget]);
 
   // One gesture state per element, created lazily: createGestureState installs nothing
   // until attach(), so a server render costs nothing.
@@ -1338,6 +1387,7 @@ function useCompatMotion<Tag extends StageTag>(
     leave,
     hover,
     tap,
+    focus: undefined,
     gesture,
     keys,
     inView: undefined,
@@ -1356,6 +1406,7 @@ function useCompatMotion<Tag extends StageTag>(
   live.leave = leave;
   live.hover = hover;
   live.tap = tap;
+  live.focus = focus;
   live.inView = inViewTarget;
   live.inViewNow = inViewRef;
   live.drag = dragTarget;
@@ -1418,11 +1469,17 @@ function useCompatMotion<Tag extends StageTag>(
     layoutDependency,
   );
 
-  // whileInView: one observer per element, torn down with it. The state lives in a ref
-  // because `valueFor` reads it inside the intent, which the engine samples per frame.
+  // whileInView and the viewport callbacks share one observation: the props that ask
+  // for either get the same createInView, the same `viewport` tuning, and one
+  // IntersectionObserver where the platform has one. The callbacks live in a ref so
+  // an inline arrow does not tear the observer down every render.
+  const wantsViewport =
+    whileInView !== undefined || onViewportEnter !== undefined || onViewportLeave !== undefined;
+  const viewportCallbacks = useRef({ enter: onViewportEnter, leave: onViewportLeave });
+  viewportCallbacks.current = { enter: onViewportEnter, leave: onViewportLeave };
   useIsomorphicLayoutEffect(() => {
     const node = layoutNode.current;
-    if (node === null || whileInView === undefined || typeof window === "undefined") return;
+    if (node === null || !wantsViewport || typeof window === "undefined") return;
     // `amount: "some"` is the observer's any-part default; "all" is the last threshold.
     const amount =
       viewport?.amount === "some" || viewport?.amount === undefined
@@ -1436,9 +1493,12 @@ function useCompatMotion<Tag extends StageTag>(
       ...(amount === undefined ? {} : { amount }),
       ...(viewport?.margin === undefined ? {} : { margin: viewport.margin }),
     });
-    const stop = inView.subscribe((visible: boolean) => {
+    const stop = inView.subscribe((visible: boolean, entry?: IntersectionObserverEntry) => {
       if (inViewRef.current === visible) return;
       inViewRef.current = visible;
+      const callbacks = viewportCallbacks.current;
+      if (visible) callbacks.enter?.(entry);
+      else callbacks.leave?.(entry);
       stageRef.current?.request();
     });
     inViewRef.current = inView.inView;
@@ -1447,7 +1507,7 @@ function useCompatMotion<Tag extends StageTag>(
       inView.dispose();
       inViewRef.current = false;
     };
-  }, [loop, whileInView, viewport?.once, viewport?.amount, viewport?.margin]);
+  }, [loop, wantsViewport, whileInView, viewport?.once, viewport?.amount, viewport?.margin]);
 
   useDragProp(
     layoutNode,
@@ -2679,6 +2739,44 @@ export interface PointerSensorToken {
 export const PointerSensor: PointerSensorToken = Object.freeze({ sensorKind: "pointer" });
 
 /**
+ * The mouse-only sensor, under the name a dnd-kit host imports.
+ *
+ * dnd-kit's MouseSensor is a separate sensor class whose activator is
+ * `mousedown`: with only it in the list a touch or pen press never becomes a
+ * drag. This bridge's pointer pipeline is one tracker for every pointer type,
+ * so the token contributes what the class split means here — a claim on
+ * `pointerType: "mouse"` presses only — plus the same activationConstraint
+ * mapping PointerSensor takes. The right-button refusal the reference's
+ * activator makes is already the tracker's own guard for every pointer drag
+ * (GAPS.14).
+ */
+export interface MouseSensorToken {
+  readonly sensorKind: "mouse";
+}
+
+/** The mouse sensor, under the name a dnd-kit host imports. */
+export const MouseSensor: MouseSensorToken = Object.freeze({ sensorKind: "mouse" });
+
+/**
+ * The touch-only sensor, under the name a dnd-kit host imports.
+ *
+ * dnd-kit's TouchSensor activates on `touchstart` and refuses a gesture that
+ * begins with several fingers; the tracker's `isPrimary` guard is the same
+ * refusal in pointer-event terms — a second finger's press never starts, and
+ * the first keeps its own. Like its siblings the token claims only
+ * `pointerType: "touch"` presses; the canonical dnd-kit touch recipe —
+ * `{delay: 250, tolerance: 5}` — passes through activationConstraint
+ * unchanged, and a bare token takes the same `{distance: 0}` default the
+ * other pointer sensors do (GAPS.14).
+ */
+export interface TouchSensorToken {
+  readonly sensorKind: "touch";
+}
+
+/** The touch sensor, under the name a dnd-kit host imports. */
+export const TouchSensor: TouchSensorToken = Object.freeze({ sensorKind: "touch" });
+
+/**
  * The sortable coordinate getter a dnd-kit host passes beside the keyboard sensor.
  *
  * Accepted and ignored, by design: in dnd-kit the getter decides which row the keyboard
@@ -3104,12 +3202,15 @@ export interface DndContextProps {
   /** The engine's modifier chain, applied once per move before collision. */
   readonly modifiers?: readonly Modifier[];
   /**
-   * dnd-kit's sensor list: PointerSensor and KeyboardSensor, bare or inside a
-   * {sensor, options} descriptor, in any number and order. Pointer descriptors
-   * contribute their activationConstraint to the pointer pipeline — several
-   * stack as racing constraints, first satisfied wins; a bare PointerSensor is
-   * dnd-kit's default {distance: 0}. Any other sensor is refused with the
-   * message that names the two this engine runs (GAPS.14).
+   * dnd-kit's sensor list: PointerSensor, MouseSensor, TouchSensor and
+   * KeyboardSensor, bare or inside a {sensor, options} descriptor, in any
+   * number and order. Pointer-family descriptors contribute their
+   * activationConstraint to the pointer pipeline — matching claims stack as
+   * racing constraints, first satisfied wins; MouseSensor and TouchSensor
+   * additionally claim only their pointerType's presses, so a list without
+   * the generic PointerSensor refuses the other pointer types outright. A
+   * bare token is dnd-kit's {distance: 0}. Any other sensor is refused with
+   * the message that names the four this engine runs (GAPS.14).
    */
   readonly sensors?: readonly unknown[];
   /**
@@ -3119,8 +3220,9 @@ export interface DndContextProps {
    * An object or a list applies to every draggable; a function is resolved per
    * pointerdown with the event and the node, so `event.target` can refuse a press
    * on a nested control by answering `null` — the "when, not where" gap GAPS.14
-   * used to name. When this prop is given it replaces every PointerSensor
-   * descriptor's activationConstraint; the keyboard sensor is unaffected.
+   * used to name. When this prop is given it replaces every pointer sensor's
+   * activationConstraint; the pointer-type claims the sensors make still gate
+   * which presses reach it, and the keyboard sensor is unaffected.
    */
   readonly activation?: ActivationConstraints | DndActivationResolver;
   /**
@@ -3215,17 +3317,35 @@ function isKeyboardSensor(entry: unknown): boolean {
 }
 
 /**
- * Whether one entry of a host's sensors list is the pointer sensor: the same two
- * shapes as the keyboard token. The pointer pipeline is always on, so the token
- * contributes only what its descriptor configures - the activation constraint.
+ * The pointer-family sensor kinds a descriptor can name: the generic one, and
+ * the two dnd-kit splits that claim one pointer type each.
  */
-function isPointerSensor(entry: unknown): boolean {
-  if (entry === PointerSensor) return true;
-  return (
-    typeof entry === "object" &&
-    entry !== null &&
-    (entry as { readonly sensor?: unknown }).sensor === PointerSensor
-  );
+type PointerSensorKind = "pointer" | "mouse" | "touch";
+
+const POINTER_KIND_CLAIMS: Readonly<Record<PointerSensorKind, "all" | readonly string[]>> = {
+  pointer: "all",
+  mouse: ["mouse"],
+  touch: ["touch"],
+};
+
+/**
+ * Which pointer sensor an entry of a host's sensors list names, if any: the
+ * same two shapes as the keyboard token — the bare token, and the descriptor
+ * useSensor returns ({sensor, options}). Identity is the test rather than a
+ * structural one, so a custom sensor class that happens to look like a token
+ * is still refused rather than run (GAPS.14).
+ */
+function pointerSensorKindOf(entry: unknown): PointerSensorKind | undefined {
+  const sensor =
+    entry === PointerSensor || entry === MouseSensor || entry === TouchSensor
+      ? entry
+      : typeof entry === "object" && entry !== null
+        ? (entry as { readonly sensor?: unknown }).sensor
+        : undefined;
+  if (sensor === PointerSensor) return "pointer";
+  if (sensor === MouseSensor) return "mouse";
+  if (sensor === TouchSensor) return "touch";
+  return undefined;
 }
 
 /** dnd-kit's PointerSensor default activationConstraint: activate on the first move. */
@@ -3241,7 +3361,13 @@ const POINTER_DEFAULT_CONSTRAINT: ActivationOptions = Object.freeze({ distance: 
  * because dnd-kit's own type would not have compiled it (GAPS.14).
  */
 function pointerConstraintOf(entry: unknown): ActivationOptions {
-  if (entry === PointerSensor) return POINTER_DEFAULT_CONSTRAINT;
+  if (
+    entry === PointerSensor ||
+    entry === MouseSensor ||
+    entry === TouchSensor
+  ) {
+    return POINTER_DEFAULT_CONSTRAINT;
+  }
   const options = (entry as { readonly options?: unknown }).options;
   if (options === undefined) return POINTER_DEFAULT_CONSTRAINT;
   if (typeof options !== "object" || options === null) {
@@ -3329,41 +3455,58 @@ function assertKeyboardOptions(entry: unknown): void {
   }
 }
 
-/** What the sensors list resolves to: which paths exist, and the pointer constraints to race. */
+/**
+ * One pointer sensor's contribution to a press: the constraint it asks for and
+ * the pointer types it answers. The generic PointerSensor answers all of them;
+ * MouseSensor and TouchSensor are the dnd-kit class split — one pointer type
+ * each — expressed as a claim the per-press resolver enforces (GAPS.14).
+ */
+interface PointerClaim {
+  readonly constraint: ActivationOptions;
+  readonly pointerTypes: "all" | readonly string[];
+}
+
+/** What the sensors list resolves to: which paths exist, and the pointer claims to race. */
 interface SensorPlan {
   readonly keyboard: boolean;
   /** One entry per pointer sensor in the list, in order; empty when none was named. */
-  readonly pointer: readonly ActivationOptions[];
+  readonly pointer: readonly PointerClaim[];
 }
 
 /**
  * The whole sensors prop, checked once at the call that passed it.
  *
  * Two sensor kinds run here: the keyboard path and the pointer pipeline's
- * activation constraints. Several pointer sensors stack as a constraint list —
- * the runtime tracker races them first-satisfied-wins, which is what dnd-kit's
- * independent sensor instances do (GAPS.14). A sensor that is neither is refused:
- * running the drag without it, on a threshold the host did not ask for, is the
- * silent difference the header refuses.
+ * activation claims. Several pointer sensors stack as a claim list — matching
+ * claims' constraints race first-satisfied-wins, which is what dnd-kit's
+ * independent sensor instances do, and a press whose pointer type no sensor
+ * claims never activates at all (the MouseSensor-only list refusing touch,
+ * GAPS.14). A sensor that is neither kind is refused: running the drag
+ * without it, on a threshold the host did not ask for, is the silent
+ * difference the header refuses.
  */
 function assertSensors(sensors: readonly unknown[] | undefined): SensorPlan {
   if (sensors === undefined || sensors.length === 0) {
     return { keyboard: false, pointer: [] };
   }
   let keyboard = false;
-  const pointer: ActivationOptions[] = [];
+  const pointer: PointerClaim[] = [];
   for (const entry of sensors) {
     if (isKeyboardSensor(entry)) {
       assertKeyboardOptions(entry);
       keyboard = true;
       continue;
     }
-    if (isPointerSensor(entry)) {
-      pointer.push(pointerConstraintOf(entry));
+    const kind = pointerSensorKindOf(entry);
+    if (kind !== undefined) {
+      pointer.push({
+        constraint: pointerConstraintOf(entry),
+        pointerTypes: POINTER_KIND_CLAIMS[kind],
+      });
       continue;
     }
     refuse(
-      "sensors is not expressible: this engine runs the pointer pipeline and the keyboard path only. Pass PointerSensor or KeyboardSensor (bare or as a {sensor, options} descriptor), or activation on DndContext for the pointer guard (GAPS.14)",
+      "sensors is not expressible: this engine runs the pointer pipeline and the keyboard path only. Pass PointerSensor, MouseSensor, TouchSensor or KeyboardSensor (bare or as a {sensor, options} descriptor), or activation on DndContext for the pointer guard (GAPS.14)",
     );
   }
   return { keyboard, pointer };
@@ -4024,16 +4167,33 @@ export function DndContext(props: DndContextProps): ReactElement {
                 ? { maxSpeed: options.autoScroll.maxSpeed }
                 : {}),
             };
-    // The activation the controller gets: the prop wins outright when given (it
-    // is the documented replacement for sensor constraints, GAPS.14); otherwise
-    // the pointer sensors' constraints race as a list, and no sensors at all
-    // means the tracker's own default.
+    // The activation the controller gets. With no pointer claims the prop (or
+    // nothing, for the tracker default) passes through untouched. With claims,
+    // resolution is per pointerdown: a press whose pointer type no sensor
+    // claims never activates — the MouseSensor-only list refusing touch is the
+    // dnd-kit class split made literal — and the claims that do match race
+    // their constraints, or yield to the activation prop when it is given
+    // (the prop replaces the constraints; the type gate is the sensors' own
+    // statement about which inputs exist, so it still applies, GAPS.14).
+    const claims = options.sensorPointer;
+    const activationProp = options.activation;
     const resolvedActivation =
-      options.activation !== undefined
-        ? options.activation
-        : options.sensorPointer.length > 0
-          ? options.sensorPointer
-          : undefined;
+      claims.length === 0
+        ? activationProp
+        : (event: PointerEvent, node: DraggableNode): ActivationConstraints | null | undefined => {
+            const matching = claims.filter(
+              (claim) => claim.pointerTypes === "all" || claim.pointerTypes.includes(event.pointerType),
+            );
+            if (matching.length === 0) return null;
+            if (activationProp !== undefined) {
+              return typeof activationProp === "function"
+                ? activationProp(event, node)
+                : activationProp;
+            }
+            const [first] = matching;
+            if (matching.length === 1 && first !== undefined) return first.constraint;
+            return matching.map((claim) => claim.constraint);
+          };
     const controller = createDragController({
       space,
       frame: loop,
