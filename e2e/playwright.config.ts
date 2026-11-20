@@ -3,25 +3,19 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /**
- * The e2e suite's own configuration: the built apps in preview mode, plus one
- * dev server for the Fast Refresh check.
+ * The e2e suite's own configuration: the built apps in preview mode.
  *
  * Everything here is measured against built output, not source: the preview
  * servers serve apps/playground/dist and the docs app's build, so the tests see
  * what a static host plus the app's server would serve - the server-rendered HTML
- * on a route before any JavaScript, and the client render after it. The one
- * exception is the Fast Refresh test, which needs a Vite dev server because a
- * production build has no HMR runtime; it gets its own port and does not touch the
- * previews.
+ * on a route before any JavaScript, and the client render after it.
  *
  * apps/docs-tanstack is the docs site (see docs/README.md): its own server entry
  * (apps/docs-tanstack/server.mjs) serves the built pages and is the only way to
  * exercise its route handlers and rewrites (llms.txt, the "*.md" pages, search,
- * OG images), so it gets its own project and its own port. apps/docs is the older
- * Vite docs app, kept as a preview/test surface: its only unique browser property
- * is Vite's Fast Refresh over an editable source file.
+ * OG images), so it gets its own project and its own port.
  *
- * Ports are deliberately not the apps' dev/preview defaults (5320/5322/5323): a
+ * Ports are deliberately not the apps' dev/preview defaults (5320/5322): a
  * developer often has one of those running while working, and this suite must not
  * depend on, or disturb, that server.
  */
@@ -31,8 +25,7 @@ const repoRoot = resolve(here, "..");
 
 const HOST = "127.0.0.1";
 const PLAYGROUND_PREVIEW_PORT = 5420;
-const DOCS_DEV_PORT = 5422;
-const DOCS_PREVIEW_PORT = 5423;
+const DOCS_PREVIEW_PORT = 5422;
 
 /** One app's Vite preview server, started by Playwright before the tests run. */
 function previewServer(packageName: string, port: number) {
@@ -66,9 +59,6 @@ function docsServer(port: number) {
     timeout: 60_000,
   };
 }
-
-/** The dev server the Fast Refresh test edits sources under. */
-export const docsDevUrl = `http://${HOST}:${DOCS_DEV_PORT}`;
 
 export default defineConfig({
   testDir: resolve(here, "tests"),
@@ -117,25 +107,9 @@ export default defineConfig({
       testMatch: /docs-tanstack\.spec\.ts/,
       use: { baseURL: `http://${HOST}:${DOCS_PREVIEW_PORT}` },
     },
-    {
-      // The one property only the Vite docs app can still answer: Fast Refresh
-      // over an editable source file, on a dev server. Everything a reader sees
-      // is the fumadocs app's, so this project is not called "docs".
-      name: "docs-vite",
-      testMatch: /docs-vite\.spec\.ts/,
-      use: { baseURL: docsDevUrl },
-    },
   ],
   webServer: [
     previewServer("@ui-kit/playground", PLAYGROUND_PREVIEW_PORT),
     docsServer(DOCS_PREVIEW_PORT),
-    {
-      // The Fast Refresh check: the Vite docs app's dev server, on its own port.
-      command: `pnpm --filter @ui-kit/docs exec vp dev --port ${DOCS_DEV_PORT} --strictPort --host ${HOST}`,
-      cwd: repoRoot,
-      url: `http://${HOST}:${DOCS_DEV_PORT}/`,
-      reuseExistingServer: process.env.CI === undefined,
-      timeout: 120_000,
-    },
   ],
 });

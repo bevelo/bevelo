@@ -64,7 +64,7 @@
       "description": null,
       "entryPoints": 119,
       "modules": 233,
-      "lines": 70130,
+      "lines": 70533,
       "dependsOn": [
         "@ui-kit/date",
         "@ui-kit/dnd",
@@ -105,7 +105,7 @@
       "description": "Drag and drop: pure drag session machine, sensors, collision, sorting.",
       "entryPoints": 2,
       "modules": 21,
-      "lines": 4466,
+      "lines": 4702,
       "dependsOn": [
         "@ui-kit/runtime"
       ]
@@ -117,8 +117,8 @@
       "path": "packages/motion",
       "description": "Animation: springs, easings, keyframes, presence — with a deterministic clock.",
       "entryPoints": 2,
-      "modules": 29,
-      "lines": 8997,
+      "modules": 32,
+      "lines": 9896,
       "dependsOn": [
         "@ui-kit/runtime"
       ]
@@ -131,7 +131,7 @@
       "description": "Virtualisation: range math with variable sizes, measurement, anchoring.",
       "entryPoints": 1,
       "modules": 10,
-      "lines": 2109,
+      "lines": 2316,
       "dependsOn": []
     },
     {
@@ -142,7 +142,7 @@
       "description": null,
       "entryPoints": 98,
       "modules": 183,
-      "lines": 19868,
+      "lines": 20661,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/date",
@@ -202,9 +202,9 @@
       "role": "The custom-element adapter: attributes and properties in, a component instance out.",
       "path": "packages/web",
       "description": null,
-      "entryPoints": 3,
+      "entryPoints": 24,
       "modules": 32,
-      "lines": 2364,
+      "lines": 2367,
       "dependsOn": [
         "@ui-kit/core"
       ]
@@ -238,10 +238,10 @@
       "group": "tooling",
       "role": "Design tokens and the attribute-keyed base layer for every component.",
       "path": "packages/styles",
-      "description": "Design tokens, a base layer for every component's attributes, and the theme entry point.",
+      "description": "Design tokens for the kit's attribute contract, plus an optional base layer.",
       "entryPoints": 3,
       "modules": 3,
-      "lines": 5753,
+      "lines": 5760,
       "dependsOn": []
     },
     {
@@ -265,7 +265,7 @@
       "description": null,
       "entryPoints": 0,
       "modules": 55,
-      "lines": 6264,
+      "lines": 6297,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/examples",
@@ -296,7 +296,8 @@
         "@ui-kit/styles",
         "@ui-kit/svelte",
         "@ui-kit/virtual",
-        "@ui-kit/vue"
+        "@ui-kit/vue",
+        "@ui-kit/web"
       ]
     },
     {

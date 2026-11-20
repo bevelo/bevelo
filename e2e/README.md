@@ -5,8 +5,7 @@ module graph and no prerendered document; everything this folder asserts is a th
 jsdom cannot see.
 
 The docs site is **apps/docs-tanstack** (see [docs/README.md](../docs/README.md)), so two
-of the four projects below point at it. apps/docs is the older Vite docs app, kept
-as a preview/test surface; only its Fast Refresh is still tested.
+of the three projects below point at it.
 
 - **docs** (`tests/docs.spec.ts`) - the docs site as a reader meets it: a component
   page is a readable prerendered document with JavaScript disabled, the four
@@ -24,10 +23,6 @@ as a preview/test surface; only its Fast Refresh is still tested.
   `/llms.txt` and `/docs/components/button.md` are Markdown, a guide page renders
   with its sidebar entry active, the app's theme toggle flips `class="dark"` and
   `color-scheme`, and the sidebar's Forms/Overlays families expand and navigate.
-- **docs-vite** (`tests/docs-vite.spec.ts`) - Fast Refresh on the Vite docs app: an
-  edit to `apps/docs/src/pages/Sink.tsx` re-renders in place without a reload, and
-  typed state survives. This is the one property only a Vite dev server has, and it
-  is why the Vite project is still here.
 
 ## Running it
 
@@ -43,24 +38,22 @@ writes, through the app's own `server.mjs`. Running
 `pnpm exec playwright test -c e2e/playwright.config.ts` directly skips the build
 and tests whatever is there.
 
-`build:apps` also builds the Vite docs app, because `pnpm check:llms`,
-`pnpm check:mdx` and `pnpm prerender` still run its scripts; the e2e suite itself
-does not serve its build (the Fast Refresh test needs the dev server).
+`build:apps` builds the playground and the docs app, the two surfaces the
+suite serves.
 
 The browser is the Chrome already on the machine (`channel: "chrome"`, the same
 engine `scripts/check-browser.mjs` drives), so no browser download is needed.
 
 ## Ports
 
-The suite starts three servers of its own, none of them the apps' dev/preview
-defaults (`5320`/`5322`/`5323`), so a developer's running server neither satisfies
+The suite starts two servers of its own, none of them the apps' dev/preview
+defaults (`5320`/`5322`), so a developer's running server neither satisfies
 nor blocks it:
 
 | server | port | why |
 | --- | --- | --- |
 | playground preview | 5420 | the built playground |
-| docs preview | 5423 | the docs app's own server on its `dist/`: pages, route handlers and rewrites |
-| docs dev | 5422 | Fast Refresh needs a dev server; a build has no HMR runtime |
+| docs preview | 5422 | the docs app's own server on its `dist/`: pages, route handlers and rewrites |
 
 The docs site is not served as a directory of files: the app's `server.mjs` is the
 only way to run its route handlers (`/llms.txt`, the `*.md` pages through the
@@ -72,15 +65,6 @@ dev server) at the same time as this suite: its generators rewrite
 `apps/docs-tanstack/src/generated` and `src/content/docs/changelog.mdx` while the
 suite's server is serving the same tree, so a concurrent build races the pages it is
 being tested on.
-
-## Fast Refresh
-
-`apps/docs/vite.config.ts` adds `@vitejs/plugin-react`, which supplies the React
-Refresh transform and runtime; without it an edit to a `.tsx` file is a full reload.
-The `docs-vite` test proves the difference instead of assuming it (see above). The
-source is restored in a `finally` block, and the test waits for the restored heading
-before finishing. The `.mdx` content boundary (`src/hmr.ts`) is unchanged and still
-owns content edits.
 
 ## Coverage
 
@@ -117,7 +101,4 @@ with a mouse. The planned-chip test activates the chip with the keyboard (focus 
 Enter), which is a real user path; the layout itself is reported rather than patched
 here.
 
-Clicking a search hit in the Vite docs app does not navigate: `main.tsx` strips the
-hit's `#` before `router.resolve()`, which then reads the component name as a path
-and returns nothing, so the app navigates to `/`. That app is the legacy surface now;
-the docs site's search is fumadocs' own dialog over `/api/search`.
+The docs site's search is fumadocs' own dialog over `/api/search`.

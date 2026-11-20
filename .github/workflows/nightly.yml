@@ -95,7 +95,7 @@ jobs:
           fi
 
       # The whole developer chain: typecheck, unit suites, the capability,
-      # export, size, CSS, llms, SSR, a11y, builds and browser gates, coverage,
+      # export, size, CSS, SSR, a11y, builds and browser gates, coverage,
       # then the e2e suite. Timed even when it fails, so the summary can report
       # how far a broken night got before it went red.
       - name: Gates - pnpm run ci

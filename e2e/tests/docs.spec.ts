@@ -118,7 +118,7 @@ test.describe("docs: the reference pages", () => {
   });
 
   test("web elements: the adapter's contract and a tag per component", async ({ page }) => {
-    await page.goto("/docs/web-elements");
+    await page.goto("/docs/web-components/web-elements");
     await expect(page).toHaveTitle("Web elements · ui-kit");
     await expect(pageHeading(page)).toContainText("Web elements");
 
@@ -152,7 +152,7 @@ test.describe("docs: the reference pages", () => {
       }),
     ).toBeVisible();
     // Rendered as Markdown means list items and inline code, not the raw file.
-    await expect(page.locator("li").first()).toContainText("Real SSR");
+    await expect(page.locator("#nd-page li").first()).toContainText("Real SSR");
     await expect(page.locator("#nd-page")).not.toContainText("title: Changelog");
   });
 });

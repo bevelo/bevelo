@@ -100,11 +100,12 @@ test.describe("docs-tanstack: a component page", () => {
     }
 
     // A variant the adapters do not port says so on its framework tab instead of
-    // mounting something else or hiding the tab.
-    const disabled = page.locator("[data-example='button-disabled']");
-    await disabled.locator('[data-framework-tab="vue"]').click();
-    await expect(disabled.locator('[role="note"]').first()).toContainText("no Vue example for this variant");
-    await expect(disabled.locator("[data-framework-mount]")).toHaveCount(0);
+    // mounting something else or hiding the tab. button-on-click is the one
+    // button variant with no Vue, Solid or Svelte file.
+    const onClick = page.locator("[data-example='button-on-click']");
+    await onClick.locator('[data-framework-tab="vue"]').click();
+    await expect(onClick.locator('[role="note"]').first()).toContainText("no Vue example for this variant");
+    await expect(onClick.locator("[data-framework-mount]")).toHaveCount(0);
   });
 
   test("the Vue tab mounts a real Vue component and logs its own press", async ({ page }) => {
@@ -154,7 +155,7 @@ test.describe("docs-tanstack: a component page", () => {
     });
   }
 
-  test("the tabs are keyboard operable and switching unmounts the framework left behind", async ({ page }) => {
+  test("the tabs are keyboard operable and visited panels stay mounted but hidden", async ({ page }) => {
     await page.goto(COMPONENT_PAGE);
     const reactTab = frameworkTab(page, "react");
     await reactTab.focus();
@@ -169,14 +170,15 @@ test.describe("docs-tanstack: a component page", () => {
     await page.keyboard.press("Home");
     await expect(reactTab).toHaveAttribute("aria-selected", "true");
 
-    // Switching away from Vue tears the instance down: the mount target only
-    // exists while its framework's tab is open, so no framework's DOM is left
-    // running behind another tab.
+    // A visited panel stays mounted so switching back does not pay a remount,
+    // but it is hidden while another tab is open: no framework's DOM is left
+    // *visible* behind another tab.
     await frameworkTab(page, "vue").click();
     await expect(page.locator('[data-framework-mount="vue"]')).toBeVisible();
     await frameworkTab(page, "solid").click();
-    await expect(page.locator('[data-framework-panel="solid"] [data-live-status="mounted"]')).toBeVisible();
-    await expect(page.locator('[data-framework-mount="vue"]')).toHaveCount(0);
+    await expect(frameworkPanel(page, "solid").locator('[data-live-status="mounted"]')).toBeVisible();
+    await expect(frameworkPanel(page, "vue")).toBeHidden();
+    await expect(frameworkPanel(page, "vue").locator('[data-framework-mount="vue"]')).toHaveCount(1);
   });
 
   test("the source toggle shows the framework's own adapter file", async ({ page }) => {
@@ -201,13 +203,13 @@ test.describe("docs-tanstack: a framework page", () => {
     await expect(page.locator("main h1").first()).toContainText("Select for Vue");
 
     await expect(frameworkTab(page, "vue")).toHaveAttribute("aria-selected", "true");
-    const live = page.locator('[data-framework-panel="vue"] [data-live-status="mounted"]');
+    const live = frameworkPanel(page, "vue").locator('[data-live-status="mounted"]');
     await expect(live).toHaveAttribute("data-framework", "vue");
-    await expect(page.locator('[data-framework-mount="vue"]')).toHaveAttribute("data-v-app", "");
+    await expect(frameworkFigure(page).locator('[data-framework-mount="vue"]')).toHaveAttribute("data-v-app", "");
 
     // The Vue select is the real component: its combobox button renders the
     // registry's example value and its log line, both from the Vue adapter.
-    const mount = page.locator('[data-framework-mount="vue"]');
+    const mount = frameworkFigure(page).locator('[data-framework-mount="vue"]');
     await expect(mount.getByRole("combobox", { name: "Size" })).toBeVisible();
     await expect(mount.locator("p[data-log]")).toContainText("medium selected");
   });
@@ -279,8 +281,8 @@ test.describe("docs-tanstack: the agent-facing files", () => {
 });
 
 test.describe("docs-tanstack: a guide page and its sidebar", () => {
-  test("/docs/styling renders its prose and marks its sidebar entry active", async ({ page }) => {
-    await page.goto("/docs/styling");
+  test("/docs/guides/styling renders its prose and marks its sidebar entry active", async ({ page }) => {
+    await page.goto("/docs/guides/styling");
     await expect(page).toHaveTitle("Styling · ui-kit");
     await expect(page.locator("#nd-page h1").first()).toContainText("Styling");
     await expect(page.locator("#nd-page").getByText("The attributes are the API.").first()).toBeVisible();

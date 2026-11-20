@@ -5,7 +5,7 @@
 # (each builds what it tests), so a red docs build does not hide a red e2e run.
 #
 #   verify  pnpm verify   - typecheck, every unit suite, the capability
-#                           registry, exports, size, CSS, llms.txt, SSR, a11y,
+#                           registry, exports, size, CSS, SSR, a11y,
 #                           all builds, the Chrome-driven browser gate, coverage
 #   e2e     pnpm test:e2e - builds the apps, then runs the Playwright
 #                           suite against the built output
@@ -108,9 +108,8 @@ jobs:
             pnpm exec playwright install --with-deps chrome
           fi
 
-      # Builds apps/docs, apps/playground and apps/docs-tanstack, then runs the
-      # four Playwright projects. The suite picks its own ports and edits one
-      # source file (the Fast Refresh test), both of which need a real disk.
+      # Builds apps/playground and apps/docs-tanstack, then runs the
+      # Playwright projects against the built output.
       - name: End-to-end suite
         timeout-minutes: 30
         run: pnpm test:e2e

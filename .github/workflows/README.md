@@ -13,8 +13,8 @@ typecheck error.
 
 | job | command | what it proves |
 | --- | --- | --- |
-| `verify` | `pnpm verify` | The repo's own chain: typecheck every project, run all 2,775 unit tests, validate the capability registry (including that every export a capability names exists), check public exports, size budgets, the stylesheet, the generated `llms.txt`, server-render every example with no DOM, run the a11y invariants over every example, build every package and app, drive the built docs in real Chrome, and enforce the per-package coverage thresholds. |
-| `e2e` | `pnpm test:e2e` | Builds `apps/docs`, `apps/playground` and `apps/docs-tanstack` (`build:apps`), then runs the Playwright suite against the built output: server-rendered pages readable with JavaScript disabled, live framework tabs mounting real Vue/Solid/Svelte components, theme persistence, search, the sink's filters, and true Fast Refresh on a Vite dev server. Traces and failure screenshots are uploaded as an artefact when it fails. |
+| `verify` | `pnpm verify` | The repo's own chain: typecheck every project, run all 2,775 unit tests, validate the capability registry (including that every export a capability names exists), check public exports, size budgets, the stylesheet, server-render every example with no DOM, run the a11y invariants over every example, build every package and app, drive the built docs in real Chrome, and enforce the per-package coverage thresholds. |
+| `e2e` | `pnpm test:e2e` | Builds `apps/playground` and `apps/docs-tanstack` (`build:apps`), then runs the Playwright suite against the built output: server-rendered pages readable with JavaScript disabled, live framework tabs mounting real Vue/Solid/Svelte components, theme persistence, search, and the sink's filters. Traces and failure screenshots are uploaded as an artefact when it fails. |
 | `docs` | `pnpm --filter @ui-kit/docs-tanstack build` | The TanStack Start + fumadocs docs app builds and writes deployable output (`dist/server/server.js` and `dist/client`, checked by the last step). Its own job so a docs-only break is one named red job instead of the tail of `verify`. |
 
 The docs app is built up to three times per workflow: once inside `verify`'s `pnpm build`, once in
@@ -127,14 +127,12 @@ running the gates. The `ci` script exists so the reproduce-everything entry poin
 name in `pnpm run`'s list; if you type `pnpm ci` you get the first half of the workflow (the
 install) and none of the gates.
 
-The e2e suite starts four servers on its own ports (5420-5423) and needs the Chrome already on the
+The e2e suite starts two servers on its own ports (5420 and 5422) and needs the Chrome already on the
 machine: `e2e/playwright.config.ts` pins `channel: "chrome"`, the same engine `scripts/check-browser.mjs`
 drives. On a Linux runner that is the image's Google Chrome; see the Chrome step in `ci.yml`.
 
-The Fast Refresh test edits `apps/docs/src/pages/Sink.tsx` and restores it in a `finally` block, so
-running the suite leaves your working tree as it found it, but do not run it while another docs build
-is in flight: the docs generators rewrite the same `src/generated` tree the suite's server is serving
-(the e2e README covers this).
+Do not run the suite while another docs build is in flight: the docs generators rewrite the same
+`src/generated` tree the suite's server is serving (the e2e README covers this).
 
 ## Caching
 

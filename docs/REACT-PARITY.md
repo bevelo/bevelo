@@ -225,7 +225,7 @@ if (save?.ref !== undefined) {
 pnpm --filter @ui-kit/react test        # test/subpaths.test.ts: resolution, exports, behaviour
 pnpm --filter @ui-kit/react typecheck   # the subpath types, and the barrel against them
 pnpm check:exports                      # every name a subpath exports appears in the root barrel
-pnpm --filter @ui-kit/docs build        # this page renders, and the route is prerendered
+pnpm --filter @ui-kit/docs-tanstack build  # this page renders, and the route is prerendered
 ```
 
 ## Parts, and taking one over
@@ -255,17 +255,17 @@ Three rules make this predictable:
   DOM and says so in its type instead of pretending.
 
 Every component that names its parts, and the names it uses (alphabetically within the cell).
-The table is generated, not written: `apps/docs/scripts/parts.mjs` reads the `data-part` markers
-out of `packages/core/src/components/*.ts`, and the docs build runs it before Vite compiles, so a
+The table is generated, not written: `apps/docs-tanstack/scripts/parts.mjs` reads the `data-part` markers
+out of `packages/core/src/components/*.ts`, and the docs build runs it before the site compiles, so a
 component that starts naming a part appears here on the next build. Refresh it by hand with
-`pnpm --filter @ui-kit/docs parts`, or report a stale table without writing it with
-`pnpm --filter @ui-kit/docs parts:check`. The data attributes page renders the same table, from the
+`pnpm --filter @ui-kit/docs-tanstack parts`, or report a stale table without writing it with
+`pnpm --filter @ui-kit/docs-tanstack parts:check`. The data attributes page renders the same table, from the
 same parse, as its Parts section, so the guide and the page cannot disagree.
 
 <!-- parts:begin -->
 <!-- Generated from the data-part markers in packages/core/src/components/*.ts by
-     apps/docs/scripts/parts.mjs. Do not edit this table by hand: the build rewrites it.
-     Refresh it with pnpm --filter @ui-kit/docs parts. -->
+     apps/docs-tanstack/scripts/parts.mjs. Do not edit this table by hand: the build rewrites it.
+     Refresh it with pnpm --filter @ui-kit/docs-tanstack parts. -->
 
 | Component | Parts |
 | --- | --- |
@@ -311,12 +311,12 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 | `native-select` | `icon` |
 | `navigation-menu` | `indicator`, `item`, `viewport` |
 | `number-input` | `group`, `input` |
-| `otp-input` | `group`, `separator` |
+| `otp-input` | `group`, `input`, `separator` |
 | `pagination` | `first`, `last`, `next`, `previous` |
 | `password-input` | `caps-lock`, `strength` |
 | `progress` | `bar`, `label`, `track`, `value` |
-| `radio` | `group`, `indicator`, `label`, `radio` |
-| `rating` | `rating`, `star` |
+| `radio` | `group`, `indicator`, `input`, `label`, `radio` |
+| `rating` | `input`, `rating`, `star` |
 | `resizable` | `handle`, `panel`, `resizable` |
 | `scroll-area` | `content`, `corner` |
 | `segmented-control` | `control`, `control-item` |
@@ -325,7 +325,7 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 | `sheet` | `body`, `close`, `handle` |
 | `sidebar` | `nav`, `sidebar` |
 | `skeleton` | `line`, `skeleton` |
-| `slider` | `fill`, `thumb`, `track` |
+| `slider` | `fill`, `input`, `thumb`, `track` |
 | `sortable` | `instructions` |
 | `sortable-engine` | `handle`, `instructions` |
 | `spinner` | `ring` |
@@ -336,7 +336,7 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 | `textarea` | `textarea-wrapper` |
 | `time-input` | `input`, `input-segment` |
 | `timeline` | `connector`, `description`, `icon`, `item`, `status`, `time`, `timeline`, `title` |
-| `toast` | `close`, `description`, `title` |
+| `toast` | `action`, `actions`, `close`, `description`, `footer`, `icon`, `progress`, `progress-fill`, `timer-ring`, `timer-ring-fill`, `title` |
 | `toggle` | `icon`, `toggle` |
 | `toggle-group` | `group`, `icon`, `toggle` |
 | `token-input` | `input`, `input-editor`, `input-token`, `input-token-remove` |

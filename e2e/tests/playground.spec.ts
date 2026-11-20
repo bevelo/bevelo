@@ -33,7 +33,7 @@ test.describe("playground: the index", () => {
     // The index is generated from the example tree, so the assertions read the
     // summary it printed rather than a number a new port would invalidate: every
     // fixture it reports has a row, and every row has at least a React link.
-    const summary = page.locator(".index-summary");
+    const summary = page.locator('.index-summary[data-fixture-count]');
     await expect(summary).toBeVisible();
     const fixtures = Number(await summary.getAttribute("data-fixture-count"));
     expect(fixtures).toBeGreaterThan(50);

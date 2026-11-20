@@ -188,34 +188,6 @@ importers:
         specifier: 1.6.0
         version: 1.6.0(@types/node@24.19.2)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.7.0)(jsdom@26.1.0)(playwright@1.65.1)(svelte@5.57.3)(typescript@5.9.3)(yaml@2.9.1)
 
-  apps/docs:
-    dependencies:
-      '@ui-kit/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@ui-kit/examples':
-        specifier: workspace:*
-        version: link:../../examples
-      '@ui-kit/react':
-        specifier: workspace:*
-        version: link:../../packages/react
-      '@ui-kit/styles':
-        specifier: workspace:*
-        version: link:../../packages/styles
-      react:
-        specifier: 19.1.1
-        version: 19.1.1
-      react-dom:
-        specifier: 19.1.1
-        version: 19.1.1(react@19.1.1)
-    devDependencies:
-      '@types/react':
-        specifier: 19.3.0
-        version: 19.3.0
-      '@types/react-dom':
-        specifier: 19.3.0
-        version: 19.3.0(@types/react@19.3.0)
-
   apps/docs-tanstack:
     dependencies:
       '@fontsource-variable/geist':
@@ -418,6 +390,9 @@ importers:
       '@ui-kit/vue':
         specifier: workspace:*
         version: link:../packages/vue
+      '@ui-kit/web':
+        specifier: workspace:*
+        version: link:../packages/web
       react:
         specifier: 19.1.1
         version: 19.1.1
