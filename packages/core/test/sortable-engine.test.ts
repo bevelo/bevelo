@@ -296,8 +296,8 @@ describe("sortable engine pointer drag", () => {
     travel(instance, 1);
 
     // Direct manipulation: the pressed row is under the pointer, written in the same tick.
-    // The delta is measured from the activation point (62), as the old binding measured it.
-    expect(translateOf(item(instance, "a"))).toEqual({ x: 0, y: 108 });
+    // The delta is measured from the press (50), so the whole 120px of travel shows.
+    expect(translateOf(item(instance, "a"))).toEqual({ x: 0, y: 120 });
     // The displaced row is not written yet, and the next frame starts its segment.
     expect(translateOf(item(instance, "b"))).toBeUndefined();
 
@@ -352,7 +352,9 @@ describe("sortable engine pointer drag", () => {
     expect(instance.api.order()).toEqual(["b", "a", "c"]);
     frame.advance(400);
     expect(translateOf(item(instance, "b"))).toEqual({ x: -ROW, y: 0 });
-    release();
+    // The release is a move too: letting go where the drag ended keeps the order.
+    document.dispatchEvent(pointerEvent("pointerup", { clientX: 170, clientY: 20 }));
+    flush();
     await afterDrop();
     expect(calls).toEqual([["b", "a", "c"]]);
   });
@@ -399,7 +401,7 @@ describe("sortable engine pointer drag", () => {
     press(instance, "a");
     travel(instance, 1);
     expect(translateOf(item(instance, "b"))).toEqual({ x: 0, y: -ROW });
-    expect(translateOf(item(instance, "a"))).toEqual({ x: 0, y: 108 });
+    expect(translateOf(item(instance, "a"))).toEqual({ x: 0, y: 120 });
   });
 });
 

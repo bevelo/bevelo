@@ -308,7 +308,7 @@ describe("createDragController", () => {
 
     drag.moveTo(52, 170);
     expect(drag.types).toEqual(["start", "move"]);
-    expect(drag.controller.snapshot.delta).toEqual({ x: 0, y: 20 });
+    expect(drag.controller.snapshot.delta).toEqual({ x: 2, y: 20 });
     // Both channels the contract promises saw the same events, in the same order.
     expect(drag.notified).toEqual(drag.events);
   });
@@ -325,9 +325,11 @@ describe("createDragController", () => {
     drag.moveTo(52, 160);
     expect(modifier).toHaveBeenCalledTimes(1);
     const frame = modifier.mock.calls[0]?.[0];
-    expect(frame?.point).toEqual({ x: 0, y: 110 });
-    expect(frame?.delta).toEqual({ x: 0, y: 10 });
-    expect(frame?.rect).toEqual({ x: 0, y: 110, width: 100, height: 100 });
+    // The delta is measured from the press: the 2 px the activating sample
+    // crossed belongs to the drag, so the frame sees it too.
+    expect(frame?.point).toEqual({ x: 2, y: 110 });
+    expect(frame?.delta).toEqual({ x: 2, y: 10 });
+    expect(frame?.rect).toEqual({ x: 2, y: 110, width: 100, height: 100 });
     expect(frame?.viewport).toEqual({ width: window.innerWidth, height: window.innerHeight });
 
     drag.moveTo(52, 170);
@@ -350,14 +352,14 @@ describe("createDragController", () => {
     drag.press("b");
     drag.moveTo(52, 150);
     // Lifted 100 px: b now sits in a's slot, so a is the target.
-    drag.moveTo(52, 50);
+    drag.moveTo(52, 40);
 
     expect(drag.types).toEqual(["start", "move", "over"]);
     expect(drag.controller.snapshot.overId).toBe("a");
     expect(drag.controller.snapshot.order).toEqual(["b", "a", "c"]);
 
     // Another 10 px while still over a: a move, and no second over.
-    drag.moveTo(52, 40);
+    drag.moveTo(52, 30);
     expect(drag.types).toEqual(["start", "move", "over", "move"]);
     expect(drag.controller.snapshot.overId).toBe("a");
   });
@@ -366,15 +368,16 @@ describe("createDragController", () => {
     const drag = fixture();
     drag.press("b");
     drag.moveTo(52, 150);
-    drag.moveTo(52, 50);
+    drag.moveTo(52, 40);
     expect(drag.controller.snapshot.overId).toBe("a");
 
-    // The list scrolls up 200 px under the pointer, so c is now in the slot the drag is over
+    // The list scrolls up under the pointer, so c is now in the slot the drag is over
     // while the dragged row keeps the rect it began with. A controller that still trusts the
-    // rects it measured at activation keeps answering "a" — the old component's bug.
-    drag.space.place("a", { x: 0, y: -200, width: 100, height: 100 });
-    drag.space.place("b", { x: 0, y: -100, width: 100, height: 100 });
-    drag.space.place("c", { x: 0, y: 0, width: 100, height: 100 });
+    // rects it measured at activation keeps answering "a" — the old component's bug. The
+    // scroll has to carry c's middle above the dragged centre for the slot answer to flip.
+    drag.space.place("a", { x: 0, y: -400, width: 100, height: 100 });
+    drag.space.place("b", { x: 0, y: -300, width: 100, height: 100 });
+    drag.space.place("c", { x: 0, y: -100, width: 100, height: 100 });
     drag.scroll();
     // The frame has not run yet, so the snapshot still holds the pre-scroll answer.
     expect(drag.controller.snapshot.overId).toBe("a");
@@ -390,7 +393,7 @@ describe("createDragController", () => {
     const drag = fixture();
     drag.press("b");
     drag.moveTo(52, 150);
-    drag.moveTo(52, 50);
+    drag.moveTo(52, 40);
     drag.escape();
 
     expect(drag.types).toEqual(["start", "move", "over", "cancel"]);
@@ -410,8 +413,8 @@ describe("createDragController", () => {
     const drag = fixture();
     drag.press("b");
     drag.moveTo(52, 150);
-    drag.moveTo(52, 50);
-    drag.releaseTo(52, 50);
+    drag.moveTo(52, 40);
+    drag.releaseTo(52, 40);
 
     expect(drag.types).toEqual(["start", "move", "over", "end"]);
     expect(drag.events.at(-1)).toMatchObject({
@@ -427,11 +430,39 @@ describe("createDragController", () => {
     expect(drag.types).toEqual(["start", "move", "over", "end"]);
   });
 
+  it("collides at the release point when activation and release share a single move", () => {
+    // A fast flick: the press travels the whole distance in one sample, so the
+    // tracker activates on that move and the release lands before any further
+    // move arrives. The drop must still resolve `over` where the pointer let go.
+    const drag = fixture();
+    drag.press("b");
+    drag.moveTo(50, 40);
+    drag.releaseTo(50, 40);
+
+    expect(drag.events.at(-1)).toMatchObject({
+      type: "end",
+      snapshot: { phase: "settling", activeId: "b", overId: "a", order: ["b", "a", "c"] },
+    });
+  });
+
+  it("keeps the dragged item under the pointer across a fast drag", () => {
+    // The drag's delta is measured from the press, not from the point where the
+    // activation threshold happened to trip: a first sample that crosses the
+    // threshold by a row must not leave the preview a row behind the pointer.
+    const drag = fixture();
+    drag.press("b");
+    drag.moveTo(50, 175);
+    drag.moveTo(50, 40);
+
+    expect(drag.controller.snapshot.delta).toEqual({ x: 0, y: -110 });
+    expect(drag.controller.snapshot.overId).toBe("a");
+  });
+
   it("arms nothing and reports nothing after dispose mid-drag", () => {
     const drag = fixture();
     drag.press("b");
     drag.moveTo(52, 150);
-    drag.moveTo(52, 50);
+    drag.moveTo(52, 40);
     expect(drag.types).toEqual(["start", "move", "over"]);
 
     drag.controller.dispose();
@@ -511,13 +542,13 @@ describe("createDragController", () => {
     // Dragging, but over nothing: no slot has changed yet.
     expect(drag.controller.plan().size).toBe(0);
 
-    drag.moveTo(52, 50);
+    drag.moveTo(52, 40);
     const plan = drag.controller.plan();
     // The active row is absent (it follows the pointer) and c keeps its slot, so a is the
     // only item that moves: onto the slot b vacated.
     expect([...plan.entries()]).toEqual([["a", { x: 0, y: 100 }]]);
 
-    drag.releaseTo(52, 50);
+    drag.releaseTo(52, 40);
     // Settling: the host's animation owns the movement now, so the plan is withdrawn.
     expect(drag.controller.plan().size).toBe(0);
   });
@@ -599,7 +630,7 @@ describe("createDragController", () => {
     drag.moveTo(52, 150);
     drag.moveTo(52, 170);
     expect(drag.types).toEqual(["start", "move"]);
-    expect(drag.controller.snapshot.delta).toEqual({ x: 0, y: 20 });
+    expect(drag.controller.snapshot.delta).toEqual({ x: 2, y: 20 });
   });
 
   it("drops a press on a node the space never measured", () => {
@@ -649,7 +680,7 @@ describe("createDragController", () => {
     document.dispatchEvent(
       pointerEvent("pointermove", { pointerId: 1, clientX: 52, clientY: 70, timeStamp: clock }),
     );
-    expect(drag.controller.snapshot.delta).toEqual({ x: 0, y: 20 });
+    expect(drag.controller.snapshot.delta).toEqual({ x: 2, y: 20 });
     document.dispatchEvent(
       pointerEvent("pointerup", { pointerId: 1, clientX: 52, clientY: 70, timeStamp: clock }),
     );
@@ -660,7 +691,7 @@ describe("createDragController", () => {
     const drag = fixture();
     drag.press("b");
     drag.moveTo(52, 150);
-    drag.moveTo(52, 50);
+    drag.moveTo(52, 40);
     expect(drag.controller.snapshot.overId).toBe("a");
 
     // The list scrolls under the drag and the frame has not run: the snapshot still holds the
@@ -671,7 +702,8 @@ describe("createDragController", () => {
     expect(drag.controller.snapshot.overId).toBe("a");
 
     // A move is a stronger commitment than a frame: it collides against the fresh rects.
-    drag.moveTo(52, 40);
+    // Past c's new middle the slot algebra resolves c where the stale rects said a.
+    drag.moveTo(52, 80);
     expect(drag.controller.snapshot.overId).toBe("c");
     expect(drag.types.slice(-2)).toEqual(["move", "over"]);
     // No frame ran, so nothing had to re-measure through the space: the move itself did.
@@ -682,14 +714,14 @@ describe("createDragController", () => {
     const drag = fixture();
     drag.press("b");
     drag.moveTo(52, 150);
-    drag.moveTo(52, 50);
+    drag.moveTo(52, 40);
     expect(drag.controller.snapshot.overId).toBe("a");
 
     drag.space.place("a", { x: 0, y: -200, width: 100, height: 100 });
     drag.space.place("c", { x: 0, y: 0, width: 100, height: 100 });
     drag.scroll();
 
-    drag.releaseTo(52, 50);
+    drag.releaseTo(52, 80);
 
     // The drop the host receives names c, not the row the drag was over before the scroll:
     // a release that lands before the frame must not commit the stale target.
@@ -707,7 +739,7 @@ describe("createDragController", () => {
     const drag = fixture();
     drag.press("b");
     drag.moveTo(52, 150);
-    drag.moveTo(52, 50);
+    drag.moveTo(52, 40);
     const announced = drag.types.length;
 
     // One row moves 10 px down: b is still over a, and the order the list would take is the
@@ -733,7 +765,7 @@ describe("createDragController", () => {
     });
     drag.press("b");
     drag.moveTo(52, 150);
-    drag.moveTo(52, 50);
+    drag.moveTo(52, 40);
     expect(drag.controller.snapshot.overId).toBe("a");
     expect(drag.controller.snapshot.order).toEqual(["a", "b", "c"]);
 
@@ -756,7 +788,7 @@ describe("createDragController", () => {
 
     drag.press("b");
     drag.moveTo(52, 150);
-    drag.moveTo(52, 50);
+    drag.moveTo(52, 40);
 
     expect(drag.controller.snapshot.overId).toBe("a");
     // No ghost row in the order, and a appears once: the list is what the engine measured.
@@ -810,7 +842,7 @@ describe("createDragController", () => {
 
     // And the next press still starts normally.
     drag.press("a");
-    drag.moveTo(52, 50);
+    drag.moveTo(52, 40);
     expect(drag.types).toEqual(["start"]);
   });
 
@@ -864,7 +896,7 @@ describe("createDragController", () => {
 
     drag.press("b");
     drag.moveTo(52, 150);
-    drag.moveTo(52, 50);
+    drag.moveTo(52, 40);
 
     expect(drag.controller.snapshot.overId).toBe("a");
     expect(drag.controller.snapshot.order).toEqual(["c", "b", "a"]);
@@ -886,12 +918,9 @@ describe("the order an idle controller reports", () => {
     const drag = fixture();
     drag.press("b");
     drag.moveTo(52, 150);
-    drag.moveTo(52, 50);
-    console.log("PROBE during:", JSON.stringify(drag.controller.snapshot.order), drag.controller.snapshot.phase);
-    drag.releaseTo(52, 50);
-    console.log("PROBE after release:", JSON.stringify(drag.controller.snapshot.order), drag.controller.snapshot.phase);
+    drag.moveTo(52, 40);
+    drag.releaseTo(52, 40);
     drag.controller.settle();
-    console.log("PROBE after settle:", JSON.stringify(drag.controller.snapshot.order), drag.controller.snapshot.phase);
 
     expect(drag.controller.snapshot.phase).toBe("idle");
     expect(drag.controller.snapshot.order).toEqual(["b", "a", "c"]);

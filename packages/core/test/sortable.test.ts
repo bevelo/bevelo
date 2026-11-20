@@ -295,8 +295,10 @@ describe("sortable pointer drag", () => {
     const instance = mount();
     stubLayout(instance);
     const element = dragPast(instance, "a", "b");
-    // The dragged row follows the pointer; its neighbours close the gap.
-    expect(translateOf(element)).toEqual({ x: 0, y: 40 });
+    // The dragged row follows the pointer — delta is measured from the press,
+    // so the 10px the activating sample crossed belongs to the drag; its
+    // neighbours close the gap.
+    expect(translateOf(element)).toEqual({ x: 0, y: 50 });
     expect(translateOf(item(instance, "b"))).toEqual({ x: 0, y: -40 });
     expect(translateOf(item(instance, "c"))).toBeUndefined();
   });
@@ -311,7 +313,7 @@ describe("sortable pointer drag", () => {
     settle();
     pointer(element, "pointermove", { clientX: 30, clientY: 50 });
     settle();
-    expect(translateOf(element)).toEqual({ x: 10, y: 20 });
+    expect(translateOf(element)).toEqual({ x: 10, y: 30 });
   });
 
   it("a two-pixel move does not start a drag", () => {
@@ -586,8 +588,10 @@ describe("sortable gap animation", () => {
 
     clock.advance(90);
     expect(translateOf(item(instance, "b"))).toEqual({ x: 0, y: -40 });
-    // Dropping returns every row to its rendered slot.
+    // Dropping returns every row to its rendered slot — after the dragged
+    // row's landing glide commits the order.
     pointer(element, "pointerup", { clientX: 20, clientY: 70 });
+    clock.advance(200);
     settle();
     expect(item(instance, "b").style.transform).toBe("");
   });
@@ -630,7 +634,7 @@ describe("sortable gap animation", () => {
     settle();
     pointer(active, "pointermove", { clientX: 20, clientY: 50 });
     settle();
-    // Delta -40: Beta is over Alpha, so Alpha opens the gap at +40.
+    // Delta -50: Beta is over Alpha, so Alpha opens the gap at +40.
     pointer(active, "pointermove", { clientX: 20, clientY: 10 });
     settle();
     expect(instance.api.order()).toEqual(["b", "a", "c"]);
@@ -639,9 +643,10 @@ describe("sortable gap animation", () => {
     expect(midway?.y).toBeGreaterThan(0);
     expect(midway?.y).toBeLessThan(40);
 
-    // Delta +40: Beta is over Gamma, so Alpha's slot is home again and its
-    // target flips to 0 mid-flight. It must continue from where it is.
-    pointer(active, "pointermove", { clientX: 20, clientY: 90 });
+    // Delta +80: Beta is over Gamma, so Alpha's slot is home again and its
+    // target flips to 0 mid-flight. It must continue from where it is. The
+    // pointer has to carry Beta's centre past Gamma's middle — 90 lands short.
+    pointer(active, "pointermove", { clientX: 20, clientY: 120 });
     settle();
     expect(instance.api.order()).toEqual(["a", "c", "b"]);
     expect(translateOf(item(instance, "a"))?.y).toBeCloseTo(midway?.y ?? 0, 5);
@@ -670,7 +675,7 @@ describe("sortable gap animation", () => {
     // Alpha's slot is home again before its first frame. Superseding must stop
     // the motion that was heading to +40; leaving it running would move a row
     // the order says has not moved.
-    pointer(active, "pointermove", { clientX: 20, clientY: 90 });
+    pointer(active, "pointermove", { clientX: 20, clientY: 120 });
     settle();
     expect(instance.api.order()).toEqual(["a", "c", "b"]);
     clock.advance(180);
@@ -734,6 +739,8 @@ describe("sortable gap animation", () => {
     const element = dragPast(instance, "a", "b");
     clock.advance(90);
     pointer(element, "pointerup", { clientX: 20, clientY: 70 });
+    // The commit waits for the landing glide; the manual clock has to carry it.
+    clock.advance(200);
     settle();
     expect(calls).toEqual([["b", "a", "c"]]);
     // Every row is back to the slot the host renders, whatever was in flight.

@@ -189,9 +189,17 @@ export function createDragController(options: DragControllerOptions): DragContro
     const measured: DragItem[] = [];
     knownAtMeasure = new Set(space.draggables().map((node) => node.id));
     for (const node of space.draggables()) {
-      const rect = pinnedRect(node.id) ?? space.rectOf(node.id);
+      const fresh = space.rectOf(node.id);
+      const rect = pinnedRect(node.id) ?? fresh;
       if (rect === undefined) continue;
-      measured.push({ id: node.id, rect });
+      // The pinned rect and the fresh slot rect differ only for the active item
+      // mid-drag; slotRect carries the second so the collision strategy can
+      // still tell which way through the slots the drag is travelling.
+      measured.push(
+        fresh !== undefined && rect !== fresh
+          ? { id: node.id, rect, slotRect: fresh }
+          : { id: node.id, rect },
+      );
     }
     list = measured;
     // A droppable that is not draggable has no place in the list's order, but it is still
@@ -569,8 +577,9 @@ export function createDragController(options: DragControllerOptions): DragContro
       at: press.at,
     });
     // The tracker owns activation, so the sensor's own threshold is 0 and this first move is
-    // what makes it active. It carries the point the drag began at, so the item starts at delta
-    // 0 instead of jumping by the activation distance.
+    // what makes it active. It carries the point activation happened at; the sensor reports
+    // the travel since the press as the drag's first delta, so the item stays under the
+    // pointer instead of lagging it by whatever the activating sample crossed.
     session.dispatch({
       type: "pointermove",
       pointerId: press.pointerId,
@@ -634,6 +643,11 @@ export function createDragController(options: DragControllerOptions): DragContro
           stale = false;
           refresh();
         }
+        // The release position is a move the tracker never emitted: sampling the
+        // up event updates the point but produces no move signal, so a drag that
+        // activated and let go between two frames would otherwise drop with the
+        // collision of the last *move*, not of where the pointer actually let go.
+        session.dispatch({ type: "pointermove", pointerId: signal.id, at: { x: signal.x, y: signal.y } });
         session.dispatch({ type: "pointerup", pointerId: signal.id, at: { x: signal.x, y: signal.y } });
         activeId = undefined;
         activeRect = undefined;

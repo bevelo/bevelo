@@ -895,7 +895,7 @@ describe("the dnd-kit aliases describe values this bridge really produces", () =
     expect(start[0]?.active.id).toBe("a");
     expect(start[0]?.active.data).toEqual({ kind: "row" });
     expect(start[0]?.over).toBeNull();
-    expect(move[0]?.delta).toEqual({ x: 0, y: 20 });
+    expect(move[0]?.delta).toEqual({ x: 0, y: 22 });
     expect(end).toHaveLength(1);
     expect(end[0]?.active.id).toBe("a");
     expect(sensorOptionsAreRefused && sensorDescriptorIsRefused).toBe(true);

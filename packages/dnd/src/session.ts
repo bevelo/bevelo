@@ -116,7 +116,8 @@ export function createDragSession<SensorState, Event>(
   let state: DragState = idle();
 
   function overFor(activeId: string, delta: Point): string | undefined {
-    const activeItem = items.find((item) => item.id === activeId);
+    const index = items.findIndex((item) => item.id === activeId);
+    const activeItem = index < 0 ? undefined : items[index];
     if (activeItem === undefined) return undefined;
     // The active item is never a candidate for itself: "over" means another
     // element, and answering with the active id would make applySort a no-op
@@ -126,7 +127,12 @@ export function createDragSession<SensorState, Event>(
       if (item.id !== activeId) candidates.push({ id: item.id, rect: item.rect });
     }
     const hit = collision({
-      active: { id: activeId, rect: translateRect(activeItem.rect, delta) },
+      active: {
+        id: activeId,
+        rect: translateRect(activeItem.rect, delta),
+        index,
+        originRect: activeItem.slotRect ?? activeItem.rect,
+      },
       candidates,
     });
     return hit?.id;

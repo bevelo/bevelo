@@ -81,11 +81,13 @@ describe("pointer sensor", () => {
     expect(harness.state()?.phase).toBe("active");
   });
 
-  it("emits the delta between consecutive moves", () => {
+  it("emits the delta between consecutive moves, measured from the press", () => {
     const harness = pointerHarness();
     harness.press({ x: 0, y: 0 });
     harness.move({ x: 10, y: 0 });
-    expect(harness.move({ x: 15, y: 20 })).toEqual([{ type: "move", by: { x: 5, y: 20 } }]);
+    // The first move after activation reports the whole travel since the press —
+    // the activating sample's 10px belongs to the drag, not to a dead zone.
+    expect(harness.move({ x: 15, y: 20 })).toEqual([{ type: "move", by: { x: 15, y: 20 } }]);
     expect(harness.move({ x: 15, y: 25 })).toEqual([{ type: "move", by: { x: 0, y: 5 } }]);
   });
 

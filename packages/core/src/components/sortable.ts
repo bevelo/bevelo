@@ -51,8 +51,6 @@ import type {
 } from "@ui-kit/dnd";
 import {
   applySort,
-  closestCenter,
-  composeStrategies,
   computeAutoscroll,
   createKeyboardSensor,
   createPointerSensor,
@@ -369,18 +367,16 @@ export const sortable = defineComponent({
 
     // Built once per orientation: a closure per pointermove would allocate on
     // every frame for an answer that only depends on the axis. sortableStrategy
-    // keeps the choice on the list's axis; closestCenter is the fallback the
-    // spec asks for, so the chain does not depend on the strategy's internals.
+    // answers "which slot", and undefined means the dragged item is still home —
+    // composing a nearest-centre fallback after it would answer "over" on the
+    // first pixel of travel and reorder every drag.
     let cached:
       | { readonly orientation: SortableOrientation; readonly strategy: Strategy }
       | undefined;
     const strategy = (): Strategy => {
       const orientation = props.peek().orientation;
       if (cached === undefined || cached.orientation !== orientation) {
-        cached = {
-          orientation,
-          strategy: composeStrategies(sortableStrategy(orientation), closestCenter),
-        };
+        cached = { orientation, strategy: sortableStrategy(orientation) };
       }
       return cached.strategy;
     };
@@ -389,8 +385,12 @@ export const sortable = defineComponent({
       const measured = rects.peek();
       // The pinned activation rect, not a fresh one: after a scroll the fresh
       // rect already contains the shift, and translating it by delta would
-      // collide against a position the pointer never took the item to.
-      const activeItem = pinnedActive ?? measured.find((item) => item.id === id);
+      // collide against a position the pointer never took the item to. The
+      // slot's own fresh rect still goes to the strategy as the origin, so a
+      // scroll that carries the list past a still pointer reads as travel
+      // through the slots rather than as none.
+      const slot = measured.find((item) => item.id === id);
+      const activeItem = pinnedActive ?? slot;
       if (activeItem === undefined) return undefined;
       // The active item is never a candidate for itself: "over" means another
       // item, and answering with the active id would make applySort a no-op that
@@ -399,7 +399,12 @@ export const sortable = defineComponent({
         .filter((item) => item.id !== id)
         .map((item) => ({ id: item.id, rect: item.rect }));
       return strategy()({
-        active: { id, rect: translateRect(activeItem.rect, delta) },
+        active: {
+          id,
+          rect: translateRect(activeItem.rect, delta),
+          index: measured.findIndex((item) => item.id === id),
+          originRect: slot?.rect ?? activeItem.rect,
+        },
         candidates,
       })?.id;
     };

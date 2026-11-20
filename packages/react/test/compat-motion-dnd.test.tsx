@@ -587,14 +587,14 @@ describe("useDraggable + DndContext", () => {
     act(() => {
       document.dispatchEvent(pointerEvent("pointermove", { clientX: 50, clientY: 72, timeStamp: 1020 }));
     });
-    // 20 px from where the drag began, which is what a dnd-kit host reads as
-    // style.transform.
-    expect(probe.transform).toBe("0,20");
+    // 22 px from where the drag began — the 2 px the activating sample crossed
+    // belongs to the drag, which is what a dnd-kit host reads as style.transform.
+    expect(probe.transform).toBe("0,22");
 
     // The overlay follows the active item: its rect plus the drag delta, portalled.
     const overlay = document.querySelector("[data-drag-overlay]");
     expect(overlay).not.toBeNull();
-    expect((overlay as HTMLElement).style.top).toBe("20px");
+    expect((overlay as HTMLElement).style.top).toBe("22px");
 
     act(() => {
       document.dispatchEvent(pointerEvent("pointerup", { clientX: 50, clientY: 72, timeStamp: 1030 }));
@@ -954,11 +954,11 @@ describe("DragOverlay dropAnimation", () => {
     expect(context?.source?.element).toBe(element);
     expect(context?.source?.data).toEqual({ kind: "row" });
     expect(context?.placeholder).toBeNull();
-    // Released at home(0) + delta(70); the committed home is y=200.
-    expect(context?.from).toEqual({ x: 0, y: 70 });
+    // Released at home(0) + delta(72); the committed home is y=200.
+    expect(context?.from).toEqual({ x: 0, y: 72 });
     expect(context?.to).toEqual({ x: 0, y: 200 });
     // The drawn translation at release: the same delta the drag events report.
-    expect(context?.translate).toEqual({ x: 0, y: 70 });
+    expect(context?.translate).toEqual({ x: 0, y: 72 });
     expect(context?.moved).toBe(true);
 
     await act(async () => {
@@ -1004,9 +1004,9 @@ describe("DragOverlay dropAnimation", () => {
     // the function still owns its completion.
     expect(document.querySelector("[data-drag-overlay]")).not.toBeNull();
     expect(seen).toHaveLength(1);
-    expect(seen[0]?.from).toEqual({ x: 0, y: 70 });
+    expect(seen[0]?.from).toEqual({ x: 0, y: 72 });
     expect(seen[0]?.to).toEqual({ x: 0, y: 0 });
-    expect(seen[0]?.translate).toEqual({ x: 0, y: 70 });
+    expect(seen[0]?.translate).toEqual({ x: 0, y: 72 });
     expect(seen[0]?.moved).toBe(true);
 
     await act(async () => {

@@ -72,10 +72,12 @@ describe("drag session", () => {
 
     session.dispatch({ type: "pointermove", pointerId: 1, at: { x: 50, y: 160 } });
     expect(session.state.phase).toBe("dragging");
+    // Activation reports no position of its own: the first move after it carries
+    // the whole travel since the press, so nothing collides before then.
     expect(session.state.context.overId).toBeUndefined();
 
     session.dispatch({ type: "pointermove", pointerId: 1, at: { x: 50, y: 260 } });
-    expect(session.state.context.delta).toEqual({ x: 0, y: 100 });
+    expect(session.state.context.delta).toEqual({ x: 0, y: 110 });
     expect(session.state.context.overId).toBe("c");
     expect(session.state.context.order).toEqual(["a", "c", "b"]);
 
@@ -152,13 +154,23 @@ describe("drag session", () => {
 
     session.dispatch({ type: "keydown", key: "ArrowDown" });
     expect(session.state.context.delta).toEqual({ x: 0, y: 20 });
+    // The slot rule asks for the next row's middle, not just any travel: 20 px
+    // down has not reached b's centre, so nothing is over yet and nothing moves.
+    expect(session.state.context.overId).toBeUndefined();
+    expect(session.state.context.order).toEqual(["a", "b", "c"]);
+
+    for (let press = 0; press < 6; press += 1) {
+      session.dispatch({ type: "keydown", key: "ArrowDown" });
+    }
+    // Past b's middle the slot flips and the order follows.
+    expect(session.state.context.delta).toEqual({ x: 0, y: 140 });
     expect(session.state.context.overId).toBe("b");
     expect(session.state.context.order).toEqual(["b", "a", "c"]);
 
-    for (let press = 0; press < 4; press += 1) {
+    for (let press = 0; press < 3; press += 1) {
       session.dispatch({ type: "keydown", key: "ArrowDown", shiftKey: true });
     }
-    expect(session.state.context.delta).toEqual({ x: 0, y: 180 });
+    expect(session.state.context.delta).toEqual({ x: 0, y: 260 });
     expect(session.state.context.overId).toBe("c");
     expect(session.state.context.order).toEqual(["b", "c", "a"]);
 

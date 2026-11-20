@@ -51,8 +51,6 @@ import type {
   PlanEntry,
 } from "@ui-kit/dnd";
 import {
-  closestCenter,
-  composeStrategies,
   createDragController,
   createDragSpace,
   moveWithin,
@@ -501,9 +499,9 @@ export const sortableEngine = defineComponent({
       };
     };
 
-    /** The strategy the controller collides with: the list's axis first, centre as fallback. */
+    /** The strategy the controller collides with: the list's axis, slot by slot. */
     const collisionFor = (orientation: SortableEngineOrientation) =>
-      composeStrategies(sortableStrategy(orientation), closestCenter);
+      sortableStrategy(orientation);
 
     const disposeStage = (id: string): void => {
       rows.get(id)?.stage.dispose();

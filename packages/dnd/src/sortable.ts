@@ -13,6 +13,14 @@ import { center } from "./geometry";
 export interface DragItem {
   readonly id: string;
   readonly rect: Rect;
+  /**
+   * Where the item's layout slot is when `rect` is not it. A binding that pins
+   * the active item's rect at activation — so a scroll cannot move the
+   * collision target — carries the fresh slot measurement here, and a slot
+   * strategy reads the direction of travel from `rect` minus this. Absent when
+   * the two are the same rect, which is every item but the pinned active one.
+   */
+  readonly slotRect?: Rect;
 }
 
 /** The axis a sortable list runs along; grid means both axes matter equally. */
@@ -61,19 +69,30 @@ export interface SortableStrategyOptions {
 }
 
 /**
- * A collision strategy that prefers candidates sharing the list's perpendicular
- * axis, and falls back to the axis distance alone when none does.
+ * A collision strategy that answers "which slot is the dragged item in", not
+ * "which candidate is nearest".
  *
- * The filter is a preference, not a gate. Rejected alternative: rejecting every
- * candidate off the axis, which loses the target as soon as a row is dragged
- * half outside its column and leaves the session with no over id mid-gesture.
- * Grid defers to closestCenter, where both axes participate equally.
+ * The slot is the midpoint rule a reorderable list uses: the dragged item's
+ * centre along the axis is compared against every other item's centre, and the
+ * slot is the count of centres it has passed. That count is the insertion index
+ * among the other items, so the over id is the item currently sitting in that
+ * slot — `undefined` while the count is the item's own index, which is what
+ * keeps a press that never reaches the next row's middle from reordering on
+ * release. Nearest-centre cannot express that: the adjacent row is always the
+ * nearest candidate, so it answered "over" from the first pixel of travel and a
+ * drag upwards committed a move downwards.
  *
- * The answer is sticky inside `hysteresis`: the over id a drag already has is
- * kept until a challenger beats it by the band, keyed by active id so a new
- * drag starts clean. The state lives in the returned closure, so a host that
- * builds the strategy once per list (the sortable component does) gets the
- * dead band for free; a strategy rebuilt per sample would never remember it.
+ * `active.index` is what makes the distinction possible; a caller that cannot
+ * supply it gets {@link nearestOnAxis}, the previous nearest-candidate answer,
+ * rather than a silent "never over". Grid defers to closestCenter, where both
+ * axes participate equally.
+ *
+ * The slot answer is sticky inside `hysteresis`, keyed by active id so a new
+ * drag starts clean: while the dragged centre sits within the band of the
+ * middle that would flip the slot, the previous slot stands. The state lives in
+ * the returned closure, so a host that builds the strategy once per list (the
+ * sortable component does) gets the dead band for free; a strategy rebuilt per
+ * sample would never remember it.
  */
 export function sortableStrategy(
   orientation: Orientation,
@@ -83,6 +102,86 @@ export function sortableStrategy(
 
   const vertical = orientation === "vertical";
   const hysteresis = options.hysteresis ?? 0.25;
+  const nearest = nearestOnAxis(vertical, hysteresis);
+  let stick: { readonly activeId: string; readonly slot: number } | undefined;
+
+  return (input) => {
+    const index = input.active.index;
+    if (index === undefined) return nearest(input);
+    const candidates = input.candidates;
+    if (candidates.length === 0) {
+      stick = undefined;
+      return undefined;
+    }
+
+    const middles = candidates.map((candidate) =>
+      vertical ? center(candidate.rect).y : center(candidate.rect).x,
+    );
+    // Middles normally climb with list order; a rail running against the axis
+    // (RTL horizontal) descends, and "passed" counts from the other side. The
+    // slot algebra — count, then map to the displaced candidate — is the same.
+    const head = middles[0];
+    const tail = middles[middles.length - 1];
+    const descending =
+      middles.length > 1 && head !== undefined && tail !== undefined && tail < head;
+    const activeCenter = center(input.active.rect);
+    const coordinate = vertical ? activeCenter.y : activeCenter.x;
+    const originCenter = center(input.active.originRect ?? input.active.rect);
+    const home = vertical ? originCenter.y : originCenter.x;
+    // Travel direction along the list's order, not the axis: in a descending
+    // list forward travel shrinks the coordinate. A midpoint tie resolves
+    // toward where the drag is going, so a keyboard step that lands exactly on
+    // the next row's middle still moves one slot — and one coming back moves
+    // one slot the other way.
+    const along = descending ? home - coordinate : coordinate - home;
+    const forward = along >= 0;
+    const passed = (middle: number): boolean => {
+      if (descending) return forward ? middle >= coordinate : middle > coordinate;
+      return forward ? middle <= coordinate : middle < coordinate;
+    };
+
+    let slot = 0;
+    for (const middle of middles) {
+      if (passed(middle)) slot += 1;
+    }
+
+    if (
+      stick !== undefined &&
+      stick.activeId === input.active.id &&
+      stick.slot !== slot &&
+      Math.abs(slot - stick.slot) === 1
+    ) {
+      const boundary = middles[Math.min(slot, stick.slot)];
+      const size = vertical ? input.active.rect.height : input.active.rect.width;
+      const margin = hysteresis * (Number.isFinite(size) ? size : 0);
+      if (boundary !== undefined && Math.abs(coordinate - boundary) < margin) {
+        slot = stick.slot;
+      }
+    }
+    stick = { activeId: input.active.id, slot };
+
+    // The slot the item already occupies asks for no over id: answering with
+    // the neighbour here is what made every drag start as a reorder.
+    if (slot === index) return undefined;
+    const overIndex = slot < index ? slot : slot - 1;
+    const over = candidates[overIndex];
+    if (over === undefined) return undefined;
+    const middle = middles[overIndex];
+    return {
+      id: over.id,
+      score: middle === undefined ? 0 : Math.abs(coordinate - middle),
+    };
+  };
+}
+
+/**
+ * The nearest-candidate answer {@link sortableStrategy} gives a caller that
+ * supplies no `active.index`: prefer candidates sharing the list's
+ * perpendicular axis, rank the rest by axis distance, and keep the over id
+ * sticky inside the hysteresis band. Retained for inputs that predate slot
+ * indexing; every in-repo caller passes `index`.
+ */
+function nearestOnAxis(vertical: boolean, hysteresis: number): Strategy {
   let stick: { readonly activeId: string; readonly overId: string } | undefined;
   return (input) => {
     const active = center(input.active.rect);

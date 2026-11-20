@@ -26,7 +26,25 @@ export interface CollisionCandidate {
  * include the active one, which is why a strategy cannot return the dragged item.
  */
 export interface CollisionInput {
-  readonly active: { readonly id: string; readonly rect: Rect };
+  readonly active: {
+    readonly id: string;
+    readonly rect: Rect;
+    /**
+     * The active item's position in the full item order the candidates were
+     * drawn from. Candidates never include it, so a slot strategy needs this
+     * to tell "still home" from "moved past a neighbour": without it the only
+     * answer available is the nearest candidate, which is always the adjacent
+     * one and reorders on the first pixel of travel.
+     */
+    readonly index?: number;
+    /**
+     * The active item's rect before the drag delta — its slot, not its
+     * translated position. A slot strategy reads the direction of travel from
+     * `rect` minus this, which decides which side of a midpoint tie the item
+     * lands on. Without it ties resolve as forward travel.
+     */
+    readonly originRect?: Rect;
+  };
   readonly candidates: readonly CollisionCandidate[];
 }
 

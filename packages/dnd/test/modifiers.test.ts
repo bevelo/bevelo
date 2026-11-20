@@ -231,11 +231,13 @@ describe("withModifiers", () => {
       session.dispatch({ type: "pointermove", pointerId: 1, at: { x: 230, y: 70 } });
     };
 
-    // Unmodified, a right-and-slightly-down move is over the item to the right.
+    // Unmodified, the whole gesture — activation travel included — is over the
+    // item to the right: the delta is measured from the press, not from where
+    // the threshold happened to trip.
     const freely = makeSession([]);
     dragTo(freely);
     expect([freely.state.context.delta, freely.state.context.overId]).toEqual([
-      { x: 90, y: 10 },
+      { x: 180, y: 20 },
       "b",
     ]);
 
@@ -243,7 +245,7 @@ describe("withModifiers", () => {
     const locked = makeSession([axisLock("x")]);
     dragTo(locked);
     expect([locked.state.context.delta, locked.state.context.overId]).toEqual([
-      { x: 0, y: 10 },
+      { x: 0, y: 20 },
       "c",
     ]);
   });
@@ -274,7 +276,8 @@ describe("withModifiers", () => {
     });
     drag.press({ x: 0, y: 0 });
     drag.move({ x: 5, y: 0 });
-    expect(drag.move({ x: 15, y: 5 })).toEqual([{ type: "move", by: { x: 10, y: 5 } }]);
+    // The first move after activation reports the whole travel since the press.
+    expect(drag.move({ x: 15, y: 5 })).toEqual([{ type: "move", by: { x: 15, y: 5 } }]);
     // The second measurement reports the item 500px away; the drag must not jump.
     expect(drag.move({ x: 25, y: 10 })).toEqual([{ type: "move", by: { x: 10, y: 5 } }]);
   });

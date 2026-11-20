@@ -165,11 +165,16 @@ export function createPointerSensor(
             phase: "active",
             id: current.id,
             pointerId: current.pointerId,
-            last: event.at,
+            // `last` stays at the press, not at this sample: the drag's delta is
+            // measured from where the finger landed, so the first move after
+            // activation reports the whole travel — including what the
+            // activating sample already covered. Measuring from the activation
+            // point instead leaves the preview lagging the pointer by whatever
+            // that sample crossed, and a release before the next move drops with
+            // no collision at all.
+            last: current.origin,
             startedAt: now,
           },
-          // No move is emitted for the distance already travelled: the drag starts
-          // at the activation point, so the preview does not jump by the threshold.
           emit: [{ type: "activate" }],
         };
       }

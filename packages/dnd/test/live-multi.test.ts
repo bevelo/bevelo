@@ -374,9 +374,10 @@ describe("createDragSelection", () => {
     expect(fx.started).toEqual([["a", "b"]]);
     expect(fx.selection.travelling()).toEqual(["a", "b"]);
     // Both rows take the primary's travel exactly: the group keeps its relative layout.
+    // The 2 px the activating sample crossed is part of the travel too.
     expect([...fx.selection.plan().entries()]).toEqual([
-      ["a", { x: 0, y: 200 }],
-      ["b", { x: 0, y: 200 }],
+      ["a", { x: 2, y: 200 }],
+      ["b", { x: 2, y: 200 }],
     ]);
   });
 
@@ -389,7 +390,7 @@ describe("createDragSelection", () => {
     // selection the host still has in state.
     expect(fx.started).toEqual([["c"]]);
     expect(fx.selection.travelling()).toEqual(["c"]);
-    expect([...fx.selection.plan().entries()]).toEqual([["c", { x: 0, y: -100 }]]);
+    expect([...fx.selection.plan().entries()]).toEqual([["c", { x: 2, y: -100 }]]);
   });
 
   it("reports one drop with the target once and every travelling id", () => {
@@ -424,7 +425,7 @@ describe("createDragSelection", () => {
 
     const plan = fx.selection.plan();
     // b travels with the pointer, so the slot movement is overridden by the group's delta...
-    expect(plan.get("b")).toEqual({ x: 0, y: 250 });
+    expect(plan.get("b")).toEqual({ x: 2, y: 250 });
     // ...while a row that is not travelling keeps the controller's answer untouched.
     expect(plan.get("c")).toEqual(controllerPlan.get("c"));
     // One entry per travelling item, plus the rows left behind.
@@ -486,7 +487,7 @@ describe("createDragSelection", () => {
     // The host's controller is still the one drag engine in the page.
     dragBy(fx.drag, "b", 0, 100);
     expect(fx.drag.types).toEqual(["start", "move"]);
-    expect(fx.drag.controller.snapshot.delta).toEqual({ x: 0, y: 100 });
+    expect(fx.drag.controller.snapshot.delta).toEqual({ x: 2, y: 100 });
     fx.drag.releaseTo(52, 250);
     expect(fx.drag.types).toEqual(["start", "move", "end"]);
 
