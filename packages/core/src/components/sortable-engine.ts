@@ -56,6 +56,7 @@ import {
   createDragSpace,
   moveWithin,
   reorder,
+  withHysteresis,
 } from "@ui-kit/dnd";
 import type { ActivationOptions, FrameLoop, Rect } from "@ui-kit/runtime";
 import { createFrameLoop } from "@ui-kit/runtime";
@@ -110,6 +111,8 @@ const NO_PLAN: ReadonlyMap<string, PlanEntry> = new Map();
  * overrides it with `gapDurationMs`.
  */
 const DEFAULT_GAP_DURATION_MS = 180;
+/** The dead band around a slot boundary, as a fraction of the active item's axis size. */
+const COLLISION_HYSTERESIS = 0.25;
 
 /**
  * The default keyboard contract, in the component's own words. A screen-reader user who
@@ -586,8 +589,12 @@ export const sortableEngine = defineComponent({
           frame: frame(),
           // dnd-kit's sortable default: closestCenter over every droppable
           // rect — each row's own slot included, which is what keeps "still
-          // home" from reading as a reorder on the first pixel of travel.
-          collision: closestCenter,
+          // home" from reading as a reorder on the first pixel of travel. The
+          // hysteresis band keeps a pointer resting on a slot boundary from
+          // flipping the over id every sample.
+          collision: withHysteresis(closestCenter, (input) =>
+            COLLISION_HYSTERESIS *
+            (p.orientation === "horizontal" ? input.active.rect.width : input.active.rect.height)),
           orientation: p.orientation,
           activation: activationFor(),
           ...(p.autoScroll ? { autoScroll: {} } : {}),

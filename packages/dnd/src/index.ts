@@ -12,6 +12,7 @@ export {
   nearestEdge,
   pointerWithin,
   rectIntersection,
+  withHysteresis,
 } from "./collision";
 
 export type { Clock } from "./clock";

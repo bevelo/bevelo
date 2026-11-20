@@ -246,6 +246,49 @@ export function composeStrategies(...strategies: readonly Strategy[]): Strategy 
   };
 }
 
+/**
+ * A strategy wrapper that dead-bands the answer: the previous winner keeps it
+ * until a challenger beats the winner's score by `margin` — a function of the
+ * input, so the band can scale with the active item's size on the drag axis.
+ *
+ * Pointer samples jitter by a pixel or two, and a pure argmin flips the over id
+ * back and forth across a slot boundary; every flip restarts the displaced
+ * rows' gap motion, which is the shimmer a sortable list shows when the pointer
+ * rests on a boundary. Slot measurements are transform-agnostic, so unlike
+ * dnd-kit's feedback through measured rects nothing else damps it. The state
+ * lives in the returned closure keyed by active id: a host that builds the
+ * strategy once per list gets the band for free, and a new drag starts clean.
+ */
+export function withHysteresis(
+  strategy: Strategy,
+  margin: (input: CollisionInput) => number,
+): Strategy {
+  let stick: { readonly activeId: string; readonly id: string } | undefined;
+  return (input) => {
+    const hit = strategy(input);
+    if (hit === undefined) {
+      stick = undefined;
+      return undefined;
+    }
+    const incumbent =
+      stick !== undefined && stick.activeId === input.active.id ? stick.id : undefined;
+    if (incumbent !== undefined && incumbent !== hit.id) {
+      // The incumbent's score under the same strategy, asked alone: a winner
+      // keeps the answer while the challenger's lead is inside the band.
+      const incumbentHit = strategy({
+        ...input,
+        candidates: input.candidates.filter((candidate) => candidate.id === incumbent),
+      });
+      const band = Math.max(0, margin(input));
+      if (incumbentHit !== undefined && hit.score >= incumbentHit.score - band) {
+        return { id: incumbent, score: incumbentHit.score };
+      }
+    }
+    stick = { activeId: input.active.id, id: hit.id };
+    return hit;
+  };
+}
+
 /** The four corners of a rect, clockwise from the top-left. */
 function corners(rect: Rect): readonly Point[] {
   const right = rect.x + rect.width;

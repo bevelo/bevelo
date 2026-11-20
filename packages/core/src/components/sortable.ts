@@ -47,6 +47,7 @@ import type {
   Point,
   PointerSensorEvent,
   PointerSensorState,
+  Strategy,
 } from "@ui-kit/dnd";
 import {
   applySort,
@@ -57,6 +58,7 @@ import {
   moveWithin,
   systemClock,
   translateRect,
+  withHysteresis,
 } from "@ui-kit/dnd";
 import { getTransformAgnosticClientRect } from "@ui-kit/runtime";
 import type { Animation, Driver, Scheduler } from "@ui-kit/motion";
@@ -367,6 +369,29 @@ export const sortable = defineComponent({
     };
 
     /**
+     * The dead band around a slot boundary, as a fraction of the active item's
+     * size on the list's axis. Without it a pointer resting on the boundary
+     * flips the over id every sample and the displaced rows' gap motion
+     * restarts each time — the shimmer this component used to show.
+     */
+    const COLLISION_HYSTERESIS = 0.25;
+    let cachedCollision:
+      | { readonly orientation: SortableOrientation; readonly strategy: Strategy }
+      | undefined;
+    const collision = (): Strategy => {
+      const orientation = props.peek().orientation;
+      if (cachedCollision === undefined || cachedCollision.orientation !== orientation) {
+        cachedCollision = {
+          orientation,
+          strategy: withHysteresis(closestCenter, (input) =>
+            COLLISION_HYSTERESIS *
+            (orientation === "horizontal" ? input.active.rect.width : input.active.rect.height)),
+        };
+      }
+      return cachedCollision.strategy;
+    };
+
+    /**
      * What the drag is over, dnd-kit style: closestCenter over every measured
      * slot — the active item's own fresh slot included. Self-candidacy is the
      * whole trick: while the translated rect is still nearest its own home,
@@ -385,7 +410,7 @@ export const sortable = defineComponent({
       // just moved.
       const activeItem = pinnedActive ?? measured.find((item) => item.id === id);
       if (activeItem === undefined) return undefined;
-      return closestCenter({
+      return collision()({
         active: { id, rect: translateRect(activeItem.rect, delta) },
         candidates: measured.map((item) => ({ id: item.id, rect: item.rect })),
       })?.id;

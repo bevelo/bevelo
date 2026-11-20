@@ -7,6 +7,7 @@ import {
   nearestEdge,
   pointerWithin,
   rectIntersection,
+  withHysteresis,
 } from "../src/collision";
 import type { CollisionInput, CollisionCandidate } from "../src/collision";
 import type { Rect } from "../src/geometry";
@@ -181,5 +182,49 @@ describe("composeStrategies", () => {
 
   it("is undefined when every strategy passes", () => {
     expect(composeStrategies(() => undefined, () => undefined)(input(rect(0, 0, 10, 10), []))).toBeUndefined();
+  });
+});
+
+describe("withHysteresis", () => {
+  // Two 50px rows centred at y=100 and y=200: the raw boundary sits at y=150.
+  const rows = [candidate("home", rect(0, 75, 100, 50)), candidate("rival", rect(0, 175, 100, 50))];
+  const at = (activeId: string, centreY: number): CollisionInput => ({
+    active: { id: activeId, rect: rect(0, centreY - 25, 100, 50) },
+    candidates: rows,
+  });
+
+  it("holds the incumbent while the challenger's lead stays inside the band", () => {
+    const strategy = withHysteresis(closestCenter, () => 10);
+    // Home wins outright first, then the pointer crosses the boundary but the
+    // rival's lead (10) does not exceed the band, so home keeps it.
+    expect(strategy(at("a", 140))?.id).toBe("home");
+    expect(strategy(at("a", 155))?.id).toBe("home");
+    // Past the band the challenger takes over; on the way back the dead zone
+    // straddles the boundary, so home needs a lead over 10 to reclaim it.
+    expect(strategy(at("a", 165))?.id).toBe("rival");
+    expect(strategy(at("a", 155))?.id).toBe("rival");
+    expect(strategy(at("a", 145))?.id).toBe("rival");
+    expect(strategy(at("a", 140))?.id).toBe("home");
+  });
+
+  it("starts each drag on the raw argmin", () => {
+    const strategy = withHysteresis(closestCenter, () => 10);
+    strategy(at("a", 140));
+    // A different active id has no incumbent: the same geometry answers raw.
+    expect(strategy(at("b", 155))?.id).toBe("rival");
+  });
+
+  it("passes undefined through and clears the incumbent", () => {
+    let answering = true;
+    const gated = withHysteresis(
+      (value) => (answering ? closestCenter(value) : undefined),
+      () => 10,
+    );
+    expect(gated(at("a", 140))?.id).toBe("home");
+    answering = false;
+    expect(gated(at("a", 165))).toBeUndefined();
+    answering = true;
+    // The pass broke the streak, so this is a fresh argmin, not a held answer.
+    expect(gated(at("a", 155))?.id).toBe("rival");
   });
 });
