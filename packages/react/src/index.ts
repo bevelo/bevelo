@@ -499,6 +499,7 @@ export {
   useMotionTemplate,
   MotionConfig,
   useAnimate,
+  useIsPresent,
   useMotionValue,
   useScroll,
   useSortable,

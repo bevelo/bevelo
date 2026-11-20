@@ -190,9 +190,13 @@
 //
 // 10. ANIMATEPRESENCE: mode="popLayout" throws (the engine's keep/sync/wait are its
 //     three ordering policies; popLayout is the absolute-positioning hack that the
-//     engine's keep mode replaces). No initial={false} prop. onExitComplete takes no
-//     arguments and fires when the last exiting child settles, because the engine
-//     reports one settle per key.
+//     engine's keep mode replaces). initial={false} IS IMPLEMENTED with the
+//     reference's own scoping: it reaches only the children the first commit
+//     renders, and it beats a child's own initial prop — the reference's
+//     isInitialAnimationBlocked picks animate over initial outright. A variant
+//     label is refused (that is the child's initial prop to write).
+//     onExitComplete takes no arguments and fires when the last exiting child
+//     settles, because the engine reports one settle per key.
 //
 // 11. AN UNKEYED CHILD IS KEYED BY POSITION, so swapping it for a different child is
 //     not an exit. React requires keys for lists; one child is the case the fallback
@@ -202,9 +206,11 @@
 //     for the exit, and a host that changes shared state mid-exit sees the frozen
 //     props until it settles.
 //
-// 13. usePresence/useIsPresent ARE NOT EXPORTED: presence is reached through
-//     AnimatePresence and the motion components, which is where the engine's presence
-//     list attaches a key to a stage.
+// 13. useIsPresent IS EXPORTED: true outside AnimatePresence and through
+//     entering/present inside it, false once the key exits. usePresence is not:
+//     its safeToRemove seam needs a manual-completion path in the presence
+//     machine (a stageless exit settles on its own frame today), and exporting
+//     the tuple without it would promise a call that cannot work.
 //
 // 14. SENSORS: THE POINTER AND KEYBOARD ONES, AS A LIST. sensors accepts
 //     PointerSensor and KeyboardSensor, bare or inside a descriptor shaped
@@ -292,12 +298,13 @@
 //     different: there is no clone or placeholder element — the box IS the
 //     visual, so a host that wants the source hidden styles it through
 //     isDragging, which stays true for the whole flight; the function's context
-//     is the honest subset {active, element, overlay, from, to, translate,
-//     moved} — translate being the drawn offset at release, the reference's own
-//     field name — not the reference's {source, feedbackElement, placeholder,
-//     translate} element handles; and the flight is one WAAPI animation, not
-//     the reference's animateTransform pipeline (no running-animation
-//     pause/resume, no frame-transform math).
+//     carries the reference's own field names — {active, source, element,
+//     overlay/feedbackElement, placeholder, from, to, translate, moved} — with
+//     source reduced to the node's public facts (id/element/data, not the
+//     Draggable instance), placeholder always null because the source stays
+//     mounted rather than swapping in a clone; and the flight is one WAAPI
+//     animation, not the reference's animateTransform pipeline (no
+//     running-animation pause/resume, no frame-transform math).
 //
 // 21. DNDCONTEXT READS ITS OPTIONS WHEN THE CONTROLLER IS CREATED (collision,
 //     modifiers, activation, frame, and whether there is a keyboard path): changing them
@@ -901,6 +908,13 @@ interface PresenceScope {
   readonly presence: PresenceList<Key>;
   readonly key: Key;
   readonly phase: PresenceEntryPhase;
+  /**
+   * True only for the children the FIRST commit rendered while the host wrote
+   * initial={false}: they start at their animate values whatever their own
+   * initial said (the reference's isInitialAnimationBlocked picks animate over
+   * initial). Children added later read false and animate in normally.
+   */
+  readonly skipEnter: boolean;
 }
 
 /**
@@ -1295,7 +1309,11 @@ function useCompatMotion<Tag extends StageTag>(
     resolveTarget(animate, effectiveVariants, "animate") ??
     (adopted === undefined ? undefined : resolveTarget(adopted, effectiveVariants, "animate")) ??
     {};
-  const start = resolveTarget(initial, resolvedVariants, "initial");
+  const resolvedStart = resolveTarget(initial, resolvedVariants, "initial");
+  // AnimatePresence initial={false}: a child the first commit mounted starts at
+  // its animate values whatever its own initial said — the reference's
+  // isInitialAnimationBlocked picks animate over initial outright (GAPS.10).
+  const start = presence?.skipEnter === true ? undefined : resolvedStart;
   const leave = resolveTarget(exit, resolvedVariants, "exit");
   const hover = resolveTarget(whileHover, resolvedVariants, "whileHover");
   const tap = resolveTarget(whileTap, resolvedVariants, "whileTap");
@@ -1611,6 +1629,13 @@ export interface AnimatePresenceProps {
   readonly children?: ReactNode;
   /** The engine's three ordering policies. popLayout is refused (GAPS.10). */
   readonly mode?: PresenceMode | "popLayout";
+  /**
+   * false disables enter animations on the children the first commit renders;
+   * children added later still animate in (the reference's rule, GAPS.10).
+   * A variant label is refused: naming one child's initial variant is the
+   * child's own `initial` prop to write.
+   */
+  readonly initial?: boolean;
   /** Fires with no argument when the last exiting child has settled (GAPS.10). */
   readonly onExitComplete?: () => void;
   /** The loop the presence machine observes settles on. See GAPS.0. */
@@ -1660,10 +1685,15 @@ function keyedChildren(children: ReactNode): readonly KeyedChild[] {
  * prop and still has to be rendered.
  */
 export function AnimatePresence(props: AnimatePresenceProps): ReactNode {
-  const { children, mode, onExitComplete, frame } = props;
+  const { children, mode, initial, onExitComplete, frame } = props;
   if (mode === "popLayout") {
     refuse(
       'AnimatePresence mode="popLayout" has no counterpart: the engine\'s keep mode is what replaces it (GAPS.10)',
+    );
+  }
+  if (initial !== undefined && typeof initial !== "boolean") {
+    refuse(
+      "AnimatePresence initial accepts only a boolean: a variant label belongs on the child's own initial prop (GAPS.10)",
     );
   }
   const loop = compatFrame(frame);
@@ -1683,6 +1713,14 @@ export function AnimatePresence(props: AnimatePresenceProps): ReactNode {
   const rendered = useRef(new Map<Key, ReactElement>());
   const exitComplete = useRef(onExitComplete);
   exitComplete.current = onExitComplete;
+  // The reference's rule: initial={false} reaches only the children the first
+  // commit renders, so the flag flips after that commit and children added
+  // later animate in normally.
+  const isInitialRender = useRef(true);
+  useIsomorphicLayoutEffect(() => {
+    isInitialRender.current = false;
+  }, []);
+  const skipEnter = initial === false && isInitialRender.current;
 
   const items = keyedChildren(children);
   for (const item of items) rendered.current.set(item.key, item.element);
@@ -1730,7 +1768,10 @@ export function AnimatePresence(props: AnimatePresenceProps): ReactNode {
     renderedEntries.push(
       createElement(
         MotionPresenceContext.Provider,
-        { key: entry.key, value: { presence: list, key: entry.key, phase: entry.phase } },
+        {
+          key: entry.key,
+          value: { presence: list, key: entry.key, phase: entry.phase, skipEnter },
+        },
         element,
       ),
     );
@@ -1740,8 +1781,20 @@ export function AnimatePresence(props: AnimatePresenceProps): ReactNode {
   return createElement(Fragment, null, renderedEntries);
 }
 
-
-
+/**
+ * The reference's useIsPresent: whether this component is still in the tree.
+ *
+ * True outside AnimatePresence (there is nothing to leave), and true through
+ * "entering" and "present" inside it — false only once the key is exiting, the
+ * same bit the reference's isPresent reports. The tuple form, usePresence, is
+ * not exported: its safeToRemove seam needs a manual-completion path in the
+ * presence machine that does not exist, and a tuple without it would lie
+ * (GAPS.13).
+ */
+export function useIsPresent(): boolean {
+  const presence = useContextMotionPresence();
+  return presence === null || presence.phase !== "exiting";
+}
 
 /**
  * A `drag` prop on one element: the engine's controller, attached to this node alone.
@@ -2843,18 +2896,35 @@ export interface DropAnimationOptions {
 
 /**
  * What a host's drop-animation function is handed — the honest subset of the
- * reference's context.
+ * reference's context, under the reference's own field names where they map.
  *
  * `from`/`to` are viewport top-left positions in pixels: where the overlay was
  * released and where the dragged element now lives. `element` is the source
- * draggable's node when it is still mounted, `overlay` the portalled box the
- * bridge is animating, and `moved` whether the drag travelled at all — the same
- * fact the reference's `moved` reports, computed from the final delta.
+ * draggable's node when it is still mounted, `overlay`/`feedbackElement` the
+ * portalled box the bridge is animating (one handle, two names — the reference
+ * splits them because its feedback can differ from the overlay it portals),
+ * `source` the dragged node's public facts rather than its Draggable instance,
+ * and `moved` whether the drag travelled at all — the same fact the
+ * reference's `moved` reports, computed from the final delta.
+ *
+ * `placeholder` is always null: this bridge keeps the source row mounted and
+ * dims it through isDragging instead of swapping in a placeholder clone, so
+ * there is no second element to hand over (GAPS.20).
  */
 export interface DropAnimationContext {
   readonly active: { readonly id: string; readonly data: Record<string, unknown> };
+  /** The dragged node's public facts — id, element, data — not a Draggable instance. */
+  readonly source: {
+    readonly id: string;
+    readonly element: Element;
+    readonly data: Record<string, unknown>;
+  } | null;
   readonly element: Element | null;
   readonly overlay: HTMLElement | null;
+  /** The reference's name for `overlay`. */
+  readonly feedbackElement: HTMLElement | null;
+  /** Always null here — see the note above (GAPS.20). */
+  readonly placeholder: Element | null;
   readonly from: { readonly x: number; readonly y: number };
   readonly to: { readonly x: number; readonly y: number };
   /**
@@ -4972,17 +5042,27 @@ export function DragOverlay(props: DragOverlayProps): ReactElement | null {
       if (current.mode === "end") engine.settleDrop();
     };
     if (typeof animationSpec === "function") {
-      const element =
-        engine.space.draggables().find((draggable) => draggable.id === current.id)
-          ?.element ?? null;
+      const dragged = engine.space
+        .draggables()
+        .find((draggable) => draggable.id === current.id);
       void Promise.resolve(
         animationSpec({
           active: {
             id: current.id,
             data: asDragData(draggableData(engine.space, current.id)),
           },
-          element,
+          source:
+            dragged === undefined
+              ? null
+              : {
+                  id: dragged.id,
+                  element: dragged.element,
+                  data: asDragData(dragged.data),
+                },
+          element: dragged?.element ?? null,
           overlay: node,
+          feedbackElement: node,
+          placeholder: null,
           from: { x: current.from.x, y: current.from.y },
           to: { x: current.to.x, y: current.to.y },
           translate: current.translate,

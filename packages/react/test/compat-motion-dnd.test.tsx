@@ -31,6 +31,7 @@ import {
   motion,
   useDraggable,
   useDroppable,
+  useIsPresent,
   useMotionTemplate,
   useMotionValue,
   useSortable,
@@ -366,6 +367,75 @@ describe("AnimatePresence", () => {
     // The stage reported settled, so the machine dropped the key and the host re-rendered.
     expect(mounted.container.querySelector("[data-box]")).toBeNull();
     expect(onExitComplete).toHaveBeenCalledTimes(1);
+    mounted.unmount();
+  });
+
+  it("initial={false} mounts first-render children at animate, and later children still enter", () => {
+    const frames = loop();
+    function Host({ late }: { readonly late: boolean }): ReactElement {
+      return (
+        <AnimatePresence frame={frames} initial={false}>
+          <motion.div
+            key="first"
+            data-first=""
+            frame={frames}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ type: "tween", duration: 0.2, ease: "linear" }}
+          />
+          {late ? (
+            <motion.div
+              key="late"
+              data-late=""
+              frame={frames}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ type: "tween", duration: 0.2, ease: "linear" }}
+            />
+          ) : null}
+        </AnimatePresence>
+      );
+    }
+    const mounted = mount(<Host late={false} />);
+    act(() => frames.advance(16));
+    // The first-render child never travelled: it was registered at animate.
+    expect(mustElement(mounted.container, "[data-first]").style.opacity).toBe("1");
+
+    // A child the presence did not mount still plays its enter.
+    mounted.rerender(<Host late={true} />);
+    act(() => frames.advance(16));
+    const lateOpacity = Number(mustElement(mounted.container, "[data-late]").style.opacity);
+    expect(lateOpacity).toBeLessThan(1);
+    mounted.unmount();
+  });
+
+  it("useIsPresent reports false once the key starts exiting", () => {
+    const frames = loop();
+    function Probe(): ReactElement {
+      return (
+        <motion.div
+          data-probe=""
+          frame={frames}
+          initial={false}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          data-present={useIsPresent() ? "" : undefined}
+        />
+      );
+    }
+    function Host({ show }: { readonly show: boolean }): ReactElement {
+      return (
+        <AnimatePresence frame={frames}>
+          {show ? <Probe key="p" /> : null}
+        </AnimatePresence>
+      );
+    }
+    const mounted = mount(<Host show />);
+    expect(mustElement(mounted.container, "[data-probe]").hasAttribute("data-present")).toBe(true);
+
+    mounted.rerender(<Host show={false} />);
+    // Still mounted (the exit holds it) but the bit already flipped.
+    expect(mustElement(mounted.container, "[data-probe]").hasAttribute("data-present")).toBe(false);
     mounted.unmount();
   });
 });
@@ -842,6 +912,12 @@ describe("DragOverlay dropAnimation", () => {
     expect(context?.active.data).toEqual({ kind: "row" });
     expect(context?.element).toBe(element);
     expect(context?.overlay).toBe(overlay);
+    // The reference's own field names for the same handles.
+    expect(context?.feedbackElement).toBe(overlay);
+    expect(context?.source?.id).toBe("a");
+    expect(context?.source?.element).toBe(element);
+    expect(context?.source?.data).toEqual({ kind: "row" });
+    expect(context?.placeholder).toBeNull();
     // Released at home(0) + delta(70); the committed home is y=200.
     expect(context?.from).toEqual({ x: 0, y: 70 });
     expect(context?.to).toEqual({ x: 0, y: 200 });
