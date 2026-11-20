@@ -1,9 +1,9 @@
 /* adapted: [data-slot="row"] -> :is([data-slot="row"], .row) (4); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (4); [data-checked] -> [data-state="on"] (7). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; data-example^="switch/" -> "switch-". */
 @scope ([data-example], [data-ui-kit-layer-root]) {
-  /* adapted: our switch root is the row (the thumb and, with a label, the text are
-     inside the button) where the reference's root is the track alone. The track
-     geometry below therefore applies only to a label-less root; a labelled root
-     keeps the kit's row + pseudo-element track from @ui-kit/styles. */
+  /* adapted: the ported track geometry clamps the control to 38x22, which
+     only holds while it contains just the moving mark. The convenience
+     shape's label is a sibling row (styled by the rules below), never
+     inside the control. */
   [data-slot="switch"]:not(:has(> [data-label])) {
     display: inline-flex;
     flex-shrink: 0;
