@@ -339,6 +339,49 @@ describe("sortable engine pointer drag", () => {
     expect(instance.api.order()).toEqual(["a", "b", "c"]);
   });
 
+  it("keeps the dropped arrangement until the host renders the committed order", async () => {
+    const reported: string[][] = [];
+    const adopt = (ids: string[]): void => {
+      reported.push(ids);
+    };
+    const { instance, frame } = mount({ onSortChange: adopt });
+    stubLayout(instance);
+    press(instance, "a");
+    travel(instance, 1);
+    // Let the displaced row's stage write its offset before the drop.
+    frame.advance(400);
+    release();
+    await afterDrop();
+    expect(reported).toEqual([["b", "a", "c"]]);
+    expect(instance.element.getAttribute("data-state")).toBe("idle");
+    // The host has not rendered the order yet: clearing the offsets now would
+    // paint the old layout for a frame — the collapse the drop used to flash.
+    expect(translateOf(item(instance, "b"))).toBeDefined();
+    instance.update({ items: ["b", "a", "c"], onSortChange: adopt });
+    flush();
+    // The reset lands in the same flush as the DOM reorder.
+    expect(translateOf(item(instance, "b"))).toEqual({ x: 0, y: 0 });
+    expect(translateOf(item(instance, "a"))).toEqual({ x: 0, y: 0 });
+    expect(itemsOf(instance)).toEqual(["b", "a", "c"]);
+  });
+
+  it("returns the rows home when the host never adopts the committed order", async () => {
+    const { instance, frame } = mount({ onSortChange: () => {} });
+    stubLayout(instance);
+    press(instance, "a");
+    travel(instance, 1);
+    frame.advance(400);
+    release();
+    await afterDrop();
+    // Held while the host's answer is still possible.
+    expect(translateOf(item(instance, "b"))).toBeDefined();
+    // Past the patience budget the rows go back to the slots the host renders.
+    frame.advance(1000);
+    flush();
+    expect(translateOf(item(instance, "b"))).toEqual({ x: 0, y: 0 });
+    expect(translateOf(item(instance, "a"))).toEqual({ x: 0, y: 0 });
+  });
+
   it("drags along the horizontal axis with the plan on x", async () => {
     const calls: string[][] = [];
     const { instance, frame } = mount({

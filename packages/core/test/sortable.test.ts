@@ -312,6 +312,78 @@ describe("sortable pointer drag", () => {
     expect(tabbable(instance)).toHaveLength(1);
   });
 
+  it("keeps the dropped arrangement until the host renders the committed order", () => {
+    const clock = countedClock();
+    const reported: string[][] = [];
+    const instance = mount({
+      scheduler: clock.scheduler,
+      onReorder: (ids) => reported.push(ids),
+    });
+    stubLayout(instance);
+    const element = dragPast(instance, "a", "b");
+    pointer(element, "pointerup", { clientX: 20, clientY: 70 });
+    settle();
+    expect(reported).toEqual([["b", "a", "c"]]);
+    expect(instance.element.getAttribute("data-state")).toBe("idle");
+    // The host has not rendered the order yet: clearing the offsets now would
+    // paint the old layout for a frame — the collapse the drop used to flash.
+    expect(translateOf(item(instance, "b"))).toEqual({ x: 0, y: -40 });
+    instance.update({ items: reorder(["b", "a", "c"]) });
+    settle();
+    // The reset lands in the same flush as the DOM reorder, so no frame ever
+    // shows the old order without its offsets.
+    expect(translateOf(item(instance, "b"))).toBeUndefined();
+    expect(translateOf(item(instance, "a"))).toBeUndefined();
+  });
+
+  it("returns the rows home when the host never adopts the committed order", () => {
+    const clock = countedClock();
+    const instance = mount({
+      scheduler: clock.scheduler,
+      onReorder: () => {},
+    });
+    stubLayout(instance);
+    const element = dragPast(instance, "a", "b");
+    pointer(element, "pointerup", { clientX: 20, clientY: 70 });
+    settle();
+    // Held while the host's answer is still possible.
+    expect(translateOf(item(instance, "b"))).toEqual({ x: 0, y: -40 });
+    // Past the patience budget the rows go back to the slots the host renders.
+    clock.advance(1000);
+    settle();
+    expect(translateOf(item(instance, "b"))).toBeUndefined();
+    expect(translateOf(item(instance, "a"))).toBeUndefined();
+  });
+
+  it("keeps the arrangement when the commit lands from the landing glide", () => {
+    const clock = countedClock();
+    const reported: string[][] = [];
+    const instance = mount({
+      scheduler: clock.scheduler,
+      reducedMotion: false,
+      gapDurationMs: 180,
+      onReorder: (ids) => reported.push(ids),
+    });
+    stubLayout(instance);
+    const element = dragPast(instance, "a", "b");
+    pointer(element, "pointerup", { clientX: 20, clientY: 70 });
+    // The glide is still in flight; its completion is what commits the order.
+    clock.advance(200);
+    settle();
+    expect(reported).toEqual([["b", "a", "c"]]);
+    expect(instance.element.getAttribute("data-state")).toBe("idle");
+    // The commit's own state flush must not clear the offsets: the host has
+    // not rendered the order, and clearing now would paint the old layout for
+    // the whole render the host still owes. This is the path a real pointer
+    // drop takes — reduced motion commits synchronously and never showed it.
+    expect(translateOf(item(instance, "b"))).toBeDefined();
+    expect(translateOf(item(instance, "a"))).toBeDefined();
+    instance.update({ items: reorder(["b", "a", "c"]) });
+    settle();
+    expect(translateOf(item(instance, "b"))).toBeUndefined();
+    expect(translateOf(item(instance, "a"))).toBeUndefined();
+  });
+
   it("shows the prospective order by moving each row to its slot", () => {
     const instance = mount();
     stubLayout(instance);
@@ -764,7 +836,11 @@ describe("sortable gap animation", () => {
     clock.advance(200);
     settle();
     expect(calls).toEqual([["b", "a", "c"]]);
-    // Every row is back to the slot the host renders, whatever was in flight.
+    // The host recorded the order but never rendered it, so the rows hold the
+    // prospective arrangement until the patience budget ends the wait.
+    expect(item(instance, "b").style.transform).not.toBe("");
+    clock.advance(1000);
+    settle();
     for (const id of ["a", "b", "c"]) {
       expect(item(instance, id).style.transform).toBe("");
     }

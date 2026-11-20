@@ -111,6 +111,15 @@ const NO_PLAN: ReadonlyMap<string, PlanEntry> = new Map();
  * overrides it with `gapDurationMs`.
  */
 const DEFAULT_GAP_DURATION_MS = 180;
+/**
+ * How long a drop's offsets wait for the host to render the committed order,
+ * in frames. The host's update is its own commit, and clearing the offsets in
+ * the drop's commit would paint the old layout for a frame — the collapse the
+ * drop used to flash. Thirty frames is ~500ms at 60fps: generous for a
+ * committed tree, short enough that a host which ignores onSortChange gets
+ * its rows back without looking stuck.
+ */
+const PENDING_RESET_FRAMES = 30;
 /** The dead band around a slot boundary, as a fraction of the active item's axis size. */
 const COLLISION_HYSTERESIS = 0.25;
 
@@ -249,6 +258,16 @@ export const sortableEngine = defineComponent({
     /** A drop's settle glide in flight; the commit waits for it so the host's
      * reorder lands on the arrangement the rows already show. */
     let glideTimer: ReturnType<typeof setTimeout> | undefined;
+    /**
+     * A drop's commit waiting on the host's reorder. `from` is the rendered id
+     * order at commit time: while props.items still reads it the DOM has not
+     * moved and the prospective offsets stay; the moment it differs — the host
+     * adopted the order, or changed the list itself — the reset is safe,
+     * because it lands in the same flush as the reorder's DOM patch. The frame
+     * job only ends the wait for a host that never renders the order.
+     */
+    let pendingReset: { readonly from: readonly string[]; frames: number } | undefined;
+    let pendingUnsub: (() => void) | undefined;
 
     /**
      * The gap policy, resolved once but reading its duration at build time: the duration
@@ -391,12 +410,77 @@ export const sortableEngine = defineComponent({
       glideTimer = undefined;
     };
 
+    const clearPendingReset = (): void => {
+      pendingUnsub?.();
+      pendingUnsub = undefined;
+      pendingReset = undefined;
+    };
+
+    /** Ends the wait and returns every row to its rendered slot. */
+    const resolvePendingReset = (): void => {
+      if (pendingReset === undefined) return;
+      clearPendingReset();
+      resetOffsets();
+    };
+
+    /**
+     * Holds the prospective offsets until the host's reorder lands. Called only
+     * when onSortChange reported an order the rendered items do not already
+     * have — a same-order commit or a missing callback has nothing to wait for.
+     */
+    const armPendingReset = (from: readonly string[]): void => {
+      clearPendingReset();
+      const state = { from, frames: 0 };
+      pendingReset = state;
+      pendingUnsub = frame().job({
+        kind: "write",
+        name: "sortable-engine:pending-reset",
+        run: () => {
+          if (pendingReset !== state) return;
+          if (
+            state.frames >= PENDING_RESET_FRAMES ||
+            !sameIds(props.peek().items, state.from)
+          ) {
+            resolvePendingReset();
+            return;
+          }
+          state.frames += 1;
+          // The loop sleeps without demand: owe it the next frame while the
+          // wait continues, or the patience budget would never be spent.
+          frame().request();
+        },
+      });
+    };
+
+    /**
+     * Commits a finished drag's order and holds the offsets until the host
+     * renders it. `from` is captured before onSortChange: a host that adopts
+     * inside the callback has already moved props.items by the time it returns,
+     * and the wait is measured against the order the DOM was in.
+     */
+    const settleCommit = (order: readonly string[]): void => {
+      const from = [...props.peek().items];
+      const reported =
+        !sameIds(order, from) && props.peek().onSortChange !== undefined;
+      commit(order);
+      publishInteraction(IDLE);
+      if (reported) {
+        armPendingReset(from);
+      } else {
+        resetOffsets();
+      }
+    };
+
     /** The drag's own answers, mirrored into the one signal the view reads. */
     const onDragEvent = (event: DragLifecycleEvent): void => {
       const snapshot = event.snapshot;
       // A new gesture or an abandoned one supersedes a drop glide still waiting
-      // on its timer: the commit it carries belongs to a drag that is over.
-      if (event.type === "start" || event.type === "cancel") clearGlide();
+      // on its timer, and a commit still waiting on the host's reorder: both
+      // belong to a drag that is over.
+      if (event.type === "start" || event.type === "cancel") {
+        clearGlide();
+        clearPendingReset();
+      }
       publishInteraction({
         phase: snapshot.phase,
         activeId: snapshot.activeId,
@@ -435,11 +519,7 @@ export const sortableEngine = defineComponent({
           publishInteraction({ phase: "settling", activeId, overId: undefined });
           const finish = (): void => {
             glideTimer = undefined;
-            // One commit per gesture, with the order the drag was showing. The host is
-            // expected to adopt it; until it does, the rows go back to their slots.
-            commit(order);
-            resetOffsets();
-            publishInteraction(IDLE);
+            settleCommit(order);
           };
           const landing = glideTarget(activeId, order);
           if (activeId === undefined || landing === undefined) {
@@ -544,6 +624,12 @@ export const sortableEngine = defineComponent({
       // Read through the signal, not peek: a host update that changes only props (a
       // reorder, a disabled toggle) has no ref call to wake this effect.
       const p = props();
+      if (pendingReset !== undefined && !sameIds(p.items, pendingReset.from)) {
+        // The host rendered a different order — the committed one or another —
+        // so the DOM moved and the held offsets must clear in this same flush,
+        // before the paint that shows the new arrangement.
+        resolvePendingReset();
+      }
       const ids = p.items.filter((id) => elements.has(id));
       const present = new Set(ids);
       // A host update means it rendered: any row may have moved, and the space's cache
@@ -698,9 +784,7 @@ export const sortableEngine = defineComponent({
       const current = keyboard;
       if (current === undefined) return;
       keyboard = undefined;
-      commit(current.order);
-      resetOffsets();
-      publishInteraction(IDLE);
+      settleCommit(current.order);
       focused.set(current.activeId);
       elements.get(current.activeId)?.focus();
     };
@@ -818,6 +902,7 @@ export const sortableEngine = defineComponent({
 
     scope.add(() => {
       clearGlide();
+      clearPendingReset();
       teardownAttachments();
       controller?.dispose();
       controller = undefined;

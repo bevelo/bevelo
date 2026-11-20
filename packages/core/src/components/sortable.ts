@@ -126,6 +126,16 @@ const ORIGIN: Point = { x: 0, y: 0 };
  */
 const DEFAULT_GAP_DURATION_MS = 180;
 
+/**
+ * How long a drop's offsets wait for the host to render the committed order,
+ * in frames. The host's update is its own commit, and clearing the offsets in
+ * the drop's commit would paint the old layout for a frame — the collapse the
+ * drop used to flash. Thirty frames is ~500ms at 60fps: generous for a
+ * committed React tree, short enough that a host which ignores onReorder gets
+ * its rows back without looking stuck.
+ */
+const PENDING_RESET_FRAMES = 30;
+
 /** Why each item carries a transform, and what it is currently showing. */
 interface Motion {
   /** The offset written to the element, so an interrupted animation resumes here. */
@@ -168,6 +178,14 @@ function focusStep(key: string, orientation: SortableOrientation): number {
 
 function idsOf(items: readonly SortableItem[]): string[] {
   return items.map((item) => item.id);
+}
+
+function sameIds(first: readonly string[], second: readonly string[]): boolean {
+  if (first.length !== second.length) return false;
+  for (let index = 0; index < first.length; index += 1) {
+    if (first[index] !== second[index]) return false;
+  }
+  return true;
 }
 
 /**
@@ -258,6 +276,17 @@ export const sortable = defineComponent({
     let input: "pointer" | "keyboard" | undefined;
 
     const motions = new Map<string, Motion>();
+
+    /**
+     * A drop's commit waiting on the host's reorder. `from` is the rendered id
+     * order at commit time: while props.items still reads it, the DOM has not
+     * moved and the prospective offsets stay; the moment it differs — the host
+     * adopted the order, or changed the list itself — the reset is safe,
+     * because it lands in the same flush as the reorder's DOM patch.
+     */
+    let pendingReset:
+      | { readonly from: readonly string[]; frames: number; handle: number }
+      | undefined;
 
     // Read once: a scheduler is a frame source for the instance's life, and a
     // host that swapped it mid-drag would leave frames queued on both.
@@ -528,7 +557,25 @@ export const sortable = defineComponent({
             const element = activeId === undefined ? undefined : elements.get(activeId);
             const landing = glideLanding(context);
             const commit = (): void => {
-              p.onReorder?.([...context.order]);
+              // `from` is captured before onReorder: a host that adopts inside
+              // the callback has already moved props.items by the time it
+              // returns, and the wait below is measured against the order the
+              // DOM was in, not the one it is becoming.
+              const from = idsOf(props.peek().items);
+              const order = [...context.order];
+              p.onReorder?.(order);
+              // Only a reported reorder can be adopted: the same order, or no
+              // callback at all, leaves nothing to wait for and the rows go
+              // home in this flush as they always have. The wait must be armed
+              // *before* settle: the machine mirrors transitions into signals
+              // inside a synchronous flush, so on the glide path — where this
+              // commit runs from an animation callback, not inside the drop's
+              // own drain — the idle state's applyOffsets would otherwise run
+              // while pendingReset is still unset and clear the offsets the
+              // host has not rendered yet.
+              if (p.onReorder !== undefined && !sameIds(order, from)) {
+                armPendingReset(from);
+              }
               m.send("settle", undefined);
             };
             if (
@@ -939,6 +986,47 @@ export const sortable = defineComponent({
       motions.clear();
     };
 
+    const clearPendingReset = (): void => {
+      if (pendingReset === undefined) return;
+      scheduler.cancel(pendingReset.handle);
+      pendingReset = undefined;
+    };
+
+    /**
+     * The patience budget's tick. Adoption is normally caught earlier, inside
+     * applyOffsets' flush when props.items moves; this only ends the wait for
+     * a host that never renders the committed order.
+     */
+    const pendingResetTick = (state: {
+      readonly from: readonly string[];
+      frames: number;
+      handle: number;
+    }): void => {
+      if (pendingReset !== state) return;
+      state.frames += 1;
+      if (
+        state.frames >= PENDING_RESET_FRAMES ||
+        !sameIds(idsOf(props.peek().items), state.from)
+      ) {
+        pendingReset = undefined;
+        resetOffsets();
+        return;
+      }
+      state.handle = scheduler.request(() => pendingResetTick(state));
+    };
+
+    /**
+     * Holds the prospective offsets until the host's reorder lands. Called only
+     * when onReorder reported an order the rendered items do not already have —
+     * a same-order commit or a missing callback has nothing to wait for.
+     */
+    const armPendingReset = (from: readonly string[]): void => {
+      clearPendingReset();
+      const state = { from, frames: 0, handle: 0 };
+      state.handle = scheduler.request(() => pendingResetTick(state));
+      pendingReset = state;
+    };
+
     /**
      * Writes every row's offset for the machine's current state.
      *
@@ -952,7 +1040,27 @@ export const sortable = defineComponent({
       const phase = m.state();
       const context = m.context();
 
+      if ((phase === "pending" || phase === "dragging") && pendingReset !== undefined) {
+        // A new gesture owns the offsets now; the dropped commit's patience is
+        // moot. "settling" is the drop's own tail — the commit arms the wait
+        // inside it, and the machine's batched flush runs this effect while the
+        // settle is still queued, so settling must not count as a new gesture.
+        clearPendingReset();
+      }
+
       if (phase === "idle") {
+        if (pendingReset !== undefined) {
+          if (sameIds(idsOf(p.items), pendingReset.from)) {
+            // The host has not rendered the committed order yet: keep showing
+            // the arrangement the drop reported. The frame tick ends the wait
+            // if the host never does.
+            return;
+          }
+          // The DOM just moved — the host adopted the order or changed the
+          // list — so clearing the offsets lands in the same flush as the
+          // reorder's patch and no frame shows the old layout without them.
+          clearPendingReset();
+        }
         // Nothing is in flight: an item that was showing a prospective slot is
         // back where the host rendered it. This is also the task in which the
         // host is expected to adopt the order onReorder handed it, so the DOM
@@ -1004,6 +1112,7 @@ export const sortable = defineComponent({
     scope.add(() => {
       clearHoldTimer();
       stopScrollLoop();
+      clearPendingReset();
       resetOffsets();
       elements.clear();
       refs.clear();
