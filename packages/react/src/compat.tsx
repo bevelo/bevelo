@@ -239,11 +239,11 @@
 //     ignored (the insertion point is the plan's answer, not a coordinate
 //     getter's). The limits: the order a lift steps through is the measured
 //     layout read top-to-bottom then left-to-right (SortableContext items are
-//     not consulted, because a plan is measurement); one arrow is one slot in
-//     that reading order, and Shift is the sensor's large pixel step rather
-//     than a second slot, so a grid steps along its reading order instead of
-//     geometrically (dnd/spatial.ts is the engine's answer for a board whose
-//     arrows must follow direction, and it is not wired here); the drop is
+//     not consulted, because a plan is measurement); one arrow moves the
+//     insertion point to the item nearest that way on screen (dnd/spatial.ts),
+//     so a list answers Up and Down, a rail answers Left and Right, and a board
+//     answers all four, while Shift is still the sensor's large pixel step
+//     rather than a second slot; the drop is
 //     reported through onDragEnd/onDragCancel and the host commits its own
 //     arrayMove or adopts event.order; a row that was never measured cannot be
 //     lifted; and a sensor that is not one of the four tokens (a custom sensor,
@@ -462,6 +462,7 @@ import {
   pointerWithin,
   rectIntersection,
   reorder,
+  spatialMove,
   systemClock,
 } from "@ui-kit/dnd";
 import type {
@@ -479,6 +480,7 @@ import type {
   PlanEntry,
   Point,
   SensorReducer,
+  SpatialCandidate,
   Strategy,
 } from "@ui-kit/dnd";
 import { mergeRefs } from "./primitive";
@@ -3802,16 +3804,40 @@ function createKeyboardDriver(options: KeyboardDriverOptions): KeyboardDriver {
     emit({ type: "start", snapshot: liftSnapshot(next, "dragging") });
   }
 
-  /** One arrow: the insertion point moves one slot along the measured layout. */
+  /**
+   * One arrow: the insertion point moves to the item nearest that way on screen.
+   *
+   * The sensor's vector names one axis per key, so its sign recovers the arrow, and
+   * spatialMove answers it in the measured geometry: a vertical list answers Up and
+   * Down, a rail answers Left and Right, and a board answers all four - an arrow with
+   * nothing ahead of it is a no-op rather than a slot in reading order (GAPS.14).
+   * Directions stay physical; the bridge owns no locale signal to swap them.
+   */
   function step(by: Point): void {
     const current = lift;
     if (current === null) return;
-    // The sensor's vector names one axis per key, so its sign is which arrow was pressed and
-    // one press is one slot whatever the pixel step was.
-    const direction = by.y === 0 ? Math.sign(by.x) : Math.sign(by.y);
-    if (direction === 0) return;
-    const to = current.to + direction;
-    if (to < 0 || to >= current.order.length) return;
+    const key =
+      by.y < 0
+        ? "ArrowUp"
+        : by.y > 0
+          ? "ArrowDown"
+          : by.x < 0
+            ? "ArrowLeft"
+            : by.x > 0
+              ? "ArrowRight"
+              : undefined;
+    const originId = key === undefined ? undefined : current.order[current.to];
+    if (key === undefined || originId === undefined) return;
+    const candidates: SpatialCandidate[] = [];
+    for (let index = 0; index < current.order.length; index += 1) {
+      const id = current.order[index];
+      const rect = current.rects[index];
+      if (id !== undefined && rect !== undefined) candidates.push({ id, rect });
+    }
+    const targetId = spatialMove(candidates, originId, key);
+    if (targetId === undefined) return;
+    const to = current.order.indexOf(targetId);
+    if (to < 0 || to === current.to) return;
     const previousOver = liftOverId(current);
     const next: KeyboardLift = { ...current, to };
     lift = next;

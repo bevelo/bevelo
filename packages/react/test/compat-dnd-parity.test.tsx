@@ -121,15 +121,15 @@ function mustElement(container: ParentNode, selector: string): HTMLElement {
 }
 
 /** jsdom has no layout: each row is given the box the test wants it to have. */
-function stubRect(element: Element, y: number, height = 100): void {
+function stubRect(element: Element, y: number, height = 100, x = 0): void {
   const box = {
-    x: 0,
+    x,
     y,
     width: 100,
     height,
     top: y,
-    left: 0,
-    right: 100,
+    left: x,
+    right: x + 100,
     bottom: y + height,
     toJSON: (): unknown => box,
   };
@@ -384,6 +384,66 @@ describe("DndContext sensors: the keyboard path", () => {
     // The plan is gone with the lift: no row is displaced any more.
     expect(rowA.getAttribute("data-transform")).toBe("none");
     expect(rowC.getAttribute("data-transform")).toBe("none");
+    mounted.unmount();
+  });
+
+  it("answers arrows by geometry: a rail moves sideways and vertical arrows are no-ops", () => {
+    const frames = loop();
+    const moved: DragMoveEvent[] = [];
+
+    function Row({ id }: { readonly id: string }): ReactElement {
+      const state = useSortable({ id });
+      return <div ref={state.setNodeRef} {...state.attributes} data-sort={id} />;
+    }
+
+    function Host(): ReactElement {
+      return (
+        <DndContext frame={frames} sensors={KEYBOARD_SENSORS} onDragMove={(event) => moved.push(event)}>
+          <SortableContext items={["a", "b", "c"]}>
+            <Row id="a" />
+            <Row id="b" />
+            <Row id="c" />
+          </SortableContext>
+        </DndContext>
+      );
+    }
+
+    const mounted = mount(<Host />);
+    const rowA = mustElement(mounted.container, "[data-sort='a']");
+    const rowB = mustElement(mounted.container, "[data-sort='b']");
+    const rowC = mustElement(mounted.container, "[data-sort='c']");
+    // A horizontal rail: one row, left to right (dnd/spatial.ts, GAPS.14).
+    stubRect(rowA, 0, 100, 0);
+    stubRect(rowB, 0, 100, 100);
+    stubRect(rowC, 0, 100, 200);
+    const announcer = document.querySelector("[data-drag-announcements]");
+
+    rowA.focus();
+    act(() => {
+      rowA.dispatchEvent(keyEvent(" "));
+    });
+    expect(announcer?.textContent).toContain("a lifted");
+
+    // Right finds the item beside it; Down finds nothing below a rail and stays put.
+    act(() => {
+      rowA.dispatchEvent(keyEvent("ArrowRight"));
+    });
+    expect(announcer?.textContent).toBe("a moved to position 2 of 3.");
+    expect(moved).toHaveLength(1);
+    expect(moved[0]?.over?.id).toBe("b");
+
+    act(() => {
+      rowA.dispatchEvent(keyEvent("ArrowDown"));
+    });
+    expect(moved).toHaveLength(1);
+    expect(announcer?.textContent).toBe("a moved to position 2 of 3.");
+
+    // Left returns the insertion point to the lifted item's own slot, where no row is over.
+    act(() => {
+      rowA.dispatchEvent(keyEvent("ArrowLeft"));
+    });
+    expect(moved).toHaveLength(2);
+    expect(moved[1]?.over?.id ?? null).toBeNull();
     mounted.unmount();
   });
 
