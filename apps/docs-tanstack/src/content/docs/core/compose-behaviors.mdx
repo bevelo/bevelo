@@ -101,9 +101,9 @@ import { activeElement, bindDismissals } from "../platform";
 - the **platform** owns Escape and outside-press dismissal — one layer per open panel, so a submenu closes first;
 - the **portal** is a description flag, not a third mechanism: the panel is rendered under the shared layer root and still nested in the component's logical tree.
 
-<Example component="menu" id="menu-basic" />
+<ComponentExample name="menu/basic" />
 
-<Example component="tabs" id="tabs-basic" />
+<ComponentExample name="tabs/basic" />
 
 The tabs example is the other half for contrast: the same roving and ARIA contract, but rendered by a component that owns its DOM. `attachedTabs` above is the same contract attached to markup you already have.
 

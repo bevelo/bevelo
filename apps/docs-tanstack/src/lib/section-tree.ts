@@ -92,28 +92,30 @@ export function families(): { id: FamilyId; label: string; components: readonly 
   return familyIds.map((id) => ({ id, label: familyLabels[id], components: familyTable[id] }));
 }
 
-const COMPONENTS_HOME = "/docs/react/components";
+// Every framework section's components folder is "/docs/<framework>/components";
+// the family grouping applies to all of them, not only React's.
+const COMPONENTS_HOME = /^\/docs\/[^/]+\/components$/;
 
-function groupComponents(folder: Folder): Folder {
+function groupComponents(folder: Folder, home: string): Folder {
   const groups = new Map<string, Item[]>();
   const remainder: Item[] = [];
   // The folder's own page can be its index or, when meta.json lists "index"
   // like the generated components folder does, a normal child; both land in
   // the same place once the children are families.
-  const home =
-    folder.index?.url === COMPONENTS_HOME
+  const indexPage =
+    folder.index?.url === home
       ? folder.index
-      : folder.children.find((child): child is Item => child.type === "page" && child.url === COMPONENTS_HOME);
+      : folder.children.find((child): child is Item => child.type === "page" && child.url === home);
   for (const child of folder.children) {
     if (child.type !== "page") {
       continue;
     }
-    const component = child.url.startsWith(COMPONENTS_HOME + "/")
-      ? child.url.slice((COMPONENTS_HOME + "/").length)
+    const component = child.url.startsWith(home + "/")
+      ? child.url.slice(home.length + 1)
       : undefined;
     const family = component === undefined ? undefined : componentFamily(component);
     if (family === undefined) {
-      if (child !== home) {
+      if (child !== indexPage) {
         remainder.push(child);
       }
       continue;
@@ -131,7 +133,7 @@ function groupComponents(folder: Folder): Folder {
   if (remainder.length > 0) {
     folders.push({ type: "folder", name: "More", defaultOpen: true, children: remainder });
   }
-  const index = home ?? folder.index;
+  const index = indexPage ?? folder.index;
   return index === undefined ? { ...folder, children: folders } : { ...folder, index, children: folders };
 }
 
@@ -139,10 +141,10 @@ function groupNode(node: Node): Node {
   if (node.type !== "folder") {
     return node;
   }
-  const isComponents =
-    node.index?.url === COMPONENTS_HOME ||
-    node.children.some((child) => child.type === "page" && child.url === COMPONENTS_HOME);
-  const grouped = isComponents ? groupComponents(node) : node;
+  const home = [node.index?.url, ...node.children.flatMap((child) => (child.type === "page" ? [child.url] : []))].find(
+    (url) => url !== undefined && COMPONENTS_HOME.test(url),
+  );
+  const grouped = home === undefined ? node : groupComponents(node, home);
   return { ...grouped, children: grouped.children.map(groupNode) };
 }
 

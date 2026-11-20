@@ -3,13 +3,14 @@ import { SiteMobileBar } from "@/components/site/site-mobile-bar";
 import { SITE_DESCRIPTION } from "@/lib/site";
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { RootProvider } from "fumadocs-ui/provider/tanstack";
-// The kit's tokens and base layer first, then the examples' layout classes, then
-// this app's chrome and Tailwind on top. Geist comes before all of it because
-// global.css resolves --font-sans to the family these two files declare.
+// The kit's tokens and base layer first, then this app's chrome and Tailwind
+// on top. Geist comes before all of it because global.css resolves --font-sans
+// to the family these two files declare. Example styles are not here: each
+// <ComponentExample> figure links the sheets its own bundle needs, the same
+// lazy contract the reference docs site uses.
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "@ui-kit/styles/tokens.css";
-import "@ui-kit/examples/styles.css";
 import "@/styles/global.css";
 
 /**

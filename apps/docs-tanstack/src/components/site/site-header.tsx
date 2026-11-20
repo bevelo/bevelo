@@ -3,18 +3,19 @@ import { Logo } from "@/components/site/logo";
 import { NavLink } from "@/components/site/nav-link";
 import { SiteSearch } from "@/components/site/site-search";
 import { ThemeToggle } from "@/components/site/theme-toggle";
-import { frameworks } from "@/lib/framework-meta";
+import { frameworkSections, inFrameworkSection } from "@/lib/site";
 import { ChevronDown } from "lucide-react";
 // fumadocs' framework adapter: TanStack Router answers the Link and the hook.
 import { Link, usePathname } from "fumadocs-core/framework";
 import { useEffect, useId, useRef, useState } from "react";
 
 // The sections the reference's top bar names. Our docs have no agents guide, so
-// the bar carries the four sections that exist.
+// the bar carries the four sections that exist. Component pages live inside
+// each framework section, so Components links React's canonical index.
 const sections = [
   { title: "Docs", href: "/docs" },
-  { title: "Frameworks", href: "/for" },
-  { title: "Components", href: "/docs/components" },
+  { title: "Frameworks", href: "/docs" },
+  { title: "Components", href: "/docs/react/components" },
   { title: "Guides", href: "/docs/getting-started" },
 ] as const;
 
@@ -29,13 +30,10 @@ const guideUrls = new Set([
 
 function isCurrent(href: string, pathname: string): boolean {
   if (href === "/docs") {
-    return pathname === "/docs" || (pathname.startsWith("/docs/") && !pathname.startsWith("/docs/components") && !guideUrls.has(pathname));
+    return pathname === "/docs" || (pathname.startsWith("/docs/") && !inFrameworkSection(pathname) && !guideUrls.has(pathname));
   }
-  if (href === "/for") {
-    return pathname === "/for" || pathname.startsWith("/for/");
-  }
-  if (href === "/docs/components") {
-    return pathname === "/docs/components" || pathname.startsWith("/docs/components/");
+  if (href === "/docs/react/components") {
+    return inFrameworkSection(pathname) && pathname.includes("/components");
   }
   return guideUrls.has(pathname);
 }
@@ -45,7 +43,7 @@ function FrameworkMenu() {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const id = useId();
-  const current = pathname.startsWith("/for/");
+  const current = inFrameworkSection(pathname);
 
   useEffect(() => {
     if (!open) {
@@ -86,15 +84,15 @@ function FrameworkMenu() {
           resolves; hidden keeps it out of the tab order and the accessibility
           tree until the menu opens. */}
       <ul id={id} className="site-menu-list" hidden={!open}>
-        {frameworks.map((framework) => (
-          <li key={framework.id}>
+        {frameworkSections.map((section) => (
+          <li key={section.id}>
             <NavLink
               className="site-menu-item"
-              href={"/for/" + framework.id}
+              href={section.href}
               activeOptions={{ exact: true }}
               onClick={() => setOpen(false)}
             >
-              {framework.label}
+              {section.label}
             </NavLink>
           </li>
         ))}

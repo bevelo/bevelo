@@ -4,10 +4,9 @@ import data from "@/generated/registry.json";
  * The registry as data, for Server Components.
  *
  * @ui-kit/examples holds both a component's prose and the render function for
- * every variant. Importing it into a Server Component would drag the React
- * adapter (and useSyncExternalStore) into the server module graph, which Next
- * refuses; the generated file carries the metadata and leaves the render
- * functions to the one client module that needs them (components/example.tsx).
+ * every variant. Importing it would drag the framework adapters into whatever
+ * module graph asks; the generated file carries the metadata only, and the
+ * live examples arrive as prebuilt bundles under public/examples.
  *
  * scripts/generate-content.mjs writes src/generated/registry.json from the same
  * registry, so the metadata is still the component's own.

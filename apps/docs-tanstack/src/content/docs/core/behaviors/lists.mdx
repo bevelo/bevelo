@@ -18,7 +18,7 @@ Large lists are a package, `@ui-kit/virtual`, and the components are thin bindin
 
 ## The virtual list
 
-<Example component="virtual-list" id="virtual-list-basic" />
+<ComponentExample name="virtual-list/basic" />
 
 Three decisions the component makes, and they are visible in its markup:
 
@@ -26,7 +26,7 @@ Three decisions the component makes, and they are visible in its markup:
 - **The spacer comes after the items**, never around them: list semantics only work when the listitems are the list's own children.
 - **Every row carries `aria-setsize` and `aria-posinset`**, because a windowed DOM has no stable count — that is what lets "row 4 of 5000" be announced while four rows exist.
 
-<Example component="virtual-list" id="virtual-list-scroll-to-index" />
+<ComponentExample name="virtual-list/scroll-to-index" />
 
 ## The other collections
 
@@ -35,7 +35,7 @@ Three decisions the component makes, and they are visible in its markup:
 - **waterfall** places items in the shortest column with a pure `layoutWaterfall` and reports the visible set through an injected scheduler. It deliberately does **not** virtualise yet; composing it with `@ui-kit/virtual` would replace the item list with the window's slice.
 - **scroll-area** is the scroll container with a ResizeObserver, not a virtualiser.
 
-<Example component="waterfall" id="waterfall-basic" />
+<ComponentExample name="waterfall/basic" />
 
 ## Honest limits
 

@@ -11,7 +11,7 @@ import { Link } from "fumadocs-core/framework";
  * shared /docs/components pages redirect to React's.
  */
 export function ComponentIndex({ framework }: { framework?: DocsFramework }) {
-  const home = framework === undefined ? "/docs/components" : "/docs/" + framework + "/components";
+  const home = framework === undefined ? "/docs/react/components" : "/docs/" + framework + "/components";
   return (
     <ul className="docs-card-grid">
       {registryComponents.map((doc) => (

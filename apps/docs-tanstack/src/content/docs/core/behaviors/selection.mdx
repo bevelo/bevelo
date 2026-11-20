@@ -51,9 +51,9 @@ The decisions worth knowing:
 - **A printable key is claimed only if it moved the active row.** A listbox is also the panel of a select and a combobox; swallowing every unmatched letter would eat the host's typing.
 - **Disabled options are rendered and announced**, skipped by navigation, typeahead and selection, and get no click handler.
 
-<Example component="listbox" id="listbox-multiple" />
+<ComponentExample name="listbox/multiple" />
 
-<Example component="select" id="select-multiple" />
+<ComponentExample name="select/multiple" />
 
 `select` and `combobox` do not reimplement any of this: they host the listbox model and keep focus on their trigger or input.
 
@@ -61,7 +61,7 @@ The decisions worth knowing:
 
 `table` and `tree-grid` take `selectionMode` (`"none" | "single" | "multiple"`) and a controlled `selected` list of row ids; the host owns the array when it passes one. A selection column renders a checkbox per row whose accessible name is the row's, so "Select row 3" is announced rather than an unlabelled box.
 
-<Example component="table" id="table-multiple-selection" />
+<ComponentExample name="table/multiple-selection" />
 
 ## Honest gaps
 

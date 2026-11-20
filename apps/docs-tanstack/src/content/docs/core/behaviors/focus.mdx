@@ -37,9 +37,9 @@ Rules the engine owns, once:
 
 Eight components run on it: toolbar, menubar, menu, navigation-menu, pagination, segmented-control, checkbox-group and token-input.
 
-<Example component="toolbar" id="toolbar-basic" />
+<ComponentExample name="toolbar/basic" />
 
-<Example component="menubar" id="menubar-basic" />
+<ComponentExample name="menubar/basic" />
 
 ## Grid focus
 
@@ -65,7 +65,7 @@ if (grid.move(event.key, { ctrl: event.ctrlKey, meta: event.metaKey })) {
 
 The APG grid policy is pinned there: Left/Right stay in the row, Up/Down in the column, Home/End at the row's ends (with Ctrl/Cmd at the grid's), PageUp/PageDown by ten rows, RTL swaps Left/Right, a disabled cell is passed over in the direction of travel, and an empty or fully-disabled grid has `index() === -1` — no tab stop that lies. Calendar, table and tree-grid use it.
 
-<Example component="calendar" id="calendar-basic" />
+<ComponentExample name="calendar/basic" />
 
 ## The document's part
 

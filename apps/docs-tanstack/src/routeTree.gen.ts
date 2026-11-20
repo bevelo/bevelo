@@ -18,8 +18,6 @@ import { Route as DocsIndexRouteImport } from './routes/docs/index'
 import { Route as DocsSplatRouteImport } from './routes/docs/$'
 import { Route as MdSplatRouteImport } from './routes/md/$'
 import { Route as OgSplatRouteImport } from './routes/og/$'
-import { Route as ForFrameworkIndexRouteImport } from './routes/for/$framework/index'
-import { Route as ForFrameworkComponentsNameRouteImport } from './routes/for/$framework/components/$name'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -66,17 +64,6 @@ const OgSplatRoute = OgSplatRouteImport.update({
   path: '/og/$',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ForFrameworkIndexRoute = ForFrameworkIndexRouteImport.update({
-  id: '/for/$framework/',
-  path: '/for/$framework/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ForFrameworkComponentsNameRoute =
-  ForFrameworkComponentsNameRouteImport.update({
-    id: '/for/$framework/components/$name',
-    path: '/for/$framework/components/$name',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -88,8 +75,6 @@ export interface FileRoutesByFullPath {
   '/md/$': typeof MdSplatRoute
   '/og/$': typeof OgSplatRoute
   '/docs/': typeof DocsIndexRoute
-  '/for/$framework/': typeof ForFrameworkIndexRoute
-  '/for/$framework/components/$name': typeof ForFrameworkComponentsNameRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -100,8 +85,6 @@ export interface FileRoutesByTo {
   '/md/$': typeof MdSplatRoute
   '/og/$': typeof OgSplatRoute
   '/docs': typeof DocsIndexRoute
-  '/for/$framework': typeof ForFrameworkIndexRoute
-  '/for/$framework/components/$name': typeof ForFrameworkComponentsNameRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -114,8 +97,6 @@ export interface FileRoutesById {
   '/md/$': typeof MdSplatRoute
   '/og/$': typeof OgSplatRoute
   '/docs/': typeof DocsIndexRoute
-  '/for/$framework/': typeof ForFrameworkIndexRoute
-  '/for/$framework/components/$name': typeof ForFrameworkComponentsNameRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -129,8 +110,6 @@ export interface FileRouteTypes {
     | '/md/$'
     | '/og/$'
     | '/docs/'
-    | '/for/$framework/'
-    | '/for/$framework/components/$name'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -141,8 +120,6 @@ export interface FileRouteTypes {
     | '/md/$'
     | '/og/$'
     | '/docs'
-    | '/for/$framework'
-    | '/for/$framework/components/$name'
   id:
     | '__root__'
     | '/'
@@ -154,8 +131,6 @@ export interface FileRouteTypes {
     | '/md/$'
     | '/og/$'
     | '/docs/'
-    | '/for/$framework/'
-    | '/for/$framework/components/$name'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -165,8 +140,6 @@ export interface RootRouteChildren {
   MdRoute: typeof MdRouteWithChildren
   ApiSearchRoute: typeof ApiSearchRoute
   OgSplatRoute: typeof OgSplatRoute
-  ForFrameworkIndexRoute: typeof ForFrameworkIndexRoute
-  ForFrameworkComponentsNameRoute: typeof ForFrameworkComponentsNameRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -234,20 +207,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OgSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/for/$framework/': {
-      id: '/for/$framework/'
-      path: '/for/$framework'
-      fullPath: '/for/$framework/'
-      preLoaderRoute: typeof ForFrameworkIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/for/$framework/components/$name': {
-      id: '/for/$framework/components/$name'
-      path: '/for/$framework/components/$name'
-      fullPath: '/for/$framework/components/$name'
-      preLoaderRoute: typeof ForFrameworkComponentsNameRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -280,8 +239,6 @@ const rootRouteChildren: RootRouteChildren = {
   MdRoute: MdRouteWithChildren,
   ApiSearchRoute: ApiSearchRoute,
   OgSplatRoute: OgSplatRoute,
-  ForFrameworkIndexRoute: ForFrameworkIndexRoute,
-  ForFrameworkComponentsNameRoute: ForFrameworkComponentsNameRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

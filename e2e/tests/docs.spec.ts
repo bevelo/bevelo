@@ -30,8 +30,10 @@ test.describe("docs: without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
   test("a component page is a readable server-rendered document", async ({ page }) => {
+    // The shared URL redirects to React's section, the canonical component page.
     const response = await page.goto("/docs/components/button");
     expect(response?.status()).toBe(200);
+    await expect(page).toHaveURL(/\/docs\/react\/components\/button$/);
 
     // The route's own head() and heading come from the server, not from a client
     // render: the document is what a crawler or a reader without JavaScript gets.
@@ -39,22 +41,20 @@ test.describe("docs: without JavaScript", () => {
     await expect(pageHeading(page)).toContainText("Button");
 
     // The page is the component's whole variant list, each variant a figure with
-    // its framework tabs and its example's server-rendered markup. React is the
-    // panel the page opens on; the live Vue/Solid/Svelte mounts are the only
-    // thing that needs script, and the tabs say so.
-    const figures = page.locator("figure.docs-framework");
+    // its Preview/Code tabs and its example's server-rendered markup. The live
+    // mount is the only thing that needs script; the prerendered HTML is what a
+    // reader without JavaScript gets.
+    const figures = page.locator("#nd-page figure[data-example]");
     expect(await figures.count()).toBe(6);
     await expect(figures.first()).toHaveAttribute("data-example", "button-basic");
-    await expect(figures.first().locator('[data-framework-tab="react"]').first()).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
     await expect(figures.first().locator("p[data-log]").first()).toHaveText("nothing pressed yet");
 
     // The site chrome is server-rendered too: the sidebar with its links, and the
     // theme button a reader can use as soon as hydration runs.
     await expect(sidebar(page)).toBeVisible();
-    await expect(sidebar(page).getByRole("link", { name: "Button", exact: true })).toBeVisible();
+    // Five frameworks each have a Button page; the sidebar's own entry for this
+    // one is the React section's.
+    await expect(sidebar(page).locator('a[href="/docs/react/components/button"]')).toBeVisible();
     await expect(page.getByRole("button", { name: /Switch to the (light|dark) theme/ })).toBeVisible();
   });
 });
@@ -124,7 +124,11 @@ test.describe("docs: the reference pages", () => {
 
     // The contract rows are the adapter's own members, not a page's invention.
     await expect(page.locator("tr", { hasText: "defineElement(factory" })).toContainText("tag");
-    await expect(page.locator("tr", { hasText: "property precedence" })).toBeVisible();
+    // Attribute and property are two views of one value: the property-only
+    // override is the precedence rule the markup sample below exercises.
+    await expect(page.locator("tr", { hasText: "attribute and property" })).toContainText(
+      "property-only override",
+    );
 
     // One row per component: its tag, the props an attribute can express (named
     // in kebab case) and the ones that are property-only. The rows come from the
@@ -176,15 +180,16 @@ test.describe("docs: the sidebar and the search index", () => {
     const slider = await request.get("/api/search?query=slider");
     expect(slider.status()).toBe(200);
     const sliderHits: { url: string; content: string }[] = await slider.json();
-    expect(sliderHits.some((hit) => hit.url === "/docs/components/slider")).toBe(true);
+    expect(sliderHits.some((hit) => hit.url === "/docs/react/components/slider")).toBe(true);
 
     const tokens = await request.get("/api/search?query=tokens");
     const tokenHits: { url: string }[] = await tokens.json();
     expect(tokenHits.some((hit) => hit.url === "/docs/tokens")).toBe(true);
 
     // The reference pages are indexed from their own prose and descriptions, so
-    // they are searchable the day they are added.
-    const attributes = await request.get("/api/search?query=attribute");
+    // they are searchable the day they are added. The page's own name is the
+    // query: "attribute" alone is too common a word to rank it in the top hits.
+    const attributes = await request.get("/api/search?query=attributes");
     const attributeHits: { url: string }[] = await attributes.json();
     expect(attributeHits.some((hit) => hit.url.startsWith("/docs/data-attributes"))).toBe(true);
   });

@@ -11,7 +11,7 @@ import type { ComponentProps } from "react";
  *
  * `exact` is the option the site chrome needs. TanStack Router marks a link
  * active when the current URL starts with its href, so /docs would be "current"
- * on every docs page and /for/react on every React component page. The chrome
+ * on every docs page and /docs/react on every React docs page. The chrome
  * works out the current entry itself (site-header.tsx's isCurrent,
  * sidebar.tsx's isActive) and writes `aria-current` from that, so the router
  * must not add a second one: two `aria-current="page"` links in one nav is

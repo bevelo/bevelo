@@ -19,7 +19,7 @@ const rows = flattenTree(items, expanded, false);
 - `level` is 1 for a root row, 2 for its children, and so on;
 - **disabled is inherited**: a subtree under a disabled parent is disabled, so marking only the parent cannot leave focusable rows inside an inert branch.
 
-<Example component="tree" id="tree-basic" />
+<ComponentExample name="tree/basic" />
 
 ## What the tree owns
 
@@ -27,7 +27,7 @@ const rows = flattenTree(items, expanded, false);
 - **Focus** is one roving tab stop with the treeview keys: Up/Down move between visible rows, Right expands then enters children, Left collapses then goes to the parent, Home/End jump, and typeahead matches labels.
 - **Selection is the host's** (`selected` in, `onSelect` out). A tree that kept its own selection would disagree with the host the first time the host cleared it.
 
-<Example component="tree" id="tree-controlled-expansion" />
+<ComponentExample name="tree/controlled-expansion" />
 
 ## Tree-grid: the same rows with columns
 
@@ -39,9 +39,9 @@ Its decisions, stated in the source:
 - **sorting is not implemented**; headers are static `th[scope=col]` with `data-kind`/`data-align` for a stylesheet, because a sortable header that reported nothing would be a lie;
 - expansion and selection follow the tree's rule: the host's when passed, internal otherwise.
 
-<Example component="tree-grid" id="tree-grid-basic" />
+<ComponentExample name="tree-grid/basic" />
 
-<Example component="tree-grid" id="tree-grid-controlled-expansion" />
+<ComponentExample name="tree-grid/controlled-expansion" />
 
 ## Honest limits
 

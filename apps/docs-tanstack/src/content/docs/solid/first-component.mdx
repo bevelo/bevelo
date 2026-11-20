@@ -26,4 +26,4 @@ export function Example() {
 
 `defaultValue` seeds an uncontrolled component; `value` plus the change callback drives a controlled one — the same contract as the React, Vue and Svelte adapters, because all four wrap the same kernel factories. Because Solid's reactivity is fine-grained, a signal update re-runs only the expressions that read it; the component's own element is mounted once and patched by the kernel, never re-created by the renderer.
 
-Every variant runs live in the [component pages](/docs/components); the Solid tab mounts the same example the other frameworks do.
+Every variant runs live in the [component pages](/docs/solid/components), each mounted by the Solid adapter.

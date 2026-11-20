@@ -10,7 +10,7 @@ import { createFromSource } from "fumadocs-core/search/server";
 // searchable as soon as it exists.
 //
 // A component page's Markdown is mostly component invocations
-// (<Example ... />, <PropsTable ... />), which the default indexer reads as
+// (<ComponentExample ... />, <PropsTable ... />), which the default indexer reads as
 // text. Its real content - every example's description, its keyboard rows, its
 // notes and its props - lives in the registry, so this buildIndex composes the
 // index for those pages from the registry and drops the markers. Everything else

@@ -48,9 +48,9 @@ export const separator = defineComponent({
 });
 ```
 
-<Example component="separator" id="separator-horizontal" />
+<ComponentExample name="separator/horizontal" />
 
-<Example component="separator" id="separator-vertical" />
+<ComponentExample name="separator/vertical" />
 
 Two facts about that view are the contract, not a style choice:
 
@@ -142,7 +142,7 @@ scope.effect(() => {
 
 The state name is the state. A press is refused while disabled because the transition's guard says so, not because a click handler checks the flag. A host's controlled value enters through one effect that sends `set`; guarded transitions make a repeated prop cheap.
 
-<Example component="toggle" id="toggle-basic" />
+<ComponentExample name="toggle/basic" />
 
 ## The factory
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Generates src/content/docs/components from the ui-kit registry.
+// Generates src/content-src/components from the ui-kit registry.
 //
 // The component pages are not hand-written. Every title, description, example,
 // keyboard row, note and prop is read from @ui-kit/examples (the module that
@@ -82,8 +82,10 @@ registerHooks({
 
 const here = dirname(fileURLToPath(import.meta.url));
 const appDir = join(here, "..");
-const contentDir = join(appDir, "src", "content", "docs");
-const componentsDir = join(contentDir, "components");
+// The shared component pages are the framework-pages generator's input, not
+// routed docs: they live outside src/content/docs so no /docs/components URL
+// resolves to them (the route redirects those URLs to React's pages).
+const componentsDir = join(appDir, "src", "content-src", "components");
 const generatedDir = join(appDir, "src", "generated");
 
 const { components } = await import("@ui-kit/examples");

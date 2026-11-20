@@ -41,7 +41,7 @@ Three decisions in those two functions:
 | popover, tooltip, menu, select | the positioning engine's `ResizeObserver` on the panel plus window scroll/resize, so a panel follows a moving anchor. |
 | sortable | item rects, re-measured while dragging. |
 
-<Example component="scroll-area" id="scroll-area-vertical" />
+<ComponentExample name="scroll-area/vertical" />
 
 The virtual package also owns the *consequences* of measurement: a prefix-sum size index for O(log n) offset lookup, and scroll anchoring (`anchorFor`, `reconcileAnchor`) so an item measured late or a prepended row does not jump the viewport.
 

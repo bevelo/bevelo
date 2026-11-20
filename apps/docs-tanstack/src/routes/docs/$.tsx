@@ -1,5 +1,8 @@
-import { DocsPageContent, docsHead, pageTargetOf } from "@/components/docs-page";
-import { loadExampleData } from "@/lib/example-data";
+import { DocsPageContent, docsHead } from "@/components/docs-page";
+import { isDocsFramework, loadExampleData } from "@/lib/example-data";
+import type { DocsFramework, ExampleComponentData, ExamplePageData } from "@/lib/example-data";
+import { exampleNeeds } from "@/lib/example-needs";
+import { registryComponent } from "@/lib/registry";
 import { splatSlug } from "@/lib/slug";
 import { source } from "@/lib/source";
 import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
@@ -15,35 +18,47 @@ import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
  * A ".md" URL never reaches here - src/server.ts rewrites it to /md before the
  * router sees it, which is what app/md + next.config.mjs's rewrites did.
  *
- * A framework component page (/docs/<framework>/components/<name>) also loads
- * its examples' built data here, once per page: the generated modules are a
- * static import() away, and the payload rides the loader into the page so
- * <ComponentExample> reads it synchronously.
+ * Every page's loader also resolves the example data its <ComponentExample>
+ * markers name (lib/example-needs.ts scans the page's MDX source): the
+ * generated modules are a static import() away, and the payloads ride the
+ * loader into the page so the figures read them synchronously.
  */
 export const Route = createFileRoute("/docs/$")({
   loader: async ({ params }) => {
     const slug = splatSlug(params._splat);
+    // The shared /docs/components URLs predate the per-framework sections;
+    // their pages are generated into src/content-src now, so the redirect is
+    // a pattern, not a page lookup. Anything that is not a registry component
+    // falls through to the ordinary notFound.
+    if (slug[0] === "components" && (slug.length === 1 || slug.length === 2)) {
+      const name = slug[1];
+      if (slug.length === 1 || (name !== undefined && registryComponent(name) !== undefined)) {
+        const rest = slug.length === 2 && name !== undefined ? "/" + name : "";
+        throw redirect({ to: "/docs/$", params: { _splat: "react/components" + rest } });
+      }
+    }
     if (source.getPage(slug) === undefined) {
       throw notFound();
     }
-    // The shared /docs/components pages predate the per-framework sections;
-    // they stay in the content tree as the pages' source of truth, but a
-    // reader lands on React's page, the kit's primary framework.
-    if (slug[0] === "components" && (slug.length === 1 || slug.length === 2)) {
-      const rest = slug.length === 2 && slug[1] !== undefined ? "/" + slug[1] : "";
-      throw redirect({ to: "/docs/$", params: { _splat: "react/components" + rest } });
+    const framework = isDocsFramework(slug[0]) ? slug[0] : undefined;
+    const needs = await exampleNeeds(slug);
+    const pairs = new Map<string, { component: string; framework: DocsFramework }>();
+    for (const need of needs) {
+      const wanted = need.framework ?? framework ?? "react";
+      pairs.set(`${wanted}/${need.component}`, { component: need.component, framework: wanted });
     }
-    const target = pageTargetOf(slug);
-    if (target?.framework === undefined) {
-      return { exampleData: undefined };
-    }
-    const data = await loadExampleData(target.component, target.framework);
-    return {
-      exampleData:
-        data === undefined
-          ? undefined
-          : { framework: target.framework, component: target.component, data },
-    };
+    const data: Record<string, ExampleComponentData> = {};
+    await Promise.all(
+      [...pairs].map(async ([key, pair]) => {
+        const resolved = await loadExampleData(pair.component, pair.framework);
+        if (resolved !== undefined) {
+          data[key] = resolved;
+        }
+      }),
+    );
+    const exampleData: ExamplePageData | undefined =
+      Object.keys(data).length === 0 ? undefined : { framework, data };
+    return { exampleData };
   },
   head: ({ params }) => docsHead(splatSlug(params._splat)),
   component: DocsPageRoute,

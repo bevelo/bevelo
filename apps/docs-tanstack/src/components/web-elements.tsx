@@ -134,7 +134,7 @@ const MARKUP = String.raw`<script type="module">
   save.label = undefined;          // the attribute (or the default) applies again
 </script>`;
 
-export function WebElementsTable() {
+export function WebElementsTable({ framework = "web-components" }: { framework?: string }) {
   const rows = registryComponents.map((doc) => {
     const props = referenceRows(doc.name);
     return {
@@ -222,7 +222,7 @@ export function WebElementsTable() {
               {rows.map((row) => (
                 <tr key={row.name}>
                   <td>
-                    <a href={"/docs/components/" + row.name}>{row.title}</a>
+                    <a href={"/docs/" + framework + "/components/" + row.name}>{row.title}</a>
                   </td>
                   <td>
                     <code>&lt;{row.tag}&gt;</code>

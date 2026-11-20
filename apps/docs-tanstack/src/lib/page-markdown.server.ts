@@ -203,7 +203,7 @@ export function pageMarkdown(slug: string[]): string | undefined {
   if (component !== undefined) {
     return componentMarkdown(component, frameworkSlug);
   }
-  // A folder's page is its index.mdx, like src/content/docs/components/index.mdx.
+  // A folder's page is its index.mdx, like src/content/docs/react/components/index.mdx.
   const base = path.join(/* turbopackIgnore: true */ contentDir, ...(slug.length === 0 ? ["index"] : slug));
   const file = [base + ".mdx", path.join(/* turbopackIgnore: true */ base, "index.mdx")].find(
     (candidate) => existsSync(candidate),

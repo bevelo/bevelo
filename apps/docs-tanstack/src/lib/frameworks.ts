@@ -6,25 +6,13 @@ import ts from "typescript";
 // compiler, so it must never reach a browser bundle. The only module that imports
 // it is page-markdown.server.ts, which TanStack Start's import protection mocks
 // for the client; the client's half of the same data is the generated map in
-// lib/framework-live.ts. Its file name is unchanged from the Next app because
-// scripts/generate-framework-examples.mjs imports it by that path - the pipeline
-// is the same code, so its inputs are too.
-
-export {
-  curatedComponents,
-  type FrameworkId,
-  frameworkIds,
-  frameworkLabel,
-  frameworks,
-  isFramework,
-} from "./framework-meta";
+// src/generated/example-data/.
 
 // The reference kit keeps one example per variant per framework under
 // examples/components/<name>/<framework>/<variant>.<ext>. The React tree is
 // generated from the authored modules (examples/src/components/<name>.tsx) as
 // thin references, so React's code is read out of the module that owns the
-// variant; scripts/generate-framework-examples.mjs reads the other frameworks'
-// files itself when it compiles them.
+// variant; the other frameworks' files are read directly.
 
 const repoRoot = path.resolve(/* turbopackIgnore: true */ process.cwd(), "../..");
 const modulesRoot = path.join(/* turbopackIgnore: true */ repoRoot, "examples", "src", "components");

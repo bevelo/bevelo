@@ -30,21 +30,21 @@ const value = snap(clamp(raw, min, max), min, step);
 
 The mapping is a function of the track's rect, the pointer position, the orientation and the reading direction — not of the component's state. The component owns the machine (`idle → dragging`) and the ARIA (`role="slider"`, `aria-valuenow`, `aria-valuetext`), which is why a slider and a host's own track can agree on the value maths.
 
-<Example component="slider" id="slider-basic" />
+<ComponentExample name="slider/basic" />
 
 ## The colour area
 
 The colour picker turns a point into hue and into a saturation/value pair, and every conversion behind the fields is the foundation module. The pointer never writes a colour directly: it writes HSV, and the view formats the colour from it.
 
-<Example component="color-picker" id="color-picker-presets" />
+<ComponentExample name="color-picker/presets" />
 
 ## The cropper and the resizer
 
 Both take a pointer sensor rather than raw listeners: a press is `pending` until it moves past a small distance, so a click on a control is not a one-pixel drag. The cropper clamps its offset and zoom with the foundation maths; the resizer keeps its panel sizes and constraints in props and reports the new sizes on release.
 
-<Example component="image-cropper" id="image-cropper-controls" />
+<ComponentExample name="image-cropper/controls" />
 
-<Example component="resizable" id="resizable-constraints" />
+<ComponentExample name="resizable/constraints" />
 
 ## Honest limits
 

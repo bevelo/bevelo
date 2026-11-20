@@ -59,14 +59,16 @@ export async function loadExampleData(
 }
 
 /**
- * What the page's loader resolved for the component it documents, provided to
- * the MDX tree so <ComponentExample> reads it synchronously. The framework is
- * the page's own section: a react page never shows another framework's data.
+ * What the page's loader resolved for the examples its MDX marks, provided to
+ * the tree so <ComponentExample> reads it synchronously. `data` is keyed
+ * "<framework>/<component>" because a page can embed several components (the
+ * core guides do), each in the page section's framework or the marker's own
+ * framework="..." override; `framework` is the section default a bare marker
+ * falls back to, and "react" when the page has no section.
  */
 export interface ExamplePageData {
-  framework: DocsFramework;
-  component: string;
-  data: ExampleComponentData;
+  framework?: DocsFramework | undefined;
+  data: Record<string, ExampleComponentData>;
 }
 
 export const ExampleDataContext = createContext<ExamplePageData | undefined>(undefined);

@@ -1,14 +1,9 @@
 @import "tailwindcss";
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
-/* The reference's example layer: tokens, the element/layout base and the
-   per-component sheets, all @scope'd to [data-example]. The docs examples were
-   being told to lay out by a layer that was never on the page (the app imported
-   @ui-kit/examples/styles.css, the old layout-only file), which is what the
-   visual audit saw as collapsed widths and painted-over parts. It is the only
-   component look on the page: the kit ships tokens, not styles, so inside an
-   example frame this layer is the whole authority. */
-@import "@ui-kit/examples/styles/index.css";
+/* No example styles here: each <ComponentExample> figure links the sheets its
+   own bundle needs (public/examples/styles/*), scoped to [data-example], the
+   same lazy contract the reference docs site uses. */
 
 :root {
   /* Geist, self-hosted. next/font used to inject --font-geist-sans from the
@@ -1173,77 +1168,12 @@ body:has(#nd-docs-layout) .site-mobile-bar {
   color: var(--color-fd-muted-foreground);
 }
 
-/* A live example: the stage has no padding of its own so a popup or a table can
-   use the full width, and the caption is outside it. */
-.docs-example {
-  margin: 1.25rem 0 2rem;
-  border: 1px solid var(--color-fd-border);
-  border-radius: 0.75rem;
-  overflow: hidden;
-  background: var(--color-fd-background);
-}
-
-.docs-example-stage {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--ui-space-3, 0.75rem);
-  min-height: 5rem;
-  padding: 1.5rem;
-}
-
-.docs-example-caption {
-  margin: 0;
-  padding: 0.625rem 1rem;
-  border-top: 1px solid var(--color-fd-border);
-  font-size: 0.8125rem;
-  color: var(--color-fd-muted-foreground);
-  background: var(--color-fd-muted);
-}
-
-.docs-example-error {
-  margin: 0;
-  color: var(--color-fd-muted-foreground);
-  font-size: 0.875rem;
-}
-
-/* The example frame, in the reference's shape. Inside a tab panel an example sits
-   in one content column ([data-example-content]) — the box examples/styles is
-   written against — and the stage scrolls sideways when an example is wider than
-   the frame, instead of the frame's overflow-hidden clipping it. The stage itself
-   stays a centring flex box, so an example shorter than the stage is centred. */
-.docs-framework [data-framework-panel] {
-  overflow-x: auto;
-  /* The reference's preview pads its examples (px-6, and px-10 from 40rem), so a
-     flush example is never drawn against the frame's hairline. A phone is the one
-     place the reference's own px-6 does not fit: the docs column there is 358px,
-     and a demo that is written to scroll horizontally (scroll-area) needs its
-     longest line to fit the box it is given, so the stage keeps 1rem there. */
-  padding-inline: 1rem;
-}
-
-@media (min-width: 40rem) {
-  .docs-framework [data-framework-panel] {
-    padding-inline: 2.5rem;
-  }
-}
-
-.docs-framework [data-example-content] {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--ui-space-3, 0.75rem);
-  width: 100%;
-  min-width: 0;
-}
-
 /* An adapter mounts its component in an element of its own (the React adapter's
    container, the Vue/Solid/Svelte mount target). The frame must look like the
-   reference's, where the component is the content column's own child, so that
+   reference's, where the component is the content column's own child, so a bare
    wrapper is transparent to layout rather than a box the frame has to reach
    through. */
-.docs-framework [data-example-content] > div:not([class]):not([data-slot]):not([data-part]),
-.docs-framework [data-framework-mount] {
+[data-example-content] > div:not([class]):not([data-slot]):not([data-part]) {
   display: contents;
 }
 

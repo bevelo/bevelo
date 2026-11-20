@@ -1,6 +1,6 @@
 // Generates each framework's component pages from the shared ones:
 //
-//   src/content/docs/components/<name>.mdx   (the authored source)
+//   src/content-src/components/<name>.mdx   (the authored source)
 //     -> src/content/docs/<framework>/components/<name>.mdx   (one per framework)
 //
 // A framework page is the same prose with its own examples: every
@@ -16,7 +16,7 @@
 // outgrows the shared page belongs in the shared page or in a hand-kept
 // exception list here, not in an edit the next run would drop.
 //
-// Run by hand after editing src/content/docs/components, or before a docs
+// Run by hand after editing src/content-src/components, or before a docs
 // build: `node scripts/generate-framework-pages.mjs`. Safe to run repeatedly.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -26,7 +26,7 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const appDir = join(here, "..");
 const docsDir = join(appDir, "src", "content", "docs");
-const sharedDir = join(docsDir, "components");
+const sharedDir = join(appDir, "src", "content-src", "components");
 const examplesRoot = join(appDir, "..", "..", "examples", "components");
 
 const registry = JSON.parse(readFileSync(join(appDir, "src", "generated", "registry.json"), "utf8"));

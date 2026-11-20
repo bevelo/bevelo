@@ -1,6 +1,6 @@
 import { ExamplePreview } from "@/components/example-preview";
-import { useExamplePageData } from "@/lib/example-data";
-import type { ExampleSourceFile } from "@/lib/example-data";
+import { isDocsFramework, runtimeFramework, useExamplePageData } from "@/lib/example-data";
+import type { DocsFramework, ExampleSourceFile } from "@/lib/example-data";
 import { useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 
@@ -15,9 +15,10 @@ import type { KeyboardEvent } from "react";
 // the frame. The example's stylesheets are <link>s on the figure, so a page
 // loads only the sheets its examples need.
 //
-// MDX writes <ComponentExample name="button/basic" />; the page's framework
-// comes from the loader's context, so a react page and a vue page can carry
-// the same marker and show their own framework's example.
+// MDX writes <ComponentExample name="button/basic" />; the framework is the
+// marker's own framework="..." attribute, else the page section's, else
+// react - so a react page, a vue page and a core guide can carry the same
+// marker and each shows its own framework's example.
 
 /** Dispatches the event ExamplePreview listens for: a fresh mount of the example. */
 function ResetButton({ className }: { className?: string }) {
@@ -72,6 +73,7 @@ const tabIdle =
 
 export function ComponentExample({
   name,
+  framework: wanted,
   caption,
   hideCode = false,
   hideTabs = false,
@@ -80,6 +82,8 @@ export function ComponentExample({
 }: {
   /** The manifest entry, "<component>/<variant>". */
   name: string;
+  /** Overrides the page section's framework for this example alone. */
+  framework?: string | undefined;
   caption?: string | undefined;
   hideCode?: boolean;
   hideTabs?: boolean;
@@ -92,16 +96,16 @@ export function ComponentExample({
   const [view, setView] = useState<"preview" | "code">("preview");
   const [fileIndex, setFileIndex] = useState(0);
 
-  const payload = page?.data[name];
+  const component = name.split("/")[0] ?? name;
+  const framework: DocsFramework = isDocsFramework(wanted) ? wanted : (page?.framework ?? "react");
+  const payload = page?.data[framework + "/" + component]?.[name];
   const modules = payload?.modules;
   const sources = payload?.sources ?? [];
   if (page === undefined || (modules === undefined && sources.length === 0)) {
-    // No built example and no source for this name on this page's framework:
-    // the marker renders nothing rather than another framework's copy.
+    // No built example and no source for this name on this framework: the
+    // marker renders nothing rather than another framework's copy.
     return null;
   }
-
-  const component = name.split("/")[0] ?? name;
   const exampleId = name.replace("/", "-");
   const file = sources[Math.min(fileIndex, sources.length - 1)];
   const showCode = !hideCode && sources.length > 0;
@@ -140,7 +144,7 @@ export function ComponentExample({
   const preview = modules?.src && modules?.mount ? (
     <ExamplePreview
       name={name}
-      framework={page.framework === "web-components" ? "web" : page.framework}
+      framework={runtimeFramework(framework)}
       src={modules.src}
       mount={modules.mount}
       preload={modules.preload}
@@ -150,7 +154,7 @@ export function ComponentExample({
     />
   ) : (
     <div className="flex min-h-56 items-center justify-center px-6 py-12 text-sm text-fd-muted-foreground sm:px-10">
-      This example has no built module for {page.framework}.
+      This example has no built module for {framework}.
     </div>
   );
 
@@ -222,7 +226,7 @@ export function ComponentExample({
                 </button>
               </div>
               <span className="ms-auto font-mono text-[11px] tracking-[0.04em] text-fd-muted-foreground uppercase">
-                {view === "code" && file !== undefined ? file.name : page.framework}
+                {view === "code" && file !== undefined ? file.name : framework}
               </span>
               {view === "preview" ? <ResetButton /> : <CopyButton code={file?.code ?? ""} />}
             </div>

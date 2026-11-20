@@ -82,7 +82,7 @@ The patch still owns the node: `render.ts` remembers which element each portalle
 
 Because the panel leaves the component's subtree, it must be found through the element a `ref` or `mount` received — a query from the component root will not see it. That is also the one DOM fact the description tree cannot express, which is why the dialog reorders the backdrop before the panel in layer-root order itself (a portalled child is appended after its portalled parent).
 
-<Example component="dialog" id="dialog-basic" />
+<ComponentExample name="dialog/basic" />
 
 `data-state`, `aria-modal` and the backdrop all come from the same description, so the panel is styleable before it is moved.
 

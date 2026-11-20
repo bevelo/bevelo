@@ -1,7 +1,6 @@
 import { ComponentExample } from "@/components/component-example";
 import { ComponentHeader } from "@/components/component-meta";
 import { PageToc } from "@/components/site/page-toc";
-import { Example } from "@/components/example";
 import { getMDXComponents } from "@/components/mdx";
 import { ExampleDataContext } from "@/lib/example-data";
 import type { DocsFramework, ExamplePageData } from "@/lib/example-data";
@@ -26,20 +25,15 @@ import type { ComponentProps } from "react";
 export function pageTargetOf(
   slug: string[],
 ): { component: string; framework?: DocsFramework } | undefined {
-  // The reference's shape: /docs/<framework>/components/<name> is one
-  // framework's page for the component; /docs/components/<name> is the older
-  // shared page the framework tabs still serve until the content moves.
+  // /docs/<framework>/components/<name> is one framework's page for the
+  // component. The shared /docs/components pages are gone - the route
+  // redirects them to React's before this ever runs.
   if (slug.length === 3 && slug[1] === "components" && isDocsFramework(slug[0])) {
     const name = slug[2];
     const component = name === undefined ? undefined : registryComponent(name)?.name;
     return component === undefined ? undefined : { component, framework: slug[0] };
   }
-  if (slug.length !== 2 || slug[0] !== "components") {
-    return undefined;
-  }
-  const name = slug[1];
-  const component = name === undefined ? undefined : registryComponent(name)?.name;
-  return component === undefined ? undefined : { component };
+  return undefined;
 }
 
 /**
@@ -104,25 +98,15 @@ const componentProse: MDXComponents = {
 };
 
 /**
- * The MDX components for one page. A component page's MDX is a marker per
- * variant (scripts/generate-content.mjs writes one <Example id="..." /> under
- * each variant's heading, in registry order); this page supplies the component
- * the markers belong to, so the page renders every variant of the component it
- * documents and no MDX marker can show another component's example.
+ * The MDX components for one page. Component pages carry the shared prose
+ * styles; <ComponentExample> itself comes from getMDXComponents and reads the
+ * loader's example data from context.
  */
 function pageComponents(target: { component: string; framework?: DocsFramework } | undefined): MDXComponents {
   if (target === undefined) {
     return getMDXComponents();
   }
-  return getMDXComponents({
-    // A framework page's markers are <ComponentExample name="<component>/<variant>" />
-    // and read the loader's data from context; the shared page's markers stay
-    // <Example id="<component>-<variant>" /> until its content moves.
-    ...(target.framework === undefined
-      ? { Example: (props: { id: string }) => <Example component={target.component} id={props.id} /> }
-      : {}),
-    ...componentProse,
-  });
+  return getMDXComponents(componentProse);
 }
 
 /** One docs page's body. The route decides the slug and that it exists. */
@@ -147,13 +131,23 @@ export function DocsPageContent({
       <MDX components={pageComponents(target)} />
     </DocsBody>
   );
+  // The loader resolves example data for whatever <ComponentExample> markers
+  // the page carries - a component page's own variants, or the several
+  // components a core guide embeds - so the provider wraps every page that
+  // has any, not only component pages.
+  const content =
+    exampleData === undefined ? (
+      body
+    ) : (
+      <ExampleDataContext.Provider value={exampleData}>{body}</ExampleDataContext.Provider>
+    );
   return (
     <DocsPage toc={page.data.toc} full={page.data.full} tableOfContent={{ component: <PageToc /> }}>
       {target === undefined ? (
         <>
           <DocsTitle>{page.data.title}</DocsTitle>
           <DocsDescription>{page.data.description}</DocsDescription>
-          {body}
+          {content}
         </>
       ) : (
         // The reference's article is narrower than the shell's page column: a
@@ -163,11 +157,7 @@ export function DocsPageContent({
               it, as on the reference's component pages; the MDX's
               <ComponentMeta /> marker follows with the pattern and count links. */}
           <ComponentHeader component={target.component} />
-          {exampleData === undefined ? (
-            body
-          ) : (
-            <ExampleDataContext.Provider value={exampleData}>{body}</ExampleDataContext.Provider>
-          )}
+          {content}
         </div>
       )}
     </DocsPage>

@@ -1,7 +1,6 @@
 import { registryComponent } from "@/lib/registry";
-import { frameworks } from "@/lib/framework-meta";
 import { families } from "@/lib/section-tree";
-import { SITE_DESCRIPTION } from "@/lib/site";
+import { frameworkSections, SITE_DESCRIPTION } from "@/lib/site";
 import { source } from "@/lib/source";
 import { createFileRoute } from "@tanstack/react-router";
 
@@ -62,12 +61,13 @@ function llmsText(): string {
     "## Components",
     "",
     "Each component is a subpath of `@ui-kit/core`, a subpath of the adapter you render it with, and a",
-    "page at `/docs/react/components/<name>`. The families below are the sidebar's.",
+    "page at `/docs/react/components/<name>` (the other frameworks have the same tree under",
+    "`/docs/<framework>/components/<name>`). The families below are the sidebar's.",
     "",
     ...sections,
     "## Framework sections",
     "",
-    ...frameworks.map((framework) => line("ui-kit for " + framework.label, "/for/" + framework.id, "The same component list with that adapter's example files.")),
+    ...frameworkSections.map((section) => line(section.label + " docs", section.href, "The same docs tree with that adapter's examples and sources.")),
     "",
   ].join("\n");
 }

@@ -25,7 +25,7 @@ import "./ts-hooks.mjs";
 
 // reactVariantSource/stripBanner live in src/lib/frameworks.ts; the hooks above
 // are what let a .mjs script import the app's TypeScript (extensionless
-// imports, JSX), the same way generate-framework-examples.mjs does.
+// imports, JSX).
 const { reactVariantSource, stripBanner } = await import("../src/lib/frameworks.ts");
 
 const here = dirname(fileURLToPath(import.meta.url));

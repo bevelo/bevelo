@@ -77,18 +77,16 @@ export default defineConfig({
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
     // One React, for the workspace packages too.
     //
-    // @ui-kit/examples renders every example this app mounts, and its package.json
-    // pins React 19.1.1 while fumadocs 16.19 needs useEffectEvent (React 19.2+:
-    // its TOC hooks import it). pnpm gives a package that pins a version its own
-    // copy, so without this line the examples would render through a second React
-    // and every hook call in them would throw. dedupe resolves every "react"
-    // import in the graph - workspace source included - from this app.
+    // The kit's packages pin their own React and pnpm gives a package that pins
+    // a version its own copy, while fumadocs 16.19 needs useEffectEvent (React
+    // 19.2+: its TOC hooks import it). dedupe resolves every "react" import in
+    // the graph - workspace source included - from this app.
     dedupe: ["react", "react-dom"],
   },
   // The kit ships TypeScript source through workspace links; pre-bundling it in
   // dev would freeze those modules behind a cache. The playground excludes them
   // for the same reason.
-  optimizeDeps: { exclude: ["@ui-kit/core", "@ui-kit/react", "@ui-kit/examples"] },
+  optimizeDeps: { exclude: ["@ui-kit/core", "@ui-kit/react"] },
 });
 
 const exampleTypes: Record<string, string> = {

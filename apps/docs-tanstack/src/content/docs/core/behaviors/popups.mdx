@@ -28,7 +28,7 @@ The rules the engine pins down:
 - **Flipping is an order, not a score**: preferred side, then the opposite side, then the two perpendicular sides, then clamping. Choosing "the side with more room" makes the panel jump at the boundary; a fixed order keeps the result a function of the preferred placement. The resulting placement is written as `data-placement` so a stylesheet can hang its transform-origin on it.
 - **Alignment is physical**: `start` is the left/top edge regardless of writing direction, because guessing at direction would require computed styles — the measurement the engine exists to avoid.
 
-<Example component="popover" id="popover-placement" />
+<ComponentExample name="popover/placement" />
 
 ## Layers and dismissal
 
@@ -40,7 +40,7 @@ That yields the behaviours worth testing:
 - an outside press on the anchor is not a dismissal for a popover: the press is the host's trigger doing its job, and closing there too would reopen it in the same gesture;
 - a non-dismissible dialog returns `false` from its dismissal handler, so Escape stays unprevented and the page beneath still sees it.
 
-<Example component="dialog" id="dialog-deferred-dismissal" />
+<ComponentExample name="dialog/deferred-dismissal" />
 
 ## The panel is a portal
 
@@ -52,9 +52,9 @@ A closed overlay keeps its panel element `hidden` rather than removing it, so th
 
 Tooltip, hover-card and menu submenus do not own timers: they accept a `schedule` prop (a `Schedule` function). A host or a test therefore decides what "hovered long enough" means, and the component stays testable on a manual clock.
 
-<Example component="tooltip" id="tooltip-instant" />
+<ComponentExample name="tooltip/instant" />
 
-<Example component="menu" id="menu-submenu" />
+<ComponentExample name="menu/submenu" />
 
 ## Honest limits
 

@@ -36,7 +36,7 @@ session.subscribe((state) => {
 
 The **keyboard sensor** produces the same events, so a complete keyboard drag runs the same machine: activation policy is injectable, and `activationDistance`/`delayMs` are measured on the injected clock rather than on wall time. A press emits `start` before the threshold is crossed — that is the `pending` phase — and a cancel before `activate` is indistinguishable from a click, which is what makes "press then let go" not a drag.
 
-<Example component="sortable" id="sortable-vertical" />
+<ComponentExample name="sortable/vertical" />
 
 ## The DOM binding is one component
 

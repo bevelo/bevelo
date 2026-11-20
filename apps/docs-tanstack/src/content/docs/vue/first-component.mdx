@@ -27,4 +27,4 @@ function pressed(_event: Event | undefined, details: { source: string }): void {
 
 The same contract as every adapter: `defaultValue` seeds an uncontrolled component, `value` plus its change callback (`on-value-change`, `on-checked-change`, ...) drives a controlled one. Vue reactivity flows through ordinary props — the wrapper re-renders the container when a prop changes and the component patches what moved.
 
-Every variant of every component runs live in the [component pages](/docs/components); the Vue tab mounts the same example the React tab does.
+Every variant of every component runs live in the [component pages](/docs/vue/components), each mounted by the Vue adapter.

@@ -6,87 +6,39 @@ import type { Page } from "playwright/test";
  *
  * The app is a different stack from the Vite docs the sibling tests cover: TanStack
  * Start renders each route on the server, a route handler serves llms.txt and the
- * "*.md" pages, fumadocs' sidebar is a client tree, and a component page's
- * framework tabs mount a real Vue, Solid or Svelte component next to the React one.
- * Unit tests cannot see any of it - the generated modules, the route handlers and
- * the mounted framework runtimes are all build or browser concerns - so the suite
- * runs the built app through its own server (see playwright.config.ts).
+ * "*.md" pages, fumadocs' sidebar is a client tree, and every framework has its
+ * own docs section whose <ComponentExample> figures load a prebuilt example
+ * bundle - React through the docs' own React, the others through their runtime's
+ * mount helper. Unit tests cannot see any of it - the generated modules, the
+ * route handlers and the mounted framework runtimes are all build or browser
+ * concerns - so the suite runs the built app through its own server (see
+ * playwright.config.ts).
  */
-
-const COMPONENT_PAGE = "/docs/components/button";
-
-/**
- * The component page's first example figure: the ported variant's figure, which
- * is the one the rest of the suite drives. Every variant is a figure of its own
- * (the page shows all of a component's variants), so a locator that has to mean
- * one figure must scope itself to this one.
- */
-function frameworkFigure(page: Page) {
-  return page.locator("figure.docs-framework").first();
-}
-
-/** One framework's tab, inside the first figure. */
-function frameworkTab(page: Page, framework: string) {
-  return frameworkFigure(page).locator(`[data-framework-tab="${framework}"]`).first();
-}
-
-/** The panel that figure's selected tab opens. */
-function frameworkPanel(page: Page, framework: string) {
-  return frameworkFigure(page).locator(`[data-framework-panel="${framework}"]`);
-}
 
 /** The docs sidebar, not the page's table of contents. */
 function sidebar(page: Page) {
   return page.locator("#nd-sidebar");
 }
 
-test.describe("docs-tanstack: a component page", () => {
-  test("loads with its title, its live React example and a tab per framework", async ({ page }) => {
-    await page.goto(COMPONENT_PAGE);
+/** One example figure on a page, scoped by its data-example id. */
+function exampleFigure(page: Page, id: string) {
+  return page.locator(`figure[data-example="${id}"]`).first();
+}
+
+test.describe("docs-tanstack: a framework component page", () => {
+  test("react's button page: title, one figure per variant, a live React example", async ({ page }) => {
+    await page.goto("/docs/react/components/button");
 
     // The route's own head() and heading, rendered by the server.
     await expect(page).toHaveTitle("Button · ui-kit");
     await expect(page.locator("#nd-page h1").first()).toContainText("Button");
 
-    const figure = frameworkFigure(page);
-    await expect(figure).toHaveAttribute("data-component", "button");
-    await expect(figure).toHaveAttribute("data-example", "button-basic");
-    await expect(figure).toHaveAttribute("data-variant", "basic");
-
-    // React is the panel the page opens on, and its example is a real React tree:
-    // clicking the button runs the example's handler, not a static snapshot.
-    await expect(frameworkTab(page, "react")).toHaveAttribute("aria-selected", "true");
-    const react = frameworkPanel(page, "react");
-    const log = react.locator("p[data-log]");
-    await expect(log).toHaveText("nothing pressed yet");
-    await react.locator("button").first().click();
-    await expect(log).toHaveText("pressed via mouse");
-
-    // Every framework in the kit has a tab, and the tab list follows kit order.
-    const frameworks = await frameworkFigure(page)
-      .locator("[data-framework-tab]")
-      .evaluateAll((elements) => [...new Set(elements.map((element) => element.getAttribute("data-framework-tab")))]);
-    expect(frameworks).toEqual(["react", "vue", "solid", "svelte"]);
-  });
-
-  test("renders every variant of the component, each with its own framework tabs", async ({ page }) => {
-    await page.goto(COMPONENT_PAGE);
-
-    // The registry has six button variants, and the page is the whole list: one
-    // figure per variant, in registry order, not one example standing in for the
-    // component. The variant is what the tabs are keyed on, so every figure has
-    // the four tabs (React runs; only the variant the adapters port mounts a
-    // second runtime).
-    const figures = await page.locator("figure.docs-framework").evaluateAll((elements) =>
-      elements.map((element) => ({
-        example: element.getAttribute("data-example"),
-        tabs: [...element.querySelectorAll("[data-framework-tab]")].map((tab) => tab.getAttribute("data-framework-tab")),
-        selected: [...element.querySelectorAll('[data-framework-tab][aria-selected="true"]')].map((tab) =>
-          tab.getAttribute("data-framework-tab"),
-        ),
-      })),
+    // The registry's six variants, one figure each, in registry order. Each
+    // figure opens on its Preview tab over the prerendered markup.
+    const figures = await page.locator("#nd-page figure[data-example]").evaluateAll((elements) =>
+      elements.map((element) => element.getAttribute("data-example")),
     );
-    expect(figures.map((figure) => figure.example)).toEqual([
+    expect(figures).toEqual([
       "button-basic",
       "button-disabled",
       "button-pending",
@@ -94,163 +46,119 @@ test.describe("docs-tanstack: a component page", () => {
       "button-on-click",
       "button-icon",
     ]);
-    for (const figure of figures) {
-      expect(figure.tabs).toEqual(["react", "vue", "solid", "svelte"]);
-      expect(figure.selected).toEqual(["react"]);
-    }
 
-    // A variant the adapters do not port says so on its framework tab instead of
-    // mounting something else or hiding the tab. button-on-click is the one
-    // button variant with no Vue, Solid or Svelte file.
-    const onClick = page.locator("[data-example='button-on-click']");
-    await onClick.locator('[data-framework-tab="vue"]').click();
-    await expect(onClick.locator('[role="note"]').first()).toContainText("no Vue example for this variant");
-    await expect(onClick.locator("[data-framework-mount]")).toHaveCount(0);
-  });
-
-  test("the Vue tab mounts a real Vue component and logs its own press", async ({ page }) => {
-    await page.goto(COMPONENT_PAGE);
-    await frameworkTab(page, "vue").click();
-
-    // The Vue runtime mounted into the tab's own target: Vue marks the element it
-    // owns with data-v-app, and the wrapper reports the mount, so this is a live
-    // instance rather than React's markup relabelled.
-    const live = page.locator('[data-framework-panel="vue"] [data-live-status="mounted"]');
-    await expect(live).toHaveAttribute("data-framework", "vue");
-    const mount = page.locator('[data-framework-mount="vue"]');
-    await expect(mount).toHaveAttribute("data-v-app", "");
-    await expect(mount).toHaveAttribute("data-live-framework", "mounted");
-
-    // Its own log: the Vue example keeps the same "pressed via" line as React's,
-    // and the click writes into this tab's document, not the React panel's.
-    const log = mount.locator("p[data-log]");
+    // The first figure's example is a real React tree: clicking the button runs
+    // the example's handler, not a static snapshot.
+    const figure = exampleFigure(page, "button-basic");
+    const log = figure.locator("[data-log]");
     await expect(log).toHaveText("nothing pressed yet");
-    await mount.locator("button").first().click();
+    await figure.locator("[data-example-content] button").first().click();
     await expect(log).toHaveText("pressed via mouse");
-
-    // The caption names the adapter file the tab is running.
-    await expect(frameworkFigure(page).locator("figcaption")).toContainText(
-      "examples/components/button/vue/basic.vue",
-    );
   });
 
-  // The same mount for the other two adapters; each has its own runtime, so a
-  // parameterised test is one assertion per framework.
-  const labels = { solid: "Solid", svelte: "Svelte" } as const;
-  for (const framework of ["solid", "svelte"] as const) {
-    test(`the ${labels[framework]} tab mounts a real ${labels[framework]} component and logs its own press`, async ({ page }) => {
-      await page.goto(COMPONENT_PAGE);
-      await frameworkTab(page, framework).click();
+  test("the Code tab shows the example's own source and Copy puts it on the clipboard", async ({ page }) => {
+    await page.goto("/docs/react/components/button");
+    const figure = exampleFigure(page, "button-basic");
 
-      const live = page.locator(`[data-framework-panel="${framework}"] [data-live-status="mounted"]`);
-      await expect(live).toHaveAttribute("data-framework", framework);
-      const mount = page.locator(`[data-framework-mount="${framework}"]`);
-      await expect(mount).toHaveAttribute("data-framework", framework);
-      await expect(mount).toHaveAttribute("data-live-framework", "mounted");
+    await figure.getByRole("tab", { name: "Code" }).click();
+    const code = figure.getByRole("tabpanel").last();
+    await expect(code).toContainText("pressed via");
+    await expect(code).toContainText("@ui-kit/react");
 
-      const log = mount.locator("p[data-log]");
-      await expect(log).toHaveText("nothing pressed yet");
-      await mount.locator("button").first().click();
-      await expect(log).toHaveText("pressed via mouse");
-    });
-  }
-
-  test("the tabs are keyboard operable and visited panels stay mounted but hidden", async ({ page }) => {
-    await page.goto(COMPONENT_PAGE);
-    const reactTab = frameworkTab(page, "react");
-    await reactTab.focus();
-
-    // End goes to the last tab, Home back to the first: the tablist handles its
-    // own keys and moves focus with the selection.
-    await page.keyboard.press("End");
-    await expect(frameworkTab(page, "svelte")).toHaveAttribute("aria-selected", "true");
-    await expect(page.locator('[data-framework-panel="svelte"] [data-live-status="mounted"]')).toBeVisible();
-    expect(await page.evaluate(() => document.activeElement?.getAttribute("data-framework-tab"))).toBe("svelte");
-
-    await page.keyboard.press("Home");
-    await expect(reactTab).toHaveAttribute("aria-selected", "true");
-
-    // A visited panel stays mounted so switching back does not pay a remount,
-    // but it is hidden while another tab is open: no framework's DOM is left
-    // *visible* behind another tab.
-    await frameworkTab(page, "vue").click();
-    await expect(page.locator('[data-framework-mount="vue"]')).toBeVisible();
-    await frameworkTab(page, "solid").click();
-    await expect(frameworkPanel(page, "solid").locator('[data-live-status="mounted"]')).toBeVisible();
-    await expect(frameworkPanel(page, "vue")).toBeHidden();
-    await expect(frameworkPanel(page, "vue").locator('[data-framework-mount="vue"]')).toHaveCount(1);
+    // The tablist is keyboard operable: arrows move between Preview and Code.
+    await figure.getByRole("tab", { name: "Code" }).focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(figure.getByRole("tab", { name: "Preview" })).toHaveAttribute("aria-selected", "true");
   });
 
-  test("the source toggle shows the framework's own adapter file", async ({ page }) => {
-    await page.goto(COMPONENT_PAGE);
-    await frameworkTab(page, "vue").click();
-    const toggle = frameworkFigure(page).locator("button.docs-framework-toggle");
-    await expect(toggle).toHaveText("Show source");
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    const code = frameworkFigure(page).locator("pre");
-    await expect(code).toBeVisible();
-    await expect(code).toContainText("data-log");
+  test("Reset remounts the example to its first state", async ({ page }) => {
+    await page.goto("/docs/react/components/button");
+    const figure = exampleFigure(page, "button-basic");
+    const log = figure.locator("[data-log]");
+
+    await figure.locator("[data-example-content] button").first().click();
+    await expect(log).toHaveText("pressed via mouse");
+    await figure.getByRole("button", { name: "Reset" }).click();
+    await expect(log).toHaveText("nothing pressed yet");
   });
 });
 
-test.describe("docs-tanstack: a framework page", () => {
-  test("/for/vue/components/select opens on the Vue tab, mounted", async ({ page }) => {
-    await page.goto("/for/vue/components/select");
-    // The framework page is its own full-width page (routes/for/$framework/
-    // components/$name.tsx), not a docs entry inside the fumadocs shell, so its
-    // heading is the main one rather than #nd-page's.
-    await expect(page.locator("main h1").first()).toContainText("Select for Vue");
+test.describe("docs-tanstack: the other frameworks' pages", () => {
+  // Each framework's page carries that adapter's own examples: the mount helper
+  // is the runtime's, so a live figure is proof the right bundle ran.
+  const frameworks = [
+    { section: "vue", label: "Vue", marker: "data-v-app" },
+    { section: "svelte", label: "Svelte" },
+    { section: "solid", label: "Solid" },
+    { section: "web-components", label: "Web Components", marker: "ui-button" },
+  ] as const;
 
-    await expect(frameworkTab(page, "vue")).toHaveAttribute("aria-selected", "true");
-    const live = frameworkPanel(page, "vue").locator('[data-live-status="mounted"]');
-    await expect(live).toHaveAttribute("data-framework", "vue");
-    await expect(frameworkFigure(page).locator('[data-framework-mount="vue"]')).toHaveAttribute("data-v-app", "");
+  for (const { section, label, marker } of frameworks) {
+    test(`${label}'s button page mounts its own adapter's example`, async ({ page }) => {
+      await page.goto(`/docs/${section}/components/button`);
+      await expect(page.locator("#nd-page h1").first()).toContainText("Button");
 
-    // The Vue select is the real component: its combobox button renders the
-    // registry's example value and its log line, both from the Vue adapter.
-    const mount = frameworkFigure(page).locator('[data-framework-mount="vue"]');
-    await expect(mount.getByRole("combobox", { name: "Size" })).toBeVisible();
-    await expect(mount.locator("p[data-log]")).toContainText("medium selected");
+      const figure = exampleFigure(page, "button-basic");
+      const host = figure.locator("[data-example-content]").first();
+      // The prerendered markup stands in until the bundle mounts; the live
+      // mount replaces it in place, so the wait is for the host to fill.
+      await expect(host.locator("button, [data-slot='button']").first()).toBeVisible({ timeout: 15_000 });
+      if (marker !== undefined && marker.startsWith("data-")) {
+        await expect(host).toHaveAttribute(marker, /.*/);
+      }
+      if (marker === "ui-button") {
+        await expect(host.locator("ui-button").first()).toBeVisible();
+      }
+
+      // The example is live, not a snapshot: the press reaches the example's
+      // own log line.
+      const log = figure.locator("[data-log]");
+      await expect(log).toHaveText("nothing pressed yet");
+      await host.locator("button, ui-button").first().click();
+      await expect(log).toHaveText("pressed via mouse", { timeout: 10_000 });
+    });
+  }
+
+  test("a variant with no port for the framework is simply absent, not substituted", async ({ page }) => {
+    // button-on-click exists only as a React example; the Vue page's figure
+    // list is the variants Vue actually ships.
+    await page.goto("/docs/vue/components/button");
+    const figures = await page.locator("#nd-page figure[data-example]").evaluateAll((elements) =>
+      elements.map((element) => element.getAttribute("data-example")),
+    );
+    expect(figures).not.toContain("button-on-click");
+    expect(figures.length).toBeGreaterThan(0);
+  });
+});
+
+test.describe("docs-tanstack: a core guide's examples", () => {
+  test("a page embeds examples from several components, each in the page's framework", async ({ page }) => {
+    await page.goto("/docs/core/behaviors/lists");
+
+    // The guide marks examples across components; the loader resolves each
+    // pair and every figure renders its own live example.
+    const figures = await page.locator("#nd-page figure[data-example]").evaluateAll((elements) =>
+      [...new Set(elements.map((element) => element.getAttribute("data-example")))],
+    );
+    expect(figures).toEqual(["virtual-list-basic", "virtual-list-scroll-to-index", "waterfall-basic"]);
+  });
+});
+
+test.describe("docs-tanstack: the old surfaces are gone", () => {
+  test("/docs/components/<name> redirects to the React page", async ({ page }) => {
+    await page.goto("/docs/components/button");
+    await expect(page).toHaveURL(/\/docs\/react\/components\/button$/);
+    await expect(page.locator("#nd-page h1").first()).toContainText("Button");
   });
 
-  test("/for/vue/components/table lists every variant, framework-first where the port exists", async ({ page }) => {
-    await page.goto("/for/vue/components/table");
-    await expect(page.locator("main h1").first()).toContainText("Table for Vue");
-
-    // The page is the component's whole variant list, in registry order. The
-    // adapters port one variant (table's "sortable"), so exactly that figure
-    // opens on Vue and the others fall back to React rather than claiming a
-    // port they do not have.
-    const figures = await page.locator("figure.docs-framework").evaluateAll((elements) =>
-      elements.map((element) => ({
-        variant: element.getAttribute("data-variant"),
-        selected: [...element.querySelectorAll('[data-framework-tab][aria-selected="true"]')].map((tab) =>
-          tab.getAttribute("data-framework-tab"),
-        ),
-      })),
-    );
-    expect(figures.map((figure) => figure.variant)).toEqual([
-      "sortable",
-      "multiple-selection",
-      "actions",
-      "single-selection",
-      "empty",
-    ]);
-    expect(figures.map((figure) => figure.selected)).toEqual([["vue"], ["react"], ["react"], ["react"], ["react"]]);
-    await expect(page.locator('[data-example="table-sortable"] [data-framework-mount="vue"]')).toHaveAttribute(
-      "data-v-app",
-      "",
-    );
-
-    // The page says how much of the component the adapter covers before the
-    // reader scrolls, so a React figure is never a surprise.
-    await expect(page.locator(".docs-home-section p.docs-muted").first()).toContainText("1 of 5 variants has a Vue example");
+  test("/for/<framework> is not a route", async ({ page }) => {
+    const response = await page.goto("/for/vue/components/select");
+    expect(response?.status()).toBe(404);
   });
 });
 
 test.describe("docs-tanstack: the agent-facing files", () => {
-  test("/llms.txt is Markdown and lists the components", async ({ request }) => {
+  test("/llms.txt is Markdown and lists the components under their framework", async ({ request }) => {
     const response = await request.get("/llms.txt");
     expect(response.status()).toBe(200);
     expect(response.headers()["content-type"]).toContain("text/markdown");
@@ -258,25 +166,28 @@ test.describe("docs-tanstack: the agent-facing files", () => {
     expect(body).toContain("# ui-kit");
     expect(body).toContain("## Components");
     // A component appears by existing: the list is the registry, not a hand
-    // maintained index that can drift from the pages. The families are the
-    // sidebar's own grouping, so the site map and the sidebar cannot disagree.
+    // maintained index that can drift from the pages.
     expect(body).toContain("### Forms");
     expect(body).toContain("### Overlays");
-    expect(body).toMatch(/- \[Button\]\(\/docs\/components\/button\)/);
-    expect(body).toMatch(/- \[Dialog\]\(\/docs\/components\/dialog\)/);
+    expect(body).toMatch(/- \[Button\]\(\/docs\/react\/components\/button\)/);
+    expect(body).toMatch(/- \[Dialog\]\(\/docs\/react\/components\/dialog\)/);
+    // The framework sections link their docs trees, not a gallery that is gone.
+    expect(body).toContain("](/docs/vue)");
+    expect(body).not.toContain("/for/");
   });
 
-  test("/docs/components/button.md is Markdown with the component's title", async ({ request }) => {
-    const response = await request.get("/docs/components/button.md");
-    expect(response.status()).toBe(200);
-    expect(response.headers()["content-type"]).toContain("text/markdown");
-    const body = await response.text();
-    // src/server.ts rewrites the URL to the /md handler before the router sees it
-    // (next.config.mjs's rewrites() did the same); the file starts with the title
-    // the page shows.
-    expect(body.startsWith("# Button\n")).toBe(true);
-    expect(body).toContain("A button with one activation path");
-    expect(body).toContain("```tsx");
+  test("a framework's .md page carries that framework's package and source", async ({ request }) => {
+    const vue = await request.get("/docs/vue/components/button.md");
+    expect(vue.status()).toBe(200);
+    const vueBody = await vue.text();
+    expect(vueBody.startsWith("# Button\n")).toBe(true);
+    expect(vueBody).toContain("@ui-kit/vue/button");
+    expect(vueBody).toContain("```vue");
+
+    const web = await request.get("/docs/web-components/components/select.md");
+    const webBody = await web.text();
+    expect(webBody).toContain("@ui-kit/web/select");
+    expect(webBody).toContain("```ts");
   });
 });
 
@@ -296,20 +207,30 @@ test.describe("docs-tanstack: a guide page and its sidebar", () => {
     );
   });
 
-  test("the sidebar groups components into families that navigate", async ({ page }) => {
-    await page.goto(COMPONENT_PAGE);
+  test("a framework section's sidebar groups its components into families", async ({ page }) => {
+    await page.goto("/docs/react/components/button");
     const shell = sidebar(page);
-    // The shell's sidebar is the reference's: uppercase family labels over plain
-    // links (no disclosures), so a family is a label plus its components.
     await expect(shell.getByText("Forms", { exact: true }).first()).toBeVisible();
     await expect(shell.getByText("Overlays", { exact: true }).first()).toBeVisible();
-    await expect(shell.getByRole("link", { name: "Checkbox", exact: true })).toBeVisible();
+    // Every framework's tree is in the rail; this page's own entries are React's.
+    const checkbox = shell.locator('a[href="/docs/react/components/checkbox"]');
+    await expect(checkbox).toBeVisible();
 
-    // A second family's first entry navigates, and the rail follows the page.
-    await shell.getByRole("link", { name: "Dialog", exact: true }).click();
-    await expect(page).toHaveURL(/\/docs\/components\/dialog$/);
+    // A second family's first entry navigates inside the same framework, and
+    // the rail follows the page.
+    await shell.locator('a[href="/docs/react/components/dialog"]').click();
+    await expect(page).toHaveURL(/\/docs\/react\/components\/dialog$/);
     await expect(page.locator("#nd-page h1").first()).toContainText("Dialog");
     await expect(shell.locator('a[aria-current="page"]').first()).toHaveText("Dialog");
+  });
+
+  test("the framework sections are in the top bar's Frameworks menu", async ({ page }) => {
+    await page.goto("/docs/react/components/button");
+    await page.getByRole("button", { name: "Frameworks" }).click();
+    const menu = page.locator(".site-menu-list");
+    for (const label of ["React", "Vue", "Svelte", "Solid", "Web Components"]) {
+      await expect(menu.getByRole("link", { name: label, exact: true })).toBeVisible();
+    }
   });
 });
 
@@ -319,7 +240,7 @@ test.describe("docs-tanstack: theme", () => {
   test.use({ colorScheme: "light" });
 
   test("the app's toggle flips class=dark and color-scheme, and remembers it", async ({ page }) => {
-    await page.goto(COMPONENT_PAGE);
+    await page.goto("/docs/react/components/button");
     const html = page.locator("html");
     // The shell's own toggle: its accessible name states the next theme.
     const toggle = page.getByRole("button", { name: /Switch to the (light|dark) theme/ });
