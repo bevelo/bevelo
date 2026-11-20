@@ -12,3 +12,4 @@ node_modules
 public/examples/
 src/generated/example-data/
 src/generated/example-data-index.ts
+src/generated/docs-urls.ts

@@ -1797,3 +1797,63 @@ kbd {
   color: var(--color-fd-foreground);
 }
 
+
+/* ---------------------------------------------------------------------------
+   Docs chrome panels. The reference passes each overlay a className; this app's
+   kit compound parts take none, so a panel is found by the marker its content
+   carries ([data-chrome]) and styled here, exactly where the reference's
+   className sat. Example panels never carry the marker, so nothing leaks.
+--------------------------------------------------------------------------- */
+
+/* The search dialog's panel: the reference's DialogContent + Search classes,
+   desktop and phone. */
+[data-ui-kit-layer-root] [data-slot="dialog-content"]:has([data-chrome="search"]) {
+  position: fixed;
+  top: 12vh;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  width: calc(100vw - 3rem);
+  max-width: 37rem;
+  max-height: min(32rem, 76vh);
+  overflow: hidden;
+  border-radius: var(--radius-3xl);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  box-shadow: 0 0 0 1px var(--foreground);
+  outline: none;
+}
+
+[data-ui-kit-layer-root] [data-slot="dialog-content"]:has([data-chrome="search"]) > [data-slot="content"] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The search palette has no backdrop, like the reference's. */
+[data-ui-kit-layer-root] [data-dialog-backdrop]:has(+ [data-slot="dialog-content"]:has([data-chrome="search"])) {
+  display: none;
+}
+
+@media (max-width: 1023.98px) {
+  [data-ui-kit-layer-root] [data-slot="dialog-content"]:has([data-chrome="search"]) {
+    top: 3.5rem;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: none;
+    transform: none;
+    border-radius: 0;
+    background: var(--canvas);
+    color: var(--foreground);
+    font-size: 1.125rem;
+    box-shadow: none;
+  }
+}

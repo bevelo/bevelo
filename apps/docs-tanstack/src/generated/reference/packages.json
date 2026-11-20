@@ -264,8 +264,8 @@
       "path": "apps/docs-tanstack",
       "description": null,
       "entryPoints": 0,
-      "modules": 60,
-      "lines": 6868,
+      "modules": 77,
+      "lines": 8602,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/examples",

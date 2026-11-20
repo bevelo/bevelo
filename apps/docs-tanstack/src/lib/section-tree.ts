@@ -153,3 +153,58 @@ export function docsTree(): Root {
   const tree = source.getPageTree();
   return { ...tree, children: tree.children.map(groupNode) };
 }
+// --- Section trees, ported from the reference docs' lib/section-tree.ts ---
+// docsTree() already carries the family grouping; these pick one section's
+// subtree out of it and flatten it for lists.
+
+import { flattenTree } from "fumadocs-core/page-tree";
+import type { Section } from "./sections";
+
+const frameworkSectionIds = ["react", "vue", "svelte", "solid", "web-components"] as const;
+
+/** A section's sidebar: the folder under /docs whose home is /docs/<section>. */
+function sectionTree(section: Section, tree: Root = docsTree()) {
+  const home = `/docs/${section}`;
+  const folder = tree.children.find(
+    (node) =>
+      node.type === "folder" &&
+      (node.index?.url === home ||
+        node.children.some((child) => child.type === "page" && child.url === home)),
+  );
+  if (folder?.type !== "folder") {
+    return undefined;
+  }
+  return {
+    name: folder.name,
+    children: [...(folder.index ? [folder.index] : []), ...folder.children],
+  } satisfies Root;
+}
+
+/** The sidebar for pages outside every section: the shared folders and the
+ * top-level pages, without the five framework trees. A framework folder is
+ * known by its index's /docs/<framework> url or by the urls of its pages. */
+function overviewTree(tree: Root = docsTree()): Root {
+  const isFrameworkNode = (node: Node) => {
+    if (node.type !== "folder") {
+      return false;
+    }
+    const segment = (node.index?.url ?? "").split("/")[2];
+    if (frameworkSectionIds.includes(segment as (typeof frameworkSectionIds)[number])) {
+      return true;
+    }
+    return flattenTree(node.children).some((page) =>
+      frameworkSectionIds.some((id) => page.url.startsWith(`/docs/${id}/`)),
+    );
+  };
+  return { name: "", children: tree.children.filter((node) => !isFrameworkNode(node)) };
+}
+
+/** A section's pages in sidebar order, for lists that predate a query. */
+function sectionPages(tree: Root) {
+  return flattenTree(tree.children).map((page) => ({
+    name: String(page.name),
+    url: page.url,
+  }));
+}
+
+export { overviewTree, sectionPages, sectionTree };

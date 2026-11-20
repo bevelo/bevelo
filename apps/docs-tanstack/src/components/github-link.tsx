@@ -1,15 +1,23 @@
-import type { ComponentProps } from "react";
+import { cn } from "cn";
 
-/** The GitHub mark, in currentColor, as an icon button beside the search field. */
-export function GitHubLink({ className, ...props }: ComponentProps<"a">) {
+function GitHubLink({
+  grow,
+  className,
+}: {
+  grow?: boolean;
+  className?: string;
+}) {
   return (
     <a
       href="https://github.com/ui-kit/ui-kit"
       target="_blank"
       rel="noreferrer"
       aria-label="GitHub"
-      className={className === undefined ? "site-icon-button site-github" : "site-icon-button site-github " + className}
-      {...props}
+      data-press={grow ? "grow" : undefined}
+      className={cn(
+        "hit-area inline-flex size-8 items-center justify-center rounded-2xl text-subtle outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30",
+        className,
+      )}
     >
       <svg aria-hidden viewBox="0 0 16 16" width="16" height="16">
         <path
@@ -22,3 +30,5 @@ export function GitHubLink({ className, ...props }: ComponentProps<"a">) {
     </a>
   );
 }
+
+export { GitHubLink };

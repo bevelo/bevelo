@@ -18,6 +18,7 @@ import { Route as DocsIndexRouteImport } from './routes/docs/index'
 import { Route as DocsSplatRouteImport } from './routes/docs/$'
 import { Route as MdSplatRouteImport } from './routes/md/$'
 import { Route as OgSplatRouteImport } from './routes/og/$'
+import { Route as ApiSearchFrameworkRouteImport } from './routes/api/search/$framework'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -64,27 +65,34 @@ const OgSplatRoute = OgSplatRouteImport.update({
   path: '/og/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSearchFrameworkRoute = ApiSearchFrameworkRouteImport.update({
+  id: '/$framework',
+  path: '/$framework',
+  getParentRoute: () => ApiSearchRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/docs': typeof DocsRouteWithChildren
   '/llms.txt': typeof LlmsDottxtRoute
   '/md': typeof MdRouteWithChildren
-  '/api/search': typeof ApiSearchRoute
+  '/api/search': typeof ApiSearchRouteWithChildren
   '/docs/$': typeof DocsSplatRoute
   '/md/$': typeof MdSplatRoute
   '/og/$': typeof OgSplatRoute
   '/docs/': typeof DocsIndexRoute
+  '/api/search/$framework': typeof ApiSearchFrameworkRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/md': typeof MdRouteWithChildren
-  '/api/search': typeof ApiSearchRoute
+  '/api/search': typeof ApiSearchRouteWithChildren
   '/docs/$': typeof DocsSplatRoute
   '/md/$': typeof MdSplatRoute
   '/og/$': typeof OgSplatRoute
   '/docs': typeof DocsIndexRoute
+  '/api/search/$framework': typeof ApiSearchFrameworkRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -92,11 +100,12 @@ export interface FileRoutesById {
   '/docs': typeof DocsRouteWithChildren
   '/llms.txt': typeof LlmsDottxtRoute
   '/md': typeof MdRouteWithChildren
-  '/api/search': typeof ApiSearchRoute
+  '/api/search': typeof ApiSearchRouteWithChildren
   '/docs/$': typeof DocsSplatRoute
   '/md/$': typeof MdSplatRoute
   '/og/$': typeof OgSplatRoute
   '/docs/': typeof DocsIndexRoute
+  '/api/search/$framework': typeof ApiSearchFrameworkRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -110,6 +119,7 @@ export interface FileRouteTypes {
     | '/md/$'
     | '/og/$'
     | '/docs/'
+    | '/api/search/$framework'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -120,6 +130,7 @@ export interface FileRouteTypes {
     | '/md/$'
     | '/og/$'
     | '/docs'
+    | '/api/search/$framework'
   id:
     | '__root__'
     | '/'
@@ -131,6 +142,7 @@ export interface FileRouteTypes {
     | '/md/$'
     | '/og/$'
     | '/docs/'
+    | '/api/search/$framework'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -138,7 +150,7 @@ export interface RootRouteChildren {
   DocsRoute: typeof DocsRouteWithChildren
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   MdRoute: typeof MdRouteWithChildren
-  ApiSearchRoute: typeof ApiSearchRoute
+  ApiSearchRoute: typeof ApiSearchRouteWithChildren
   OgSplatRoute: typeof OgSplatRoute
 }
 
@@ -207,6 +219,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OgSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/search/$framework': {
+      id: '/api/search/$framework'
+      path: '/$framework'
+      fullPath: '/api/search/$framework'
+      preLoaderRoute: typeof ApiSearchFrameworkRouteImport
+      parentRoute: typeof ApiSearchRoute
+    }
   }
 }
 
@@ -232,12 +251,24 @@ const MdRouteChildren: MdRouteChildren = {
 
 const MdRouteWithChildren = MdRoute._addFileChildren(MdRouteChildren)
 
+interface ApiSearchRouteChildren {
+  ApiSearchFrameworkRoute: typeof ApiSearchFrameworkRoute
+}
+
+const ApiSearchRouteChildren: ApiSearchRouteChildren = {
+  ApiSearchFrameworkRoute: ApiSearchFrameworkRoute,
+}
+
+const ApiSearchRouteWithChildren = ApiSearchRoute._addFileChildren(
+  ApiSearchRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DocsRoute: DocsRouteWithChildren,
   LlmsDottxtRoute: LlmsDottxtRoute,
   MdRoute: MdRouteWithChildren,
-  ApiSearchRoute: ApiSearchRoute,
+  ApiSearchRoute: ApiSearchRouteWithChildren,
   OgSplatRoute: OgSplatRoute,
 }
 export const routeTree = rootRouteImport

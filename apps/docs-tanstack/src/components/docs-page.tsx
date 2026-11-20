@@ -1,14 +1,19 @@
 import { ComponentHeader } from "@/components/component-meta";
-import { PageToc } from "@/components/site/page-toc";
+import { DocsArticle, PrevNextButtons } from "@/components/docs-article";
+import { DocsLayout } from "@/components/docs-layout";
+import { CurrentTocProvider } from "@/components/toc-context";
 import { getMDXComponents } from "@/components/mdx";
+import { PageFramework } from "@/components/site-preferences";
 import { ExampleDataContext } from "@/lib/example-data";
 import type { DocsFramework, ExamplePageData } from "@/lib/example-data";
 import { isDocsFramework } from "@/lib/example-data";
 import { ogImageSize } from "@/lib/og-image";
 import { registryComponent } from "@/lib/registry";
+import { isSection, type Section } from "@/lib/sections";
+import { overviewTree, sectionTree } from "@/lib/section-tree";
 import { pageTitle, SITE_DESCRIPTION } from "@/lib/site";
 import { source } from "@/lib/source";
-import { DocsBody, DocsPage } from "fumadocs-ui/page";
+import { flattenTree } from "fumadocs-core/page-tree";
 import { notFound } from "@tanstack/react-router";
 
 // What the Next app's app/docs/[[...slug]]/page.tsx did, as one component. One
@@ -33,6 +38,25 @@ export function pageTargetOf(
   return undefined;
 }
 
+function urlOf(slug: string[]): string {
+  return "/docs" + (slug.length === 0 ? "" : "/" + slug.join("/"));
+}
+
+/** The page's neighbours in its section's sidebar order, like the reference's prev/next. */
+function neighbours(url: string, slug: string[]) {
+  const first = slug[0] ?? "";
+  const section = isSection(first) ? (first as Section) : undefined;
+  const tree = section === undefined ? overviewTree() : (sectionTree(section) ?? overviewTree());
+  const pages = flattenTree(tree.children);
+  const index = pages.findIndex((page) => page.url === url);
+  if (index === -1) {
+    return { previous: undefined, next: undefined };
+  }
+  const toNeighbour = (page: (typeof pages)[number] | undefined) =>
+    page === undefined ? undefined : { name: page.name, url: page.url };
+  return { previous: toNeighbour(pages[index - 1]), next: toNeighbour(pages[index + 1]) };
+}
+
 /**
  * One docs page's body. The route decides the slug and that it exists.
  */
@@ -51,12 +75,10 @@ export function DocsPageContent({
     throw notFound();
   }
   const target = pageTargetOf(slug);
+  const url = page.url ?? urlOf(slug);
+  const { previous, next } = neighbours(url, slug);
   const MDX = page.data.body;
-  const body = (
-    <DocsBody>
-      <MDX components={getMDXComponents()} />
-    </DocsBody>
-  );
+  const body = <MDX components={getMDXComponents()} />;
   // The loader resolves example data for whatever <ComponentExample> markers
   // the page carries - a component page's own variants, or the several
   // components a core guide embeds - so the provider wraps every page that
@@ -67,35 +89,46 @@ export function DocsPageContent({
     ) : (
       <ExampleDataContext.Provider value={exampleData}>{body}</ExampleDataContext.Provider>
     );
+
+  const article = (
+    <DocsArticle
+      toc={page.data.toc}
+      url={url}
+      title={page.data.title}
+      description={page.data.description}
+      previous={previous}
+      next={next}
+      header={
+        target === undefined ? undefined : (
+          <div className="mb-10 flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              {/* The title carries the package chip and the description sits under
+                  it, as on the reference's component pages; the MDX's
+                  <ComponentMeta /> marker follows with the pattern and count links. */}
+              <ComponentHeader component={target.component} framework={target.framework} />
+            </div>
+            <PrevNextButtons previous={previous} next={next} />
+          </div>
+        )
+      }
+    >
+      {content}
+    </DocsArticle>
+  );
+
+  const framed =
+    target?.framework === undefined ? (
+      article
+    ) : (
+      <PageFramework framework={target.framework}>{article}</PageFramework>
+    );
+
   return (
-    <DocsPage toc={page.data.toc} full={page.data.full} tableOfContent={{ component: <PageToc /> }}>
-      {target === undefined ? (
-        <>
-          {/* The reference article's header: 28px title, subtle description. */}
-          <header className="mb-10">
-            <h1 className="text-[28px] leading-tight font-medium tracking-[-0.02em] text-balance text-foreground">
-              {page.data.title}
-            </h1>
-            {page.data.description !== undefined && (
-              <p className="mt-3 text-[17px] leading-relaxed text-pretty text-subtle sm:text-[15px]">
-                {page.data.description}
-              </p>
-            )}
-          </header>
-          {content}
-        </>
-      ) : (
-        // The reference's article is narrower than the shell's page column: a
-        // 42rem measure, the same as the reference's max-w-2xl prose column.
-        <div className="max-w-[42rem]">
-          {/* The title carries the package chip and the description sits under
-              it, as on the reference's component pages; the MDX's
-              <ComponentMeta /> marker follows with the pattern and count links. */}
-          <ComponentHeader component={target.component} framework={target.framework} />
-          {content}
-        </div>
-      )}
-    </DocsPage>
+    <DocsLayout>
+      <CurrentTocProvider url={url} toc={page.data.toc}>
+        {framed}
+      </CurrentTocProvider>
+    </DocsLayout>
   );
 }
 

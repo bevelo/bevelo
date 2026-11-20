@@ -1,5 +1,10 @@
+import { Link } from "@/components/link";
+import { MobileNav } from "@/components/mobile-nav";
+import { Search } from "@/components/search";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
-import { SiteMobileBar } from "@/components/site/site-mobile-bar";
+import { SitePreferences } from "@/components/site-preferences";
+import { Preferences } from "@/lib/preferences";
 import { SITE_DESCRIPTION } from "@/lib/site";
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { RootProvider } from "fumadocs-ui/provider/tanstack";
@@ -28,9 +33,13 @@ import "@/styles/global.css";
  *
  * RootProvider is the TanStack adapter of the same provider: it hands fumadocs
  * TanStack Router's Link, usePathname, useRouter and useParams
- * (fumadocs-core/framework/tanstack), so the sidebar's active link, the search
- * dialog's navigation and any fumadocs link land in the router rather than
- * reloading the document.
+ * (fumadocs-core/framework/tanstack), so links and the active state land in the
+ * router rather than reloading the document.
+ *
+ * The chrome is the reference docs': the desktop header, the phone header and
+ * its menu, the search dialog and the footer, with the preference attributes
+ * (theme, framework, package manager, styling) set before first paint by the
+ * inline script and kept in step by <Preferences>.
  */
 export const Route = createRootRoute({
   head: () => ({
@@ -47,18 +56,30 @@ export const Route = createRootRoute({
   notFoundComponent: NotFound,
 });
 
+// The same attributes lib/preferences.ts reflects, read before first paint so
+// a saved theme or framework never flashes the default. Values are the JSON
+// createPreferences writes.
+const preferenceScript = `(()=>{try{const d=document.documentElement;for(const[k,a]of[["theme","data-color-scheme"],["framework","data-framework"],["tabs:package-manager","data-package-manager"],["tabs:styling","data-styling"]]){const v=JSON.parse(localStorage.getItem(k)??"null");if(typeof v==="string"&&v!=="")d.setAttribute(a,v)}}catch{}})()`;
+
 function Root() {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: preferenceScript }} />
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <HeadContent />
       </head>
       <body className="site-body">
-        <RootProvider>
-          <SiteHeader />
-          <SiteMobileBar />
-          <Outlet />
+        <RootProvider components={{ Link }}>
+          <Preferences>
+            <SitePreferences>
+              <SiteHeader />
+              <MobileNav />
+              <Outlet />
+              <SiteFooter />
+              <Search />
+            </SitePreferences>
+          </Preferences>
         </RootProvider>
         <Scripts />
       </body>
