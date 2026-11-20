@@ -92,12 +92,17 @@ export function createRepeat(options: RepeatOptions): Repeat {
       let timer: ReturnType<typeof setTimeout> | undefined;
       let repeats = 0;
       let active = false;
+      /** The pointer and button holding the repeat; only they may end it. */
+      let activePointerId: number | undefined;
+      let activeButton: number | undefined;
 
       const stop = (): void => {
         if (!active) {
           return;
         }
         active = false;
+        activePointerId = undefined;
+        activeButton = undefined;
         if (timer !== undefined) {
           clearTimeout(timer);
           timer = undefined;
@@ -133,6 +138,8 @@ export function createRepeat(options: RepeatOptions): Repeat {
           return;
         }
         active = true;
+        activePointerId = e.pointerId;
+        activeButton = e.button;
         repeats = 0;
         sink.set(element, "data-repeat-holding", "");
         view?.addEventListener("blur", stop);
@@ -145,6 +152,28 @@ export function createRepeat(options: RepeatOptions): Repeat {
         timer = setTimeout(fire, repeatDelay(plan, repeats));
       };
 
+      // A release, cancel or leave ends the repeat only for the pointer and
+      // button that started it: an auxiliary click's pointerup or a second
+      // finger's lift must not stop a hold the user is still making.
+      const onPointerEnd = (event: Event): void => {
+        if (!active) {
+          return;
+        }
+        const e = event as PointerEvent;
+        if (activePointerId !== undefined && typeof e.pointerId === "number" && e.pointerId !== activePointerId) {
+          return;
+        }
+        if (
+          event.type === "pointerup" &&
+          activeButton !== undefined &&
+          typeof e.button === "number" &&
+          e.button !== activeButton
+        ) {
+          return;
+        }
+        stop();
+      };
+
       // A long press would otherwise raise the platform's context menu
       // mid-gesture; while held, the press owns the pointer.
       const onContextMenu = (event: Event): void => {
@@ -154,17 +183,17 @@ export function createRepeat(options: RepeatOptions): Repeat {
       };
 
       element.addEventListener("pointerdown", onPointerDown);
-      element.addEventListener("pointerup", stop);
-      element.addEventListener("pointercancel", stop);
-      element.addEventListener("pointerleave", stop);
+      element.addEventListener("pointerup", onPointerEnd);
+      element.addEventListener("pointercancel", onPointerEnd);
+      element.addEventListener("pointerleave", onPointerEnd);
       element.addEventListener("contextmenu", onContextMenu);
 
       return () => {
         stop();
         element.removeEventListener("pointerdown", onPointerDown);
-        element.removeEventListener("pointerup", stop);
-        element.removeEventListener("pointercancel", stop);
-        element.removeEventListener("pointerleave", stop);
+        element.removeEventListener("pointerup", onPointerEnd);
+        element.removeEventListener("pointercancel", onPointerEnd);
+        element.removeEventListener("pointerleave", onPointerEnd);
         element.removeEventListener("contextmenu", onContextMenu);
         view?.removeEventListener("blur", stop);
         sink.restore?.();

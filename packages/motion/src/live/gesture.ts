@@ -126,6 +126,12 @@ interface Press {
   /** undefined when the event carried none: a synthetic press still ends. */
   readonly pointerId: number | undefined;
   /**
+   * The button or contact that started the press. A right/middle/side click or
+   * a pen barrel fires its own pointerup on the same pointer while the press is
+   * held; only the press button's release may end it.
+   */
+  readonly button: number | undefined;
+  /**
    * Whether this press counts as hover. A touch press does not: a held finger is not a
    * hovering mouse, and treating it as one lifts the element back to its hover style the
    * press just lowered it from.
@@ -169,6 +175,18 @@ function isTouchPointer(event: Event): boolean {
 function endsPress(held: Press, event: Event): boolean {
   const id = pointerFields(event).pointerId;
   return held.pointerId === undefined || id === undefined || id === held.pointerId;
+}
+
+/**
+ * Whether a pointerup is the release of the press's own button. An auxiliary
+ * click's pointerup carries the same pointerId, so the id check alone cannot
+ * tell it apart. Undefined on either side is accepted, the same compromise
+ * endsPress makes for a synthetic event that reports no fields.
+ */
+function releasesPress(held: Press, event: Event): boolean {
+  if (!endsPress(held, event)) return false;
+  const button = pointerFields(event).button;
+  return held.button === undefined || button === undefined || button === held.button;
 }
 
 /**
@@ -286,6 +304,7 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
     if (fields.pointerType === "mouse" && fields.button !== undefined && fields.button !== 0) return;
     press = {
       pointerId: fields.pointerId,
+      button: fields.button,
       hover: fields.pointerType !== "touch",
       document: binding.document,
     };
@@ -295,7 +314,7 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
 
   const onDocumentPointerUp = (event: Event): void => {
     const held = press;
-    if (held === null || !endsPress(held, event)) return;
+    if (held === null || !releasesPress(held, event)) return;
     endPress();
     publish();
   };

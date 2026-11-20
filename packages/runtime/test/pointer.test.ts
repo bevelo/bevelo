@@ -404,6 +404,40 @@ describe("createPointerTracker", () => {
     expect(tracker.active).toBe(false);
   });
 
+  it("ignores a non-primary-button release mid-drag", () => {
+    const node = mount();
+    const { tracker, signals } = createTestTracker();
+    tracker.attach(node);
+    node.dispatchEvent(down({ clientX: 0, clientY: 0, timeStamp: 1000 }));
+    document.dispatchEvent(move(10, 0, 1010));
+    expect(phases(signals)).toEqual(["press", "activate"]);
+
+    // A right/middle/side-button press and release fires pointerup on the same
+    // pointer while the drag button is still held. Only the button that started
+    // the press may end it — anything else drops the item mid-gesture.
+    document.dispatchEvent(up(10, 0, 1020, { button: 2 }));
+    document.dispatchEvent(up(10, 0, 1030, { button: 1 }));
+    document.dispatchEvent(up(10, 0, 1040, { button: 3 }));
+    expect(phases(signals)).toEqual(["press", "activate"]);
+    expect(tracker.active).toBe(true);
+
+    document.dispatchEvent(up(20, 0, 1050, { button: 0 }));
+    expect(phases(signals)).toEqual(["press", "activate", "release"]);
+  });
+
+  it("ignores a foreign pointer's cancel and contextmenu", () => {
+    const { tracker, signals } = pressedAndActive();
+    // A second finger's pointercancel or long-press contextmenu carries its own
+    // pointerId; neither may end the drag the first pointer owns.
+    document.dispatchEvent(pointerEvent("pointercancel", { pointerId: 2, timeStamp: 1020 }));
+    document.dispatchEvent(pointerEvent("contextmenu", { pointerId: 2, timeStamp: 1030 }));
+    expect(phases(signals)).toEqual(["press", "activate"]);
+    expect(tracker.active).toBe(true);
+
+    document.dispatchEvent(pointerEvent("pointercancel", { pointerId: 1, timeStamp: 1040 }));
+    expect(phases(signals)).toEqual(["press", "activate", "cancel:native"]);
+  });
+
   it("ends a press that never activated with a release, and is never active", () => {
     const node = mount();
     const { tracker, signals } = createTestTracker();

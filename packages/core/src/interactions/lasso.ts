@@ -81,6 +81,9 @@ interface Session {
   readonly scope: Element | Document;
   readonly doc: Document;
   readonly sink: AttrSink;
+  /** The pointer and button that started the lasso; only they may move or end it. */
+  readonly pointerId: number;
+  readonly button: number;
   readonly from: { x: number; y: number };
   readonly items: readonly MarqueeItem[];
   readonly marquee: MarqueeOptions;
@@ -131,6 +134,9 @@ export function createLasso(options: LassoOptions): Lasso {
       return;
     }
     const e = event as PointerEvent;
+    if (e.pointerId !== s.pointerId) {
+      return;
+    }
     compute(s, e.clientX, e.clientY);
   }
 
@@ -140,11 +146,21 @@ export function createLasso(options: LassoOptions): Lasso {
       return;
     }
     const e = event as PointerEvent;
+    if (e.pointerId !== s.pointerId || e.button !== s.button) {
+      return;
+    }
     compute(s, e.clientX, e.clientY);
     endSession(true);
   }
 
-  function onPointerCancel(): void {
+  function onPointerCancel(event: Event): void {
+    const s = session;
+    if (s === null) {
+      return;
+    }
+    if ((event as PointerEvent).pointerId !== s.pointerId) {
+      return;
+    }
     endSession(false);
   }
 
@@ -175,6 +191,8 @@ export function createLasso(options: LassoOptions): Lasso {
       scope,
       doc: scope instanceof Document ? scope : scope.ownerDocument,
       sink,
+      pointerId: event.pointerId,
+      button: event.button,
       from: { x: event.clientX, y: event.clientY },
       items,
       marquee,

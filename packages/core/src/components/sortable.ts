@@ -310,6 +310,14 @@ export const sortable = defineComponent({
     });
     /** The last pointer position; autoscroll polls it between pointer events. */
     let lastPointer: Point = ORIGIN;
+    /**
+     * The press the pointer handlers are feeding: its pointer and its button.
+     * A right/middle/side click or a second finger fires pointer events on the
+     * same root, and feeding them to the sensor would end or steer a drag they
+     * do not own — the same guard runtime/pointer.ts keeps for its tracker.
+     */
+    let pressPointerId: number | undefined;
+    let pressButton: number | undefined;
     /** Edge-scroll loop state: the interval, and the previous tick's timestamp. */
     let scrollTimer: ReturnType<typeof setInterval> | undefined;
     let scrollLastAt = 0;
@@ -1075,6 +1083,10 @@ export const sortable = defineComponent({
       // A press while another gesture owns the list is ignored: feeding it to
       // the sensor would make its later pointerup look like a second drag ending.
       if (!m.machine.matches("idle")) return;
+      // Only the primary mouse button may start a press — a right-click must
+      // keep its context menu and its focus, not preventDefault and a sensor
+      // press it can never complete.
+      if (event.pointerType === "mouse" && event.button !== 0) return;
       const id = idAt(event.target);
       if (id === undefined) return;
       // The press belongs to the list: stop the browser starting a selection and
@@ -1082,6 +1094,8 @@ export const sortable = defineComponent({
       event.preventDefault();
       elements.get(id)?.focus();
       activePointerType = event.pointerType;
+      pressPointerId = event.pointerId;
+      pressButton = event.button;
       lastPointer = pointOf(event);
       feedPointer({ type: "pointerdown", id, pointerId: event.pointerId, at: pointOf(event) });
       // A touch drag is a long-press: the sensor only sees real moves, and a
@@ -1108,8 +1122,13 @@ export const sortable = defineComponent({
       }
     };
 
+    /** True while the event belongs to the press the sensor is tracking. */
+    const ownsPress = (event: PointerEvent): boolean =>
+      pressPointerId === undefined || event.pointerId === pressPointerId;
+
     const onPointerMove = (event: Event): void => {
       if (!(event instanceof PointerEvent) || props.peek().disabled) return;
+      if (!ownsPress(event)) return;
       lastPointer = pointOf(event);
       holdPoint = lastPointer;
       feedPointer({ type: "pointermove", pointerId: event.pointerId, at: pointOf(event) });
@@ -1121,14 +1140,23 @@ export const sortable = defineComponent({
 
     const onPointerUp = (event: Event): void => {
       if (!(event instanceof PointerEvent)) return;
+      // Only the press pointer's release of the press button ends the drag: a
+      // second finger's lift, or a right/middle/side-button release on the same
+      // pointer, must not read as the drop the user never made.
+      if (!ownsPress(event) || event.button !== pressButton) return;
       clearHoldTimer();
+      pressPointerId = undefined;
+      pressButton = undefined;
       feedPointer({ type: "pointerup", pointerId: event.pointerId, at: pointOf(event) });
       releaseCapture(event.pointerId);
     };
 
     const onPointerCancel = (event: Event): void => {
       if (!(event instanceof PointerEvent)) return;
+      if (!ownsPress(event)) return;
       clearHoldTimer();
+      pressPointerId = undefined;
+      pressButton = undefined;
       feedPointer({ type: "pointercancel", pointerId: event.pointerId, at: pointOf(event) });
       releaseCapture(event.pointerId);
     };

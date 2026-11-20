@@ -74,6 +74,8 @@ export interface Area<T> {
 interface Session {
   readonly pad: Element;
   readonly pointerId: number;
+  /** The button that started the gesture; only its release ends the session. */
+  readonly button: number;
   readonly doc: Document;
   readonly sink: AttrSink;
 }
@@ -128,6 +130,11 @@ export function createArea<T>(options: AreaOptions<T>): Area<T> {
     if (e.pointerId !== s.pointerId) {
       return;
     }
+    // An auxiliary button's release carries the same pointerId; only the
+    // gesture button's up ends the session.
+    if (e.button !== s.button) {
+      return;
+    }
     emit(s.pad, e);
     endSession(s);
   }
@@ -154,7 +161,7 @@ export function createArea<T>(options: AreaOptions<T>): Area<T> {
     if (event.pointerType === "mouse" && event.button !== 0) {
       return false;
     }
-    session = { pad, pointerId: event.pointerId, doc: pad.ownerDocument, sink };
+    session = { pad, pointerId: event.pointerId, button: event.button, doc: pad.ownerDocument, sink };
     try {
       (pad as HTMLElement).setPointerCapture?.(event.pointerId);
     } catch {

@@ -53,6 +53,13 @@ interface Press {
   readonly document: Document;
   readonly window: Window | null;
   readonly pointerId: number;
+  /**
+   * The button or contact that started the press. A mouse reports 0 for the
+   * primary button, but a right/middle/side click or a pen barrel fires its own
+   * pointerdown and pointerup on the same pointer while the drag is held — only
+   * this button's release may end the press, or the drag drops mid-gesture.
+   */
+  readonly button: number;
   readonly startX: number;
   readonly startY: number;
   /** Last accepted sample: the base for velocity. */
@@ -246,14 +253,21 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
   const onPointerUp = (event: PointerEvent): void => {
     const current = press;
     if (current === null || event.pointerId !== current.pointerId) return;
-    // The up event carries the last real position, so it is sampled before the
-    // release: a flick's final velocity is the one the momentum policy needs.
+    // Only the button that started the press releases it. The up event carries
+    // the last real position, so it is sampled before the release: a flick's
+    // final velocity is the one the momentum policy needs.
+    if (event.button !== current.button) return;
     sample(current, event);
     endPress();
     emit({ phase: "release", ...base(current) });
   };
 
-  const onPointerCancel = (): void => {
+  const onPointerCancel = (event: PointerEvent): void => {
+    const current = press;
+    // Scoped to the press's pointer like every other pointer event: a second
+    // finger's cancel (its scroll was taken over, its contact lifted) must not
+    // end the drag the first pointer owns.
+    if (current === null || event.pointerId !== current.pointerId) return;
     cancel("native");
   };
 
@@ -261,7 +275,13 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
     if (event.key === "Escape") cancel("escape");
   };
 
-  const onContextMenu = (): void => {
+  const onContextMenu = (event: Event): void => {
+    const current = press;
+    if (current === null) return;
+    // contextmenu is a PointerEvent in Chromium and a MouseEvent elsewhere; only
+    // a menu the press's own pointer asked for may cancel the drag.
+    const id = (event as PointerEvent).pointerId;
+    if (typeof id === "number" && id !== current.pointerId) return;
     cancel("contextmenu");
   };
 
@@ -352,6 +372,7 @@ export function createPointerTracker(options: PointerTrackerOptions): PointerTra
       document: doc,
       window: doc.defaultView,
       pointerId: event.pointerId,
+      button: event.button,
       startX: event.clientX,
       startY: event.clientY,
       lastX: event.clientX,

@@ -129,6 +129,8 @@ interface Gesture {
   readonly row: Element;
   readonly key: string;
   readonly pointerId: number;
+  /** The button that started the gesture; only its release ends it. */
+  readonly button: number;
   readonly doc: Document;
   readonly startX: number;
   readonly startY: number;
@@ -368,7 +370,7 @@ export function createSwipeActions(options: SwipeActionsOptions = {}): SwipeActi
           return;
         }
         const e = event as PointerEvent;
-        if (e.pointerId !== g.pointerId) {
+        if (e.pointerId !== g.pointerId || e.button !== g.button) {
           return;
         }
         const t = readTime(e);
@@ -409,9 +411,12 @@ export function createSwipeActions(options: SwipeActionsOptions = {}): SwipeActi
         finishGesture(g);
       };
 
-      const onPointerCancel = (): void => {
+      const onPointerCancel = (event: Event): void => {
         const g = gesture;
         if (g === null || g.phase === "done") {
+          return;
+        }
+        if ((event as PointerEvent).pointerId !== g.pointerId) {
           return;
         }
         clearGestureDom(g);
@@ -458,6 +463,7 @@ export function createSwipeActions(options: SwipeActionsOptions = {}): SwipeActi
           row,
           key,
           pointerId: e.pointerId,
+          button: e.button,
           doc: row.ownerDocument,
           startX: e.clientX,
           startY: e.clientY,

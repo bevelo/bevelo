@@ -70,6 +70,9 @@ interface Session {
   readonly doc: Document;
   readonly sink: AttrSink;
   readonly sel: string;
+  /** The pointer and button that started the drag; only they may move or end it. */
+  readonly pointerId: number;
+  readonly button: number;
   anchor: CellAddress;
   end: CellAddress;
 }
@@ -149,6 +152,9 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
       return;
     }
     const e = event as PointerEvent;
+    if (e.pointerId !== s.pointerId) {
+      return;
+    }
     const cell = cellAt(e.clientX, e.clientY, s.scope, s.sel);
     if (cell !== undefined && (cell.row !== s.end.row || cell.column !== s.end.column)) {
       s.end = cell;
@@ -163,6 +169,9 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
       return;
     }
     const e = event as PointerEvent;
+    if (e.pointerId !== s.pointerId || e.button !== s.button) {
+      return;
+    }
     const cell = cellAt(e.clientX, e.clientY, s.scope, s.sel);
     if (cell !== undefined) {
       s.end = cell;
@@ -171,9 +180,12 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
     endSession();
   }
 
-  function onPointerCancel(): void {
+  function onPointerCancel(event: Event): void {
     const s = session;
     if (s === null) {
+      return;
+    }
+    if ((event as PointerEvent).pointerId !== s.pointerId) {
       return;
     }
     // A cancelled gesture keeps the last published range — like swipe, the
@@ -221,6 +233,8 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
       doc: scope instanceof Document ? scope : scope.ownerDocument,
       sink,
       sel,
+      pointerId: event.pointerId,
+      button: event.button,
       anchor: anchorCell,
       end: endCell,
     };

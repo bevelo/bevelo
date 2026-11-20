@@ -73,6 +73,8 @@ interface Session {
   readonly element: Element;
   readonly targets: readonly Element[];
   readonly pointerId: number;
+  /** The button that started the drag; only its release ends the session. */
+  readonly button: number;
   readonly startX: number;
   readonly startY: number;
   readonly doc: Document;
@@ -173,7 +175,7 @@ export function createMove(options: MoveOptions = {}): Move {
       return;
     }
     const e = event as PointerEvent;
-    if (e.pointerId !== s.pointerId) {
+    if (e.pointerId !== s.pointerId || e.button !== s.button) {
       return;
     }
     const total = track(e, s);
@@ -207,6 +209,7 @@ export function createMove(options: MoveOptions = {}): Move {
       element,
       targets,
       pointerId: event.pointerId,
+      button: event.button,
       startX: event.clientX,
       startY: event.clientY,
       doc: element.ownerDocument,

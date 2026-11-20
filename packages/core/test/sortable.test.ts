@@ -91,7 +91,7 @@ function item(instance: Instance, id: string): HTMLElement {
 function pointer(
   target: Element,
   type: string,
-  at: { clientX: number; clientY: number },
+  at: { clientX: number; clientY: number; button?: number },
   pointerId = 1,
 ): void {
   target.dispatchEvent(
@@ -263,6 +263,27 @@ describe("sortable pointer drag", () => {
     expect(calls).toEqual([["b", "a", "c"]]);
     expect(instance.element.getAttribute("data-state")).toBe("idle");
     expect(element.hasAttribute("data-dragging")).toBe(false);
+  });
+
+  it("does not drop on an auxiliary button's or another pointer's release", () => {
+    const calls: string[][] = [];
+    const instance = mount({ onReorder: (ids) => calls.push(ids) });
+    stubLayout(instance);
+    const element = dragPast(instance, "a", "b");
+    // A right/middle/side-button release fires pointerup on the same pointer
+    // while the drag button is still held; a second finger's lift carries its
+    // own pointerId. Neither is the drop the user did not make.
+    pointer(element, "pointerup", { clientX: 20, clientY: 70, button: 2 });
+    pointer(element, "pointerup", { clientX: 20, clientY: 70 }, 2);
+    pointer(element, "pointercancel", { clientX: 20, clientY: 70 }, 2);
+    settle();
+    expect(calls).toEqual([]);
+    expect(instance.element.getAttribute("data-state")).toBe("dragging");
+    expect(instance.api.order()).toEqual(["b", "a", "c"]);
+
+    pointer(element, "pointerup", { clientX: 20, clientY: 70 });
+    settle();
+    expect(calls).toEqual([["b", "a", "c"]]);
   });
 
   it("does not reorder until the host adopts the order", () => {

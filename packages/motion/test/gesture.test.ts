@@ -154,6 +154,19 @@ describe("createGestureState press", () => {
     expect(gestures.hovered).toBe(false);
   });
 
+  it("ignores an auxiliary button's release during a press", () => {
+    const { element, gestures } = fixture();
+    down(element, { button: 0 });
+    expect(gestures.pressed).toBe(true);
+    // A right/middle/side click fires pointerup on the same pointer while the
+    // press button is still held; it must not read as the release.
+    up(document.body, { button: 2 });
+    up(document.body, { button: 1 });
+    expect(gestures.pressed).toBe(true);
+    up(document.body, { button: 0 });
+    expect(gestures.pressed).toBe(false);
+  });
+
   it("ends a press on pointercancel", () => {
     const { element, gestures } = fixture();
     down(element);
