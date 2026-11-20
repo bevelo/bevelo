@@ -60,8 +60,20 @@ export type {
 } from "./session";
 export { createDragSession } from "./session";
 
-export type { DragItem, Orientation } from "./sortable";
-export { applySort, sortableStrategy } from "./sortable";
+export type {
+  DragItem,
+  Orientation,
+  SortingInput,
+  SortingStrategy,
+  SortingTransform,
+} from "./sortable";
+export {
+  applySort,
+  horizontalSortingStrategy,
+  rectSortingStrategy,
+  sortingStrategy,
+  verticalSortingStrategy,
+} from "./sortable";
 
 export type { DraggedPreview, DraggedPreviewOptions, MeasuredSource } from "./dom";
 export { announceDrag, draggedPreview, measureRects, observeRects } from "./dom";

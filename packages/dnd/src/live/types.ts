@@ -145,6 +145,12 @@ export interface DragControllerOptions {
   readonly ordering?: (input: { activeId: string; overId: string | undefined; order: readonly string[] }) => readonly string[];
   /** The document the pointer events come from. */
   readonly document?: Document;
+  /**
+   * The axis the sortable plan displaces on. Defaults to "vertical"; a
+   * horizontal list or a grid passes its own, exactly as it passes its
+   * collision strategy.
+   */
+  readonly orientation?: SortableOrientation;
 }
 
 /**
@@ -175,7 +181,11 @@ export interface DragController {
 export interface PlanEntry {
   readonly x: number;
   readonly y: number;
+  /** Uniform scale, when the move implies one (grid slots of differing sizes). */
   readonly scale?: number;
+  /** Per-axis scale, when x and y differ — dnd-kit's rectSortingStrategy answer. */
+  readonly scaleX?: number;
+  readonly scaleY?: number;
 }
 
 /** A spatial answer for a whole list or board: id to offset. */

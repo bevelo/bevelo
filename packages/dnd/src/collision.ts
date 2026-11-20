@@ -22,28 +22,20 @@ export interface CollisionCandidate {
  * What a strategy gets to look at.
  *
  * The active rect is the item's rect moved by the drag delta, so a strategy never
- * needs to know about the drag itself; candidates are the other items and never
- * include the active one, which is why a strategy cannot return the dragged item.
+ * needs to know about the drag itself. Candidates are the droppable rects, and
+ * they MAY include the active item's own slot: a sortable row is draggable and
+ * droppable under one id, so its untransformed rect competes like any other
+ * candidate's. That self-candidate is what makes "still home" answerable — the
+ * translated centre is closest to the home slot's centre until the drag has
+ * visibly entered a neighbour's territory, and the winner is then simply the
+ * nearest centre, exactly dnd-kit's closestCenter over droppableContainers.
+ * A caller whose active item holds no droppable role simply never offers its
+ * rect as a candidate.
  */
 export interface CollisionInput {
   readonly active: {
     readonly id: string;
     readonly rect: Rect;
-    /**
-     * The active item's position in the full item order the candidates were
-     * drawn from. Candidates never include it, so a slot strategy needs this
-     * to tell "still home" from "moved past a neighbour": without it the only
-     * answer available is the nearest candidate, which is always the adjacent
-     * one and reorders on the first pixel of travel.
-     */
-    readonly index?: number;
-    /**
-     * The active item's rect before the drag delta — its slot, not its
-     * translated position. A slot strategy reads the direction of travel from
-     * `rect` minus this, which decides which side of a midpoint tie the item
-     * lands on. Without it ties resolve as forward travel.
-     */
-    readonly originRect?: Rect;
   };
   readonly candidates: readonly CollisionCandidate[];
 }

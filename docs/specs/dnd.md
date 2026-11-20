@@ -53,8 +53,13 @@ no DOM at all.
 ### `src/sortable.ts`
 - `applySort(items: readonly { id: string; rect: Rect }[], activeId: string, overId: string): string[]`
   — pure permutation, stable, no allocation per item.
-- `sortableStrategy(orientation: "vertical" | "horizontal" | "grid")` returning a
-  collision strategy that respects the axis.
+- `verticalSortingStrategy` / `horizontalSortingStrategy` / `rectSortingStrategy`
+  (picked by `sortingStrategy(orientation)`) — dnd-kit's displacement
+  arithmetic: rows between active and over shift by one active-item pitch
+  plus the measured gap; the grid form moves each row to the rect arrayMove
+  would give it, scale included. `DragItem.droppable === false` excludes an
+  item from collision candidates; absent means droppable, so the active
+  item's own slot competes as a candidate (dnd-kit's self-droppable).
 
 ### `src/autoscroll.ts`
 - `computeAutoscroll({ pointer, viewport, threshold = 40, maxSpeed = 600, now, lastAt })`

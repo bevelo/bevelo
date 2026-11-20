@@ -187,6 +187,9 @@ function fixture(options: FixtureOptions = {}): Fixture {
     const node: DraggableNode = { id, element: mount() };
     nodes.set(id, node);
     space.registerDraggable(node);
+    // A sortable row is its own droppable, the way useSortable registers both:
+    // without it the row is not a collision candidate at all.
+    space.registerDroppable(node);
     space.place(id, rect);
   }
 

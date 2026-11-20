@@ -225,27 +225,29 @@ describe("withModifiers", () => {
         collision: closestCenter,
         items,
       });
-    const dragTo = (session: ReturnType<typeof makeSession>) => {
+    const dragTo = (session: ReturnType<typeof makeSession>, endY: number) => {
       session.dispatch({ type: "pointerdown", id: "a", pointerId: 1, at: { x: 50, y: 50 } });
       session.dispatch({ type: "pointermove", pointerId: 1, at: { x: 140, y: 60 } });
-      session.dispatch({ type: "pointermove", pointerId: 1, at: { x: 230, y: 70 } });
+      session.dispatch({ type: "pointermove", pointerId: 1, at: { x: 230, y: endY } });
     };
 
     // Unmodified, the whole gesture — activation travel included — is over the
     // item to the right: the delta is measured from the press, not from where
     // the threshold happened to trip.
     const freely = makeSession([]);
-    dragTo(freely);
+    dragTo(freely, 70);
     expect([freely.state.context.delta, freely.state.context.overId]).toEqual([
       { x: 180, y: 20 },
       "b",
     ]);
 
-    // With x frozen the same gesture is over the item below.
+    // With x frozen the same gesture travels further down before it is let go,
+    // so the translated centre crosses out of the home slot's territory — the
+    // self-droppable only wins while the drag is still near home.
     const locked = makeSession([axisLock("x")]);
-    dragTo(locked);
+    dragTo(locked, 140);
     expect([locked.state.context.delta, locked.state.context.overId]).toEqual([
-      { x: 0, y: 20 },
+      { x: 0, y: 90 },
       "c",
     ]);
   });

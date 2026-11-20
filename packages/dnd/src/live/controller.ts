@@ -37,7 +37,8 @@ import { createDragSession } from "../session";
 import type { PointerSensorEvent, PointerSensorState } from "../sensors";
 import { createPointerSensor } from "../sensors";
 import type { DragItem } from "../sortable";
-import { applySort, sortableStrategy } from "../sortable";
+import { applySort } from "../sortable";
+import { closestCenter } from "../collision";
 import { sortablePlan } from "./plan";
 import { createDragSpace } from "./space";
 import type {
@@ -103,10 +104,10 @@ export function createDragController(options: DragControllerOptions): DragContro
   const ownsCache = options.cache === undefined;
   const cache: RectCache = options.cache ?? createRectCache(doc);
   const frame = options.frame;
-  // The vertical sortable strategy, because a list is the common drag; a horizontal list or
-  // a board passes its own. Rejected alternative: closestCenter, which lets a row's target
-  // wander off the list's axis and makes the order jitter sideways.
-  const collision = options.collision ?? sortableStrategy("vertical");
+  // dnd-kit's sortable default: closestCenter over the droppable rects, the
+  // active item's own slot among them. The self-candidate is what keeps "still
+  // home" from reading as a reorder on the first pixel of travel.
+  const collision = options.collision ?? closestCenter;
   const modifiers = options.modifiers ?? [];
   const activation = options.activation;
   const autoScroll = options.autoScroll;
@@ -179,27 +180,32 @@ export function createDragController(options: DragControllerOptions): DragContro
   /**
    * Measures every candidate through the space, in registration order.
    *
-   * The active item's rect is the one measured when the drag began, never a fresh one: the
-   * item is following the pointer, so its collision rect is origin plus delta, and a scroll
-   * that moves the list under the pointer must move the candidates past the item instead of
-   * dragging the item along with them. Re-measuring the active rect too would make the
-   * collision immune to a scroll — the old component's bug, one layer lower.
+   * Every rect is the fresh transform-agnostic slot — the same value dnd-kit
+   * keeps in droppableRects — except the active item's `pinnedRect`, which
+   * stays at its activation-time measurement so the drag delta keeps meaning
+   * "travel since the press" even after a scroll moved the whole list. A
+   * scroll re-measures everything else and the collision reads the list
+   * passing under the item, which is what the pinned rect exists to see.
    */
   function measureAll(): void {
+    const droppableIds = new Set(space.droppables().map((node) => node.id));
     const measured: DragItem[] = [];
     knownAtMeasure = new Set(space.draggables().map((node) => node.id));
     for (const node of space.draggables()) {
       const fresh = space.rectOf(node.id);
-      const rect = pinnedRect(node.id) ?? fresh;
-      if (rect === undefined) continue;
-      // The pinned rect and the fresh slot rect differ only for the active item
-      // mid-drag; slotRect carries the second so the collision strategy can
-      // still tell which way through the slots the drag is travelling.
-      measured.push(
-        fresh !== undefined && rect !== fresh
-          ? { id: node.id, rect, slotRect: fresh }
-          : { id: node.id, rect },
-      );
+      if (fresh === undefined) continue;
+      // rect is always the fresh slot — it is what the item offers as a
+      // collision candidate, its own home included. pinnedRect rides along only
+      // for the active item: the drag delta is measured against the slot the
+      // press activated on, so a scroll moving the list reads as travel through
+      // the slots instead of as the item moving with them.
+      const pinned = pinnedRect(node.id);
+      measured.push({
+        id: node.id,
+        rect: fresh,
+        ...(pinned === undefined ? {} : { pinnedRect: pinned }),
+        droppable: droppableIds.has(node.id),
+      });
     }
     list = measured;
     // A droppable that is not draggable has no place in the list's order, but it is still
@@ -211,7 +217,7 @@ export function createDragController(options: DragControllerOptions): DragContro
       if (measured.some((item) => item.id === node.id)) continue;
       const rect = space.rectOf(node.id);
       if (rect === undefined) continue;
-      extra.push({ id: node.id, rect });
+      extra.push({ id: node.id, rect, droppable: true });
     }
     candidates = extra.length === 0 ? measured : [...measured, ...extra];
   }
@@ -724,7 +730,7 @@ export function createDragController(options: DragControllerOptions): DragContro
       items: list,
       activeId: currentId,
       overId: state.context.overId,
-      activeDelta: state.context.delta,
+      ...(options.orientation === undefined ? {} : { orientation: options.orientation }),
     });
   }
 

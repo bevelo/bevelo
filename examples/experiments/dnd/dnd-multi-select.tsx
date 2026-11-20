@@ -11,7 +11,7 @@ import {
   createDragController,
   createDragSelection,
   createDragSpace,
-  sortableStrategy,
+  closestCenter,
 } from "@ui-kit/dnd";
 import type {
   DragController,
@@ -211,7 +211,7 @@ function Demo(): JSX.Element {
     const drag = createDragController({
       space: registry,
       frame: loopFrame,
-      collision: sortableStrategy("vertical"),
+      collision: closestCenter,
       activation: { distance: 4 },
       onEvent,
     });
@@ -291,10 +291,14 @@ function Demo(): JSX.Element {
       if (row === undefined) continue;
       const node = { id, element: row };
       const unregister = registry.registerDraggable(node);
+      // A sortable row is its own droppable, the way useSortable registers both: without
+      // it the row is not a collision candidate and the drag has nothing to be over.
+      const unregisterDroppable = registry.registerDroppable(node);
       const stop = drag.attach(node);
       detach.current.set(id, () => {
         stop();
         unregister();
+        unregisterDroppable();
       });
     }
     registered.current = signature;

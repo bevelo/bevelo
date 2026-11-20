@@ -4,7 +4,7 @@ import type { DragState } from "../src/session";
 import { createKeyboardSensor, createPointerSensor } from "../src/sensors";
 import type { DragEvent } from "../src/sensors";
 import type { DragItem } from "../src/sortable";
-import { sortableStrategy } from "../src/sortable";
+import { closestCenter } from "../src/collision";
 
 const items: readonly DragItem[] = [
   { id: "a", rect: { x: 0, y: 0, width: 100, height: 100 } },
@@ -16,7 +16,7 @@ function pointerSession(options: { sortable?: boolean } = {}) {
   let now = 0;
   const session = createDragSession({
     sensor: createPointerSensor({ clock: { now: () => now } }),
-    collision: sortableStrategy("vertical"),
+    collision: closestCenter,
     items,
     sortable: options.sortable ?? true,
   });
@@ -34,7 +34,7 @@ function pointerSession(options: { sortable?: boolean } = {}) {
 function keyboardSession(options: { sortable?: boolean } = {}) {
   const session = createDragSession({
     sensor: createKeyboardSensor({ clock: { now: () => 0 } }),
-    collision: sortableStrategy("vertical"),
+    collision: closestCenter,
     items,
     sortable: options.sortable ?? true,
   });
@@ -52,7 +52,7 @@ function keyboardSession(options: { sortable?: boolean } = {}) {
 function scriptedSession() {
   const session = createDragSession<undefined, DragEvent>({
     sensor: (_state, event) => ({ state: undefined, emit: [event] }),
-    collision: sortableStrategy("vertical"),
+    collision: closestCenter,
     items,
   });
   const seen: DragState[] = [];
@@ -154,9 +154,10 @@ describe("drag session", () => {
 
     session.dispatch({ type: "keydown", key: "ArrowDown" });
     expect(session.state.context.delta).toEqual({ x: 0, y: 20 });
-    // The slot rule asks for the next row's middle, not just any travel: 20 px
-    // down has not reached b's centre, so nothing is over yet and nothing moves.
-    expect(session.state.context.overId).toBeUndefined();
+    // 20 px down has not carried the translated centre past the home slot's
+    // boundary with b's, so the self-droppable still wins: over is "a" itself
+    // and nothing moves.
+    expect(session.state.context.overId).toBe("a");
     expect(session.state.context.order).toEqual(["a", "b", "c"]);
 
     for (let press = 0; press < 6; press += 1) {
@@ -185,12 +186,14 @@ describe("drag session", () => {
     session.dispatch({ type: "pointermove", pointerId: 1, at: { x: 50, y: 260 } });
     expect(session.state.context.overId).toBe("c");
 
-    // The page scrolled: the rows moved by different amounts, so the same
-    // pointer and the same delta now put the active item over another row.
+    // The measurements changed mid-drag: the rows were re-laid-out, so the
+    // same delta now resolves against different slot positions. b's slot sits
+    // at y=400 and the drag carries it to y=510, which is inside a's territory
+    // (a's slot is y=500) — the over id follows the fresh geometry.
     session.setItems([
-      { id: "a", rect: { x: 0, y: 400, width: 100, height: 100 } },
-      { id: "b", rect: { x: 0, y: 500, width: 100, height: 100 } },
-      { id: "c", rect: { x: 0, y: 100, width: 100, height: 100 } },
+      { id: "a", rect: { x: 0, y: 500, width: 100, height: 100 } },
+      { id: "b", rect: { x: 0, y: 400, width: 100, height: 100 } },
+      { id: "c", rect: { x: 0, y: 200, width: 100, height: 100 } },
     ]);
     expect(session.state.context.overId).toBe("a");
     expect(session.state.context.order).toEqual(["b", "a", "c"]);

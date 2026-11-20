@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type JSX } f
 import {
   createDragController,
   createDragSpace,
-  sortableStrategy,
+  closestCenter,
 } from "@ui-kit/dnd";
 import type {
   DragController,
@@ -219,7 +219,7 @@ function Demo(): JSX.Element {
       // The list's axis. A vertical strategy prefers the rows that share the dragged row's
       // column, so a row dragged half out of the list still finds a row to swap with
       // instead of jumping to whichever row happens to be nearest in both dimensions.
-      collision: sortableStrategy("vertical"),
+      collision: closestCenter,
       // A press has to travel before it is a drag, or a click that nudges the mouse by one
       // pixel reorders the list.
       activation: { distance: 4 },
@@ -306,10 +306,14 @@ function Demo(): JSX.Element {
       // Both registrations answer different questions: registerDraggable is what the list
       // measures and orders, attach is what turns a press on the element into a drag.
       const unregister = registry.registerDraggable(node);
+      // A sortable row is its own droppable, the way useSortable registers both: without
+      // it the row is not a collision candidate and the drag has nothing to be over.
+      const unregisterDroppable = registry.registerDroppable(node);
       const stop = drag.attach(node);
       detach.current.set(id, () => {
         stop();
         unregister();
+        unregisterDroppable();
       });
     }
     registered.current = signature;
@@ -367,6 +371,6 @@ export const experiment: Experiment = {
     "Release — the row settles into the slot and the readout keeps that order",
     "Press Reverse; the engine follows the host's order rather than owning it",
   ],
-  uses: ["createDragSpace", "createDragController", "sortableStrategy", "createStage"],
+  uses: ["createDragSpace", "createDragController", "closestCenter", "createStage"],
   Component: Demo,
 };

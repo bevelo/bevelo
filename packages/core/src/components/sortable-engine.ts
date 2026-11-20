@@ -51,12 +51,11 @@ import type {
   PlanEntry,
 } from "@ui-kit/dnd";
 import {
+  closestCenter,
   createDragController,
   createDragSpace,
   moveWithin,
   reorder,
-  sortablePlan,
-  sortableStrategy,
 } from "@ui-kit/dnd";
 import type { ActivationOptions, FrameLoop, Rect } from "@ui-kit/runtime";
 import { createFrameLoop } from "@ui-kit/runtime";
@@ -340,25 +339,15 @@ export const sortableEngine = defineComponent({
     /**
      * The plan for the current drag.
      *
-     * A vertical list reads the controller's plan. A horizontal one cannot: plan() has no
-     * orientation argument and answers with the default vertical offsets, so this calls
-     * the same pure builder with the list's axis. The fix belongs in the controller's
-     * options (it already knows the collision orientation); a component should not have
-     * to know the plan's axis.
+     * The controller owns the axis: `orientation` is a controller option, so
+     * plan() already answers with the list's own displacement strategy — the
+     * dnd-kit vertical or horizontal arithmetic, gap included.
      */
     const planFor = (): ReadonlyMap<string, PlanEntry> => {
       if (controller === undefined) return NO_PLAN;
       const snapshot = controller.snapshot;
       if (snapshot.phase !== "dragging" || snapshot.activeId === undefined) return NO_PLAN;
-      const p = props.peek();
-      if (p.orientation === "vertical") return controller.plan();
-      const items = p.items.map((id) => ({ id, rect: space.rectOf(id) }));
-      return sortablePlan({
-        items,
-        activeId: snapshot.activeId,
-        overId: snapshot.overId,
-        orientation: "horizontal",
-      });
+      return controller.plan();
     };
 
     /**
@@ -499,10 +488,6 @@ export const sortableEngine = defineComponent({
       };
     };
 
-    /** The strategy the controller collides with: the list's axis, slot by slot. */
-    const collisionFor = (orientation: SortableEngineOrientation) =>
-      sortableStrategy(orientation);
-
     const disposeStage = (id: string): void => {
       rows.get(id)?.stage.dispose();
       rows.delete(id);
@@ -599,7 +584,11 @@ export const sortableEngine = defineComponent({
         controller = createDragController({
           space,
           frame: frame(),
-          collision: collisionFor(p.orientation),
+          // dnd-kit's sortable default: closestCenter over every droppable
+          // rect — each row's own slot included, which is what keeps "still
+          // home" from reading as a reorder on the first pixel of travel.
+          collision: closestCenter,
+          orientation: p.orientation,
           activation: activationFor(),
           ...(p.autoScroll ? { autoScroll: {} } : {}),
           onEvent: onDragEvent,

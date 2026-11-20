@@ -119,19 +119,25 @@ export function createDragSession<SensorState, Event>(
     const index = items.findIndex((item) => item.id === activeId);
     const activeItem = index < 0 ? undefined : items[index];
     if (activeItem === undefined) return undefined;
-    // The active item is never a candidate for itself: "over" means another
-    // element, and answering with the active id would make applySort a no-op
-    // that still fired a change.
+    // Candidates are the droppable rects, and the active item's own slot is one
+    // of them when it holds the droppable role — dnd-kit's self-droppable, the
+    // thing that lets "still home" win the nearest-centre answer. An item
+    // measured without the flag never became a candidate before, so it keeps
+    // that; an item flagged droppable:false is a drag-only node (a card in a
+    // board) and cannot be dropped on, exactly like upstream.
     const candidates: CollisionCandidate[] = [];
     for (const item of items) {
-      if (item.id !== activeId) candidates.push({ id: item.id, rect: item.rect });
+      if (item.droppable === false) continue;
+      candidates.push({ id: item.id, rect: item.rect });
     }
     const hit = collision({
       active: {
         id: activeId,
-        rect: translateRect(activeItem.rect, delta),
-        index,
-        originRect: activeItem.slotRect ?? activeItem.rect,
+        // pinnedRect is the activation-time slot the drag delta is measured
+        // against; rect is the fresh slot every candidate (the active's own
+        // included) is offered at. They differ only for the active item
+        // mid-drag, and only because the layout moved underneath it.
+        rect: translateRect(activeItem.pinnedRect ?? activeItem.rect, delta),
       },
       candidates,
     });

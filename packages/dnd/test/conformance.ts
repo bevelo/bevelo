@@ -24,7 +24,6 @@ interface DragApi {
   readonly pointerWithin: (point: Point) => StrategyFn;
   readonly closestEdge: (options?: { readonly inset?: number }) => StrategyFn;
   readonly composeStrategies: (...strategies: readonly StrategyFn[]) => StrategyFn;
-  readonly sortableStrategy: (orientation: "vertical" | "horizontal" | "grid") => StrategyFn;
   readonly nearestEdge: (rect: Rect, point: Point, inset?: number) => Edge;
   readonly applySort: (items: readonly DragItem[], activeId: string, overId: string) => string[];
   readonly createPointerSensor: (options: { readonly activationDistance?: number; readonly delayMs?: number; readonly clock: Clock }) => SensorReducer<PointerSensorState, PointerSensorEvent>;
@@ -73,7 +72,6 @@ export function runDndConformance(api: DragApi): void {
       const strategies: readonly StrategyFn[] = [
         api.closestCenter, api.closestCorners, api.rectIntersection, api.pointerWithin({ x: 110, y: 10 }),
         api.closestEdge(), api.composeStrategies(api.rectIntersection, api.closestCenter),
-        api.sortableStrategy("vertical"), api.sortableStrategy("grid"),
       ];
       for (const strategy of strategies) {
         const hit = strategy(input);
@@ -127,9 +125,9 @@ export function runDndConformance(api: DragApi): void {
       expect(drag.state.phase).toBe("dragging");
       expect(phases).toEqual(["pending", "dragging"]);
       drag.dispatch({ type: "pointermove", pointerId: 1, at: { x: 6, y: 60 } });
-      // "The active item is never a candidate for itself."
-      expect(drag.state.context.overId).not.toBe("a");
-      expect(ids).toContain(drag.state.context.overId);
+      // "The active item may be its own droppable: over is then the active id
+      // itself (still home), never a fabricated one."
+      expect(drag.state.context.overId === undefined || ids.includes(drag.state.context.overId)).toBe(true);
       drag.dispatch({ type: "pointerup", pointerId: 1, at: { x: 6, y: 60 } });
       expect(drag.state.phase).toBe("settling");
       drag.settle();

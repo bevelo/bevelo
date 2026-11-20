@@ -37,8 +37,9 @@ Mechanics:
 - pointerdown on an item feeds the pointer sensor; once it emits activate, measure
   rects with measureRects and enter dragging.
 - pointermove feeds the sensor; while dragging, compute overId with
-  closestCenter over sortableStrategy(orientation), and show the prospective order
-  with applySort.
+  closestCenter over every measured slot — the active item's own slot
+  included, so "still home" answers the active id and reorders nothing —
+  and show the prospective order with applySort.
 - pointerup/drop calls onReorder once with the final id order; Escape or a cancel
   restores the original order and calls nothing.
 - keyboard: Space lifts, arrows move, Space/Enter drops, Escape cancels, all through

@@ -3,7 +3,7 @@ import {
   createDragController,
   createDragSpace,
   sortablePlan,
-  sortableStrategy,
+  closestCenter,
 } from "@ui-kit/dnd";
 import type {
   DragController,
@@ -190,7 +190,8 @@ function Demo(): JSX.Element {
       frame: loopFrame,
       // Grid defers to closestCentre: on two axes there is no perpendicular offset to
       // filter by, and both coordinates participate in "which tile am I over".
-      collision: sortableStrategy("grid"),
+      collision: closestCenter,
+      orientation: "grid",
       activation: { distance: 4 },
       onEvent,
     });
@@ -254,10 +255,14 @@ function Demo(): JSX.Element {
       if (tile === undefined) continue;
       const node = { id, element: tile };
       const unregister = registry.registerDraggable(node);
+      // A sortable row is its own droppable, the way useSortable registers both: without
+      // it the row is not a collision candidate and the drag has nothing to be over.
+      const unregisterDroppable = registry.registerDroppable(node);
       const stop = drag.attach(node);
       detach.current.set(id, () => {
         stop();
         unregister();
+        unregisterDroppable();
       });
     }
     registered.current = signature;
@@ -313,6 +318,6 @@ export const experiment: Experiment = {
     "Drag a middle tile into the centre of another row",
     "Release and watch each tile settle into the slot the plan named",
   ],
-  uses: ["createDragSpace", "createDragController", "sortablePlan", "sortableStrategy"],
+  uses: ["createDragSpace", "createDragController", "sortablePlan", "closestCenter"],
   Component: Demo,
 };

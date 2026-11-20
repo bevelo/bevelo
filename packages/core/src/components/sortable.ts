@@ -47,15 +47,14 @@ import type {
   Point,
   PointerSensorEvent,
   PointerSensorState,
-  Strategy,
 } from "@ui-kit/dnd";
 import {
   applySort,
+  closestCenter,
   computeAutoscroll,
   createKeyboardSensor,
   createPointerSensor,
   moveWithin,
-  sortableStrategy,
   systemClock,
   translateRect,
 } from "@ui-kit/dnd";
@@ -129,6 +128,8 @@ const DEFAULT_GAP_DURATION_MS = 180;
 interface Motion {
   /** The offset written to the element, so an interrupted animation resumes here. */
   applied: Point;
+  /** The offset the running animation is heading for, if one is running. */
+  target: Point | undefined;
   /** The animation heading for the next offset, if one is running. */
   animation: Animation | undefined;
   /** Guards callbacks of an animation that a newer target has replaced. */
@@ -365,47 +366,28 @@ export const sortable = defineComponent({
       return measured;
     };
 
-    // Built once per orientation: a closure per pointermove would allocate on
-    // every frame for an answer that only depends on the axis. sortableStrategy
-    // answers "which slot", and undefined means the dragged item is still home —
-    // composing a nearest-centre fallback after it would answer "over" on the
-    // first pixel of travel and reorder every drag.
-    let cached:
-      | { readonly orientation: SortableOrientation; readonly strategy: Strategy }
-      | undefined;
-    const strategy = (): Strategy => {
-      const orientation = props.peek().orientation;
-      if (cached === undefined || cached.orientation !== orientation) {
-        cached = { orientation, strategy: sortableStrategy(orientation) };
-      }
-      return cached.strategy;
-    };
-
+    /**
+     * What the drag is over, dnd-kit style: closestCenter over every measured
+     * slot — the active item's own fresh slot included. Self-candidacy is the
+     * whole trick: while the translated rect is still nearest its own home,
+     * "over" is the active id and applySort is a no-op, so the first pixels of
+     * travel reorder nothing. Only when a neighbour's centre wins does the
+     * order move — which is also why this file no longer needs the axis-aware
+     * slot strategy the old collision used.
+     */
     const overFor = (id: string, delta: Point): string | undefined => {
       const measured = rects.peek();
       // The pinned activation rect, not a fresh one: after a scroll the fresh
       // rect already contains the shift, and translating it by delta would
-      // collide against a position the pointer never took the item to. The
-      // slot's own fresh rect still goes to the strategy as the origin, so a
-      // scroll that carries the list past a still pointer reads as travel
-      // through the slots rather than as none.
-      const slot = measured.find((item) => item.id === id);
-      const activeItem = pinnedActive ?? slot;
+      // collide against a position the pointer never took the item to. Every
+      // candidate — the active item's own home slot included — is offered at
+      // its fresh measurement, which is the transform-agnostic rect a scroll
+      // just moved.
+      const activeItem = pinnedActive ?? measured.find((item) => item.id === id);
       if (activeItem === undefined) return undefined;
-      // The active item is never a candidate for itself: "over" means another
-      // item, and answering with the active id would make applySort a no-op that
-      // still produced a change.
-      const candidates = measured
-        .filter((item) => item.id !== id)
-        .map((item) => ({ id: item.id, rect: item.rect }));
-      return strategy()({
-        active: {
-          id,
-          rect: translateRect(activeItem.rect, delta),
-          index: measured.findIndex((item) => item.id === id),
-          originRect: slot?.rect ?? activeItem.rect,
-        },
-        candidates,
+      return closestCenter({
+        active: { id, rect: translateRect(activeItem.rect, delta) },
+        candidates: measured.map((item) => ({ id: item.id, rect: item.rect })),
       })?.id;
     };
 
@@ -638,7 +620,12 @@ export const sortable = defineComponent({
     const record = (id: string): Motion => {
       const existing = motions.get(id);
       if (existing !== undefined) return existing;
-      const created: Motion = { applied: ORIGIN, animation: undefined, token: 0 };
+      const created: Motion = {
+        applied: ORIGIN,
+        target: undefined,
+        animation: undefined,
+        token: 0,
+      };
       motions.set(id, created);
       return created;
     };
@@ -646,6 +633,7 @@ export const sortable = defineComponent({
     /** Writes the final offset with no frame requested, cancelling any motion. */
     const showInstantly = (motion: Motion, element: HTMLElement, target: Point): void => {
       motion.applied = target;
+      motion.target = target;
       writeOffset(element, target);
     };
 
@@ -664,6 +652,19 @@ export const sortable = defineComponent({
       then?: () => void,
     ): void => {
       const motion = record(id);
+      // Already animating to this target: a pointer move that changes nothing
+      // must not restart the clock, or a drag faster than the gap duration
+      // keeps every displaced row trailing forever. A caller that passes `then`
+      // still goes through, so its callback lands on a motion that completes.
+      if (
+        then === undefined &&
+        motion.animation !== undefined &&
+        motion.target !== undefined &&
+        motion.target.x === target.x &&
+        motion.target.y === target.y
+      ) {
+        return;
+      }
       // Settled already: nothing to write and nothing to cancel.
       if (
         motion.animation === undefined &&
@@ -696,6 +697,7 @@ export const sortable = defineComponent({
         then?.();
         return;
       }
+      motion.target = target;
       motion.animation = animate({
         from: 0,
         to: 1,
@@ -733,6 +735,7 @@ export const sortable = defineComponent({
       motion.token += 1;
       motion.animation?.stop();
       motion.animation = undefined;
+      motion.target = undefined;
       motion.applied = delta;
       writeOffset(element, delta);
     };
@@ -782,16 +785,22 @@ export const sortable = defineComponent({
      * The dragged row's translate: pointer delta plus the scroll the layout
      * took underneath the drag.
      *
-     * `delta` is pointer-pure; the pinned activation rect minus the element's
-     * fresh transform-agnostic rect is the total scroll — wheel, autoscroll, a
-     * nested scroller, the window — however it happened. Without it a scroll
-     * mid-drag leaves the row floating where the layout used to be.
+     * `delta` is pointer-pure; the pinned activation rect minus the slot rect
+     * the last measurement recorded is the total scroll — wheel, autoscroll, a
+     * nested scroller, the window — however it happened. The measurement is
+     * refreshed on scroll, which is the only event that can move it, so the
+     * compensation reads the cache rather than forcing a layout per move.
+     * Without it a scroll mid-drag leaves the row floating where the layout
+     * used to be.
      */
-    const compensatedDelta = (id: string, delta: Point): Point => {
+    const compensatedDelta = (
+      id: string,
+      delta: Point,
+      measured: readonly DragItem[],
+    ): Point => {
       if (pinnedActive === undefined) return delta;
-      const element = elements.get(id);
-      if (element === undefined) return delta;
-      const fresh = getTransformAgnosticClientRect(element);
+      const fresh = measured.find((item) => item.id === id)?.rect;
+      if (fresh === undefined) return delta;
       return {
         x: delta.x + pinnedActive.rect.x - fresh.x,
         y: delta.y + pinnedActive.rect.y - fresh.y,
@@ -889,6 +898,7 @@ export const sortable = defineComponent({
         motion.token += 1;
         motion.animation?.stop();
         motion.animation = undefined;
+        motion.target = undefined;
         motion.applied = ORIGIN;
         const element = elements.get(id);
         if (element !== undefined) element.style.removeProperty("transform");
@@ -933,7 +943,7 @@ export const sortable = defineComponent({
         // their slot math answers ORIGIN and they animate home on their own.
         if (phase === "settling" && item.id === context.activeId) return;
         if (input === "pointer" && phase === "dragging" && item.id === context.activeId) {
-          followPointer(item.id, element, compensatedDelta(item.id, context.delta));
+          followPointer(item.id, element, compensatedDelta(item.id, context.delta, measured));
           return;
         }
         const slot = order.indexOf(item.id);

@@ -105,7 +105,7 @@ describe("sortablePlan degenerate input", () => {
     expect(sortablePlan({ items: [], activeId: "a", overId: "b" }).size).toBe(0);
   });
 
-  it("leaves a disabled or unmeasured item out instead of pinning it at the origin", () => {
+  it("displaces a disabled row but leaves an unmeasured one out", () => {
     const items: SortablePlanItem[] = [
       item("a", 0, 0),
       { id: "b", rect: { x: 0, y: 110, width: 240, height: 100 }, disabled: true },
@@ -115,13 +115,16 @@ describe("sortablePlan degenerate input", () => {
     ];
     const plan = sortablePlan({ items, activeId: "a", overId: "e" });
 
-    // The disabled row and the unmeasured one are not in the plan at all, and no bogus
-    // zero offset stands in for them.
-    expect(plan.has("b")).toBe(false);
+    // dnd-kit's strategies know nothing about disabled: the row still occupies
+    // its slot, so it still makes room — leaving it behind would land the rows
+    // around it on top of it. The unmeasured row has no slot to answer from.
     expect(plan.has("d")).toBe(false);
     expect([...plan.values()]).not.toContainEqual({ x: 0, y: 0 });
-    // The measurable rows still move by their measured slots.
-    expect(plan.get("c")).toEqual({ x: 0, y: -220 });
+    // Every measurable row between active and over shifts by one active pitch
+    // plus the measured 10px gaps: a is 100 tall, slots sit at y = 0, 110, 220,
+    // 330 with d's missing rect simply absent from the measurable list.
+    expect(plan.get("b")).toEqual({ x: 0, y: -110 });
+    expect(plan.get("c")).toEqual({ x: 0, y: -110 });
     expect(plan.get("e")).toEqual({ x: 0, y: -110 });
     expect(plan.has("a")).toBe(false);
   });
