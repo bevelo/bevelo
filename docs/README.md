@@ -27,7 +27,8 @@ file per page.
 
 | surface | how it is produced |
 | --- | --- |
-| component pages | `scripts/generate-content.mjs` from `@ui-kit/examples` + `@ui-kit/core`: every variant, its framework tabs, keyboard table, notes and API table, so a page cannot drift from the component |
+| component pages | one tree per framework at `/docs/<framework>/components/<name>`: `scripts/generate-content.mjs` writes the shared MDX from `@ui-kit/examples` + `@ui-kit/core`, and `scripts/generate-framework-pages.mjs` derives each framework's pages from it, the registry and that framework's example files — a variant a framework does not port is omitted, not faked |
+| live examples | `scripts/build-examples.mjs` compiles one bundle per example per framework into `public/examples`, jsdom-prerenders the non-React mounts, and `scripts/generate-example-data.mjs` writes the page-facing data under `src/generated/example-data`; `<ComponentExample>` figures load a bundle near the viewport and show the prerendered markup until then |
 | guides | authored MDX in `src/content/docs` |
 | Tokens | `scripts/generate-reference.mjs` parses `packages/styles/src/tokens.css` |
 | Data attributes | `scripts/data-attributes.ts` holds the authored meanings and per-component list; `scripts/parts.mjs` derives the `data-part` table from `packages/core/src/components`, and the generator turns both into `data-attributes.json` |
@@ -55,15 +56,19 @@ elements, changelog, search, keyboard tables and props.
 
 - `apps/docs-tanstack/scripts/parts.mjs` - the `data-part` contract: writes
   `scripts/parts.generated.ts` and the table in `docs/REACT-PARITY.md`.
-- `apps/docs-tanstack/scripts/generate-content.mjs` - component pages and
-  `registry.json`.
-- `apps/docs-tanstack/scripts/generate-framework-examples.mjs` - the compiled
-  Vue, Solid and Svelte adapters for the framework tabs.
+- `apps/docs-tanstack/scripts/generate-content.mjs` - the shared component
+  MDX under `src/content-src/components` and `registry.json`.
+- `apps/docs-tanstack/scripts/generate-framework-pages.mjs` - the per-framework
+  pages under `src/content/docs/<framework>`.
+- `apps/docs-tanstack/scripts/build-examples.mjs` - the compiled example
+  bundles, prerendered markup and stylesheets under `public/examples`.
+- `apps/docs-tanstack/scripts/generate-example-data.mjs` - the page-facing
+  example data under `src/generated/example-data`.
 - `apps/docs-tanstack/scripts/generate-reference.mjs` - the reference pages'
   data (`src/generated/reference/tokens.json`, `data-attributes.json`) and
   `src/content/docs/changelog.mdx`.
 
-All four run from `pnpm --filter @ui-kit/docs-tanstack build` and `dev`, so a
+All of them run from `pnpm --filter @ui-kit/docs-tanstack build` and `dev`, so a
 generated file can never be older than the source it came from. Nothing
 generated is edited by hand.
 
@@ -75,9 +80,9 @@ generated is edited by hand.
 - `docs` (`e2e/tests/docs.spec.ts`) - the server-rendered document without
   JavaScript, the generated reference pages, the sidebar entries and the search
   index.
-- `docs-tanstack` (`e2e/tests/docs-tanstack.spec.ts`) - a component page's
-  framework tabs mounting real Vue/Solid/Svelte components, `/llms.txt`, `*.md`,
-  guides, theme.
+- `docs-tanstack` (`e2e/tests/docs-tanstack.spec.ts`) - a component page per
+  framework mounting that adapter's own example, the old `/for` and shared
+  `/docs/components` surfaces gone, `/llms.txt`, `*.md`, guides, theme.
 
 The suite's Fast Refresh project went away with the Vite docs app it tested:
 the fumadocs app is the only docs surface, and its dev server is exercised by

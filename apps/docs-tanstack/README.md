@@ -35,13 +35,14 @@ pnpm --filter @ui-kit/docs-tanstack typecheck  # tsc --noEmit
 
 ## Content
 
-`scripts/*.mjs` write `src/content/docs`, `src/generated/registry.json`,
-`src/generated/framework-examples/**` and `src/generated/reference/*.json` from
-`@ui-kit/examples`, `@ui-kit/core`, the token file, the attribute contract and
-`CHANGELOG.md`; `scripts/parts.mjs` first refreshes the `data-part` contract
-(`scripts/parts.generated.ts` plus the table in `docs/REACT-PARITY.md`). `dev` and
-`build` run all of them first, so a generated page can never be older than its
-source.
+`scripts/*.mjs` write `src/content-src/components` (the shared component MDX),
+`src/content/docs/<framework>` (one page tree per framework), `src/generated/registry.json`,
+`src/generated/example-data/**`, `src/generated/reference/*.json` and
+`public/examples/**` from `@ui-kit/examples`, `@ui-kit/core`, the token file, the
+attribute contract and `CHANGELOG.md`; `scripts/parts.mjs` first refreshes the
+`data-part` contract (`scripts/parts.generated.ts` plus the table in
+`docs/REACT-PARITY.md`). `dev` and `build` run all of them first, so a generated
+page can never be older than its source.
 
 ## Server-only modules
 
@@ -63,13 +64,12 @@ image renderer.
   exists inside Next. Same faces, same CSS variables.
 - **The Open Graph card** is rendered by `takumi-js` instead of `next/og`. Same JSX, same
   1200x630 PNG, same cache headers, and takumi embeds the same Geist face.
-- **Open Graph image URLs** are relative (`/og/docs/components/button`). Next resolved them
+- **Open Graph image URLs** are relative (`/og/docs/react/components/button`). Next resolved them
   against `metadataBase` (its `NEXT_PUBLIC_SITE_URL` env var); a crawler resolves them
   against the page it fetched.
-- **Compiled example bundles** under `src/generated/framework-examples/` are produced by the
-  same script with Vite 8's bundler (Vite 7 in the Next app), so the chunk names inside them
-  differ. They are gitignored build artifacts; every committed generated file is
-  byte-identical.
+- **Compiled example bundles** under `public/examples/` are produced by
+  `scripts/build-examples.mjs` with Vite 8's bundler. They are gitignored build
+  artifacts; every committed generated file is byte-identical.
 - **React** is 19.3.1 here and 19.1.1 in the rest of the workspace: fumadocs 16.19 imports
   `useEffectEvent`, which React 19.1 does not have. `resolve.dedupe` in vite.config.ts keeps
   the workspace packages on this app's single React instance.
