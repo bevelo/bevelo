@@ -38,6 +38,11 @@ const EXTENSIONS = { react: [".tsx"], vue: [".vue"], solid: [".tsx"], svelte: ["
 /** A framework entry's module extension, as the harness globs it. */
 const MODULE = { react: "tsx", vue: "ts", solid: "tsx", svelte: "ts" };
 
+// The variant a fixture mounts when a port has no "basic": sortable names its
+// list by axis, and "vertical" is the plain draggable one - "disabled" sorting
+// first alphabetically would demo a list that cannot be dragged.
+const FIXTURE_VARIANT = { sortable: "vertical" };
+
 /** "on-click" -> "On click", the label the index shows. */
 function titleOf(variant) {
   const words = variant.split("-");
@@ -306,7 +311,8 @@ for (const component of names) {
       continue;
     }
     const basic = variants.find((entry) => entry.variant === "basic");
-    ports[framework] = (basic ?? variants[0]).variant;
+    const preferred = variants.find((entry) => entry.variant === FIXTURE_VARIANT[component]);
+    ports[framework] = (preferred ?? basic ?? variants[0]).variant;
   }
 
   const keep = ["styles.css"];
