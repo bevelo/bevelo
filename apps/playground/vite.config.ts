@@ -1,3 +1,6 @@
+import { createRequire } from "node:module";
+import path from "node:path";
+
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import react from "@vitejs/plugin-react";
 import vue from "@vitejs/plugin-vue";
@@ -17,6 +20,16 @@ const solidFiles = [
   "**/examples/components/*/solid/**",
 ];
 
+// vite-plus's dep optimizer resolves the NODE_ENV conditional inside
+// react/jsx-dev-runtime to the production entry, whose jsxDEV export is a stub
+// and crashes every React fixture. Alias the specifier to the dev entry itself.
+const require = createRequire(import.meta.url);
+const jsxDevRuntime = path.join(
+  path.dirname(require.resolve("react/package.json")),
+  "cjs",
+  "react-jsx-dev-runtime.development.js",
+);
+
 export default defineConfig({
   plugins: [
     // The cast is cross-package plumbing, not a type gap: the framework plugins
@@ -31,6 +44,7 @@ export default defineConfig({
     ssrFixtures() as unknown as Plugin,
   ],
   resolve: {
+    alias: { "react/jsx-dev-runtime": jsxDevRuntime },
     // One copy of each framework runtime, whichever package's node_modules the
     // importer would otherwise resolve from: an example's .vue file lives under
     // examples/ while @ui-kit/vue's source lives under packages/vue/, and two
