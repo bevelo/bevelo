@@ -22,12 +22,9 @@
 @scope ([data-example], [data-ui-kit-layer-root]) {
   /* ─── Elements ─── */
 
-  /* The DOM adapters mount a component inside one container they own
-     ([data-ui-kit-container]). It is layout-transparent: a flex or grid parent
-     must see the component's own root as the child, or the component's width,
-     align-self and gap would reason about the wrong box — a shrink-wrapped
-     stack would size the container to a list whose rows are all absolutely
-     positioned, and the list would collapse to nothing. */
+  /* The adapters' mount container must be layout-transparent: a flex or
+     grid parent has to see the component's own root, or width, align-self
+     and gap reason about the wrong box. */
   [data-ui-kit-container] {
     display: contents;
   }
@@ -262,12 +259,9 @@
     max-width: 100%;
   }
 
-  /* adapted: the virtual list's scroller has no intrinsic width — every row is
-     absolutely positioned inside it — and the stylesheet already asks for
-     inline-size: 100%. Inside a shrink-wrapped stack that percentage resolves
-     against the log line's width, so the list renders a sliver. A stack that
-     holds one stretches to the content column instead, and the scroller's own
-     100% then does the rest. */
+  /* adapted: the virtual list's scroller has no intrinsic width — its rows
+     are all absolutely positioned — so a shrink-wrapped stack gives its
+     inline-size: 100% the wrong box to resolve against. */
   :is([data-slot="stack"], .stack):has([role="list"][data-visible]) {
     align-self: stretch;
   }

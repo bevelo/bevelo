@@ -1,9 +1,7 @@
 @scope ([data-example], [data-ui-kit-layer-root]) {
-  /* The dialog family's third panel: like the drawer it is the portalled
-     panel itself, so the edge anchoring lives here. The drag writes the
-     extent inline (height for top/bottom, width for left/right); the detent
-     id on data-detent is the resting place's name, not a size. The backdrop
-     is the shared dialog-family rule in base.css. */
+  /* The dialog family's third panel: the portalled panel itself, so edge
+     anchoring lives here. The drag writes the extent inline; data-detent
+     names the resting place, not a size. Backdrop: shared rule in base.css. */
   [data-slot="sheet-content"] {
     position: fixed;
     z-index: 50;

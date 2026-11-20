@@ -1,8 +1,7 @@
 @scope ([data-example], [data-ui-kit-layer-root]) {
-  /* A message in a bordered surface. Its children are flat — icon, slot,
-     host content, title, description, close — so the box is a grid that puts
-     the middle run in one column. Only destructive spends the palette's one
-     hue, the way meter and progress do. */
+  /* A message in a bordered surface. Flat children — icon, slot, host
+     content, title, description, close — so the box is a grid; only
+     destructive spends the palette's one hue, like meter and progress. */
   [data-slot="alert"] {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;

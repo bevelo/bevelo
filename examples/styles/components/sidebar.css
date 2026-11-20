@@ -28,10 +28,9 @@
       padding-inline: var(--space-2);
       overflow: hidden;
 
-      /* Icon mode keeps the links mounted and hides their labels: text
-         collapses to nothing (the element rules set their own font-size, so
-         the zero has to reach every descendant), marks stay, and each link
-         keeps an icon-sized target. */
+      /* Icon mode keeps the links mounted and hides their labels. Element
+         rules set their own font-size, so the zero must reach every
+         descendant; each link keeps an icon-sized target. */
       & [data-slot="sidebar-nav"] {
         font-size: 0;
 

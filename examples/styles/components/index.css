@@ -78,8 +78,4 @@
 @import "./trigger-menu.css";
 @import "./virtual-list.css";
 @import "./waterfall.css";
-/* The 54 per-component example stylesheets, ported from the reference kit.
-   Each file is @scope ([data-example], [data-ui-kit-layer-root]) and keyed on the reference's [data-slot]
-   names, so it paints examples (the docs site, the playground) and nothing else.
-   The layer is imported once, by examples/styles/index.css. */
 
