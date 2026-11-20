@@ -153,9 +153,7 @@
 //     `drag` IS IMPLEMENTED (drag | "x" | "y", with dragConstraints as a number or an
 //     object of bounds, dragElastic easing the overshoot, and the three callbacks). The
 //     engine's controller does the measurement and collision; this wiring attaches it to
-//     one node and writes the delta. `dragMomentum` is refused because a throw needs the
-//     inertia launcher and a policy decision the host should make; `dragControls` because
-//     there is no imperative start/stop seam on the controller yet.
+//     one node and writes the delta.
 //
 //     `whileInView`, `whileFocus` and `whileDrag` ARE IMPLEMENTED. In-view runs over
 //     the engine's createInView with `viewport: {once, amount, margin}`; whileDrag
@@ -171,10 +169,11 @@
 //     is the engine's inertiaSegment bounded by the same constraints. `true` is 0.8 of the
 //     measured speed, a number is that fraction, `false` settles where it is.
 //
-//     `dragControls` IS PARTIALLY IMPLEMENTED: the handle carries stop() and cancel(reason),
-//     not the reference's start(). The controller begins a drag from a press it owns and has
-//     no programmatic seam for one (GAPS.28); a host that needs it dispatches a synthetic
-//     pointerdown, which takes the same path a user's press does.
+//     `dragControls` IS IMPLEMENTED: start(event) dispatches a synthetic pointerdown
+//     through the real pipeline — the tracker's activation constraints, capture guards
+//     and document move binding all apply, and pointerId 1 lets the real pointer's
+//     moves and release continue the press — while stop() and cancel(reason) end a
+//     live drag through the controller.
 //
 //     `dragSnapToOrigin` IS IMPLEMENTED: a release or a cancel springs the element home on
 //     the engine's default spring, from the constrained travel rather than the raw pointer
@@ -887,13 +886,17 @@ export interface MotionSharedProps {
   /**
    * An imperative handle on this element's drag.
    *
-   * `stop()` ends a live drag and `cancel(reason)` ends it and reports the reason. There is
-   * no `start()`: the controller begins a drag from a press it owns, and the only way to
-   * begin one programmatically would be a seam the engine does not expose (GAPS.28). A host
-   * that needs it dispatches a synthetic pointerdown on the element, which goes through the
-   * same path a user's press does.
+   * `start(event)` begins a drag from a synthetic pointerdown at the event's
+   * coordinates (the element's centre when omitted), `stop()` ends a live drag
+   * where it is, and `cancel(reason)` ends it and reports the reason. The
+   * synthetic press goes through the same pipeline a user's does, so activation
+   * constraints still apply.
    */
-  readonly dragControls?: { stop?: () => void; cancel?: (reason?: string) => void };
+  readonly dragControls?: {
+    start?: (event?: { readonly clientX?: number; readonly clientY?: number }) => void;
+    stop?: () => void;
+    cancel?: (reason?: string) => void;
+  };
   readonly onDragStart?: () => void;
   readonly onDrag?: () => void;
   readonly onDragEnd?: () => void;
@@ -1872,8 +1875,16 @@ export function useIsPresent(): boolean {
  * ref bounds it to an element's box, an object names each bound. That is the same
  * vocabulary as the reference's `dragConstraints` without the value graph underneath.
  */
-/** What a host receives through `dragControls`; the reference's start() is absent (GAPS.28). */
+/** What a host receives through `dragControls`. */
 export interface DragControlsHandle {
+  /**
+   * Begins a drag programmatically: a synthetic pointerdown at the event's
+   * coordinates (the element's centre when omitted) goes through the same
+   * pipeline a real press does, so the tracker's activation constraints still
+   * apply — a distance-constrained drag needs movement after start(), exactly
+   * as a real press does.
+   */
+  start(event?: { readonly clientX?: number; readonly clientY?: number }): void;
   /** Ends a live drag where it is. */
   stop(): void;
   /** Ends a live drag and reports why. */
@@ -1888,7 +1899,13 @@ interface DragHookOptions {
   readonly elastic?: number | undefined;
   readonly momentum?: boolean | number | undefined;
   readonly snapToOrigin?: boolean | undefined;
-  readonly controls?: { stop?: () => void; cancel?: (reason?: string) => void } | undefined;
+  readonly controls?:
+    | {
+        start?: (event?: { readonly clientX?: number; readonly clientY?: number }) => void;
+        stop?: () => void;
+        cancel?: (reason?: string) => void;
+      }
+    | undefined;
   readonly onStart?: (() => void) | undefined;
   readonly onDrag?: (() => void) | undefined;
   readonly onEnd?: (() => void) | undefined;
@@ -2022,6 +2039,35 @@ function useDragProp(
     if (controls !== undefined) {
       controls.stop = () => controller.cancel("controls");
       controls.cancel = (reason?: string) => controller.cancel(reason ?? "controls");
+      controls.start = (event?: { readonly clientX?: number; readonly clientY?: number }): void => {
+        // The programmatic press is a real pointerdown event dispatched on the node, so
+        // the tracker's activation constraints, capture guards and document move binding
+        // all apply — start() cannot do what a user's press could not. pointerId 1 is
+        // the mouse's id, which is what lets the real pointer's moves and release
+        // continue the press in a browser.
+        const rect = node.getBoundingClientRect();
+        const x =
+          typeof event?.clientX === "number" && Number.isFinite(event.clientX)
+            ? event.clientX
+            : rect.left + rect.width / 2;
+        const y =
+          typeof event?.clientY === "number" && Number.isFinite(event.clientY)
+            ? event.clientY
+            : rect.top + rect.height / 2;
+        const synthetic = new MouseEvent("pointerdown", {
+          bubbles: true,
+          cancelable: true,
+          clientX: x,
+          clientY: y,
+          button: 0,
+        });
+        // The pointer fields a MouseEvent lacks; defined as own properties because the
+        // platform interfaces are read-only.
+        Object.defineProperty(synthetic, "pointerId", { value: 1 });
+        Object.defineProperty(synthetic, "pointerType", { value: "mouse" });
+        Object.defineProperty(synthetic, "isPrimary", { value: true });
+        node.dispatchEvent(synthetic);
+      };
     }
     return () => {
       detach();
