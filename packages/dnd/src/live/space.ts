@@ -2,8 +2,9 @@
 //
 // A registry rather than an array the host rebuilds every render, because "this element
 // is draggable" is a DOM fact that outlives any one render, while a rect is a measurement
-// that expires on scroll. Splitting the two is what lets a drag re-measure fifty nodes
-// without anything re-rendering.
+// that expires on scroll — or on the host moving the element, which a childList observer
+// is what notices. The lists the registry answers with are in document order, the one
+// order the DOM still writes down after a reorder the host never registered.
 //
 // This module never touches getBoundingClientRect. Every rect comes from one runtime
 // RectCache per space, created on the first read: the cache owns the stale-measurement
@@ -54,6 +55,7 @@ export function createDragSpace(document?: Document): DragSpace {
   let droppableList: readonly DroppableNode[] = [];
   let cache: RectCache | null = null;
   let unsubscribeCache: (() => void) | null = null;
+  let stopObservingDom: (() => void) | null = null;
   let disposed = false;
 
   const assertLive = (operation: string): void => {
@@ -67,8 +69,21 @@ export function createDragSpace(document?: Document): DragSpace {
       if (slot.draggable !== undefined) draggables.push(slot.draggable);
       if (slot.droppable !== undefined) droppables.push(slot.droppable);
     }
-    draggableList = draggables;
-    droppableList = droppables;
+    // Document order, not claim order: a host that reorders its list moves the
+    // elements without unregistering them (React keeps the fibers, keys intact),
+    // so the slot map's insertion order silently becomes last render's order —
+    // and applySort would then permute a list that no longer exists. Sorting by
+    // compareDocumentPosition asks the DOM, the one place the current order is
+    // still written down. Disconnected elements report neither order bit and
+    // keep their claim order, which is the only order knowable for them.
+    const byDocumentOrder = (a: { readonly element: Element }, b: { readonly element: Element }): number => {
+      const position = a.element.compareDocumentPosition(b.element);
+      if (position & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
+      if (position & Node.DOCUMENT_POSITION_PRECEDING) return 1;
+      return 0;
+    };
+    draggableList = draggables.sort(byDocumentOrder);
+    droppableList = droppables.sort(byDocumentOrder);
     registryVersion += 1;
   };
 
@@ -109,6 +124,31 @@ export function createDragSpace(document?: Document): DragSpace {
     }
     return existing;
   };
+
+  // A reorder is a childList mutation and nothing else: the host moves the
+  // elements, no scroll fires, no registration changes, and every cached rect
+  // and list order silently becomes last layout's. Observing the document's
+  // child list is the only signal that arrives without the host asking for it —
+  // attribute writes (the transforms a drag itself produces) are deliberately
+  // not observed, or every frame of a drag would invalidate the measurements it
+  // is dragging against. Installed eagerly rather than with the cache: a reorder
+  // before the first measurement is exactly the case the order sort exists for.
+  // The callback only clears and re-sorts; the next read measures lazily, so a
+  // mutation burst costs one invalidation, not one layout read per node.
+  // `document` here is the parameter, which shadows the global: the fallback has to
+  // name globalThis explicitly or it reads the parameter's undefined and never installs.
+  const dom: Document | undefined =
+    documentRef ?? (globalThis.document as Document | undefined);
+  const Observer = dom?.defaultView?.MutationObserver;
+  if (dom !== undefined && Observer !== undefined) {
+    const observer = new Observer(() => {
+      rects.clear();
+      cache?.invalidate();
+      rebuild();
+    });
+    observer.observe(dom.documentElement, { childList: true, subtree: true });
+    stopObservingDom = () => observer.disconnect();
+  }
 
   return {
     registerDraggable(node: DraggableNode): () => void {
@@ -198,6 +238,9 @@ export function createDragSpace(document?: Document): DragSpace {
       // Unsubscribe before disposing the cache. The cache drops its listeners too, but
       // relying on that would make this module depend on the cache's teardown order.
       if (stop !== null) stop();
+      const stopDom = stopObservingDom;
+      stopObservingDom = null;
+      if (stopDom !== null) stopDom();
       const owner = cache;
       cache = null;
       if (owner !== null) owner.dispose();
