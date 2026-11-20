@@ -1,0 +1,40 @@
+---
+title: "Command palette"
+description: "A search field over a host-owned, grouped command list, shown as a non-modal dialog centred in the viewport. The palette owns filtering, the active row and open/close; the commands, their actions and the trigger belong to the host."
+---
+
+<ComponentMeta component="command" />
+
+## Examples
+
+### Basic
+
+<ComponentExample name="command/basic"
+  caption={"A host button opens the palette; open is controlled and every close reason is reported. Running a command writes its id to the log below."} />
+
+### Disabled command
+
+<ComponentExample name="command/disabled-item"
+  caption={"The disabled row is announced but can never become active, so Enter and a click cannot run it. Typing its label still lists it."} />
+
+### Controlled query
+
+<ComponentExample name="command/controlled-query"
+  caption={"The host owns query and applies each keystroke from onQueryChange. Opening the palette clears the query here because the host does it, not the component."} />
+
+### Custom filter
+
+<ComponentExample name="command/custom-filter"
+  caption={"filter replaces the default label-and-keyword match. Here the stable id is matched instead of the label, so a key such as \"billing\" still finds the row after the visible text changes."} />
+
+## Keyboard
+
+<ComponentTable component="command" />
+
+## Notes
+
+<ComponentNotes component="command" />
+
+## API
+
+<PropsTable component="command" />

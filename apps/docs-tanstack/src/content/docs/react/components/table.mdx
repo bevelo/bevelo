@@ -1,0 +1,45 @@
+---
+title: "Table"
+description: "A table of the host's rows in typed columns: a sortable header, selection, and one roving tab stop for the keyboard. The table sorts nothing and owns no selection of its own — it reports what the next press asks for and renders what the host passes back, so a server round trip can sit behind either."
+---
+
+<ComponentMeta component="table" />
+
+## Examples
+
+### Sortable columns
+
+<ComponentExample name="table/sortable"
+  caption={"Three sortable columns and a host that does the sorting. Pressing a header reports a sort, the host reorders and passes sortedBy back, and aria-sort reflects what was rendered — press the same header again to go from ascending to descending to none."} />
+
+### Multiple selection and select all
+
+<ComponentExample name="table/multiple-selection"
+  caption={"The disabled invoice is selected by the host before anything happens. Pressing the header checkbox selects the enabled rows and leaves that disabled selection alone, which is why the header still reads mixed afterwards; press it again to clear the enabled rows."} />
+
+### An actions column
+
+<ComponentExample name="table/actions"
+  caption={"The actions column is built by column.cell rather than by a cell value, and its buttons really remove a row. The press belongs to the button: the row cursor does not move and neither does the tab stop."} />
+
+### Single selection and activation
+
+<ComponentExample name="table/single-selection"
+  caption={"selection=\"single\" makes the checkbox column a one-of set, and Enter or a double click reports the row through onActivate. The tab stop opens on the host's selected row."} />
+
+### Empty
+
+<ComponentExample name="table/empty"
+  caption={"No rows still renders the header band and a status cell carrying emptyLabel, and with selection=\"multiple\" the select-all checkbox is unavailable because there is nothing to select."} />
+
+## Keyboard
+
+<ComponentTable component="table" />
+
+## Notes
+
+<ComponentNotes component="table" />
+
+## API
+
+<PropsTable component="table" />

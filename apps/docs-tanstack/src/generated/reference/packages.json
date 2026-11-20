@@ -64,7 +64,7 @@
       "description": null,
       "entryPoints": 119,
       "modules": 233,
-      "lines": 70533,
+      "lines": 70866,
       "dependsOn": [
         "@ui-kit/date",
         "@ui-kit/dnd",
@@ -105,7 +105,7 @@
       "description": "Drag and drop: pure drag session machine, sensors, collision, sorting.",
       "entryPoints": 2,
       "modules": 21,
-      "lines": 4702,
+      "lines": 4930,
       "dependsOn": [
         "@ui-kit/runtime"
       ]
@@ -118,7 +118,7 @@
       "description": "Animation: springs, easings, keyframes, presence — with a deterministic clock.",
       "entryPoints": 2,
       "modules": 32,
-      "lines": 9896,
+      "lines": 9921,
       "dependsOn": [
         "@ui-kit/runtime"
       ]
@@ -142,7 +142,7 @@
       "description": null,
       "entryPoints": 98,
       "modules": 183,
-      "lines": 20661,
+      "lines": 20978,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/date",
@@ -264,8 +264,8 @@
       "path": "apps/docs-tanstack",
       "description": null,
       "entryPoints": 0,
-      "modules": 55,
-      "lines": 6297,
+      "modules": 59,
+      "lines": 6941,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/examples",

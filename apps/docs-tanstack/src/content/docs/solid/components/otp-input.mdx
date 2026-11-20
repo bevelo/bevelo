@@ -1,0 +1,45 @@
+---
+title: "One-time code input"
+description: "A one-time code entered in a row of single-character cells that behave as one control. Typing advances, Backspace walks back through empty cells, a pasted code is spread across the cells, and the whole group is a single tab stop. Completion is reported once per code through onComplete."
+---
+
+<ComponentMeta component="otp-input" />
+
+## Examples
+
+### Basic
+
+<ComponentExample name="otp-input/basic"
+  caption={"Six numeric cells. The log shows the partial code as it is typed and the code that was reported as complete."} />
+
+### Alphanumeric
+
+<ComponentExample name="otp-input/alphanumeric"
+  caption={"type=alphanumeric accepts letters as well as digits, which is what a backup code printed on paper usually is. A numeric code would refuse the letters instead of storing them."} />
+
+### Controlled
+
+<ComponentExample name="otp-input/controlled"
+  caption={"With value the host is the source of truth: the cells render whatever the host passes, and a host that ignores onValueChange keeps the old code. The buttons write the value from outside the component."} />
+
+### Read only
+
+<ComponentExample name="otp-input/readonly"
+  caption={"readOnly shows a code the user cannot edit — a code already sent, for example — while keeping the cells focusable so the value can still be read out with the keyboard."} />
+
+### Disabled with a partial code
+
+<ComponentExample name="otp-input/disabled"
+  caption={"A disabled group keeps the cells it was given but leaves the tab order entirely. A partly filled code is a normal state for a value that arrives from a host."} />
+
+## Keyboard
+
+<ComponentTable component="otp-input" />
+
+## Notes
+
+<ComponentNotes component="otp-input" />
+
+## API
+
+<PropsTable component="otp-input" />

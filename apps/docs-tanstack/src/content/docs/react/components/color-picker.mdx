@@ -1,0 +1,45 @@
+---
+title: "Color picker"
+description: "A trigger showing the current colour and a panel with a saturation/brightness square, a hue strip, a hex field and optional presets. The panel is a non-modal dialog positioned against the trigger and portalled into the layer root, so a clipped ancestor cannot cut it off."
+---
+
+<ComponentMeta component="color-picker" />
+
+## Examples
+
+### Basic
+
+<ComponentExample name="color-picker/basic"
+  caption={"An uncontrolled picker with a starting colour. Every change is reported as normalised hex and written to a log below."} />
+
+### Controlled
+
+<ComponentExample name="color-picker/controlled"
+  caption={"value is the host's. onValueChange reports the candidate, and the swatch follows only because the callback writes it back; the reset button shows the host can also set it from outside."} />
+
+### Formats
+
+<ComponentExample name="color-picker/formats"
+  caption={"format changes only how the trigger writes the colour out; the value inside the panel is the same in all three. The labels are accessible names only, so the format is shown as text here."} />
+
+### Presets
+
+<ComponentExample name="color-picker/presets"
+  caption={"presets adds swatch buttons at the bottom of the panel. Choosing one commits its colour through the same path as dragging the square."} />
+
+### Disabled
+
+<ComponentExample name="color-picker/disabled"
+  caption={"A disabled picker cannot open from the trigger or from the api, and the trigger is a disabled button with aria-disabled. The colour is still shown."} />
+
+## Keyboard
+
+<ComponentTable component="color-picker" />
+
+## Notes
+
+<ComponentNotes component="color-picker" />
+
+## API
+
+<PropsTable component="color-picker" />

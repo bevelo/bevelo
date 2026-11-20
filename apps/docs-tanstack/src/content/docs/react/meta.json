@@ -15,6 +15,7 @@
     "custom-parts",
     "react-parity",
     "controllers",
-    "hooks"
+    "hooks",
+    "components"
   ]
 }

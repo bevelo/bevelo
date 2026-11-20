@@ -1,0 +1,40 @@
+---
+title: "Menubar"
+description: "A horizontal row of menu buttons with one tab stop. The bar manages focus and reports intent only: it never renders a popup, so a host opens the menu itself and feeds the open value back through expanded."
+---
+
+<ComponentMeta component="menubar" />
+
+## Examples
+
+### Basic
+
+<ComponentExample name="menubar/basic"
+  caption={"Clicking or pressing a menu button reports it. The bar shows the reported value as aria-expanded and data-state=open on that button."} />
+
+### A disabled item
+
+<ComponentExample name="menubar/disabled"
+  caption={"A disabled item is rendered and announced but cannot open a menu, and the arrow keys step over it."} />
+
+### The host owns the popup
+
+<ComponentExample name="menubar/host-popup"
+  caption={"The bar reports which menu to open; here the host draws a stand-in panel under the bar and closes it on Escape or on its own button, feeding expanded back each time."} />
+
+### Moving focus from outside
+
+<ComponentExample name="menubar/api-focus"
+  caption={"api.focusItem moves the roving tab stop and focus, which is what a host shortcut needs after the bar has been mounted."} />
+
+## Keyboard
+
+<ComponentTable component="menubar" />
+
+## Notes
+
+<ComponentNotes component="menubar" />
+
+## API
+
+<PropsTable component="menubar" />

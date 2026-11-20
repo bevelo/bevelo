@@ -1,0 +1,40 @@
+---
+title: "Calendar"
+description: "A month grid with one roving tab stop. The calendar owns which day has focus and nothing else: month, today and the selection arrive as props and a choice leaves through onSelect."
+---
+
+<ComponentMeta component="calendar" />
+
+## Examples
+
+### Basic selection
+
+<ComponentExample name="calendar/basic"
+  caption={"February 2024 with today fixed in the middle of the month. Moving with the arrows and pressing Enter updates the selection; the log shows the date the host was handed."} />
+
+### Blocked dates
+
+<ComponentExample name="calendar/disabled-dates"
+  caption={"isDateDisabled closes 10 to 16 February, so those cells are marked but cannot be chosen; clicking one leaves the selection and the log untouched."} />
+
+### Monday first, clipped grid
+
+<ComponentExample name="calendar/week-start"
+  caption={"weekStartsOn 1 puts Monday in the first column, locale en-GB names the columns, and showOutsideDays false clips the rows to February so the grid edges are the month edges."} />
+
+### The host owns the month
+
+<ComponentExample name="calendar/host-month"
+  caption={"The two buttons move month in host state. Arrow keys and PageUp/PageDown move only focus, so the grid cannot leave March until the host changes the month."} />
+
+## Keyboard
+
+<ComponentTable component="calendar" />
+
+## Notes
+
+<ComponentNotes component="calendar" />
+
+## API
+
+<PropsTable component="calendar" />

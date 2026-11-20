@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 
@@ -28,6 +28,24 @@ export {
 
 const repoRoot = path.resolve(/* turbopackIgnore: true */ process.cwd(), "../..");
 const modulesRoot = path.join(/* turbopackIgnore: true */ repoRoot, "examples", "src", "components");
+const examplesRoot = path.join(/* turbopackIgnore: true */ repoRoot, "examples", "components");
+
+// The docs' framework names to the examples tree's directories; "web-components"
+// pages document the "web" adapter's files.
+const exampleDirs: Record<string, string> = {
+  react: "react",
+  vue: "vue",
+  svelte: "svelte",
+  solid: "solid",
+  "web-components": "web",
+};
+
+const fenceLangs: Record<string, string> = {
+  ".ts": "ts",
+  ".tsx": "tsx",
+  ".vue": "vue",
+  ".svelte": "svelte",
+};
 
 const textCache = new Map<string, string>();
 
@@ -200,4 +218,32 @@ export function stripBanner(code: string): string {
 export function reactExampleSource(component: string, ids: string[]): string | undefined {
   const variant = exampleVariant(component, ids);
   return variant === undefined ? undefined : reactVariantSource(component, variantId(component, variant));
+}
+
+/**
+ * A component's example file for one framework, verbatim minus the generated
+ * banner, with the fence language its extension implies. React is the one
+ * framework whose examples are generated references into the authored modules,
+ * so callers keep using reactExampleSource for it.
+ */
+export function frameworkExampleSource(
+  component: string,
+  framework: string,
+  ids: string[],
+): { code: string; lang: string } | undefined {
+  const dir = exampleDirs[framework];
+  const variant = exampleVariant(component, ids);
+  if (dir === undefined || variant === undefined) {
+    return undefined;
+  }
+  const folder = path.join(/* turbopackIgnore: true */ examplesRoot, component, dir);
+  if (!existsSync(folder)) {
+    return undefined;
+  }
+  const file = readdirSync(folder).find((name) => name.startsWith(variant + "."));
+  if (file === undefined) {
+    return undefined;
+  }
+  const code = stripBanner(readText(path.join(/* turbopackIgnore: true */ folder, file)));
+  return { code, lang: fenceLangs[path.extname(file)] ?? "text" };
 }

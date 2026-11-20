@@ -1,0 +1,45 @@
+---
+title: "Pagination"
+description: "A labelled navigation landmark of page buttons, with Previous and Next at either end and ellipses where the range is truncated. The page is the host's state: the component renders the page it is given, clamped, and reports every activation, so nothing the host holds can disagree with what is on screen."
+---
+
+<ComponentMeta component="pagination" />
+
+## Examples
+
+### Basic
+
+<ComponentExample name="pagination/basic"
+  caption={"Eight pages with the page held in the host. Pressing a number, Previous or Next reports the new page, and the nav re-renders from it."} />
+
+### Truncated range
+
+<ComponentExample name="pagination/truncated"
+  caption={"Twenty-four pages with page 12 current: the first and last pages stay, one neighbour on each side of the current page is shown, and both gaps become ellipses."} />
+
+### Sibling count
+
+<ComponentExample name="pagination/siblings"
+  caption={"The same page and page count with siblingCount 0 and 2. The number is how many pages sit on each side of the current one, in addition to the first and the last."} />
+
+### Out-of-range page
+
+<ComponentExample name="pagination/clamped"
+  caption={"The host holds 999 for a five-page list. The nav renders page 5 and clamps, rather than rendering nothing; the first press reports the clamped page back to the host."} />
+
+### Disabled
+
+<ComponentExample name="pagination/disabled"
+  caption={"A disabled nav is one landmark with every control disabled: nothing can be pressed and no page button is in the tab order."} />
+
+## Keyboard
+
+<ComponentTable component="pagination" />
+
+## Notes
+
+<ComponentNotes component="pagination" />
+
+## API
+
+<PropsTable component="pagination" />

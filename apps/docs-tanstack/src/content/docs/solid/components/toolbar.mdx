@@ -1,0 +1,40 @@
+---
+title: "Toolbar"
+description: "One labelled row of action buttons with a single tab stop, driven by the shared roving-focus engine. Nothing is selected or toggled, so the component owns no state: it reports the activated item and the host decides what the command does."
+---
+
+<ComponentMeta component="toolbar" />
+
+## Examples
+
+### Basic
+
+<ComponentExample name="toolbar/basic"
+  caption={"One tab stop, arrows move, Enter or a click activates. The disabled item is skipped by the keyboard and cannot be activated."} />
+
+### Vertical
+
+<ComponentExample name="toolbar/vertical"
+  caption={"orientation=\"vertical\" swaps the arrow pair to Up and Down. The look is the host's: the shipped stylesheet sets display: flex without a vertical rule, so these buttons still flow horizontally here."} />
+
+### Disabled
+
+<ComponentExample name="toolbar/disabled"
+  caption={"Disabling the group is not a look: the roving engine is removed, so there is no tab stop, no arrows and no report when a button is pressed."} />
+
+### Icons
+
+<ComponentExample name="toolbar/icons"
+  caption={"icon takes description children, so an icon is rendered by the same tree the rest of the component uses; it is hidden from assistive technology because the label already names the button."} />
+
+## Keyboard
+
+<ComponentTable component="toolbar" />
+
+## Notes
+
+<ComponentNotes component="toolbar" />
+
+## API
+
+<PropsTable component="toolbar" />

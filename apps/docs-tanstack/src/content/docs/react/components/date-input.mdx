@@ -1,0 +1,45 @@
+---
+title: "Date input"
+description: "A text field that speaks ISO dates, with arrows to step a day or a week and an optional button that asks the host to open a picker. It parses on commit rather than while typing, so a half-typed date stays editable instead of being normalised under the caret."
+---
+
+<ComponentMeta component="date-input" />
+
+## Examples
+
+### Basic
+
+<ComponentExample name="date-input/basic"
+  caption={"An uncontrolled field with a starting date. Step it with the arrows or type an ISO date and press Enter; onValueChange reports the committed value."} />
+
+### Controlled
+
+<ComponentExample name="date-input/controlled"
+  caption={"value is the host's date and onValueChange writes it back. The clear button sets value to undefined, which the field applies as empty text."} />
+
+### Bounds and invalid text
+
+<ComponentExample name="date-input/bounds"
+  caption={"min and max allow 10 to 20 March 2026 and today is inside them. Typing 2026-03-25 and pressing Enter reports the raw text through onInvalid and marks the field invalid instead of committing it."} />
+
+### Disabled and read-only
+
+<ComponentExample name="date-input/disabled"
+  caption={"disabled removes the field from the tab order and stops every path. readOnly keeps it focusable and selectable but refuses commits and arrow stepping."} />
+
+### Picker affordance
+
+<ComponentExample name="date-input/picker"
+  caption={"The first field renders the picker button and reports its press; the second sets pickable={false}, so no button is rendered and the field is driven by typing and the arrow keys only."} />
+
+## Keyboard
+
+<ComponentTable component="date-input" />
+
+## Notes
+
+<ComponentNotes component="date-input" />
+
+## API
+
+<PropsTable component="date-input" />

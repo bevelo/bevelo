@@ -1,0 +1,45 @@
+---
+title: "Resizable"
+description: "A group of panels divided by separators that can be dragged with a pointer or moved with the arrow keys. Sizes are percentages that always add up to 100: a separator only changes how the two panels around it divide the space they already share."
+---
+
+<ComponentMeta component="resizable" />
+
+## Examples
+
+### Two panels
+
+<ComponentExample name="resizable/basic"
+  caption={"Drag the divider, or focus it and use the arrow keys. The reported sizes are shown below, so a pointer drag reports once and a key press reports each time."} />
+
+### Panel limits
+
+<ComponentExample name="resizable/constraints"
+  caption={"Each panel has its own minimum and maximum. A separator stops when either neighbour reaches a limit, and Home/End jump to the edges the pair allows."} />
+
+### Vertical group
+
+<ComponentExample name="resizable/vertical"
+  caption={"direction=vertical stacks the panels and swaps the arrow pair. The container gives the group the height the separator drags need."} />
+
+### Disabled
+
+<ComponentExample name="resizable/disabled"
+  caption={"disabled drops every separator from the tab order and refuses drags and keys; the sizes the group already has are kept."} />
+
+### Replacing the panel list
+
+<ComponentExample name="resizable/reset"
+  caption={"The group owns its sizes, so the way to set them from outside is to replace the panels array. A changed defaultSize is a new layout and reseeds the group."} />
+
+## Keyboard
+
+<ComponentTable component="resizable" />
+
+## Notes
+
+<ComponentNotes component="resizable" />
+
+## API
+
+<PropsTable component="resizable" />

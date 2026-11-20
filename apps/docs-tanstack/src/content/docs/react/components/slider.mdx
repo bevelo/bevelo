@@ -1,0 +1,40 @@
+---
+title: "Slider"
+description: "One thumb over a numeric range. It handles pointer drags directly and rounds every value to the step, so a 0.1 step never renders 0.30000000000000004. It is meant for an approximate value; a precise number belongs in a number input."
+---
+
+<ComponentMeta component="slider" />
+
+## Examples
+
+### Basic
+
+<ComponentExample name="slider/basic"
+  caption={"Arrows move by one step, PageUp/PageDown by ten, Home/End jump to the ends, and a drag sets the value under the pointer. The value is read after a gesture through the instance api."} />
+
+### Fractional step
+
+<ComponentExample name="slider/step"
+  caption={"min 0, max 1 and step 0.1: every value is snapped to one decimal, so dragging between steps settles on 0.4 rather than 0.3999999."} />
+
+### Disabled
+
+<ComponentExample name="slider/disabled"
+  caption={"disabled keeps the thumb where it is, leaves the element out of the tab order and ignores pointer and key input."} />
+
+### Right to left
+
+<ComponentExample name="slider/rtl"
+  caption={"Inside dir=rtl the horizontal arrows follow the reading direction and a pointer drag counts from the right edge; the value still runs from min at the right to max at the left."} />
+
+## Keyboard
+
+<ComponentTable component="slider" />
+
+## Notes
+
+<ComponentNotes component="slider" />
+
+## API
+
+<PropsTable component="slider" />

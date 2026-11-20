@@ -1,0 +1,45 @@
+---
+title: "Select"
+description: "A trigger button and a listbox in a positioned panel: one choice, or several when multiple is set. Focus stays on the trigger and the active row is named with aria-activedescendant, which is the select-only combobox pattern rather than a nested listbox."
+---
+
+<ComponentMeta component="select" />
+
+## Examples
+
+### Single choice
+
+<ComponentExample name="select/basic"
+  caption={"An uncontrolled select with a default and a clear button. The most recent selection or panel event is reported below."} />
+
+### Controlled
+
+<ComponentExample name="select/controlled"
+  caption={"The host owns value and applies what onValueChange reports. Refusing the report leaves the trigger showing the old choice, which is what controlled means here."} />
+
+### Multiple
+
+<ComponentExample name="select/multiple"
+  caption={"multiple allows more than one row. Enter, Space and clicks toggle the active row and leave the panel open, because a panel that closed on every choice could not express a second one."} />
+
+### Grouped and disabled rows
+
+<ComponentExample name="select/groups"
+  caption={"Options that share a group are wrapped in one labelled group, and a disabled row is rendered and announced but cannot be chosen or reached with the arrows."} />
+
+### Disabled
+
+<ComponentExample name="select/disabled"
+  caption={"disabled removes the tab stop, refuses every key and click, and closes the panel if the prop arrives while it is open."} />
+
+## Keyboard
+
+<ComponentTable component="select" />
+
+## Notes
+
+<ComponentNotes component="select" />
+
+## API
+
+<PropsTable component="select" />

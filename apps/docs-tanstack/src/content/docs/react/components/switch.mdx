@@ -1,0 +1,45 @@
+---
+title: "Switch"
+description: "A two-state control for a setting that takes effect immediately. It renders as a button with role=switch rather than a styled checkbox, so its state is aria-checked and Space is its activation key."
+---
+
+<ComponentMeta component="switch" />
+
+## Examples
+
+### Basic
+
+<ComponentExample name="switch/basic"
+  caption={"An uncontrolled switch with a label. onCheckedChange reports the state the switch moved to, which is what a host stores when it does not want to control the value."} />
+
+### Controlled
+
+<ComponentExample name="switch/controlled"
+  caption={"With checked passed, the prop is the value: the switch reports the next state and renders whatever the host accepts. The button below sets the same state from outside the switch."} />
+
+### Disabled
+
+<ComponentExample name="switch/disabled"
+  caption={"Both states of a disabled switch. It keeps its aria-disabled and aria-checked state but leaves the tab order, so Tab never reaches it."} />
+
+### Space toggles, Enter does not
+
+<ComponentExample name="switch/keyboard"
+  caption={"The key path a switch owns. Space toggles and reports a change; Enter is prevented, so the native button activation never reaches the click handler."} />
+
+### Custom mark: sun and moon
+
+<ComponentExample name="switch/custom-mark"
+  caption={"indicator replaces the thumb. Both faces live in the one slot — a sun for off, a moon for on — and each svg carries data-mark, which the stylesheet uses to paint the face of the current state, so the mark reads as two states while the track keeps its 40x24 size and travel. The mark is aria-hidden, and the label plus aria-checked still describe the switch."} />
+
+## Keyboard
+
+<ComponentTable component="switch" />
+
+## Notes
+
+<ComponentNotes component="switch" />
+
+## API
+
+<PropsTable component="switch" />

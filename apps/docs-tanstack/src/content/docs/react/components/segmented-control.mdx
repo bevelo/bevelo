@@ -1,0 +1,40 @@
+---
+title: "Segmented control"
+description: "A single choice out of a short row, presented as one control rather than a set of toggles. It is a radio group: exactly one segment is checked, the checked segment holds the tab stop, and moving with the arrows changes the choice, not only the focus."
+---
+
+<ComponentMeta component="segmented-control" />
+
+## Examples
+
+### Uncontrolled
+
+<ComponentExample name="segmented-control/basic"
+  caption={"defaultValue starts the control; the arrows and clicks report through onValueChange, which is shown below."} />
+
+### Controlled
+
+<ComponentExample name="segmented-control/controlled"
+  caption={"The host owns the value and applies what onValueChange reports. A reset button changes it from outside, which the controlled path supports and the uncontrolled one cannot."} />
+
+### Disabled
+
+<ComponentExample name="segmented-control/disabled"
+  caption={"A disabled control has no tab stop and ignores the pointer. A single disabled item inside an enabled control is announced but skipped by every movement."} />
+
+### Right to left
+
+<ComponentExample name="segmented-control/rtl"
+  caption={"Inside dir=rtl the arrow pair follows the reading direction, so ArrowLeft moves to the next segment. Nothing else about the control changes."} />
+
+## Keyboard
+
+<ComponentTable component="segmented-control" />
+
+## Notes
+
+<ComponentNotes component="segmented-control" />
+
+## API
+
+<PropsTable component="segmented-control" />

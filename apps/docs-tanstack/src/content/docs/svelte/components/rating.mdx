@@ -1,0 +1,45 @@
+---
+title: "Rating"
+description: "A rating of one number on a scale, rendered as a row of stars. It is a slider rather than five buttons, so assistive technology reads \"3 of 5\" and the whole row is one tab stop; the stars are the pointer surface."
+---
+
+<ComponentMeta component="rating" />
+
+## Examples
+
+### Basic
+
+<ComponentExample name="rating/basic"
+  caption={"A five-star rating held in the host. Arrows, the number keys and a click on a star all report the settled value, which the log prints."} />
+
+### Half stars
+
+<ComponentExample name="rating/half"
+  caption={"With allowHalf the arrows step by half a star and a click on the left half of a star gives the half value. The value is what decides the picture, so 2.5 renders two full stars and one half."} />
+
+### Read only
+
+<ComponentExample name="rating/readonly"
+  caption={"A rating shown but not editable — an average, say. It stays in the tab order and announces its value, and the stars drop out of the accessibility tree because the slider already says the number."} />
+
+### Disabled
+
+<ComponentExample name="rating/disabled"
+  caption={"A disabled rating refuses changes and leaves the tab order, which is the visible difference from readOnly. Use it when the rating is not merely fixed but out of reach."} />
+
+### Ten stars
+
+<ComponentExample name="rating/max"
+  caption={"max sets the scale, not only the number of stars: End jumps to 10 and the value is snapped into 0..10. The 1 to 9 shortcuts can only reach the first nine, so the last star is reached with End or the arrows."} />
+
+## Keyboard
+
+<ComponentTable component="rating" />
+
+## Notes
+
+<ComponentNotes component="rating" />
+
+## API
+
+<PropsTable component="rating" />

@@ -1,0 +1,45 @@
+---
+title: "Menu"
+description: "A panel of commands anchored to a trigger the host owns. In React the host writes the menu as JSX — MenuTrigger, MenuContent, MenuItem and their siblings — and the root reads those parts once into the core menu's item model; the panel is portalled and positioned, so a trigger inside a clipping ancestor still gets a menu on screen."
+---
+
+<ComponentMeta component="menu" />
+
+## Examples
+
+### Grouped commands with shortcuts
+
+<ComponentExample name="menu/basic"
+  caption={"A trigger button opens a panel of commands. MenuGroup labels a related set, MenuItem takes a shortcut hint, and onAction reports the value of the chosen command before the panel closes."} />
+
+### Checkbox and radio items
+
+<ComponentExample name="menu/checkable"
+  caption={"closeOnSelect is off so the panel stays open while items toggle. The component keeps the checked state itself: checkbox items are independent, and a radio item clears its group."} />
+
+### Submenu
+
+<ComponentExample name="menu/submenu"
+  caption={"MenuSub holds a MenuSubTrigger and its MenuSubContent. The submenu opens on hover after the delay, or from the keyboard with ArrowRight, and Escape closes one level per press."} />
+
+### Controlled, opening upward
+
+<ComponentExample name="menu/controlled"
+  caption={"With open passed in, the panel follows the host's value only. placement asks for the top and flips when there is no room, and onOpenChange reports the close the panel makes itself on Escape."} />
+
+### Data-driven equivalent
+
+<ComponentExample name="menu/data"
+  caption={"MenuData takes the same menu as an items array with an anchor callback. The behaviour, keyboard contract and layering are identical; only the way the host describes the commands changes."} />
+
+## Keyboard
+
+<ComponentTable component="menu" />
+
+## Notes
+
+<ComponentNotes component="menu" />
+
+## API
+
+<PropsTable component="menu" />

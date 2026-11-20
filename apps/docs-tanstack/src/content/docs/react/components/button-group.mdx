@@ -1,0 +1,32 @@
+---
+title: "Button group"
+description: "Several buttons as one labelled unit. ButtonGroup is ARIA and CSS, not behaviour: it renders one role=group element with a name the host must supply, and leaves focus order and activation to the buttons inside. Use it for a toolbar-like cluster of related actions, not for a set of on/off buttons."
+---
+
+<ComponentMeta component="button-group" />
+
+## Examples
+
+### Horizontal
+
+<ComponentExample name="button-group/horizontal"
+  caption={"Three related actions in one attached row. The group is one named unit for assistive technology, while each button keeps its own tab stop and reports its own press."} />
+
+### Vertical
+
+<ComponentExample name="button-group/vertical"
+  caption={"orientation=\"vertical\" is announced on the group and lays the same buttons out as a column. Use it where a horizontal row would push the page wider than the space available."} />
+
+### Spaced
+
+<ComponentExample name="button-group/spaced"
+  caption={"attached={false} gives every button its own edges again. The group still has one name and one orientation, but the stylesheet can draw a gap between the buttons."} />
+
+### Formatting bar
+
+<ComponentExample name="button-group/formatting"
+  caption={"A formatting bar: each button carries an icon before its visible label, and the icon is aria-hidden so the name is read once. The group names the whole bar; the buttons still stay independent."} />
+
+## Notes
+
+<ComponentNotes component="button-group" />

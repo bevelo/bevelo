@@ -1,0 +1,40 @@
+---
+title: "Toast"
+description: "A host-owned list of transient messages, rendered in a named region and announced by each message's own live region. The host holds the list and each message's duration; the component renders, announces and reports every dismissal."
+---
+
+<ComponentMeta component="toast" />
+
+## Examples
+
+### Basic
+
+<ComponentExample name="toast/basic"
+  caption={"Messages the host adds and the component removes on a timer. Each message dismisses itself after 4000 ms, and the dismissal is reported so the host can drop it from its own list."} />
+
+### Statuses
+
+<ComponentExample name="toast/statuses"
+  caption={"The four statuses, none of which expires: an absent duration means the message stays until it is dismissed. The error message is announced assertively, the others politely."} />
+
+### Position
+
+<ComponentExample name="toast/position"
+  caption={"position is written to the region as a data attribute and is otherwise the stylesheet's decision. The buttons change it so the attribute can be inspected; this stylesheet does not position the region."} />
+
+### Injected timer
+
+<ComponentExample name="toast/schedule"
+  caption={"One message with a duration but a schedule the example supplies: it stores the callback instead of starting a timer, so the auto-dismiss only happens when a person fires it. The same seam lets a test run time at its own pace."} />
+
+## Keyboard
+
+<ComponentTable component="toast" />
+
+## Notes
+
+<ComponentNotes component="toast" />
+
+## API
+
+<PropsTable component="toast" />

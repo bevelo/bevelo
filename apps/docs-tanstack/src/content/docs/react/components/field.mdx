@@ -1,0 +1,36 @@
+---
+title: "Field"
+description: "Layout and description around a control the host supplies: a caption, an optional hint, an optional error, and the ids that connect them. It is deliberately not an input — the control's props (value, type, items) belong to the control, and a field that guessed them would be a second input."
+---
+
+<ComponentMeta component="field" />
+
+## Examples
+
+### Caption, hint and required marker
+
+<ComponentExample name="field/basic"
+  caption={"An explicit id makes the wiring plain: the caption's for and the control's id are the same, and aria-describedby names the hint the field rendered."} />
+
+### Error beside a hint
+
+<ComponentExample name="field/invalid"
+  caption={"Both messages are rendered, so describedBy names both, hint first. The control carries aria-invalid and the two ids; the field's own data-invalid is only for styling."} />
+
+### Disabled
+
+<ComponentExample name="field/disabled"
+  caption={"The field marks itself disabled and stops its caption from activating anything, but the control is still the host's to disable — both are shown together here."} />
+
+### Ids from the api
+
+<ComponentExample name="field/generated-ids"
+  caption={"No id prop: the field generates one. The host reads controlId() and describedBy() from the ref in an effect and wires the control with them — the ids the field actually rendered, not a guess."} />
+
+## Notes
+
+<ComponentNotes component="field" />
+
+## API
+
+<PropsTable component="field" />

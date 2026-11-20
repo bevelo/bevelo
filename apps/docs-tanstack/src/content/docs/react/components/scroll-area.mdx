@@ -1,0 +1,40 @@
+---
+title: "Scroll area"
+description: "A region with a custom scrollbar: the browser still scrolls, and the component describes that scroll with its own bars, so the native chrome can be hidden. Use it where the platform scrollbar does not fit the design and the content needs a bounded box."
+---
+
+<ComponentMeta component="scroll-area" />
+
+## Examples
+
+### Vertical scroll
+
+<ComponentExample name="scroll-area/vertical"
+  caption={"A bounded region with more content than fits. The reported offset comes from onScroll, once per frame."} />
+
+### Horizontal scroll
+
+<ComponentExample name="scroll-area/horizontal"
+  caption={"orientation=horizontal hides the vertical axis and gives the horizontal one a thumb. The rows below are single unbreakable tokens, so they are wider than the region."} />
+
+### Both axes
+
+<ComponentExample name="scroll-area/both"
+  caption={"orientation=both renders a bar per axis, with the bottom padding keeping the last row clear of the horizontal bar."} />
+
+### Content that fits
+
+<ComponentExample name="scroll-area/fits"
+  caption={"When the content is shorter than the region there is nothing to scroll: both bars stay in the DOM but are hidden, and the readout says where the scroll is."} />
+
+## Keyboard
+
+<ComponentTable component="scroll-area" />
+
+## Notes
+
+<ComponentNotes component="scroll-area" />
+
+## API
+
+<PropsTable component="scroll-area" />

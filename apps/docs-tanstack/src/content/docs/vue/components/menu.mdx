@@ -1,0 +1,25 @@
+---
+title: "Menu"
+description: "A panel of commands anchored to a trigger the host owns. In React the host writes the menu as JSX — MenuTrigger, MenuContent, MenuItem and their siblings — and the root reads those parts once into the core menu's item model; the panel is portalled and positioned, so a trigger inside a clipping ancestor still gets a menu on screen."
+---
+
+<ComponentMeta component="menu" />
+
+## Examples
+
+### Grouped commands with shortcuts
+
+<ComponentExample name="menu/basic"
+  caption={"A trigger button opens a panel of commands. MenuGroup labels a related set, MenuItem takes a shortcut hint, and onAction reports the value of the chosen command before the panel closes."} />
+
+## Keyboard
+
+<ComponentTable component="menu" />
+
+## Notes
+
+<ComponentNotes component="menu" />
+
+## API
+
+<PropsTable component="menu" />

@@ -1,0 +1,45 @@
+---
+title: "Sortable"
+description: "A list whose rows reorder by pointer or keyboard, with the gap between rows animated closed. The order is controlled: a drag only shows a prospective order and onReorder tells the host what to render next."
+---
+
+<ComponentMeta component="sortable" />
+
+## Examples
+
+### Reorder a list
+
+<ComponentExample name="sortable/vertical"
+  caption={"Drag a row past its neighbours, or focus it and press Space, arrow to a new position, then Space again. The committed order is reported below."} />
+
+### Horizontal
+
+<ComponentExample name="sortable/horizontal"
+  caption={"orientation=horizontal opens the gap along the x axis and uses Left/Right for both focus and the lifted row."} />
+
+### Disabled
+
+<ComponentExample name="sortable/disabled"
+  caption={"A disabled list has no tab stop and ignores pointer drags; the rows stay in the order the host rendered."} />
+
+### Longer activation distance
+
+<ComponentExample name="sortable/distance"
+  caption={"activationDistance is the pointer travel that turns a press into a drag. At 24px a short press or a click never reorders, which is what a list of links wants."} />
+
+### Slower or instant gaps
+
+<ComponentExample name="sortable/gap-speed"
+  caption={"gapDurationMs decides how long the other rows take to slide into their new slots, and animateGaps={false} removes the motion entirely — the rows jump. Both keep the order the drop reported."} />
+
+## Keyboard
+
+<ComponentTable component="sortable" />
+
+## Notes
+
+<ComponentNotes component="sortable" />
+
+## API
+
+<PropsTable component="sortable" />

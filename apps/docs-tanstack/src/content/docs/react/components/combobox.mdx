@@ -1,0 +1,45 @@
+---
+title: "Combobox"
+description: "A text input that filters a listbox in a positioned, portalled panel. Focus stays in the input and the active row is published through aria-activedescendant; Enter, a click or a press on an option selects a single value."
+---
+
+<ComponentMeta component="combobox" />
+
+## Examples
+
+### Basic
+
+<ComponentExample name="combobox/basic"
+  caption={"An uncontrolled combobox with a value selected by default, so the field opens showing its label. Click the field or start typing to open the panel; one option is disabled and cannot be chosen."} />
+
+### Grouped options
+
+<ComponentExample name="combobox/grouped"
+  caption={"Consecutive options with the same group share a role=group container named by that string. The grouping is a property of the option list, not another prop."} />
+
+### Controlled value and text
+
+<ComponentExample name="combobox/controlled"
+  caption={"Both value and inputValue are the host's. Selecting an option reports the value, and the host maps it back to a label; typing is reported separately and applied by the host."} />
+
+### Custom filter
+
+<ComponentExample name="combobox/filter"
+  caption={"filter replaces the default case-insensitive substring match. Here only labels that start with the query match, so typing \"ap\" lists Apple and Apricot, and typing \"e\" lists nothing."} />
+
+### Disabled
+
+<ComponentExample name="combobox/disabled"
+  caption={"A disabled combobox shows its selected label, refuses typing and clicks, and never opens its panel."} />
+
+## Keyboard
+
+<ComponentTable component="combobox" />
+
+## Notes
+
+<ComponentNotes component="combobox" />
+
+## API
+
+<PropsTable component="combobox" />

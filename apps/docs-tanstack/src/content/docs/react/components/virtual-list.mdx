@@ -1,0 +1,45 @@
+---
+title: "Virtual list"
+description: "A windowed list: the element is the scroller and only the rows in view exist in the DOM. Rows are empty, fixed-height placeholders keyed by data-index that the host either fills itself or lets renderRow fill, so a list of thousands stays cheap while the content stays the host's business."
+---
+
+<ComponentMeta component="virtual-list" />
+
+## Examples
+
+### Basic
+
+<ComponentExample name="virtual-list/basic"
+  caption={"A thousand rows in a 200px scroller. Only the visible window exists, and the log reads the component's own data-visible attribute as the window moves."} />
+
+### Empty
+
+<ComponentExample name="virtual-list/empty"
+  caption={"count={0} renders the data-empty slot instead of rows. The component has no message of its own, so the example fills that slot the same way it fills rows."} />
+
+### Jump to a row
+
+<ComponentExample name="virtual-list/scroll-to-index"
+  caption={"scrollToIndex is the imperative API: the host can put any row at the start, centre or end of the viewport without knowing the scroll arithmetic, and the window follows."} />
+
+### Overscan
+
+<ComponentExample name="virtual-list/overscan"
+  caption={"overscan is how many extra rows exist above and below the viewport. Zero keeps the window tight; three buys a little scrolling room at the cost of more nodes."} />
+
+### Rows as JSX
+
+<ComponentExample name="virtual-list/render-row"
+  caption={"renderRow is a function of the data index: the React adapter converts the JSX it returns, so the row reads as a formatted invoice with a data-invoice attribute and still no per-row component state. Scroll it and the window line follows."} />
+
+## Keyboard
+
+<ComponentTable component="virtual-list" />
+
+## Notes
+
+<ComponentNotes component="virtual-list" />
+
+## API
+
+<PropsTable component="virtual-list" />

@@ -1,0 +1,45 @@
+---
+title: "Number input"
+description: "A text field with spinbutton semantics and two step buttons. The browser's own number input is avoided because it hides its parsing, so the text the host sees and the number the host gets stay separate: typing is never reformatted, parsing happens at blur or Enter, and clamping and formatting happen there and on a step."
+---
+
+<ComponentMeta component="number-input" />
+
+## Examples
+
+### Basic, with bounds
+
+<ComponentExample name="number-input/basic"
+  caption={"Arrows step within min and max, and the step buttons disable themselves at the ends. The reported value is shown below."} />
+
+### Controlled, with decimals
+
+<ComponentExample name="number-input/decimal"
+  caption={"A controlled field with step 0.1: value only moves because the host writes it back, and precision follows the step."} />
+
+### Formatted with format and parse
+
+<ComponentExample name="number-input/formatted"
+  caption={"format writes a currency value and parse reads it back, so the field can show a symbol that a plain Number() would refuse."} />
+
+### Disabled and readOnly
+
+<ComponentExample name="number-input/states"
+  caption={"Both refuse steps, typing and api writes. disabled removes the field from the tab order and from a form; readOnly keeps it focusable and submittable."} />
+
+### Empty
+
+<ComponentExample name="number-input/empty"
+  caption={"With no value the field starts empty, and clearing it reports undefined rather than zero, so the host can tell \"none entered\" from \"zero\"."} />
+
+## Keyboard
+
+<ComponentTable component="number-input" />
+
+## Notes
+
+<ComponentNotes component="number-input" />
+
+## API
+
+<PropsTable component="number-input" />

@@ -1,0 +1,31 @@
+---
+title: "Separator"
+description: "A layout line between two areas, either decorative or meaningful. The two cases are separate props rather than one flag: a decorative line is removed from the accessibility tree, while a semantic separator is exposed with a role, an orientation and, when context does not explain it, a name."
+---
+
+<ComponentMeta component="separator" />
+
+## Examples
+
+### Semantic, horizontal
+
+<ComponentExample name="separator/horizontal"
+  caption={"Two blocks with a labelled separator between them. The label is announced for the separator and is not drawn."} />
+
+### Semantic, vertical
+
+<ComponentExample name="separator/vertical"
+  caption={"orientation=vertical draws a line between two inline areas; the same element is announced with a vertical orientation."} />
+
+### Decorative
+
+<ComponentExample name="separator/decorative"
+  caption={"A toolbar needs visual grouping but nothing to announce. decorative gives the line no role, no orientation and no name, so assistive technology walks straight past it."} />
+
+## Notes
+
+<ComponentNotes component="separator" />
+
+## API
+
+<PropsTable component="separator" />

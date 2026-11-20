@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { reactExampleSource } from "./frameworks";
+import { isDocsFramework } from "./example-data";
+import { frameworkExampleSource, reactExampleSource } from "./frameworks";
 import { referenceRows } from "./props";
 import { registryComponent, registryComponents, type RegistryComponent } from "./registry";
 
@@ -61,7 +62,7 @@ function outsideCode(text: string, replace: (prose: string) => string): string {
 
 function componentIndexMarkdown(): string {
   return registryComponents
-    .map((doc) => "- [" + doc.title + "](/docs/components/" + doc.name + "): " + doc.description)
+    .map((doc) => "- [" + doc.title + "](/docs/react/components/" + doc.name + "): " + doc.description)
     .join("\n");
 }
 
@@ -75,7 +76,7 @@ function authoredMarkdown(page: AuthoredPage): string {
   const body = outsideCode(page.body.replace(/\r\n?/g, "\n"), (prose) =>
     prose
       .replace(/<Stats\s*\/>/g, () => statsMarkdown())
-      .replace(/<ComponentIndex\s*\/>/g, () => componentIndexMarkdown())
+      .replace(/<ComponentIndex[^>]*\/>/g, () => componentIndexMarkdown())
       .replace(/<\/?Cards>/g, "")
       .replace(card, (_match, title: string, href: string, text: string) => {
         const said = text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
@@ -89,9 +90,20 @@ function tableCell(value: string): string {
   return value.replaceAll("|", "\\|");
 }
 
-function componentMarkdown(doc: RegistryComponent): string {
+// The package a framework's import specifiers name; "web-components" pages
+// document the web adapter's @ui-kit/web package.
+const markdownPackages: Record<string, string> = {
+  react: "react",
+  vue: "vue",
+  svelte: "svelte",
+  solid: "solid",
+  "web-components": "web",
+};
+
+function componentMarkdown(doc: RegistryComponent, framework?: string): string {
+  const pkg = framework === undefined ? "react" : (markdownPackages[framework] ?? "react");
   const lines: string[] = ["# " + doc.title, "", "> " + doc.description, ""];
-  const facts: string[] = ["`@ui-kit/react/" + doc.name + "`"];
+  const facts: string[] = ["`@ui-kit/" + pkg + "/" + doc.name + "`"];
   if (doc.spec !== undefined) {
     facts.push(doc.spec);
   }
@@ -101,24 +113,35 @@ function componentMarkdown(doc: RegistryComponent): string {
   }
   lines.push(facts.join(" · "), "");
 
-  const code = reactExampleSource(
-    doc.name,
-    doc.examples.map((example) => example.id),
-  );
+  const ids = doc.examples.map((example) => example.id);
+  const source =
+    framework === undefined || framework === "react"
+      ? (() => {
+          const code = reactExampleSource(doc.name, ids);
+          return code === undefined ? undefined : { code, lang: "tsx" };
+        })()
+      : frameworkExampleSource(doc.name, framework, ids);
   const first = doc.examples[0];
   if (first !== undefined) {
     lines.push("## Examples", "");
-    if (code === undefined) {
+    if (source === undefined) {
       lines.push("The example source is not available as a single file; read the page for it.", "");
     } else {
-      lines.push("### " + first.title, "", first.description, "", "```tsx", ...code.split("\n"), "```", "");
+      lines.push(
+        "### " + first.title,
+        "",
+        first.description,
+        "",
+        "```" + source.lang,
+        ...source.code.split("\n"),
+        "```",
+        "",
+      );
       for (const example of doc.examples.slice(1)) {
         lines.push("### " + example.title, "", example.description, "");
       }
-      lines.push(
-        "The rest of the examples are on the page: [/docs/components/" + doc.name + "](/docs/components/" + doc.name + ").",
-        "",
-      );
+      const home = "/docs/" + (framework ?? "react") + "/components/" + doc.name;
+      lines.push("The rest of the examples are on the page: [" + home + "](" + home + ").", "");
     }
   }
 
@@ -169,10 +192,16 @@ function componentMarkdown(doc: RegistryComponent): string {
  * the authored file for everything else.
  */
 export function pageMarkdown(slug: string[]): string | undefined {
-  const [section, name] = slug;
-  const component = slug.length === 2 && section === "components" && name !== undefined ? registryComponent(name) : undefined;
+  const [section, name, componentName] = slug;
+  // Both the shared /docs/components/<name> page and each framework's
+  // /docs/<framework>/components/<name> page document the same component; the
+  // registry's markdown is the component's, whichever section asked for it.
+  const frameworkSlug = slug.length === 3 && isDocsFramework(section) && name === "components" ? section : undefined;
+  const componentNameSlug =
+    slug.length === 2 && section === "components" ? name : frameworkSlug === undefined ? undefined : componentName;
+  const component = componentNameSlug === undefined ? undefined : registryComponent(componentNameSlug);
   if (component !== undefined) {
-    return componentMarkdown(component);
+    return componentMarkdown(component, frameworkSlug);
   }
   // A folder's page is its index.mdx, like src/content/docs/components/index.mdx.
   const base = path.join(/* turbopackIgnore: true */ contentDir, ...(slug.length === 0 ? ["index"] : slug));

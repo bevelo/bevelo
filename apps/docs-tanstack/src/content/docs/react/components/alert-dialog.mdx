@@ -1,0 +1,35 @@
+---
+title: "Alert Dialog"
+description: "A modal panel that asks for a decision and cannot be waved away by accident. It is the dialog family with two changed defaults: Escape and outside presses are deferred, and the first control, Cancel, receives focus."
+---
+
+<ComponentMeta component="alert-dialog" />
+
+## Examples
+
+### A decision with custom words
+
+<ComponentExample name="alert-dialog/decision"
+  caption={"The host owns open and logs both answers. Cancel and Confirm close the panel and report separately, and the host copies the next open state from onOpenChange."} />
+
+### Escape is deferred
+
+<ComponentExample name="alert-dialog/deferred-escape"
+  caption={"With the default dismissible false, Escape and a press outside the panel are ignored: the decision waits for Cancel. Cancel still closes and reports onCancel."} />
+
+### Dismissible
+
+<ComponentExample name="alert-dialog/dismissible"
+  caption={"dismissible turns Escape and the backdrop into a cancellation. The reason arrives in onOpenChange, so the host can tell a backdrop press from a button."} />
+
+## Keyboard
+
+<ComponentTable component="alert-dialog" />
+
+## Notes
+
+<ComponentNotes component="alert-dialog" />
+
+## API
+
+<PropsTable component="alert-dialog" />

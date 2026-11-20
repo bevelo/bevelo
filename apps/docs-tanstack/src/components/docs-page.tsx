@@ -1,7 +1,11 @@
+import { ComponentExample } from "@/components/component-example";
 import { ComponentHeader } from "@/components/component-meta";
 import { PageToc } from "@/components/site/page-toc";
 import { Example } from "@/components/example";
 import { getMDXComponents } from "@/components/mdx";
+import { ExampleDataContext } from "@/lib/example-data";
+import type { DocsFramework, ExamplePageData } from "@/lib/example-data";
+import { isDocsFramework } from "@/lib/example-data";
 import { ogImageSize } from "@/lib/og-image";
 import { registryComponent } from "@/lib/registry";
 import { pageTitle, SITE_DESCRIPTION } from "@/lib/site";
@@ -18,13 +22,24 @@ import type { ComponentProps } from "react";
 // The route files next to it (routes/docs/index.tsx and routes/docs/$.tsx) only
 // say which slug they are; the rendering lives here so the two cannot drift.
 
-/** The component a route is about, or undefined for the guides and indexes. */
-function componentOf(slug: string[]): string | undefined {
+/** The component and framework section a route is about, or undefined for the guides and indexes. */
+export function pageTargetOf(
+  slug: string[],
+): { component: string; framework?: DocsFramework } | undefined {
+  // The reference's shape: /docs/<framework>/components/<name> is one
+  // framework's page for the component; /docs/components/<name> is the older
+  // shared page the framework tabs still serve until the content moves.
+  if (slug.length === 3 && slug[1] === "components" && isDocsFramework(slug[0])) {
+    const name = slug[2];
+    const component = name === undefined ? undefined : registryComponent(name)?.name;
+    return component === undefined ? undefined : { component, framework: slug[0] };
+  }
   if (slug.length !== 2 || slug[0] !== "components") {
     return undefined;
   }
   const name = slug[1];
-  return name === undefined ? undefined : registryComponent(name)?.name;
+  const component = name === undefined ? undefined : registryComponent(name)?.name;
+  return component === undefined ? undefined : { component };
 }
 
 /**
@@ -95,40 +110,50 @@ const componentProse: MDXComponents = {
  * the markers belong to, so the page renders every variant of the component it
  * documents and no MDX marker can show another component's example.
  */
-function pageComponents(component: string | undefined): MDXComponents {
-  if (component === undefined) {
+function pageComponents(target: { component: string; framework?: DocsFramework } | undefined): MDXComponents {
+  if (target === undefined) {
     return getMDXComponents();
   }
   return getMDXComponents({
-    Example: (props: { id: string }) => <Example component={component} id={props.id} />,
+    // A framework page's markers are <ComponentExample name="<component>/<variant>" />
+    // and read the loader's data from context; the shared page's markers stay
+    // <Example id="<component>-<variant>" /> until its content moves.
+    ...(target.framework === undefined
+      ? { Example: (props: { id: string }) => <Example component={target.component} id={props.id} /> }
+      : {}),
     ...componentProse,
   });
 }
 
 /** One docs page's body. The route decides the slug and that it exists. */
-export function DocsPageContent({ slug }: { slug: string[] }) {
+export function DocsPageContent({
+  slug,
+  exampleData,
+}: {
+  slug: string[];
+  /** The loader's example payload for a framework component page; absent elsewhere. */
+  exampleData?: ExamplePageData | undefined;
+}) {
   const page = source.getPage(slug);
   if (page === undefined) {
     // Unreachable: the route's loader threw notFound for this slug. Thrown again
     // rather than rendered empty, because the type does not carry that proof.
     throw notFound();
   }
-  // The component page's example sections carry the framework tabs themselves
-  // (components/example.tsx): every variant of the component, each with the
-  // React example and the compiled Vue, Solid and Svelte ports, with the adapter
-  // source behind a toggle. Rendering a second, source-only tab block here would
-  // be the same tabs twice.
-  const component = componentOf(slug);
+  const target = pageTargetOf(slug);
   const MDX = page.data.body;
+  const body = (
+    <DocsBody>
+      <MDX components={pageComponents(target)} />
+    </DocsBody>
+  );
   return (
     <DocsPage toc={page.data.toc} full={page.data.full} tableOfContent={{ component: <PageToc /> }}>
-      {component === undefined ? (
+      {target === undefined ? (
         <>
           <DocsTitle>{page.data.title}</DocsTitle>
           <DocsDescription>{page.data.description}</DocsDescription>
-          <DocsBody>
-            <MDX components={pageComponents(component)} />
-          </DocsBody>
+          {body}
         </>
       ) : (
         // The reference's article is narrower than the shell's page column: a
@@ -137,10 +162,12 @@ export function DocsPageContent({ slug }: { slug: string[] }) {
           {/* The title carries the package chip and the description sits under
               it, as on the reference's component pages; the MDX's
               <ComponentMeta /> marker follows with the pattern and count links. */}
-          <ComponentHeader component={component} />
-          <DocsBody>
-            <MDX components={pageComponents(component)} />
-          </DocsBody>
+          <ComponentHeader component={target.component} />
+          {exampleData === undefined ? (
+            body
+          ) : (
+            <ExampleDataContext.Provider value={exampleData}>{body}</ExampleDataContext.Provider>
+          )}
         </div>
       )}
     </DocsPage>

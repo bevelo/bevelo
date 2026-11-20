@@ -1,0 +1,40 @@
+---
+title: "Drawer"
+description: "A dialog anchored to one edge of the viewport, for navigation or a detail panel that belongs beside the page rather than over the middle of it. It is the dialog family with two extra props — the layer stack, focus trap, dismissal and focus restore are the shared dialog implementation, not a copy."
+---
+
+<ComponentMeta component="drawer" />
+
+## Examples
+
+### Right, controlled
+
+<ComponentExample name="drawer/right"
+  caption={"The common case: a fixed-width panel sliding in from the right, with the open value owned by the host and every dismissal reported with its reason."} />
+
+### Bottom, uncontrolled
+
+<ComponentExample name="drawer/bottom"
+  caption={"A bottom sheet with a height instead of a width. Without an open prop the drawer tracks itself and the ref api opens and closes it."} />
+
+### Non-modal
+
+<ComponentExample name="drawer/non-modal"
+  caption={"modal=false leaves the page usable: no backdrop, no inertness, and no focus trap. Tab can leave the drawer and the page beneath keeps working — use it for a panel that is an alternative to the page, not a decision over it."} />
+
+### Size left to the stylesheet
+
+<ComponentExample name="drawer/stylesheet-size"
+  caption={"size=0 writes no inline dimension, so the stylesheet owns the width. data-side and data-size are still published for it to select on."} />
+
+## Keyboard
+
+<ComponentTable component="drawer" />
+
+## Notes
+
+<ComponentNotes component="drawer" />
+
+## API
+
+<PropsTable component="drawer" />

@@ -1,0 +1,25 @@
+---
+title: "Table"
+description: "A table of the host's rows in typed columns: a sortable header, selection, and one roving tab stop for the keyboard. The table sorts nothing and owns no selection of its own — it reports what the next press asks for and renders what the host passes back, so a server round trip can sit behind either."
+---
+
+<ComponentMeta component="table" />
+
+## Examples
+
+### Sortable columns
+
+<ComponentExample name="table/sortable"
+  caption={"Three sortable columns and a host that does the sorting. Pressing a header reports a sort, the host reorders and passes sortedBy back, and aria-sort reflects what was rendered — press the same header again to go from ascending to descending to none."} />
+
+## Keyboard
+
+<ComponentTable component="table" />
+
+## Notes
+
+<ComponentNotes component="table" />
+
+## API
+
+<PropsTable component="table" />

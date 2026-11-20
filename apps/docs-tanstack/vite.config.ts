@@ -2,8 +2,11 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import tailwindcss from "@tailwindcss/vite";
 import mdx from "fumadocs-mdx/vite";
 import react from "@vitejs/plugin-react";
+import { createReadStream } from "node:fs";
+import { stat } from "node:fs/promises";
+import { join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 
 /**
  * What next.config.mjs used to say, said to Vite instead.
@@ -38,6 +41,12 @@ export default defineConfig({
     // Before anything that reads .mdx: the macro transform has to see the
     // authored source, and the collection loader has to own the .mdx modules.
     mdx(),
+    // The docs' live examples are prebuilt bundles under public/examples. A
+    // dynamic import() of one reaches vite's transform middleware with an
+    // "?import" query, and vite refuses to serve /public files as modules —
+    // "can only be referenced via HTML tags". This middleware answers those
+    // requests from disk first, so dev serves the same bytes the build copies.
+    serveBuiltExamples(),
     tailwindcss(),
     // Owns the router (routes directory, route tree, entries) and the SSR build.
     // @tanstack/router-plugin is not added separately: tanstackStart() embeds it
@@ -81,3 +90,51 @@ export default defineConfig({
   // for the same reason.
   optimizeDeps: { exclude: ["@ui-kit/core", "@ui-kit/react", "@ui-kit/examples"] },
 });
+
+const exampleTypes: Record<string, string> = {
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".map": "application/json; charset=utf-8",
+  ".woff2": "font/woff2",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+};
+
+function serveBuiltExamples(): Plugin {
+  const root = fileURLToPath(new URL("./public/examples", import.meta.url));
+  return {
+    name: "serve-built-examples",
+    configureServer(server) {
+      server.middlewares.use("/examples", (req, res, next) => {
+        if (req.method !== "GET" && req.method !== "HEAD") {
+          next();
+          return;
+        }
+        const pathname = new URL(req.url ?? "/", "http://localhost").pathname;
+        const file = normalize(join(root, pathname));
+        if (!file.startsWith(root)) {
+          next();
+          return;
+        }
+        stat(file)
+          .then((info) => {
+            if (!info.isFile()) {
+              next();
+              return;
+            }
+            const type = exampleTypes[file.slice(file.lastIndexOf("."))] ?? "application/octet-stream";
+            res.setHeader("Content-Type", type);
+            res.setHeader("Content-Length", info.size);
+            res.setHeader("Cache-Control", "no-cache");
+            if (req.method === "HEAD") {
+              res.end();
+              return;
+            }
+            createReadStream(file).pipe(res);
+          })
+          .catch(() => next());
+      });
+    },
+  };
+}

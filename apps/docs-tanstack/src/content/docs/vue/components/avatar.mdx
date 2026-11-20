@@ -1,0 +1,36 @@
+---
+title: "Avatar"
+description: "A person's picture with an initials fallback, driven by the image's own load and error events. The fallback is derived rather than configured, so a host never has to keep a second flag in sync with the picture."
+---
+
+<ComponentMeta component="avatar" />
+
+## Examples
+
+### Picture with a name
+
+<ComponentExample name="avatar/image"
+  caption={"When name labels the avatar the image is decorative, so a screen reader hears the person once rather than the name followed by an unlabelled image."} />
+
+### Initials fallback
+
+<ComponentExample name="avatar/initials"
+  caption={"With no src the component starts in error and paints initials instead. One word gives one letter; two or more use the first and last word."} />
+
+### Failed image
+
+<ComponentExample name="avatar/broken-source"
+  caption={"A source that cannot load moves the avatar to error and shows the fallback. The log follows onStatusChange, which reports loading then error."} />
+
+### Sizes
+
+<ComponentExample name="avatar/sizes"
+  caption={"size sets data-size to sm, md or lg; the stylesheet gives each value its dimensions. loading eager is useful above the fold, lazy is the default."} />
+
+## Notes
+
+<ComponentNotes component="avatar" />
+
+## API
+
+<PropsTable component="avatar" />

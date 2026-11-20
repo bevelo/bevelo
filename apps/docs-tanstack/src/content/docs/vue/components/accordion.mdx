@@ -1,0 +1,45 @@
+---
+title: "Accordion"
+description: "A vertical stack of disclosures sharing one open set and one roving tab stop. Use it when several short sections compete for the same space and the reader only needs one or two at a time."
+---
+
+<ComponentMeta component="accordion" />
+
+## Examples
+
+### Basic
+
+<ComponentExample name="accordion/basic"
+  caption={"An uncontrolled single accordion with the first section open. Opening another section closes it, because single keeps one value."} />
+
+### Several sections open
+
+<ComponentExample name="accordion/multiple"
+  caption={"type multiple keeps the whole set, so opening a second section leaves the first one open. Both are open at first render."} />
+
+### Controlled open set
+
+<ComponentExample name="accordion/controlled"
+  caption={"value makes the host the owner of the open set. The log follows onValueChange, and the host's own button closes every section, which the component could not do on its own."} />
+
+### Disabled item and disabled accordion
+
+<ComponentExample name="accordion/disabled"
+  caption={"A disabled item cannot be opened, closed or reached with the arrows. The second accordion sets the root disabled prop, which removes every trigger from the tab order."} />
+
+### Panel kept in the DOM
+
+<ComponentExample name="accordion/keep-mounted"
+  caption={"keepMounted leaves closed panels in the document with the hidden attribute, which is what CSS needs to animate height; collapsible false keeps the last open section from being closed again."} />
+
+## Keyboard
+
+<ComponentTable component="accordion" />
+
+## Notes
+
+<ComponentNotes component="accordion" />
+
+## API
+
+<PropsTable component="accordion" />

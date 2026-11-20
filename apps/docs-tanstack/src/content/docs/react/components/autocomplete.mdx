@@ -1,0 +1,45 @@
+---
+title: "Autocomplete"
+description: "A text field with a suggestion list, for a value the host already holds as plain strings. Focus stays in the input and the highlighted suggestion is published through aria-activedescendant, so the field remains one control."
+---
+
+<ComponentMeta component="autocomplete" />
+
+## Examples
+
+### Basic
+
+<ComponentExample name="autocomplete/basic"
+  caption={"Type a letter to filter, then choose a suggestion with the pointer or Enter. The log shows the committed value, not the text."} />
+
+### Controlled text and value
+
+<ComponentExample name="autocomplete/controlled"
+  caption={"Both query and value are held here. Choosing a suggestion reports the value, and the host writes it back into the query so the field and the list agree on the next search."} />
+
+### Custom filter
+
+<ComponentExample name="autocomplete/filter"
+  caption={"filter replaces the default case-insensitive substring match. This one keeps suggestions that start with the text, so typing b shows no Apricot or Blueberry but does show Banana."} />
+
+### Disabled
+
+<ComponentExample name="autocomplete/disabled"
+  caption={"disabled closes the field to typing, focus and selection, and marks the input aria-disabled. defaultValue fills both the text and the value without the host controlling either."} />
+
+### Loading
+
+<ComponentExample name="autocomplete/loading"
+  caption={"While loading is true the open popup shows one status row instead of suggestions. Focus the field to open it; the rows return when loading is false."} />
+
+## Keyboard
+
+<ComponentTable component="autocomplete" />
+
+## Notes
+
+<ComponentNotes component="autocomplete" />
+
+## API
+
+<PropsTable component="autocomplete" />

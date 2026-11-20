@@ -1,0 +1,40 @@
+---
+title: "Image cropper"
+description: "A viewport with a pannable, zoomable image underneath and a crop rectangle that reports where the crop lands. The maths (zoom and offset to crop rectangle, plus the clamp that keeps the image covering the viewport) is separate from the gesture machine, so the same rules apply to a drag, a wheel, a key press and the api."
+---
+
+<ComponentMeta component="image-cropper" />
+
+## Examples
+
+### Square crop
+
+<ComponentExample name="image-cropper/basic"
+  caption={"aspect={1} makes the crop the largest centred square, whatever the viewport shape. Drag to pan, use the wheel or the controls to zoom, and the host's log shows what each change reports."} />
+
+### External zoom controls
+
+<ComponentExample name="image-cropper/controls"
+  caption={"The host owns the zoom: its own buttons set the prop and every change the component reports is written back, so the component's controls keep working too. The pan is left uncontrolled."} />
+
+### Wide crop with a zoom range
+
+<ComponentExample name="image-cropper/aspect"
+  caption={"aspect={16 / 9} and a 1x–2x range: the crop box is the widest band of that ratio that fits, and Home and End jump to the ends of the range instead of the defaults."} />
+
+### Disabled
+
+<ComponentExample name="image-cropper/disabled"
+  caption={"The same cropper with disabled: the controls are disabled, the crop area leaves the tab order, and drags and the wheel are ignored."} />
+
+## Keyboard
+
+<ComponentTable component="image-cropper" />
+
+## Notes
+
+<ComponentNotes component="image-cropper" />
+
+## API
+
+<PropsTable component="image-cropper" />

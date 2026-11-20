@@ -1,0 +1,31 @@
+---
+title: "Label"
+description: "The words beside a control, plus the required marker and the one behaviour a label needs beyond what the browser gives: a click must not reach a disabled control. Field renders the same label, so the association and the marker are written once."
+---
+
+<ComponentMeta component="label" />
+
+## Examples
+
+### Associated with an input
+
+<ComponentExample name="label/basic"
+  caption={"for names the input's id, so clicking the words focuses the field and a screen reader reads the words as its name."} />
+
+### Required
+
+<ComponentExample name="label/required"
+  caption={"required adds a marker after the words. The marker is hidden from assistive technology and does not become part of the accessible name."} />
+
+### Beside a disabled control
+
+<ComponentExample name="label/disabled"
+  caption={"A label for a disabled control is rendered in the disabled state and swallows its own click, so pressing the words does not try to reach the control."} />
+
+## Notes
+
+<ComponentNotes component="label" />
+
+## API
+
+<PropsTable component="label" />

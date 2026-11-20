@@ -1,0 +1,45 @@
+---
+title: "Date picker"
+description: "A date field with an inline calendar panel. The field shares date-input's parsing helpers and the panel mounts the real calendar component, so the grid, its roving tabindex and its keyboard contract have one implementation rather than a copy."
+---
+
+<ComponentMeta component="date-picker" />
+
+## Examples
+
+### Basic
+
+<ComponentExample name="date-picker/basic"
+  caption={"An uncontrolled picker with a starting date. Focus the field and press Space or Enter to open the calendar; Escape closes it again."} />
+
+### Controlled panel
+
+<ComponentExample name="date-picker/controlled-panel"
+  caption={"open is the host's, so a button can open the calendar without the keyboard. Every request the field or Escape makes is reported through onOpenChange, and the host applies it."} />
+
+### Bounds and blocked days
+
+<ComponentExample name="date-picker/bounds"
+  caption={"min and max bound the month and isDateDisabled blocks 24 to 26 December on top of them. Open the calendar to see the days that cannot be selected."} />
+
+### Locale and week start
+
+<ComponentExample name="date-picker/locale"
+  caption={"locale selects the weekday names and the numeric order parseDate accepts; weekStartsOn=1 moves Monday to the first column. The field text is still ISO."} />
+
+### Disabled
+
+<ComponentExample name="date-picker/disabled"
+  caption={"A disabled picker renders a disabled field and refuses to open the calendar from the field, the calendar or the api. The value is still shown."} />
+
+## Keyboard
+
+<ComponentTable component="date-picker" />
+
+## Notes
+
+<ComponentNotes component="date-picker" />
+
+## API
+
+<PropsTable component="date-picker" />

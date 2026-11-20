@@ -56,10 +56,21 @@ function componentContents(doc: RegistryComponent): StructuredDataContent[] {
   return contents;
 }
 
-const search = createFromSource(source, {
+// Component docs live once per framework, but their prose is generated from
+// the same shared source - indexing all five would return five identical
+// "Button" hits. The shared /docs/components pages redirect to React's, so the
+// index keeps only the React component pages and drops every other copy.
+const SKIP_URL = /^\/docs\/(components(\/|$)|vue\/components\/|svelte\/components\/|solid\/components\/|web-components\/components\/)/;
+
+const searchSource = {
+  ...source,
+  getPages: () => source.getPages().filter((page) => !SKIP_URL.test(page.url)),
+};
+
+const search = createFromSource(searchSource, {
   buildIndex(page) {
     const data: StructuredData = page.data.structuredData;
-    const prefix = "/docs/components/";
+    const prefix = "/docs/react/components/";
     const name = page.url.startsWith(prefix) ? page.url.slice(prefix.length) : undefined;
     const doc = name === undefined || name.includes("/") ? undefined : registryComponent(name);
     return {

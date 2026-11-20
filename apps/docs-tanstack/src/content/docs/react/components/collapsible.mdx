@@ -1,0 +1,40 @@
+---
+title: "Collapsible"
+description: "One trigger and one panel: the smallest correct disclosure. Use it for a single optional section; a list of them is an accordion, which adds grouping and a shared open policy."
+---
+
+<ComponentMeta component="collapsible" />
+
+## Examples
+
+### Basic
+
+<ComponentExample name="collapsible/basic"
+  caption={"An uncontrolled disclosure, closed at first. Enter, Space or a click on the trigger opens it; the same keys close it again."} />
+
+### Open by default
+
+<ComponentExample name="collapsible/open"
+  caption={"defaultOpen mounts the panel on the first render. The id prop fixes the trigger and panel ids instead of leaving them to the instance counter."} />
+
+### Controlled
+
+<ComponentExample name="collapsible/controlled"
+  caption={"The host owns open and writes it back from onOpenChange. The extra button opens the same panel from outside the trigger, which is only possible while the host controls the state."} />
+
+### Disabled
+
+<ComponentExample name="collapsible/disabled"
+  caption={"A disabled trigger is a disabled button with aria-disabled, and the machine refuses the transition rather than reporting a change that cannot happen. The second example was open by default and stays open."} />
+
+## Keyboard
+
+<ComponentTable component="collapsible" />
+
+## Notes
+
+<ComponentNotes component="collapsible" />
+
+## API
+
+<PropsTable component="collapsible" />

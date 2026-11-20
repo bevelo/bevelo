@@ -1,0 +1,45 @@
+---
+title: "Textarea"
+description: "A multi-line text field with the input component's contract: an optional label, the aria-invalid and required wiring, an optional counter and clear button, and a height that can follow the content."
+---
+
+<ComponentMeta component="textarea" />
+
+## Examples
+
+### Basic
+
+<ComponentExample name="textarea/basic"
+  caption={"A labelled textarea. Enter calls onEnter with the value and inserts the newline anyway, so a host can treat Enter as a submit gesture only if it also handles the key itself."} />
+
+### Counter
+
+<ComponentExample name="textarea/count"
+  caption={"showCount adds a polite live region beside the field. With maxLength set the counter reads used / limit, and the value is capped by the native maxlength attribute as the user types."} />
+
+### Auto-resizing
+
+<ComponentExample name="textarea/autoresize"
+  caption={"autoResize fits the height to the content on mount and after every input, so the box grows with the text and shrinks when it is deleted."} />
+
+### Clearable
+
+<ComponentExample name="textarea/clearable"
+  caption={"clearable adds a clear button once the field has a value; Escape does the same from the keyboard. Both are refused while the field is disabled or read-only."} />
+
+### Disabled, read-only and invalid
+
+<ComponentExample name="textarea/states"
+  caption={"The three states that stop the textarea behaving like an editor. invalid is only the host's verdict written as aria-invalid; required and describedBy wire the semantics without validating anything."} />
+
+## Keyboard
+
+<ComponentTable component="textarea" />
+
+## Notes
+
+<ComponentNotes component="textarea" />
+
+## API
+
+<PropsTable component="textarea" />

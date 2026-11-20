@@ -1,0 +1,40 @@
+---
+title: "Listbox"
+description: "A list of options with one tab stop and one active row. Focus stays on the listbox and the active row is announced with aria-activedescendant, which is what makes the same list reusable inside select and combobox."
+---
+
+<ComponentMeta component="listbox" />
+
+## Examples
+
+### Single select
+
+<ComponentExample name="listbox/basic"
+  caption={"Arrows move the active row, Enter or Space selects it, and a click on a row selects it too. The line below is the reported value."} />
+
+### Multiple
+
+<ComponentExample name="listbox/multiple"
+  caption={"With multiple, Enter, Space and clicks toggle a row, and Ctrl+A or Cmd+A selects every enabled option at once."} />
+
+### Grouped, with a disabled option
+
+<ComponentExample name="listbox/grouped"
+  caption={"Consecutive options with the same group share a heading. The disabled row is still rendered and announced, but navigation, typeahead and selection skip it."} />
+
+### Controlled
+
+<ComponentExample name="listbox/controlled"
+  caption={"With value present the list reports a selection but never changes it; the buttons here are the host and the only way the value moves."} />
+
+## Keyboard
+
+<ComponentTable component="listbox" />
+
+## Notes
+
+<ComponentNotes component="listbox" />
+
+## API
+
+<PropsTable component="listbox" />

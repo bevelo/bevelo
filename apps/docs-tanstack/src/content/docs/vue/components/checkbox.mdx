@@ -1,0 +1,50 @@
+---
+title: "Checkbox"
+description: "A checkbox in one of two host shapes: a native input inside a label, or a button with role=checkbox. The native shape leaves Space, the form value and the change event to the browser; the button shape lets the component own the toggle and its keyboard path, because a button would otherwise toggle on Enter where the checkbox pattern says Space."
+---
+
+<ComponentMeta component="checkbox" />
+
+## Examples
+
+### Basic
+
+<ComponentExample name="checkbox/basic"
+  caption={"An uncontrolled checkbox marked checked by default, with onCheckedChange reporting what the box became."} />
+
+### Controlled
+
+<ComponentExample name="checkbox/controlled"
+  caption={"checked is owned by the host. The toggle is reported, not applied: the box moves only because the callback writes the new value back."} />
+
+### Mixed state
+
+<ComponentExample name="checkbox/indeterminate"
+  caption={"indeterminate mirrors a parent checkbox whose children are partly selected. The parent reports true from the mixed state; the children report their own values."} />
+
+### Disabled
+
+<ComponentExample name="checkbox/disabled"
+  caption={"The native shape uses the disabled attribute, so the input leaves the tab order and its label is inert. A checked disabled box keeps its state."} />
+
+### Button shape
+
+<ComponentExample name="checkbox/button-shape"
+  caption={"renderAsButton draws button[role=checkbox]. Space toggles it and Enter is swallowed; a disabled one has tabindex=-1 and aria-disabled rather than the native disabled attribute."} />
+
+### Custom mark: a star
+
+<ComponentExample name="checkbox/custom-mark"
+  caption={"indicator replaces the tick with the host's content — a star icon here — in one unchecked and one checked box. The mark is aria-hidden inside span[data-indicator], so the label stays the accessible name and the star is never announced; the drawing itself follows the state."} />
+
+## Keyboard
+
+<ComponentTable component="checkbox" />
+
+## Notes
+
+<ComponentNotes component="checkbox" />
+
+## API
+
+<PropsTable component="checkbox" />

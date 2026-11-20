@@ -1,0 +1,40 @@
+---
+title: "Hover card"
+description: "A richer preview that opens next to an anchor after a hover: a heading, a line or two, maybe an avatar — content, not the single sentence a tooltip holds. It is a dialog for screen readers, but it never takes focus and never makes the page inert, because it is opened by a pointer that cannot press anything."
+---
+
+<ComponentMeta component="hover-card" />
+
+## Examples
+
+### Hover preview
+
+<ComponentExample name="hover-card/basic"
+  caption={"Pointer enter calls show(), pointer leave calls hide(). The 300ms open delay is what stops a card flashing up while the pointer crosses the trigger."} />
+
+### Controlled
+
+<ComponentExample name="hover-card/controlled"
+  caption={"A present open prop makes the card controlled: the pointer handlers still call show() and hide(), but the card only moves when the host writes the reported value back."} />
+
+### Opened from focus
+
+<ComponentExample name="hover-card/focus"
+  caption={"A host that also shows the card on focus makes the preview available without a pointer. Escape closes it, and focus stays on the trigger throughout — the card never becomes a place to type."} />
+
+### Preferred placement
+
+<ComponentExample name="hover-card/placement"
+  caption={"placement is a preference, not a promise: the engine flips the card when the preferred side has no room. data-placement on the panel reports where it landed."} />
+
+## Keyboard
+
+<ComponentTable component="hover-card" />
+
+## Notes
+
+<ComponentNotes component="hover-card" />
+
+## API
+
+<PropsTable component="hover-card" />

@@ -92,7 +92,7 @@ export function families(): { id: FamilyId; label: string; components: readonly 
   return familyIds.map((id) => ({ id, label: familyLabels[id], components: familyTable[id] }));
 }
 
-const COMPONENTS_HOME = "/docs/components";
+const COMPONENTS_HOME = "/docs/react/components";
 
 function groupComponents(folder: Folder): Folder {
   const groups = new Map<string, Item[]>();

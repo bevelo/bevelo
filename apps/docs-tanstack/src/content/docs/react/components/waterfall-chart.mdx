@@ -1,0 +1,35 @@
+---
+title: "Waterfall chart"
+description: "The spans of one distributed trace on a shared time axis: a row per span, a bar from its start to its end, indented by depth and openable like a tree. Use it to answer where the time went in one request, not to compare unrelated series — the bars are one trace, so the axis is a property of the data."
+---
+
+<ComponentMeta component="waterfall-chart" />
+
+## Examples
+
+### A trace
+
+<ComponentExample name="waterfall-chart/trace"
+  caption={"A checkout request with two open branches. Press a row to select it: the dashed mark follows the selected span's start, and the line under the chart says what the host was told."} />
+
+### Collapsed rows
+
+<ComponentExample name="waterfall-chart/collapsed"
+  caption={"Every branch starts shut, so one row is all the chart renders and each toggle stays where it was. The two buttons are the host driving the same expansion state the toggles and the arrow keys drive."} />
+
+### Empty
+
+<ComponentExample name="waterfall-chart/empty"
+  caption={"No spans renders one listitem with the empty label and an axis with a single tick, so the chart keeps its shape instead of collapsing to nothing. The host decides whether an empty trace is worth showing."} />
+
+## Keyboard
+
+<ComponentTable component="waterfall-chart" />
+
+## Notes
+
+<ComponentNotes component="waterfall-chart" />
+
+## API
+
+<PropsTable component="waterfall-chart" />

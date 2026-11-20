@@ -1,5 +1,6 @@
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
+import { ComponentExample } from "./component-example";
 import { ComponentIndex } from "./component-index";
 import { ComponentMeta } from "./component-meta";
 import { ComponentNotes, ComponentTable } from "./component-table";
@@ -18,6 +19,7 @@ import { WebElementsTable } from "./web-elements";
 export function getMDXComponents(components?: MDXComponents): MDXComponents {
   return {
     ...defaultMdxComponents,
+    ComponentExample,
     ComponentIndex,
     ComponentMeta,
     ComponentNotes,

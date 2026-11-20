@@ -1,0 +1,40 @@
+---
+title: "Trigger menu"
+description: "A button that opens a menu: the three lines most hosts were writing around Menu, packaged as one component. The panel is a real Menu instance mounted by the wrapper, so its items, keyboard contract, layering and placement are the menu's own."
+---
+
+<ComponentMeta component="trigger-menu" />
+
+## Examples
+
+### Basic
+
+<ComponentExample name="trigger-menu/basic"
+  caption={"A command menu with shortcut hints, a separator and one disabled command. Choosing an item reports its id and returns focus to the trigger."} />
+
+### Checkbox and radio items
+
+<ComponentExample name="trigger-menu/checked"
+  caption={"Checkbox and radio items keep their checked state in the menu and flip their own aria-checked. onSelect reports the id, so the host learns what was pressed without having to send the state back."} />
+
+### Submenu and group
+
+<ComponentExample name="trigger-menu/submenu"
+  caption={"A submenu opens beside its item with ArrowRight or hover, and a group nests items without opening anything. Escape closes one level at a time, from the inside out."} />
+
+### Controlled
+
+<ComponentExample name="trigger-menu/controlled"
+  caption={"open puts the host in charge of whether the panel is open. onOpenChange reports every change, including the one Escape causes, and the example applies it so the trigger stays usable."} />
+
+## Keyboard
+
+<ComponentTable component="trigger-menu" />
+
+## Notes
+
+<ComponentNotes component="trigger-menu" />
+
+## API
+
+<PropsTable component="trigger-menu" />

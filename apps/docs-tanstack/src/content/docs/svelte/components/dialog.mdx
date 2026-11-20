@@ -1,0 +1,25 @@
+---
+title: "Dialog"
+description: "One modal panel over the page, for a decision or a short form that must be finished before the page is usable again. The component owns the markup and the open/closed machine; the document-level policy — the layer stack, Escape, outside presses, inertness and scroll locking — lives in the platform layer, so nested dialogs close innermost first."
+---
+
+<ComponentMeta component="dialog" />
+
+## Examples
+
+### Controlled
+
+<ComponentExample name="dialog/basic"
+  caption={"The host owns the open value and the dialog reports each request with the reason it happened. The panel stays mounted while closed and is hidden with the hidden attribute."} />
+
+## Keyboard
+
+<ComponentTable component="dialog" />
+
+## Notes
+
+<ComponentNotes component="dialog" />
+
+## API
+
+<PropsTable component="dialog" />

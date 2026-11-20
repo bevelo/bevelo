@@ -1,0 +1,45 @@
+---
+title: "Toggle group"
+description: "A row of toggle buttons that are each pressed or not, with one tab stop for the group and one list of pressed values. Use it for a formatting bar or any set of independent on/off buttons; for a one-of-many choice that is announced as a choice, use Radio or the segmented control instead."
+---
+
+<ComponentMeta component="toggle-group" />
+
+## Examples
+
+### Single
+
+<ComponentExample name="toggle-group/basic"
+  caption={"At most one button is pressed. Pressing the pressed button again releases it, which is the difference between this and a radio group."} />
+
+### Multiple
+
+<ComponentExample name="toggle-group/multiple"
+  caption={"type=\"multiple\" keeps a set, so every button is independent and the reported value list grows and shrinks."} />
+
+### Disabled group and disabled button
+
+<ComponentExample name="toggle-group/disabled"
+  caption={"The first group is disabled as a whole and has no tab stop at all. In the second group only the middle button is disabled: the arrows skip it and it cannot be pressed."} />
+
+### Controlled
+
+<ComponentExample name="toggle-group/controlled"
+  caption={"value puts the host in charge: the group reports the next list and renders whatever comes back, so a host button can clear it from outside."} />
+
+### Vertical and right to left
+
+<ComponentExample name="toggle-group/vertical-rtl"
+  caption={"orientation changes which arrow pair moves, and a horizontal group inside dir=rtl follows the reading direction, so ArrowLeft moves forward."} />
+
+## Keyboard
+
+<ComponentTable component="toggle-group" />
+
+## Notes
+
+<ComponentNotes component="toggle-group" />
+
+## API
+
+<PropsTable component="toggle-group" />

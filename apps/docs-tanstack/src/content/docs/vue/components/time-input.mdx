@@ -1,0 +1,45 @@
+---
+title: "Time input"
+description: "Two spinbuttons for a wall-clock time, or one field that spells it as H:MM. It keeps the text the user is typing and reports a time only when both fields parse, so a half-typed hour is never rewritten under the caret."
+---
+
+<ComponentMeta component="time-input" />
+
+## Examples
+
+### Basic
+
+<ComponentExample name="time-input/basic"
+  caption={"An uncontrolled time pair with a starting value. Each field steps with the arrows and reports once both halves parse, which is when a complete time exists."} />
+
+### 12-hour clock
+
+<ComponentExample name="time-input/hour12"
+  caption={"hour12 is presentation: the fields show 1 to 12 with an AM/PM value text while the reported value stays 24-hour. minuteStep=5 makes the minute field step in fives."} />
+
+### Single field
+
+<ComponentExample name="time-input/single-field"
+  caption={"singleField renders one text field that parses H:MM with an optional AM/PM suffix. Plain arrows step the minutes and Shift+Arrow steps the hour, which is the reverse of what the two-field layout suggests."} />
+
+### Controlled
+
+<ComponentExample name="time-input/controlled"
+  caption={"The host owns the time: every complete edit is reported, and the button below sets a time from outside the field, which the fields then render."} />
+
+### Disabled and read-only
+
+<ComponentExample name="time-input/states"
+  caption={"disabled takes both fields out of the tab order; readOnly leaves them focusable and selectable but refuses every write, including the arrow keys."} />
+
+## Keyboard
+
+<ComponentTable component="time-input" />
+
+## Notes
+
+<ComponentNotes component="time-input" />
+
+## API
+
+<PropsTable component="time-input" />

@@ -105,7 +105,7 @@ function Home() {
           </div>
           <div className="site-poster-footer">
             <Link href="/docs/getting-started">Start with the kernel</Link>
-            <Link href="/docs/components">Browse the components</Link>
+            <Link href="/docs/react/components">Browse the components</Link>
           </div>
         </section>
 
@@ -207,7 +207,7 @@ function Home() {
       </section>
 
       <div className="site-final-actions">
-        <Link className="site-button site-button-dark" href="/docs/components">
+        <Link className="site-button site-button-dark" href="/docs/react/components">
           <span className="site-button-label">Browse Components</span>
           <span aria-hidden className="site-button-arrow">→</span>
         </Link>

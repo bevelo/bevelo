@@ -33,7 +33,7 @@ Loading is a state machine, not a hook — and it is framework-free: `asyncOptio
 
 ## Long lists
 
-`VirtualList` renders only the visible window plus overscan, and `renderRow` — `(index) => Child[]` — is available to any adapter that mounts it, web included. The instance handle is reachable here too — `element.api.scrollToIndex`/`visibleRange` — and in React through the component `ref`; Vue, Solid and Svelte reach the same facts through the documented `data-visible`, `data-index` and `data-empty` attributes — see the [virtual-list examples](/docs/components/virtual-list).
+`VirtualList` renders only the visible window plus overscan, and `renderRow` — `(index) => Child[]` — is available to any adapter that mounts it, web included. The instance handle is reachable here too — `element.api.scrollToIndex`/`visibleRange` — and in React through the component `ref`; Vue, Solid and Svelte reach the same facts through the documented `data-visible`, `data-index` and `data-empty` attributes — see the [virtual-list examples](/docs/web-components/components/virtual-list).
 
 ## Keys and shortcuts
 

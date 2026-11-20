@@ -1,0 +1,50 @@
+---
+title: "Button"
+description: "A button with one activation path, whether it was clicked, pressed from the keyboard or called through the instance api. A promise returned from onPress turns the button pending and refuses further presses until it settles."
+---
+
+<ComponentMeta component="button" />
+
+## Examples
+
+### Basic
+
+<ComponentExample name="button/basic"
+  caption={"The log reports how the press arrived, which is what a host needs to tell a pointer click from a key press."} />
+
+### Disabled, still focusable
+
+<ComponentExample name="button/disabled"
+  caption={"The first button leaves the tab order; the second keeps it with aria-disabled so a keyboard user can reach it and hear why it cannot run."} />
+
+### Pending action
+
+<ComponentExample name="button/pending"
+  caption={"A promise from onPress keeps the button busy for its duration; the log counts the saves, and every press meanwhile is ignored."} />
+
+### Content instead of a label
+
+<ComponentExample name="button/children"
+  caption={"children replaces label. Here it is a description object, which is what the React adapter accepts for markup: a React element is not a valid Child."} />
+
+### The React event name
+
+<ComponentExample name="button/on-click"
+  caption={"onClick is the React spelling of onPress. The adapter feeds it to the component's own callback, so the handler receives the same event and details object, and the log shows which source the press came from."} />
+
+### With an icon
+
+<ComponentExample name="button/icon"
+  caption={"React content inside a kit component goes through the component's content slot, so <Icon> — or any React element — works as a child. Without a label an icon is aria-hidden, so the button keeps its own name, and the icon is the same description data @ui-kit/icons ships to every adapter."} />
+
+## Keyboard
+
+<ComponentTable component="button" />
+
+## Notes
+
+<ComponentNotes component="button" />
+
+## API
+
+<PropsTable component="button" />

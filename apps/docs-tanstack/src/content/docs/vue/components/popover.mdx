@@ -1,0 +1,40 @@
+---
+title: "Popover"
+description: "A panel that appears next to an anchor element the host owns. The host keeps the trigger and asks for open, close or toggle; the component owns the panel — one portalled dialog, positioned against the anchor and dismissed by Escape or by a press outside it."
+---
+
+<ComponentMeta component="popover" />
+
+## Examples
+
+### Basic
+
+<ComponentExample name="popover/basic"
+  caption={"A host trigger with a controlled panel. Escape or a press anywhere outside closes it, and the log reports which of the two happened."} />
+
+### Modal
+
+<ComponentExample name="popover/modal"
+  caption={"modal moves focus into the panel, traps Tab inside it, makes the page behind inert and locks scrolling; closing restores focus to the trigger. The panel has to hold something focusable to receive focus."} />
+
+### Placement and offset
+
+<ComponentExample name="popover/placement"
+  caption={"placement asks for a side and offset sets the gap to the anchor in pixels. The engine flips the panel to the opposite side when there is no room, so placement is a preference rather than a promise."} />
+
+### Disabled
+
+<ComponentExample name="popover/disabled"
+  caption={"disabled refuses the open instead of toggling it: the trigger still runs its own handler, the panel stays hidden, and onOpenChange is never called."} />
+
+## Keyboard
+
+<ComponentTable component="popover" />
+
+## Notes
+
+<ComponentNotes component="popover" />
+
+## API
+
+<PropsTable component="popover" />

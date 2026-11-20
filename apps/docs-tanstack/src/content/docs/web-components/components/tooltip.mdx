@@ -1,0 +1,25 @@
+---
+title: "Tooltip"
+description: "A short text label attached to an anchor the host owns. The host calls show() and hide() from pointer and focus handlers; the component owns the delay policy, the portalled panel, the placement and Escape. It never takes focus: a tooltip is a description, and moving focus into one would strand a keyboard user."
+---
+
+<ComponentMeta component="tooltip" />
+
+## Examples
+
+### Basic
+
+<ComponentExample name="tooltip/basic"
+  caption={"Hover or focus the button to open after 400ms; leaving or blurring closes after 100ms. The anchor points aria-describedby at the panel's id, so the text describes it even while the panel is hidden."} />
+
+## Keyboard
+
+<ComponentTable component="tooltip" />
+
+## Notes
+
+<ComponentNotes component="tooltip" />
+
+## API
+
+<PropsTable component="tooltip" />

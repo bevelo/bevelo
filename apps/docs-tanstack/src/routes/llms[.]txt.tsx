@@ -37,7 +37,7 @@ function llmsText(): string {
         return [];
       }
       const spec = doc.spec === undefined ? "" : " Pattern: " + doc.spec + ".";
-      return [line(doc.title, "/docs/components/" + doc.name, doc.description + spec)];
+      return [line(doc.title, "/docs/react/components/" + doc.name, doc.description + spec)];
     });
     if (entries.length === 0) {
       return "";
@@ -51,7 +51,7 @@ function llmsText(): string {
     "> " + SITE_DESCRIPTION,
     "",
     "This file is the site map for agents. Every page below is also served as Markdown by appending",
-    "`.md` to its URL, for example [/docs/components/button.md](/docs/components/button.md). The",
+    "`.md` to its URL, for example [/docs/react/components/button.md](/docs/react/components/button.md). The",
     "component pages are generated from the component registry, so this file cannot list a component",
     "the site does not document.",
     "",
@@ -62,7 +62,7 @@ function llmsText(): string {
     "## Components",
     "",
     "Each component is a subpath of `@ui-kit/core`, a subpath of the adapter you render it with, and a",
-    "page at `/docs/components/<name>`. The families below are the sidebar's.",
+    "page at `/docs/react/components/<name>`. The families below are the sidebar's.",
     "",
     ...sections,
     "## Framework sections",

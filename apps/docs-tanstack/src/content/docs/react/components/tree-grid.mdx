@@ -1,0 +1,40 @@
+---
+title: "Tree grid"
+description: "A tree flattened into rows with a column grid laid over it: an expand/collapse twisty and a label in the first column, and the host's own cells beside them. Use it for a file listing with sizes or dates, an outline with owners, or any hierarchy that has facts per row."
+---
+
+<ComponentMeta component="tree-grid" />
+
+## Examples
+
+### A file tree with two columns
+
+<ComponentExample name="tree-grid/basic"
+  caption={"Two branches start open and the size column is filled by the host from a lookup by item id. Expansion is internal here; the selection is the host's, so the log under the grid shows what a press reports."} />
+
+### Expansion controlled by the host
+
+<ComponentExample name="tree-grid/controlled-expansion"
+  caption={"Passing expanded hands the open set to the host, so buttons outside the grid open every branch or close them all. The grid reports what its twisties ask for and renders exactly the set it is given."} />
+
+### Multiple selection
+
+<ComponentExample name="tree-grid/multiple-selection"
+  caption={"selection=\"multiple\" lets a row toggle in and out of the set; the grid adds aria-multiselectable and the log reads the host's array back in the order the presses made it."} />
+
+### A disabled branch
+
+<ComponentExample name="tree-grid/disabled-branch"
+  caption={"The expanded \"secret\" row is disabled, and disabled inherits: its children are rendered and announced but none of them can be focused, expanded or selected. Arrows step over the whole subtree; the twisty on the parent is inert too."} />
+
+## Keyboard
+
+<ComponentTable component="tree-grid" />
+
+## Notes
+
+<ComponentNotes component="tree-grid" />
+
+## API
+
+<PropsTable component="tree-grid" />

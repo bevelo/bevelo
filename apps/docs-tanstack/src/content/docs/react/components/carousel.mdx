@@ -1,0 +1,45 @@
+---
+title: "Carousel"
+description: "Slides on one axis, moved by the arrow buttons, the dots, the keyboard and an optional timer. The focusable region owns the arrow keys while the buttons stay ordinary controls, and the track is translated by @ui-kit/motion, which ends the movement immediately when reduced motion is requested."
+---
+
+<ComponentMeta component="carousel" />
+
+## Examples
+
+### Basic
+
+<ComponentExample name="carousel/basic"
+  caption={"Four text slides with no loop. The arrows, the dots and the keyboard all report through onIndexChange, and previous is disabled on the first slide."} />
+
+### Looping
+
+<ComponentExample name="carousel/loop"
+  caption={"loop wraps the arrows and the arrow keys past both ends, so neither button is ever disabled. The log shows the index coming back to the first slide."} />
+
+### Controlled index
+
+<ComponentExample name="carousel/controlled"
+  caption={"index is owned here. The internal arrows still report a change, and once the host writes the next index back the track moves; the host buttons do the same from outside."} />
+
+### Vertical
+
+<ComponentExample name="carousel/vertical"
+  caption={"orientation vertical stacks the slides and switches the keys to ArrowDown and ArrowUp; the horizontal arrows are ignored. The track translates on the Y axis."} />
+
+### Autoplay
+
+<ComponentExample name="carousel/autoplay"
+  caption={"With autoplayMs set the carousel advances on its own, pauses while it has focus or the pointer is over it, and stops at the last slide because loop is false. Reduced motion turns the timer off entirely."} />
+
+## Keyboard
+
+<ComponentTable component="carousel" />
+
+## Notes
+
+<ComponentNotes component="carousel" />
+
+## API
+
+<PropsTable component="carousel" />
