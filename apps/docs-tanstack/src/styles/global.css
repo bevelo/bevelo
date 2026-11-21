@@ -20,6 +20,22 @@
     }
   }
 }
+/* The site container: centered, capped, and guttered. The reference docs
+   define the same utility; the homepage's edge-bleeding strips assume this
+   exact padding. */
+@utility container {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1920px;
+  padding-inline: --spacing(6);
+  @variant sm {
+    padding-inline: --spacing(8);
+  }
+  @variant lg {
+    padding-inline: --spacing(10);
+  }
+}
+
 /* No example styles here: each <ComponentExample> figure links the sheets its
    own bundle needs (public/examples/styles/*), scoped to [data-example], the
    same lazy contract the reference docs site uses. */
