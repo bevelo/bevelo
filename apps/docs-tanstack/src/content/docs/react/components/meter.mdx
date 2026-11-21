@@ -5,22 +5,73 @@ description: "A value over a range, measured against low, high and optimum thres
 
 <ComponentMeta component="meter" />
 
-## Examples
+Meter is a value over a range, measured against `low`, `high` and `optimum` thresholds — disk usage, battery, a quota. The state (optimal, suboptimal or critical) is computed with the rules the HTML spec gives for `<meter>`, so a meter in this kit agrees with every other meter on the platform.
 
-### Basic
+## Usage
+
+`value` sits in `min`..`max` (0–100 by default). `low`, `high` and `optimum` are the thresholds: below `low` or above `high` reads suboptimal, the side of `optimum` decides which, and a value outside the range is clamped. `label` names the meter, `valueText` overrides the spoken value, `showLabel` renders the name visibly.
+
+A meter is a measurement, not progress: nothing is "loading" — the value simply is what it is. For work in flight use [Progress](/docs/components/progress).
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Meter label="Storage" value={72} max={100} low={50} high={90} optimum={30} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Meter label="Storage" :value="72" :max="100" :low="50" :high="90" :optimum="30" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Meter label="Storage" value={72} max={100} low={50} high={90} optimum={30} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Meter label="Storage" value={72} max={100} low={50} high={90} optimum={30} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="web">
+
+```ts
+import { UiMeterElement } from "@ui-kit/web/elements/meter";
+
+const meter = new UiMeterElement();
+meter.label = "Storage";
+meter.value = 72;
+meter.max = 100;
+meter.low = 50;
+meter.high = 90;
+meter.optimum = 30;
+root.append(meter);
+```
+
+</FrameworkTab>
+</FrameworkTabs>
 
 <ComponentExample name="meter/basic"
   caption={"One value in the default 0 to 100 range. With no thresholds every value is optimal, and aria-valuenow carries the number."} />
 
-### Low, high and optimum
-
 <ComponentExample name="meter/thresholds"
   caption={"These three meters share min 0, max 100, low 20 and high 80, but put the optimum in the low region, the middle and the high region. The same value therefore reports a different state for each."} />
 
-### Value outside the range
-
 <ComponentExample name="meter/out-of-range"
   caption={"A value beyond max is clamped before it is announced: aria-valuenow and data-value show the edge, not the raw number the host passed. Swapping low and high is also corrected, not treated as a broken range."} />
+
+## Keyboard
+
+<ComponentTable component="meter" />
 
 ## Notes
 

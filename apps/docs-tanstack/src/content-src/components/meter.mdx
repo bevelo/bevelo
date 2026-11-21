@@ -5,19 +5,70 @@ description: "A value over a range, measured against low, high and optimum thres
 
 <ComponentMeta component="meter" />
 
-## Examples
+Meter is a value over a range, measured against `low`, `high` and `optimum` thresholds — disk usage, battery, a quota. The state (optimal, suboptimal or critical) is computed with the rules the HTML spec gives for `<meter>`, so a meter in this kit agrees with every other meter on the platform.
 
-### Basic
+## Usage
+
+`value` sits in `min`..`max` (0–100 by default). `low`, `high` and `optimum` are the thresholds: below `low` or above `high` reads suboptimal, the side of `optimum` decides which, and a value outside the range is clamped. `label` names the meter, `valueText` overrides the spoken value, `showLabel` renders the name visibly.
+
+A meter is a measurement, not progress: nothing is "loading" — the value simply is what it is. For work in flight use [Progress](/docs/components/progress).
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Meter label="Storage" value={72} max={100} low={50} high={90} optimum={30} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Meter label="Storage" :value="72" :max="100" :low="50" :high="90" :optimum="30" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Meter label="Storage" value={72} max={100} low={50} high={90} optimum={30} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Meter label="Storage" value={72} max={100} low={50} high={90} optimum={30} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="web">
+
+```ts
+import { UiMeterElement } from "@ui-kit/web/elements/meter";
+
+const meter = new UiMeterElement();
+meter.label = "Storage";
+meter.value = 72;
+meter.max = 100;
+meter.low = 50;
+meter.high = 90;
+meter.optimum = 30;
+root.append(meter);
+```
+
+</FrameworkTab>
+</FrameworkTabs>
 
 <Example id="meter-basic" />
 
-### Low, high and optimum
-
 <Example id="meter-thresholds" />
 
-### Value outside the range
-
 <Example id="meter-out-of-range" />
+
+## Keyboard
+
+<ComponentTable component="meter" />
 
 ## Notes
 

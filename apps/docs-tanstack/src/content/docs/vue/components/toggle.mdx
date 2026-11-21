@@ -5,29 +5,71 @@ description: "A button that stays pressed, for a formatting or view mode that ap
 
 <ComponentMeta component="toggle" />
 
-## Examples
+Toggle is a button that stays pressed, for a formatting or view mode that applies immediately. It is a native `button` with `aria-pressed`, so it needs no key handling of its own — Enter and Space are the browser's.
 
-### Basic
+## Usage
+
+`label` is the visible text and accessible name; `icon` adds decorative content before it. `defaultPressed` seeds an uncontrolled toggle, `pressed` makes it controlled, and `onPressedChange` reports each press. `ariaLabel` or `labelledBy` names an icon-only toggle.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Toggle label="Bold" defaultPressed onPressedChange={setBold} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Toggle label="Bold" :default-pressed="true" :on-pressed-change="changed" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Toggle label="Bold" defaultPressed={true} onPressedChange={changed} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Toggle label="Bold" defaultPressed onPressedChange={setBold} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="web">
+
+```html
+<ui-toggle label="Bold" default-pressed></ui-toggle>
+```
+
+```ts
+toggle.addEventListener("ui-change", (event) => {
+  console.log((event as CustomEvent).detail);
+});
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+## Pressed Is a Value
+
+With `pressed` passed, the toggle renders the host's value and reports the next one — it never renders a private copy, so a controlled toggle with no handler does not move. For a set of independent on/off buttons that share one tab stop, use [ToggleGroup](/docs/components/toggle-group); for a single choice announced as a choice, use [SegmentedControl](/docs/components/segmented-control).
 
 <ComponentExample name="toggle/basic"
   caption={"An uncontrolled toggle that reports each new state, which is how a host mirrors the pressed state when it does not want to own it."} />
 
-### With an icon
-
 <ComponentExample name="toggle/icon"
   caption={"An icon before the label. It is decorative: the label is the accessible name and the icon is wrapped in an aria-hidden span, so a screen reader reads \"Bold\" once."} />
-
-### Icon only
 
 <ComponentExample name="toggle/icon-only"
   caption={"With no label the icon's own text becomes the button's name, so this star reads as a name rather than as decoration. An SVG-only icon would have nothing to read."} />
 
-### Controlled
-
 <ComponentExample name="toggle/controlled"
   caption={"The host owns the value: the toggle reports the next state, and the button next to it sets the same state without a press, which the toggle then renders."} />
-
-### Disabled
 
 <ComponentExample name="toggle/disabled"
   caption={"A disabled toggle that is pressed: it shows the state it holds, but it is out of the tab order and a press changes nothing."} />

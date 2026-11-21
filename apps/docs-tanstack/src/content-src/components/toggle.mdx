@@ -5,25 +5,67 @@ description: "A button that stays pressed, for a formatting or view mode that ap
 
 <ComponentMeta component="toggle" />
 
-## Examples
+Toggle is a button that stays pressed, for a formatting or view mode that applies immediately. It is a native `button` with `aria-pressed`, so it needs no key handling of its own — Enter and Space are the browser's.
 
-### Basic
+## Usage
+
+`label` is the visible text and accessible name; `icon` adds decorative content before it. `defaultPressed` seeds an uncontrolled toggle, `pressed` makes it controlled, and `onPressedChange` reports each press. `ariaLabel` or `labelledBy` names an icon-only toggle.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Toggle label="Bold" defaultPressed onPressedChange={setBold} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Toggle label="Bold" :default-pressed="true" :on-pressed-change="changed" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Toggle label="Bold" defaultPressed={true} onPressedChange={changed} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Toggle label="Bold" defaultPressed onPressedChange={setBold} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="web">
+
+```html
+<ui-toggle label="Bold" default-pressed></ui-toggle>
+```
+
+```ts
+toggle.addEventListener("ui-change", (event) => {
+  console.log((event as CustomEvent).detail);
+});
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+## Pressed Is a Value
+
+With `pressed` passed, the toggle renders the host's value and reports the next one — it never renders a private copy, so a controlled toggle with no handler does not move. For a set of independent on/off buttons that share one tab stop, use [ToggleGroup](/docs/components/toggle-group); for a single choice announced as a choice, use [SegmentedControl](/docs/components/segmented-control).
 
 <Example id="toggle-basic" />
 
-### With an icon
-
 <Example id="toggle-icon" />
-
-### Icon only
 
 <Example id="toggle-icon-only" />
 
-### Controlled
-
 <Example id="toggle-controlled" />
-
-### Disabled
 
 <Example id="toggle-disabled" />
 

@@ -5,32 +5,80 @@ description: "A progress bar for one value over a range, or for work whose size 
 
 <ComponentMeta component="progress" />
 
-## Examples
+Progress is a progress bar for one value over a range, or for work whose size is unknown. Omitting `value` is how the indeterminate state is asked for — a genuinely different rendering, because there is no current value to announce, so none is invented.
 
-### Basic
+## Usage
+
+`value` is the current amount over `min`..`max` (0–100 by default); `label` names the bar, `valueText` overrides the spoken value, and `showValue`/`showLabel` render them visibly. Values outside the range are clamped rather than rejected, and `value={0}` is a real empty bar — different from indeterminate.
+
+Use indeterminate for work that cannot say how far along it is (a search, a sync); use a value the moment the total is known, even if the estimate is rough.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Progress label="Upload" value={64} max={100} />
+<Progress label="Syncing" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Progress label="Upload" :value="64" :max="100" />
+<Progress label="Syncing" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Progress label="Upload" value={64} max={100} />
+<Progress label="Syncing" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Progress label="Upload" value={64} max={100} />
+<Progress label="Syncing" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="web">
+
+```ts
+import { UiProgressElement } from "@ui-kit/web/elements/progress";
+
+const progress = new UiProgressElement();
+progress.label = "Upload";
+progress.value = 64;
+progress.max = 100;
+root.append(progress);
+```
+
+</FrameworkTab>
+</FrameworkTabs>
 
 <ComponentExample name="progress/basic"
   caption={"A determinate bar with its accessible name provided by label and the value printed beside it by showValue."} />
 
-### Indeterminate
-
 <ComponentExample name="progress/indeterminate"
   caption={"No value: the bar says work is happening without claiming how much. Note that showValue still prints nothing, because there is no number to print."} />
-
-### Zero is a value
 
 <ComponentExample name="progress/zero"
   caption={"A bar that starts at 0 and is advanced by the host. Zero renders as its own state — 0% and aria-valuenow=0 — instead of collapsing into the indeterminate one."} />
 
-### Custom range and value text
-
 <ComponentExample name="progress/range"
   caption={"min and max describe the scale, and valueText gives assistive technology a human sentence instead of a percentage. With showValue on, the same sentence is what appears beside the bar."} />
 
-### Out-of-range value
-
 <ComponentExample name="progress/clamped"
   caption={"A host that reports 140% of the range gets a full bar: the value is clamped to max for both the announced number and the percentage, so the bar never overflows."} />
+
+## Keyboard
+
+<ComponentTable component="progress" />
 
 ## Notes
 
