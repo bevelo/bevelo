@@ -1,0 +1,89 @@
+---
+title: "Number input"
+description: "A text field with spinbutton semantics and two step buttons. The browser's own number input is avoided because it hides its parsing, so the text the host sees and the number the host gets stay separate: typing is never reformatted, parsing happens at blur or Enter, and clamping and formatting happen there and on a step."
+---
+
+<ComponentMeta component="number-input" />
+
+NumberInput is a text field with `spinbutton` semantics and two step buttons. The browser's own `number` input is avoided because it hides its parsing — here the text the host sees and the number the host gets stay separate: typing is never reformatted, parsing happens at blur or Enter, and clamping and formatting happen there and on a step.
+
+## Usage
+
+`defaultValue` seeds an uncontrolled field, `value` makes it controlled, and `onValueChange` reports a `number` — or `undefined` when the field is empty or unparseable, which is a real state, not an error. `min`, `max`, `step` and `precision` shape the value; `label` names the field and `name` puts it in a form.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<NumberInput
+  label="Quantity"
+  min={0}
+  max={99}
+  step={1}
+  defaultValue={1}
+  onValueChange={(value) => console.log(value)}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<NumberInput label="Quantity" :min="0" :max="99" :step="1" default-value="1" :on-value-change="changed" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<NumberInput label="Quantity" min={0} max={99} step={1} defaultValue={1} onValueChange={changed} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<NumberInput
+  label="Quantity"
+  min={0}
+  max={99}
+  step={1}
+  defaultValue={1}
+  onValueChange={(value) => console.log(value)}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a number-input element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## The Text/Number Split
+
+While typing, the field is text — "12.", "-", "1e" are all legal intermediate states and are never reformatted or rejected. The parse happens at blur or Enter: a valid text becomes the reported number, clamped to `min`/`max` and rounded to `precision`; an empty or unparseable field reports `undefined`. Step buttons and arrow keys move by `step` from the last parsed value.
+
+`readOnly` keeps the text but refuses edits and steps; `disabled` takes it out of the tab order.
+
+<Example id="number-input-basic" />
+
+<Example id="number-input-decimal" />
+
+<Example id="number-input-formatted" />
+
+<Example id="number-input-states" />
+
+<Example id="number-input-empty" />
+
+## Keyboard
+
+<ComponentTable component="number-input" />
+
+## Notes
+
+<ComponentNotes component="number-input" />
+
+## API
+
+<PropsTable component="number-input" />

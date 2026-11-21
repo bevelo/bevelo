@@ -5,29 +5,76 @@ description: "A rating of one number on a scale, rendered as a row of stars. It 
 
 <ComponentMeta component="rating" />
 
-## Examples
+Rating is one number on a scale, rendered as a row of stars. It is a slider rather than five buttons — assistive technology reads "3 of 5" and the whole row is one tab stop; the stars are the pointer surface.
 
-### Basic
+## Usage
+
+`max` sets the scale (default 5), `value` sets the rating, `onValueChange` reports it. `allowHalf` accepts half-star values, `readOnly` shows the rating without accepting input, `disabled` takes it out of interaction, `label` names the control and `name` puts it in a form.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Rating
+  label="How was your order?"
+  max={5}
+  defaultValue={0}
+  allowHalf
+  onValueChange={(value) => console.log(value)}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Rating label="How was your order?" :max="5" :allow-half="true" :on-value-change="changed" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Rating label="How was your order?" max={5} allowHalf onValueChange={changed} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Rating
+  label="How was your order?"
+  max={5}
+  defaultValue={0}
+  allowHalf
+  onValueChange={(value) => console.log(value)}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a rating element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## One Control, Not Five Buttons
+
+Each star is not a separate control: the row is one `slider`-role widget, so a screen reader announces "3 of 5" and there is a single tab stop. Arrow keys move the value, Home/End jump to the ends, and with `allowHalf` the left half of a star means the half value. Pointer hover previews the rating before the click commits it.
+
+`name` submits the numeric value with a form; `readOnly` renders the same stars with no interaction.
 
 <ComponentExample name="rating/basic"
   caption={"A five-star rating held in the host. Arrows, the number keys and a click on a star all report the settled value, which the log prints."} />
 
-### Half stars
-
 <ComponentExample name="rating/half"
   caption={"With allowHalf the arrows step by half a star and a click on the left half of a star gives the half value. The value is what decides the picture, so 2.5 renders two full stars and one half."} />
-
-### Read only
 
 <ComponentExample name="rating/readonly"
   caption={"A rating shown but not editable — an average, say. It stays in the tab order and announces its value, and the stars drop out of the accessibility tree because the slider already says the number."} />
 
-### Disabled
-
 <ComponentExample name="rating/disabled"
   caption={"A disabled rating refuses changes and leaves the tab order, which is the visible difference from readOnly. Use it when the rating is not merely fixed but out of reach."} />
-
-### Ten stars
 
 <ComponentExample name="rating/max"
   caption={"max sets the scale, not only the number of stars: End jumps to 10 and the value is snapped into 0..10. The 1 to 9 shortcuts can only reach the first nine, so the last star is reached with End or the arrows."} />

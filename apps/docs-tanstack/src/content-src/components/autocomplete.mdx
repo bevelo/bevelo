@@ -5,25 +5,72 @@ description: "A text field with a suggestion list, for a value the host already 
 
 <ComponentMeta component="autocomplete" />
 
-## Examples
+Autocomplete is a text field with a suggestion list, for a value the host already holds as plain strings. Focus stays in the input and the highlighted suggestion is published through `aria-activedescendant`, so the field remains one control — the listbox never takes focus.
 
-### Basic
+## Usage
+
+`options` is the candidate string list and `query`/`value` are the controlled halves: `query` is what the user typed, `value` is the committed choice. `defaultValue` seeds an uncontrolled field, `onValueChange` reports the committed value and `onQueryChange` reports the text as it changes. `showLabel` controls whether `label` renders visibly, `trigger` opens the list on focus even before typing, `loading` shows a pending state, and `filter` replaces the default substring match.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Autocomplete
+  label="Framework"
+  options={["React", "Vue", "Svelte", "Solid"]}
+  defaultValue=""
+  onValueChange={(value) => console.log(value)}
+  onQueryChange={(query) => console.log(query)}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Autocomplete label="Framework" :options="frameworks" :on-value-change="chosen" :on-query-change="typed" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Autocomplete label="Framework" options={frameworks} onValueChange={chosen} onQueryChange={typed} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Autocomplete
+  label="Framework"
+  options={["React", "Vue", "Svelte", "Solid"]}
+  defaultValue=""
+  onValueChange={(value) => console.log(value)}
+  onQueryChange={(query) => console.log(query)}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship an autocomplete element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## Query vs Value
+
+The two callbacks are the contract: `onQueryChange` fires on every keystroke with the raw text, `onValueChange` fires only when a suggestion is committed (click, Enter, or Tab past a highlighted option). A controlled host can keep `query` in sync for filtering while `value` stays the chosen answer — typing "rea" shows "React" but `value` remains empty until the pick.
+
+`filter` receives the query and the options and returns the filtered list, so a host can match on more than the visible string; `loading` swaps the list for a pending state while an async source catches up.
 
 <Example id="autocomplete-basic" />
 
-### Controlled text and value
-
 <Example id="autocomplete-controlled" />
-
-### Custom filter
 
 <Example id="autocomplete-filter" />
 
-### Disabled
-
 <Example id="autocomplete-disabled" />
-
-### Loading
 
 <Example id="autocomplete-loading" />
 

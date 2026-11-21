@@ -5,6 +5,69 @@ description: "A platform select element with the kit's styling. It chooses the n
 
 <ComponentMeta component="native-select" />
 
+NativeSelect is a platform `<select>` element with the kit's styling — chosen on purpose. On a phone it is the OS picker, on a desktop the familiar dropdown, and assistive technology already knows what it is. When you need the kit's own popup, typeahead or multi-select, use [Select](/docs/components/select) instead.
+
+## Usage
+
+`options` is the `{ value, label }` list; `defaultValue` seeds an uncontrolled field, `value` makes it controlled, `onValueChange` reports the choice. `label` names the control, `placeholder` offers an empty first option, `size` is `"default"` or `"sm"`, and `required`/`invalid`/`disabled`/`name`/`id`/`describedBy` cover the rest.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<NativeSelect
+  label="Country"
+  options={[
+    { value: "us", label: "United States" },
+    { value: "ca", label: "Canada" },
+    { value: "mx", label: "Mexico" },
+  ]}
+  defaultValue="us"
+  onValueChange={(value) => console.log(value)}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<NativeSelect label="Country" :options="countries" default-value="us" :on-value-change="changed" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<NativeSelect label="Country" options={countries} defaultValue="us" onValueChange={changed} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<NativeSelect
+  label="Country"
+  options={countries}
+  defaultValue="us"
+  onValueChange={(value) => console.log(value)}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a native-select element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## Native By Design
+
+Because it is a real `<select>`, the platform owns the popup, the keyboard model and the form submission — `name` submits natively, `required` blocks an empty submit natively. `placeholder` renders as an empty first option; `describedBy` wires an external hint or error. A disabled option inside `options` is unreachable but still listed.
+
+## Keyboard
+
+<ComponentTable component="native-select" />
+
 ## Notes
 
 <ComponentNotes component="native-select" />

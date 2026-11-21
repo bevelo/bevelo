@@ -5,22 +5,81 @@ description: "A text field with a static affix before or after it, or an action 
 
 <ComponentMeta component="input-group" />
 
-## Examples
+InputGroup is a text field with a static affix before or after it, or an action attached to it. The affix is part of the field's own box, so the focus ring and the invalid state cover the whole control rather than the input alone — the group is one control, not a field with decoration.
 
-### Prefix and suffix
+## Usage
+
+`children` carries the input(s) the group wraps. `addonStart` and `addonEnd` are static text affixes, `buttonLabel`/`buttonDisabled` add an action button on the end, and `onButtonClick` reports its press. `label`, `disabled` and `invalid` apply to the group as a whole.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<InputGroup
+  label="Website"
+  addonStart="https://"
+  buttonLabel="Visit"
+  onButtonClick={() => window.open(url)}
+>
+  <Input value={url} onValueChange={setUrl} />
+</InputGroup>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<InputGroup label="Website" addon-start="https://" button-label="Visit" :on-button-click="visit">
+  <Input v-model="url" />
+</InputGroup>
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<InputGroup label="Website" addonStart="https://" buttonLabel="Visit" onButtonClick={visit}>
+  <Input bind:value={url} />
+</InputGroup>
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<InputGroup
+  label="Website"
+  addonStart="https://"
+  buttonLabel="Visit"
+  onButtonClick={() => window.open(url())}
+>
+  <Input value={url()} onValueChange={setUrl} />
+</InputGroup>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship an input-group element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## One Box
+
+The point of the component is that the affix is inside the control's border: focus, invalid and disabled styles cover the input and its addons together, so `addonStart="$"` reads as part of the field rather than a separate chip next to it. The action button shares the same box and fires `onButtonClick` without submitting the group as a form.
 
 <ComponentExample name="input-group/affixes"
   caption={"A price field with a currency affix before it and a unit after it. The Input is the host's, so its own label and value props apply."} />
 
-### With an attached action
-
 <ComponentExample name="input-group/action"
   caption={"A search field and its button in one box. The button is inside the group, so the focus ring covers both and the click does not blur the field."} />
 
-### Invalid
-
 <ComponentExample name="input-group/invalid"
   caption={"invalid paints the whole group, affixes included. A field that went red on the input alone would leave the suffix looking healthy."} />
+
+## Keyboard
+
+<ComponentTable component="input-group" />
 
 ## Notes
 

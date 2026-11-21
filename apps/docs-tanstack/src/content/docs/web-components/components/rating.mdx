@@ -5,6 +5,65 @@ description: "A rating of one number on a scale, rendered as a row of stars. It 
 
 <ComponentMeta component="rating" />
 
+Rating is one number on a scale, rendered as a row of stars. It is a slider rather than five buttons — assistive technology reads "3 of 5" and the whole row is one tab stop; the stars are the pointer surface.
+
+## Usage
+
+`max` sets the scale (default 5), `value` sets the rating, `onValueChange` reports it. `allowHalf` accepts half-star values, `readOnly` shows the rating without accepting input, `disabled` takes it out of interaction, `label` names the control and `name` puts it in a form.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Rating
+  label="How was your order?"
+  max={5}
+  defaultValue={0}
+  allowHalf
+  onValueChange={(value) => console.log(value)}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Rating label="How was your order?" :max="5" :allow-half="true" :on-value-change="changed" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Rating label="How was your order?" max={5} allowHalf onValueChange={changed} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Rating
+  label="How was your order?"
+  max={5}
+  defaultValue={0}
+  allowHalf
+  onValueChange={(value) => console.log(value)}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a rating element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## One Control, Not Five Buttons
+
+Each star is not a separate control: the row is one `slider`-role widget, so a screen reader announces "3 of 5" and there is a single tab stop. Arrow keys move the value, Home/End jump to the ends, and with `allowHalf` the left half of a star means the half value. Pointer hover previews the rating before the click commits it.
+
+`name` submits the numeric value with a form; `readOnly` renders the same stars with no interaction.
+
 ## Keyboard
 
 <ComponentTable component="rating" />
