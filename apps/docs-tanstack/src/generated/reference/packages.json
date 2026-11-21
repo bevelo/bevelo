@@ -265,7 +265,7 @@
       "description": null,
       "entryPoints": 0,
       "modules": 85,
-      "lines": 9468,
+      "lines": 9467,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/examples",
