@@ -7,9 +7,9 @@ import { isDocsFramework, type DocsFramework } from "./example-data";
 // does not carry its markers in an inspectable form.
 //
 // A marker's framework is its own framework="..." attribute when present,
-// else the page section's framework, else react: the same resolution
-// ComponentExample applies, kept here so the loader loads exactly what the
-// figure will look up.
+// else the page section's framework, else every framework: a bare marker on
+// a shared page renders the reader's pick, which only the client knows, so
+// the loader resolves all of them and ComponentExample chooses at render.
 
 const sources = import.meta.glob("/src/content/docs/**/*.mdx", {
   query: "?raw",

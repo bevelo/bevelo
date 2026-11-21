@@ -64,7 +64,8 @@ export async function loadExampleData(
  * "<framework>/<component>" because a page can embed several components (the
  * core guides do), each in the page section's framework or the marker's own
  * framework="..." override; `framework` is the section default a bare marker
- * falls back to, and "react" when the page has no section.
+ * falls back to. On shared pages a bare marker resolves every framework, and
+ * the figure picks the reader's with React as the fallback.
  */
 export interface ExamplePageData {
   framework?: DocsFramework | undefined;

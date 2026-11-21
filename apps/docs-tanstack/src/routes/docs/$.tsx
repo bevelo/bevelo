@@ -1,5 +1,5 @@
 import { DocsPageContent, docsHead } from "@/components/docs-page";
-import { isDocsFramework, loadExampleData } from "@/lib/example-data";
+import { docsFrameworks, isDocsFramework, loadExampleData } from "@/lib/example-data";
 import type { DocsFramework, ExampleComponentData, ExamplePageData } from "@/lib/example-data";
 import { exampleNeeds } from "@/lib/example-needs";
 import { registryComponent } from "@/lib/registry";
@@ -44,8 +44,26 @@ export const Route = createFileRoute("/docs/$")({
     const needs = await exampleNeeds(slug);
     const pairs = new Map<string, { component: string; framework: DocsFramework }>();
     for (const need of needs) {
-      const wanted = need.framework ?? framework ?? "react";
-      pairs.set(`${wanted}/${need.component}`, { component: need.component, framework: wanted });
+      if (need.framework !== undefined) {
+        pairs.set(`${need.framework}/${need.component}`, {
+          component: need.component,
+          framework: need.framework,
+        });
+      } else if (framework !== undefined) {
+        pairs.set(`${framework}/${need.component}`, {
+          component: need.component,
+          framework,
+        });
+      } else {
+        // A bare marker on a shared page renders the reader's framework, which
+        // only the client knows, so every framework's payload rides along.
+        for (const wanted of docsFrameworks) {
+          pairs.set(`${wanted}/${need.component}`, {
+            component: need.component,
+            framework: wanted,
+          });
+        }
+      }
     }
     const data: Record<string, ExampleComponentData> = {};
     await Promise.all(

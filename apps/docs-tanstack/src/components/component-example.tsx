@@ -5,6 +5,7 @@ import { ResetButton } from "@/components/reset-button";
 import { StylingNote } from "@/components/styling-note";
 import { StackedPanel, TabBar, tabSelected } from "@/components/code-tabs";
 import { ExamplePreview } from "@/components/example-preview";
+import { useReaderFramework } from "@/components/site-preferences";
 import { isDocsFramework, runtimeFramework, useExamplePageData } from "@/lib/example-data";
 import type { DocsFramework } from "@/lib/example-data";
 import { FileIcon } from "lucide-react";
@@ -46,16 +47,22 @@ export function ComponentExample({
   tall?: boolean;
 }) {
   const page = useExamplePageData();
+  const reader = useReaderFramework();
   const base = useId();
   const list = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<"preview" | "code">("preview");
   const [fileIndex, setFileIndex] = useState(0);
 
   const component = name.split("/")[0] ?? name;
-  const framework: DocsFramework = isDocsFramework(wanted)
-    ? wanted
-    : (page?.framework ?? "react");
-  const payload = page?.data[framework + "/" + component]?.[name];
+  // A framework="..." marker pins its framework; anything else follows the
+  // page section's framework, or on shared pages the reader's pick.
+  const pinned = isDocsFramework(wanted);
+  const requested: DocsFramework = pinned ? wanted : reader;
+  const own = page?.data[requested + "/" + component]?.[name];
+  // Shared pages carry every framework's payload; a framework without this
+  // example falls back to React's, like the reference's fallback="react".
+  const payload = own ?? (pinned ? undefined : page?.data["react/" + component]?.[name]);
+  const framework: DocsFramework = own !== undefined || pinned ? requested : "react";
   const modules = payload?.modules;
   const sources = payload?.sources ?? [];
   if (page === undefined || (modules === undefined && sources.length === 0)) {
