@@ -1,33 +1,85 @@
 ---
 title: "Date input"
-description: "A text field that speaks ISO dates, with arrows to step a day or a week and an optional button that asks the host to open a picker. It parses on commit rather than while typing, so a half-typed date stays editable instead of being normalised under the caret."
+description: "A text field that parses and validates a date as the user types — no popup. For browsing a calendar, use date-picker; for a plain typed date with bounds, this is the lighter control."
 ---
 
 <ComponentMeta component="date-input" />
 
-## Examples
+DateInput is a text field that parses and validates a date as the user types — no popup. For browsing a calendar, use [date-picker](/docs/components/date-picker); for a plain typed date with bounds, this is the lighter control.
 
-### Basic
+## Usage
+
+`value`/`defaultValue` hold the `CivilDate`, `onValueChange` reports it (or `undefined`), and `onInvalid` reports text that does not parse so the host can show why. `min`/`max` bound the range, `pickable` enables a calendar button that opens the picker (`onOpenPicker` reports the request), `readOnly` keeps the text but refuses edits, `locale` and `today` localize, `pickerLabel` names the button, and `label` names the field.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<DateInput
+  label="Start date"
+  defaultValue={undefined}
+  min={today}
+  onValueChange={(date) => console.log(date)}
+  onInvalid={(text) => console.log("bad:", text)}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<DateInput
+  label="Start date"
+  :min="today"
+  :on-value-change="pick"
+  :on-invalid="bad"
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<DateInput label="Start date" min={today} onValueChange={pick} onInvalid={bad} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<DateInput
+  label="Start date"
+  defaultValue={undefined}
+  min={today}
+  onValueChange={(date) => console.log(date)}
+  onInvalid={(text) => console.log("bad:", text)}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a date-input element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## Parse, Don't Snap
+
+The field keeps the user's text while typing; the parse happens on commit (blur or Enter). Valid text becomes a `CivilDate`, out-of-range or unparseable text reports through `onInvalid` with the raw string — the host owns the message. `pickable` adds a button that asks the host to open a picker; the component does not own the popup, `onOpenPicker` is the request.
+
+`readOnly` displays the formatted date but refuses edits; `disabled` takes it out of the tab order.
 
 <ComponentExample name="date-input/basic"
   caption={"An uncontrolled field with a starting date. Step it with the arrows or type an ISO date and press Enter; onValueChange reports the committed value."} />
 
-### Controlled
-
 <ComponentExample name="date-input/controlled"
   caption={"value is the host's date and onValueChange writes it back. The clear button sets value to undefined, which the field applies as empty text."} />
-
-### Bounds and invalid text
 
 <ComponentExample name="date-input/bounds"
   caption={"min and max allow 10 to 20 March 2026 and today is inside them. Typing 2026-03-25 and pressing Enter reports the raw text through onInvalid and marks the field invalid instead of committing it."} />
 
-### Disabled and read-only
-
 <ComponentExample name="date-input/disabled"
   caption={"disabled removes the field from the tab order and stops every path. readOnly keeps it focusable and selectable but refuses commits and arrow stepping."} />
-
-### Picker affordance
 
 <ComponentExample name="date-input/picker"
   caption={"The first field renders the picker button and reports its press; the second sets pickable={false}, so no button is rendered and the field is driven by typing and the arrow keys only."} />

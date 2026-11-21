@@ -1,0 +1,105 @@
+---
+title: "Tree"
+description: "A hierarchical list — files, org charts, nested settings — with expand/collapse, single selection and roving focus. The APG tree view pattern."
+---
+
+<ComponentMeta component="tree" />
+
+Tree is a hierarchical list — files, org charts, nested settings — with expand/collapse, single selection and roving focus. The APG tree view pattern.
+
+## Usage
+
+`items` is the `TreeItem` hierarchy — each node can hold `children`. `selected`/`defaultExpanded` control the state: `selected` is the chosen node's id, `expanded` is the list of open node ids, and `onSelect`/`onExpandedChange` report changes. `indent` sets the per-level offset, `disabled` disables the whole tree, and `label` names it.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Tree
+  label="Files"
+  items={files}
+  selected={selected}
+  defaultExpanded={["src"]}
+  onSelect={setSelected}
+  onExpandedChange={setExpanded}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Tree
+  label="Files"
+  :items="files"
+  :selected="selected"
+  :default-expanded="['src']"
+  :on-select="pick"
+  :on-expanded-change="expanded"
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Tree
+  label="Files"
+  items={files}
+  {selected}
+  defaultExpanded={["src"]}
+  onSelect={pick}
+  onExpandedChange={expanded}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Tree
+  label="Files"
+  items={files}
+  selected={selected()}
+  defaultExpanded={["src"]}
+  onSelect={setSelected}
+  onExpandedChange={setExpanded}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a tree element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## Expanded and Selected Are Different Sets
+
+`expanded` and `selected` answer different questions: which branches are open, and which node is chosen. A node can be expanded without being selected, and selection does not auto-expand — the host decides whether picking a deep node should open its ancestors. `onExpandedChange` receives the full id list, so a controlled host owns the whole set.
+
+Arrow keys move between visible nodes — Right expands or moves to the first child, Left collapses or moves to the parent, Up/Down walk the visible order.
+
+<Example id="tree-basic" />
+
+<Example id="src" />
+
+<Example id="components" />
+
+<Example id="docs" />
+
+<Example id="public" />
+
+<Example id="secret" />
+
+## Keyboard
+
+<ComponentTable component="tree" />
+
+## Notes
+
+<ComponentNotes component="tree" />
+
+## API
+
+<PropsTable component="tree" />

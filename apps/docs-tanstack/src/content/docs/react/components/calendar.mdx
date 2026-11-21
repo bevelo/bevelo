@@ -1,28 +1,83 @@
 ---
 title: "Calendar"
-description: "A month grid with one roving tab stop. The calendar owns which day has focus and nothing else: month, today and the selection arrive as props and a choice leaves through onSelect."
+description: "A month grid for picking a date — the APG grid pattern. Arrow keys move between days, PageUp/PageDown change months, and onSelect reports the chosen CivilDate."
 ---
 
 <ComponentMeta component="calendar" />
 
-## Examples
+Calendar is a month grid for picking a date — the APG grid pattern. `selected` holds the chosen `CivilDate`, `month` controls which month is shown, and `onSelect`/`onMonthChange` report changes.
 
-### Basic selection
+## Usage
+
+`selected` is the chosen date, `month` the displayed month (controlled), `today` marks today, `weekStartsOn` picks the first weekday (0 = Sunday), `showOutsideDays` dims adjacent-month cells, `min`/`max` bound the pickable range, `locale` formats the month and weekday names, `header` adds a title row, and `label` names the grid.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Calendar
+  label="Pick a date"
+  selected={date}
+  month={month}
+  onSelect={setDate}
+  onMonthChange={setMonth}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Calendar
+  label="Pick a date"
+  :selected="date"
+  :month="month"
+  :on-select="pick"
+  :on-month-change="moved"
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Calendar label="Pick a date" {selected} {month} onSelect={pick} onMonthChange={moved} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Calendar
+  label="Pick a date"
+  selected={date()}
+  month={month()}
+  onSelect={setDate}
+  onMonthChange={setMonth}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a calendar element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## A Grid, Not a Picker
+
+Calendar renders the month; it does not own a text field or a popup — that is [date-picker](/docs/components/date-picker)'s job. The grid is one tab stop with roving focus: arrows move day by day (wrapping weeks at the edges), PageUp/PageDown change months, Home/End jump to week boundaries, and Enter selects the focused day.
+
+`min`/`max` make out-of-range days visible but unpickable; `weekStartsOn` and `locale` localize the grid without changing the `CivilDate` values it reports.
 
 <ComponentExample name="calendar/basic"
   caption={"February 2024 with today fixed in the middle of the month. Moving with the arrows and pressing Enter updates the selection; the log shows the date the host was handed."} />
 
-### Blocked dates
-
 <ComponentExample name="calendar/disabled-dates"
   caption={"isDateDisabled closes 10 to 16 February, so those cells are marked but cannot be chosen; clicking one leaves the selection and the log untouched."} />
 
-### Monday first, clipped grid
-
 <ComponentExample name="calendar/week-start"
   caption={"weekStartsOn 1 puts Monday in the first column, locale en-GB names the columns, and showOutsideDays false clips the rows to February so the grid edges are the month edges."} />
-
-### The host owns the month
 
 <ComponentExample name="calendar/host-month"
   caption={"The two buttons move month in host state. Arrow keys and PageUp/PageDown move only focus, so the grid cannot leave March until the host changes the month."} />

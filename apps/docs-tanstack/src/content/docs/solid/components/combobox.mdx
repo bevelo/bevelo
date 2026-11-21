@@ -1,13 +1,68 @@
 ---
 title: "Combobox"
-description: "A text input that filters a listbox in a positioned, portalled panel. Focus stays in the input and the active row is published through aria-activedescendant; Enter, a click or a press on an option selects a single value."
+description: "A text field with a list of options the user can filter by typing — the APG combobox with list autocomplete. Focus stays in the input and the highlighted option is published through aria-activedescendant."
 ---
 
 <ComponentMeta component="combobox" />
 
-## Examples
+Combobox is a text field with a list of options the user can filter by typing — the APG combobox with list autocomplete. Focus stays in the input and the highlighted option is published through `aria-activedescendant`, so the field remains one control. For a plain string list with no selection semantics, [autocomplete](/docs/components/autocomplete) is the lighter choice.
 
-### Basic
+## Usage
+
+`options` is the `ListboxOption` list (groups, disabled entries, icons). `value` is the committed choice, `inputValue` is the text being typed — they are separate on purpose. `defaultValue`/`defaultOpen` seed the uncontrolled state, `onValueChange` reports the committed option, `onInputChange` reports the text, `onOpenChange` reports the list. `clearable` adds a clear button, `create` allows a "create" entry for a new value through `onCreate`, `trigger` opens the list on focus, `loading`/`status` cover async sources, and `filter` replaces the default matching.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Combobox
+  label="Assignee"
+  options={people}
+  defaultValue=""
+  onValueChange={(value) => console.log(value)}
+  onInputChange={(text) => console.log(text)}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Combobox label="Assignee" :options="people" :on-value-change="chosen" :on-input-change="typed" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Combobox label="Assignee" options={people} onValueChange={chosen} onInputChange={typed} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Combobox
+  label="Assignee"
+  options={people}
+  defaultValue=""
+  onValueChange={(value) => console.log(value)}
+  onInputChange={(text) => console.log(text)}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a combobox element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## Value vs Input
+
+`value` and `inputValue` are deliberately separate: typing filters but does not commit, and committing an option sets both. A controlled host that owns `value` but not `inputValue` gets a field that filters locally while the committed choice stays put — the two callbacks let each half be controlled independently.
+
+`create` adds a trailing "create" row when the query matches nothing; `onCreate` receives the typed text so the host can add it to the source and select it.
 
 <ComponentExample name="combobox/basic"
   caption={"An uncontrolled combobox with a value selected by default, so the field opens showing its label. Click the field or start typing to open the panel; one option is disabled and cannot be chosen."} />

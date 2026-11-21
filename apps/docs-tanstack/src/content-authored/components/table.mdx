@@ -1,0 +1,109 @@
+---
+title: "Table"
+description: "A data table with sortable columns, row selection and a sticky header — the APG grid pattern for row selection. Columns and rows are data, not markup."
+---
+
+<ComponentMeta component="table" />
+
+Table is a data table with sortable columns, row selection and a sticky header — the APG grid pattern for row selection. `columns` and `rows` are data, not markup, so the same table renders identically in every framework.
+
+## Usage
+
+`columns` defines the header and cell accessors; `rows` is the data. `sortedBy` + `sortDirection` control the sort (header clicks cycle through), `onSortChange` reports it. `selection` is `"none"`, `"single"` or `"multiple"`; `selected` holds the chosen row ids and `onSelectionChange` reports them. `onActivate` fires on row activation (Enter/double-click), `stickyHeader` keeps the header visible while scrolling, `emptyLabel` names the empty state, `caption` and `label` provide the accessible name, and `onLabel` customizes a row's announcement.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Table
+  label="Orders"
+  columns={columns}
+  rows={rows}
+  selection="multiple"
+  selected={selected}
+  onSelectionChange={setSelected}
+  onSortChange={setSort}
+  onActivate={(id) => openOrder(id)}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Table
+  label="Orders"
+  :columns="columns"
+  :rows="rows"
+  selection="multiple"
+  :selected="selected"
+  :on-selection-change="pick"
+  :on-sort-change="sorted"
+  :on-activate="openOrder"
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Table
+  label="Orders"
+  {columns}
+  {rows}
+  selection="multiple"
+  {selected}
+  onSelectionChange={pick}
+  onSortChange={sorted}
+  onActivate={openOrder}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Table
+  label="Orders"
+  columns={columns}
+  rows={rows}
+  selection="multiple"
+  selected={selected()}
+  onSelectionChange={setSelected}
+  onSortChange={setSort}
+  onActivate={(id) => openOrder(id)}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a table element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## Data In, Semantics Out
+
+Because `columns`/`rows` are data, sorting and selection are the component's job, not the host's: `sortedBy`/`sortDirection` report what the user asked for and the host re-sorts the rows it passes back. `selection` modes share one keyboard model — Space toggles the focused row, Shift+Arrow extends a range in multiple mode, and `onActivate` is the "open this row" gesture.
+
+`stickyHeader` keeps the column headers reachable in a long table; `caption` gives the table its accessible name beyond `label`.
+
+<Example id="table-sortable" />
+
+<Example id="name" />
+
+<Example id="amount" />
+
+<Example id="date" />
+
+## Keyboard
+
+<ComponentTable component="table" />
+
+## Notes
+
+<ComponentNotes component="table" />
+
+## API
+
+<PropsTable component="table" />

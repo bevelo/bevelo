@@ -1,13 +1,84 @@
 ---
-title: "Command palette"
-description: "A search field over a host-owned, grouped command list, shown as a non-modal dialog centred in the viewport. The palette owns filtering, the active row and open/close; the commands, their actions and the trigger belong to the host."
+title: "Command"
+description: "A command palette — a searchable list of actions inside a dialog layer. Groups organize the entries, a global shortcut opens it, and onRun reports the chosen command's id."
 ---
 
 <ComponentMeta component="command" />
 
-## Examples
+Command is a command palette — a searchable list of actions inside a dialog layer. Groups organize the entries, a global shortcut opens it, and `onRun` reports the chosen command's id.
 
-### Basic
+## Usage
+
+`groups` is the `CommandGroup` list — each holds items with ids, labels, shortcuts and optional icons. `query` is the search text (controlled), `open`/`defaultOpen` manage the layer, `onQueryChange` reports typing, `onRun` fires with the chosen id, and `onOpenChange` reports `(open, reason)` so the host can tell Escape from a selection. `placeholder` and `label` name the field and panel, `filter` replaces the default matching, `openShortcut` registers a global key (e.g. `"Mod+K"`), and `shortcuts` is the registrar data prop for hosts that manage shortcuts themselves.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Command
+  open={open}
+  onOpenChange={setOpen}
+  groups={groups}
+  openShortcut="Mod+K"
+  onRun={(id) => run(id)}
+  onQueryChange={(query) => setQuery(query)}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Command
+  :open="open"
+  :groups="groups"
+  open-shortcut="Mod+K"
+  :on-run="run"
+  :on-query-change="typed"
+  :on-open-change="changed"
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Command
+  {open}
+  {groups}
+  openShortcut="Mod+K"
+  onRun={run}
+  onQueryChange={typed}
+  onOpenChange={changed}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Command
+  open={open()}
+  onOpenChange={setOpen}
+  groups={groups}
+  openShortcut="Mod+K"
+  onRun={(id) => run(id)}
+  onQueryChange={(query) => setQuery(query)}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a command element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## A Dialog That Searches
+
+Command is built on the dialog layer: while open it traps focus, makes the page inert and closes on Escape — `onOpenChange` reports the reason so the host can distinguish a dismissal from a run. The query filters the groups live; `filter` receives the query and groups and returns the visible set, so a host can rank results its own way.
+
+`openShortcut` registers a global keybinding — the palette is usually opened without a visible trigger, so the shortcut is the entry point.
 
 <ComponentExample name="command/basic"
   caption={"A host button opens the palette; open is controlled and every close reason is reported. Running a command writes its id to the log below."} />

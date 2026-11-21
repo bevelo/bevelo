@@ -1,0 +1,83 @@
+---
+title: "Time input"
+description: "A text field that parses and validates a time as the user types — hours and minutes, with an optional seconds field. The value is a TimeValue, not a string, so the host never parses."
+---
+
+<ComponentMeta component="time-input" />
+
+TimeInput is a text field that parses and validates a time as the user types — hours and minutes, with an optional seconds field. The value is a `TimeValue`, not a string, so the host never parses.
+
+## Usage
+
+`value`/`defaultValue` hold the `TimeValue`, `onValueChange` reports it (or `undefined` when cleared). `minuteStep` constrains the minutes (default 1 — set 5 or 15 for quarter hours), `singleField` merges hours/minutes into one input, `readOnly` keeps the text but refuses edits, `disabled` takes it out of the tab order, and `label` names the field.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<TimeInput
+  label="Start time"
+  defaultValue={undefined}
+  minuteStep={15}
+  onValueChange={(time) => console.log(time)}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<TimeInput label="Start time" :minute-step="15" :on-value-change="pick" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<TimeInput label="Start time" minuteStep={15} onValueChange={pick} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<TimeInput
+  label="Start time"
+  defaultValue={undefined}
+  minuteStep={15}
+  onValueChange={(time) => console.log(time)}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a time-input element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## Structured, Not Free Text
+
+`TimeValue` is `{ hours, minutes, seconds? }` — the component parses the text into parts and reports the object, so "9:30" and "09:30" both become the same value. `minuteStep` rounds to the nearest allowed minute on commit; `singleField` collapses the two inputs into one "HH:MM" field for tighter layouts.
+
+Like [date-input](/docs/components/date-input), the parse happens on commit — typing "9:" is a legal intermediate state, not an error.
+
+<Example id="time-input-basic" />
+
+<Example id="time-input-single-field" />
+
+<Example id="time-input-controlled" />
+
+<Example id="time-input-states" />
+
+## Keyboard
+
+<ComponentTable component="time-input" />
+
+## Notes
+
+<ComponentNotes component="time-input" />
+
+## API
+
+<PropsTable component="time-input" />

@@ -1,9 +1,76 @@
 ---
 title: "Date picker"
-description: "A date field with an inline calendar panel. The field shares date-input's parsing helpers and the panel mounts the real calendar component, so the grid, its roving tabindex and its keyboard contract have one implementation rather than a copy."
+description: "A text field with a calendar popup — type a date or pick one from the grid. The field parses what the host types; the panel offers the calendar when the user wants to browse."
 ---
 
 <ComponentMeta component="date-picker" />
+
+DatePicker is a text field with a calendar popup — type a date or pick one from the grid. The field parses what the host types; the panel offers the [calendar](/docs/components/calendar) when the user wants to browse.
+
+## Usage
+
+`value`/`defaultValue` hold the `CivilDate`, `onValueChange` reports it (or `undefined` when cleared). `min`/`max` bound the pickable range, `presets` add shortcut buttons ("Today", "Next week"), `clearable` adds a clear button, `open`/`defaultOpen`/`onOpenChange` manage the popup, `locale` and `weekStartsOn` localize, `today` marks today, `hint` adds helper text, and `label` names the field.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<DatePicker
+  label="Due date"
+  defaultValue={undefined}
+  min={today}
+  presets={[{ id: "today", label: "Today", date: today }]}
+  clearable
+  onValueChange={(date) => console.log(date)}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<DatePicker
+  label="Due date"
+  :min="today"
+  :presets="presets"
+  clearable
+  :on-value-change="pick"
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<DatePicker label="Due date" min={today} {presets} clearable onValueChange={pick} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<DatePicker
+  label="Due date"
+  defaultValue={undefined}
+  min={today}
+  presets={presets}
+  clearable
+  onValueChange={(date) => console.log(date)}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a date-picker element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## Type or Browse
+
+The field accepts typed input and parses it against `locale`; an unparseable text reports through the invalid path rather than snapping silently. The popup is the same calendar grid — opening it does not steal focus from the field, and picking a day commits and closes.
+
+`presets` are named shortcuts that set the value directly; `clearable` adds a button that reports `undefined`.
 
 ## Keyboard
 

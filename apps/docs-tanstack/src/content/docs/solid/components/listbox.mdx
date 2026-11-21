@@ -1,13 +1,66 @@
 ---
 title: "Listbox"
-description: "A list of options with one tab stop and one active row. Focus stays on the listbox and the active row is announced with aria-activedescendant, which is what makes the same list reusable inside select and combobox."
+description: "A selectable list of options — single or multiple — with grouped entries, roving focus and full keyboard navigation. The APG listbox pattern: focus moves with the arrows, selection follows."
 ---
 
 <ComponentMeta component="listbox" />
 
-## Examples
+Listbox is a selectable list of options — single or multiple — with grouped entries, roving focus and full keyboard navigation. The APG listbox pattern: focus moves with the arrows and selection follows.
 
-### Single select
+## Usage
+
+`options` is the `ListboxOption` list; `multiple` switches between one and many selections. `value`/`defaultValue` hold the selection — a string for single, a string array for multiple — and `onValueChange` reports the new selection. `disabled` disables the whole list, `label` names it, `indicator` shows the check/radio marker, and `id` sets the list's id for an external label.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Listbox
+  label="Visibility"
+  options={options}
+  defaultValue="team"
+  onValueChange={(value) => console.log(value)}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Listbox label="Visibility" :options="options" default-value="team" :on-value-change="changed" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Listbox label="Visibility" options={options} defaultValue="team" onValueChange={changed} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Listbox
+  label="Visibility"
+  options={options}
+  defaultValue="team"
+  onValueChange={(value) => console.log(value)}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a listbox element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## Focus and Selection
+
+The list is one tab stop with roving focus inside: arrows move the focused option, Enter/Space selects it, and in `multiple` mode Ctrl/Cmd+click or Space toggles without moving focus. Groups label related runs of options; a disabled option is skipped by the arrows but still announced.
+
+`value` accepts a string for single-select and a string array for `multiple` — the shape follows the mode, not a separate prop.
 
 <ComponentExample name="listbox/basic"
   caption={"Arrows move the active row, Enter or Space selects it, and a click on a row selects it too. The line below is the reported value."} />
