@@ -1,0 +1,149 @@
+---
+title: "Radio group"
+description: "One choice out of a short list, as a single labelled radiogroup. Arrows move focus and choose at the same time, Home and End move focus without choosing, and the group keeps one tab stop however many radios it holds."
+---
+
+<ComponentMeta component="radio" />
+
+Radio is one choice out of a short list, as a single labelled `radiogroup`. Arrows move focus and choose at the same time, Home and End move focus without choosing, and the group keeps one tab stop however many radios it holds.
+
+<Callout>
+Web components do not ship a radio element yet; the snippets below cover React, Vue, Svelte and Solid.
+</Callout>
+
+## Usage
+
+`items` is the list — `{ value, label }` rows with optional `disabled`, `icon` and `description`. `label` names the group, `defaultValue` seeds it, and `onValueChange` reports the chosen value.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Radio
+  label="Plan"
+  items={[
+    { value: "free", label: "Free" },
+    { value: "standard", label: "Standard" },
+    { value: "pro", label: "Pro" },
+  ]}
+  defaultValue="standard"
+  onValueChange={(value) => console.log(value)}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Radio label="Plan" default-value="standard" :items="plans" :on-value-change="changed" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Radio label="Plan" defaultValue="standard" items={plans} onValueChange={changed} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Radio
+  label="Plan"
+  items={plans}
+  defaultValue="standard"
+  onValueChange={(value) => console.log(value)}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Example id="radio-basic" />
+
+## The Keyboard Model
+
+Tab enters the group at the checked radio, or at the first enabled one when nothing is checked — the group is one tab stop however many radios it holds. Arrows move focus **and** choose at the same time; Home and End move focus without choosing, as the APG radio pattern asks. Space selects the radio that currently has focus.
+
+`orientation` sets which arrows apply — `"vertical"` (the default) uses Up/Down, `"horizontal"` uses Left/Right — and in a right-to-left subtree the horizontal arrows swap, so ArrowRight is the backward key there. `loop` decides whether the arrows wrap at the ends or stop.
+
+`readOnly` refuses every selection change while leaving focus movement intact; `disabled` on the group disables every radio, and a `disabled` item is skipped by the arrows entirely.
+
+## Controlled
+
+A present `value` makes the group controlled: arrows still move focus and report through `onValueChange`, but the check mark only moves when the host writes `value` back. `defaultValue` seeds the uncontrolled case.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+const [value, setValue] = useState("standard");
+
+<Radio label="Plan" items={plans} value={value} onValueChange={setValue} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<script setup>
+const value = ref("standard");
+function changed(next) {
+  value.value = next;
+}
+</script>
+
+<Radio label="Plan" :items="plans" :value="value" :on-value-change="changed" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<script>
+  let value = $state("standard");
+</script>
+
+<Radio label="Plan" items={plans} value={value} onValueChange={(next) => (value = next)} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+const [value, setValue] = createSignal("standard");
+
+<Radio label="Plan" items={plans} value={value()} onValueChange={setValue} />
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Example id="radio-controlled" />
+
+## Items, Icons and Forms
+
+An item's `icon` renders before the label inside an aria-hidden `data-icon` wrapper — the label stays the accessible name — and `description` adds secondary text after it without joining the name. `name` makes the group a real form field: each radio renders a hidden input that submits the group's value the way a native radio group does.
+
+`indicator` replaces the drawn mark for every radio in the group — the group's mark, not a per-item value.
+
+<Example id="radio-horizontal" />
+
+<Example id="radio-disabled" />
+
+<Example id="radio-rtl" />
+
+<Example id="radio-custom-marks" />
+
+## Keyboard
+
+<ComponentTable component="radio" />
+
+## Notes
+
+<ComponentNotes component="radio" />
+
+## API
+
+<PropsTable component="radio" />
