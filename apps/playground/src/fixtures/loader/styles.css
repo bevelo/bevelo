@@ -1,0 +1,8 @@
+/* loader: the fixture's own styles.
+
+   The example's look is @ui-kit/examples/styles - tokens, base and the
+   per-component rules - imported once by src/main.ts, not here: a rule in this
+   file is one the component's fixtures need and its example does not (a stage
+   size, a scroll wrapper), and the fixtures have none today. The four fixture
+   modules of a component import this file, so a rule added here is scoped to
+   that component's pages. */
