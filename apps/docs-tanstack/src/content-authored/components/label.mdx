@@ -1,0 +1,32 @@
+---
+title: "Label"
+description: "The words beside a control, plus the required marker and the one behaviour a label needs beyond what the browser gives: a click must not reach a disabled control. Field renders the same label, so the association and the marker are written once."
+---
+
+<ComponentMeta component="label" />
+
+Label is the words beside a control, plus the required marker and the one behaviour a label needs beyond what the browser gives: a click must not reach a disabled control. [Field](/docs/components/field) renders the same label with a caption and messages, so the association and the marker are written once either way.
+
+## Usage
+
+`label` is the text, `for` the control's id (rendered as `htmlFor`), `required` adds the marker, and `disabled` marks the label and swallows the click so it cannot activate a disabled control.
+
+The browser already gives a `label` its click-to-focus behaviour; the component's job is the disabled case and the required marker, which a bare label cannot express consistently.
+
+<Example id="label-basic" />
+
+<Example id="label-required" />
+
+<Example id="label-disabled" />
+
+## Keyboard
+
+<ComponentTable component="label" />
+
+## Notes
+
+<ComponentNotes component="label" />
+
+## API
+
+<PropsTable component="label" />

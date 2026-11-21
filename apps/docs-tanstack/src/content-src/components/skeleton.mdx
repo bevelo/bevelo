@@ -5,19 +5,25 @@ description: "A placeholder that holds the shape of content while it loads. Pure
 
 <ComponentMeta component="skeleton" />
 
-## Examples
+Skeleton is a placeholder that holds the shape of content while it loads. It is `aria-hidden`, always — the fact that something is loading is the loading region's job to announce, not each grey bar's.
 
-### A paragraph
+## Usage
+
+`shape` is `text`, `rectangular` or `circular`; `lines` repeats a text skeleton for a paragraph; `width` and `height` size it; `animated` controls the shimmer. Match the shape to the content it stands in for — a circular skeleton for an avatar, a rectangular one for an image, text lines for prose.
+
+A skeleton is only honest while the load is actually pending. When the content arrives, remove the skeleton entirely rather than fading it — a lingering placeholder reads as broken content.
+
+For work whose duration is unknown and worth announcing, pair skeletons with a loading region or a [Loader](/docs/components/loader); for a spinner alone see [Spinner](/docs/components/spinner).
 
 <Example id="skeleton-text" />
 
-### A card while it loads
-
 <Example id="skeleton-card" />
 
-### Without the shimmer
-
 <Example id="skeleton-static" />
+
+## Keyboard
+
+<ComponentTable component="skeleton" />
 
 ## Notes
 

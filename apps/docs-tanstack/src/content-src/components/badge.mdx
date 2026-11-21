@@ -5,19 +5,27 @@ description: "A short status word or count attached to another surface. Presenta
 
 <ComponentMeta component="badge" />
 
-## Examples
+Badge is a short status word or count attached to another surface. It is presentation only: no role, no live region, no announcement — a badge that must announce a change is a status region, which is a different component and belongs to the host.
 
-### The six looks
+## Usage
+
+`label` is the text; `children` replaces it for richer content. `variant` is `default`, `secondary`, `destructive`, `outline`, `ghost` or `link`; `size` is `sm`, `md` or `lg`; `dot` renders a dot instead of text for a pure status marker.
+
+Because a badge has no semantics of its own, its accessible content is exactly what it renders — keep it to a word or a number. A count that changes meaning over time ("3 new") belongs next to a control that explains it, not inside the badge.
+
+## States
+
+`dot` is for "something is on" without a number — online, unread, active. Reach for a labelled variant when the reader needs the actual count or state word.
 
 <Example id="badge-variants" />
 
-### With a status dot
-
 <Example id="badge-dot" />
 
-### Sizes and counts
-
 <Example id="badge-sizes" />
+
+## Keyboard
+
+<ComponentTable component="badge" />
 
 ## Notes
 

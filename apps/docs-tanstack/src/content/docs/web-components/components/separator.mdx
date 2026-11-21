@@ -5,12 +5,18 @@ description: "A layout line between two areas, either decorative or meaningful. 
 
 <ComponentMeta component="separator" />
 
-## Examples
+Separator is a layout line between two areas, either decorative or meaningful. The two cases are separate props rather than one flag: `decorative` removes the line from the accessibility tree entirely, while a semantic separator is exposed with `role="separator"`, an `orientation` and — when context does not explain it — a `label` name.
 
-### Semantic, horizontal
+## Usage
+
+`orientation` is `horizontal` (the default) or `vertical`; `label` names a semantic separator for assistive technology. Default to `decorative` for pure layout rules — most separators on a page are chrome, not structure — and reach for the semantic form only when the line itself carries meaning, like dividing toolbar groups or panes.
 
 <ComponentExample name="separator/horizontal"
   caption={"Two blocks with a labelled separator between them. The label is announced for the separator and is not drawn."} />
+
+## Keyboard
+
+<ComponentTable component="separator" />
 
 ## Notes
 

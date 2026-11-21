@@ -1,26 +1,30 @@
 ---
-title: "Error state"
+title: "Error State"
 description: "What a surface shows when a request failed. It is the empty state's sibling with two additions that matter for failure: an assertive announcement and a retry action that says what will be retried."
 ---
 
 <ComponentMeta component="error-state" />
 
-## Examples
+ErrorState is what a surface shows when a request failed — the empty state's sibling with two additions that matter for failure: an assertive announcement and a retry action.
 
-### With a retry
+## Usage
+
+`title` is the failure in one line ("Could not load projects"), `description` says what to do about it. `retryLabel` names the retry button — say what will be retried, "Try again" is fine, "Retry sync" is better — and `onRetry` reports the press; the component never retries on its own. `icon`, `action` and `children` match [EmptyState](/docs/components/empty-state), and `headingLevel` works the same way.
+
+Unlike an empty state, a failure interrupts: the region announces assertively so a screen reader hears it without waiting for focus to arrive.
 
 <ComponentExample name="error-state/retry"
   caption={"A failed load with the one action that can fix it. retryLabel is the button's words, so the host can say 'Reload page' when that is what happens."} />
 
-### Without a retry
-
 <ComponentExample name="error-state/no-retry"
   caption={"A failure a retry cannot fix: the session expired, so the user has to sign in. No retry button, an action instead, so the only offered step is one that works."} />
 
-### Inside a card
-
 <ComponentExample name="error-state/nested"
   caption={"A failure confined to one panel: headingLevel=3 keeps the page outline intact while the rest of the page keeps working."} />
+
+## Keyboard
+
+<ComponentTable component="error-state" />
 
 ## Notes
 

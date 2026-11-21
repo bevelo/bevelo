@@ -5,6 +5,18 @@ description: "A keyboard key or chord, rendered as the keys themselves. `keys` t
 
 <ComponentMeta component="kbd" />
 
+Kbd renders a keyboard key or chord as the keys themselves. `keys` takes a list so a chord is separate boxes with `separator` between them (default `"+"`), `size` is `sm` or `md`, and `label` is the sentence a screen reader hears instead of the glyphs.
+
+## Usage
+
+Pass the physical keys in order — `keys={["Cmd", "K"]}` — and `label` the spoken form ("Command K"). A bare `kbd` element already reads as its own text and the `<kbd>` tag tells assistive technology it is keyboard input, so no role is added on top.
+
+Use kbd wherever documentation or UI teaches a shortcut, so the keys look like keys rather than punctuation.
+
+## Keyboard
+
+<ComponentTable component="kbd" />
+
 ## Notes
 
 <ComponentNotes component="kbd" />

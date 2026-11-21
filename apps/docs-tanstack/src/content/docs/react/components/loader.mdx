@@ -5,22 +5,26 @@ description: "A delayed loading indicator: nothing appears for the first few hun
 
 <ComponentMeta component="loader" />
 
-## Examples
+Loader is a delayed loading indicator: nothing appears for the first few hundred milliseconds, then a spinner fades in and stays until the work finishes. The delay is the whole point — a spinner that appears for 40ms reads as a flicker, not as progress.
 
-### Nothing for 300ms
+## Usage
+
+`loading` is the switch; `delay` (default 300ms) is how long loading must last before anything is shown, and `minDuration` (default 500ms) keeps the indicator up briefly once shown so it does not blink out. A request that finishes inside the window shows no indicator at all, which is the correct answer for fast work. `label` names what is loading, `size` matches [Spinner](/docs/components/spinner), and `onVisibleChange` reports when the indicator actually appears or hides — useful for pausing animations or announcing.
+
+`schedule` lets the host own the timing when the defaults do not fit.
 
 <ComponentExample name="loader/delayed"
   caption={"loading is on, but the first frames show nothing. The spinner appears only once the delay has elapsed, which is what stops a fast request from flashing."} />
 
-### Sizes
-
 <ComponentExample name="loader/sizes"
   caption={"The indicator inside the loader is a Spinner, so the sizes and the reduced-motion behaviour are the spinner's."} />
 
-### Not loading
-
 <ComponentExample name="loader/idle"
   caption={"loading={false} renders nothing at all — not a hidden element, nothing. A host can always mount the loader and switch the flag, and the idle state costs no layout."} />
+
+## Keyboard
+
+<ComponentTable component="loader" />
 
 ## Notes
 

@@ -1,26 +1,30 @@
 ---
-title: "Empty state"
+title: "Empty State"
 description: "What a surface shows when it has nothing yet. The title is a heading, so the empty area joins the page's outline rather than being a stray paragraph, and the action slot is where the one thing the user can do goes."
 ---
 
 <ComponentMeta component="empty-state" />
 
-## Examples
+EmptyState is what a surface shows when it has nothing yet. `title` renders as a heading at `headingLevel` (default `h2`), so the empty area joins the page's outline rather than being a stray paragraph — that is how a reader discovers the list they expected is intentionally empty. `description` says why it is empty and what fills it; `icon`, `action` and `children` carry the rest.
 
-### Nothing yet
+## Usage
+
+`action` is where the one thing the user can do goes — "New project", "Import contacts" — as element descriptions or the framework's own nodes through the slot. `icon` is decorative content above the title; `children` sits between the description and the actions.
+
+An empty state is not an error: it says the surface works and is simply unpopulated. For a failed load use [ErrorState](/docs/components/error-state) instead — it announces assertively and offers retry.
 
 <ComponentExample name="empty-state/basic"
   caption={"The default shape: a heading, a sentence explaining the emptiness, and one action. The heading makes it discoverable by heading navigation."} />
 
-### With a real button
-
 <ComponentExample name="empty-state/composed"
   caption={"The action is React content when it needs to be interactive: a kit Button inside the slot keeps its own handlers and state."} />
 
-### Inside a card
-
 <ComponentExample name="empty-state/nested"
   caption={"headingLevel=3 inside a card whose title is an h2. The level is a prop precisely so a nested empty state does not break the page outline."} />
+
+## Keyboard
+
+<ComponentTable component="empty-state" />
 
 ## Notes
 

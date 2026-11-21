@@ -5,19 +5,23 @@ description: "A message attached to a surface: information, success, a warning, 
 
 <ComponentMeta component="alert" />
 
-## Examples
+Alert is a message attached to a surface: information, success, a warning, or something that went wrong. The role is chosen by severity rather than by a prop the host has to remember — a `destructive` alert gets `role="alert"` and asserts immediately, while `info`, `success` and `warning` are `role="status"` regions that announce politely.
 
-### Four severities
+## Usage
+
+`variant` picks the severity and its announcement. `title` is the one-line message, `description` the detail, `leading` optional content before the text, and `children` anything richer. `dismissible` adds a close button labelled by `closeLabel` that reports through `onDismiss` — the alert does not remove itself; the host decides what dismissal means.
+
+Severity is not decoration: use `warning` for something the user should notice but that did not fail, and `destructive` only for an actual failure — it interrupts, so reserve it.
 
 <Example id="alert-variants" />
 
-### Dismissible
-
 <Example id="alert-dismissible" />
 
-### With an action
-
 <Example id="alert-with-action" />
+
+## Keyboard
+
+<ComponentTable component="alert" />
 
 ## Notes
 

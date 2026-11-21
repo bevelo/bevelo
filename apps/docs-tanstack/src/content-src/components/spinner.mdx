@@ -5,15 +5,21 @@ description: "A rotating indicator for work whose duration is unknown. It carrie
 
 <ComponentMeta component="spinner" />
 
-## Examples
+Spinner is a rotating indicator for work whose duration is unknown. `label` is its accessible name and defaults to `"Loading"`; `size` is `sm`, `md` or `lg`.
 
-### Three sizes
+## Usage
+
+`label` says what is loading — "Saving", "Uploading" — because "Loading" alone does not tell a reader which of three spinners is which. When the surrounding region already announces the work (a button that says "Saving…", a status region), set `decorative` so the spinner leaves the accessibility tree instead of announcing twice.
+
+For work that might finish quickly, prefer [Loader](/docs/components/loader): its delay keeps a 40ms request from flashing a spinner that reads as a flicker, not progress.
 
 <Example id="spinner-sizes" />
 
-### Inside a named region
-
 <Example id="spinner-decorative" />
+
+## Keyboard
+
+<ComponentTable component="spinner" />
 
 ## Notes
 
