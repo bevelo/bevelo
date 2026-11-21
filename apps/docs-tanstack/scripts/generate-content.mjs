@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // Generates src/content-src/components from the ui-kit registry.
 //
-// The component pages are not hand-written. Every title, description, example,
-// keyboard row, note and prop is read from @ui-kit/examples (the module that
+// The component pages are generated from @ui-kit/examples (the module that
 // ships next to the examples) and @ui-kit/core (the runtime prop schema), so a
-// component page cannot drift from the component. The guides next to them are
-// authored Markdown and this script does not touch them.
+// component page cannot drift from the component. A page that needs hand-written
+// prose - usage guidance the registry cannot express - lives in
+// src/content-authored/components/<name>.mdx instead; this script copies it
+// over the generated page, and the guides next to them are authored Markdown
+// this script does not touch.
 //
 // A component page lists every variant the registry has, as one heading and one
 // <Example /> marker each. The page, not the marker, decides which component the
@@ -86,6 +88,7 @@ const appDir = join(here, "..");
 // routed docs: they live outside src/content/docs so no /docs/components URL
 // resolves to them (the route redirects those URLs to React's pages).
 const componentsDir = join(appDir, "src", "content-src", "components");
+const authoredDir = join(appDir, "src", "content-authored", "components");
 const generatedDir = join(appDir, "src", "generated");
 
 const { components } = await import("@ui-kit/examples");
@@ -189,7 +192,11 @@ for (const file of readdirSync(componentsDir)) {
 }
 
 for (const doc of components) {
-  writeFileSync(join(componentsDir, doc.name + ".mdx"), componentPage(doc));
+  const authored = join(authoredDir, doc.name + ".mdx");
+  writeFileSync(
+    join(componentsDir, doc.name + ".mdx"),
+    existsSync(authored) ? readFileSync(authored, "utf8") : componentPage(doc),
+  );
 }
 
 writeFileSync(

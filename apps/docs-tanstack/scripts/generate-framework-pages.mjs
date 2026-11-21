@@ -95,20 +95,20 @@ function pageFor(component, frameworkDir, source, docs) {
       out.push(`<ComponentExample name=${JSON.stringify(component + "/" + variant)}` + caption + " />");
       continue;
     }
-    // Unported: drop the marker and the "###" heading that introduced it, plus
-    // the blank line either side, when nothing else sits between them.
+    // Unported: drop the marker and the "###" heading that introduced it. A
+    // marker with no heading (an authored page embedding an example in prose)
+    // drops alone; popping the previous line would eat real content.
     let heading = out.length - 1;
     while (heading >= 0 && (out[heading] ?? "").trim() === "") {
       heading--;
     }
     if (heading >= 0 && (out[heading] ?? "").startsWith("### ")) {
       out.length = heading;
-    } else {
-      out.pop();
     }
     while (out.length > 0 && (out[out.length - 1] ?? "").trim() === "") {
       out.pop();
     }
+    out.push("");
     // Skip the blank line that followed the marker.
     while (index + 1 < lines.length && (lines[index + 1] ?? "").trim() === "") {
       index++;
