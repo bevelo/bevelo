@@ -1,27 +1,47 @@
 ---
 title: "Aspect ratio"
-description: "Reserves a box at a fixed width-to-height ratio, so content that loads later does not reflow the page. The reserved space is real layout, not a padding hack, so a child that fills the box stays put while the rest of the page is being read."
+description: "A box that holds a fixed width-to-height ratio — for video, images and embeds that must not jump as they load. The ratio is a number, width over height."
 ---
 
 <ComponentMeta component="aspect-ratio" />
 
-## Examples
+AspectRatio is a box that holds a fixed width-to-height ratio — for video, images and embeds that must not jump as they load. `ratio` is width over height: `16/9` is `1.78`, `1` is square, `4/3` is `1.33`.
 
-### 16:9
+## Usage
+
+`ratio` is the width/height number (default 1). `children` is the content that fills the box — an `img`, a `video`, an iframe — as a `Child[]` description tree.
+
+```tsx
+<AspectRatio ratio={16 / 9}>
+  <img src="…" alt="…" />
+</AspectRatio>
+```
+
+<Callout>
+AspectRatio is React-only today; the snippet shows the React API.
+</Callout>
+
+## Reserve the Space
+
+The box's height is derived from its width and `ratio`, so the layout does not shift when the content loads — the whole point for media. An invalid ratio (zero, negative, non-finite) falls back to the default rather than collapsing the box.
 
 <ComponentExample name="aspect-ratio/video"
   caption={"The ratio a video or an embed needs. The grey box below stands in for the player; the page does not move when it loads."} />
 
-### 1:1
-
 <ComponentExample name="aspect-ratio/square"
   caption={"A square that stays square as the column narrows, which is the case a fixed height gets wrong."} />
-
-### A broken ratio
 
 <ComponentExample name="aspect-ratio/invalid"
   caption={"A ratio of zero would reserve no space at all, so it falls back to 1:1. The box stays visible, which is how a bad value is noticed instead of silently collapsing the layout."} />
 
+## Keyboard
+
+<ComponentTable component="aspect-ratio" />
+
 ## Notes
 
 <ComponentNotes component="aspect-ratio" />
+
+## API
+
+<PropsTable component="aspect-ratio" />

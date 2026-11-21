@@ -1,26 +1,47 @@
 ---
 title: "Card"
-description: "A titled surface with a body, an optional action row and an optional footer. One component carries all three parts instead of five nested exports, so a host describes one surface rather than spelling out three divs. A titled card is a named region; an untitled card has no role at all."
+description: "A surfaced container for a titled block of content — heading, optional action, body and footer. With no title it is purely visual; with one it becomes a named region."
 ---
 
 <ComponentMeta component="card" />
 
-## Examples
+Card is a surfaced container for a titled block of content — heading, optional action, body and footer. With no `title` it is purely visual; with one it becomes a named region.
 
-### Titled with an action
+## Usage
+
+`title` and `description` form the header; `action` is a `Child[]` description list rendered beside the title, `footer` a separate row at the bottom, and `children` the body. `size` is `"sm"` or `"default"`. In React, JSX children are portalled into the body slot, so a kit `Button` inside a card stays a real component — but `action`/`footer` are description children, JSON-serialisable and producible from data.
+
+```tsx
+<Card
+  title="Billing"
+  description="Update your payment method."
+  action={[{ tag: "span", children: ["Pro plan"] }]}
+  footer={[{ tag: "span", children: ["Next charge on the 1st"] }]}
+>
+  Your card ends in 4242.
+</Card>
+```
+
+<Callout>
+Card is React-only today; the snippet shows the React API.
+</Callout>
+
+## Named Only When Titled
+
+A card with `title` gets `role="region"` and an accessible name from the heading; without one it is a plain `div`-like surface — which is what a wrapper inside something already named needs. `action` and `footer` are description trees, not JSX, so they survive serialization; the body is the only slot that takes live components in React.
 
 <ComponentExample name="card/basic"
   caption={"The common case: a heading, one action in the header, body text, and a footer with a destructive confirmation. The region is named by its heading."} />
 
-### Untitled
-
 <ComponentExample name="card/untitled"
   caption={"No title means no role: the surface is purely visual, which is what a card used as a wrapper inside something else already named needs."} />
 
-### Composed body
-
 <ComponentExample name="card/composed"
   caption={"A card whose body holds interactive controls. The controls are React content portalled into the body slot, so their state and handlers belong to React."} />
+
+## Keyboard
+
+<ComponentTable component="card" />
 
 ## Notes
 

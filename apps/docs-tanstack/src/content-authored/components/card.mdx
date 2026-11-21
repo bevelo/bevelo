@@ -1,0 +1,49 @@
+---
+title: "Card"
+description: "A surfaced container for a titled block of content — heading, optional action, body and footer. With no title it is purely visual; with one it becomes a named region."
+---
+
+<ComponentMeta component="card" />
+
+Card is a surfaced container for a titled block of content — heading, optional action, body and footer. With no `title` it is purely visual; with one it becomes a named region.
+
+## Usage
+
+`title` and `description` form the header; `action` is a `Child[]` description list rendered beside the title, `footer` a separate row at the bottom, and `children` the body. `size` is `"sm"` or `"default"`. In React, JSX children are portalled into the body slot, so a kit `Button` inside a card stays a real component — but `action`/`footer` are description children, JSON-serialisable and producible from data.
+
+```tsx
+<Card
+  title="Billing"
+  description="Update your payment method."
+  action={[{ tag: "span", children: ["Pro plan"] }]}
+  footer={[{ tag: "span", children: ["Next charge on the 1st"] }]}
+>
+  Your card ends in 4242.
+</Card>
+```
+
+<Callout>
+Card is React-only today; the snippet shows the React API.
+</Callout>
+
+## Named Only When Titled
+
+A card with `title` gets `role="region"` and an accessible name from the heading; without one it is a plain `div`-like surface — which is what a wrapper inside something already named needs. `action` and `footer` are description trees, not JSX, so they survive serialization; the body is the only slot that takes live components in React.
+
+<Example id="card-basic" />
+
+<Example id="card-untitled" />
+
+<Example id="card-composed" />
+
+## Keyboard
+
+<ComponentTable component="card" />
+
+## Notes
+
+<ComponentNotes component="card" />
+
+## API
+
+<PropsTable component="card" />

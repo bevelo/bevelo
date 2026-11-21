@@ -1,0 +1,44 @@
+---
+title: "Aspect ratio"
+description: "A box that holds a fixed width-to-height ratio — for video, images and embeds that must not jump as they load. The ratio is a number, width over height."
+---
+
+<ComponentMeta component="aspect-ratio" />
+
+AspectRatio is a box that holds a fixed width-to-height ratio — for video, images and embeds that must not jump as they load. `ratio` is width over height: `16/9` is `1.78`, `1` is square, `4/3` is `1.33`.
+
+## Usage
+
+`ratio` is the width/height number (default 1). `children` is the content that fills the box — an `img`, a `video`, an iframe — as a `Child[]` description tree.
+
+```tsx
+<AspectRatio ratio={16 / 9}>
+  <img src="…" alt="…" />
+</AspectRatio>
+```
+
+<Callout>
+AspectRatio is React-only today; the snippet shows the React API.
+</Callout>
+
+## Reserve the Space
+
+The box's height is derived from its width and `ratio`, so the layout does not shift when the content loads — the whole point for media. An invalid ratio (zero, negative, non-finite) falls back to the default rather than collapsing the box.
+
+<Example id="aspect-ratio-video" />
+
+<Example id="aspect-ratio-square" />
+
+<Example id="aspect-ratio-invalid" />
+
+## Keyboard
+
+<ComponentTable component="aspect-ratio" />
+
+## Notes
+
+<ComponentNotes component="aspect-ratio" />
+
+## API
+
+<PropsTable component="aspect-ratio" />

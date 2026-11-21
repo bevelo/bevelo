@@ -1,0 +1,44 @@
+---
+title: "Icon button"
+description: "A button whose content is an icon — it still needs an accessible name. label is that name; children is the icon. Smaller and quieter than button."
+---
+
+<ComponentMeta component="icon-button" />
+
+IconButton is a button whose content is an icon — it still needs an accessible name. `label` is that name; `children` is the icon. Smaller and quieter than [button](/docs/components/button).
+
+## Usage
+
+`label` is the accessible name (required for meaning — an icon alone announces nothing). `children` is the icon content. `size` is `"sm"`, `"md"` or `"lg"`, `variant` is `"ghost"`, `"outline"` or `"secondary"`, `active` marks a toggled state, `type` is the button type, `disabled` disables it, and `onClick` (aliased `onPress`) reports the press.
+
+```tsx
+<IconButton label="Close" onClick={close}>
+  <CloseIcon />
+</IconButton>
+```
+
+<Callout>
+IconButton is React-only today; the snippet shows the React API.
+</Callout>
+
+## The Label Is Not Optional
+
+An icon button with no `label` is an unnamed control — assistive technology announces "button" with no purpose. `active` renders the pressed/toggled state for icon toggles; `variant` picks the quietest surface that still reads as a button (`"ghost"` for toolbars, `"outline"` when it needs an edge).
+
+<Example id="icon-button-basic" />
+
+<Example id="icon-button-toolbar" />
+
+<Example id="icon-button-sizes" />
+
+## Keyboard
+
+<ComponentTable component="icon-button" />
+
+## Notes
+
+<ComponentNotes component="icon-button" />
+
+## API
+
+<PropsTable component="icon-button" />

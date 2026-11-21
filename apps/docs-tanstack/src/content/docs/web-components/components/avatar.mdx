@@ -1,16 +1,66 @@
 ---
 title: "Avatar"
-description: "A person's picture with an initials fallback, driven by the image's own load and error events. The fallback is derived rather than configured, so a host never has to keep a second flag in sync with the picture."
+description: "A user's face — an image, or initials when there is none. A broken image falls back to initials automatically; status adds a presence dot."
 ---
 
 <ComponentMeta component="avatar" />
 
-## Examples
+Avatar is a user's face — an image, or initials when there is none. A broken image falls back to initials automatically; `status` adds a presence dot.
 
-### Picture with a name
+## Usage
+
+`src` is the image URL, `alt` its description (empty for decorative), `name` supplies the initials fallback. `size` is `"sm"`, `"md"` or `"lg"`, `status` adds a presence indicator, `loading` defers the image until near the viewport, `onStatusChange` reports image load state, and `parts` renders the compound pieces for custom layouts.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Avatar src="/avatars/milo.png" alt="Milo" name="Milo" size="md" status="online" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Avatar src="/avatars/milo.png" alt="Milo" name="Milo" size="md" :status="'online'" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Avatar src="/avatars/milo.png" alt="Milo" name="Milo" size="md" status="online" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Avatar src="/avatars/milo.png" alt="Milo" name="Milo" size="md" status="online" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="web-components">
+
+```html
+<ui-avatar src="/avatars/milo.png" alt="Milo" name="Milo" size="md"></ui-avatar>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+## The Fallback Is Automatic
+
+When `src` fails to load, the avatar swaps to `name`'s initials — the user still reads as a person, not a broken image. `alt=""` marks it decorative so screen readers skip it when a name is already adjacent; `status` draws the presence dot and reports through `onStatusChange`.
+
+`loading` uses the viewport to defer off-screen avatars; `parts` exposes the image/initials/fallback pieces for hosts that compose their own layout.
 
 <ComponentExample name="avatar/image"
   caption={"When name labels the avatar the image is decorative, so a screen reader hears the person once rather than the name followed by an unlabelled image."} />
+
+## Keyboard
+
+<ComponentTable component="avatar" />
 
 ## Notes
 

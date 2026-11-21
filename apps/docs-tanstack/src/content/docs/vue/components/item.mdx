@@ -1,9 +1,39 @@
 ---
 title: "Item"
-description: "One row of a list, a menu-like surface or a settings page: a leading slot, a title, a description, a trailing slot and free-form content. It is layout and semantics, not a control — a row that responds to a press wraps its own button or link."
+description: "A row in a list — title, description, leading/trailing slots and optional actions. The building block for menus, pickers and settings rows."
 ---
 
 <ComponentMeta component="item" />
+
+Item is a row in a list — title, description, leading/trailing slots and optional actions. The building block for menus, pickers and settings rows.
+
+## Usage
+
+`title` and `description` are the text, `meta` a trailing hint. `leading`/`trailing` are `Child[]` slots before and after the text, `actionsStart`/`actionsEnd` are action buttons at the edges, `children` extra content below. `size` is `"sm"` or `"md"`, `variant` picks the surface, `selected` marks the active row, `disabled` disables it, and `onFullSwipe` reports a completed swipe gesture with the key, side and event.
+
+```tsx
+<Item
+  title="Notifications"
+  description="Email and push alerts"
+  leading={[{ tag: "span", children: ["●"] }]}
+  trailing={[{ tag: "span", children: ["On"] }]}
+  selected={active}
+/>
+```
+
+<Callout>
+Item is React-only today; the snippet shows the React API.
+</Callout>
+
+## A Row, Not a Control
+
+Item renders the row; interactivity is the parent's job — wrap it in a button or link, or use it inside [menu](/docs/components/menu)/[listbox](/docs/components/listbox) which already manage selection. `onFullSwipe` reports a completed swipe (key, side, event) and returns whether the host handled it — the gesture is a hook, not a built-in action.
+
+`selected` draws the active state; `variant`/`size` pick density.
+
+## Keyboard
+
+<ComponentTable component="item" />
 
 ## Notes
 

@@ -1,23 +1,46 @@
 ---
 title: "Image"
-description: "An image with the loading behaviour a page needs: a reserved box from width and height, lazy loading that the browser can honour, and a srcset it will not under-resolve. The alt text is required by contract, because an image with no alt is either decorative (and should be marked so) or a failure."
+description: "An image with loading states, a fallback and fit control — the kit's answer to a bare img tag that needs to degrade gracefully."
 ---
 
 <ComponentMeta component="image" />
 
-## Examples
+Image is an image with loading states, a fallback and fit control — the kit's answer to a bare `<img>` that needs to degrade gracefully.
 
-### Reserved box
+## Usage
+
+`src` is the URL, `alt` its description (empty for decorative), `width`/`height` reserve the box, `fit` is `"cover"`, `"contain"` or `"fill"`, `loading` defers off-screen images, `srcset`/`sizes` pass through for responsive sources, `fallback` is the `Child[]` shown while loading or on error, `status` reports load state, and `onStatusChange` lets the host react.
+
+```tsx
+<Image
+  src="/photos/hero.jpg"
+  alt="Team offsite"
+  width={1600}
+  height={900}
+  fit="cover"
+  fallback={[{ tag: "div", attrs: { class: "skeleton" }, children: ["Loading…"] }]}
+/>
+```
+
+<Callout>
+Image is React-only today; the snippet shows the React API.
+</Callout>
+
+## Degrade, Don't Break
+
+While the image loads — or if it fails — `fallback` renders instead, so the layout never shows a broken glyph. `status` tracks `"loading"`, `"loaded"`, `"error"`; `onStatusChange` reports transitions. `width`/`height` reserve the aspect so text below does not jump; `fit` controls how the source fills the box.
+
+`srcset`/`sizes` pass straight to the underlying `img` for responsive art direction.
 
 <Example id="image-basic" />
 
-### Contain
-
 <Example id="image-contain" />
 
-### Decorative
-
 <Example id="image-decorative" />
+
+## Keyboard
+
+<ComponentTable component="image" />
 
 ## Notes
 
