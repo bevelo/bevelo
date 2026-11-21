@@ -45,3 +45,14 @@ export type {
   ResolvedColorScheme,
   SystemColorScheme,
 } from "./color-scheme";
+
+export {
+  createAttributePreference,
+  preferencesScript,
+} from "./attribute";
+export type {
+  AttributePreference,
+  AttributePreferenceLike,
+  AttributePreferenceOptions,
+  AttributePreferenceScript,
+} from "./attribute";

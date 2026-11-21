@@ -5,6 +5,23 @@ description: "The path to the current page, as a navigation landmark. It collaps
 
 <ComponentMeta component="breadcrumb" />
 
+## Examples
+
+### A short trail
+
+<ComponentExample name="breadcrumb/basic"
+  caption={"Three levels ending on the current page. The last item is text with aria-current, not a link, so a reader is never offered a link to where they already are."} />
+
+### Collapsed
+
+<ComponentExample name="breadcrumb/collapsed"
+  caption={"maxItems=4 on a six-deep path. The middle becomes one announced gap; the root and the last two steps stay, which is the part a reader uses to orient."} />
+
+### A different separator
+
+<ComponentExample name="breadcrumb/separator"
+  caption={"The divider is decoration: it is hidden from assistive technology, so a host can use a chevron or a slash without changing what is announced."} />
+
 ## Notes
 
 <ComponentNotes component="breadcrumb" />

@@ -79,6 +79,7 @@ export { default as Pagination } from "./pagination.svelte";
 export type { PaginationProps } from "./props";
 export { default as PasswordInput } from "./password-input.svelte";
 export type { PasswordInputProps } from "./props";
+export { Preferences, usePreference } from "./preferences";
 export { default as Popover } from "./popover.svelte";
 export type { PopoverProps } from "./props";
 export { default as Progress } from "./progress.svelte";

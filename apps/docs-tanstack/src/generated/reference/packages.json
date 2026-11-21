@@ -63,8 +63,8 @@
       "path": "packages/core",
       "description": null,
       "entryPoints": 119,
-      "modules": 233,
-      "lines": 70871,
+      "modules": 234,
+      "lines": 71083,
       "dependsOn": [
         "@ui-kit/date",
         "@ui-kit/dnd",
@@ -142,7 +142,7 @@
       "description": null,
       "entryPoints": 98,
       "modules": 183,
-      "lines": 20978,
+      "lines": 21153,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/date",
@@ -160,9 +160,9 @@
       "role": "The Solid adapter, generated from the same definitions.",
       "path": "packages/solid",
       "description": null,
-      "entryPoints": 62,
-      "modules": 136,
-      "lines": 4083,
+      "entryPoints": 63,
+      "modules": 137,
+      "lines": 4201,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/icons"
@@ -174,9 +174,9 @@
       "role": "The Svelte adapter, generated from the same definitions.",
       "path": "packages/svelte",
       "description": null,
-      "entryPoints": 64,
-      "modules": 70,
-      "lines": 1292,
+      "entryPoints": 65,
+      "modules": 73,
+      "lines": 1419,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/icons"
@@ -188,9 +188,9 @@
       "role": "The Vue adapter, generated from the same definitions.",
       "path": "packages/vue",
       "description": null,
-      "entryPoints": 62,
-      "modules": 137,
-      "lines": 3726,
+      "entryPoints": 63,
+      "modules": 138,
+      "lines": 3888,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/icons"
@@ -202,9 +202,9 @@
       "role": "The custom-element adapter: attributes and properties in, a component instance out.",
       "path": "packages/web",
       "description": null,
-      "entryPoints": 24,
-      "modules": 32,
-      "lines": 2367,
+      "entryPoints": 25,
+      "modules": 33,
+      "lines": 2449,
       "dependsOn": [
         "@ui-kit/core"
       ]
@@ -281,8 +281,8 @@
       "path": "examples",
       "description": null,
       "entryPoints": 4,
-      "modules": 99,
-      "lines": 12636,
+      "modules": 100,
+      "lines": 12697,
       "dependsOn": [
         "@ui-kit/canvas",
         "@ui-kit/core",

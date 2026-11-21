@@ -5,6 +5,28 @@ description: "One row of a list, a menu-like surface or a settings page: a leadi
 
 <ComponentMeta component="item" />
 
+## Examples
+
+### Title and description
+
+<ComponentExample name="item/basic"
+  caption={"A settings row: a leading icon, a title, a supporting line and a badge in the trailing slot. Nothing in it is interactive."} />
+
+### A row the host makes pressable
+
+<ComponentExample name="item/interactive"
+  caption={"The row is wrapped in the caller's own button, and variant=outline is the visual affordance for that. The component adds no handler, so the press behaviour stays where the routing already is."} />
+
+### Swipe actions
+
+<ComponentExample name="item/swipe"
+  caption={"Action trays at the reading edges make the row a swipe row. Drag left to reveal the end tray; a full swipe runs onFullSwipe and closes the row. Try the arrow keys on the row too."} />
+
+### A dense rail
+
+<ComponentExample name="item/dense"
+  caption={"size=sm with a trailing badge, for a sidebar or a picker. The row is shorter; the type stays the same size."} />
+
 ## Notes
 
 <ComponentNotes component="item" />

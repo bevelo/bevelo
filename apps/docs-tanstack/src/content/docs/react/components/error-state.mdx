@@ -5,6 +5,23 @@ description: "What a surface shows when a request failed. It is the empty state'
 
 <ComponentMeta component="error-state" />
 
+## Examples
+
+### With a retry
+
+<ComponentExample name="error-state/retry"
+  caption={"A failed load with the one action that can fix it. retryLabel is the button's words, so the host can say 'Reload page' when that is what happens."} />
+
+### Without a retry
+
+<ComponentExample name="error-state/no-retry"
+  caption={"A failure a retry cannot fix: the session expired, so the user has to sign in. No retry button, an action instead, so the only offered step is one that works."} />
+
+### Inside a card
+
+<ComponentExample name="error-state/nested"
+  caption={"A failure confined to one panel: headingLevel=3 keeps the page outline intact while the rest of the page keeps working."} />
+
 ## Notes
 
 <ComponentNotes component="error-state" />

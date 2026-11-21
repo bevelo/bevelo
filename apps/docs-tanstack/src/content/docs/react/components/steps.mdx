@@ -5,6 +5,23 @@ description: "Progress through a fixed sequence, as a list. Each step says wheth
 
 <ComponentMeta component="steps" />
 
+## Examples
+
+### A horizontal flow
+
+<ComponentExample name="steps/horizontal"
+  caption={"Three steps with the second current. aria-current=step is what a screen reader announces; the visual emphasis is the stylesheet's read of the same state."} />
+
+### A vertical flow
+
+<ComponentExample name="steps/vertical"
+  caption={"vertical for a long wizard. The same ids and states, a different axis — the announced orientation changes with it."} />
+
+### At the end
+
+<ComponentExample name="steps/complete"
+  caption={"The last step current and the earlier ones done. A completed flow keeps the same shape, so a reader can look back at what they did."} />
+
 ## Notes
 
 <ComponentNotes component="steps" />

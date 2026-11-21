@@ -2514,6 +2514,18 @@
       ]
     },
     {
+      "name": "preferences",
+      "title": "Preferences",
+      "description": "A remembered choice written to a data-* attribute, so your stylesheet — not your components — decides what it looks like. Global preferences land on <html>; local ones land on the Preferences element itself, which renders as display: contents.",
+      "examples": [
+        {
+          "id": "preferences-basic",
+          "title": "A view switcher that survives reloads",
+          "description": "The SegmentedControl writes the preference; Preferences keeps data-view on the wrapper, and the stylesheet turns the same list into rows or a grid. Reload and the last choice is already painted."
+        }
+      ]
+    },
+    {
       "name": "progress",
       "title": "Progress",
       "description": "A progress bar for one value over a range, or for work whose size is unknown. Omitting value is how the indeterminate state is asked for, and it is a genuinely different rendering: there is no current value to announce, so none is invented.",

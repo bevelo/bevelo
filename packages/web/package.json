@@ -28,6 +28,7 @@
     "./elements/toast": "./src/elements/toast.ts",
     "./elements/toggle": "./src/elements/toggle.ts",
     "./elements/tooltip": "./src/elements/tooltip.ts",
+    "./preferences": "./src/preferences.ts",
     "./runtime": "./src/runtime/index.ts"
   },
   "scripts": {

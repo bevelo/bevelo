@@ -66,7 +66,7 @@
     "./pagination": "./src/pagination.tsx",
     "./password-input": "./src/password-input.tsx",
     "./popover": "./src/popover.tsx",
-    "./preferences": "./src/preferences.ts",
+    "./preferences": "./src/preferences.tsx",
     "./primitive": "./src/primitive.tsx",
     "./progress": "./src/progress.tsx",
     "./radio": "./src/radio.tsx",

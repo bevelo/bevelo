@@ -5,6 +5,23 @@ description: "What a surface shows when it has nothing yet. The title is a headi
 
 <ComponentMeta component="empty-state" />
 
+## Examples
+
+### Nothing yet
+
+<ComponentExample name="empty-state/basic"
+  caption={"The default shape: a heading, a sentence explaining the emptiness, and one action. The heading makes it discoverable by heading navigation."} />
+
+### With a real button
+
+<ComponentExample name="empty-state/composed"
+  caption={"The action is React content when it needs to be interactive: a kit Button inside the slot keeps its own handlers and state."} />
+
+### Inside a card
+
+<ComponentExample name="empty-state/nested"
+  caption={"headingLevel=3 inside a card whose title is an h2. The level is a prop precisely so a nested empty state does not break the page outline."} />
+
 ## Notes
 
 <ComponentNotes component="empty-state" />

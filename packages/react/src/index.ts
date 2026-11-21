@@ -426,8 +426,22 @@ export type {
   Side,
 } from "./overlays";
 
-export { createPreferences, memoryStorage } from "./preferences";
-export type { Preferences, PreferencesOptions } from "./preferences";
+export {
+  createAttributePreference,
+  createPreferences,
+  memoryStorage,
+  preferencesScript,
+  Preferences,
+  usePreference,
+} from "./preferences";
+export type {
+  AttributePreference,
+  AttributePreferenceLike,
+  AttributePreferenceOptions,
+  AttributePreferenceScript,
+  PreferencesOptions,
+  PreferencesProps,
+} from "./preferences";
 
 export { createShortcuts, formatShortcut, matchesShortcut } from "./shortcuts";
 export type {

@@ -58,41 +58,42 @@ import { doc as doc49 } from "./components/otp-input";
 import { doc as doc50 } from "./components/pagination";
 import { doc as doc51 } from "./components/password-input";
 import { doc as doc52 } from "./components/popover";
-import { doc as doc53 } from "./components/progress";
-import { doc as doc54 } from "./components/radio";
-import { doc as doc55 } from "./components/rating";
-import { doc as doc56 } from "./components/resizable";
-import { doc as doc57 } from "./components/scroll-area";
-import { doc as doc58 } from "./components/segmented-control";
-import { doc as doc59 } from "./components/select";
-import { doc as doc60 } from "./components/separator";
-import { doc as doc61 } from "./components/sheet";
-import { doc as doc62 } from "./components/sidebar";
-import { doc as doc63 } from "./components/skeleton";
-import { doc as doc64 } from "./components/slider";
-import { doc as doc65 } from "./components/slider-ported";
-import { doc as doc66 } from "./components/sortable";
-import { doc as doc67 } from "./components/spinner";
-import { doc as doc68 } from "./components/steps";
-import { doc as doc69 } from "./components/switch";
-import { doc as doc70 } from "./components/table";
-import { doc as doc71 } from "./components/tabs";
-import { doc as doc72 } from "./components/tabs-ported";
-import { doc as doc73 } from "./components/textarea";
-import { doc as doc74 } from "./components/time-input";
-import { doc as doc75 } from "./components/timeline";
-import { doc as doc76 } from "./components/toast";
-import { doc as doc77 } from "./components/toggle";
-import { doc as doc78 } from "./components/toggle-group";
-import { doc as doc79 } from "./components/token-input";
-import { doc as doc80 } from "./components/toolbar";
-import { doc as doc81 } from "./components/tooltip";
-import { doc as doc82 } from "./components/tree";
-import { doc as doc83 } from "./components/tree-grid";
-import { doc as doc84 } from "./components/trigger-menu";
-import { doc as doc85 } from "./components/virtual-list";
-import { doc as doc86 } from "./components/waterfall";
-import { doc as doc87 } from "./components/waterfall-chart";
+import { doc as doc53 } from "./components/preferences";
+import { doc as doc54 } from "./components/progress";
+import { doc as doc55 } from "./components/radio";
+import { doc as doc56 } from "./components/rating";
+import { doc as doc57 } from "./components/resizable";
+import { doc as doc58 } from "./components/scroll-area";
+import { doc as doc59 } from "./components/segmented-control";
+import { doc as doc60 } from "./components/select";
+import { doc as doc61 } from "./components/separator";
+import { doc as doc62 } from "./components/sheet";
+import { doc as doc63 } from "./components/sidebar";
+import { doc as doc64 } from "./components/skeleton";
+import { doc as doc65 } from "./components/slider";
+import { doc as doc66 } from "./components/slider-ported";
+import { doc as doc67 } from "./components/sortable";
+import { doc as doc68 } from "./components/spinner";
+import { doc as doc69 } from "./components/steps";
+import { doc as doc70 } from "./components/switch";
+import { doc as doc71 } from "./components/table";
+import { doc as doc72 } from "./components/tabs";
+import { doc as doc73 } from "./components/tabs-ported";
+import { doc as doc74 } from "./components/textarea";
+import { doc as doc75 } from "./components/time-input";
+import { doc as doc76 } from "./components/timeline";
+import { doc as doc77 } from "./components/toast";
+import { doc as doc78 } from "./components/toggle";
+import { doc as doc79 } from "./components/toggle-group";
+import { doc as doc80 } from "./components/token-input";
+import { doc as doc81 } from "./components/toolbar";
+import { doc as doc82 } from "./components/tooltip";
+import { doc as doc83 } from "./components/tree";
+import { doc as doc84 } from "./components/tree-grid";
+import { doc as doc85 } from "./components/trigger-menu";
+import { doc as doc86 } from "./components/virtual-list";
+import { doc as doc87 } from "./components/waterfall";
+import { doc as doc88 } from "./components/waterfall-chart";
 
 export type { ComponentDoc, ComponentRegistry, Example, KeyboardEntry } from "./types";
 
@@ -186,6 +187,7 @@ export const components: readonly ComponentDoc[] = [
   doc85,
   doc86,
   doc87,
+  doc88,
 ];
 
 /** Every example across every component, for a flat index or a search page. */

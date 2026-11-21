@@ -151,6 +151,7 @@ const CURATED = [
   { component: "password-input", variant: "controlled" },
   { component: "password-input", variant: "visible" },
   { component: "password-input", variant: "disabled" },
+  { component: "preferences", variant: "basic" },
   { component: "popover", variant: "basic" },
   { component: "popover", variant: "modal" },
   { component: "popover", variant: "placement" },
@@ -9878,6 +9879,156 @@ export function Example() {
   <PasswordInput defaultValue="cannot-edit" disabled label="Password" />
   <p class="muted">The wrapper carries data-disabled.</p>
 </div>
+`,
+};
+
+TEMPLATES["preferences/basic"] = {
+  vue: `<script setup lang="ts">
+  import { createAttributePreference } from "@ui-kit/core";
+  import { Preferences, SegmentedControl, usePreference } from "@ui-kit/vue";
+
+  const view = createAttributePreference({
+    key: "ui-kit-docs-files-view",
+    attribute: "data-view",
+    values: ["list", "grid"],
+    defaultValue: "list",
+  });
+
+  const files = [
+    { name: "Q3 roadmap.pdf", detail: "2.4 MB" },
+    { name: "Launch checklist.md", detail: "12 KB" },
+    { name: "Offsite photos", detail: "24 items" },
+    { name: "Brand assets.zip", detail: "18 MB" },
+  ];
+
+  const items = [
+    { value: "list", label: "List" },
+    { value: "grid", label: "Grid" },
+  ];
+  const state = usePreference(view);
+
+  function choose(next: string): void {
+    if (next === "list" || next === "grid") {
+      view.set(next);
+    }
+  }
+</script>
+
+<template>
+  <Preferences :preferences="[view]">
+    <div data-slot="stack">
+      <SegmentedControl
+        label="View"
+        :value="state"
+        :items="items"
+        :on-value-change="choose"
+      />
+      <ul data-slot="files" aria-label="Files">
+        <li v-for="file in files" :key="file.name">
+          <span>{{ file.name }}</span>
+          <span data-slot="hint">{{ file.detail }}</span>
+        </li>
+      </ul>
+    </div>
+  </Preferences>
+</template>
+`,
+  solid: `import { createAttributePreference } from "@ui-kit/core";
+import { Preferences, SegmentedControl, usePreference } from "@ui-kit/solid";
+import type { SegmentedItem } from "@ui-kit/core";
+
+const view = createAttributePreference({
+  key: "ui-kit-docs-files-view",
+  attribute: "data-view",
+  values: ["list", "grid"],
+  defaultValue: "list",
+});
+
+const files = [
+  { name: "Q3 roadmap.pdf", detail: "2.4 MB" },
+  { name: "Launch checklist.md", detail: "12 KB" },
+  { name: "Offsite photos", detail: "24 items" },
+  { name: "Brand assets.zip", detail: "18 MB" },
+];
+
+const items: readonly SegmentedItem[] = [
+  { value: "list", label: "List" },
+  { value: "grid", label: "Grid" },
+];
+
+/** The preference writes data-view; the stylesheet turns the list into rows or a grid. */
+export function Example() {
+  const state = usePreference(view);
+  return (
+    <Preferences preferences={[view]}>
+      <div data-slot="stack">
+        <SegmentedControl
+          label="View"
+          value={state()}
+          items={items}
+          onValueChange={(next) => {
+            if (next === "list" || next === "grid") {
+              view.set(next);
+            }
+          }}
+        />
+        <ul data-slot="files" aria-label="Files">
+          {files.map((file) => (
+            <li>
+              <span>{file.name}</span>
+              <span data-slot="hint">{file.detail}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Preferences>
+  );
+}
+`,
+  svelte: `<script lang="ts">
+  import { createAttributePreference } from "@ui-kit/core";
+  import { Preferences, SegmentedControl, usePreference } from "@ui-kit/svelte";
+
+  const view = createAttributePreference({
+    key: "ui-kit-docs-files-view",
+    attribute: "data-view",
+    values: ["list", "grid"],
+    defaultValue: "list",
+  });
+
+  const files = [
+    { name: "Q3 roadmap.pdf", detail: "2.4 MB" },
+    { name: "Launch checklist.md", detail: "12 KB" },
+    { name: "Offsite photos", detail: "24 items" },
+    { name: "Brand assets.zip", detail: "18 MB" },
+  ];
+
+  const items = [
+    { value: "list", label: "List" },
+    { value: "grid", label: "Grid" },
+  ];
+  const state = usePreference(view);
+
+  function choose(next: string): void {
+    if (next === "list" || next === "grid") {
+      view.set(next);
+    }
+  }
+</script>
+
+<Preferences preferences={[view]}>
+  <div data-slot="stack">
+    <SegmentedControl label="View" value={state.current} {items} onValueChange={choose} />
+    <ul data-slot="files" aria-label="Files">
+      {#each files as file (file.name)}
+        <li>
+          <span>{file.name}</span>
+          <span data-slot="hint">{file.detail}</span>
+        </li>
+      {/each}
+    </ul>
+  </div>
+</Preferences>
 `,
 };
 

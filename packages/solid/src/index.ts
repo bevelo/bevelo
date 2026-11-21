@@ -86,6 +86,7 @@ export { Pagination } from "./pagination";
 export type { PaginationProps } from "./pagination";
 export { PasswordInput } from "./password-input";
 export type { PasswordInputProps } from "./password-input";
+export { Preferences, usePreference } from "./preferences";
 export { Popover } from "./popover";
 export type { PopoverProps } from "./popover";
 export { Progress } from "./progress";

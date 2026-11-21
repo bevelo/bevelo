@@ -1659,6 +1659,8 @@ export {
   preferencePolicy,
   removesInvalid,
   createPreferenceStore,
+  createAttributePreference,
+  preferencesScript,
   decidePointer,
   COLOR_SCHEME_VALUES,
   colorSchemeDefinition,
@@ -1686,6 +1688,10 @@ export type {
   ColorSchemePreference,
   ResolvedColorScheme,
   SystemColorScheme,
+  AttributePreference,
+  AttributePreferenceLike,
+  AttributePreferenceOptions,
+  AttributePreferenceScript,
 } from "./foundation/preferences";
 
 export {

@@ -5,6 +5,23 @@ description: "Reserves a box at a fixed width-to-height ratio, so content that l
 
 <ComponentMeta component="aspect-ratio" />
 
+## Examples
+
+### 16:9
+
+<ComponentExample name="aspect-ratio/video"
+  caption={"The ratio a video or an embed needs. The grey box below stands in for the player; the page does not move when it loads."} />
+
+### 1:1
+
+<ComponentExample name="aspect-ratio/square"
+  caption={"A square that stays square as the column narrows, which is the case a fixed height gets wrong."} />
+
+### A broken ratio
+
+<ComponentExample name="aspect-ratio/invalid"
+  caption={"A ratio of zero would reserve no space at all, so it falls back to 1:1. The box stays visible, which is how a bad value is noticed instead of silently collapsing the layout."} />
+
 ## Notes
 
 <ComponentNotes component="aspect-ratio" />

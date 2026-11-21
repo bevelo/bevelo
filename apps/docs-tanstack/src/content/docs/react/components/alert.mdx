@@ -5,6 +5,23 @@ description: "A message attached to a surface: information, success, a warning, 
 
 <ComponentMeta component="alert" />
 
+## Examples
+
+### Four severities
+
+<ComponentExample name="alert/variants"
+  caption={"The destructive alert is announced as an alert; the other three as status. Same markup, different role, because the severity decides how the message arrives."} />
+
+### Dismissible
+
+<ComponentExample name="alert/dismissible"
+  caption={"A closable notice. The close button carries its own accessible name, and the alert reports the dismissal rather than removing itself, so the host decides what happens next."} />
+
+### With an action
+
+<ComponentExample name="alert/with-action"
+  caption={"Markup in the body rather than a description string: the action button is React content, so it keeps its own state and handlers."} />
+
 ## Notes
 
 <ComponentNotes component="alert" />

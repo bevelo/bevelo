@@ -38,6 +38,7 @@
     "./otp-input": "./src/otp-input.tsx",
     "./pagination": "./src/pagination.tsx",
     "./password-input": "./src/password-input.tsx",
+    "./preferences": "./src/preferences.tsx",
     "./popover": "./src/popover.tsx",
     "./progress": "./src/progress.tsx",
     "./radio": "./src/radio.tsx",

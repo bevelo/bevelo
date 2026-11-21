@@ -38,6 +38,7 @@
     "./otp-input": "./src/otp-input.svelte",
     "./pagination": "./src/pagination.svelte",
     "./password-input": "./src/password-input.svelte",
+    "./preferences": "./src/preferences.ts",
     "./popover": "./src/popover.svelte",
     "./progress": "./src/progress.svelte",
     "./radio": "./src/radio.svelte",

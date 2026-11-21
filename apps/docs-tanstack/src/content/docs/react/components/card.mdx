@@ -5,6 +5,23 @@ description: "A titled surface with a body, an optional action row and an option
 
 <ComponentMeta component="card" />
 
+## Examples
+
+### Titled with an action
+
+<ComponentExample name="card/basic"
+  caption={"The common case: a heading, one action in the header, body text, and a footer with a destructive confirmation. The region is named by its heading."} />
+
+### Untitled
+
+<ComponentExample name="card/untitled"
+  caption={"No title means no role: the surface is purely visual, which is what a card used as a wrapper inside something else already named needs."} />
+
+### Composed body
+
+<ComponentExample name="card/composed"
+  caption={"A card whose body holds interactive controls. The controls are React content portalled into the body slot, so their state and handlers belong to React."} />
+
 ## Notes
 
 <ComponentNotes component="card" />

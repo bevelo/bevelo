@@ -5,6 +5,23 @@ description: "A menu opened at a point the host names. The right-click, long-pre
 
 <ComponentMeta component="context-menu" />
 
+## Examples
+
+### At a point
+
+<ComponentExample name="context-menu/basic"
+  caption={"A menu anchored at a fixed point, as a canvas would open one on a long press. The items are the same entries a Menu takes."} />
+
+### With a submenu
+
+<ComponentExample name="context-menu/submenu"
+  caption={"A submenu entry opens to the side with hover intent or the Right key; the submenu panel is itself portalled, so a narrow window cannot clip it."} />
+
+### Checkbox entries
+
+<ComponentExample name="context-menu/checkbox"
+  caption={"Toggle entries keep their checked state in the menu and report it through onSelect. A disabled entry stays visible and announced so the reason it is unavailable stays discoverable."} />
+
 ## Notes
 
 <ComponentNotes component="context-menu" />

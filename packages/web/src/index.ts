@@ -39,6 +39,8 @@ export {
   UiSeparatorElement,
   UiSheetElement,
 } from "./elements";
+export { definePreferencesElements } from "./preferences";
+export type { UiPreferencesElement } from "./preferences";
 export {
   attributeNameFor,
   coercionForKind,
