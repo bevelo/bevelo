@@ -3,6 +3,7 @@
   "pages": [
     "index",
     "start",
+    "build-a-component",
     "kernel",
     "compose-behaviors",
     "reference",

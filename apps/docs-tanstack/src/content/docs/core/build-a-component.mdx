@@ -1,0 +1,200 @@
+---
+title: Build a Component
+description: Define a toggle button once in @ui-kit/core, then render the same definition in React, Vue, Svelte, Solid or a web component.
+---
+
+Let's build a mute button. Press **Mute** to turn it on; press it again to turn it off, and `aria-pressed` follows.
+
+<ComponentExample
+  name="toggle/basic"
+  caption="The shipped toggle is this tutorial's bigger sibling: same machine, more props."
+/>
+
+A component here is three things: a **prop schema**, a **setup** that owns state and returns an api, and a **view** — a pure function that returns a description tree. Define it once in `@ui-kit/core` and every framework renders the same definition.
+
+## Install
+
+```bash
+npm add @ui-kit/core
+```
+
+## Define the component
+
+```ts title="lib/mute-button.ts"
+import { defineComponent, machine, prop } from "@ui-kit/core";
+
+export const muteButton = defineComponent({
+  name: "mute-button",
+  props: {
+    // A present value makes the button controlled; absent, the machine owns it.
+    pressed: prop.data<boolean>(),
+    defaultPressed: prop.boolean(false),
+    label: prop.text("Mute"),
+    onChange: prop.fn<(pressed: boolean) => void>(),
+  },
+  setup({ props, scope }) {
+    const m = machine<"off" | "on", Record<never, never>, {
+      press: undefined;
+      set: { pressed: boolean };
+    }>({
+      initial: props.peek().defaultPressed ? "on" : "off",
+      create: () => ({}),
+      states: {
+        off: {
+          on: {
+            press: {
+              to: "on",
+              effect: () => props.peek().onChange?.(true),
+            },
+            set: { guard: (_c, e) => e.pressed, to: "on" },
+          },
+        },
+        on: {
+          on: {
+            press: {
+              to: "off",
+              effect: () => props.peek().onChange?.(false),
+            },
+            set: { guard: (_c, e) => !e.pressed, to: "off" },
+          },
+        },
+      },
+    });
+
+    // The crossing from the controlled prop into the graph. Guards make a
+    // same-value props change a refused transition, so this cannot loop.
+    scope.effect(() => {
+      const controlled = props().pressed;
+      if (controlled !== undefined) {
+        m.send("set", { pressed: controlled });
+      }
+    });
+
+    return {
+      api: {
+        get pressed() {
+          return props.peek().pressed ?? m.state() === "on";
+        },
+        press() {
+          m.send("press", undefined);
+        },
+      },
+      view() {
+        const current = props();
+        const pressed = current.pressed ?? m.state() === "on";
+        return {
+          tag: "button",
+          attrs: {
+            type: "button",
+            "data-slot": "mute-button",
+            "aria-pressed": pressed ? "true" : "false",
+            "data-state": pressed ? "on" : "off",
+          },
+          on: { click: () => m.send("press", undefined) },
+          children: [current.label],
+        };
+      },
+    };
+  },
+});
+```
+
+Four rules the definition keeps:
+
+- **`view()` is pure.** It reads `props()` and `m.state()` and returns data — a tag, attributes, listeners and children. It never touches `document`.
+- **The attributes are the API.** `aria-pressed`, `data-state` and `data-slot` are what a stylesheet, a test and an agent all read; there are no class names.
+- **`pressed` is controlled if present.** Pass it and the prop is the truth; leave it out and the machine owns the value. `defaultPressed` seeds the uncontrolled case.
+- **The machine owns the transitions.** `press` swaps `off`/`on`; `set` is the host's channel in, and its guards refuse no-op writes so the two sources cannot fight.
+
+## Render it in your framework
+
+The same definition mounts through each adapter's factory:
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+import { createReactComponent } from "@ui-kit/react";
+import { muteButton } from "./lib/mute-button";
+
+const MuteButton = createReactComponent(muteButton);
+
+<MuteButton label="Mute" onChange={(pressed) => console.log(pressed)} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```ts
+import { createVueComponent } from "@ui-kit/vue";
+import { muteButton } from "./lib/mute-button";
+
+export const MuteButton = createVueComponent(muteButton);
+```
+
+```vue
+<MuteButton label="Mute" @change="(pressed) => console.log(pressed)" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<script lang="ts">
+  import Adapter from "@ui-kit/svelte/adapter";
+  import { muteButton } from "./lib/mute-button";
+</script>
+
+<Adapter factory={muteButton} label="Mute" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+import { createSolidComponent } from "@ui-kit/solid";
+import { muteButton } from "./lib/mute-button";
+
+const MuteButton = createSolidComponent(muteButton);
+
+<MuteButton label="Mute" onChange={(pressed) => console.log(pressed)} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="web-components">
+
+```ts
+import { defineElement } from "@ui-kit/web";
+import { muteButton } from "./lib/mute-button";
+
+customElements.define(
+  "ui-mute-button",
+  defineElement(muteButton, { tag: "ui-mute-button" }),
+);
+```
+
+```html
+<ui-mute-button label="Mute"></ui-mute-button>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+Every adapter runs the same `setup` and `view`: the machine, the props contract and the accessibility attributes cannot drift between frameworks, because there is only one definition.
+
+## Style it
+
+There is no stylesheet to write for behavior — the attributes carry it:
+
+```css
+[data-slot="mute-button"][data-state="on"] {
+  background: var(--ui-color-accent);
+  color: var(--ui-color-paper);
+}
+```
+
+`@ui-kit/styles` themes the kit's own components; a component you define gets the same tokens for free.
+
+## Test it
+
+The definition is data all the way down, so a test drives it without a DOM: `muteButton.describe(props)` returns the same tree `view()` builds, and `@ui-kit/testing` checks it against the component's contract — role, name, state — in every framework.
