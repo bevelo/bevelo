@@ -39,17 +39,17 @@ test.describe("docs-tanstack: a framework component page", () => {
       elements.map((element) => element.getAttribute("data-example")),
     );
     expect(figures).toEqual([
-      "button-basic",
-      "button-disabled",
-      "button-pending",
-      "button-children",
-      "button-on-click",
-      "button-icon",
+      "button/basic",
+      "button/disabled",
+      "button/pending",
+      "button/children",
+      "button/on-click",
+      "button/icon",
     ]);
 
     // The first figure's example is a real React tree: clicking the button runs
     // the example's handler, not a static snapshot.
-    const figure = exampleFigure(page, "button-basic");
+    const figure = exampleFigure(page, "button/basic");
     const log = figure.locator("[data-log]");
     await expect(log).toHaveText("nothing pressed yet");
     await figure.locator("[data-example-content] button").first().click();
@@ -58,7 +58,7 @@ test.describe("docs-tanstack: a framework component page", () => {
 
   test("the Code tab shows the example's own source and Copy puts it on the clipboard", async ({ page }) => {
     await page.goto("/docs/react/components/button");
-    const figure = exampleFigure(page, "button-basic");
+    const figure = exampleFigure(page, "button/basic");
 
     await figure.getByRole("tab", { name: "Code" }).click();
     const code = figure.getByRole("tabpanel").last();
@@ -73,7 +73,7 @@ test.describe("docs-tanstack: a framework component page", () => {
 
   test("Reset remounts the example to its first state", async ({ page }) => {
     await page.goto("/docs/react/components/button");
-    const figure = exampleFigure(page, "button-basic");
+    const figure = exampleFigure(page, "button/basic");
     const log = figure.locator("[data-log]");
 
     await figure.locator("[data-example-content] button").first().click();
@@ -98,7 +98,7 @@ test.describe("docs-tanstack: the other frameworks' pages", () => {
       await page.goto(`/docs/${section}/components/button`);
       await expect(page.locator("main article h1").first()).toContainText("Button");
 
-      const figure = exampleFigure(page, "button-basic");
+      const figure = exampleFigure(page, "button/basic");
       const host = figure.locator("[data-example-content]").first();
       // The prerendered markup stands in until the bundle mounts; the live
       // mount replaces it in place, so the wait is for the host to fill.
@@ -126,7 +126,7 @@ test.describe("docs-tanstack: the other frameworks' pages", () => {
     const figures = await page.locator("main article [data-example]").evaluateAll((elements) =>
       elements.map((element) => element.getAttribute("data-example")),
     );
-    expect(figures).not.toContain("button-on-click");
+    expect(figures).not.toContain("button/on-click");
     expect(figures.length).toBeGreaterThan(0);
   });
 });
@@ -140,7 +140,7 @@ test.describe("docs-tanstack: a core guide's examples", () => {
     const figures = await page.locator("main article [data-example]").evaluateAll((elements) =>
       [...new Set(elements.map((element) => element.getAttribute("data-example")))],
     );
-    expect(figures).toEqual(["virtual-list-basic", "virtual-list-scroll-to-index", "waterfall-basic"]);
+    expect(figures).toEqual(["virtual-list/basic", "virtual-list/scroll-to-index", "waterfall/basic"]);
   });
 });
 

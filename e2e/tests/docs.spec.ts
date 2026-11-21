@@ -48,7 +48,7 @@ test.describe("docs: without JavaScript", () => {
     expect(await figures.count()).toBe(6);
     await expect(figures.first().locator("[data-example]").first()).toHaveAttribute(
       "data-example",
-      "button-basic",
+      "button/basic",
     );
     await expect(figures.first().locator("p[data-log]").first()).toHaveText("nothing pressed yet");
 

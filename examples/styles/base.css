@@ -1341,9 +1341,8 @@
     background: var(--backdrop);
   }
 
-  /* Popups and backdrops only fade in the animation demos.
-     adapted: our example ids are <component>-animation, not <component>/animation. */
-  :scope[data-example$="-animation"]
+  /* Popups and backdrops only fade in the animation demos. */
+  :scope[data-example$="/animation"]
     :is(
       [data-slot="menu-content"],
       [data-slot="select-content"],

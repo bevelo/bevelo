@@ -46,10 +46,9 @@ export function ExamplePreview({
   const [run, setRun] = React.useState(0);
   const [live, setLive] = React.useState(false);
   const isReact = framework === "react";
-  // The example layer's hooks key on the registry's hyphenated id
-  // (styles/base.css scopes one rule to "*-animation"), so the attribute the
-  // stage carries is "button-basic", not the manifest's "button/basic".
-  const exampleId = name.replace("/", "-");
+  // The example layer's per-variant CSS keys on the manifest's "component/variant"
+  // id, so the stage carries it verbatim — a hyphenated id would miss every rule.
+  const exampleId = name;
 
   // Examples load as they near the viewport, or when the reader reaches their
   // frame first. The prerendered HTML stands in until then.
