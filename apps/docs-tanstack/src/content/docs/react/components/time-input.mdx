@@ -65,6 +65,9 @@ Like [date-input](/docs/components/date-input), the parse happens on commit — 
 <ComponentExample name="time-input/basic"
   caption={"An uncontrolled time pair with a starting value. Each field steps with the arrows and reports once both halves parse, which is when a complete time exists."} />
 
+<ComponentExample name="time-input/hour12"
+  caption={"hour12 is presentation: the fields show 1 to 12 with an AM/PM value text while the reported value stays 24-hour. minuteStep=5 makes the minute field step in fives."} />
+
 <ComponentExample name="time-input/single-field"
   caption={"singleField renders one text field that parses H:MM with an optional AM/PM suffix. Plain arrows step the minutes and Shift+Arrow steps the hour, which is the reverse of what the two-field layout suggests."} />
 

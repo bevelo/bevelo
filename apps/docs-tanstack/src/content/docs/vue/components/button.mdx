@@ -58,6 +58,12 @@ button.addEventListener("ui-click", (event) => {
 <ComponentExample name="button/basic"
   caption={"The log reports how the press arrived, which is what a host needs to tell a pointer click from a key press."} />
 
+<ComponentExample name="button/disabled"
+  caption={"The first button leaves the tab order; the second keeps it with aria-disabled so a keyboard user can reach it and hear why it cannot run."} />
+
+<ComponentExample name="button/pending"
+  caption={"A promise from onPress keeps the button busy for its duration; the log counts the saves, and every press meanwhile is ignored."} />
+
 <ComponentExample name="button/children"
   caption={"children replaces label. Here it is a description object, which is what the React adapter accepts for markup: a React element is not a valid Child."} />
 
@@ -121,9 +127,6 @@ element.addEventListener("ui-click", () => console.log("pressed"));
 
 </FrameworkTab>
 </FrameworkTabs>
-
-<ComponentExample name="button/pending"
-  caption={"A promise from onPress keeps the button busy for its duration; the log counts the saves, and every press meanwhile is ignored."} />
 
 On web components the callback's return value does not cross the event bridge, so a Promise returned there does not drive pending yet — track your own busy state and set the `disabled` attribute while it runs.
 

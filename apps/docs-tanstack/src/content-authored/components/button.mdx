@@ -57,9 +57,13 @@ button.addEventListener("ui-click", (event) => {
 
 <Example id="button-basic" />
 
-<Example id="button-on-click" />
+<Example id="button-disabled" />
+
+<Example id="button-pending" />
 
 <Example id="button-children" />
+
+<Example id="button-on-click" />
 
 <Example id="button-icon" />
 
@@ -120,8 +124,6 @@ element.addEventListener("ui-click", () => console.log("pressed"));
 
 </FrameworkTab>
 </FrameworkTabs>
-
-<Example id="button-pending" />
 
 On web components the callback's return value does not cross the event bridge, so a Promise returned there does not drive pending yet — track your own busy state and set the `disabled` attribute while it runs.
 

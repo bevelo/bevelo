@@ -307,8 +307,8 @@
       "path": "apps/playground",
       "description": null,
       "entryPoints": 0,
-      "modules": 333,
-      "lines": 28456,
+      "modules": 380,
+      "lines": 29680,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/date",
