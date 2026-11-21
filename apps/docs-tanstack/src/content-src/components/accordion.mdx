@@ -5,25 +5,152 @@ description: "A vertical stack of disclosures sharing one open set and one rovin
 
 <ComponentMeta component="accordion" />
 
-## Examples
+Accordion is a vertical stack of disclosures sharing one open set and one roving tab stop — the APG accordion pattern for when several short sections compete for the same space and the reader only needs one or two at a time.
 
-### Basic
+## Usage
+
+`items` is the section list — `{ value, label }` rows with optional `disabled` and `content`. `defaultValue` seeds the open set, `type` picks `"single"` or `"multiple"`, and `onValueChange` reports the next set of open values.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Accordion
+  items={[
+    { value: "shipping", label: "How long does shipping take?", content: [{ tag: "p", children: ["Two to four days."] }] },
+    { value: "returns", label: "Can I return it?", content: [{ tag: "p", children: ["Within 30 days."] }] },
+  ]}
+  defaultValue={["shipping"]}
+  onValueChange={(values) => console.log(values)}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Accordion :default-value="['shipping']" :items="sections" :on-value-change="changed" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Accordion defaultValue={["shipping"]} items={sections} onValueChange={changed} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Accordion
+  items={sections}
+  defaultValue={["shipping"]}
+  onValueChange={(values) => console.log(values)}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="web">
+
+```ts
+import { UiAccordionElement } from "@ui-kit/web/elements/accordion";
+
+const accordion = new UiAccordionElement();
+accordion.items = [
+  { value: "shipping", label: "Shipping", content: ["Orders leave within two working days."] },
+  { value: "returns", label: "Returns", content: ["Anything unopened can come back within 30 days."] },
+];
+accordion.addEventListener("ui-change", (event) => {
+  console.log((event as CustomEvent).detail);
+});
+root.append(accordion);
+```
+
+</FrameworkTab>
+</FrameworkTabs>
 
 <Example id="accordion-basic" />
 
-### Several sections open
+## One Open Set
+
+The open set is a value, not an interaction mode: `value` makes it controlled, `defaultValue` the uncontrolled copy, and `onValueChange` reports the next set either way — in single mode the set is normalised to its first value. `collapsible` decides whether the last open item may close (true) or one must always stay open.
+
+`type="multiple"` keeps a set instead of one.
+
+## Keyboard
+
+Only one trigger is in the tab order — a roving tab stop. ArrowUp/ArrowDown move focus between enabled triggers and **open nothing**, unlike a radio group where arrows choose; Enter and Space toggle the focused trigger. Home and End jump to the ends, and the movement clamps rather than wrapping. Disabled items are skipped.
+
+## Panels and Headings
+
+`content` is a list of render descriptions, not framework nodes — pass strings or a description object; a React element is not a `Child`. A closed panel is unmounted unless `keepMounted` is set, which leaves it in the DOM with `hidden` so CSS can animate it.
+
+The accordion generates its own ids from a counter, or uses `id` as a prefix — triggers and panels are `<id>-trigger-<value>` and `<id>-panel-<value>`, so two accordions on one page need different `id` values. `headingLevel` wraps each trigger in a heading — clamped to `h1`–`h6`, default `h3` — so the sections appear in landmark navigation, as the APG pattern expects.
+
+## Controlled
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+const [open, setOpen] = useState<string[]>(["shipping"]);
+
+<Accordion items={sections} value={open} onValueChange={setOpen} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<script setup>
+const open = ref(["shipping"]);
+function changed(next) {
+  open.value = next;
+}
+</script>
+
+<Accordion :items="sections" :value="open" :on-value-change="changed" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<script>
+  let open = $state(["shipping"]);
+</script>
+
+<Accordion items={sections} value={open} onValueChange={(next) => (open = next)} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+const [open, setOpen] = createSignal<string[]>(["shipping"]);
+
+<Accordion items={sections} value={open()} onValueChange={setOpen} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="web">
+
+```ts
+accordion.value = ["shipping"];
+accordion.addEventListener("ui-change", (event) => {
+  accordion.value = (event as CustomEvent).detail as string[];
+});
+```
+
+</FrameworkTab>
+</FrameworkTabs>
 
 <Example id="accordion-multiple" />
 
-### Controlled open set
-
 <Example id="accordion-controlled" />
 
-### Disabled item and disabled accordion
-
 <Example id="accordion-disabled" />
-
-### Panel kept in the DOM
 
 <Example id="accordion-keep-mounted" />
 
