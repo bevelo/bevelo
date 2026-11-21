@@ -1,0 +1,150 @@
+---
+title: "Switch"
+description: "A two-state control for a setting that takes effect immediately. It renders as a button with role=switch rather than a styled checkbox, so its state is aria-checked and Space is its activation key."
+---
+
+<ComponentMeta component="switch" />
+
+Switch is a two-state control for a setting that takes effect immediately. It renders as a `button` with `role="switch"` rather than a styled checkbox, so its state is `aria-checked` and Space is its activation key.
+
+## Usage
+
+`label` is rendered inside the button and is therefore its accessible name; an icon-only switch is named with `ariaLabel` or `labelledBy` instead. `defaultChecked` seeds an uncontrolled switch and `onCheckedChange` reports each toggle.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Switch label="Wi-Fi" defaultChecked onCheckedChange={setOn} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Switch label="Wi-Fi" :default-checked="true" :on-checked-change="changed" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Switch label="Wi-Fi" defaultChecked={true} onCheckedChange={changed} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Switch label="Wi-Fi" defaultChecked onCheckedChange={setOn} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="web">
+
+```html
+<ui-switch label="Wi-Fi" default-checked></ui-switch>
+```
+
+```ts
+switch.addEventListener("ui-change", (event) => {
+  console.log((event as CustomEvent).detail);
+});
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Example id="switch-basic" />
+
+## Keyboard
+
+Space toggles and prevents the page from scrolling. Enter does nothing: the APG switch pattern activates on Space only, so the button's native activation on Enter is suppressed.
+
+## Controlled
+
+With `checked` passed, the component renders the host's value and reports the next one through `onCheckedChange`; it never renders a private copy of a controlled value, so a controlled switch with no handler does not move.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+const [on, setOn] = useState(true);
+
+<Switch label="Notifications" checked={on} onCheckedChange={setOn} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<script setup>
+const on = ref(true);
+function changed(next) {
+  on.value = next;
+}
+</script>
+
+<Switch label="Notifications" :checked="on" :on-checked-change="changed" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<script>
+  let on = $state(true);
+</script>
+
+<Switch label="Notifications" checked={on} onCheckedChange={(next) => (on = next)} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+const [on, setOn] = createSignal(true);
+
+<Switch label="Notifications" checked={on()} onCheckedChange={setOn} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="web">
+
+```ts
+switch.checked = true;
+switch.addEventListener("ui-change", (event) => {
+  switch.checked = (event as CustomEvent).detail as boolean;
+});
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Example id="switch-controlled" />
+
+## States, Forms and the Mark
+
+`disabled` writes `aria-disabled` and `tabindex="-1"` instead of the native attribute, so a switch that becomes disabled under the pointer keeps focus but leaves the tab order. `readOnly` refuses every toggle while staying focusable, `invalid` marks the control for stylesheets and assistive technology.
+
+With `name` set, the switch renders a hidden `input[type=checkbox]` so it takes part in form submission; `value` defaults to the HTML `"on"`, and a disabled switch disables its input so nothing is submitted.
+
+`indicator` replaces the built-in thumb with custom content — an icon that swaps with the state, for instance.
+
+<Example id="switch-disabled" />
+
+<Example id="switch-keyboard" />
+
+<Example id="switch-custom-mark" />
+
+## Keyboard
+
+<ComponentTable component="switch" />
+
+## Notes
+
+<ComponentNotes component="switch" />
+
+## API
+
+<PropsTable component="switch" />
