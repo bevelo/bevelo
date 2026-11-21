@@ -64,7 +64,7 @@
       "description": null,
       "entryPoints": 119,
       "modules": 233,
-      "lines": 70866,
+      "lines": 70871,
       "dependsOn": [
         "@ui-kit/date",
         "@ui-kit/dnd",
