@@ -2,6 +2,7 @@
   "title": "Core",
   "pages": [
     "index",
+    "start",
     "kernel",
     "compose-behaviors",
     "reference",

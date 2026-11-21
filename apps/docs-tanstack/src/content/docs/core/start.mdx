@@ -1,0 +1,78 @@
+---
+title: Get Started
+description: Paste one prompt into your agent and you're set up. Then pick where to go next.
+---
+
+ui-kit is a component library with its behavior layer exposed — every component is a `describe()` tree patched by identity, and the same contract renders on the server and in five frameworks. It works with React, Vue, Svelte, Solid and Web Components.
+
+New here? The [Core](/docs/core) section shows how it all works.
+
+## Quick Start
+
+Pick your framework, then copy this prompt into your agent.
+
+<include>../../shared/setup-prompt.mdx</include>
+
+Then ask your agent to build a component:
+
+```text prompt
+Build a search field with ui-kit: a text input and a Clear button that only shows when there's text. Clear empties the input and puts focus back in it. Use our existing styles.
+```
+
+## Find a Component
+
+<ComponentCards names="select field tabs combobox date-picker menu" />
+
+Or [see all components](/docs/react/components).
+
+## Build Your Own
+
+<Cards>
+  <Card
+    title="Core"
+    href="/docs/core"
+    description="The kernel, the behaviors, and how they fit together."
+  />
+  <Card
+    title="Compose Behaviors"
+    href="/docs/core/compose-behaviors"
+    description="Build a star rating with shared state and keyboard navigation."
+  />
+  <Card
+    title="Behaviors"
+    href="/docs/core/behaviors"
+    description="Focus, selection, popups and the other pieces your components are made of."
+  />
+  <Card
+    title="The ui-kit skill"
+    href="/docs/agents/skills"
+    description="The agent-facing guide that ships inside @ui-kit/core."
+  />
+</Cards>
+
+## Work with Agents
+
+<Cards>
+  <Card
+    title="Agents"
+    href="/docs/agents"
+    description="Snapshot, query and act on any ui-kit interface."
+  />
+  <Card
+    title="Skills"
+    href="/docs/agents/skills"
+    description="Help your agent build custom components with @ui-kit/core."
+  />
+  <Card
+    title="Your components"
+    href="/docs/agents/your-components"
+    description="Make a component's state and actions legible to an agent."
+  />
+  <Card
+    title="WebMCP"
+    href="/docs/agents/webmcp"
+    description="Let the agent built into a browser read and use your components."
+  />
+</Cards>
+
+See what's new in the [changelog](/docs/changelog).

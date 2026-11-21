@@ -5,6 +5,7 @@ import { rehypeCodeDefaultOptions } from "fumadocs-core/mdx-plugins/rehype-code"
 import { loader } from "fumadocs-core/source";
 import { lucideIconsPlugin } from "fumadocs-core/source/lucide-icons";
 import { metaSchema, pageSchema } from "fumadocs-core/source/schema";
+import { remarkInclude } from "fumadocs-core/mdx-plugins/remark-include";
 import { applyMdxPreset } from "fumadocs-mdx/config";
 import { defineDocs } from "fumadocs-mdx/macro";
 import { highlightLines } from "./highlight-lines";
@@ -37,7 +38,7 @@ const docs = defineDocs({
           plainTokens,
         ],
       },
-      remarkPlugins: (plugins) => [remarkInstall, ...plugins],
+      remarkPlugins: (plugins) => [remarkInclude, remarkInstall, ...plugins],
       remarkNpmOptions: { persist: { id: "package-manager" } },
     }),
   },
