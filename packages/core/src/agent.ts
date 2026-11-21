@@ -1731,19 +1731,24 @@ export function agentToolSurface(): readonly AgentToolSpec[] {
 
 /**
  * Merges host-provided tool schemas into the agent surface and registers them
- * with WebMCP (`navigator.modelContext`) where the browser offers it. The
- * registration is feature-detected and best-effort: a host that cannot take
- * the schema still gets the tools in `agentToolSurface()`.
+ * with WebMCP (`navigator.modelContext`) where the browser offers it. Passing
+ * `agentTools` itself exposes the kit's three tools the same way without
+ * duplicating them in `agentToolSurface()`. The registration is
+ * feature-detected and best-effort: a host that cannot take the schema still
+ * gets the tools in `agentToolSurface()`.
  */
 export function registerAgentTools(tools: readonly AgentToolSpec[]): void {
-  hostAgentTools.push(...tools);
-  const nav =
-    typeof navigator === "undefined"
-      ? undefined
-      : (navigator as {
-          modelContext?: { registerTool?: (tool: AgentToolSpec) => unknown };
-        });
+  const kitNames: ReadonlySet<string> = new Set(agentTools.map((tool) => tool.name));
   for (const tool of tools) {
+    if (!kitNames.has(tool.name)) {
+      hostAgentTools.push(tool);
+    }
+    const nav =
+      typeof navigator === "undefined"
+        ? undefined
+        : (navigator as {
+            modelContext?: { registerTool?: (tool: AgentToolSpec) => unknown };
+          });
     try {
       nav?.modelContext?.registerTool?.(tool);
     } catch {

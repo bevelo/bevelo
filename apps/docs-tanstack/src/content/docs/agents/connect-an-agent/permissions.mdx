@@ -1,0 +1,102 @@
+---
+title: Permissions
+description: What the agent can see, what needs a person, and where the checks live.
+---
+
+The agent surface describes what a person could do, not what it may do. Three `data-agent-*` attributes decide what it sees and what it must stop for; `confirmed` on a step is how a person answers. There is no allow-list inside the kit — the checks live in your agent loop, your tool host, or the console call itself.
+
+The examples below use the **Region** Select from the [Guide](./guide).
+
+## Ask Before a Change
+
+Add `data-agent-confirm` with a sentence that says what the control does:
+
+```tsx
+<Button data-agent-confirm="Deletes the project and its history" onClick={remove}>
+  Delete project
+</Button>
+```
+
+The snapshot lists the button with `confirm: "Deletes the project and its history"`, so the agent knows before it tries. A step on that node is refused:
+
+```js
+window.agent.act({ kind: "click", target: "Delete project" });
+// { ok: false, reason: "confirmation-required", confirm: "Deletes the project and its history" }
+```
+
+To run it, the caller asks the person and retries the same step with `confirmed: true` — the flag is the caller's claim that someone approved, which the kit cannot verify:
+
+```ts
+function actConfirmed(action) {
+  const result = act(action);
+  if (!result.ok && result.reason === "confirmation-required" && result.confirm) {
+    if (window.confirm(result.confirm)) {
+      return act({ ...action, confirmed: true });
+    }
+  }
+  return result;
+}
+```
+
+The nearest mark wins: a `data-agent-confirm` on the button itself overrides one on a wrapping form. For a list of steps, each gated step needs its own `confirmed: true` — set it only on the steps the person approved, not on the whole call. If the person says no, don't retry; the refusal stands.
+
+The mark covers its element and everything inside it, for any action kind. Put it on a form or section to cover every control in it, or on a dialog's content to cover the buttons inside, wherever the dialog renders.
+
+## Redact a Field's Value
+
+`data-agent-secret` keeps a field's value out of the snapshot:
+
+```tsx
+<div data-agent-secret>
+  <FieldLabel>Tax ID</FieldLabel>
+  <Input />
+</div>
+```
+
+The node still appears — role, name, actions — but its `value` reads `"[redacted]"` in `snapshot`, in `act` results and in the off-page record a disposed component leaves behind. The agent can still type into the field; it just can't read what it wrote. Password fields are treated as secret without a mark: `type="password"` is never described at all.
+
+## Leave a Subtree Out
+
+`data-agent-ignore` removes a subtree from the described UI entirely:
+
+```tsx
+<section data-agent-ignore>
+  <RecoveryCodes />
+</section>
+```
+
+Components inside are absent from `snapshot` and `query`, and a step that names one finds nothing — `unknown-target`, the same answer as for a node that was never there. Use it for UI that is not the agent's business at all, where redaction would still leak that something exists.
+
+## Tell Agent Changes Apart
+
+`act` dispatches the same events a person produces, so `observe` reports its changes alongside everyone's — marked so you can tell them apart:
+
+```ts
+import { observe } from "@ui-kit/core";
+
+observe((changes, meta) => {
+  if (meta.source === "programmatic") {
+    // caused by act; log it as the agent's own work
+  }
+});
+```
+
+`meta.source` is `"programmatic"` for changes `act` caused, and the last trusted input modality — `"keyboard"`, `"pointer"` or `"none"` — otherwise. Untrusted synthetic events cannot pose as a person, because the tracker only hears `isTrusted` input.
+
+## Reject a Value
+
+There is no `allow` callback and no `details.cancel()`. The checks are the component's own:
+
+- Gesture steps (`click`, `press`, `type`) dispatch real events, so the component's machine decides — `onValueChange`/`onChange` fires for an agent's change exactly as it does for a person's.
+- For a controlled component the host owns the value: not applying what `onValueChange` reports refuses the change, the same way it refuses a person's.
+- `invoke` calls the component's api method — still the component's own code path, so its guards run.
+
+Put value rules in the change callback or in the controlled state, not in pointer or keyboard handlers: `invoke` reaches the api directly and would skip them.
+
+## What `confirm` Covers
+
+`confirm` gates actions, not visibility. A marked node still appears in `snapshot` and `query` with its name, state and choices — the agent can read everything about it, it just cannot change it without `confirmed: true`. Use `data-agent-secret` when the value itself is the problem, and `data-agent-ignore` when the node should not exist for the agent at all.
+
+Finding a component or its choices can open a section or popup before the requested action is checked — opening is a read, not the gated change. If opening itself must wait for a person, mark the trigger.
+
+The [Reference](./reference) lists the fields on `AgentNode` and `AgentResult`, including `confirm` and the refusal `reason`s.
