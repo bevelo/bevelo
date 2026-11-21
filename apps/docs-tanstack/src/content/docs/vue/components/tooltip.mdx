@@ -1,28 +1,136 @@
 ---
 title: "Tooltip"
-description: "A short text label attached to an anchor the host owns. The host calls show() and hide() from pointer and focus handlers; the component owns the delay policy, the portalled panel, the placement and Escape. It never takes focus: a tooltip is a description, and moving focus into one would strand a keyboard user."
+description: "A short label shown on hover or focus, anchored to the element it describes. The anchor points aria-describedby at the panel's id, so the text describes the trigger even while the panel is hidden."
 ---
 
 <ComponentMeta component="tooltip" />
 
-## Examples
+Tooltip is a short label shown on hover or focus, anchored to the element it describes. The anchor points `aria-describedby` at the panel's id, so the text describes the trigger even while the panel is hidden — the tooltip is a description, not a replacement for a visible label.
 
-### Basic
+## Usage
+
+`label` is the bubble's text, `anchor` returns the element it positions against, `open`/`defaultOpen` control the state, and `onOpenChange` reports changes. `delayDuration` is the open delay (default 400ms), `closeDelay` the close delay (default 100ms), `placement` picks the side, and `id` sets the panel id the anchor references. In React, `Tooltip`/`TooltipTrigger`/`TooltipContent` is the compound API that wires pointer and focus itself; `TooltipData` is the data-driven equivalent driven through its api.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<button
+  ref={anchor}
+  type="button"
+  aria-describedby="tip-save"
+  onPointerEnter={() => tip.current?.api.show()}
+  onPointerLeave={() => tip.current?.api.hide()}
+  onFocus={() => tip.current?.api.show()}
+  onBlur={() => tip.current?.api.hide()}
+>
+  Save
+</button>
+<TooltipData
+  ref={tip}
+  id="tip-save"
+  label="Saves your changes"
+  anchor={() => anchor.current ?? undefined}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<button
+  ref="trigger"
+  type="button"
+  aria-describedby="tip-save"
+  @pointerenter="open = true"
+  @pointerleave="open = false"
+  @focus="open = true"
+  @blur="open = false"
+>
+  Save
+</button>
+<Tooltip
+  id="tip-save"
+  label="Saves your changes"
+  :open="open"
+  :anchor="anchor"
+  :on-open-change="changed"
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<button
+  bind:this={trigger}
+  type="button"
+  aria-describedby="tip-save"
+  onpointerenter={() => (open = true)}
+  onpointerleave={() => (open = false)}
+  onfocus={() => (open = true)}
+  onblur={() => (open = false)}
+>
+  Save
+</button>
+<Tooltip id="tip-save" label="Saves your changes" {open} anchor={() => trigger} onOpenChange={changed} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<button
+  ref={trigger}
+  type="button"
+  aria-describedby="tip-save"
+  onPointerEnter={() => setOpen(true)}
+  onPointerLeave={() => setOpen(false)}
+  onFocus={() => setOpen(true)}
+  onBlur={() => setOpen(false)}
+>
+  Save
+</button>
+<Tooltip
+  id="tip-save"
+  label="Saves your changes"
+  open={open()}
+  anchor={() => trigger}
+  onOpenChange={setOpen}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="web-components">
+
+```ts
+import "@ui-kit/web/elements/tooltip";
+import { UiTooltipElement } from "@ui-kit/web/elements/tooltip";
+
+const tooltip = new UiTooltipElement();
+tooltip.label = "Saves your changes";
+tooltip.anchor = () => trigger;
+trigger.addEventListener("pointerenter", () => tooltip.api.show());
+trigger.addEventListener("pointerleave", () => tooltip.api.hide());
+trigger.addEventListener("focus", () => tooltip.api.show());
+trigger.addEventListener("blur", () => tooltip.api.hide());
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+## Description, Not Label
+
+A tooltip describes; it does not name. The trigger keeps its own accessible name — an icon-only button still needs `aria-label` — and `aria-describedby` carries the tooltip text to assistive technology whether the bubble is visible or not. Escape closes an open tooltip; `open` makes it controlled and `defaultOpen` seeds the uncontrolled state.
 
 <ComponentExample name="tooltip/basic"
   caption={"Hover or focus the button to open after 400ms; leaving or blurring closes after 100ms. The anchor points aria-describedby at the panel's id, so the text describes it even while the panel is hidden."} />
 
-### No delay, placed to the right
-
 <ComponentExample name="tooltip/instant"
   caption={"delayDuration and closeDelay are props, not constants: setting both to zero opens and closes immediately. placement=\"right\" is a preference that flips when the viewport has no room."} />
 
-### Controlled
-
 <ComponentExample name="tooltip/controlled"
   caption={"open puts the host in charge. The host button opens it without a pointer, and Escape reports a close through onOpenChange so the host can apply it."} />
-
-### Open at mount
 
 <ComponentExample name="tooltip/open-at-mount"
   caption={"defaultOpen opens the uncontrollable tooltip with no gesture, which is what a documentation page needs to show a state. The panel still waits for the anchor to exist before it takes a placement."} />

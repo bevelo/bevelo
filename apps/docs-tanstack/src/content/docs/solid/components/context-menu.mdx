@@ -1,9 +1,40 @@
 ---
 title: "Context menu"
-description: "A menu opened at a point the host names. The right-click, long-press and Shift+F10 gestures already belong to Menu's contextTrigger; this component serves the case that path cannot — a point no DOM area owns, such as a canvas, a row handler or a shell's native menu callback."
+description: "A menu that opens at the pointer on right-click, long press or Shift+F10, anchored to the element or point that summoned it. The same item model as menu; the difference is the gesture and the anchor."
 ---
 
 <ComponentMeta component="context-menu" />
+
+ContextMenu is a menu that opens at the pointer on right-click, long press or Shift+F10, anchored to the element or point that summoned it. It shares [menu](/docs/components/menu)'s item model; the difference is the gesture and the anchor — `x`/`y` place the panel where the pointer was, or an `anchor` element positions it normally.
+
+## Usage
+
+`items` is the same `MenuItem` list menu takes. `x`/`y` are the pointer coordinates for a point-anchored open; `anchor` returns an element for an element-anchored one. `open`/`defaultOpen` control the state, `onOpenChange` reports changes, `onSelect` reports the chosen id, `closeOnSelect` keeps the panel open for checkable items, and `label` names the panel.
+
+```tsx
+<ContextMenu
+  open={open}
+  onOpenChange={setOpen}
+  x={point.x}
+  y={point.y}
+  items={items}
+  onSelect={(id) => run(id)}
+/>
+```
+
+<Callout>
+ContextMenu is React-only today; the snippet shows the React API.
+</Callout>
+
+## The Gesture Is the Anchor
+
+A context menu's anchor is usually not an element — it is the point where the user right-clicked. `x`/`y` carry those coordinates and the panel opens there; when the host wants the menu attached to an element instead, `anchor` does that. The keyboard path matters as much as the pointer: Shift+F10 and the context-menu key open the same panel at the focused element, so the menu is never pointer-only.
+
+`closeOnSelect` behaves as in [menu](/docs/components/menu): checkbox and radio items can keep the panel open for multiple toggles.
+
+## Keyboard
+
+<ComponentTable component="context-menu" />
 
 ## Notes
 

@@ -1,25 +1,98 @@
 ---
 title: "Drawer"
-description: "A dialog anchored to one edge of the viewport, for navigation or a detail panel that belongs beside the page rather than over the middle of it. It is the dialog family with two extra props — the layer stack, focus trap, dismissal and focus restore are the shared dialog implementation, not a copy."
+description: "A panel that slides in from an edge of the viewport — a detail pane, a filter sheet, a navigation rail on small screens. Swipe gestures dismiss it; onOpenChange reports the reason."
 ---
 
 <ComponentMeta component="drawer" />
 
-## Examples
+Drawer is a panel that slides in from an edge of the viewport — a detail pane, a filter sheet, a navigation rail on small screens. `side` picks the edge, `size` sets its extent in pixels, `children` is a `Child[]` description tree like [dialog](/docs/components/dialog)'s, and `onOpenChange` reports `(open, reason)`.
 
-### Right, controlled
+## Usage
+
+`side` is `"top"`, `"right"`, `"bottom"` or `"left"` (default `"right"`); `size` sets the panel's extent along the edge; `swipeToDismiss` enables the drag gesture; `dismissThreshold` tunes how far a swipe must travel; `handleLabel` and `closeLabel` name the drag handle and close button for assistive technology. `open`/`defaultOpen` control the state and `onOpenChange` reports `(open, reason)`.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Drawer
+  open={open}
+  onOpenChange={setOpen}
+  side="right"
+  size={320}
+  label="Order details"
+  description="The order's lines and totals."
+  children={[
+    { tag: "p", children: ["Order #1042 — two items, $48.00."] },
+    { tag: "button", attrs: { type: "button" }, on: { click: () => setOpen(false) }, children: ["Close"] },
+  ]}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Drawer
+  :open="open"
+  label="Order details"
+  side="right"
+  description="The order's lines and totals."
+  :on-open-change="changed"
+  :children="body"
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Drawer
+  {open}
+  label="Order details"
+  side="right"
+  description="The order's lines and totals."
+  onOpenChange={changed}
+  children={body}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Drawer
+  open={open()}
+  onOpenChange={setOpen}
+  side="right"
+  size={320}
+  label="Order details"
+  description="The order's lines and totals."
+  children={[
+    { tag: "p", children: ["Order #1042 — two items, $48.00."] },
+    { tag: "button", attrs: { type: "button" }, on: { click: () => setOpen(false) }, children: ["Close"] },
+  ]}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a drawer element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## Edge Panels, Not Modal Dialogs
+
+A drawer is for content that supplements the page rather than replacing it: details about a selected row, filters, a secondary rail. It does not trap focus the way [dialog](/docs/components/dialog) does, and `swipeToDismiss` makes the edge gesture a first-class close — the drag handle is labelled so assistive technology can find it.
+
+`reducedMotion` is a data prop the host feeds from its motion preferences; when set, the slide becomes an instant show/hide.
 
 <Example id="drawer-right" />
 
-### Bottom, uncontrolled
-
 <Example id="drawer-bottom" />
 
-### Non-modal
-
 <Example id="drawer-non-modal" />
-
-### Size left to the stylesheet
 
 <Example id="drawer-stylesheet-size" />
 

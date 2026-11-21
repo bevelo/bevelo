@@ -1,28 +1,104 @@
 ---
 title: "Popover"
-description: "A panel that appears next to an anchor element the host owns. The host keeps the trigger and asks for open, close or toggle; the component owns the panel — one portalled dialog, positioned against the anchor and dismissed by Escape or by a press outside it."
+description: "A floating panel anchored to a trigger, for content that is more than a tooltip but less than a dialog. The panel is portalled and positioned; open makes it controlled, defaultOpen seeds the uncontrolled state, and onOpenChange reports every request to change it."
 ---
 
 <ComponentMeta component="popover" />
 
-## Examples
+Popover is a floating panel anchored to a trigger, for content that is more than a [tooltip](/docs/components/tooltip) but less than a [dialog](/docs/components/dialog). The panel is portalled and positioned so it escapes clipping ancestors, and its content is a `Child[]` description tree rather than JSX — plain elements convert, components do not mount inside it; `open` makes it controlled, `defaultOpen` seeds the uncontrolled state, and `onOpenChange` reports every request to change it.
 
-### Basic
+## Usage
+
+`children` is the panel's `Child[]` description tree — `{ tag, attrs, children }` nodes, not framework JSX. Plain DOM converts, but a component cannot mount inside the panel. `anchor` returns the trigger element, `open`/`defaultOpen` control the state, `modal` makes it a modal layer, `placement` picks the side, `offset` sets the gap, `disabled` refuses opens, and `label` names the panel for assistive technology.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<button ref={trigger} type="button" onClick={() => setOpen((v) => !v)}>
+  Show details
+</button>
+<PopoverData
+  open={open}
+  label="Delivery details"
+  anchor={() => trigger.current ?? undefined}
+  onOpenChange={setOpen}
+  children={[{ tag: "p", children: ["Dispatched on Tuesday."] }]}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<button ref="trigger" type="button" @click="open = !open">Show details</button>
+<Popover
+  :open="open"
+  label="Delivery details"
+  :anchor="anchor"
+  :on-open-change="changed"
+  :children="panel"
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<button bind:this={trigger} type="button" onclick={() => (open = !open)}>Show details</button>
+<Popover {open} label="Delivery details" anchor={() => trigger} onOpenChange={changed} children={panel} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<button ref={trigger} type="button" onClick={() => setOpen((v) => !v)}>
+  Show details
+</button>
+<Popover
+  open={open()}
+  label="Delivery details"
+  anchor={() => trigger}
+  onOpenChange={setOpen}
+  children={[{ tag: "p", children: ["Dispatched on Tuesday."] }]}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="web-components">
+
+```ts
+import "@ui-kit/web/elements/popover";
+import { UiPopoverElement } from "@ui-kit/web/elements/popover";
+
+const popover = new UiPopoverElement();
+popover.label = "Delivery details";
+popover.anchor = () => trigger;
+popover.innerHTML = "<p>Dispatched on Tuesday.</p>";
+trigger.addEventListener("click", () => popover.api.toggle());
+popover.addEventListener("ui-open-change", (event) => {
+  console.log((event as CustomEvent).detail);
+});
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+## Non-Modal by Default
+
+A popover does not trap focus or block the page: `modal={false}` (the default) lets the user keep interacting with the rest of the document, Escape and outside presses close it, and focus returns to the trigger. `modal` promotes it to a modal layer that blocks outside interaction — use [dialog](/docs/components/dialog) when the content demands an answer.
+
+`disabled` refuses opens without unmounting; `placement` and `offset` position the panel; React also ships compound `Popover`/`PopoverTrigger`/`PopoverContent` parts alongside the data-driven `PopoverData`.
 
 <ComponentExample name="popover/basic"
   caption={"A host trigger with a controlled panel. Escape or a press anywhere outside closes it, and the log reports which of the two happened."} />
 
-### Modal
-
 <ComponentExample name="popover/modal"
   caption={"modal moves focus into the panel, traps Tab inside it, makes the page behind inert and locks scrolling; closing restores focus to the trigger. The panel has to hold something focusable to receive focus."} />
 
-### Placement and offset
-
 <ComponentExample name="popover/placement"
   caption={"placement asks for a side and offset sets the gap to the anchor in pixels. The engine flips the panel to the opposite side when there is no room, so placement is a preference rather than a promise."} />
-
-### Disabled
 
 <ComponentExample name="popover/disabled"
   caption={"disabled refuses the open instead of toggling it: the trigger still runs its own handler, the panel stays hidden, and onOpenChange is never called."} />
