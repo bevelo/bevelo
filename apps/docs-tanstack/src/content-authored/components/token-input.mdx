@@ -1,0 +1,97 @@
+---
+title: "Token input"
+description: "A text field that turns entries into removable tokens — tags, recipients, filters. Typing filters suggestions; Enter or comma commits a token."
+---
+
+<ComponentMeta component="token-input" />
+
+TokenInput is a text field that turns entries into removable tokens — tags, recipients, filters. `tokens` is the committed list; typing in `inputValue` filters `suggestions`; Enter or comma commits.
+
+## Usage
+
+`tokens` is the `Token` array — each holds `id` and `label`. `inputValue`/`onInputValueChange` is the text being typed, `onTokensChange` reports the token list, `onQueryChange` reports the raw query for suggestion filtering. `suggestions` is the candidate list, `placeholder` hints at the empty state, `disabled` disables the whole control, and `label` names it.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<TokenInput
+  label="Labels"
+  tokens={tokens}
+  suggestions={["design", "api", "bug"]}
+  placeholder="Add a label…"
+  onTokensChange={setTokens}
+  onInputValueChange={setInput}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<TokenInput
+  label="Labels"
+  :tokens="tokens"
+  :suggestions="suggestions"
+  placeholder="Add a label…"
+  :on-tokens-change="setTokens"
+  :on-input-value-change="setInput"
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<TokenInput
+  label="Labels"
+  {tokens}
+  suggestions={suggestions}
+  placeholder="Add a label…"
+  onTokensChange={setTokens}
+  onInputValueChange={setInput}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<TokenInput
+  label="Labels"
+  tokens={tokens()}
+  suggestions={suggestions}
+  placeholder="Add a label…"
+  onTokensChange={setTokens}
+  onInputValueChange={setInput}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a token-input element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## Tokens Are Data, Text Is Draft
+
+`tokens` and `inputValue` are separate: committed entries are tokens, the in-progress text is the input. Backspace on an empty input removes the last token; each token has a remove affordance. `suggestions` filters against the query — pick one with the arrows and Enter, or type a new value and commit it.
+
+<Example id="token-input-basic" />
+
+<Example id="design" />
+
+<Example id="api" />
+
+## Keyboard
+
+<ComponentTable component="token-input" />
+
+## Notes
+
+<ComponentNotes component="token-input" />
+
+## API
+
+<PropsTable component="token-input" />

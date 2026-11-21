@@ -1,25 +1,78 @@
 ---
 title: "Menubar"
-description: "A horizontal row of menu buttons with one tab stop. The bar manages focus and reports intent only: it never renders a popup, so a host opens the menu itself and feeds the open value back through expanded."
+description: "A horizontal bar of menus — File, Edit, View — where each top-level item opens a dropdown. The APG menubar pattern: one menu open at a time."
 ---
 
 <ComponentMeta component="menubar" />
 
-## Examples
+Menubar is a horizontal bar of menus — File, Edit, View — where each top-level item opens a dropdown. The APG menubar pattern: one menu open at a time.
 
-### Basic
+## Usage
+
+`items` is the `MenubarItem` list — each top-level entry holds a label and a `MenuItem` list for its dropdown. `expanded` is the id of the currently open menu (controlled), `onMenuOpen`/`onMenuClose` report open and close, `label` names the bar.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Menubar
+  label="Application"
+  items={menus}
+  expanded={open}
+  onMenuOpen={setOpen}
+  onMenuClose={() => setOpen("")}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Menubar
+  label="Application"
+  :items="menus"
+  :expanded="open"
+  :on-menu-open="opened"
+  :on-menu-close="closed"
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Menubar label="Application" items={menus} {expanded} onMenuOpen={opened} onMenuClose={closed} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Menubar
+  label="Application"
+  items={menus}
+  expanded={open()}
+  onMenuOpen={setOpen}
+  onMenuClose={() => setOpen("")}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a menubar element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## One Menu at a Time
+
+`expanded` names which top-level menu is open — opening one closes the last, which is the menubar contract. Arrow keys move between the top-level items; Enter/Space/ArrowDown opens the focused menu; Escape closes it and returns focus to the bar. Each dropdown is the same item model [menu](/docs/components/menu) uses.
 
 <Example id="menubar-basic" />
 
-### A disabled item
-
 <Example id="menubar-disabled" />
 
-### The host owns the popup
-
 <Example id="menubar-host-popup" />
-
-### Moving focus from outside
 
 <Example id="menubar-api-focus" />
 

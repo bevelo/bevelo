@@ -1,28 +1,67 @@
 ---
 title: "Scroll area"
-description: "A region with a custom scrollbar: the browser still scrolls, and the component describes that scroll with its own bars, so the native chrome can be hidden. Use it where the platform scrollbar does not fit the design and the content needs a bounded box."
+description: "A scrollable region with styled scrollbars — vertical, horizontal or both. The content is a Child[] description tree; onScroll reports the position."
 ---
 
 <ComponentMeta component="scroll-area" />
 
-## Examples
+ScrollArea is a scrollable region with styled scrollbars — vertical, horizontal or both. The content is a `Child[]` description tree; `onScroll` reports the position.
 
-### Vertical scroll
+## Usage
+
+`orientation` is `"vertical"` (default), `"horizontal"` or `"both"`, `scrollbarSize` sets the bar thickness, `children` is the scrollable content as a `Child[]` description tree, `label` names the region, `id` sets the root id, and `onScroll` reports `(position)` as the user scrolls.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<ScrollArea label="Log" orientation="vertical">
+  {[{ tag: "pre", children: [logText] }]}
+</ScrollArea>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<ScrollArea label="Log" orientation="vertical" :children="body" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<ScrollArea label="Log" orientation="vertical" children={body} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<ScrollArea label="Log" orientation="vertical">
+  {[{ tag: "pre", children: [logText] }]}
+</ScrollArea>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a scroll-area element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## Styled, Not Native
+
+The scrollbars are the kit's own — `scrollbarSize` controls thickness and they overlay the content rather than taking layout width. `orientation` picks the axes; `children` is a description tree like dialog's, so the scrollable content serializes. `onScroll` reports the position for hosts that want to react (infinite scroll, parallax).
 
 <ComponentExample name="scroll-area/vertical"
   caption={"A bounded region with more content than fits. The reported offset comes from onScroll, once per frame."} />
 
-### Horizontal scroll
-
 <ComponentExample name="scroll-area/horizontal"
   caption={"orientation=horizontal hides the vertical axis and gives the horizontal one a thumb. The rows below are single unbreakable tokens, so they are wider than the region."} />
 
-### Both axes
-
 <ComponentExample name="scroll-area/both"
   caption={"orientation=both renders a bar per axis, with the bottom padding keeping the last row clear of the horizontal bar."} />
-
-### Content that fits
 
 <ComponentExample name="scroll-area/fits"
   caption={"When the content is shorter than the region there is nothing to scroll: both bars stay in the DOM but are hidden, and the readout says where the scroll is."} />

@@ -1,31 +1,83 @@
 ---
 title: "Toast"
-description: "A host-owned list of transient messages, rendered in a named region and announced by each message's own live region. The host holds the list and each message's duration; the component renders, announces and reports every dismissal."
+description: "Transient notifications that appear, announce themselves and leave — for confirmations, warnings and errors that do not need an answer."
 ---
 
 <ComponentMeta component="toast" />
 
-## Examples
+Toast is the transient notification surface — confirmations, warnings and errors that announce themselves and leave without demanding an answer. `messages` is the list to show; the component owns timing, dismissal and the live region.
 
-### Basic
+## Usage
+
+`messages` is the `ToastMessage` array — each holds `id`, `title`, optional `description`, `status` (`"info"`, `"success"`, `"warning"`, `"error"`) and `duration`. `label` names the region, `dismissLabel` names the close button, `schedule` injects the timer for tests, `onDismiss` reports a dismissed id, and `onAction` reports an action button's id when a message carries one.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Toast
+  messages={[
+    { id: "saved", title: "Draft saved", status: "success", duration: 4000 },
+    { id: "warn", title: "Two fields ignored", status: "warning" },
+  ]}
+  onDismiss={(id) => remove(id)}
+  onAction={(id) => handle(id)}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Toast :messages="messages" label="Notifications" :on-dismiss="remove" :on-action="act" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Toast {messages} label="Notifications" onDismiss={remove} onAction={act} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Toast
+  messages={[
+    { id: "saved", title: "Draft saved", status: "success", duration: 4000 },
+  ]}
+  onDismiss={(id) => remove(id)}
+  onAction={(id) => handle(id)}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="web-components">
+
+```ts
+import "@ui-kit/web/elements/toast";
+import { UiToastElement } from "@ui-kit/web/elements/toast";
+
+const toast = new UiToastElement();
+toast.messages = [
+  { id: "saved", title: "Draft saved", description: "Kept locally.", duration: 4000 },
+];
+toast.addEventListener("ui-dismiss", (event) => {
+  const id = (event as CustomEvent).detail as string;
+  toast.messages = (toast.messages ?? []).filter((m) => m.id !== id);
+});
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+## The Host Owns the List
+
+`messages` is a prop, not internal state — the host adds a message by appending to the array and removes it in `onDismiss`. `duration` controls auto-dismiss (0 or absent keeps it until dismissed); `status` drives the icon and color. The region is a polite live area so screen readers announce new toasts without interrupting.
 
 <ComponentExample name="toast/basic"
   caption={"Messages the host adds and the component removes on a timer. Each message dismisses itself after 4000 ms, and the dismissal is reported so the host can drop it from its own list."} />
-
-### Statuses
-
-<ComponentExample name="toast/statuses"
-  caption={"The four statuses, none of which expires: an absent duration means the message stays until it is dismissed. The error message is announced assertively, the others politely."} />
-
-### Position
-
-<ComponentExample name="toast/position"
-  caption={"position is written to the region as a data attribute and is otherwise the stylesheet's decision. The buttons change it so the attribute can be inspected; this stylesheet does not position the region."} />
-
-### Injected timer
-
-<ComponentExample name="toast/schedule"
-  caption={"One message with a duration but a schedule the example supplies: it stores the callback instead of starting a timer, so the auto-dismiss only happens when a person fires it. The same seam lets a test run time at its own pace."} />
 
 ## Keyboard
 

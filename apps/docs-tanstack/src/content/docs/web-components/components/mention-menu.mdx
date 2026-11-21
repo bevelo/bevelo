@@ -1,9 +1,41 @@
 ---
 title: "Mention menu"
-description: "A suggestion menu inside a text field: typing a trigger such as @ or / at a word boundary opens a list anchored to the caret, filtering as the user types and inserting the chosen item's text. The field keeps focus while the list is open, and onSelect reports the text after the insertion and the range it replaced."
+description: "An @-mention popup inside a text field — type @ to filter people, pick one to insert. The field stays focused; the menu is a suggestion layer, not a separate control."
 ---
 
 <ComponentMeta component="mention-menu" />
+
+MentionMenu is an @-mention popup inside a text field — type `@` to filter people, pick one to insert. The field stays focused; the menu is a suggestion layer, not a separate control.
+
+## Usage
+
+`text`/`defaultText` hold the field's content, `onTextChange` reports edits. `trigger` is the character that opens the menu (default `"@"`), `items` is the `MentionItem` list, `filter` replaces the default matching, `onSelect` reports the chosen item with its position, `onOpenChange` reports the popup, `field` picks `"textarea"` or `"input"`, `placeholder` hints, `status` shows async state, and `label` names the field.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<MentionMenu
+  label="Comment"
+  text={text}
+  items={people}
+  onTextChange={setText}
+  onSelect={(selection) => insert(selection)}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+MentionMenu is React-only today; the snippet shows the React API.
+</Callout>
+
+## The Field Owns the Text
+
+`text` is the whole field content — the menu reads the query after the trigger character but does not own the text. `onSelect` reports the chosen item plus where it was inserted so the host can splice the mention in; `filter` receives the query and items and returns the visible set for custom matching (name, handle, email).
+
+`field` chooses the input type; `status` shows "loading" while an async source fetches candidates.
 
 ## Keyboard
 

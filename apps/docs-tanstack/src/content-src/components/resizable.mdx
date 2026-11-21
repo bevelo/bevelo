@@ -1,31 +1,93 @@
 ---
 title: "Resizable"
-description: "A group of panels divided by separators that can be dragged with a pointer or moved with the arrow keys. Sizes are percentages that always add up to 100: a separator only changes how the two panels around it divide the space they already share."
+description: "Panels the user can drag to resize — a splitter between sidebar and content, or a grid the user rearranges. Panels declare min/max; onResize reports the sizes."
 ---
 
 <ComponentMeta component="resizable" />
 
-## Examples
+Resizable is panels the user can drag to resize — a splitter between sidebar and content, or a grid the user rearranges. `panels` declare their constraints; `onResize` reports the sizes.
 
-### Two panels
+## Usage
+
+`direction` is `"horizontal"` or `"vertical"`, `panels` is the `ResizablePanel` list — each holds an id, `min`/`max` size and whether it collapses. `children` is the panel content as a `Child[]` description tree, `disabled` disables the drag, `label` names the splitter landmark, and `onResize` reports the size array on every drag.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Resizable
+  direction="horizontal"
+  label="Workspace"
+  panels={[
+    { id: "nav", min: 200, max: 400 },
+    { id: "main", min: 400 },
+  ]}
+  onResize={(sizes) => console.log(sizes)}
+>
+  {[
+    { tag: "div", attrs: { "data-panel": "nav" }, children: ["Nav"] },
+    { tag: "div", attrs: { "data-panel": "main" }, children: ["Content"] },
+  ]}
+</Resizable>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Resizable
+  direction="horizontal"
+  label="Workspace"
+  :panels="panels"
+  :on-resize="changed"
+  :children="body"
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Resizable direction="horizontal" label="Workspace" {panels} onResize={changed} children={body} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Resizable
+  direction="horizontal"
+  label="Workspace"
+  panels={panels}
+  onResize={(sizes) => console.log(sizes)}
+>
+  {[
+    { tag: "div", attrs: { "data-panel": "nav" }, children: ["Nav"] },
+    { tag: "div", attrs: { "data-panel": "main" }, children: ["Content"] },
+  ]}
+</Resizable>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a resizable element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## Constraints, Not Pixels
+
+`panels` declare `min`/`max` — the splitter clamps inside them and reports the resulting sizes through `onResize`. The drag handle is keyboard-operable (arrows resize, Home/End jump to limits) and announces its value; `disabled` freezes the layout.
 
 <Example id="resizable-basic" />
 
-### Panel limits
+<Example id="sidebar" />
+
+<Example id="main" />
 
 <Example id="resizable-constraints" />
 
-### Vertical group
-
-<Example id="resizable-vertical" />
-
-### Disabled
-
-<Example id="resizable-disabled" />
-
-### Replacing the panel list
-
-<Example id="resizable-reset" />
+<Example id="nav" />
 
 ## Keyboard
 

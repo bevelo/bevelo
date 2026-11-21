@@ -1,28 +1,75 @@
 ---
 title: "Toolbar"
-description: "One labelled row of action buttons with a single tab stop, driven by the shared roving-focus engine. Nothing is selected or toggled, so the component owns no state: it reports the activated item and the host decides what the command does."
+description: "A row of actions — the APG toolbar pattern. One tab stop with roving focus inside; arrows move between controls, Home/End jump to the ends."
 ---
 
 <ComponentMeta component="toolbar" />
 
-## Examples
+Toolbar is a row of actions — the APG toolbar pattern. One tab stop with roving focus inside; arrows move between controls, Home/End jump to the ends.
 
-### Basic
+## Usage
+
+`items` is the `ToolbarItem` list — each holds a `value`, `label` and optional icon/disabled state. `orientation` is `"horizontal"` or `"vertical"`, `onClick` (aliased `onAction`) reports the pressed item's value, `disabled` disables the whole bar, and `label` names the toolbar landmark.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Toolbar
+  label="Editor"
+  items={[
+    { value: "bold", label: "Bold" },
+    { value: "italic", label: "Italic" },
+    { value: "link", label: "Link" },
+  ]}
+  onClick={(value) => apply(value)}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Toolbar label="Editor" :items="tools" :on-click="apply" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Toolbar label="Editor" items={tools} onClick={apply} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Toolbar
+  label="Editor"
+  items={tools}
+  onClick={(value) => apply(value)}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a toolbar element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## Roving Focus, Not Roving Selection
+
+The toolbar is one tab stop; arrows move focus between items without activating them — Enter/Space presses the focused item. `items` can mix buttons, toggles and menus; `onClick` reports the item's `value` so the host dispatches. `orientation` flips the arrow axis.
 
 <ComponentExample name="toolbar/basic"
   caption={"One tab stop, arrows move, Enter or a click activates. The disabled item is skipped by the keyboard and cannot be activated."} />
 
-### Vertical
-
 <ComponentExample name="toolbar/vertical"
   caption={"orientation=\"vertical\" swaps the arrow pair to Up and Down. The look is the host's: the shipped stylesheet sets display: flex without a vertical rule, so these buttons still flow horizontally here."} />
 
-### Disabled
-
 <ComponentExample name="toolbar/disabled"
   caption={"Disabling the group is not a look: the roving engine is removed, so there is no tab stop, no arrows and no report when a button is pressed."} />
-
-### Icons
 
 <ComponentExample name="toolbar/icons"
   caption={"icon takes description children, so an icon is rendered by the same tree the rest of the component uses; it is hidden from assistive technology because the label already names the button."} />

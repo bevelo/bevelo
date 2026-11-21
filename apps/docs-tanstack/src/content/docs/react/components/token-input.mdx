@@ -1,36 +1,85 @@
 ---
 title: "Token input"
-description: "A field of committed chips plus one text input for the next one, with an optional suggestion listbox. The host owns the token list: the component reports the next list and renders what comes back, so a refused token never appears. Use it for tags, labels, recipients and filters."
+description: "A text field that turns entries into removable tokens — tags, recipients, filters. Typing filters suggestions; Enter or comma commits a token."
 ---
 
 <ComponentMeta component="token-input" />
 
-## Examples
+TokenInput is a text field that turns entries into removable tokens — tags, recipients, filters. `tokens` is the committed list; typing in `inputValue` filters `suggestions`; Enter or comma commits.
 
-### Basic
+## Usage
+
+`tokens` is the `Token` array — each holds `id` and `label`. `inputValue`/`onInputValueChange` is the text being typed, `onTokensChange` reports the token list, `onQueryChange` reports the raw query for suggestion filtering. `suggestions` is the candidate list, `placeholder` hints at the empty state, `disabled` disables the whole control, and `label` names it.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<TokenInput
+  label="Labels"
+  tokens={tokens}
+  suggestions={["design", "api", "bug"]}
+  placeholder="Add a label…"
+  onTokensChange={setTokens}
+  onInputValueChange={setInput}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<TokenInput
+  label="Labels"
+  :tokens="tokens"
+  :suggestions="suggestions"
+  placeholder="Add a label…"
+  :on-tokens-change="setTokens"
+  :on-input-value-change="setInput"
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<TokenInput
+  label="Labels"
+  {tokens}
+  suggestions={suggestions}
+  placeholder="Add a label…"
+  onTokensChange={setTokens}
+  onInputValueChange={setInput}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<TokenInput
+  label="Labels"
+  tokens={tokens()}
+  suggestions={suggestions}
+  placeholder="Add a label…"
+  onTokensChange={setTokens}
+  onInputValueChange={setInput}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a token-input element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## Tokens Are Data, Text Is Draft
+
+`tokens` and `inputValue` are separate: committed entries are tokens, the in-progress text is the input. Backspace on an empty input removes the last token; each token has a remove affordance. `suggestions` filters against the query — pick one with the arrows and Enter, or type a new value and commit it.
 
 <ComponentExample name="token-input/basic"
   caption={"Two committed tokens and an uncontrolled input. Enter or comma commits what is typed; Backspace on an empty input removes the last token."} />
-
-### Suggestions
-
-<ComponentExample name="token-input/suggestions"
-  caption={"A suggestion list opens on the first matching character. Arrows move the highlight, Enter takes the highlighted suggestion, Escape closes the list."} />
-
-### Controlled input text
-
-<ComponentExample name="token-input/controlled-input"
-  caption={"inputValue makes the host own the text as well as the tokens, and onQueryChange reports every edit so a host can filter its own suggestion source."} />
-
-### A duplicate is refused
-
-<ComponentExample name="token-input/duplicate"
-  caption={"\"design\" is already committed. Type \"Design\" and press Enter: onTokensChange is not called, the chip count does not change and the text stays in the field."} />
-
-### Disabled
-
-<ComponentExample name="token-input/disabled"
-  caption={"A disabled field keeps its tokens visible but blocks the input, the chips and the listbox, and removes every tab stop inside it."} />
 
 ## Keyboard
 
