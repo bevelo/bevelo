@@ -15,14 +15,14 @@ import type { Page } from "playwright/test";
  * playwright.config.ts).
  */
 
-/** The docs sidebar, not the page's table of contents. */
+/** The docs sidebar's nav, not the page's table of contents. */
 function sidebar(page: Page) {
-  return page.locator("#nd-sidebar");
+  return page.locator('nav[aria-label="Docs"]');
 }
 
-/** One example figure on a page, scoped by its data-example id. */
+/** One example figure on a page: the figure wrapping the stage whose data-example id matches. */
 function exampleFigure(page: Page, id: string) {
-  return page.locator(`figure[data-example="${id}"]`).first();
+  return page.locator(`figure:has([data-example="${id}"])`).first();
 }
 
 test.describe("docs-tanstack: a framework component page", () => {
@@ -31,11 +31,11 @@ test.describe("docs-tanstack: a framework component page", () => {
 
     // The route's own head() and heading, rendered by the server.
     await expect(page).toHaveTitle("Button · ui-kit");
-    await expect(page.locator("#nd-page h1").first()).toContainText("Button");
+    await expect(page.locator("main article h1").first()).toContainText("Button");
 
     // The registry's six variants, one figure each, in registry order. Each
     // figure opens on its Preview tab over the prerendered markup.
-    const figures = await page.locator("#nd-page figure[data-example]").evaluateAll((elements) =>
+    const figures = await page.locator("main article [data-example]").evaluateAll((elements) =>
       elements.map((element) => element.getAttribute("data-example")),
     );
     expect(figures).toEqual([
@@ -78,7 +78,7 @@ test.describe("docs-tanstack: a framework component page", () => {
 
     await figure.locator("[data-example-content] button").first().click();
     await expect(log).toHaveText("pressed via mouse");
-    await figure.getByRole("button", { name: "Reset" }).click();
+    await figure.getByRole("button", { name: "Reset preview" }).click();
     await expect(log).toHaveText("nothing pressed yet");
   });
 });
@@ -96,7 +96,7 @@ test.describe("docs-tanstack: the other frameworks' pages", () => {
   for (const { section, label, marker } of frameworks) {
     test(`${label}'s button page mounts its own adapter's example`, async ({ page }) => {
       await page.goto(`/docs/${section}/components/button`);
-      await expect(page.locator("#nd-page h1").first()).toContainText("Button");
+      await expect(page.locator("main article h1").first()).toContainText("Button");
 
       const figure = exampleFigure(page, "button-basic");
       const host = figure.locator("[data-example-content]").first();
@@ -123,7 +123,7 @@ test.describe("docs-tanstack: the other frameworks' pages", () => {
     // button-on-click exists only as a React example; the Vue page's figure
     // list is the variants Vue actually ships.
     await page.goto("/docs/vue/components/button");
-    const figures = await page.locator("#nd-page figure[data-example]").evaluateAll((elements) =>
+    const figures = await page.locator("main article [data-example]").evaluateAll((elements) =>
       elements.map((element) => element.getAttribute("data-example")),
     );
     expect(figures).not.toContain("button-on-click");
@@ -137,7 +137,7 @@ test.describe("docs-tanstack: a core guide's examples", () => {
 
     // The guide marks examples across components; the loader resolves each
     // pair and every figure renders its own live example.
-    const figures = await page.locator("#nd-page figure[data-example]").evaluateAll((elements) =>
+    const figures = await page.locator("main article [data-example]").evaluateAll((elements) =>
       [...new Set(elements.map((element) => element.getAttribute("data-example")))],
     );
     expect(figures).toEqual(["virtual-list-basic", "virtual-list-scroll-to-index", "waterfall-basic"]);
@@ -148,7 +148,7 @@ test.describe("docs-tanstack: the old surfaces are gone", () => {
   test("/docs/components/<name> redirects to the React page", async ({ page }) => {
     await page.goto("/docs/components/button");
     await expect(page).toHaveURL(/\/docs\/react\/components\/button$/);
-    await expect(page.locator("#nd-page h1").first()).toContainText("Button");
+    await expect(page.locator("main article h1").first()).toContainText("Button");
   });
 
   test("/for/<framework> is not a route", async ({ page }) => {
@@ -195,8 +195,8 @@ test.describe("docs-tanstack: a guide page and its sidebar", () => {
   test("/docs/guides/styling renders its prose and marks its sidebar entry active", async ({ page }) => {
     await page.goto("/docs/guides/styling");
     await expect(page).toHaveTitle("Styling · ui-kit");
-    await expect(page.locator("#nd-page h1").first()).toContainText("Styling");
-    await expect(page.locator("#nd-page").getByText("The attributes are the API.").first()).toBeVisible();
+    await expect(page.locator("main article h1").first()).toContainText("Styling");
+    await expect(page.locator("main article").getByText("The attributes are the API.").first()).toBeVisible();
 
     // The sidebar knows where the reader is: the guide's own entry is the only
     // active one.
@@ -220,14 +220,17 @@ test.describe("docs-tanstack: a guide page and its sidebar", () => {
     // the rail follows the page.
     await shell.locator('a[href="/docs/react/components/dialog"]').click();
     await expect(page).toHaveURL(/\/docs\/react\/components\/dialog$/);
-    await expect(page.locator("#nd-page h1").first()).toContainText("Dialog");
+    await expect(page.locator("main article h1").first()).toContainText("Dialog");
     await expect(shell.locator('a[aria-current="page"]').first()).toHaveText("Dialog");
   });
 
   test("the framework sections are in the top bar's Frameworks menu", async ({ page }) => {
     await page.goto("/docs/react/components/button");
-    await page.getByRole("button", { name: "Frameworks" }).click();
-    const menu = page.locator(".site-menu-list");
+    // The desktop header's Sections nav; the panel opens on hover, like the
+    // reference's, and lists one link per framework section.
+    const header = page.locator("header:not([data-mobile-header])");
+    await header.getByRole("button", { name: "Frameworks" }).hover();
+    const menu = header.locator('nav[aria-label="Sections"] ul');
     for (const label of ["React", "Vue", "Svelte", "Solid", "Web Components"]) {
       await expect(menu.getByRole("link", { name: label, exact: true })).toBeVisible();
     }
@@ -239,30 +242,30 @@ test.describe("docs-tanstack: theme", () => {
   // rather than about the machine running the suite.
   test.use({ colorScheme: "light" });
 
-  test("the app's toggle flips class=dark and color-scheme, and remembers it", async ({ page }) => {
+  test("the app's toggle flips data-color-scheme and color-scheme, and remembers it", async ({ page }) => {
     await page.goto("/docs/react/components/button");
     const html = page.locator("html");
-    // The shell's own toggle: its accessible name states the next theme.
-    const toggle = page.getByRole("button", { name: /Switch to the (light|dark) theme/ });
+    // The shell's own toggle: one pressed button per theme in the Theme group.
+    // The store reflects onto data-color-scheme; color-scheme is the property
+    // light-dark() tokens resolve against.
+    const theme = page.getByRole("group", { name: "Theme" });
     const scheme = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
 
-    await expect(html).toHaveClass(/(^|\s)light(\s|$)/);
-    await expect(html).not.toHaveClass(/(^|\s)dark(\s|$)/);
-    expect(await scheme()).toBe("light");
+    await expect(html).toHaveAttribute("data-color-scheme", "system");
+    // "system" declares both schemes and lets the OS pick; emulated light.
+    expect(await scheme()).toContain("light");
 
-    await toggle.click();
-    await expect(html).toHaveClass(/(^|\s)dark(\s|$)/);
-    // The kit's tokens resolve light-dark() from color-scheme, so the class alone
-    // is not enough: the app has to move the property too.
+    await theme.getByRole("button", { name: "Dark", exact: true }).click();
+    await expect(html).toHaveAttribute("data-color-scheme", "dark");
     expect(await scheme()).toBe("dark");
 
     // The choice is stored and applied before paint on the next load.
     await page.reload();
-    await expect(html).toHaveClass(/(^|\s)dark(\s|$)/);
+    await expect(html).toHaveAttribute("data-color-scheme", "dark");
     expect(await scheme()).toBe("dark");
 
-    await toggle.click();
-    await expect(html).toHaveClass(/(^|\s)light(\s|$)/);
+    await theme.getByRole("button", { name: "Light", exact: true }).click();
+    await expect(html).toHaveAttribute("data-color-scheme", "light");
     expect(await scheme()).toBe("light");
   });
 });

@@ -18,12 +18,12 @@ import { expect, test } from "playwright/test";
 
 /** The docs page's own heading, not a heading in the table of contents. */
 function pageHeading(page: import("playwright/test").Page) {
-  return page.locator("#nd-page h1").first();
+  return page.locator("main article h1").first();
 }
 
 /** The docs sidebar, not the page's table of contents. */
 function sidebar(page: import("playwright/test").Page) {
-  return page.locator("#nd-sidebar");
+  return page.locator('nav[aria-label="Docs"]');
 }
 
 test.describe("docs: without JavaScript", () => {
@@ -44,9 +44,12 @@ test.describe("docs: without JavaScript", () => {
     // its Preview/Code tabs and its example's server-rendered markup. The live
     // mount is the only thing that needs script; the prerendered HTML is what a
     // reader without JavaScript gets.
-    const figures = page.locator("#nd-page figure[data-example]");
+    const figures = page.locator("main article figure[data-component]");
     expect(await figures.count()).toBe(6);
-    await expect(figures.first()).toHaveAttribute("data-example", "button-basic");
+    await expect(figures.first().locator("[data-example]").first()).toHaveAttribute(
+      "data-example",
+      "button-basic",
+    );
     await expect(figures.first().locator("p[data-log]").first()).toHaveText("nothing pressed yet");
 
     // The site chrome is server-rendered too: the sidebar with its links, and the
@@ -55,7 +58,7 @@ test.describe("docs: without JavaScript", () => {
     // Five frameworks each have a Button page; the sidebar's own entry for this
     // one is the React section's.
     await expect(sidebar(page).locator('a[href="/docs/react/components/button"]')).toBeVisible();
-    await expect(page.getByRole("button", { name: /Switch to the (light|dark) theme/ })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Theme" })).toBeVisible();
   });
 });
 
@@ -156,22 +159,31 @@ test.describe("docs: the reference pages", () => {
       }),
     ).toBeVisible();
     // Rendered as Markdown means list items and inline code, not the raw file.
-    await expect(page.locator("#nd-page li").first()).toContainText("Real SSR");
-    await expect(page.locator("#nd-page")).not.toContainText("title: Changelog");
+    await expect(page.locator("main article li").first()).toContainText("Real SSR");
+    await expect(page.locator("main article")).not.toContainText("title: Changelog");
   });
 });
 
 test.describe("docs: the sidebar and the search index", () => {
   test("the reference pages are sidebar entries that navigate", async ({ page }) => {
-    await page.goto("/docs/components/button");
+    // Pages outside every section share the overview sidebar: the shared
+    // folders and the top-level reference pages, without the framework trees.
+    await page.goto("/docs/tokens");
     const nav = sidebar(page);
-    for (const name of ["Tokens", "Data attributes", "Web elements", "Changelog"]) {
+    for (const name of ["Tokens", "Data attributes", "Changelog"]) {
       await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
     }
     await nav.getByRole("link", { name: "Tokens", exact: true }).click();
     await expect(page).toHaveURL(/\/docs\/tokens$/);
     await expect(pageHeading(page)).toContainText("Tokens");
     await expect(nav.getByRole("link", { name: "Tokens", exact: true })).toHaveAttribute("aria-current", "page");
+
+    // Web elements is a framework page: it lives in the Web Components section's
+    // own tree, which the sidebar shows once the reader is inside it.
+    await page.goto("/docs/web-components/web-elements");
+    await expect(
+      sidebar(page).getByRole("link", { name: "Web elements", exact: true }),
+    ).toBeVisible();
   });
 
   test("search finds a component page and a reference page", async ({ request }) => {
