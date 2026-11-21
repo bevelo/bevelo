@@ -13,6 +13,7 @@ import { Collapsible } from "@/components/collapsible";
 import { ComponentExample } from "@/components/component-example";
 import { ComponentCards, ComponentGrid } from "@/components/component-grid";
 import { ComponentIndex } from "@/components/component-index";
+import { CoreEntries, CoreExports } from "@/components/core-exports";
 import { ComponentMeta } from "@/components/component-meta";
 import { ComponentNotes, ComponentTable } from "@/components/component-table";
 import { DataAttributesTable } from "@/components/data-attributes";
@@ -229,6 +230,8 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     ComponentCards,
     ComponentGrid,
     ComponentIndex,
+    CoreEntries,
+    CoreExports,
     ChangelogPosts,
     Collapsible,
     StylingNote,
