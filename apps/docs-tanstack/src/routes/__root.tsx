@@ -70,7 +70,11 @@ function Root() {
         <HeadContent />
       </head>
       <body className="site-body">
-        <RootProvider components={{ Link }}>
+        {/* fumadocs' provider would mount next-themes on the same "theme"
+            storage key our preferences own, leaving class and
+            data-color-scheme to disagree; the kit's attribute system is the
+            only theme store here. */}
+        <RootProvider components={{ Link }} theme={{ enabled: false }}>
           <Preferences>
             <SitePreferences>
               <SiteHeader />
