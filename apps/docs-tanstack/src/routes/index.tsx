@@ -1,225 +1,285 @@
-import { ComponentIndex } from "@/components/component-index";
+import { BehaviorsPoster } from "@/components/home-behaviors";
+import {
+  AccordionCard,
+  CalendarCard,
+  ColorCard,
+  CommandCard,
+  NumberInputCard,
+  OTPCard,
+  RatingCard,
+  ResizableCard,
+  SegmentedCard,
+  SliderCard,
+  SwitchCard,
+  TabsCard,
+  TokenInputCard,
+  ToolbarCard,
+  TreeCard,
+} from "@/components/home-cards";
+import { hatch } from "@/components/home-patterns";
+import { Poster, StartPoster } from "@/components/home-posters";
+import {
+  AgentsTile,
+  AskPoster,
+  CanvasTile,
+  FlowTile,
+  OperatePoster,
+  SheetTile,
+  TimelineTile,
+  WeekTile,
+} from "@/components/home-tiles";
+import { PhoneShot, PhoneStrip } from "@/components/home-more";
+import { MobileNav } from "@/components/mobile-nav";
+import { Search } from "@/components/search";
 import { CopyPrompt } from "@/components/site/copy-prompt";
 import { HomeBlueprint } from "@/components/site/home-blueprint";
 import { Logo } from "@/components/site/logo";
-import { Stats } from "@/components/stats";
-import { source } from "@/lib/source";
-import { createFileRoute } from "@tanstack/react-router";
-// fumadocs' framework adapter: TanStack Router's Link, navigated inside the router.
 import { Link } from "fumadocs-core/framework";
+import { cn } from "cn";
+import { createFileRoute } from "@tanstack/react-router";
 
-const guides = [
-  {
-    url: "/docs/getting-started",
-    title: "Getting started",
-    summary: "Install the packages, and choose between a component that owns its DOM and an attaching layer over yours.",
-  },
-  {
-    url: "/docs/react/state-and-events",
-    title: "State and events (React)",
-    summary: "The barrel or a subpath, event aliases, JSX content, compound overlays, and which grouping component to use.",
-  },
-  {
-    url: "/docs/guides/styling",
-    title: "Styling",
-    summary: "The attributes are the API; tokens come from @ui-kit/styles by default, theming from data-theme.",
-  },
-  {
-    url: "/docs/guides/keyboard-and-focus",
-    title: "Keyboard and focus model",
-    summary: "One tab stop per group, roving tabindex, and why Escape is answered by the top layer only.",
-  },
-  {
-    url: "/docs/guides/server-rendering",
-    title: "Server rendering",
-    summary: "A description renders to a string with no DOM, React server-renders it, and hydration takes over.",
-  },
-  {
-    url: "/docs/guides/accessibility",
-    title: "Accessibility",
-    summary: "The APG patterns behind the components, what the tests assert, and what the audit documented.",
-  },
+const components = [
+  { name: "Color Picker", Card: ColorCard, phone: true },
+  { name: "Token Input", Card: TokenInputCard, phone: true },
+  { name: "Number Input", Card: NumberInputCard, phone: true },
+  { name: "Switch", Card: SwitchCard },
+  { name: "Resizable", Card: ResizableCard, phone: true },
+  { name: "Slider", Card: SliderCard },
+  { name: "Command", Card: CommandCard, phone: true },
+  { name: "Accordion", Card: AccordionCard },
+  { name: "Rating", Card: RatingCard },
+  { name: "Segmented Control", Card: SegmentedCard },
+  { name: "Calendar", Card: CalendarCard, phone: true },
+  { name: "Tabs", Card: TabsCard },
+  { name: "OTP Input", Card: OTPCard },
+  { name: "Tree", Card: TreeCard },
+  { name: "Toolbar", Card: ToolbarCard },
 ];
 
-const reference = [
-  {
-    url: "/docs/tokens",
-    title: "Tokens",
-    summary: "Every --ui-* custom property in the token file, with both halves of each light-dark() pair.",
-  },
-  {
-    url: "/docs/data-attributes",
-    title: "Data attributes",
-    summary: "The data-* and aria-* contract per family and per component, and the parts each component names.",
-  },
-  {
-    url: "/docs/web-components/web-elements",
-    title: "Web elements",
-    summary: "Tags, attributes and properties from the custom-element adapter, derived from each prop schema.",
-  },
-  {
-    url: "/docs/changelog",
-    title: "Changelog",
-    summary: "CHANGELOG.md rendered as a page: the milestones the git history closed.",
-  },
+const builds = [
+  { name: "Timeline", Tile: TimelineTile },
+  { name: "Week", Tile: WeekTile },
+  { name: "Agents", Tile: AgentsTile },
+  { name: "Spreadsheet", Tile: SheetTile },
+  { name: "Canvas", Tile: CanvasTile },
+  { name: "Workflow", Tile: FlowTile },
 ];
 
-function Rule() {
-  return <div aria-hidden className="site-rule" />;
-}
-
-function SectionLead({ children }: { children: React.ReactNode }) {
-  return <p className="site-section-lead">{children}</p>;
-}
-
-function Home() {
+function Rule({ className }: { className?: string }) {
   return (
-    <main className="site-home">
-      <h1 className="site-hero-title">
-        A component kit with its own kernel, for agents to build interfaces
-        nobody has specified yet.
-      </h1>
-
-      <div className="site-hero-grid">
-        <section aria-labelledby="home-kernel" className="site-poster">
-          <p id="home-kernel" className="site-command">/kernel</p>
-          <div className="site-essay">
-            <p className="site-essay-open">
-              Most kits hand an agent a finished component and hope the screen
-              matches. Ours hands it the whole stack.
-            </p>
-            <p>
-              The kernel decides what is open, focused and selected; the
-              components write that state to{" "}
-              <code>aria-*</code>, <code>data-*</code> and <code>data-part</code>;
-              and one stylesheet keys off the attributes the behaviour actually
-              sets.
-            </p>
-            <p>
-              So an agent that has learned one component has learned the shape
-              of every other one — and of the component nobody has written yet.
-            </p>
-            <p className="site-essay-sig">
-              That&rsquo;s <Logo label="ui-kit" className="site-lockup-inline" />.
-            </p>
-          </div>
-          <div className="site-poster-footer">
-            <Link href="/docs/getting-started">Start with the kernel</Link>
-            <Link href="/docs/react/components">Browse the components</Link>
-          </div>
-        </section>
-
-        <div className="site-hero-side">
-          <div className="site-hero-actions">
-            <Link className="site-button site-button-dark" href="/docs">
-              <span className="site-button-label">Read the Docs</span>
-              <span aria-hidden className="site-button-arrow">→</span>
-            </Link>
-            <CopyPrompt />
-          </div>
-          <figure className="site-blueprint">
-            <HomeBlueprint />
-            <figcaption className="site-blueprint-caption">
-              One listbox, three behaviours: the layer that holds it, the focus
-              that roves it, the buffer that jumps it.
-            </figcaption>
-          </figure>
-        </div>
-      </div>
-
-      <Rule />
-      <section aria-labelledby="home-behaviours" className="site-section">
-        <h2 id="home-behaviours" className="site-section-title">
-          Behaviours? What are those?
-        </h2>
-        <SectionLead>
-          They are the parts a component is made of: one tab stop per group,
-          arrow keys that rove, a popup on the top layer, a dismissal order, a
-          typeahead buffer, the ARIA a screen reader needs. The kit writes them
-          once, and every component is assembled from them.
-        </SectionLead>
-        <Stats />
-      </section>
-
-      <Rule />
-      <section aria-labelledby="home-components" className="site-section">
-        <h2 id="home-components" className="site-section-title">
-          And a component library <br />
-          built on top of them.
-        </h2>
-        <SectionLead>
-          Every component is made from the same behaviours and works in React,
-          Vue, Solid, Svelte and Web Components. Its page is generated from the
-          registry its examples run from, so the count below is the count that
-          ships.
-        </SectionLead>
-        <ComponentIndex />
-      </section>
-
-      <Rule />
-      <section aria-labelledby="home-guides" className="site-section site-section-two-up">
-        <div>
-          <h2 id="home-guides" className="site-section-title">
-            The decisions
-          </h2>
-          <SectionLead>
-            How the kit is put together, and why it is put together that way.
-          </SectionLead>
-        </div>
-        <ul className="site-index-list">
-          {guides.map((guide) => (
-            <li key={guide.url}>
-              <Link href={guide.url}>
-                <span className="site-index-title">{guide.title}</span>
-                <span className="site-index-summary">{guide.summary}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <Rule />
-      <section aria-labelledby="home-reference" className="site-section site-section-two-up">
-        <div>
-          <h2 id="home-reference" className="site-section-title">
-            The facts
-          </h2>
-          <SectionLead>
-            The generated reference: every token, every attribute, every tag,
-            and the changelog the git history closed.
-          </SectionLead>
-          <p className="site-muted">
-            {source.getPages().length} pages are generated from the component
-            registry, the token file, the attribute contract and the markdown in{" "}
-            <code>src/content/docs</code>.
-          </p>
-        </div>
-        <ul className="site-index-list">
-          {reference.map((entry) => (
-            <li key={entry.url}>
-              <Link href={entry.url}>
-                <span className="site-index-title">{entry.title}</span>
-                <span className="site-index-summary">{entry.summary}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <div className="site-final-actions">
-        <Link className="site-button site-button-dark" href="/docs/react/components">
-          <span className="site-button-label">Browse Components</span>
-          <span aria-hidden className="site-button-arrow">→</span>
-        </Link>
-        <CopyPrompt />
-      </div>
-    </main>
+    <div aria-hidden="true" className={cn("relative mb-4 h-[11px]", className)}>
+      <span className="absolute inset-x-0 top-[5px] h-px bg-[color-mix(in_oklab,var(--foreground)_30%,var(--canvas))]" />
+    </div>
   );
 }
 
-/**
- * The home page. What app/page.tsx was: the same sections, in the same order, fed
- * by the same registry. It has no head() of its own - the root's title, of the
- * site's name, is this page's title.
- */
-export const Route = createFileRoute("/")({ component: Home });
+function Section({
+  title,
+  children,
+}: {
+  title: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <>
+      <Rule className="mt-20 sm:mt-28" />
+      <div className="flex flex-col gap-4 pt-3 sm:gap-5 sm:pt-5">
+        <h2 className="text-4xl leading-[1.15] font-[450] tracking-[-0.045em] text-balance sm:text-6xl sm:leading-[1.08] lg:text-7xl">
+          {title}
+        </h2>
+        <p className="max-w-[50rem] text-lg leading-[1.5] tracking-[-0.015em] text-pretty text-foreground/70 sm:text-xl lg:text-2xl lg:leading-[1.45]">
+          {children}
+        </p>
+      </div>
+      <div aria-hidden="true" className="h-8 sm:h-10" />
+    </>
+  );
+}
+
+function HomePage() {
+  return (
+    <div className="relative flex flex-1 flex-col">
+      <MobileNav />
+      <Search />
+      <main data-width="wide" className="container flex-1 pt-6 pb-24 sm:pt-10">
+        <h1 className="text-5xl leading-none font-[450] tracking-[-0.045em] text-balance sm:text-6xl sm:leading-[1.08] lg:max-w-[13em] lg:text-7xl xl:text-8xl xl:leading-[1.02]">
+          A library of components for agents to build the next generation of
+          user interfaces.
+        </h1>
+        <div className="mt-8 grid grid-cols-1 gap-3 sm:mt-10 lg:grid-cols-[4fr_5fr] lg:gap-4">
+          <Poster tone="gray" pattern="none" body="gap-6 sm:gap-10">
+            <p className="-ms-[0.04em] text-[length:clamp(2.75rem,17cqi,6.5rem)] leading-[0.82] font-[450] tracking-[-0.06em]">
+              /build-a-component
+            </p>
+            <div className="flex max-w-[46rem] min-w-0 flex-col items-start gap-5 text-xl leading-[1.5] tracking-[-0.02em] text-pretty text-foreground 2xl:text-[1.375rem] [&_code]:border [&_code]:border-foreground/20 [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.8em] [&_code]:whitespace-nowrap [&_code]:text-foreground">
+              <p className="text-2xl leading-[1.4] tracking-[-0.025em] sm:leading-[1.3] 2xl:text-[1.75rem]">
+                Say we give an agent a Select component. It can build a Select.
+                Makes sense, right?
+              </p>
+              <p>
+                But what if, instead, we gave it the pieces that make up a
+                Select? The popup layer, choosing from the list, and finding an
+                option by typing.
+              </p>
+              <p>
+                Now not only can it build a Select, but it can build an
+                autocomplete, a combobox or even a new component we haven’t
+                thought of yet.
+              </p>
+              <p className="flex items-center gap-2">
+                That’s
+                <span className="flex items-center">
+                  <Logo
+                    role="img"
+                    aria-hidden={false}
+                    aria-label="UI Kit"
+                    className="inline-block h-[1em] w-auto"
+                  />
+                  .
+                </span>
+              </p>
+              <p>
+                We abstracted the complex interactions of user interfaces into
+                reusable components. And we taught agents how to build and how
+                to use them.
+              </p>
+            </div>
+          </Poster>
+          <div className="flex flex-col gap-3 max-lg:contents lg:gap-4">
+            <div className="grid grid-cols-2 gap-3 max-lg:order-first lg:gap-4">
+              <Link
+                href="/docs"
+                className="group/docs flex h-16 items-center justify-between gap-4 bg-foreground px-4 text-lg font-[450] tracking-[-0.03em] whitespace-nowrap text-background transition-colors outline-none hover:bg-foreground/85 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-blue max-[359px]:px-3 max-[359px]:text-base sm:h-20 sm:px-8 sm:text-2xl"
+              >
+                Read the Docs
+              </Link>
+              <CopyPrompt className="flex h-16 items-center justify-between gap-4 bg-blue-solid px-4 text-start text-lg font-[450] tracking-[-0.03em] whitespace-nowrap text-white transition-colors outline-none hover:bg-blue-solid-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-blue max-[359px]:px-3 max-[359px]:text-base sm:h-20 sm:px-8 sm:text-2xl" />
+            </div>
+            <Poster
+              tone="white"
+              pattern="blueprint"
+              body="justify-between gap-8"
+              className="flex-1"
+            >
+              <HomeBlueprint />
+            </Poster>
+          </div>
+        </div>
+        <Rule className="mt-20 sm:mt-28" />
+        <div className="flex flex-col gap-4 pt-3 sm:gap-5 sm:pt-5">
+          <h2 className="text-4xl leading-[1.15] font-[450] tracking-[-0.045em] text-balance sm:text-6xl sm:leading-[1.08] lg:text-7xl">
+            Components? What are those?
+          </h2>
+          <p className="max-w-[50rem] text-lg leading-[1.5] tracking-[-0.015em] text-pretty text-foreground/70 sm:text-xl lg:text-2xl lg:leading-[1.45]">
+            They are the pieces that make an interface work: keyboard
+            navigation, focus, selection, popups, drag and drop, and screen
+            reader support — composed once in core and rendered in five
+            frameworks.
+          </p>
+        </div>
+        <div className="mt-8 sm:mt-10">
+          <BehaviorsPoster />
+        </div>
+        <Rule className="mt-20 sm:mt-28" />
+        <div className="flex flex-col gap-4 pt-3 sm:gap-5 sm:pt-5">
+          <h2 className="text-4xl leading-[1.15] font-[450] tracking-[-0.045em] text-balance sm:text-6xl sm:leading-[1.08] lg:text-7xl">
+            How do I use components <br className="hidden sm:inline" />
+            to build interfaces?
+          </h2>
+          <p className="max-w-[50rem] text-lg leading-[1.5] tracking-[-0.015em] text-pretty text-foreground/70 sm:text-xl lg:text-2xl lg:leading-[1.45]">
+            You don’t. Ask your agent. We made them really good at it. The agent
+            picks the components it needs and wires them up in your framework.
+          </p>
+        </div>
+        <div className="mt-8 sm:mt-10">
+          <AskPoster />
+        </div>
+        <Section
+          title={
+            <>
+              We built a component library <br className="hidden sm:inline" />
+              to get you started.
+            </>
+          }
+        >
+          Every component is made from the same behaviors and works in React,
+          Vue, Svelte, Solid and Web Components.
+        </Section>
+        <PhoneStrip
+          names={components
+            .filter((item) => item.phone)
+            .map((item) => item.name)}
+          className="relative grid grid-cols-1 gap-3 max-sm:-mx-6 max-sm:flex max-sm:gap-6 max-sm:snap-x max-sm:snap-mandatory max-sm:-my-2 max-sm:overflow-x-auto max-sm:overflow-y-hidden max-sm:overscroll-x-contain max-sm:px-6 max-sm:py-2 max-sm:[scrollbar-width:none] sm:grid-cols-2 min-[80rem]:grid-cols-3"
+        >
+          {components.map((item) => (
+            <item.Card
+              key={item.name}
+              className={cn(
+                "max-sm:w-[calc(100vw-5rem)] max-sm:shrink-0 max-sm:snap-center",
+                !item.phone && "max-sm:hidden",
+              )}
+            />
+          ))}
+          {/* Fills the last cell when two to a row leaves one empty. */}
+          <div
+            aria-hidden="true"
+            className="hidden border border-frame sm:block min-[80rem]:hidden"
+            style={hatch}
+          />
+        </PhoneStrip>
+        <Section
+          title={
+            <>
+              We taught agents to generate <br className="hidden sm:inline" />
+              any interface from components.
+            </>
+          }
+        >
+          Add the UI Kit skill to your agent. It learns all the components and
+          how they fit together. It writes less code and gets more of it right.
+        </Section>
+        <PhoneStrip
+          names={builds.map((item) => item.name)}
+          className="relative grid grid-cols-1 gap-3 max-sm:-mx-6 max-sm:flex max-sm:gap-6 max-sm:snap-x max-sm:snap-mandatory max-sm:-my-2 max-sm:items-start max-sm:overflow-x-auto max-sm:overflow-y-hidden max-sm:overscroll-x-contain max-sm:px-6 max-sm:py-2 max-sm:[scrollbar-width:none] lg:grid-cols-2 lg:gap-4"
+        >
+          {builds.map((item) => (
+            <PhoneShot key={item.name} width={720}>
+              <item.Tile />
+            </PhoneShot>
+          ))}
+        </PhoneStrip>
+        <Rule className="mt-20 sm:mt-28" />
+        <div className="flex flex-col gap-4 pt-3 sm:gap-5 sm:pt-5">
+          <h2 className="text-4xl leading-[1.15] font-[450] tracking-[-0.045em] text-balance sm:text-6xl sm:leading-[1.08] lg:text-7xl">
+            And we made them really good <br className="hidden sm:inline" />
+            at using what they build.
+          </h2>
+          <p className="max-w-[50rem] text-lg leading-[1.5] tracking-[-0.015em] text-pretty text-foreground/70 sm:text-xl lg:text-2xl lg:leading-[1.45]">
+            They read the page and work the controls directly, without
+            screenshots. That makes them more than twice as fast, at less than
+            half the cost.
+          </p>
+        </div>
+        <div className="mt-8 sm:mt-10">
+          <OperatePoster />
+        </div>
+        <div className="mt-3 lg:mt-4">
+          <StartPoster />
+        </div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:mt-4 lg:gap-4">
+          <Link
+            href="/docs/react/components"
+            className="flex h-16 items-center bg-foreground px-6 text-xl font-[450] tracking-[-0.03em] whitespace-nowrap text-background transition-colors outline-none hover:bg-foreground/85 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-blue sm:h-20 sm:px-8 sm:text-2xl"
+          >
+            Browse Components
+          </Link>
+          <CopyPrompt className="flex h-16 items-center justify-between gap-4 bg-blue-solid px-6 text-start text-xl font-[450] tracking-[-0.03em] whitespace-nowrap text-white transition-colors outline-none hover:bg-blue-solid-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-blue sm:h-20 sm:px-8 sm:text-2xl" />
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export const Route = createFileRoute("/")({
+  component: HomePage,
+});
