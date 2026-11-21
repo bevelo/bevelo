@@ -40,6 +40,15 @@ MentionMenu is React-only today; the snippet shows the React API.
 <ComponentExample name="mention-menu/basic"
   caption={"Type @ and a name. The list opens under the caret and filters as the query grows; Enter or a press inserts the name, and the log shows the text after the insertion and the range that was replaced."} />
 
+<ComponentExample name="mention-menu/commands"
+  caption={"The same component with trigger set to /. The content element carries the trigger it matched, which is what the stylesheet sets the monospace row for, and keywords let a command answer to a word that is not in its label."} />
+
+<ComponentExample name="mention-menu/groups"
+  caption={"Rows are grouped into announced groups with a heading and a rule between them, each row carries an icon and a hint, and insert writes the id instead of the label. The disabled row is visible and skipped by the keyboard."} />
+
+<ComponentExample name="mention-menu/controlled"
+  caption={"text puts the host in charge of the field, which reports every change through onTextChange, insertion included. The second field is disabled: it shows the text, announces the state and never opens the list."} />
+
 ## Keyboard
 
 <ComponentTable component="mention-menu" />

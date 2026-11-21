@@ -59,6 +59,15 @@ A timeline does not select, expand or navigate — it presents a sequence. Statu
 <ComponentExample name="timeline/statuses"
   caption={"The four statuses side by side. Each one is a word in the item as well as a data-status hook, which is what keeps the state visible without relying on colour."} />
 
+<ComponentExample name="timeline/horizontal"
+  caption={"orientation=horizontal lays the events out along one axis. Only the data attribute and the stylesheet change: the list stays an ordered list of the same items."} />
+
+<ComponentExample name="timeline/times"
+  caption={"Only ISO 8601 times become a datetime value. A date, a date-time and a time of day all qualify; words such as yesterday stay display text and get no datetime attribute."} />
+
+<ComponentExample name="timeline/empty"
+  caption={"No items renders an empty ordered list. The component has no empty state of its own, so the host places the message next to it, or hides the timeline."} />
+
 ## Keyboard
 
 <ComponentTable component="timeline" />

@@ -81,6 +81,18 @@ Web components do not ship a token-input element yet; the snippets cover React, 
 <ComponentExample name="token-input/basic"
   caption={"Two committed tokens and an uncontrolled input. Enter or comma commits what is typed; Backspace on an empty input removes the last token."} />
 
+<ComponentExample name="token-input/suggestions"
+  caption={"A suggestion list opens on the first matching character. Arrows move the highlight, Enter takes the highlighted suggestion, Escape closes the list."} />
+
+<ComponentExample name="token-input/controlled-input"
+  caption={"inputValue makes the host own the text as well as the tokens, and onQueryChange reports every edit so a host can filter its own suggestion source."} />
+
+<ComponentExample name="token-input/duplicate"
+  caption={"\"design\" is already committed. Type \"Design\" and press Enter: onTokensChange is not called, the chip count does not change and the text stays in the field."} />
+
+<ComponentExample name="token-input/disabled"
+  caption={"A disabled field keeps its tokens visible but blocks the input, the chips and the listbox, and removes every tab stop inside it."} />
+
 ## Keyboard
 
 <ComponentTable component="token-input" />

@@ -1,23 +1,39 @@
 ---
 title: "Waterfall chart"
-description: "The spans of one distributed trace on a shared time axis: a row per span, a bar from its start to its end, indented by depth and openable like a tree. Use it to answer where the time went in one request, not to compare unrelated series — the bars are one trace, so the axis is a property of the data."
+description: "A span chart — horizontal bars showing ranges on a shared axis, with expandable rows for nested spans. Selection and expansion are separate."
 ---
 
 <ComponentMeta component="waterfall-chart" />
 
-## Examples
+WaterfallChart is a span chart — horizontal bars showing ranges on a shared axis, with expandable rows for nested spans. `selectedId` picks the active span; `expanded` opens parent rows to reveal children.
 
-### A trace
+## Usage
+
+`spans` is the `WaterfallSpan` list — each holds an id, label, start/end and optional children. `selectedId`/`defaultSelectedId` the chosen span, `expanded`/`defaultExpanded` the open parents, `onSelect`/`onExpandedChange` report changes, `maxTicks` limits the axis labels, `label` names the chart, and `emptyLabel` names the empty state.
+
+```tsx
+<WaterfallChart
+  label="Build timeline"
+  spans={spans}
+  selectedId={selected}
+  onSelect={setSelected}
+  onExpandedChange={setExpanded}
+/>
+```
+
+<Callout>
+WaterfallChart is React-only today; the snippet shows the React API.
+</Callout>
+
+## Select and Expand Are Different
+
+`selectedId` marks the active span — click or keyboard selects it. `expanded` is the set of open parent ids — expanding reveals children without selecting the parent. Both are controlled lists reported whole through their callbacks. `maxTicks` keeps the axis readable by thinning labels on dense charts.
 
 <ComponentExample name="waterfall-chart/trace"
   caption={"A checkout request with two open branches. Press a row to select it: the dashed mark follows the selected span's start, and the line under the chart says what the host was told."} />
 
-### Collapsed rows
-
 <ComponentExample name="waterfall-chart/collapsed"
   caption={"Every branch starts shut, so one row is all the chart renders and each toggle stays where it was. The two buttons are the host driving the same expansion state the toggles and the arrow keys drive."} />
-
-### Empty
 
 <ComponentExample name="waterfall-chart/empty"
   caption={"No spans renders one listitem with the empty label and an axis with a single tick, so the chart keeps its shape instead of collapsing to nothing. The host decides whether an empty trace is worth showing."} />

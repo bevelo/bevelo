@@ -85,6 +85,15 @@ Web components do not ship a resizable element yet; the snippets cover React, Vu
 <ComponentExample name="resizable/constraints"
   caption={"Each panel has its own minimum and maximum. A separator stops when either neighbour reaches a limit, and Home/End jump to the edges the pair allows."} />
 
+<ComponentExample name="resizable/vertical"
+  caption={"direction=vertical stacks the panels and swaps the arrow pair. The container gives the group the height the separator drags need."} />
+
+<ComponentExample name="resizable/disabled"
+  caption={"disabled drops every separator from the tab order and refuses drags and keys; the sizes the group already has are kept."} />
+
+<ComponentExample name="resizable/reset"
+  caption={"The group owns its sizes, so the way to set them from outside is to replace the panels array. A changed defaultSize is a new layout and reseeds the group."} />
+
 ## Keyboard
 
 <ComponentTable component="resizable" />

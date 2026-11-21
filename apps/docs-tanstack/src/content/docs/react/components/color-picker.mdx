@@ -1,36 +1,84 @@
 ---
 title: "Color picker"
-description: "A trigger showing the current colour and a panel with a saturation/brightness square, a hue strip, a hex field and optional presets. The panel is a non-modal dialog positioned against the trigger and portalled into the layer root, so a clipped ancestor cannot cut it off."
+description: "A colour field with a popup picker — saturation/brightness area, hue slider, hex input and presets. value/defaultValue hold the colour string; format picks the output."
 ---
 
 <ComponentMeta component="color-picker" />
 
-## Examples
+ColorPicker is a colour field with a popup picker — saturation/brightness area, hue slider, hex input and presets. `value`/`defaultValue` hold the colour string; `format` picks the output representation.
 
-### Basic
+## Usage
+
+`value`/`defaultValue` hold the colour (default `"#000000"`), `onValueChange` reports it in the chosen `format` (`"hex"`, `"rgb"`, `"hsl"`…). `presets` adds swatch shortcuts, `clearable` is not a prop — an empty value is the host's call, `disabled` disables the field, `label` names it, `parts` renders the compound pieces for custom layouts.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<ColorPicker
+  label="Accent colour"
+  defaultValue="#3366ff"
+  format="hex"
+  presets={["#3366ff", "#22c55e", "#f59e0b"]}
+  onValueChange={(color) => console.log(color)}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<ColorPicker
+  label="Accent colour"
+  default-value="#3366ff"
+  format="hex"
+  :presets="presets"
+  :on-value-change="changed"
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<ColorPicker label="Accent colour" defaultValue="#3366ff" format="hex" {presets} onValueChange={changed} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<ColorPicker
+  label="Accent colour"
+  defaultValue="#3366ff"
+  format="hex"
+  presets={presets}
+  onValueChange={(color) => console.log(color)}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a color-picker element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## A Field, Not Just a Popup
+
+The component is a labelled field that opens a picker popup — the value lives in the field, the popup edits it. `format` controls what `onValueChange` reports; the field itself accepts typed input in the same format. `presets` render as swatch buttons that set the value directly.
 
 <ComponentExample name="color-picker/basic"
   caption={"An uncontrolled picker with a starting colour. Every change is reported as normalised hex and written to a log below."} />
 
-### Controlled
-
 <ComponentExample name="color-picker/controlled"
   caption={"value is the host's. onValueChange reports the candidate, and the swatch follows only because the callback writes it back; the reset button shows the host can also set it from outside."} />
-
-### Formats
 
 <ComponentExample name="color-picker/formats"
   caption={"format changes only how the trigger writes the colour out; the value inside the panel is the same in all three. The labels are accessible names only, so the format is shown as text here."} />
 
-### Presets
-
 <ComponentExample name="color-picker/presets"
   caption={"presets adds swatch buttons at the bottom of the panel. Choosing one commits its colour through the same path as dragging the square."} />
-
-### Disabled
-
-<ComponentExample name="color-picker/disabled"
-  caption={"A disabled picker cannot open from the trigger or from the api, and the trigger is a disabled button with aria-disabled. The colour is still shown."} />
 
 ## Keyboard
 

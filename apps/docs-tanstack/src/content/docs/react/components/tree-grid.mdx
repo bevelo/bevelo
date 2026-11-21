@@ -1,28 +1,95 @@
 ---
 title: "Tree grid"
-description: "A tree flattened into rows with a column grid laid over it: an expand/collapse twisty and a label in the first column, and the host's own cells beside them. Use it for a file listing with sizes or dates, an outline with owners, or any hierarchy that has facts per row."
+description: "A grid whose rows form a hierarchy — expandable rows with columns of data. Combines tree expansion with tabular columns; the APG tree grid pattern."
 ---
 
 <ComponentMeta component="tree-grid" />
 
-## Examples
+TreeGrid is a grid whose rows form a hierarchy — expandable rows with columns of data. It combines [tree](/docs/components/tree) expansion with [table](/docs/components/table) columns; the APG tree grid pattern.
 
-### A file tree with two columns
+## Usage
+
+`columns` defines the columns, `items` the `TreeItem` hierarchy. `expanded`/`defaultExpanded` control which branches are open, `selection` is `"none"`, `"single"` or `"multiple"`, `selected` holds the chosen row ids, `onExpandedChange`/`onSelectionChange` report changes, `stickyHeader` keeps headers visible, `caption`/`label` name the grid, `indent` sets the per-level offset, and `emptyLabel` names the empty state.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<TreeGrid
+  label="Files"
+  columns={columns}
+  items={files}
+  selection="single"
+  selected={selected}
+  onSelectionChange={setSelected}
+  onExpandedChange={setExpanded}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<TreeGrid
+  label="Files"
+  :columns="columns"
+  :items="files"
+  selection="single"
+  :selected="selected"
+  :on-selection-change="pick"
+  :on-expanded-change="expanded"
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<TreeGrid
+  label="Files"
+  {columns}
+  items={files}
+  selection="single"
+  {selected}
+  onSelectionChange={pick}
+  onExpandedChange={expanded}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<TreeGrid
+  label="Files"
+  columns={columns}
+  items={files}
+  selection="single"
+  selected={selected()}
+  onSelectionChange={setSelected}
+  onExpandedChange={setExpanded}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a tree-grid element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## Rows That Open
+
+Each row can expand to reveal children — Right arrow expands or enters, Left collapses or leaves, and the grid's columns apply to every level. `selection` works across the whole visible tree; `expanded` is the set of open node ids, reported whole through `onExpandedChange`.
 
 <ComponentExample name="tree-grid/basic"
   caption={"Two branches start open and the size column is filled by the host from a lookup by item id. Expansion is internal here; the selection is the host's, so the log under the grid shows what a press reports."} />
 
-### Expansion controlled by the host
-
 <ComponentExample name="tree-grid/controlled-expansion"
   caption={"Passing expanded hands the open set to the host, so buttons outside the grid open every branch or close them all. The grid reports what its twisties ask for and renders exactly the set it is given."} />
 
-### Multiple selection
-
 <ComponentExample name="tree-grid/multiple-selection"
   caption={"selection=\"multiple\" lets a row toggle in and out of the set; the grid adds aria-multiselectable and the log reads the host's array back in the order the presses made it."} />
-
-### A disabled branch
 
 <ComponentExample name="tree-grid/disabled-branch"
   caption={"The expanded \"secret\" row is disabled, and disabled inherits: its children are rendered and announced but none of them can be focused, expanded or selected. Arrows step over the whole subtree; the twisty on the parent is inert too."} />

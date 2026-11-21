@@ -1,0 +1,48 @@
+---
+title: "Button group"
+description: "Several buttons as one labelled unit — an attached row or column of related actions. ARIA and CSS, not behaviour: each button keeps its own tab stop."
+---
+
+<ComponentMeta component="button-group" />
+
+ButtonGroup is several buttons as one labelled unit — an attached row or column of related actions. It is ARIA and CSS, not behaviour: the group is one named unit for assistive technology, while each button keeps its own tab stop and reports its own press.
+
+## Usage
+
+`label` is required — it is the group's accessible name, and the component cannot invent one. `orientation` is `"horizontal"` or `"vertical"`, `spaced` separates the buttons, `attached` draws them as one unit. Children are the `Button`s; `render` replaces the container element while keeping the group's attributes.
+
+```tsx
+<ButtonGroup label="Document actions" orientation="horizontal">
+  <Button label="Save draft" onClick={save} />
+  <Button label="Preview" onClick={preview} />
+  <Button label="Publish" onClick={publish} />
+</ButtonGroup>
+```
+
+<Callout>
+ButtonGroup is a React-level layout primitive — the other frameworks compose the same `role="group"`, `aria-label` and `data-attached` attributes by hand, as the examples show.
+</Callout>
+
+## Not a Roving Group
+
+This deliberately does not manage focus: Tab reaches every button in DOM order and the arrow keys stay the host's business — an editor toolbar, a split button, a group of links all behave differently. A roving group where focus and selection move together is [toggle-group](/docs/components/toggle-group), a different component.
+
+<Example id="button-group-horizontal" />
+
+<Example id="button-group-vertical" />
+
+<Example id="button-group-spaced" />
+
+<Example id="button-group-formatting" />
+
+## Keyboard
+
+<ComponentTable component="button-group" />
+
+## Notes
+
+<ComponentNotes component="button-group" />
+
+## API
+
+<PropsTable component="button-group" />

@@ -83,6 +83,15 @@ Arrow keys move between visible nodes — Right expands or moves to the first ch
 <ComponentExample name="tree/basic"
   caption={"Two branches start open. Arrows move, Right and Left expand and collapse, Enter or Space selects, and the selection is rendered by the host from onSelect."} />
 
+<ComponentExample name="tree/controlled-expansion"
+  caption={"Passing expanded hands the open set to the host, so buttons outside the tree can open every branch or close them all and the tree renders exactly that."} />
+
+<ComponentExample name="tree/disabled"
+  caption={"A disabled tree renders its rows and the selected one but has no tab stop, no keys and no reports, so a host that needs the state visible can still show it."} />
+
+<ComponentExample name="tree/disabled-branch"
+  caption={"The expanded \"secret\" row is disabled, and disabled inherits: its children are announced as disabled too and none of them is focusable. indent={24} widens the per-level padding."} />
+
 ## Keyboard
 
 <ComponentTable component="tree" />

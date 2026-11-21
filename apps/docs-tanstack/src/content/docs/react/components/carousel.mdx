@@ -1,36 +1,100 @@
 ---
 title: "Carousel"
-description: "Slides on one axis, moved by the arrow buttons, the dots, the keyboard and an optional timer. The focusable region owns the arrow keys while the buttons stay ordinary controls, and the track is translated by @ui-kit/motion, which ends the movement immediately when reduced motion is requested."
+description: "A sliding panel of slides — images, cards, steps. index/defaultIndex control the position, loop wraps the ends, swipe enables touch, autoplayMs advances on a timer."
 ---
 
 <ComponentMeta component="carousel" />
 
-## Examples
+Carousel is a sliding panel of slides — images, cards, steps. `index`/`defaultIndex` control the position, `loop` wraps the ends, `swipe` enables touch, and `autoplayMs` advances on a timer.
 
-### Basic
+## Usage
+
+`slideCount` is the number of slides, `index`/`defaultIndex` the current one, `onIndexChange` reports changes. `loop` wraps past the ends, `orientation` is `"horizontal"` or `"vertical"`, `swipe` enables pointer drag, `autoplayMs` auto-advances (0 = off), `reducedMotion` respects the user's motion preference, `children` is the slide content as a `Child[]` description tree, and `label` names the region.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Carousel
+  label="Highlights"
+  slideCount={3}
+  index={index}
+  loop
+  autoplayMs={5000}
+  onIndexChange={setIndex}
+>
+  {[slide1, slide2, slide3]}
+</Carousel>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Carousel
+  label="Highlights"
+  :slide-count="3"
+  :index="index"
+  loop
+  :autoplay-ms="5000"
+  :on-index-change="moved"
+  :children="slides"
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Carousel
+  label="Highlights"
+  slideCount={3}
+  {index}
+  loop
+  autoplayMs={5000}
+  onIndexChange={moved}
+  children={slides}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Carousel
+  label="Highlights"
+  slideCount={3}
+  index={index()}
+  loop
+  autoplayMs={5000}
+  onIndexChange={setIndex}
+>
+  {[slide1, slide2, slide3]}
+</Carousel>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a carousel element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## Position Is State
+
+`index` names the visible slide; `onIndexChange` reports every move — button, swipe, keyboard or autoplay. `loop` wraps the ends so slide 0 follows the last; `autoplayMs` pauses on hover/focus and respects `reducedMotion`. Keyboard arrows move between slides; the region is labelled so assistive technology announces "slide 2 of 3".
 
 <ComponentExample name="carousel/basic"
   caption={"Four text slides with no loop. The arrows, the dots and the keyboard all report through onIndexChange, and previous is disabled on the first slide."} />
 
-### Looping
-
 <ComponentExample name="carousel/loop"
   caption={"loop wraps the arrows and the arrow keys past both ends, so neither button is ever disabled. The log shows the index coming back to the first slide."} />
-
-### Controlled index
 
 <ComponentExample name="carousel/controlled"
   caption={"index is owned here. The internal arrows still report a change, and once the host writes the next index back the track moves; the host buttons do the same from outside."} />
 
-### Vertical
-
 <ComponentExample name="carousel/vertical"
   caption={"orientation vertical stacks the slides and switches the keys to ArrowDown and ArrowUp; the horizontal arrows are ignored. The track translates on the Y axis."} />
-
-### Autoplay
-
-<ComponentExample name="carousel/autoplay"
-  caption={"With autoplayMs set the carousel advances on its own, pauses while it has focus or the pointer is over it, and stops at the last slide because loop is false. Reduced motion turns the timer off entirely."} />
 
 ## Keyboard
 

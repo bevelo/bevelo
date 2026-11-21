@@ -1,0 +1,79 @@
+---
+title: "Waterfall"
+description: "A masonry layout — items flow into the shortest column, like a Pinterest board. columns/gap control the grid; onVisibleChange reports which items are on screen."
+---
+
+<ComponentMeta component="waterfall" />
+
+Waterfall is a masonry layout — items flow into the shortest column, like a Pinterest board. `columns`/`gap` control the grid; `onVisibleChange` reports which items are on screen.
+
+## Usage
+
+`items` is the `WaterfallItem` list, `columns` the column count (default 2), `gap` the spacing in px, `height` an optional fixed height, `children` extra content, `label` names the region, and `onVisibleChange` reports the ids currently visible for lazy-loading.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Waterfall
+  label="Gallery"
+  items={photos}
+  columns={3}
+  gap={12}
+  onVisibleChange={(ids) => preload(ids)}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Waterfall label="Gallery" :items="photos" :columns="3" :gap="12" :on-visible-change="visible" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Waterfall label="Gallery" items={photos} columns={3} gap={12} onVisibleChange={visible} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Waterfall
+  label="Gallery"
+  items={photos}
+  columns={3}
+  gap={12}
+  onVisibleChange={(ids) => preload(ids)}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a waterfall element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## Shortest Column Wins
+
+Each item lands in the column with the least height, so tall and short items interleave without leaving gaps — the masonry effect. `onVisibleChange` reports which item ids are in the viewport so the host can lazy-load images; `columns`/`gap` tune the grid.
+
+<Example id="waterfall-basic" />
+
+<Example id="waterfall-visible" />
+
+## Keyboard
+
+<ComponentTable component="waterfall" />
+
+## Notes
+
+<ComponentNotes component="waterfall" />
+
+## API
+
+<PropsTable component="waterfall" />

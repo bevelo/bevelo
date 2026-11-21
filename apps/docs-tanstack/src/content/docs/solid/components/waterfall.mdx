@@ -1,31 +1,76 @@
 ---
 title: "Waterfall"
-description: "A masonry grid: each item drops into whichever column is currently shortest, so a tall card does not leave a hole under a short one. Placement is a pure function of the items you pass and their heights, and the component renders the result absolutely over a spacer that carries the content height."
+description: "A masonry layout — items flow into the shortest column, like a Pinterest board. columns/gap control the grid; onVisibleChange reports which items are on screen."
 ---
 
 <ComponentMeta component="waterfall" />
 
-## Examples
+Waterfall is a masonry layout — items flow into the shortest column, like a Pinterest board. `columns`/`gap` control the grid; `onVisibleChange` reports which items are on screen.
 
-### Basic
+## Usage
+
+`items` is the `WaterfallItem` list, `columns` the column count (default 2), `gap` the spacing in px, `height` an optional fixed height, `children` extra content, `label` names the region, and `onVisibleChange` reports the ids currently visible for lazy-loading.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Waterfall
+  label="Gallery"
+  items={photos}
+  columns={3}
+  gap={12}
+  onVisibleChange={(ids) => preload(ids)}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Waterfall label="Gallery" :items="photos" :columns="3" :gap="12" :on-visible-change="visible" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Waterfall label="Gallery" items={photos} columns={3} gap={12} onVisibleChange={visible} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Waterfall
+  label="Gallery"
+  items={photos}
+  columns={3}
+  gap={12}
+  onVisibleChange={(ids) => preload(ids)}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a waterfall element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## Shortest Column Wins
+
+Each item lands in the column with the least height, so tall and short items interleave without leaving gaps — the masonry effect. `onVisibleChange` reports which item ids are in the viewport so the host can lazy-load images; `columns`/`gap` tune the grid.
 
 <ComponentExample name="waterfall/basic"
   caption={"Six cards of different heights in two columns. Each lands in the shortest column at the time it is placed, so the columns stay roughly level."} />
 
-### Reported visible items
-
 <ComponentExample name="waterfall/visible"
   caption={"A fixed-height grid parent gives the component a viewport of its own, so its scroller scrolls. Scroll the cards and onVisibleChange reports the ids currently intersecting the viewport."} />
 
-### Column count edge cases
+## Keyboard
 
-<ComponentExample name="waterfall/columns"
-  caption={"columns={0} is normalised to one column, and four columns with three items leaves the last column empty: the count is a layout instruction, not a promise about the data."} />
-
-### Gap
-
-<ComponentExample name="waterfall/gap"
-  caption={"gap is vertical only: it is the space between two cards stacked in the same column, while the horizontal gutter stays the card's own padding."} />
+<ComponentTable component="waterfall" />
 
 ## Notes
 

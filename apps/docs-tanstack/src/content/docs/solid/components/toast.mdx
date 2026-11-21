@@ -79,6 +79,15 @@ toast.addEventListener("ui-dismiss", (event) => {
 <ComponentExample name="toast/basic"
   caption={"Messages the host adds and the component removes on a timer. Each message dismisses itself after 4000 ms, and the dismissal is reported so the host can drop it from its own list."} />
 
+<ComponentExample name="toast/statuses"
+  caption={"The four statuses, none of which expires: an absent duration means the message stays until it is dismissed. The error message is announced assertively, the others politely."} />
+
+<ComponentExample name="toast/position"
+  caption={"position is written to the region as a data attribute and is otherwise the stylesheet's decision. The buttons change it so the attribute can be inspected; this stylesheet does not position the region."} />
+
+<ComponentExample name="toast/schedule"
+  caption={"One message with a duration but a schedule the example supplies: it stores the callback instead of starting a timer, so the auto-dismiss only happens when a person fires it. The same seam lets a test run time at its own pace."} />
+
 ## Keyboard
 
 <ComponentTable component="toast" />

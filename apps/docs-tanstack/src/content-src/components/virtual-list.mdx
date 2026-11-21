@@ -1,29 +1,82 @@
 ---
 title: "Virtual list"
-description: "A windowed list: the element is the scroller and only the rows in view exist in the DOM. Rows are empty, fixed-height placeholders keyed by data-index that the host either fills itself or lets renderRow fill, so a list of thousands stays cheap while the content stays the host's business."
+description: "A long list rendered as a window — only the visible rows plus overscan are in the DOM, so thousands of items stay fast. count/itemSize describe the data; the component windows it."
 ---
 
 <ComponentMeta component="virtual-list" />
 
-## Examples
+VirtualList is a long list rendered as a window — only the visible rows plus overscan are in the DOM, so thousands of items stay fast. `count`/`itemSize` describe the data; the component windows it.
 
-### Basic
+## Usage
+
+`count` is the total item count, `itemSize` the row height in px, `height` the viewport height, `overscan` how many extra rows render beyond the edges (default 3). `label` names the list. The component does not know your data — it reports which indexes are visible through its render prop / scoped slot so the host renders only those.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<VirtualList
+  label="Messages"
+  count={messages.length}
+  itemSize={48}
+  height={400}
+>
+  {(index) => <MessageRow message={messages[index]} />}
+</VirtualList>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<VirtualList label="Messages" :count="messages.length" :item-size="48" :height="400">
+  <template #item="{ index }">
+    <MessageRow :message="messages[index]" />
+  </template>
+</VirtualList>
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<VirtualList label="Messages" count={messages.length} itemSize={48} height={400} let:index>
+  <MessageRow message={messages[index]} />
+</VirtualList>
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<VirtualList
+  label="Messages"
+  count={messages.length}
+  itemSize={48}
+  height={400}
+>
+  {(index) => <MessageRow message={messages[index()]} />}
+</VirtualList>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a virtual-list element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## The Window, Not the Data
+
+VirtualList owns the scroll math — which indexes are visible, the spacer heights above and below — and hands the host a render callback for just those indexes. `itemSize` must be the real row height or the spacers drift; variable-height rows need a measured variant. `overscan` trades a little extra DOM for smoother scrolling at the edges.
 
 <Example id="virtual-list-basic" />
 
-### Empty
-
 <Example id="virtual-list-empty" />
-
-### Jump to a row
 
 <Example id="virtual-list-scroll-to-index" />
 
-### Overscan
-
 <Example id="virtual-list-overscan" />
-
-### Rows as JSX
 
 <Example id="virtual-list-render-row" />
 

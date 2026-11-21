@@ -1,33 +1,78 @@
 ---
 title: "Sortable"
-description: "A list whose rows reorder by pointer or keyboard, with the gap between rows animated closed. The order is controlled: a drag only shows a prospective order and onReorder tells the host what to render next."
+description: "A list the user can reorder by dragging — keyboard accessible, with gap animations as items move. onReorder reports the new id order."
 ---
 
 <ComponentMeta component="sortable" />
 
-## Examples
+Sortable is a list the user can reorder by dragging — keyboard accessible, with gap animations as items move. `onReorder` reports the new id order.
 
-### Reorder a list
+## Usage
+
+`items` is the `SortableItem` list — each holds an `id` and render content. `orientation` is `"vertical"` or `"horizontal"`, `activationDistance` is how far a pointer must travel before a drag starts (default 4px, so clicks still work), `animateGaps` animates the space a dragged item leaves, `gapDurationMs` tunes that animation, `disabled` disables dragging, `label` names the list, and `onReorder` reports the reordered id array.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Sortable
+  label="Playlist"
+  items={tracks}
+  orientation="vertical"
+  onReorder={(ids) => setOrder(ids)}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Sortable label="Playlist" :items="tracks" orientation="vertical" :on-reorder="reordered" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Sortable label="Playlist" items={tracks} orientation="vertical" onReorder={reordered} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Sortable
+  label="Playlist"
+  items={tracks}
+  orientation="vertical"
+  onReorder={(ids) => setOrder(ids)}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a sortable element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## Drag Is a Proposal
+
+`onReorder` fires with the new id order when a drag completes — the host owns the data and re-renders in the new order. `activationDistance` keeps clicks and text selection working; `animateGaps` makes room for the dragged item as siblings slide aside. Keyboard: Space lifts an item, arrows move it, Space drops — the same reorder without a pointer.
+
+`gapDurationMs` tunes the settle animation; `reducedMotion` flattens it for users who prefer less movement.
 
 <ComponentExample name="sortable/vertical"
   caption={"Drag a row past its neighbours, or focus it and press Space, arrow to a new position, then Space again. The committed order is reported below."} />
 
-### Horizontal
-
 <ComponentExample name="sortable/horizontal"
   caption={"orientation=horizontal opens the gap along the x axis and uses Left/Right for both focus and the lifted row."} />
-
-### Disabled
 
 <ComponentExample name="sortable/disabled"
   caption={"A disabled list has no tab stop and ignores pointer drags; the rows stay in the order the host rendered."} />
 
-### Longer activation distance
-
 <ComponentExample name="sortable/distance"
   caption={"activationDistance is the pointer travel that turns a press into a drag. At 24px a short press or a click never reorders, which is what a list of links wants."} />
-
-### Slower or instant gaps
 
 <ComponentExample name="sortable/gap-speed"
   caption={"gapDurationMs decides how long the other rows take to slide into their new slots, and animateGaps={false} removes the motion entirely — the rows jump. Both keep the order the drop reported."} />

@@ -1,19 +1,37 @@
 ---
 title: "Direction"
-description: "Sets the writing direction for everything inside it. It renders a dir attribute rather than a class, so the browser's own bidi algorithm, the logical CSS properties and every kit component inside it read the same direction from one source."
+description: "A wrapper that sets text direction for its subtree — dir=\"rtl\" for right-to-left locales, nested for mixed-direction content."
 ---
 
 <ComponentMeta component="direction" />
 
-## Examples
+Direction is a wrapper that sets text direction for its subtree — `dir="rtl"` for right-to-left locales, nested for mixed-direction content.
 
-### Right to left
+## Usage
+
+`direction` is `"ltr"` or `"rtl"` (default `"ltr"`), `children` is the content it wraps as a `Child[]` description tree.
+
+```tsx
+<Direction direction="rtl">
+  {[{ tag: "p", children: ["مرحبا بالعالم"] }]}
+</Direction>
+```
+
+<Callout>
+Direction is React-only today; the snippet shows the React API.
+</Callout>
+
+## A Wrapper, Not a Provider
+
+Direction renders a `dir` attribute on its element — it does not flip the whole document or register a context. Nest it where a subtree needs a different direction; the kit's components read the DOM direction for arrow-key and layout mirroring. For page-wide RTL, set `dir` on `<html>` instead.
 
 <Example id="direction-rtl" />
 
-### An LTR island
-
 <Example id="direction-nested" />
+
+## Keyboard
+
+<ComponentTable component="direction" />
 
 ## Notes
 
