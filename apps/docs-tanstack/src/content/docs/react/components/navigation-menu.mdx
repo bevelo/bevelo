@@ -1,31 +1,70 @@
 ---
 title: "Navigation menu"
-description: "A bar of section triggers, each opening a page-level region. It is a menubar with panels rather than a drawer: one panel is open at a time, its content is page content, and opening it does not trap focus."
+description: "A site navigation bar with dropdown panels — disclosure navigation, not a command menu. Items can hold links or nested panels; hoverDelay tunes the intent window."
 ---
 
 <ComponentMeta component="navigation-menu" />
 
-## Examples
+NavigationMenu is a site navigation bar with dropdown panels — disclosure navigation, not a command menu. Items can hold links or nested panels; `hoverDelay` tunes the intent window before a panel opens.
 
-### Basic
+## Usage
+
+`items` is the `NavigationMenuItem` tree — each node can be a link or hold children that form a panel. `orientation` is `"horizontal"` or `"vertical"`, `openId`/`onOpenChange` control which panel is open (by item id), `hoverDelay` sets the hover intent (default 120ms), `label` names the nav, and `id` sets the root id.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<NavigationMenu
+  label="Main"
+  items={nav}
+  openId={openId}
+  onOpenChange={setOpenId}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<NavigationMenu label="Main" :items="nav" :open-id="openId" :on-open-change="opened" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<NavigationMenu label="Main" items={nav} {openId} onOpenChange={opened} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<NavigationMenu
+  label="Main"
+  items={nav}
+  openId={openId()}
+  onOpenChange={setOpenId}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a navigation-menu element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## Disclosure, Not Commands
+
+Unlike [menu](/docs/components/menu), the items are navigation — links the user follows, not commands that fire. `openId` names which item's panel is open; `onOpenChange` reports the id or `undefined` when all close. Hover opens after `hoverDelay`; click pins it open; Escape closes the panel and returns focus to its trigger.
 
 <ComponentExample name="navigation-menu/basic"
   caption={"Three sections, each with a panel of page links. A click, Enter or ArrowDown opens a panel; hovering opens it after the delay; Escape closes it and returns focus to the trigger."} />
 
-### Controlled
-
 <ComponentExample name="navigation-menu/controlled"
   caption={"With openId passed in, hovering and pressing report a requested value but the panel only changes when the host writes it back. The buttons here are the host."} />
-
-### Instant hover
-
-<ComponentExample name="navigation-menu/instant-hover"
-  caption={"hoverDelay 0 opens on the first pointerenter instead of after the default 120 ms, which is useful for a bar whose panels are cheap to build."} />
-
-### Vertical
-
-<ComponentExample name="navigation-menu/vertical"
-  caption={"orientation vertical swaps the arrow pair to Up and Down and opens on ArrowRight. The keys follow the axis that points into the panel."} />
 
 ## Keyboard
 

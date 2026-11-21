@@ -1,26 +1,47 @@
 ---
 title: "Steps"
-description: "Progress through a fixed sequence, as a list. Each step says whether it is done, current or still ahead, and an interactive step reports a request to jump — the component never moves the flow itself."
+description: "A progress indicator for a multi-step flow — plan, details, review. The current step is named by id; completed steps are derived from the order, not stored separately."
 ---
 
 <ComponentMeta component="steps" />
 
-## Examples
+Steps is a progress indicator for a multi-step flow — plan, details, review. The current step is named by id; completed steps are derived from the order, not stored separately.
 
-### A horizontal flow
+## Usage
+
+`items` is the `StepItem` list in order. `current` is the id of the active step — everything before it renders as complete, everything after as upcoming. `orientation` is `"horizontal"` or `"vertical"`, `onSelect` reports a step the user activates (click/Enter on a reachable step), `label` names the list, and `disabled` is not a prop — reachability is the host's call through `onSelect`.
+
+```tsx
+<Steps
+  label="Checkout"
+  items={[
+    { id: "cart", label: "Cart" },
+    { id: "shipping", label: "Shipping" },
+    { id: "payment", label: "Payment" },
+    { id: "review", label: "Review" },
+  ]}
+  current="shipping"
+  onSelect={(id) => goTo(id)}
+/>
+```
+
+<Callout>
+Steps is React-only today; the snippet shows the React API.
+</Callout>
+
+## Order Is the State
+
+There is no `completed` array — a step is complete because it comes before `current` in `items`. `onSelect` fires when the user activates a step; whether that step is reachable (can the user jump back to cart from payment?) is the host's decision in the handler. `orientation` flips the layout without changing the semantics.
 
 <ComponentExample name="steps/horizontal"
   caption={"Three steps with the second current. aria-current=step is what a screen reader announces; the visual emphasis is the stylesheet's read of the same state."} />
 
-### A vertical flow
-
 <ComponentExample name="steps/vertical"
   caption={"vertical for a long wizard. The same ids and states, a different axis — the announced orientation changes with it."} />
 
-### At the end
+## Keyboard
 
-<ComponentExample name="steps/complete"
-  caption={"The last step current and the earlier ones done. A completed flow keeps the same shape, so a reader can look back at what they did."} />
+<ComponentTable component="steps" />
 
 ## Notes
 

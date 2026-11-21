@@ -1,23 +1,51 @@
 ---
 title: "Breadcrumb"
-description: "The path to the current page, as a navigation landmark. It collapses the middle when the trail is long, so a deep path keeps its root and its last steps instead of wrapping onto three lines."
+description: "A trail of links showing where the current page sits in the hierarchy — the APG breadcrumb pattern. Long trails collapse to first, ellipsis and last."
 ---
 
 <ComponentMeta component="breadcrumb" />
 
-## Examples
+Breadcrumb is a trail of links showing where the current page sits in the hierarchy — the APG breadcrumb pattern. Long trails collapse to first, ellipsis and last.
 
-### A short trail
+## Usage
+
+`items` is the `BreadcrumbItem` list — each holds `label` and `href`; the last item is the current page and renders as text, not a link. `maxItems` collapses longer trails (default 4), `separator` sets the divider character, `label` names the nav landmark, and `onNavigate` reports a click with the item and event so the host can intercept.
+
+```tsx
+<Breadcrumb
+  label="Breadcrumb"
+  items={[
+    { label: "Docs", href: "/docs" },
+    { label: "Components", href: "/docs/components" },
+    { label: "Button" },
+  ]}
+  onNavigate={(item, event) => track(item.label)}
+/>
+```
+
+<Callout>
+Breadcrumb is React-only today; the snippet shows the React API.
+</Callout>
+
+## Collapse, Don't Scroll
+
+When `items` exceeds `maxItems`, the trail keeps the first and last entries and replaces the middle with an ellipsis — the current page is always visible. `separator` is a text prop, so "/", "›" or an icon description all work. The last item is `aria-current="page"` and is not a link.
+
+`onNavigate` fires before navigation so the host can preventDefault or track; keyboard users Tab through the links as usual.
 
 <Example id="breadcrumb-basic" />
 
-### Collapsed
+<Example id="root" />
+
+<Example id="docs" />
+
+<Example id="page" />
 
 <Example id="breadcrumb-collapsed" />
 
-### A different separator
+## Keyboard
 
-<Example id="breadcrumb-separator" />
+<ComponentTable component="breadcrumb" />
 
 ## Notes
 

@@ -1,33 +1,76 @@
 ---
 title: "Pagination"
-description: "A labelled navigation landmark of page buttons, with Previous and Next at either end and ellipses where the range is truncated. The page is the host's state: the component renders the page it is given, clamped, and reports every activation, so nothing the host holds can disagree with what is on screen."
+description: "Page controls for a long list — previous/next, numbered pages and ellipsis for gaps. The host owns the page count; the component reports the requested page."
 ---
 
 <ComponentMeta component="pagination" />
 
-## Examples
+Pagination is the page control for a long list — previous/next, numbered pages and ellipsis for gaps. The host owns the page count and the current page; the component reports the requested page.
 
-### Basic
+## Usage
+
+`pageCount` is the total pages, `page`/`defaultPage` the current one (controlled/uncontrolled), `onPageChange` reports the request. `siblingCount` sets how many pages show on each side of the current (default 1), `disabled` disables the whole control, and `label` names the nav.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Pagination
+  page={page}
+  pageCount={pageCount}
+  siblingCount={1}
+  onPageChange={setPage}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Pagination :page="page" :page-count="pageCount" :sibling-count="1" :on-page-change="go" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Pagination {page} pageCount={pageCount} siblingCount={1} onPageChange={go} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Pagination
+  page={page()}
+  pageCount={pageCount}
+  siblingCount={1}
+  onPageChange={setPage}
+/>
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a pagination element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## The Host Owns the Count
+
+`pageCount` is required truth — the component does not know how many pages exist, it only knows how to ask for one. `siblingCount` controls the density: 1 shows current ±1 plus first/last, higher values show more neighbors before ellipsis appears. `page` outside the range is clamped to the valid set.
 
 <ComponentExample name="pagination/basic"
   caption={"Eight pages with the page held in the host. Pressing a number, Previous or Next reports the new page, and the nav re-renders from it."} />
 
-### Truncated range
-
 <ComponentExample name="pagination/truncated"
   caption={"Twenty-four pages with page 12 current: the first and last pages stay, one neighbour on each side of the current page is shown, and both gaps become ellipses."} />
-
-### Sibling count
 
 <ComponentExample name="pagination/siblings"
   caption={"The same page and page count with siblingCount 0 and 2. The number is how many pages sit on each side of the current one, in addition to the first and the last."} />
 
-### Out-of-range page
-
 <ComponentExample name="pagination/clamped"
   caption={"The host holds 999 for a five-page list. The nav renders page 5 and clamps, rather than rendering nothing; the first press reports the clamped page back to the host."} />
-
-### Disabled
 
 <ComponentExample name="pagination/disabled"
   caption={"A disabled nav is one landmark with every control disabled: nothing can be pressed and no page button is in the tab order."} />

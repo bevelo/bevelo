@@ -1,0 +1,58 @@
+---
+title: "Steps"
+description: "A progress indicator for a multi-step flow — plan, details, review. The current step is named by id; completed steps are derived from the order, not stored separately."
+---
+
+<ComponentMeta component="steps" />
+
+Steps is a progress indicator for a multi-step flow — plan, details, review. The current step is named by id; completed steps are derived from the order, not stored separately.
+
+## Usage
+
+`items` is the `StepItem` list in order. `current` is the id of the active step — everything before it renders as complete, everything after as upcoming. `orientation` is `"horizontal"` or `"vertical"`, `onSelect` reports a step the user activates (click/Enter on a reachable step), `label` names the list, and `disabled` is not a prop — reachability is the host's call through `onSelect`.
+
+```tsx
+<Steps
+  label="Checkout"
+  items={[
+    { id: "cart", label: "Cart" },
+    { id: "shipping", label: "Shipping" },
+    { id: "payment", label: "Payment" },
+    { id: "review", label: "Review" },
+  ]}
+  current="shipping"
+  onSelect={(id) => goTo(id)}
+/>
+```
+
+<Callout>
+Steps is React-only today; the snippet shows the React API.
+</Callout>
+
+## Order Is the State
+
+There is no `completed` array — a step is complete because it comes before `current` in `items`. `onSelect` fires when the user activates a step; whether that step is reachable (can the user jump back to cart from payment?) is the host's decision in the handler. `orientation` flips the layout without changing the semantics.
+
+<Example id="steps-horizontal" />
+
+<Example id="plan" />
+
+<Example id="details" />
+
+<Example id="review" />
+
+<Example id="steps-vertical" />
+
+<Example id="account" />
+
+## Keyboard
+
+<ComponentTable component="steps" />
+
+## Notes
+
+<ComponentNotes component="steps" />
+
+## API
+
+<PropsTable component="steps" />

@@ -1,31 +1,73 @@
 ---
 title: "Timeline"
-description: "An ordered list of events, each with a status and an optional time, for showing how something progressed. It is presentational by design: it owns no interaction and no clock, and the host supplies every time and status."
+description: "A vertical or horizontal list of events in order — status changes, activity, history. Items carry a label, optional detail and a status; the component lays them out, the host supplies the data."
 ---
 
 <ComponentMeta component="timeline" />
 
-## Examples
+Timeline is a vertical or horizontal list of events in order — status changes, activity, history. Items carry a label, optional detail and a status; the component lays them out, the host supplies the data.
 
-### Basic
+## Usage
+
+`items` is the `TimelineItem` list — each holds a label, optional detail text and a status. `orientation` is `"vertical"` (default) or `"horizontal"`, `label` names the list, and `disabled` is not a prop — a timeline is presentation, not a control.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Timeline
+  label="Order history"
+  items={events}
+/>
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Timeline label="Order history" :items="events" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Timeline label="Order history" items={events} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Timeline label="Order history" items={events} />
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<Callout>
+Web components do not ship a timeline element yet; the snippets cover React, Vue, Svelte and Solid.
+</Callout>
+
+## Presentation, Not Control
+
+A timeline does not select, expand or navigate — it presents a sequence. Status drives the marker's appearance (pending, active, done, failed); the detail is optional secondary text. `orientation` changes the layout axis only; the item order is always chronological.
 
 <Example id="timeline-basic" />
 
-### Every status
+<Example id="scheduled" />
+
+<Example id="migrated" />
+
+<Example id="deploying" />
+
+<Example id="verify" />
 
 <Example id="timeline-statuses" />
 
-### Horizontal
+## Keyboard
 
-<Example id="timeline-horizontal" />
-
-### Machine-readable times
-
-<Example id="timeline-times" />
-
-### Empty
-
-<Example id="timeline-empty" />
+<ComponentTable component="timeline" />
 
 ## Notes
 

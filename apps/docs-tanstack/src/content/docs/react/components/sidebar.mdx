@@ -1,26 +1,47 @@
 ---
 title: "Sidebar"
-description: "A collapsible navigation shell. It owns the open state and the landmark; the host owns everything inside it and the control that toggles it, because the toggle normally lives in a header the shell does not render."
+description: "A navigation rail that docks to the left or right edge of the layout — collapsible to icons or hidden off-canvas. It owns the open state; the host owns the nav content."
 ---
 
 <ComponentMeta component="sidebar" />
 
-## Examples
+Sidebar is a navigation rail that docks to the left or right edge of the layout — collapsible to icons or hidden off-canvas. It owns the open state; the host owns the nav content.
 
-### Open by default
+## Usage
+
+`open`/`defaultOpen` control the rail (default open), `onOpenChange` reports changes. `side` is `"left"` or `"right"`, `collapsible` is `"offcanvas"` (slides fully away) or `"icon"` (shrinks to an icon strip), `children` is the nav content as a `Child[]` description tree, and `label` names the complementary landmark.
+
+```tsx
+<Sidebar
+  open={open}
+  onOpenChange={setOpen}
+  side="left"
+  collapsible="icon"
+  label="Main navigation"
+  children={navItems}
+/>
+```
+
+<Callout>
+Sidebar is React-only today; the snippet shows the React API.
+</Callout>
+
+## Two Ways to Collapse
+
+`collapsible="offcanvas"` slides the whole rail away — the page reclaims the width; `"icon"` shrinks it to a strip of icons so the nav stays reachable. `side` picks the edge; the rail is a `complementary` landmark so assistive technology announces it separately from the main content.
 
 <ComponentExample name="sidebar/basic"
   caption={"A navigation shell with three links. The shell is a named navigation landmark, so a screen reader can jump straight to it."} />
 
-### Icon rail
-
 <ComponentExample name="sidebar/collapsed"
   caption={"collapsible=icon keeps the links mounted and hides their labels, which is the state a rail is in when the window is narrow. The links are still reachable, so the landmark stays useful."} />
 
-### With the host's own toggle
-
 <ComponentExample name="sidebar/toggle"
   caption={"The shell reports every open request; the button below is the host's, so the shortcut and the storage stay where the app already keeps them."} />
+
+## Keyboard
+
+<ComponentTable component="sidebar" />
 
 ## Notes
 
