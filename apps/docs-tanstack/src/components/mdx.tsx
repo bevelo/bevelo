@@ -1,13 +1,26 @@
 import { Card, Cards } from "@/components/card";
+import {
+  CodeBlockTab,
+  CodeBlockTabs,
+  CodeBlockTabsList,
+  CodeBlockTabsTrigger,
+  FrameworkTabs,
+  StyleTabs,
+} from "@/components/code-tabs";
+import { ChangelogPosts } from "@/components/changelog-posts";
 import { CodeBlock, Pre } from "@/components/code";
+import { Collapsible } from "@/components/collapsible";
 import { ComponentExample } from "@/components/component-example";
+import { ComponentCards, ComponentGrid } from "@/components/component-grid";
 import { ComponentIndex } from "@/components/component-index";
 import { ComponentMeta } from "@/components/component-meta";
 import { ComponentNotes, ComponentTable } from "@/components/component-table";
 import { DataAttributesTable } from "@/components/data-attributes";
 import { Frame } from "@/components/frame";
+import { FrameworkContent } from "@/components/site-preferences";
 import { PropsTable } from "@/components/props-table";
 import { Stats } from "@/components/stats";
+import { StylingNote } from "@/components/styling-note";
 import { TokensTable } from "@/components/tokens-table";
 import { WebElementsTable } from "@/components/web-elements";
 import { cn } from "cn";
@@ -203,8 +216,22 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
         {children}
       </Frame>
     ),
+    // remark-npm's install blocks and the guide tabs, as the reference maps them.
+    CodeBlockTabs,
+    CodeBlockTabsList,
+    CodeBlockTabsTrigger,
+    CodeBlockTab,
+    FrameworkTab: CodeBlockTab,
+    FrameworkTabs,
+    FrameworkContent,
+    StyleTabs,
     ComponentExample,
+    ComponentCards,
+    ComponentGrid,
     ComponentIndex,
+    ChangelogPosts,
+    Collapsible,
+    StylingNote,
     ComponentMeta,
     ComponentNotes,
     ComponentTable,

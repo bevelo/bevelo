@@ -84,4 +84,24 @@ function useReaderFramework(): Framework {
   return framework;
 }
 
-export { FrameworkCheck, PageFramework, SitePreferences, useReaderFramework, useSection };
+/** Content for one framework inside a shared page: it renders only while the
+ * reader's framework is the named one, like a framework tab's body. */
+function FrameworkContent({
+  value,
+  children,
+}: {
+  value: Framework;
+  children: ReactNode;
+}) {
+  const [framework] = useFramework();
+  return framework === value ? children : null;
+}
+
+export {
+  FrameworkCheck,
+  FrameworkContent,
+  PageFramework,
+  SitePreferences,
+  useReaderFramework,
+  useSection,
+};

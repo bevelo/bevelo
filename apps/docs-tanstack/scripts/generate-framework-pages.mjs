@@ -142,14 +142,14 @@ for (const [section, frameworkDir] of frameworks) {
     written.push(section + "/" + name);
   }
   // The components index is shared prose too; it lists every component. Its
-  // <ComponentIndex /> is bound to this framework so the cards stay inside the
+  // <ComponentGrid /> is bound to this framework so the cards stay inside the
   // section instead of falling through to the redirecting shared pages.
   const indexSource = join(sharedDir, "index.mdx");
   const indexTarget = join(targetDir, "index.mdx");
   if (existsSync(indexSource)) {
     const content = readFileSync(indexSource, "utf8").replace(
-      /<ComponentIndex\s*\/>/g,
-      `<ComponentIndex framework="${section}" />`,
+      /<ComponentGrid\s*\/>/g,
+      `<ComponentGrid framework="${section}" />`,
     );
     if (!existsSync(indexTarget) || readFileSync(indexTarget, "utf8") !== content) {
       writeFileSync(indexTarget, content);

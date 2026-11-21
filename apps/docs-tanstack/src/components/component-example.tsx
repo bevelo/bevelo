@@ -2,6 +2,7 @@ import { CodeBlock } from "@/components/code";
 import { CopyButton } from "@/components/copy-button";
 import { Frame } from "@/components/frame";
 import { ResetButton } from "@/components/reset-button";
+import { StylingNote } from "@/components/styling-note";
 import { StackedPanel, TabBar, tabSelected } from "@/components/code-tabs";
 import { ExamplePreview } from "@/components/example-preview";
 import { isDocsFramework, runtimeFramework, useExamplePageData } from "@/lib/example-data";
@@ -230,6 +231,10 @@ export function ComponentExample({
                 >
                   {preview}
                 </div>
+                <StylingNote
+                  packageName={`@ui-kit/${framework === "web-components" ? "web" : framework}`}
+                  className="absolute end-1.5 bottom-1.5"
+                />
               </StackedPanel>
               <StackedPanel
                 inactive={view !== "code"}

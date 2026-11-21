@@ -200,7 +200,11 @@ writeFileSync(
     'description: "Every component in the kit: its live examples, keyboard table, notes and the props its runtime schema declares."',
     "---",
     "",
-    "<ComponentIndex />",
+    "<Callout>",
+    "  To learn how to use and style the components, see the [guide](../index).",
+    "</Callout>",
+    "",
+    "<ComponentGrid />",
     "",
   ].join("\n"),
 );

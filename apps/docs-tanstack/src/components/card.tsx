@@ -10,7 +10,7 @@ function Card({
   href,
 }: {
   title: string;
-  description?: string;
+  description?: string | undefined;
   href: string;
 }) {
   return (
