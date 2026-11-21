@@ -1,0 +1,55 @@
+---
+title: Get Started
+description: Let an agent read your components and call their actions.
+---
+
+`snapshot`, `query` and `act` from `@ui-kit/core` connect an agent to the interface on your page. The agent reads the same accessibility tree a screen reader announces, finds elements by name, and runs the real event path — a click is a click, a press dispatches keydown and keyup.
+
+In this example, an agent reads a text field labeled "Project name" and changes it from "Apollo" to "Atlas".
+
+## Read the Page
+
+After your components render, call `snapshot`:
+
+```ts
+import { snapshot } from "@ui-kit/core";
+
+const page = snapshot();
+```
+
+`snapshot` walks the described UI once and returns the page's nodes plus the focused ref. Each node carries its ARIA `role`, accessible `name`, `states`, a field's `value`, and — for kit components — the `component` it is, the `actions` its api offers, and `confirm` when a change needs a person's approval. Refs are stable within a session: the same element keeps the same `ref` across snapshots until it leaves the page.
+
+## Find the Field
+
+`query` finds nodes without paying for a full snapshot:
+
+```ts
+import { query } from "@ui-kit/core";
+
+const fields = query({ text: "project name", kind: "textbox" });
+```
+
+`text` matches a name, component or text content by whole words; `kind` keeps one component kind; `within` narrows to a node named by ref or words. It is read-only — it never opens anything.
+
+## Change the Value
+
+`act` takes one action or an ordered list of them. Each step names its node by `ref` or by `target` — its accessible name or component kind — and asks for one of five kinds: `click`, `focus`, `press` with a `key`, `type` with `text`, or `invoke`, which calls one of the component's own api methods.
+
+```ts
+import { act } from "@ui-kit/core";
+
+const result = act([
+  { kind: "click", target: "project name" },
+  { kind: "type", target: "project name", text: "Atlas" },
+]);
+```
+
+The `AgentResult` reports `ok`, the `ref` it ran against, the `value` it left, and the `changes` it caused; on failure `reason` says why. A step on a node carrying `confirm` is refused with `confirmation-required` unless the step sets `confirmed: true` — the contract's way of saying a person approved the change, which an agent cannot self-approve.
+
+## Go Further
+
+- [Reference](/docs/agents/connect-an-agent/reference) has every signature and the data the surface returns.
+- [Observe changes](/docs/agents/connect-an-agent/observe-changes) keeps the agent informed when someone else changes the UI.
+- [History and undo](/docs/agents/connect-an-agent/history-and-undo) journals `act` calls so a person can take them back.
+- [WebMCP](/docs/agents/connect-an-agent/webmcp) exposes the same verbs as browser-native tools.
+- [Your components](/docs/agents/connect-an-agent/your-components) gives a custom component a name, its actions and semantic undo.

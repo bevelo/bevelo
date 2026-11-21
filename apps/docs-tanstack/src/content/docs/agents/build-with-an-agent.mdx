@@ -1,0 +1,165 @@
+---
+title: Build with an Agent
+description: Give an agent the right context, build a small version, and check how it behaves.
+---
+
+Tell the agent what you're building, which framework you use, and how the component should behave. It can compose ui-kit's components and reach for its interaction behaviors to put it together.
+
+## Give It the Docs
+
+`@ui-kit/core` ships a skill for the agents that build with the kit, at `skills/ui-kit/` in the published package. It matches the version you installed, which the latest docs online cannot promise. Point the agent at it:
+
+<FrameworkContent value="react">
+
+```text
+This project uses React and ui-kit (@ui-kit/react). Read
+node_modules/@ui-kit/core/skills/ui-kit/SKILL.md and the references
+it names to see what's available.
+```
+
+</FrameworkContent>
+<FrameworkContent value="vue">
+
+```text
+This project uses Vue and ui-kit (@ui-kit/vue). Read
+node_modules/@ui-kit/core/skills/ui-kit/SKILL.md and the references
+it names to see what's available.
+```
+
+</FrameworkContent>
+<FrameworkContent value="svelte">
+
+```text
+This project uses Svelte and ui-kit (@ui-kit/svelte). Read
+node_modules/@ui-kit/core/skills/ui-kit/SKILL.md and the references
+it names to see what's available.
+```
+
+</FrameworkContent>
+<FrameworkContent value="solid">
+
+```text
+This project uses Solid and ui-kit (@ui-kit/solid). Read
+node_modules/@ui-kit/core/skills/ui-kit/SKILL.md and the references
+it names to see what's available.
+```
+
+</FrameworkContent>
+<FrameworkContent value="web-components">
+
+```text
+This project uses Web Components and ui-kit (@ui-kit/web). Read
+node_modules/@ui-kit/core/skills/ui-kit/SKILL.md and the references
+it names to see what's available.
+```
+
+</FrameworkContent>
+
+The skill's `SKILL.md` routes by task: `references/compose.md` for shipped components, `references/behaviors.md` for the interaction factories on custom surfaces, `references/agent-ready.md` for making an interface legible to `snapshot`/`act`/`observe`, and `references/testing.md` for `@ui-kit/testing`. The docs site's [llms.txt](/llms.txt) maps every guide when the agent wants the long form. [The ui-kit skill](./skills) says how the skill is installed and what it covers.
+
+## Describe the Interaction
+
+Give the agent a concrete example of what someone should be able to do. For an emoji picker:
+
+<FrameworkContent value="react">
+
+```text
+Build an emoji picker in React using ui-kit (@ui-kit/react).
+
+Add a search input and a grid of emoji. Down from the search input
+should move focus to the first result. Arrow keys move through the
+grid, and Enter selects an emoji. Announce the selection to screen readers.
+
+Use our existing styles.
+```
+
+</FrameworkContent>
+<FrameworkContent value="vue">
+
+```text
+Build an emoji picker in Vue using ui-kit (@ui-kit/vue).
+
+Add a search input and a grid of emoji. Down from the search input
+should move focus to the first result. Arrow keys move through the
+grid, and Enter selects an emoji. Announce the selection to screen readers.
+
+Use our existing styles.
+```
+
+</FrameworkContent>
+<FrameworkContent value="svelte">
+
+```text
+Build an emoji picker in Svelte using ui-kit (@ui-kit/svelte).
+
+Add a search input and a grid of emoji. Down from the search input
+should move focus to the first result. Arrow keys move through the
+grid, and Enter selects an emoji. Announce the selection to screen readers.
+
+Use our existing styles.
+```
+
+</FrameworkContent>
+<FrameworkContent value="solid">
+
+```text
+Build an emoji picker in Solid using ui-kit (@ui-kit/solid).
+
+Add a search input and a grid of emoji. Down from the search input
+should move focus to the first result. Arrow keys move through the
+grid, and Enter selects an emoji. Announce the selection to screen readers.
+
+Use our existing styles.
+```
+
+</FrameworkContent>
+<FrameworkContent value="web-components">
+
+```text
+Build an emoji picker as a web component using ui-kit (@ui-kit/web).
+
+Add a search input and a grid of emoji. Down from the search input
+should move focus to the first result. Arrow keys move through the
+grid, and Enter selects an emoji. Announce the selection to screen readers.
+
+Use our existing styles.
+```
+
+</FrameworkContent>
+
+Include details that matter to your app, such as whether the picker opens in a popup or whether a parent component owns the selected value. The agent can choose the components and behaviors from those requirements.
+
+## Start Small
+
+Ask for one working example first:
+
+```text
+Start with a small, fixed list of emoji and one example page.
+Reuse shipped ui-kit components and behaviors where they fit.
+```
+
+Try that version, then ask for a specific change:
+
+```text
+When a search has no results, show "No emoji found" and keep focus
+in the search input. Keep the input in the same position as results change.
+```
+
+This gives you something to review as the component takes shape.
+
+## Check the Result
+
+Ask the agent to test the interactions you described:
+
+```text
+Test moving from search into the grid, navigating with arrow keys,
+and selecting with Enter. Check the empty search state and the
+selection announcement too.
+
+Run the project's typecheck and relevant tests. Tell me what passed
+and anything you couldn't check.
+```
+
+The skill's `references/testing.md` covers `@ui-kit/testing` for the DOM-level checks.
+
+Try the example yourself too: Tab into the search input, search for an emoji, press Down, move with the arrows, and select with Enter. Then try a search with no results. These are the same interactions the agent's tests should cover.

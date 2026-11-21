@@ -37,6 +37,24 @@ export const Route = createFileRoute("/docs/$")({
         throw redirect({ to: "/docs/$", params: { _splat: "react/components" + rest } });
       }
     }
+    // The agent pages moved under connect-an-agent/ when the section got its
+    // own landing page; the flat URLs predate that.
+    if (slug[0] === "agents" && slug.length === 2) {
+      const moved: Record<string, string> = {
+        observe: "observe-changes",
+        "history-and-undo": "history-and-undo",
+        webmcp: "webmcp",
+        "your-components": "your-components",
+        "snapshot-query-act": "reference",
+      };
+      const next = moved[slug[1] ?? ""];
+      if (next !== undefined) {
+        throw redirect({
+          to: "/docs/$",
+          params: { _splat: "agents/connect-an-agent/" + next },
+        });
+      }
+    }
     if (source.getPage(slug) === undefined) {
       throw notFound();
     }
