@@ -5,34 +5,148 @@ description: "A checkbox in one of two host shapes: a native input inside a labe
 
 <ComponentMeta component="checkbox" />
 
-## Examples
+Checkbox comes in one of two host shapes: a native `input[type=checkbox]` inside a `label`, or a `button` with `role="checkbox"`. The native shape leaves Space, the form value and the change event to the browser; the button shape lets the component own the toggle and its keyboard path, because a button would otherwise toggle on Enter where the checkbox pattern says Space.
 
-### Basic
+## Usage
+
+`label` is the only visible text — there is no way to render arbitrary content inside it from the props. `defaultChecked` seeds an uncontrolled box; `onCheckedChange` reports each toggle.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+<Checkbox label="Email me a weekly summary" defaultChecked onCheckedChange={setChecked} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<Checkbox label="Email me a weekly summary" :default-checked="true" :on-checked-change="changed" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<Checkbox label="Email me a weekly summary" defaultChecked={true} onCheckedChange={changed} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+<Checkbox label="Email me a weekly summary" defaultChecked onCheckedChange={setChecked} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="web">
+
+```html
+<ui-checkbox label="Email me a weekly summary" default-checked></ui-checkbox>
+```
+
+```ts
+checkbox.addEventListener("ui-change", (event) => {
+  console.log((event as CustomEvent).detail);
+});
+```
+
+</FrameworkTab>
+</FrameworkTabs>
 
 <ComponentExample name="checkbox/basic"
   caption={"An uncontrolled checkbox marked checked by default, with onCheckedChange reporting what the box became."} />
 
-### Controlled
+## The Two Shapes
 
-<ComponentExample name="checkbox/controlled"
-  caption={"checked is owned by the host. The toggle is reported, not applied: the box moves only because the callback writes the new value back."} />
+The shape is fixed when the instance is created: `renderAsButton` draws `button[role=checkbox]`, anything else draws `label > input`. The runtime replaces an element whose root tag changes, so passing `renderAsButton` later does not convert one shape into the other.
 
-### Mixed state
+On the button shape the component owns the keyboard path: Space toggles, and Enter is prevented so a button's default activation cannot turn it into a toggle. On the native shape the browser fires `change` for Space and Enter has no checkbox behaviour at all — both shapes end at the same place.
 
-<ComponentExample name="checkbox/indeterminate"
-  caption={"indeterminate mirrors a parent checkbox whose children are partly selected. The parent reports true from the mixed state; the children report their own values."} />
-
-### Disabled
-
-<ComponentExample name="checkbox/disabled"
-  caption={"The native shape uses the disabled attribute, so the input leaves the tab order and its label is inert. A checked disabled box keeps its state."} />
-
-### Button shape
+A disabled checkbox differs too: the native shape uses the `disabled` attribute and leaves the tab order, while the button shape keeps `tabindex="-1"` with `aria-disabled="true"`, so a box that had focus does not drop focus to the document body.
 
 <ComponentExample name="checkbox/button-shape"
   caption={"renderAsButton draws button[role=checkbox]. Space toggles it and Enter is swallowed; a disabled one has tabindex=-1 and aria-disabled rather than the native disabled attribute."} />
 
-### Custom mark: a star
+## Mixed State
+
+`indeterminate` is a DOM property, not an attribute — a stylesheet sees it through `data-state="indeterminate"` on the root and the indicator. A press from the mixed state becomes checked and clears it.
+
+<ComponentExample name="checkbox/indeterminate"
+  caption={"indeterminate mirrors a parent checkbox whose children are partly selected. The parent reports true from the mixed state; the children report their own values."} />
+
+## Controlled
+
+A present `checked` makes the box controlled and wins outright. A press still reports the next value through `onCheckedChange`, but the box only moves when the host writes `checked` back.
+
+<FrameworkTabs>
+<FrameworkTab value="react">
+
+```tsx
+const [checked, setChecked] = useState(true);
+
+<Checkbox label="Subscribe" checked={checked} onCheckedChange={setChecked} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="vue">
+
+```vue
+<script setup>
+const checked = ref(true);
+function changed(next) {
+  checked.value = next;
+}
+</script>
+
+<Checkbox label="Subscribe" :checked="checked" :on-checked-change="changed" />
+```
+
+</FrameworkTab>
+<FrameworkTab value="svelte">
+
+```svelte
+<script>
+  let checked = $state(true);
+</script>
+
+<Checkbox label="Subscribe" checked={checked} onCheckedChange={(next) => (checked = next)} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="solid">
+
+```tsx
+const [checked, setChecked] = createSignal(true);
+
+<Checkbox label="Subscribe" checked={checked()} onCheckedChange={setChecked} />
+```
+
+</FrameworkTab>
+<FrameworkTab value="web">
+
+```ts
+checkbox.checked = true;
+checkbox.addEventListener("ui-change", (event) => {
+  checkbox.checked = (event as CustomEvent).detail as boolean;
+});
+```
+
+</FrameworkTab>
+</FrameworkTabs>
+
+<ComponentExample name="checkbox/controlled"
+  caption={"checked is owned by the host. The toggle is reported, not applied: the box moves only because the callback writes the new value back."} />
+
+## States and the Mark
+
+`disabled` refuses toggles, `readOnly` refuses every toggle while staying focusable and announcing the value, `invalid` marks the control for stylesheets and assistive technology, and `required` is the native attribute on the input shape — the button shape only writes `data-required`, since it takes no part in form submission.
+
+`indicator` replaces what the stylesheet draws inside the mark — a star, a dash, anything — reported through `data-state` so the custom mark can style each state.
+
+<ComponentExample name="checkbox/disabled"
+  caption={"The native shape uses the disabled attribute, so the input leaves the tab order and its label is inert. A checked disabled box keeps its state."} />
 
 <ComponentExample name="checkbox/custom-mark"
   caption={"indicator replaces the tick with the host's content — a star icon here — in one unchecked and one checked box. The mark is aria-hidden inside span[data-indicator], so the label stays the accessible name and the star is never announced; the drawing itself follows the state."} />
