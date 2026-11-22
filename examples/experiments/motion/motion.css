@@ -6,7 +6,15 @@
 
    The first block is shared by all nine examples on purpose: these are the group's
    primitives (the root type scale, buttons, outputs), and nine copies would rot. It is
-   still a scope, not a global selector: it can only match inside an experiment root. */
+   still a scope, not a global selector: it can only match inside an experiment root.
+
+   The root is the reference's own canvas. examples.motion.dev draws every example inside
+   `#page-container[data-scheme="blue"]` — a dark room, #0c0d11, with a faint blue dot grid
+   on a 20px lattice — and `#sandbox` centres the example on it. The gallery's stage is a
+   light surface, so the group brings that room with it; the 780px reading measure every
+   example was designed against moves from the root to its children, because the root is now
+   full-bleed and only the content column stays narrow. The negative margin cancels the
+   stage's 25px inset for the same reason: without it the light stage shows as a frame. */
 
 @scope ([data-example^="motion-"]) {
   :scope {
@@ -18,10 +26,39 @@
     --accent: #93b4ff;
     display: flex;
     flex-direction: column;
+    justify-content: center;
+    align-items: center;
     gap: 14px;
-    max-width: 780px;
+    box-sizing: border-box;
+    /* The stage's own floor, restated here because `min-block-size: 100%` on a flex child
+       resolves against a parent with no explicit height and collapses to auto — which left
+       a short example's dark room ending above the stage's 480px floor, with the light
+       surface showing underneath. */
+    min-block-size: 480px;
+    margin: -25px;
+    padding: 25px;
+    background-color: #0c0d11;
+    background-image:
+      linear-gradient(#0c0d11 60%, transparent 100%),
+      radial-gradient(rgba(96, 165, 250, 0.12) 1px, transparent 1px),
+      radial-gradient(rgba(96, 165, 250, 0.12) 1px, transparent 1px);
+    background-position: 0 0, 0 0, 10px 10px;
+    background-size: 100% 100%, 20px 20px, 20px 20px;
     color: var(--ink);
     font: 13px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  /* The measure the examples were written against, now on the content instead of the room. */
+  :scope > * {
+    inline-size: 100%;
+    max-inline-size: 780px;
+  }
+
+  @media (max-width: 900px) {
+    :scope {
+      margin: -14px;
+      padding: 14px;
+    }
   }
 
   :scope :focus-visible {
@@ -1034,6 +1071,83 @@ html[data-vt="crop"]::view-transition-new(ui-morph) {
 
   [data-example="motion-path-morph"] [data-slot="m-lab"] {
     justify-items: center;
+  }
+}
+
+/* Shape cycle: the same `d` morph, on a clock that loops by itself.
+   
+   The frame rule sits OUTSIDE the @scope on purpose. The kit's `[data-slot] svg` icon rule
+   lives inside `@scope ([data-example], ...)` in examples/styles/base.css, and @scope resolves
+   ties by proximity before specificity: a rule nested in the example's own scope is *nearer*
+   the svg than mine, so it won even at lower specificity — the frame rendered at the 16px icon
+   size. Unscoped, this rule is in the same specificity race as any other author rule and wins
+   on (0,2,0). Measured both ways in the browser, not inferred. */
+[data-example="motion-shape-cycle"] [data-slot="v-svg"] {
+  display: block;
+  width: 400px;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  overflow: visible;
+}
+
+@scope ([data-example="motion-shape-cycle"]) {
+  /* One column: the demo's own frame is 400 wide, and the controls sit under it. A side-by-side
+     layout capped the frame at the left column's width (334px), which is the opposite of what a
+     400-unit canvas asks for. */
+  [data-slot="m-lab"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 14px;
+  }
+
+  /* The fill is written by the effect each frame, so the drop shadow is the only static
+     decoration — a transition here would fight the writer. */
+  [data-slot="v-shape"] {
+    filter: drop-shadow(0 8px 22px rgb(0 0 0 / 0.35));
+  }
+
+  [data-slot="v-probe"] {
+    visibility: hidden;
+  }
+
+  [data-slot="m-panel"] {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  [data-slot="m-readout"] {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin: 0;
+  }
+
+  [data-slot="m-stat"] {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font: 11.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+  }
+
+  [data-slot="m-stat"] dt {
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  [data-slot="m-stat"] dd {
+    margin: 0;
+    color: var(--ink);
+  }
+
+  @media (max-width: 640px) {
+    [data-slot="m-lab"] {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 }
 

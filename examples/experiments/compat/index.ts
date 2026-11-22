@@ -25,6 +25,7 @@ import { experiment as animationValues } from "./compat-animation-values";
 import { experiment as keyframes } from "./compat-keyframes";
 import { experiment as notifications } from "./compat-notifications";
 import { experiment as svgCheckbox } from "./compat-svg-checkbox";
+import { experiment as svgShapes } from "./compat-svg-shapes";
 import { experiment as svgDrag } from "./compat-svg-drag";
 import { experiment as layoutMeasure } from "./compat-layout-measure";
 import { experiment as presenceWhen } from "./compat-presence-when";
@@ -56,6 +57,7 @@ export const EXPERIMENTS: readonly Experiment[] = [
   keyframes,
   notifications,
   svgCheckbox,
+  svgShapes,
   svgDrag,
   layoutMeasure,
   presenceWhen,

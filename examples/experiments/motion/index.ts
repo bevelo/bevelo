@@ -17,6 +17,7 @@ import { experiment as inview } from "./motion-inview";
 import { experiment as playback } from "./motion-playback";
 import { experiment as viewPair } from "./motion-view-pair";
 import { experiment as pathMorph } from "./motion-path-morph";
+import { experiment as shapeCycle } from "./motion-shape-cycle";
 import { experiment as pinch } from "./motion-pinch";
 import { experiment as waapi } from "./motion-waapi";
 
@@ -34,6 +35,7 @@ export const EXPERIMENTS: readonly Experiment[] = [
   playback,
   viewPair,
   pathMorph,
+  shapeCycle,
   pinch,
   waapi,
 ];

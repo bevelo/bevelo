@@ -111,3 +111,47 @@
     font-size: 0.85em;
   }
 }
+
+/* Path drawing: the reference page's own dark canvas.
+   
+   examples.motion.dev renders this example inside `#page-container[data-scheme="blue"]`,
+   which is not a card on a default background — it is a dark room with a faint blue dot
+   grid, and the twelve strokes are drawn on it. The gallery's stage is a light surface, so
+   the example brings the reference's canvas with it rather than asking the gallery to
+   repaint itself; everything here is scoped to this one experiment.
+
+   Values read from the reference stylesheet: --background #0c0d11, dots rgba(96,165,250,.12)
+   at 1px on a 20px grid, and the 60% vertical fade that keeps the dots off the lower third.
+
+   The negative margin and matching padding cancel the stage's own 25px inset, so the dark
+   room reaches the stage edges the way #sandbox does in the reference. Without it the light
+   gallery surface shows as a frame around the example, which is the white border this rule
+   exists to remove. */
+@scope ([data-example="compat-svg-shapes"]) {
+  :scope {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: auto;
+    /* The stage's own floor, restated: `min-block-size: 100%` on a flex child resolves
+       against a parent with no explicit height and collapses to auto, leaving the dark room
+       short of the stage's 480px floor with the light surface showing underneath. */
+    min-block-size: 480px;
+    margin: -25px;
+    padding: 25px;
+    background-color: #0c0d11;
+    background-image:
+      linear-gradient(#0c0d11 60%, transparent 100%),
+      radial-gradient(rgba(96, 165, 250, 0.12) 1px, transparent 1px),
+      radial-gradient(rgba(96, 165, 250, 0.12) 1px, transparent 1px);
+    background-position: 0 0, 0 0, 10px 10px;
+    background-size: 100% 100%, 20px 20px, 20px 20px;
+  }
+
+  @media (max-width: 900px) {
+    :scope {
+      margin: -14px;
+      padding: 14px;
+    }
+  }
+}
