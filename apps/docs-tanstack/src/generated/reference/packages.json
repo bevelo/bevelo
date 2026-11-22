@@ -117,8 +117,8 @@
       "path": "packages/motion",
       "description": "Animation: springs, easings, keyframes, presence — with a deterministic clock.",
       "entryPoints": 2,
-      "modules": 32,
-      "lines": 9921,
+      "modules": 36,
+      "lines": 11753,
       "dependsOn": [
         "@ui-kit/runtime"
       ]
@@ -141,8 +141,8 @@
       "path": "packages/react",
       "description": null,
       "entryPoints": 98,
-      "modules": 183,
-      "lines": 21153,
+      "modules": 190,
+      "lines": 23912,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/date",
@@ -308,7 +308,7 @@
       "description": null,
       "entryPoints": 0,
       "modules": 380,
-      "lines": 29680,
+      "lines": 29726,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/date",

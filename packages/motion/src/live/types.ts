@@ -9,7 +9,8 @@
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type { FrameLoop, Rect } from "@ui-kit/runtime";
-import type { Policy, PropertyRole, ResolvedPolicy } from "../pure/types";
+import type { KeyframesPolicy, Policy, PropertyRole, ResolvedPolicy, TimingOverrides } from "../pure/types";
+import type { ValueTrack, ValueTrackSpec } from "./bundle";
 
 /** What a track needs to run. */
 export interface TrackSpec {
@@ -17,6 +18,15 @@ export interface TrackSpec {
   readonly name: string;
   /** The desired value right now. Read once per frame; a change re-segments from continuity. */
   readonly intent: () => number;
+  /**
+   * A keyframe sequence the intent currently names, or undefined for ordinary
+   * single-target travel. When present, a change in the sequence — not just in
+   * its last stop — re-segments through the stops: the segment plays
+   * values[0]…values[n] and lands on the last, which is also what `intent()`
+   * reports as the target. The getter is read once per sample, so a new array
+   * on the next render replays the path without re-registering the track.
+   */
+  readonly keyframes?: () => KeyframesPolicy | undefined;
   /** How to travel. Defaults to the policy of the stage, then to the role's default. */
   readonly policy?: Policy | ResolvedPolicy;
   /** Which family the property belongs to; decides the default policy. */
@@ -69,6 +79,8 @@ export interface Track {
    * a segment is still running, which is the stage's cue to request a frame.
    */
   sample(now: number): boolean;
+  /** Use this policy for the next retarget without interrupting the current segment. */
+  updatePolicy(policy?: Policy | ResolvedPolicy, role?: PropertyRole, timing?: TimingOverrides): void;
   /** Jump to a value without animating: a gesture moving the target, or reduced motion. */
   jump(to: number): void;
   /**
@@ -99,6 +111,20 @@ export interface StageOptions {
   readonly frame?: FrameLoop;
   /** The policy every track on this stage inherits unless it declares its own. */
   readonly policy?: Policy;
+  /**
+   * Per-property policies, keyed by track name: `x` gets its own curve while
+   * `opacity` keeps the stage default. A name absent from the map falls through
+   * to `policy`, then to the role default — the same order a spec's own
+   * `policy` field already uses.
+   */
+  readonly policies?: Readonly<Record<string, Policy | ResolvedPolicy>>;
+  /**
+   * Timing every track inherits: delay before the first play, repeats after it.
+   * Unlike `policy` this composes with whatever each track resolves to —
+   * including the role defaults — which is what an orchestration stagger needs:
+   * children keep their own curves and only their start times fan out.
+   */
+  readonly timing?: TimingOverrides;
   /** Whether the user asked for reduced motion. Defaults to the runtime environment. */
   readonly reducedMotion?: () => boolean;
   /** A label for diagnostics and test failures. */
@@ -129,8 +155,22 @@ export interface Stage {
    * engine never has to poll a signal it does not know about.
    */
   request(): void;
+  /** Update future retargets after a host commit; in-flight segments keep their curve. */
+  update(options: Pick<StageOptions, "policy" | "policies" | "timing">): void;
   /** Registers a track. Names are unique per stage; a duplicate throws. */
   track(spec: TrackSpec): Track;
+  /**
+   * Registers a track whose value is CSS text rather than a number: a colour, a
+   * unit pair, a complex string. The same lifecycle as `track`, with the value
+   * decomposed into numeric lanes underneath (live/bundle.ts).
+   *
+   * Names share the track namespace, so a property is either numeric or textual
+   * for the life of the stage — a host that might write `x: "50%"` registers a
+   * value track up front. `claim`/`adopt` do not apply: acceleration only ever
+   * takes transform and opacity lanes, which are numeric. A derived value may
+   * not read one either: its inputs are numbers.
+   */
+  valueTrack(spec: ValueTrackSpec): ValueTrack;
   /**
    * Takes a lane away from the stage: while the claim is outstanding, the write pass does
    * not write this channel or property and the track for it does not sample.
@@ -216,4 +256,4 @@ export interface StyleWriter {
  * adapters and the docs share: this element wants y 240 and opacity 1, and a stage turns it
  * into one track per key.
  */
-export type StageIntent = Readonly<Record<string, number>>;
+export type StageIntent = Readonly<Record<string, number | string>>;

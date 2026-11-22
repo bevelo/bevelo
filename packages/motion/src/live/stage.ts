@@ -18,6 +18,9 @@ import type { Environment, FrameLoop, Rect } from "@ui-kit/runtime";
 import { processFrameLoop } from "./frame";
 import { createLanes } from "./lane";
 import { createTrack, type TrackDeps } from "./track";
+import { createValueTrack } from "./bundle";
+import type { ValueTrack, ValueTrackDeps, ValueTrackSpec } from "./bundle";
+import { resolveDOMValuePair } from "./dom-values";
 import type { DerivedTrack, Stage, StageOptions, Track, TrackSpec } from "./types";
 import {
   composeOrigin,
@@ -32,6 +35,12 @@ import {
 interface TrackEntry {
   readonly spec: TrackSpec;
   readonly track: Track;
+}
+
+/** A registered value track: same shape, CSS text instead of a number. */
+interface ValueTrackEntry {
+  readonly spec: ValueTrackSpec;
+  readonly track: ValueTrack;
 }
 
 /** A registered derived value, with the last value the compute pass produced. */
@@ -71,8 +80,10 @@ export function createStage(element: Element, options: StageOptions = {}): Stage
   // per sample would allocate a closure per track per frame.
   const reducedMotion = options.reducedMotion ?? inheritedReducedMotion;
   const tracks: TrackEntry[] = [];
+  const valueTracks: ValueTrackEntry[] = [];
   const derived: DerivedEntry[] = [];
   const trackByName = new Map<string, TrackEntry>();
+  const valueTrackByName = new Map<string, ValueTrackEntry>();
   const derivedByName = new Map<string, DerivedEntry>();
   let animating = false;
   let disposed = false;
@@ -133,6 +144,10 @@ export function createStage(element: Element, options: StageOptions = {}): Stage
       if (lanes.claimed(entry.spec.name)) continue;
       writer.set(entry.spec.name, entry.track.value());
     }
+    for (const entry of valueTracks) {
+      if (lanes.claimed(entry.spec.name)) continue;
+      writer.set(entry.spec.name, entry.track.value());
+    }
     for (const entry of derived) {
       if (lanes.claimed(entry.name)) continue;
       writer.set(entry.name, entry.value);
@@ -154,6 +169,10 @@ export function createStage(element: Element, options: StageOptions = {}): Stage
       // is not the truth while the browser owns the lane, and sampling it would build
       // segments nobody writes and keep the loop awake for a motion that is not on screen.
       for (const entry of tracks) {
+        if (lanes.claimed(entry.spec.name)) continue;
+        if (entry.track.sample(now)) running = true;
+      }
+      for (const entry of valueTracks) {
         if (lanes.claimed(entry.spec.name)) continue;
         if (entry.track.sample(now)) running = true;
       }
@@ -201,7 +220,7 @@ export function createStage(element: Element, options: StageOptions = {}): Stage
 
     track(spec: TrackSpec): Track {
       assertLive("register a track");
-      if (trackByName.has(spec.name) || derivedByName.has(spec.name)) {
+      if (trackByName.has(spec.name) || valueTrackByName.has(spec.name) || derivedByName.has(spec.name)) {
         throw new Error(
           label + ': "' + spec.name + '" is already registered; track and derived names share one namespace',
         );
@@ -217,11 +236,37 @@ export function createStage(element: Element, options: StageOptions = {}): Stage
           if (!disposed) frame.request();
         },
         ...(options.policy === undefined ? {} : { policy: options.policy }),
+        ...(options.policies === undefined ? {} : { policies: options.policies }),
+        ...(options.timing === undefined ? {} : { timing: options.timing }),
       };
       const track = createTrack(spec, deps);
       const entry: TrackEntry = { spec, track };
       tracks.push(entry);
       trackByName.set(spec.name, entry);
+      return track;
+    },
+
+    valueTrack(spec: ValueTrackSpec): ValueTrack {
+      assertLive("register a value track");
+      if (trackByName.has(spec.name) || valueTrackByName.has(spec.name) || derivedByName.has(spec.name)) {
+        throw new Error(
+          label + ': "' + spec.name + '" is already registered; track and derived names share one namespace',
+        );
+      }
+      const deps: ValueTrackDeps = {
+        reducedMotion,
+        request: () => {
+          if (!disposed) frame.request();
+        },
+        resolve: (from, to) => resolveDOMValuePair(element, spec.name, from, to),
+        ...(options.policy === undefined ? {} : { policy: options.policy }),
+        ...(options.policies === undefined ? {} : { policies: options.policies }),
+        ...(options.timing === undefined ? {} : { timing: options.timing }),
+      };
+      const track = createValueTrack(spec, deps);
+      const entry: ValueTrackEntry = { spec, track };
+      valueTracks.push(entry);
+      valueTrackByName.set(spec.name, entry);
       return track;
     },
 
@@ -293,6 +338,24 @@ export function createStage(element: Element, options: StageOptions = {}): Stage
       flushNow();
     },
 
+    update(options: Pick<StageOptions, "policy" | "policies" | "timing">): void {
+      if (disposed) return;
+      for (const entry of tracks) {
+        entry.track.updatePolicy(
+          entry.spec.policy ?? options.policies?.[entry.spec.name] ?? options.policy,
+          entry.spec.role,
+          options.timing,
+        );
+      }
+      for (const entry of valueTracks) {
+        entry.track.updatePolicy(
+          entry.spec.policy ?? options.policies?.[entry.spec.name] ?? options.policy,
+          entry.spec.role,
+          options.timing,
+        );
+      }
+    },
+
     request(): void {
       // The host's signal that something an intent reads changed: the stage cannot
       // observe host state, so without this a new intent would wait for a frame that never
@@ -316,6 +379,7 @@ export function createStage(element: Element, options: StageOptions = {}): Stage
         else style[name] = formatCssValue(value);
       };
       for (const entry of tracks) add(entry.spec.name, entry.spec.intent());
+      for (const entry of valueTracks) add(entry.spec.name, entry.spec.intent());
       for (const entry of derived) add(entry.name, entry.compute(intentValues(entry.inputs)));
       const transform = composeTransform(channels);
       if (transform.length > 0) style["transform"] = transform;
@@ -327,7 +391,7 @@ export function createStage(element: Element, options: StageOptions = {}): Stage
     rect: (): Rect => getClientRect(element, { ignoreTransform: true }),
 
     get settled(): boolean {
-      return tracks.every((entry) => entry.track.settled);
+      return tracks.every((entry) => entry.track.settled) && valueTracks.every((entry) => entry.track.settled);
     },
 
     dispose(): void {
@@ -340,8 +404,10 @@ export function createStage(element: Element, options: StageOptions = {}): Stage
       // the listeners themselves would need a dispose on Track, which the contract does
       // not expose — reported as a contract gap rather than papered over.
       tracks.length = 0;
+      valueTracks.length = 0;
       derived.length = 0;
       trackByName.clear();
+      valueTrackByName.clear();
       derivedByName.clear();
       // Every outstanding claim is written off, not left dangling: the release closures a
       // driver still holds become no-ops (handing a disposed stage a lane back is not an

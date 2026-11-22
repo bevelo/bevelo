@@ -7,6 +7,25 @@
   gap: 0;
   background: var(--background, #0b0b0c);
   color: var(--foreground, #ededf0);
+  /* The chrome and every experiment inside are dark by design; without this the
+     kit's light-dark() tokens follow the OS and a light system renders dark ink
+     on the dark shell — demos that look painted over. */
+  color-scheme: dark;
+}
+
+.experiments-home {
+  display: block;
+  padding: 7px 9px;
+  margin-bottom: 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--muted-foreground, #9a9aa3);
+  text-decoration: none;
+}
+
+.experiments-home:hover {
+  background: var(--muted, #1b1b1e);
+  color: var(--foreground, #ededf0);
 }
 
 .experiments-nav {

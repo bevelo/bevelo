@@ -4,8 +4,9 @@
 //
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
+import { delaySegment, repeatSegment } from "./decorators";
 import { DEFAULT_TWEEN_MS, inertiaSegment, instantSegment, keyframesSegment, springSegment, tweenSegment } from "./segment";
-import type { Policy, PolicyKind, PropertyRole, ResolvedPolicy } from "./types";
+import type { Policy, PolicyKind, PropertyRole, ResolvedPolicy, Segment, SegmentInput, TimingOverrides } from "./types";
 
 /**
  * True when the value is already resolved: something that builds segments, not a
@@ -32,19 +33,55 @@ function kindName(policy: Policy): string {
   return String(policy.type);
 }
 
+/**
+ * The timing modifiers a policy carries, if any: delay before the first play,
+ * repeats after it. Read structurally rather than per-kind so every policy
+ * type gets the same fields for free.
+ */
+function timingOf(policy: Policy): TimingOverrides {
+  return {
+    ...("delayMs" in policy && policy.delayMs !== undefined ? { delayMs: policy.delayMs } : {}),
+    ...("repeat" in policy && policy.repeat !== undefined ? { repeat: policy.repeat } : {}),
+    ...("repeatType" in policy && policy.repeatType !== undefined ? { repeatType: policy.repeatType } : {}),
+    ...("repeatDelayMs" in policy && policy.repeatDelayMs !== undefined ? { repeatDelayMs: policy.repeatDelayMs } : {}),
+  };
+}
+
+/** Folds a policy's timing modifiers into the segment its kind builds. */
+function withTiming(build: (input: SegmentInput) => Segment, timing: ReturnType<typeof timingOf>) {
+  return (input: SegmentInput): Segment => {
+    let segment = build(input);
+    // Repeat inside, delay outside: the wait happens once before the whole
+    // repeated motion, and the gap between reps is the repeat's own concern.
+    if (timing.repeat !== undefined && timing.repeat !== 0) {
+      segment = repeatSegment(segment, {
+        count: timing.repeat,
+        ...(timing.repeatType === undefined ? {} : { type: timing.repeatType }),
+        ...(timing.repeatDelayMs === undefined ? {} : { gapMs: timing.repeatDelayMs }),
+      });
+    }
+    const delayMs = typeof timing.delayMs === "function" ? timing.delayMs() : timing.delayMs;
+    if (delayMs !== undefined) segment = delaySegment(segment, delayMs);
+    return segment;
+  };
+}
+
 /** Wraps one policy in its segment factory. One switch, one case per policy kind. */
 function factoryFor(policy: Policy): ResolvedPolicy {
+  const timing = timingOf(policy);
+  const timed = (build: (input: SegmentInput) => Segment): ((input: SegmentInput) => Segment) =>
+    withTiming(build, timing);
   switch (policy.type) {
     case "spring":
-      return { kind: "spring", build: (input) => springSegment(policy, input) };
+      return { kind: "spring", build: timed((input) => springSegment(policy, input)) };
     case "tween":
-      return { kind: "tween", build: (input) => tweenSegment(policy, input) };
+      return { kind: "tween", build: timed((input) => tweenSegment(policy, input)) };
     case "keyframes":
-      return { kind: "keyframes", build: (input) => keyframesSegment(policy, input) };
+      return { kind: "keyframes", build: timed((input) => keyframesSegment(policy, input)) };
     case "inertia":
-      return { kind: "inertia", build: (input) => inertiaSegment(policy, input) };
+      return { kind: "inertia", build: timed((input) => inertiaSegment(policy, input)) };
     case "instant":
-      return { kind: "instant", build: (input) => instantSegment(input) };
+      return { kind: "instant", build: timed((input) => instantSegment(input)) };
     default:
       // The switch is exhaustive over `Policy`, and this clause exists for the same
       // reason as the function check above: a policy read from JSON has no union.
@@ -60,12 +97,33 @@ function factoryFor(policy: Policy): ResolvedPolicy {
  * was resolved for a *different* role: it was resolved deliberately, and
  * re-resolving it against this property's role would quietly replace the caller's
  * choice with a default. No policy means the default for the property's role.
+ *
+ * `timing` is stage-level orchestration timing (a staggered entrance, say): it
+ * wraps whatever the policy resolves to — including the role default, which a
+ * transition bag alone could never reach because it carries no kind. Delay
+ * composes additively with the policy's own delayMs, which is what "parent delay
+ * plus own delay" means; the other fields only apply when the policy did not
+ * name them.
  */
-export function resolvePolicy(policy?: Policy | ResolvedPolicy, role?: PropertyRole): ResolvedPolicy {
-  if (policy !== undefined) {
-    return isResolvedPolicy(policy) ? policy : factoryFor(policy);
-  }
-  return factoryFor(defaultPolicy(role ?? "other"));
+export function resolvePolicy(
+  policy?: Policy | ResolvedPolicy,
+  role?: PropertyRole,
+  timing?: TimingOverrides,
+): ResolvedPolicy {
+  const resolved =
+    policy !== undefined
+      ? isResolvedPolicy(policy)
+        ? policy
+        : factoryFor(policy)
+      : factoryFor(defaultPolicy(role ?? "other"));
+  if (timing === undefined) return resolved;
+  const hasTiming =
+    timing.delayMs !== undefined ||
+    timing.repeat !== undefined ||
+    timing.repeatType !== undefined ||
+    timing.repeatDelayMs !== undefined;
+  if (!hasTiming) return resolved;
+  return { kind: resolved.kind, build: withTiming(resolved.build, timing) };
 }
 
 /**

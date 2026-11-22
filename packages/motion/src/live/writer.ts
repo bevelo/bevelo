@@ -78,6 +78,10 @@ export function formatCssValue(value: number | string): string {
 }
 
 /** One channel as CSS text, using the unit a number means for that channel. */
+export function formatChannelValue(property: string, value: number): string {
+  return formatChannel(property, value);
+}
+
 function formatChannel(property: string, value: number | string): string {
   if (typeof value === "string") return value;
   const unit = TRANSFORM_UNITS.get(property) ?? (ORIGIN_CHANNELS.has(property) ? "px" : "");
@@ -157,6 +161,20 @@ export function composeOrigin(origins: Readonly<Record<string, number | string>>
   return formatChannel("originX", x ?? "50%") + " " + formatChannel("originY", y ?? "50%");
 }
 
+/**
+ * A React-style camelCase property as the CSS name setProperty expects.
+ *
+ * Hosts write boxShadow because that is the name their framework uses; the CSSOM
+ * only knows box-shadow, and a camelCase setProperty is silently dropped — the
+ * element keeps its old value while every frame reports a write. Channels and
+ * origin names are checked before this runs, so engine names like originX are
+ * unaffected. Custom properties ("--myVar") are case-sensitive and pass through.
+ */
+function cssPropertyName(property: string): string {
+  if (property.startsWith("--") || !/[A-Z]/.test(property)) return property;
+  return property.replace(/[A-Z]/g, (letter) => "-" + letter.toLowerCase());
+}
+
 /** A lookup map as a plain record, the shape the pure composers take. */
 function recordOf(source: ReadonlyMap<string, number | string>): Record<string, number | string> {
   const record: Record<string, number | string> = {};
@@ -226,10 +244,11 @@ export function createStyleWriter(element: Element): StyleWriter {
         pendingOrigins.add(property);
         return;
       }
+      const name = cssPropertyName(property);
       const text = formatCssValue(value);
-      if (properties.get(property) === text) return;
-      properties.set(property, text);
-      pendingProperties.add(property);
+      if (properties.get(name) === text) return;
+      properties.set(name, text);
+      pendingProperties.add(name);
     },
 
     flush(): void {

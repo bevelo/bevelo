@@ -106,7 +106,13 @@ export function runMotionConformance(api: MotionApi): void {
       const animation = api.animate({
         from: 0, to: 100, easing: api.easeOutCubic, durationMs: 320,
         driver: { scheduler, reducedMotion: () => false },
-        onUpdate: (value, fraction) => { progress.push(fraction); values.push(value); },
+        onUpdate: (value, fraction) => {
+          // This motion's endpoints are numbers; the union is animate()'s
+          // widened callback for text endpoints.
+          if (typeof value !== "number") return;
+          progress.push(fraction);
+          values.push(value);
+        },
         onComplete: () => { completed += 1; },
       });
       scheduler.advance(320);

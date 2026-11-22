@@ -104,7 +104,8 @@ export function createPresence(options: PresenceOptions): Presence {
       durationMs: fullDurationMs * remaining,
       driver,
       onUpdate: (value) => {
-        progress = value;
+        // progress is a 0..1 number here: this motion's endpoints are numbers.
+        if (typeof value === "number") progress = value;
       },
       onComplete: () => {
         animation = null;

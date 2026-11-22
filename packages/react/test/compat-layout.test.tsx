@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { act } from "react";
@@ -8,7 +8,7 @@ import { act } from "react";
 import { motion } from "../src/compat";
 
 let root: Root | undefined;
-afterEach(() => { act(() => { root?.unmount(); }); root = undefined; document.body.innerHTML = ""; });
+afterEach(() => { vi.restoreAllMocks(); act(() => { root?.unmount(); }); root = undefined; document.body.innerHTML = ""; });
 
 function mount(node: React.ReactElement): HTMLElement {
   const host = document.createElement("div");
@@ -107,6 +107,36 @@ describe("layoutDependency", () => {
     harness.move(160);
     harness.rerender(2);
     expect(harness.element().style.transform).toContain("translate(");
+  });
+
+  it("uses the component transition instead of a fixed 200ms", () => {
+    const box = { x: 0, y: 0, width: 100, height: 50 };
+    const make = (): React.ReactElement => createElement(motion.div as never, {
+      "data-box": "",
+      layout: true,
+      transition: { duration: 3, ease: "linear" },
+    } as never);
+    const host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    act(() => { root?.render(make()); });
+    const element = document.querySelector("[data-box]");
+    if (!(element instanceof HTMLElement)) throw new Error("the box was not rendered");
+    Object.defineProperty(element, "getBoundingClientRect", {
+      configurable: true,
+      value: () => ({ ...box, top: box.y, left: box.x, right: box.x + box.width, bottom: box.y + box.height }),
+    });
+    box.x = 80;
+    let start: FrameRequestCallback | undefined;
+    vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation((callback) => {
+      start = callback;
+      return 1;
+    });
+    act(() => { root?.render(make()); });
+    expect(start).toBeDefined();
+    act(() => { start?.(0); });
+    expect(element.style.transition).toContain("3000ms");
+    expect(element.style.transition).not.toContain("200ms");
   });
 
   it("without the prop every commit animates, as before", () => {

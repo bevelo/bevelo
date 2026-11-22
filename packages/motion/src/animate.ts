@@ -17,6 +17,8 @@
 
 import type { Scheduler } from "./clock";
 import { linear, type Easing } from "./easing";
+import { decomposePair } from "./pure/decompose";
+import { parseValue } from "./pure/values";
 import { solveSpring, type SpringConfig } from "./spring";
 
 /**
@@ -73,14 +75,14 @@ export interface Animation {
 const DEFAULT_DURATION_MS = 300;
 
 interface AnimateBase {
-  /** Value at the start of the motion. */
-  readonly from: number;
-  /** Value at the end of the motion. */
-  readonly to: number;
+  /** Value at the start of the motion: a number, or CSS text ("#fff", "10px 4px"). */
+  readonly from: number | string;
+  /** Value at the end of the motion, in the same shapes as `from`. */
+  readonly to: number | string;
   /** Clock and reduced-motion policy. */
   readonly driver: Driver;
   /** Called once per frame with the interpolated value and its 0..1 progress. */
-  readonly onUpdate?: (value: number, progress: number) => void;
+  readonly onUpdate?: (value: number | string, progress: number) => void;
   /** Called once when the motion reaches the target. Not called after `stop()`. */
   readonly onComplete?: () => void;
 }
@@ -104,6 +106,32 @@ export interface EasingAnimateOptions extends AnimateBase {
  */
 export type AnimateOptions = SpringAnimateOptions | EasingAnimateOptions;
 
+/**
+ * The numeric-endpoint shape: both ends are numbers, so the callback sees
+ * numbers. This is the overwhelmingly common call, and keeping it a separate
+ * overload is what lets existing numeric callers keep their `(value: number)`
+ * callbacks without a cast — the union type would force every one of them to
+ * narrow a string that can never arrive.
+ */
+interface NumericAnimateBase {
+  readonly from: number;
+  readonly to: number;
+  readonly driver: Driver;
+  readonly onUpdate?: (value: number, progress: number) => void;
+  readonly onComplete?: () => void;
+}
+
+export interface NumericSpringAnimateOptions extends NumericAnimateBase {
+  readonly spring: SpringConfig;
+}
+
+export interface NumericEasingAnimateOptions extends NumericAnimateBase {
+  readonly easing: Easing;
+  readonly durationMs?: number;
+}
+
+export type NumericAnimateOptions = NumericSpringAnimateOptions | NumericEasingAnimateOptions;
+
 function requireFinite(name: string, value: number): void {
   if (!Number.isFinite(value)) {
     throw new RangeError(`animate ${name} must be finite, received ${value}`);
@@ -122,13 +150,75 @@ function requireFinite(name: string, value: number): void {
  * The last frame always reports exactly `to` and progress 1, not a value 1e-9
  * short of it, so a component's final state is exactly the requested one.
  */
-export function animate(options: AnimateOptions): Animation {
-  const { from, to, driver, onUpdate, onComplete } = options;
-  requireFinite("from", from);
-  requireFinite("to", to);
+export function animate(options: NumericAnimateOptions): Animation;
+export function animate(options: AnimateOptions): Animation;
+export function animate(options: NumericAnimateOptions | AnimateOptions): Animation {
+  const { from, to, driver, onComplete } = options;
+  // The two overloads disagree only on the callback's value type, and the
+  // numeric one is safe to widen: a numeric-endpoint motion never produces a
+  // string (the lanes path only runs for text endpoints), so the union-typed
+  // report below calls every callback with values it can accept.
+  const onUpdate = options.onUpdate as
+    | ((value: number | string, progress: number) => void)
+    | undefined;
+
+  // Text endpoints decompose into lanes once (pure/decompose.ts); every lane
+  // shares one progress curve, which is what keeps a colour's channels in step
+  // instead of drifting on independent springs. Numbers keep the direct path
+  // below, bit-identical to before.
+  const plan =
+    typeof from === "number" && typeof to === "number"
+      ? undefined
+      : decomposePair(parseValue(from), parseValue(to));
+
+  if (plan?.kind === "jump") {
+    // No shared lane shape: the motion is the write itself, reported once —
+    // synchronously, the same degenerate-motion rule the duration-0 path keeps.
+    onUpdate?.(plan.value, 1);
+    onComplete?.();
+    return {
+      get done() { return true; },
+      stop: () => {},
+      finished: Promise.resolve(),
+      pause: () => {},
+      play: () => {},
+      reverse: () => {},
+      get time() { return 0; },
+      set time(_ms: number) {},
+      get speed() { return 1; },
+      set speed(_v: number) {},
+    };
+  }
+
+  if (typeof from === "number") requireFinite("from", from);
+  if (typeof to === "number") requireFinite("to", to);
 
   const isSpring = "spring" in options;
-  const spring = isSpring ? solveSpring({ ...options.spring, from, to }) : null;
+  // For lanes the spring is solved in normalised 0..1 space and each lane
+  // lerps through it: a spring is linear, so this is the per-lane spring for
+  // one lane exactly, and for several it is the shared-curve semantic a colour
+  // or a shadow wants. Velocity/rest fields scale by the largest lane delta.
+  const laneFrom = plan?.kind === "lanes" ? plan.from : undefined;
+  const laneTo = plan?.kind === "lanes" ? plan.to : undefined;
+  const laneFormat = plan?.kind === "lanes" ? plan.format : undefined;
+  const maxDelta =
+    laneFrom !== undefined && laneTo !== undefined
+      ? Math.max(0, ...laneFrom.map((f, i) => Math.abs((laneTo[i] ?? f) - f)))
+      : 0;
+  const springScale = maxDelta > 0 ? maxDelta : 1;
+  const springConfig = isSpring ? options.spring : undefined;
+  const spring = isSpring
+    ? laneFrom === undefined
+      ? solveSpring({ ...springConfig!, from: from as number, to: to as number })
+      : solveSpring({
+          ...springConfig!,
+          from: 0,
+          to: 1,
+          ...(springConfig!.velocity === undefined
+            ? {}
+            : { velocity: springConfig!.velocity / springScale }),
+        })
+    : null;
   const easing: Easing = isSpring ? linear : options.easing;
   const requestedDuration = isSpring ? 0 : (options.durationMs ?? DEFAULT_DURATION_MS);
   requireFinite("durationMs", requestedDuration);
@@ -140,9 +230,23 @@ export function animate(options: AnimateOptions): Animation {
   // so sampling never round-trips through *1000 / 1000.
   const springSeconds = spring ? spring.duration() : 0;
   const durationMs = spring ? springSeconds * 1000 : requestedDuration;
+  /** The curve's 0..1 answer at progress; the only place the motion's shape is decided. */
+  const curveAt = (progress: number): number =>
+    spring ? spring.at(progress * springSeconds) : easing(progress);
   /** Value at 0..1 progress; the only place the motion's shape is decided. */
-  const sample = (progress: number): number =>
-    spring ? spring.at(progress * springSeconds) : from + (to - from) * easing(progress);
+  const sample = (progress: number): number | string => {
+    const curve = curveAt(progress);
+    if (laneFrom === undefined || laneTo === undefined || laneFormat === undefined) {
+      return (from as number) + ((to as number) - (from as number)) * curve;
+    }
+    return laneFormat(laneFrom.map((start, i) => start + ((laneTo[i] ?? start) - start) * curve));
+  };
+  // The boundary values the callbacks see: for lanes the formatted target and
+  // start, so the last frame reports exactly what the host asked for.
+  const finishValue: number | string =
+    laneTo !== undefined && laneFormat !== undefined ? laneFormat(laneTo) : (to as number);
+  const startValue: number | string =
+    laneFrom !== undefined && laneFormat !== undefined ? laneFormat(laneFrom) : (from as number);
 
   let done = false;
   let handle: number | null = null;
@@ -176,7 +280,7 @@ export function animate(options: AnimateOptions): Animation {
   };
 
   /** The finish both directions share: the boundary value, the callback, the promise. */
-  const finishAt = (value: number, progress: number): void => {
+  const finishAt = (value: number | string, progress: number): void => {
     done = true;
     onUpdate?.(value, progress);
     onComplete?.();
@@ -185,7 +289,7 @@ export function animate(options: AnimateOptions): Animation {
 
   const completeNow = (): void => {
     done = true;
-    onUpdate?.(to, 1);
+    onUpdate?.(finishValue, 1);
     onComplete?.();
     resolveFinished();
   };
@@ -241,13 +345,13 @@ export function animate(options: AnimateOptions): Animation {
     if (rate > 0 && elapsedMs >= durationMs) {
       // Mark done before the callbacks: onUpdate or onComplete may call stop(),
       // which must not resolve `finished` or cancel a frame twice.
-      finishAt(to, 1);
+      finishAt(finishValue, 1);
       return;
     }
     if (rate < 0 && elapsedMs <= 0) {
       // The reversed finish: the motion arrived at `from`, which is a completion
       // like any other — the promise resolves and onComplete fires.
-      finishAt(from, 0);
+      finishAt(startValue, 0);
       return;
     }
     const progress = elapsedMs / durationMs;

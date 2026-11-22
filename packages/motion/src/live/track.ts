@@ -9,14 +9,18 @@
 
 import { resolvePolicy } from "../pure/policy";
 import { instantSegment } from "../pure/segment";
-import type { Policy, ResolvedPolicy, Segment, SegmentInput } from "../pure/types";
+import type { Policy, PropertyRole, ResolvedPolicy, Segment, SegmentInput, TimingOverrides } from "../pure/types";
 import type { LaunchInput, Track, TrackSpec } from "./types";
 import { isTransformChannel } from "./writer";
 
 /** What a track needs from its stage. */
 export interface TrackDeps {
   /** The stage's policy, inherited when the spec has none. */
-  readonly policy?: Policy;
+  readonly policy?: Policy | ResolvedPolicy;
+  /** The stage's per-property policies, consulted before `policy`. */
+  readonly policies?: Readonly<Record<string, Policy | ResolvedPolicy>>;
+  /** The stage's orchestration timing, applied on top of the resolved policy. */
+  readonly timing?: TimingOverrides;
   /** Whether the user asked for reduced motion; positional travel lands instead. */
   readonly reducedMotion?: () => boolean;
   /** Called after each sample, with the track, so the stage can write and schedule. */
@@ -33,7 +37,12 @@ export function createTrack(spec: TrackSpec, deps?: TrackDeps): Track {
   // Resolved once, at registration. Rejected alternative: parse the policy inside
   // sample(), which costs a switch per property per frame and makes the role default
   // depend on when the track was first sampled rather than on its declaration.
-  const policy: ResolvedPolicy = resolvePolicy(spec.policy ?? deps?.policy, spec.role);
+  let timing = deps?.timing;
+  let policy: ResolvedPolicy = resolvePolicy(
+    spec.policy ?? deps?.policies?.[spec.name] ?? deps?.policy,
+    spec.role,
+    timing,
+  );
   const reducedMotion = deps?.reducedMotion;
   const onChange = deps?.onChange;
   const request = deps?.request;
@@ -89,6 +98,14 @@ export function createTrack(spec: TrackSpec, deps?: TrackDeps): Track {
   let launchLock: number | undefined;
   const listeners = new Set<(value: number) => void>();
 
+  // The keyframes signature last played: values and times decide the path,
+  // so a new array with the same last stop still counts as a change. The
+  // policy's ease/duration are part of the signature too — a transition that
+  // retimes the same stops should replay them.
+  let keyframesSignature: string | undefined;
+  const signatureOf = (policy: { readonly values: readonly number[]; readonly times?: readonly number[]; readonly durationMs?: number; readonly ease?: unknown }): string =>
+    policy.values.join(",") + "|" + (policy.times ?? []).join(",") + "|" + String(policy.durationMs) + "|" + String(policy.ease);
+
   const track: Track = {
     name: spec.name,
 
@@ -107,6 +124,11 @@ export function createTrack(spec: TrackSpec, deps?: TrackDeps): Track {
       return segment === undefined && armed === undefined;
     },
 
+    updatePolicy(next?: Policy | ResolvedPolicy, role?: PropertyRole, nextTiming?: TimingOverrides): void {
+      timing = nextTiming;
+      policy = resolvePolicy(next, role ?? spec.role, timing);
+    },
+
     sample(now: number): boolean {
       if (armed !== undefined) {
         // The launch's own segment, started at elapsed 0 on this frame. It is built here rather
@@ -123,9 +145,26 @@ export function createTrack(spec: TrackSpec, deps?: TrackDeps): Track {
 
       const intent = spec.intent();
       const heldByLaunch = launchLock !== undefined && intent === launchLock;
-      if (intent !== target && !heldByLaunch) {
+      // Keyframes are checked before the plain retarget: a sequence whose last
+      // stop equals the current target changes nothing about `intent`, so the
+      // signature — not the target — is what decides a replay. The segment
+      // ignores `input` and plays the stops absolutely, landing on the last.
+      const keyframes = spec.keyframes?.();
+      const signature = keyframes === undefined ? undefined : signatureOf(keyframes);
+      if (signature !== undefined && signature !== keyframesSignature) {
+        keyframesSignature = signature;
         target = intent;
         launchLock = undefined;
+        segment = resolvePolicy(keyframes, spec.role, timing).build({
+          from: value,
+          to: target,
+          velocity,
+        });
+        startedAt = now;
+      } else if (intent !== target && !heldByLaunch) {
+        target = intent;
+        launchLock = undefined;
+        keyframesSignature = undefined;
         // The whole interruption story: a new segment starts from where the element is
         // and how fast it is already moving. Rejected alternative: restart from the
         // last landed value, which is what re-targeting without reading the velocity
@@ -138,11 +177,13 @@ export function createTrack(spec: TrackSpec, deps?: TrackDeps): Track {
       if (segment !== undefined) {
         const elapsed = now - startedAt;
         if (segment.done(elapsed)) {
-          // Land exactly on the target. A spring's last sample is asymptotically close
-          // but not equal, so the landing is assigned rather than sampled: a value with
-          // a 1e-9 shortfall makes present() and the last frame disagree, and every
-          // later equality check fails for no visible reason.
-          value = target;
+          // A reverse repetition may end at the start rather than the target. Read the
+          // actual endpoint; only an ordinary spring's asymptotic landing is pinned to
+          // its target so present() and the last frame still agree exactly.
+          const finalValue = segment.at(segment.durationMs).value;
+          value = policy.kind === "spring" && Math.abs(finalValue - target) <= 0.001 + 1e-9
+            ? target
+            : finalValue;
           velocity = 0;
           segment = undefined;
           launchLock = undefined;

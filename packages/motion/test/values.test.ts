@@ -132,6 +132,17 @@ describe("parseValue: complex strings", () => {
     expect(value.values).toEqual([0, 0, 0, 0, 0, 0, 0.2]);
     expect(value.format([1, 2, 3, 4, 5, 6, 7])).toBe("1 2 3 rgba(4, 5, 6, 7)");
   });
+
+  it("leaves URL fragment identifiers untouched", () => {
+    expect(parseValue("url(#fff)")).toEqual({ kind: "opaque", text: "url(#fff)" });
+  });
+
+  it("keeps hex colours inside complex strings animatable and valid", () => {
+    const from = parseValue("5px 5px 50px #e2e8f0");
+    const to = parseValue("5px 5px 5px #000");
+    expect(mixValue(from, to, 0.5)).toBe("5px 5px 27.5px rgba(113, 116, 120, 1)");
+    expect(mixValue(from, to, 1)).toBe("5px 5px 5px rgba(0, 0, 0, 1)");
+  });
 });
 
 describe("mixValue", () => {

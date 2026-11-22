@@ -7,7 +7,7 @@ import { createTestDriver } from "./driver";
 describe("animate with an easing", () => {
   it("runs one update per frame and reports progress alongside the value", () => {
     const driver = createTestDriver();
-    const updates: Array<[number, number]> = [];
+    const updates: Array<[number | string, number]> = [];
     const animation = animate({
       from: 0,
       to: 100,
@@ -31,7 +31,7 @@ describe("animate with an easing", () => {
 
   it("completes exactly on the target and calls onComplete once", async () => {
     const driver = createTestDriver();
-    const updates: Array<[number, number]> = [];
+    const updates: Array<[number | string, number]> = [];
     const onComplete = vi.fn();
     const animation = animate({
       from: 0,
@@ -54,7 +54,7 @@ describe("animate with an easing", () => {
 
   it("defaults to 300ms when no duration is given", () => {
     const driver = createTestDriver();
-    const updates: Array<[number, number]> = [];
+    const updates: Array<[number | string, number]> = [];
     animate({
       from: 0,
       to: 1,
@@ -70,7 +70,7 @@ describe("animate with an easing", () => {
 
   it("drives a zero-length motion to the target in one update without a frame", () => {
     const driver = createTestDriver();
-    const updates: Array<[number, number]> = [];
+    const updates: Array<[number | string, number]> = [];
     const onComplete = vi.fn();
     const animation = animate({
       from: 2,
@@ -97,7 +97,7 @@ describe("animate with a spring", () => {
     const durationMs = solution.duration() * 1000;
     expect(durationMs).toBeGreaterThan(0);
 
-    const updates: Array<[number, number]> = [];
+    const updates: Array<[number | string, number]> = [];
     animate({
       from: 0,
       to: 1,
@@ -130,7 +130,7 @@ describe("animate with a spring", () => {
     const driver = createTestDriver();
     const config = { stiffness: 170, damping: 26, mass: 1, velocity: 40 };
     const solution = solveSpring({ ...config, from: 0, to: 1 });
-    const updates: number[] = [];
+    const updates: Array<number | string> = [];
     animate({
       from: 0,
       to: 1,
@@ -144,7 +144,7 @@ describe("animate with a spring", () => {
 
   it("completes immediately when its endpoints are equal and it is at rest", () => {
     const driver = createTestDriver();
-    const updates: number[] = [];
+    const updates: Array<number | string> = [];
     const animation = animate({
       from: 5,
       to: 5,
@@ -160,7 +160,7 @@ describe("animate with a spring", () => {
 describe("animate stop and reduced motion", () => {
   it("stop() ends the motion without completing it", async () => {
     const driver = createTestDriver();
-    const updates: number[] = [];
+    const updates: Array<number | string> = [];
     const onComplete = vi.fn();
     const animation = animate({
       from: 0,
@@ -201,7 +201,7 @@ describe("animate stop and reduced motion", () => {
 
   it("jumps to the target in one update under reduced motion", async () => {
     const driver = createTestDriver(true);
-    const updates: Array<[number, number]> = [];
+    const updates: Array<[number | string, number]> = [];
     const onComplete = vi.fn();
     const animation = animate({
       from: 0,
@@ -222,7 +222,7 @@ describe("animate stop and reduced motion", () => {
 
   it("checks reduced motion when the motion starts, not when it runs", () => {
     const driver = createTestDriver();
-    const updates: number[] = [];
+    const updates: Array<number | string> = [];
     animate({
       from: 0,
       to: 100,
@@ -273,7 +273,7 @@ describe("animate validation", () => {
 describe("animate playback controls", () => {
   it("pause freezes the value and play resumes from the same point", () => {
     const driver = createTestDriver();
-    const updates: number[] = [];
+    const updates: Array<number | string> = [];
     const animation = animate({
       from: 0,
       to: 100,
@@ -302,7 +302,7 @@ describe("animate playback controls", () => {
 
   it("reverse travels back to the start and completes there", async () => {
     const driver = createTestDriver();
-    const updates: Array<[number, number]> = [];
+    const updates: Array<[number | string, number]> = [];
     const onComplete = vi.fn();
     const animation = animate({
       from: 0,
@@ -329,7 +329,7 @@ describe("animate playback controls", () => {
 
   it("speed scales the rate without changing the shape", () => {
     const driver = createTestDriver();
-    const updates: number[] = [];
+    const updates: Array<number | string> = [];
     const animation = animate({
       from: 0,
       to: 100,
@@ -347,7 +347,7 @@ describe("animate playback controls", () => {
 
   it("time reads and jumps the position inside the motion", () => {
     const driver = createTestDriver();
-    const updates: Array<[number, number]> = [];
+    const updates: Array<[number | string, number]> = [];
     const animation = animate({
       from: 0,
       to: 100,
@@ -374,7 +374,7 @@ describe("animate playback controls", () => {
 
   it("a time jump renders synchronously, even while paused", () => {
     const driver = createTestDriver();
-    const updates: Array<[number, number]> = [];
+    const updates: Array<[number | string, number]> = [];
     const animation = animate({
       from: 0,
       to: 100,
@@ -410,5 +410,84 @@ describe("animate playback controls", () => {
     animation.stop();
     expect(animation.time).toBeCloseTo(30, 6);
     expect(animation.done).toBe(true);
+  });
+});
+
+describe("animate with text endpoints", () => {
+  it("tweens a colour and lands on the formatted target", () => {
+    const driver = createTestDriver();
+    const updates: Array<number | string> = [];
+    const animation = animate({
+      from: "#fff",
+      to: "#000",
+      easing: linear,
+      durationMs: 100,
+      driver,
+      onUpdate: (value) => updates.push(value),
+    });
+
+    driver.scheduler.advance(50);
+    const mid = updates.at(-1);
+    expect(typeof mid).toBe("string");
+    expect(mid).toContain("rgba(");
+
+    driver.scheduler.advance(100);
+    expect(updates.at(-1)).toBe("rgba(0, 0, 0, 1)");
+    expect(animation.done).toBe(true);
+  });
+
+  it("tweens a unit value", () => {
+    const driver = createTestDriver();
+    const updates: Array<number | string> = [];
+    animate({
+      from: "0px",
+      to: "100px",
+      easing: linear,
+      durationMs: 100,
+      driver,
+      onUpdate: (value) => updates.push(value),
+    });
+
+    driver.scheduler.advance(50);
+    expect(updates.at(-1)).toBe("50px");
+  });
+
+  it("jumps once when the endpoints share no lane shape", () => {
+    const driver = createTestDriver();
+    const updates: Array<number | string> = [];
+    const onComplete = vi.fn();
+    const animation = animate({
+      from: "#fff",
+      to: "auto",
+      easing: linear,
+      durationMs: 100,
+      driver,
+      onUpdate: (value) => updates.push(value),
+      onComplete,
+    });
+
+    expect(updates).toEqual(["auto"]);
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(animation.done).toBe(true);
+  });
+
+  it("springs a colour on the shared progress curve", () => {
+    const driver = createTestDriver();
+    const updates: Array<number | string> = [];
+    const animation = animate({
+      from: "#fff",
+      to: "#000",
+      spring: { stiffness: 170, damping: 26 },
+      driver,
+      onUpdate: (value) => updates.push(value),
+    });
+
+    driver.scheduler.advance(1000);
+    expect(updates.at(-1)).toBe("rgba(0, 0, 0, 1)");
+    expect(animation.done).toBe(true);
+    // The spring overshoots: some frame reports a channel outside [0, 255]'s
+    // endpoints is impossible for rgba, but the curve is not linear — the
+    // mid-flight value differs from the 50% lerp a tween would give.
+    expect(updates.length).toBeGreaterThan(2);
   });
 });

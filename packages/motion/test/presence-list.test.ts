@@ -214,6 +214,40 @@ describe("createPresenceList membership", () => {
   });
 });
 
+describe("createPresenceList lifecycle updates", () => {
+  it("clears a forced settle when the key revives", () => {
+    const loop = createManualFrameLoop();
+    const { presence, children } = mounted(["a"], loop);
+    const child = childOf(children, "a");
+    child.to(0);
+    presence.sync([]);
+    presence.forceSettle("a");
+    presence.sync(["a"]);
+    expect(phasesOf(presence)).toEqual(["present"]);
+
+    child.to(0);
+    presence.sync([]);
+    loop.advance(16);
+    expect(phasesOf(presence)).toEqual(["exiting"]);
+    loop.advance(200);
+    expect(keysOf(presence)).toEqual([]);
+  });
+
+  it("changes the mode of an existing list", () => {
+    const loop = createManualFrameLoop();
+    const { presence, children } = mounted(["a", "b"], loop);
+    childOf(children, "b").to(0);
+    presence.sync(["a"]);
+    expect(phasesOf(presence)).toEqual(["present", "exiting"]);
+
+    presence.setMode("wait");
+    presence.sync(["a", "c"]);
+    expect(keysOf(presence)).toEqual(["a", "b"]);
+    loop.advance(200);
+    expect(keysOf(presence)).toEqual(["a", "c"]);
+  });
+});
+
 describe("createPresenceList modes", () => {
   it('mode: "wait" starts no entering child until the exiting ones have settled', () => {
     const loop = createManualFrameLoop();

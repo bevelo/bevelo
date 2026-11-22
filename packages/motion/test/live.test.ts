@@ -382,6 +382,87 @@ describe("createStage", () => {
     expect(element.style.opacity).toBe("0.92");
   });
 
+  it("measures incompatible CSS length units into a shared pixel axis", () => {
+    const element = createElement();
+    const loop = createManualFrameLoop();
+    let width = "100%";
+    vi.spyOn(globalThis, "getComputedStyle").mockImplementation((target) => {
+      const inline = (target as HTMLElement).style.width;
+      const measured = inline === "100%" ? "300px" : inline.startsWith("calc(") ? "250px" : inline;
+      return {
+        width: measured,
+        getPropertyValue: (property: string) => property === "width" ? measured : "",
+      } as CSSStyleDeclaration;
+    });
+    const stage = createStage(element, {
+      frame: loop,
+      reducedMotion: () => false,
+      policy: { type: "tween", durationMs: 100, ease: "linear" },
+    });
+    stage.valueTrack({ name: "width", intent: () => width });
+    stage.flush();
+
+    width = "calc(50% + 100px)";
+    loop.advance(16);
+    loop.advance(50);
+    expect(element.style.width).toBe("275px");
+    loop.advance(50);
+    expect(element.style.width).toBe("calc(50% + 100px)");
+  });
+
+  it("measures a transform percentage into pixels and restores the target", () => {
+    const element = createElement();
+    const loop = createManualFrameLoop();
+    let x = "0px";
+    vi.spyOn(globalThis, "getComputedStyle").mockImplementation((target) => {
+      const inline = (target as HTMLElement).style.transform;
+      return {
+        transform: inline === "translateX(100%)" ? "matrix(1, 0, 0, 1, 200, 0)" : "matrix(1, 0, 0, 1, 0, 0)",
+      } as CSSStyleDeclaration;
+    });
+    const stage = createStage(element, {
+      frame: loop,
+      reducedMotion: () => false,
+      policy: { type: "tween", durationMs: 100, ease: "linear" },
+    });
+    stage.valueTrack({ name: "x", intent: () => x });
+    stage.flush();
+
+    x = "100%";
+    loop.advance(16);
+    loop.advance(50);
+    expect(element.style.transform).toBe("translate3d(100px, 0px, 0px)");
+    loop.advance(50);
+    expect(element.style.transform).toBe("translate3d(100%, 0px, 0px)");
+  });
+
+  it("restores an auto target after measuring it for travel", () => {
+    const element = createElement();
+    const loop = createManualFrameLoop();
+    let width = "0px";
+    vi.spyOn(globalThis, "getComputedStyle").mockImplementation((target) => {
+      const inline = (target as HTMLElement).style.width;
+      return {
+        width: inline,
+        getPropertyValue: (property: string) => property === "width" ? inline === "auto" ? "300px" : inline : "",
+      } as CSSStyleDeclaration;
+    });
+    const stage = createStage(element, {
+      frame: loop,
+      reducedMotion: () => false,
+      policy: { type: "tween", durationMs: 100, ease: "linear" },
+    });
+    stage.valueTrack({ name: "width", intent: () => width });
+    stage.flush();
+
+    width = "auto";
+    loop.advance(16);
+    loop.advance(50);
+    expect(element.style.width).toBe("150px");
+    loop.advance(50);
+    expect(element.style.width).toBe("auto");
+  });
+
   it("presents the intent, not the animated value", () => {
     const element = createElement();
     const loop = createManualFrameLoop();

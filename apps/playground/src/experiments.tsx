@@ -14,6 +14,9 @@ import { EXPERIMENTS, EXPERIMENT_GROUPS, experimentById, type Experiment } from 
 function Sidebar({ selected, onSelect }: { selected: string; onSelect: (id: string) => void }): JSX.Element {
   return (
     <nav className="experiments-nav" aria-label="Examples">
+      <a className="experiments-home" href="/">
+        ← Playground fixtures
+      </a>
       {EXPERIMENT_GROUPS.map((group) => {
         const entries = EXPERIMENTS.filter((entry) => entry.group === group.id);
         if (entries.length === 0) return null;

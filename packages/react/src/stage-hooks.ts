@@ -28,14 +28,24 @@
 
 import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
-import { composeOrigin, composeTransform, createStage } from "@ui-kit/motion";
-import type { Policy, PropertyRole, Stage, StageOptions, Track, TrackSpec } from "@ui-kit/motion";
+import { composeOrigin, composeTransform, createStage, createSvgStage, formatChannelValue, isOriginChannel, isTransformChannel, processFrameLoop } from "@ui-kit/motion";
+import type { Ease, Policy, PropertyRole, ResolvedPolicy, Stage, StageOptions, TimingOverrides, Track, TrackSpec, ValueTrackSpec } from "@ui-kit/motion";
 import { createEnvironment } from "@ui-kit/runtime";
 import type { Environment, FrameLoop } from "@ui-kit/runtime";
 import { useIsClient, useIsomorphicLayoutEffect } from "./use-component";
 
-/** What a host animates: a property name to its target value. */
-export type StageIntent = Readonly<Record<string, number>>;
+/**
+ * What a host animates: a property name to its target value.
+ *
+ * A number is the ordinary case; a string is CSS text ("50%", "#fff",
+ * "0px 4px") and registers a value track, which decomposes it into numeric
+ * lanes underneath. A readonly number array is a keyframe sequence: the
+ * track plays the stops in order and rests on the last, with the duration
+ * and easing the property's policy carries. With cssValueTracks, CSS and
+ * transform properties accept both numeric and text targets throughout the
+ * component's lifetime; otherwise a numeric track keeps its numeric contract.
+ */
+export type StageIntent = Readonly<Record<string, number | string | readonly number[]>>;
 
 /**
  * What a stage needs besides its element.
@@ -50,6 +60,16 @@ export interface StageEngineOptions {
   readonly frame?: FrameLoop;
   /** The policy every track inherits unless the property's role says otherwise. */
   readonly policy?: Policy;
+  /** Per-property policies, keyed by the intent's property names. */
+  readonly policies?: Readonly<Record<string, Policy | ResolvedPolicy>>;
+  /** Compat CSS properties accept number and text targets throughout their lifetime. */
+  readonly cssValueTracks?: boolean;
+  /**
+   * Timing every track inherits on top of its resolved policy: delay before the
+   * first play, repeats after it. This is the orchestration channel — a staggered
+   * variant fans children out through it without touching their curves.
+   */
+  readonly timing?: TimingOverrides;
   /** The motion preference. Defaults to the runtime environment. */
   readonly reducedMotion?: () => boolean;
   /** A label for diagnostics and test failures. */
@@ -113,7 +133,7 @@ function channelKind(property: string): "transform" | "origin" | "property" {
  * role unset, which makes every property inherit "other" — a 240px travel on a
  * 300ms tween reads as a slide show next to the rest of the kit.
  */
-function roleOf(property: string): PropertyRole {
+export function roleOf(property: string): PropertyRole {
   if (property === "scale" || property === "scaleX" || property === "scaleY") return "scale";
   if (property === "opacity") return "opacity";
   return channelKind(property) === "property" ? "other" : "transform";
@@ -132,6 +152,18 @@ function cssText(value: number): string {
 }
 
 /**
+ * The intent with every keyframe sequence collapsed to its resting stop:
+ * what composeTransform and composeOrigin read, since they take numbers.
+ */
+function restingIntent(intent: StageIntent): Record<string, number | string> {
+  const resting: Record<string, number | string> = {};
+  for (const [name, value] of Object.entries(intent)) {
+    resting[name] = Array.isArray(value) ? (value[value.length - 1] ?? 0) : value;
+  }
+  return resting;
+}
+
+/**
  * The style a property map means, with no animation.
  *
  * Keys are React's, not CSS's: transformOrigin rather than "transform-origin",
@@ -144,11 +176,17 @@ export function presentStyle(intent: StageIntent): CSSProperties {
   const style: Record<string, string> = {};
   for (const [property, value] of Object.entries(intent)) {
     if (channelKind(property) !== "property") continue;
-    style[property] = cssText(value);
+    // A keyframe sequence presents its resting value: the last stop is where
+    // the element lands, so the server markup and the client's first frame
+    // agree on it.
+    const resting = Array.isArray(value) ? value[value.length - 1] : value;
+    style[property] = typeof resting === "string" ? resting : cssText(resting ?? 0);
   }
-  const transform = composeTransform(intent);
+  // Transform/origin channels take their resting value too: composeTransform
+  // reads numbers, so a sequence contributes its last stop.
+  const transform = composeTransform(restingIntent(intent));
   if (transform.length > 0) style["transform"] = transform;
-  const origin = composeOrigin(intent);
+  const origin = composeOrigin(restingIntent(intent));
   if (origin.length > 0) style["transformOrigin"] = origin;
   // One cast: the engine's values are CSS text, React's style type also admits
   // numbers, and this is the boundary between the two.
@@ -174,8 +212,119 @@ function bindTrack(name: string, initial: number, intent: () => StageIntent): Tr
     role: roleOf(name),
     intent: (): number => {
       const next = intent()[name];
-      if (next !== undefined) held = next;
+      // A string arriving on a numeric track is ignored rather than cast: the
+      // lane cannot carry it, and the last number is the only honest answer —
+      // the same rule a dropped key follows.
+      if (typeof next === "number") held = next;
       return held;
+    },
+  };
+}
+
+/**
+ * One intent key bound to a value track: the CSS-text counterpart of
+ * bindTrack. Numbers stringify on the way in ("12" parses back to a number
+ * lane), strings pass through as the value they name.
+ */
+function bindValueTrack(name: string, initial: number | string, intent: () => StageIntent): ValueTrackSpec {
+  const cssText = (value: number | string): string => {
+    if (typeof value !== "number") return value;
+    if (isTransformChannel(name) || isOriginChannel(name)) return formatChannelValue(name, value);
+    return name === "width" || name === "height" ? `${value}px` : String(value);
+  };
+  let held = cssText(initial);
+  return {
+    name,
+    role: roleOf(name),
+    intent: (): string => {
+      const next = intent()[name];
+      if (typeof next === "number" || typeof next === "string") held = cssText(next);
+      return held;
+    },
+  };
+}
+
+/**
+ * The duration/easing a keyframes sequence inherits from the property's
+ * resolved policy source. Tween and keyframes policies carry both; a spring
+ * has neither (it is a curve, not a timetable), so a spring-animated
+ * property falls back to the engine's default keyframes duration — the same
+ * answer the reference gives a spring transition on a keyframe target.
+ */
+export function keyframeTiming(
+  policy: Policy | ResolvedPolicy | undefined,
+): {
+  readonly durationMs?: number;
+  readonly ease?: Ease;
+  readonly times?: readonly number[];
+  readonly delayMs?: number;
+  readonly repeat?: number;
+  readonly repeatType?: "loop" | "reverse" | "mirror";
+  readonly repeatDelayMs?: number;
+} {
+  if (policy === undefined || typeof policy !== "object" || !("type" in policy)) return {};
+  const candidate = policy as {
+    readonly durationMs?: number;
+    readonly ease?: Ease;
+    readonly keyframeEase?: Ease;
+    readonly times?: readonly number[];
+    readonly delayMs?: number;
+    readonly repeat?: number;
+    readonly repeatType?: "loop" | "reverse" | "mirror";
+    readonly repeatDelayMs?: number;
+  };
+  // keyframeEase is the per-segment list a tween policy cannot carry on its
+  // own ease field; it wins over the single ease when both are present.
+  const ease = candidate.keyframeEase ?? candidate.ease;
+  return {
+    ...(typeof candidate.durationMs === "number" ? { durationMs: candidate.durationMs } : {}),
+    ...(ease === undefined ? {} : { ease }),
+    ...(candidate.times === undefined ? {} : { times: candidate.times }),
+    ...(candidate.delayMs === undefined ? {} : { delayMs: candidate.delayMs }),
+    ...(candidate.repeat === undefined ? {} : { repeat: candidate.repeat }),
+    ...(candidate.repeatType === undefined ? {} : { repeatType: candidate.repeatType }),
+    ...(candidate.repeatDelayMs === undefined ? {} : { repeatDelayMs: candidate.repeatDelayMs }),
+  };
+}
+
+/**
+ * One intent key bound to a keyframes track: the sequence is the path, the
+ * last stop is the target the track settles on. `intent()` reports that last
+ * stop so the ordinary retarget check still works; `keyframes()` reports the
+ * whole policy so a replay can be detected by signature even when the last
+ * stop did not move.
+ */
+function bindKeyframesTrack(
+  name: string,
+  intent: () => StageIntent,
+  timing: () => { readonly durationMs?: number; readonly ease?: Ease; readonly times?: readonly number[] },
+): TrackSpec {
+  let held = 0;
+  const stopsOf = (): readonly number[] | undefined => {
+    const next = intent()[name];
+    return Array.isArray(next) ? next : undefined;
+  };
+  return {
+    name,
+    role: roleOf(name),
+    intent: (): number => {
+      const stops = stopsOf();
+      if (stops !== undefined && stops.length > 0) {
+        held = stops[stops.length - 1] as number;
+        return held;
+      }
+      const scalar = intent()[name];
+      if (typeof scalar === "number") held = scalar;
+      return held;
+    },
+    keyframes: () => {
+      const stops = stopsOf();
+      if (stops === undefined || stops.length === 0) return undefined;
+      return {
+        type: "keyframes",
+        values: stops,
+        ...timing(),
+      } as const;
     },
   };
 }
@@ -205,6 +354,8 @@ function engineOptions(options: StageEngineOptions): StageOptions {
   return {
     ...(options.frame === undefined ? {} : { frame: options.frame }),
     ...(options.policy === undefined ? {} : { policy: options.policy }),
+    ...(options.policies === undefined ? {} : { policies: options.policies }),
+    ...(options.timing === undefined ? {} : { timing: options.timing }),
     ...(options.reducedMotion === undefined ? {} : { reducedMotion: options.reducedMotion }),
     ...(options.name === undefined ? {} : { name: options.name }),
   };
@@ -215,7 +366,19 @@ function sameIntent(a: StageIntent, b: StageIntent): boolean {
   const names = Object.keys(a);
   if (names.length !== Object.keys(b).length) return false;
   for (const name of names) {
-    if (a[name] !== b[name]) return false;
+    const left = a[name];
+    const right = b[name];
+    if (Array.isArray(left) || Array.isArray(right)) {
+      // Sequences compare element-wise: a fresh array literal each render
+      // must not read as a change when its stops are the same.
+      if (!Array.isArray(left) || !Array.isArray(right)) return false;
+      if (left.length !== right.length) return false;
+      for (let i = 0; i < left.length; i++) {
+        if (left[i] !== right[i]) return false;
+      }
+      continue;
+    }
+    if (left !== right) return false;
   }
   return true;
 }
@@ -255,15 +418,16 @@ function usePresent(intent: StageIntent): CSSProperties {
  * flashes at the element's origin. It is disposed when the node goes away; a
  * StrictMode remount reuses it instead of creating a second one.
  *
- * The loop, the policy and the reduced-motion answer are read when the stage is
- * created and belong to it: changing one later is a remount, not a prop update.
- * That is deliberate — a host writes the policy inline, so a policy that re-created
- * the engine would restart every segment on every render.
+ * The loop and reduced-motion answer belong to the stage. Policies and timing
+ * update on every commit without recreating the element or interrupting the
+ * current segment; only the next retarget sees the new curve.
  */
 export function useStage(intent: StageIntent, options: StageEngineOptions = {}): StageHandle {
   const isClient = useIsClient();
   const node = useRef<Element | null>(null);
   const entry = useRef<EngineEntry | null>(null);
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
   const intentRef = useRef<StageIntent>(intent);
   // Read by the track closures at sample time: the ref is how a new intent reaches
   // a track that was registered before it, without re-registering anything.
@@ -296,7 +460,14 @@ export function useStage(intent: StageIntent, options: StageEngineOptions = {}):
     if (live === null) {
       live = {
         element,
-        stage: createStage(element, engineOptions(options)),
+        // The element's own namespace picks the sink: an SVG element gets the
+        // svg stage (attributes and path drawing), everything else the HTML
+        // one. The tag name is never consulted — a host can mount <motion.circle>
+        // or a custom component that renders one, and the DOM node is the truth.
+        stage:
+          element.namespaceURI === "http://www.w3.org/2000/svg"
+            ? createSvgStage(element, { ...engineOptions(options), frame: options.frame ?? processFrameLoop() })
+            : createStage(element, engineOptions(options)),
         registered: new Set<string>(),
         mounted: false,
         disposed: false,
@@ -304,12 +475,26 @@ export function useStage(intent: StageIntent, options: StageEngineOptions = {}):
       entry.current = live;
     }
     live.mounted = true;
+    live.stage.update(engineOptions(options));
     // Registering happens before the first paint and is flushed immediately, so the
     // element starts exactly where the server markup left it instead of waiting for
     // a frame the host never asked for.
     for (const [name, value] of Object.entries(intentRef.current)) {
       if (live.registered.has(name)) continue;
-      live.stage.track(bindTrack(name, value, () => intentRef.current));
+      // Text always goes to a value track. Compat also routes numeric values
+      // through it so a later percentage/calc target can take over; the ordinary
+      // Stage keeps the numeric path unless cssValueTracks is enabled.
+      if (typeof value === "string" || (options.cssValueTracks === true && typeof value === "number")) {
+        live.stage.valueTrack(bindValueTrack(name, value, () => intentRef.current));
+      } else if (typeof value === "number") {
+        live.stage.track(bindTrack(name, value, () => intentRef.current));
+      } else {
+        // A keyframe sequence: the stops are the path, the last stop the
+        // resting target. Timing comes from the property's policy source —
+        // the same place a scalar target's duration and easing live.
+        const timing = () => keyframeTiming(optionsRef.current.policies?.[name] ?? optionsRef.current.policy);
+        live.stage.track(bindKeyframesTrack(name, () => intentRef.current, timing));
+      }
       live.registered.add(name);
       added = true;
     }

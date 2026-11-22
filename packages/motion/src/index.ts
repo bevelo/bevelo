@@ -38,6 +38,7 @@ export {
   DEFAULT_SPRING,
   solveSpring,
   springEasing,
+  springFromDuration,
   type SpringConfig,
   type SpringSolution,
 } from "./spring";
@@ -114,6 +115,8 @@ export {
   tweenSegment,
 } from "./pure/segment";
 export { POLICY_KINDS, defaultPolicy, resolvePolicy } from "./pure/policy";
+export { delaySegment, repeatSegment } from "./pure/decorators";
+export type { RepeatOptions, RepeatType } from "./pure/decorators";
 export { mixValue, parseValue } from "./pure/values";
 export type {
   Ease,
@@ -132,9 +135,11 @@ export type {
   SegmentInput,
   SpringPolicy,
   TweenPolicy,
+  TimingOverrides,
 } from "./pure/types";
-export { composeOrigin, composeTransform, createStage, createStyleWriter, createTrack, processFrameLoop } from "./live";
+export { composeOrigin, composeTransform, createStage, createStyleWriter, createTrack, createValueTrack, formatChannelValue, isOriginChannel, isTransformChannel, processFrameLoop } from "./live";
 export type { DerivedTrack, LaunchInput, Stage, StageIntent, StageOptions, StyleWriter, Track, TrackSpec } from "./live/types";
+export type { ValueLaunchInput, ValueTrack, ValueTrackSpec } from "./live/bundle";
 
 // A group is the schedule over child stages: one play, ordered releases, and time as
 // frames rather than timers. It is not a second animation system — every child keeps its
@@ -167,7 +172,7 @@ export type {
 // exists. Event -> state only: no frame, no clock, because a gesture that needed a frame to
 // notice the pointer moved would report the hover after the frame that reacted to it.
 export { createGestureState } from "./live/gesture";
-export type { GestureSnapshot, GestureState, GestureStateOptions } from "./live/gesture";
+export type { GestureEvent, GesturePoint, GestureSnapshot, GestureState, GestureStateOptions, PanGestureInfo } from "./live/gesture";
 export { createPinchGesture } from "./live/pinch";
 export type { PinchGesture, PinchGestureOptions, PinchPoint, PinchSnapshot } from "./live/pinch";
 
@@ -175,13 +180,20 @@ export type { PinchGesture, PinchGestureOptions, PinchPoint, PinchSnapshot } fro
 // Layout, acceleration, scroll and SVG.
 export { createScene } from "./live/scene";
 export type { Scene, SceneCancelOptions, SceneMode, SceneOptions, SceneRegisterOptions } from "./live/scene";
-export { DEFAULT_STOPS, createWaapiDriver } from "./live/waapi";
+export { DEFAULT_STOPS, createWaapiDriver, segmentCssEasing } from "./live/waapi";
 export type { WaapiAnimation, WaapiAnimate, WaapiDriver, WaapiDriverOptions, WaapiRun, WaapiRunOptions } from "./live/waapi";
 export { createInView, createScrollSource } from "./live/scroll";
 export type { InView, InViewOptions, ScrollAxis, ScrollSource, ScrollSourceOptions, ScrollState } from "./live/scroll";
 export { SVG_ATTRIBUTE_NAMES, composePathDash, composeSvgTransform, createSvgStage, createSvgWriter, isSvgAttribute } from "./live/svg";
 export type { PathDash, SvgPathMetrics, SvgStage, SvgStageOptions, SvgWriterOptions } from "./live/svg";
 export { animateView } from "./live/view";
-export type { ViewTransition, ViewTransitionOptions } from "./live/view";
+export type {
+  ViewKeyframes,
+  ViewKeyframesOptions,
+  ViewRole,
+  ViewTransition,
+  ViewTransitionOptions,
+  ViewTransitionTarget,
+} from "./live/view";
 export { morphPath } from "./pure/path";
 export type { PathMorph } from "./pure/path";

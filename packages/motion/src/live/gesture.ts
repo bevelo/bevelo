@@ -69,6 +69,12 @@ export interface GestureStateOptions {
    * an overlay over a draggable hover both elements at once.
    */
   readonly pointerEvents?: "auto" | "none";
+  /**
+   * Read live at release time, not cached at attach: when true, a press
+   * released anywhere — inside the element or not — still reports a tap.
+   * The host mutates the options object; the gesture never copies it.
+   */
+  globalTapTarget?: boolean;
 }
 
 /** The three answers as one object, so a host can compare two reads by reference. */
@@ -101,6 +107,13 @@ export interface GestureState {
   attach(element: Element): () => void;
   /** Fires with the new triple only when hovered, pressed or focused actually changed. Returns the unsubscribe. */
   onChange(listener: (state: GestureSnapshot) => void): () => void;
+  /**
+   * Fires with each gesture occurrence — hoverStart/End, pressStart,
+   * panSessionStart, panStart/pan/panEnd, tap, tapCancel, focus, blur.
+   * Occurrences, not state: a listener that misses one misses it for good,
+   * which is why the state channel exists beside it. Returns the unsubscribe.
+   */
+  onGesture(listener: (event: GestureEvent) => void): () => void;
   /** Removes every listener, on the element and on the document. Fires no notification. */
   dispose(): void;
 }
@@ -119,6 +132,8 @@ interface PointerFields {
   readonly pointerType?: string;
   readonly isPrimary?: boolean;
   readonly button?: number;
+  readonly clientX?: number;
+  readonly clientY?: number;
 }
 
 /** The one press in flight. A second pointer never replaces it. */
@@ -138,6 +153,8 @@ interface Press {
    */
   readonly hover: boolean;
   readonly document: Document;
+  /** Pan/tap geometry: mutable, because every move updates it. */
+  readonly geometry: PressGeometry;
 }
 
 /** One attachment: the element, its document, its detach, and the platform probe. */
@@ -149,8 +166,74 @@ interface Binding {
   readonly focusVisible: boolean;
 }
 
+/**
+ * The press in flight, with the geometry a pan or tap needs: where it began,
+ * where the pointer last was, and whether it has already become a pan.
+ */
+interface PressGeometry {
+  startX: number;
+  startY: number;
+  lastX: number;
+  lastY: number;
+  lastTime: number;
+  velocityX: number;
+  velocityY: number;
+  /** True once travel crossed PAN_THRESHOLD_PX: the press is a pan now, never a tap. */
+  panning: boolean;
+  panStartX: number;
+  panStartY: number;
+}
+
 /** The all-false triple: the value every gesture state starts at and returns to. */
 const EMPTY: GestureSnapshot = Object.freeze({ hovered: false, pressed: false, focused: false });
+
+// ---------------------------------------------------------------------------
+// Gesture events: occurrences, not state
+// ---------------------------------------------------------------------------
+
+/** Where a gesture event happened, in client coordinates. */
+export interface GesturePoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * A pan's geometry: offset is travel from the press's pointerdown, delta is
+ * travel since the pan started (the deadzone is not part of it), and velocity
+ * is the last sampled rate in px per second.
+ */
+export interface PanGestureInfo {
+  readonly point: GesturePoint;
+  readonly offset: GesturePoint;
+  readonly delta: GesturePoint;
+  readonly velocity: GesturePoint;
+}
+
+/**
+ * One gesture occurrence. State answers "is it hovered"; events answer "it
+ * just happened" — a tap completed, a pan crossed its threshold, a hover
+ * began. The engine names them after what it observed; the compat layer maps
+ * them onto the host's callback names.
+ */
+export type GestureEvent =
+  | { readonly type: "hoverStart" | "hoverEnd" | "pressStart" | "panSessionStart" | "tap" | "tapCancel" | "focus" | "blur"; readonly event: Event; readonly point: GesturePoint }
+  | { readonly type: "panStart" | "pan" | "panEnd"; readonly event: Event; readonly info: PanGestureInfo };
+
+/** Pixels of travel before a press becomes a pan rather than a tap candidate. */
+const PAN_THRESHOLD_PX = 3;
+
+/** The point an event reports; non-pointer events get the element's centre. */
+function eventPoint(event: Event, fallback?: Element): GesturePoint {
+  const fields = pointerFields(event);
+  if (typeof fields.clientX === "number" && typeof fields.clientY === "number") {
+    return { x: fields.clientX, y: fields.clientY };
+  }
+  if (fallback !== undefined) {
+    const rect = fallback.getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  }
+  return { x: 0, y: 0 };
+}
 
 const noop = (): void => {};
 
@@ -221,6 +304,11 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
   /** The published triple: the only object a host sees, and only when it changed. */
   let snapshot: GestureSnapshot = EMPTY;
   const listeners = new Set<(state: GestureSnapshot) => void>();
+  const gestureListeners = new Set<(event: GestureEvent) => void>();
+  /** The last pointer position any handler saw: hover events have no event of their own. */
+  let lastPoint: GesturePoint = { x: 0, y: 0 };
+  /** The event behind lastPoint: hoverStart/End are published without one of their own. */
+  let lastEvent: Event = new Event("gesture");
 
   /** The attachment in force. Attaching another element tears this one down first. */
   let binding: Binding | null = null;
@@ -252,11 +340,33 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
     ) {
       return;
     }
+    const wasHovered = snapshot.hovered;
     snapshot = Object.freeze({ hovered: nextHovered, pressed: nextPressed, focused });
     // A copy, so a listener that subscribes or unsubscribes during the dispatch cannot change
     // who hears about the change it is being told about. Rejected alternative: iterating the
     // live set, which skips a listener removed mid-dispatch and hands a disposed host a state.
     for (const listener of [...listeners]) listener(snapshot);
+    // The hovered bit's transitions are gesture events too: a press that keeps an
+    // element hovered (or a touch press that never hovered) still crosses the bit.
+    if (nextHovered !== wasHovered) {
+      emit({ type: nextHovered ? "hoverStart" : "hoverEnd", event: lastEvent, point: lastPoint });
+    }
+  };
+
+  const emit = (event: GestureEvent): void => {
+    for (const listener of [...gestureListeners]) listener(event);
+  };
+
+  /** The pan's geometry as the event reports it. */
+  const panInfo = (held: Press, event: Event): PanGestureInfo => {
+    const g = held.geometry;
+    const point = eventPoint(event, binding?.element);
+    return {
+      point,
+      offset: { x: point.x - g.startX, y: point.y - g.startY },
+      delta: { x: point.x - g.panStartX, y: point.y - g.panStartY },
+      velocity: { x: g.velocityX, y: g.velocityY },
+    };
   };
 
   const onPointerEnter = (event: Event): void => {
@@ -264,6 +374,8 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
     // true alive when a finger lands on the same element, which is the two-input case on a
     // hybrid laptop.
     if (isTouchPointer(event)) return;
+    lastPoint = eventPoint(event);
+    lastEvent = event;
     over = true;
     publish();
   };
@@ -272,6 +384,8 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
     // Symmetric with enter: a touch leave must not clear a hover a mouse is still holding. A
     // mouse leaving during a press keeps `hovered` true through the press, not through `over`.
     if (isTouchPointer(event)) return;
+    lastPoint = eventPoint(event);
+    lastEvent = event;
     over = false;
     publish();
   };
@@ -279,9 +393,14 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
   const bindPress = (doc: Document): void => {
     // Capture phase on the document, for the reason runtime/pointer.ts does the same: the
     // release can land on an element outside this one (the press drifted out), and a
-    // descendant that stops propagation must not leave the press stuck down.
+    // descendant that stops propagation must not leave the press stuck down. The move
+    // listener rides the same window: a pan is only observable while the press lives.
+    // Scroll joins them: a scroll that wins the gesture stream is the platform's cancel,
+    // and a press that outlives it would report a tap the user never completed.
     doc.addEventListener("pointerup", onDocumentPointerUp, true);
     doc.addEventListener("pointercancel", onDocumentPointerCancel, true);
+    doc.addEventListener("pointermove", onDocumentPointerMove, true);
+    doc.addEventListener("scroll", onDocumentScroll, true);
   };
 
   /** Ends the press in flight, if any, and unbinds its document listeners. */
@@ -291,6 +410,8 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
     press = null;
     held.document.removeEventListener("pointerup", onDocumentPointerUp, true);
     held.document.removeEventListener("pointercancel", onDocumentPointerCancel, true);
+    held.document.removeEventListener("pointermove", onDocumentPointerMove, true);
+    held.document.removeEventListener("scroll", onDocumentScroll, true);
   };
 
   const onPointerDown = (event: Event): void => {
@@ -302,19 +423,109 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
     // Only the primary mouse button. Touch and pen report button 0 on contact, so the guard is
     // scoped to the mouse rather than applied to every pointer.
     if (fields.pointerType === "mouse" && fields.button !== undefined && fields.button !== 0) return;
+    const point = eventPoint(event);
+    lastPoint = point;
+    const startX = typeof fields.clientX === "number" ? fields.clientX : point.x;
+    const startY = typeof fields.clientY === "number" ? fields.clientY : point.y;
     press = {
       pointerId: fields.pointerId,
       button: fields.button,
       hover: fields.pointerType !== "touch",
       document: binding.document,
+      geometry: {
+        startX,
+        startY,
+        lastX: startX,
+        lastY: startY,
+        lastTime: event.timeStamp,
+        velocityX: 0,
+        velocityY: 0,
+        panning: false,
+        panStartX: startX,
+        panStartY: startY,
+      },
     };
     bindPress(binding.document);
     publish();
+    // Occurrences after the state: a listener reading snapshot inside the
+    // pressStart handler already sees pressed === true.
+    emit({ type: "pressStart", event, point });
+    emit({ type: "panSessionStart", event, point });
+  };
+
+  const onDocumentPointerMove = (event: Event): void => {
+    const held = press;
+    if (held === null || !endsPress(held, event)) return;
+    const fields = pointerFields(event);
+    const x = fields.clientX;
+    const y = fields.clientY;
+    if (typeof x !== "number" || typeof y !== "number") return;
+    lastPoint = { x, y };
+    lastEvent = event;
+    const g = held.geometry;
+    const now = event.timeStamp;
+    const dt = now - g.lastTime;
+    // px per second: the same finite difference useVelocity reports, sampled
+    // on pointer events rather than a frame — a pan's velocity is a gesture
+    // fact, not an animation fact.
+    if (dt > 0) {
+      g.velocityX = ((x - g.lastX) / dt) * 1000;
+      g.velocityY = ((y - g.lastY) / dt) * 1000;
+    }
+    g.lastX = x;
+    g.lastY = y;
+    g.lastTime = now;
+    if (!g.panning) {
+      const dx = x - g.startX;
+      const dy = y - g.startY;
+      if (dx * dx + dy * dy < PAN_THRESHOLD_PX * PAN_THRESHOLD_PX) return;
+      g.panning = true;
+      g.panStartX = x;
+      g.panStartY = y;
+      emit({ type: "panStart", event, info: panInfo(held, event) });
+      // The tap this press might have been is cancelled the moment it becomes
+      // a pan: framer's onTapCancel fires here for the same reason.
+      emit({ type: "tapCancel", event, point: { x, y } });
+      return;
+    }
+    emit({ type: "pan", event, info: panInfo(held, event) });
   };
 
   const onDocumentPointerUp = (event: Event): void => {
     const held = press;
     if (held === null || !releasesPress(held, event)) return;
+    const g = held.geometry;
+    const target = event.target;
+    const inside =
+      binding !== null && typeof Node !== "undefined" && target instanceof Node
+        ? binding.element.contains(target)
+        : options.globalTapTarget === true;
+    if (g.panning) {
+      emit({ type: "panEnd", event, info: panInfo(held, event) });
+    } else if (inside || options.globalTapTarget === true) {
+      emit({ type: "tap", event, point: eventPoint(event, binding?.element) });
+    }
+    // A release outside without globalTapTarget reports nothing: the press
+    // simply never became a tap, which is the honest answer — there is no
+    // "cancel" event for a gesture that never started.
+    endPress();
+    publish();
+  };
+
+  /**
+   * A scroll during a press is a cancel: the platform took the gesture stream for
+   * scrolling, so the press ends exactly as a pointercancel ends it — panEnd if a
+   * pan was live, tapCancel otherwise.
+   */
+  const onDocumentScroll = (event: Event): void => {
+    const held = press;
+    if (held === null) return;
+    const point = eventPoint(event, binding?.element);
+    if (held.geometry.panning) {
+      emit({ type: "panEnd", event, info: panInfo(held, event) });
+    } else {
+      emit({ type: "tapCancel", event, point });
+    }
     endPress();
     publish();
   };
@@ -326,6 +537,12 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
     // the event, not this state.
     const held = press;
     if (held === null || !endsPress(held, event)) return;
+    const point = eventPoint(event, binding?.element);
+    if (held.geometry.panning) {
+      emit({ type: "panEnd", event, info: panInfo(held, event) });
+    } else {
+      emit({ type: "tapCancel", event, point });
+    }
     endPress();
     publish();
   };
@@ -338,7 +555,14 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
     // Escape is the third way a press can end, because a control that cannot be finished with
     // the pointer must be cancellable from the keyboard. It has no separate state: after it,
     // pressed is false exactly as it is after a release.
-    if (press === null) return;
+    const held = press;
+    if (held === null) return;
+    const point = eventPoint(event, binding?.element);
+    if (held.geometry.panning) {
+      emit({ type: "panEnd", event, info: panInfo(held, event) });
+    } else {
+      emit({ type: "tapCancel", event, point });
+    }
     endPress();
     publish();
   };
@@ -369,14 +593,17 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
     }
   };
 
-  const onFocus = (): void => {
+  const onFocus = (event: Event): void => {
     focused = modality === "key" && platformFocusVisible();
     publish();
+    if (focused) emit({ type: "focus", event, point: eventPoint(event, binding?.element) });
   };
 
-  const onBlur = (): void => {
+  const onBlur = (event: Event): void => {
+    const wasFocused = focused;
     focused = false;
     publish();
+    if (wasFocused) emit({ type: "blur", event, point: eventPoint(event, binding?.element) });
   };
 
   const attach = (element: Element): (() => void) => {
@@ -475,6 +702,14 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
       };
     },
 
+    onGesture(listener: (event: GestureEvent) => void): () => void {
+      if (disposed) return noop;
+      gestureListeners.add(listener);
+      return () => {
+        gestureListeners.delete(listener);
+      };
+    },
+
     dispose(): void {
       if (disposed) return;
       disposed = true;
@@ -483,6 +718,7 @@ export function createGestureState(options: GestureStateOptions = {}): GestureSt
       // state update on an unmounted component. The triple itself still resets, so a host that
       // reads it after dispose sees all false rather than the state it had when it left.
       listeners.clear();
+      gestureListeners.clear();
       binding?.detach();
     },
   };

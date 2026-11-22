@@ -42,8 +42,31 @@ export type Ease =
   | EaseName
   | readonly (Easing | EaseName | readonly [number, number, number, number])[];
 
+/** How a repeated segment alternates: restart, or play backwards on odd reps. */
+export type RepeatType = "loop" | "reverse" | "mirror";
+
+/**
+ * Timing modifiers every policy accepts, independent of its kind: wait before
+ * travelling, and travel again. They live on the policy rather than the
+ * transition bag because the policy is what builds the segment — the
+ * decorators (pure/decorators.ts) fold them into the same closed form.
+ */
+export interface SegmentTiming {
+  /** Milliseconds to hold the start value before the motion begins. */
+  readonly delayMs?: number;
+  /** Extra plays after the first: repeat 2 is three traversals. */
+  readonly repeat?: number;
+  readonly repeatType?: RepeatType;
+  /** Rest between repetitions, in milliseconds. */
+  readonly repeatDelayMs?: number;
+}
+
 /** A physical spring. `velocity` is in units per second and is the initial velocity. */
-export interface SpringPolicy {
+export interface TimingOverrides extends Omit<SegmentTiming, "delayMs"> {
+  readonly delayMs?: number | (() => number);
+}
+
+export interface SpringPolicy extends SegmentTiming {
   readonly type: "spring";
   readonly stiffness?: number;
   readonly damping?: number;
@@ -57,14 +80,14 @@ export interface SpringPolicy {
 }
 
 /** A curve over a fixed duration. */
-export interface TweenPolicy {
+export interface TweenPolicy extends SegmentTiming {
   readonly type: "tween";
   readonly durationMs?: number;
   readonly ease?: Ease;
 }
 
 /** An explicit list of values, with optional times and per-segment easing. */
-export interface KeyframesPolicy {
+export interface KeyframesPolicy extends SegmentTiming {
   readonly type: "keyframes";
   readonly values: readonly number[];
   /** Normalised 0..1 stops, same length as `values`. Defaults to an even spread. */
@@ -74,7 +97,7 @@ export interface KeyframesPolicy {
 }
 
 /** A released value with momentum: drag release, a fling, a flick. */
-export interface InertiaPolicy {
+export interface InertiaPolicy extends SegmentTiming {
   readonly type: "inertia";
   readonly power?: number;
   readonly timeConstant?: number;
@@ -86,7 +109,7 @@ export interface InertiaPolicy {
 }
 
 /** Lands in one write. Reduced motion's positional path, and an explicit "no animation". */
-export interface InstantPolicy {
+export interface InstantPolicy extends SegmentTiming {
   readonly type: "instant";
 }
 

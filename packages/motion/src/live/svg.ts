@@ -54,6 +54,8 @@ import type { Environment, FrameLoop, Rect } from "@ui-kit/runtime";
 import { createEnvironment, getClientRect } from "@ui-kit/runtime";
 import { createLanes } from "./lane";
 import { createTrack, type TrackDeps } from "./track";
+import { createValueTrack } from "./bundle";
+import type { ValueTrack, ValueTrackSpec } from "./bundle";
 import type { DerivedTrack, Stage, StageOptions, StyleWriter, Track, TrackSpec } from "./types";
 import { createStyleWriter, formatCssValue, isOriginChannel, isTransformChannel } from "./writer";
 
@@ -538,6 +540,12 @@ interface TrackEntry {
   readonly track: Track;
 }
 
+/** A registered value track: same shape, CSS text instead of a number. */
+interface ValueTrackEntry {
+  readonly spec: ValueTrackSpec;
+  readonly track: ValueTrack;
+}
+
 /** A registered derived value, with the last value the compute pass produced. */
 interface DerivedEntry {
   readonly name: string;
@@ -611,8 +619,10 @@ export function createSvgStage(element: Element, options: SvgStageOptions): SvgS
   // allocation stage.ts already refused.
   const reducedMotion = options.reducedMotion ?? inheritedReducedMotion;
   const tracks: TrackEntry[] = [];
+  const valueTracks: ValueTrackEntry[] = [];
   const derived: DerivedEntry[] = [];
   const trackByName = new Map<string, TrackEntry>();
+  const valueTrackByName = new Map<string, ValueTrackEntry>();
   const derivedByName = new Map<string, DerivedEntry>();
   let animating = false;
   let disposed = false;
@@ -675,6 +685,7 @@ export function createSvgStage(element: Element, options: SvgStageOptions): SvgS
     };
 
     for (const entry of tracks) add(entry.spec.name, entry.spec.intent());
+    for (const entry of valueTracks) add(entry.spec.name, entry.spec.intent());
     for (const entry of derived) add(entry.name, entry.compute(intentValues(entry.inputs)));
 
     const transform = composeSvgTransform(channels, origins);
@@ -701,6 +712,10 @@ export function createSvgStage(element: Element, options: SvgStageOptions): SvgS
       if (lanes.claimed(entry.spec.name)) continue;
       writer.set(entry.spec.name, entry.track.value());
     }
+    for (const entry of valueTracks) {
+      if (lanes.claimed(entry.spec.name)) continue;
+      writer.set(entry.spec.name, entry.track.value());
+    }
     for (const entry of derived) {
       if (lanes.claimed(entry.name)) continue;
       writer.set(entry.name, entry.value);
@@ -721,6 +736,10 @@ export function createSvgStage(element: Element, options: SvgStageOptions): SvgS
       for (const entry of tracks) {
         // A claimed track does not sample: its value is not the truth while the browser owns
         // the lane, and sampling it would build segments nobody writes.
+        if (lanes.claimed(entry.spec.name)) continue;
+        if (entry.track.sample(now)) running = true;
+      }
+      for (const entry of valueTracks) {
         if (lanes.claimed(entry.spec.name)) continue;
         if (entry.track.sample(now)) running = true;
       }
@@ -799,11 +818,44 @@ export function createSvgStage(element: Element, options: SvgStageOptions): SvgS
       const deps: TrackDeps = {
         reducedMotion,
         ...(options.policy === undefined ? {} : { policy: options.policy }),
+        ...(options.policies === undefined ? {} : { policies: options.policies }),
+        ...(options.timing === undefined ? {} : { timing: options.timing }),
       };
       const track = createTrack(spec, deps);
       const entry: TrackEntry = { spec, track };
       tracks.push(entry);
       trackByName.set(spec.name, entry);
+      return track;
+    },
+
+    valueTrack(spec: ValueTrackSpec): ValueTrack {
+      assertLive("register a value track");
+      if (trackByName.has(spec.name) || valueTrackByName.has(spec.name) || derivedByName.has(spec.name)) {
+        throw new Error(
+          label + ': "' + spec.name + '" is already registered; track and derived names share one namespace',
+        );
+      }
+      // The drawing channels are fractions of a length, not CSS text: a value track's
+      // formatted string has no numeric lane for the dash arithmetic to read.
+      if (PATH_CHANNELS.has(spec.name)) {
+        throw new TypeError(
+          label + ': "' + spec.name + '" is a path-drawing channel and takes numbers only; use track()',
+        );
+      }
+      assertWritableChannel(spec.name);
+      const deps: TrackDeps = {
+        reducedMotion,
+        request: () => {
+          if (!disposed) frame.request();
+        },
+        ...(options.policy === undefined ? {} : { policy: options.policy }),
+        ...(options.policies === undefined ? {} : { policies: options.policies }),
+        ...(options.timing === undefined ? {} : { timing: options.timing }),
+      };
+      const track = createValueTrack(spec, deps);
+      const entry: ValueTrackEntry = { spec, track };
+      valueTracks.push(entry);
+      valueTrackByName.set(spec.name, entry);
       return track;
     },
 
@@ -869,6 +921,24 @@ export function createSvgStage(element: Element, options: SvgStageOptions): SvgS
       flushNow();
     },
 
+    update(options: Pick<StageOptions, "policy" | "policies" | "timing">): void {
+      if (disposed) return;
+      for (const entry of tracks) {
+        entry.track.updatePolicy(
+          entry.spec.policy ?? options.policies?.[entry.spec.name] ?? options.policy,
+          entry.spec.role,
+          options.timing,
+        );
+      }
+      for (const entry of valueTracks) {
+        entry.track.updatePolicy(
+          entry.spec.policy ?? options.policies?.[entry.spec.name] ?? options.policy,
+          entry.spec.role,
+          options.timing,
+        );
+      }
+    },
+
     request(): void {
       // The host's signal that something an intent reads changed. While a track animates the
       // compute pass asks for its own successors, which is why one call per host change is enough;
@@ -892,7 +962,7 @@ export function createSvgStage(element: Element, options: SvgStageOptions): SvgS
     rect: (): Rect => getClientRect(element, { ignoreTransform: true }),
 
     get settled(): boolean {
-      return tracks.every((entry) => entry.track.settled);
+      return tracks.every((entry) => entry.track.settled) && valueTracks.every((entry) => entry.track.settled);
     },
 
     dispose(): void {
@@ -905,8 +975,10 @@ export function createSvgStage(element: Element, options: SvgStageOptions): SvgS
       // listeners themselves needs a dispose on Track, which the contract does not expose —
       // reported as a contract gap in stage.ts, and unchanged here.
       tracks.length = 0;
+      valueTracks.length = 0;
       derived.length = 0;
       trackByName.clear();
+      valueTrackByName.clear();
       derivedByName.clear();
       lanes.dispose();
     },

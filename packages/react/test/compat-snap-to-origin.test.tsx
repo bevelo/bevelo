@@ -187,6 +187,9 @@ describe("dragSnapToOrigin", () => {
       createElement(motion.div as never, {
         "data-box": "",
         drag: true,
+        // Momentum is on by default like the reference; this test isolates
+        // snapToOrigin, so the throw is switched off explicitly.
+        dragMomentum: false,
       } as never),
     );
     const element = document.querySelector("[data-box]");

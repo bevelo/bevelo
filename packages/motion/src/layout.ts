@@ -250,7 +250,10 @@ function startTransform(
     easing,
     durationMs,
     driver,
-    onUpdate: (progress) => {
+    onUpdate: (value) => {
+      // The travel is 0..1: this motion's endpoints are the numbers 0 and 1.
+      if (typeof value !== "number") return;
+      const progress = value;
       // Interpolate each channel towards its identity value; animate has already
       // applied the easing to `progress`.
       const remaining = 1 - progress;

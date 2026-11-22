@@ -90,6 +90,14 @@ function mustElement(container: ParentNode, selector = "*"): HTMLElement {
   return element;
 }
 
+/** The x translate an element's transform applies, in px. */
+function translateX(element: HTMLElement): number {
+  const match = /translate3d\(([-\d.]+)px, ([-\d.]+)px,/u.exec(element.style.transform);
+  const value = match?.[1];
+  if (value === undefined) throw new Error("no x translate in " + JSON.stringify(element.style.transform));
+  return Number(value);
+}
+
 /** The y translate an element's transform applies, in px. */
 function translateY(element: HTMLElement): number {
   const match = /translate3d\(([-\d.]+)px, ([-\d.]+)px,/u.exec(element.style.transform);
@@ -260,6 +268,76 @@ describe("motion.*", () => {
     expect(translateY(element)).toBeCloseTo(50, 0);
     act(() => frames.advance(200));
     expect(translateY(element)).toBe(0);
+    mounted.unmount();
+  });
+
+  it("gives each property its own transition from a per-property map", () => {
+    const frames = loop();
+    const mounted = mount(
+      <motion.div
+        frame={frames}
+        initial={{ x: 0, opacity: 0 }}
+        animate={{ x: 100, opacity: 1 }}
+        transition={{
+          x: { type: "tween", duration: 0.4, ease: "linear" },
+          opacity: { type: "tween", duration: 0.1, ease: "linear" },
+        }}
+      />,
+    );
+    const element = mustElement(mounted.container);
+
+    // t=100ms: opacity's 100ms tween has landed; x's 400ms tween is a quarter in.
+    act(() => frames.advance(16));
+    act(() => frames.advance(100));
+    expect(Number(element.style.opacity)).toBe(1);
+    expect(translateX(element)).toBeCloseTo(25, 0);
+
+    act(() => frames.advance(400));
+    expect(translateX(element)).toBe(100);
+    mounted.unmount();
+  });
+
+  it("staggers variant-propagated children through the stage timing channel", () => {
+    const frames = loop();
+    const childVariants = { hidden: { y: 0 }, visible: { y: 100 } };
+    // Children keep their own tween: orchestration moves only the start, never
+    // the curve — that is the whole point of the stage-level timing channel.
+    const childTransition = { type: "tween", duration: 0.2, ease: "linear" } as const;
+    const mounted = mount(
+      <motion.div
+        frame={frames}
+        variants={{ visible: { opacity: 1 } }}
+        animate="visible"
+        transition={{
+          type: "tween",
+          duration: 0.2,
+          ease: "linear",
+          staggerChildren: 0.1,
+          delayChildren: 0.05,
+        }}
+      >
+        <motion.div frame={frames} initial="hidden" variants={childVariants} transition={childTransition} />
+        <motion.div frame={frames} initial="hidden" variants={childVariants} transition={childTransition} />
+        <motion.div frame={frames} initial="hidden" variants={childVariants} transition={childTransition} />
+      </motion.div>,
+    );
+    const kids = Array.from(mustElement(mounted.container).children) as HTMLElement[];
+    expect(kids).toHaveLength(3);
+
+    // delayChildren 0.05 + index * staggerChildren 0.1: starts at 50/150/250 ms
+    // after the first frame. Early on, only the first child has left home.
+    act(() => frames.advance(16));
+    act(() => frames.advance(100));
+    expect(translateY(kids[0]!)).toBeGreaterThan(0);
+    expect(translateY(kids[1]!)).toBe(0);
+    expect(translateY(kids[2]!)).toBe(0);
+
+    // And once every delay has passed they all land on the same target — the
+    // stagger moved starts, not destinations.
+    act(() => frames.advance(400));
+    expect(translateY(kids[0]!)).toBe(100);
+    expect(translateY(kids[1]!)).toBe(100);
+    expect(translateY(kids[2]!)).toBe(100);
     mounted.unmount();
   });
 
@@ -735,12 +813,16 @@ describe("useSortable + SortableContext", () => {
 // ---------------------------------------------------------------------------
 
 describe("the documented gaps are refused rather than approximated", () => {
-  it("refuses a target that is not a number", () => {
-    expectRefusal(<motion.div frame={loop()} animate={{ x: "50%" }} />);
+  it("accepts a text target and refuses one that is not CSS", () => {
+    // x: "50%" used to throw (GAPS.5); it is CSS text now and animates through a
+    // value track. What still refuses is a value no lane can carry.
+    expectRefusal(<motion.div frame={loop()} animate={{ x: { nested: true } as never }} />);
   });
 
   it("refuses a transition field the engine policy cannot carry", () => {
-    const transition = { type: "tween", duration: 0.2, repeat: 2 } as unknown as MotionTransition;
+    // when/staggerChildren/delayChildren now have real child scheduling; an
+    // unmodelled field still refuses rather than being silently ignored.
+    const transition = { type: "tween", duration: 0.2, elasticity: 0.5 } as unknown as MotionTransition;
     expectRefusal(<motion.div frame={loop()} animate={{ x: 100 }} transition={transition} />);
   });
 
@@ -780,16 +862,29 @@ describe("the documented gaps are refused rather than approximated", () => {
     }
   });
 
-  it("refuses a per-variant transition", () => {
-    expectRefusal(
+  it("lets a variant carry its own transition, which beats the component's", () => {
+    const frames = loop();
+    const mounted = mount(
       <motion.div
-        frame={loop()}
-        variants={
-          { visible: { opacity: 1, transition: { duration: 0.2 } } } as unknown as MotionVariants
-        }
+        frame={frames}
+        variants={{
+          hidden: { x: 0 },
+          visible: { x: 100, transition: { type: "tween", duration: 0.4, ease: "linear" } },
+        }}
+        initial="hidden"
         animate="visible"
+        transition={{ type: "tween", duration: 0.1, ease: "linear" }}
       />,
     );
+    const element = mustElement(mounted.container);
+    // The variant's 400ms tween is running, not the prop's 100ms one: at ~116ms
+    // x is about 29, far short of the 100 a 100ms tween would have landed.
+    act(() => frames.advance(16));
+    act(() => frames.advance(100));
+    expect(translateX(element)).toBeLessThan(60);
+    act(() => frames.advance(400));
+    expect(translateX(element)).toBe(100);
+    mounted.unmount();
   });
 
   it("refuses a variant name the bag does not define", () => {
@@ -806,12 +901,46 @@ describe("the documented gaps are refused rather than approximated", () => {
     );
   });
 
-  it("refuses popLayout, which the engine's keep mode replaces", () => {
-    expectRefusal(
-      <AnimatePresence mode="popLayout">
-        <motion.div key="a" frame={loop()} animate={{ opacity: 1 }} />
-      </AnimatePresence>,
-    );
+  it("popLayout keeps the child mounted, pops it out of the flow, and still settles", () => {
+    const frames = loop();
+    const onExitComplete = vi.fn();
+    function Host({ show }: { readonly show: boolean }): ReactElement {
+      return (
+        <AnimatePresence frame={frames} mode="popLayout" onExitComplete={onExitComplete}>
+          {show ? (
+            <motion.div
+              key="box"
+              data-box=""
+              frame={frames}
+              initial={{ opacity: 1 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ type: "tween", duration: 0.2, ease: "linear" }}
+            />
+          ) : null}
+        </AnimatePresence>
+      );
+    }
+    const mounted = mount(<Host show />);
+    act(() => frames.advance(16));
+    const box = mustElement(mounted.container, "[data-box]");
+    const rect = { x: 24, y: 48, width: 120, height: 60, top: 48, left: 24, right: 144, bottom: 108, toJSON: () => rect };
+    Object.defineProperty(box, "getBoundingClientRect", { configurable: true, value: () => rect });
+
+    mounted.rerender(<Host show={false} />);
+    // Still mounted, and out of the flow at its last measured box.
+    expect(mounted.container.querySelector("[data-box]")).not.toBeNull();
+    expect(box.style.position).toBe("absolute");
+    expect(box.style.left).toBe("24px");
+    expect(box.style.top).toBe("48px");
+    expect(box.style.width).toBe("120px");
+    expect(box.style.height).toBe("60px");
+
+    act(() => frames.advance(16));
+    act(() => frames.advance(400));
+    expect(mounted.container.querySelector("[data-box]")).toBeNull();
+    expect(onExitComplete).toHaveBeenCalledTimes(1);
+    mounted.unmount();
   });
 
   it("refuses a dnd hook outside a DndContext", () => {

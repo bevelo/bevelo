@@ -225,6 +225,10 @@ function cssNumber(value: number): string {
 /** Where inside an interval the refinement probes: the quarters and the middle. */
 const PROBES: readonly number[] = [0.25, 0.5, 0.75];
 
+export function segmentCssEasing(segment: Segment, from = 0, to = 1, stops = DEFAULT_STOPS): string {
+  return from === to || travelsLinearly(segment, from, to) ? "linear" : linearEasing(segment, from, to, stops);
+}
+
 function linearEasing(segment: Segment, from: number, to: number, stops: number): string {
   const travel = to - from;
   const valueAt = (progress: number): number =>

@@ -149,6 +149,10 @@ export function tween(
       easing,
       durationMs,
       onUpdate: (value, progress) => {
+        // tween's contract is numeric; animate() widened its callback for text
+        // endpoints, and this call site's from/to are numbers, so the guard is
+        // the type narrowing, not a runtime branch that ever fires.
+        if (typeof value !== "number") return;
         last = value;
         onUpdate?.(value, progress);
       },

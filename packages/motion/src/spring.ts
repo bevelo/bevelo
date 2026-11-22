@@ -262,3 +262,40 @@ export function springEasing(config: SpringConfig = {}): Easing {
     return solution.at(progress * total);
   };
 }
+
+/**
+ * A spring described by how long it takes and how much it overshoots —
+ * the duration-and-bounce shape a designer actually thinks in.
+ *
+ * bounce maps to a damping ratio through the underdamped overshoot curve
+ * (overshoot = e^(-pi*zeta/sqrt(1-zeta^2)), inverted); the stiffness is then
+ * solved so the spring's own settle time lands on `durationMs`. Explicit
+ * stiffness/damping fields on a transition still win over this conversion.
+ */
+export function springFromDuration(
+  durationMs: number,
+  bounce = 0.25,
+): { readonly stiffness: number; readonly damping: number; readonly mass: number } {
+  if (!Number.isFinite(durationMs) || durationMs <= 0) {
+    throw new RangeError(`springFromDuration durationMs must be positive, received ${durationMs}`);
+  }
+  const clamped = Math.min(1, Math.max(0, bounce));
+  // Inverted overshoot curve: zeta = |ln b| / sqrt(pi^2 + ln^2 b). b=0 gives a
+  // critically damped spring (no overshoot); b=1 the floor below.
+  const log = clamped <= 0 ? Number.POSITIVE_INFINITY : Math.log(clamped);
+  const zeta = clamped <= 0 ? 1 : Math.min(1, Math.max(0.05, Math.abs(log) / Math.sqrt(Math.PI ** 2 + log * log)));
+  const mass = 1;
+  const targetSeconds = durationMs / 1000;
+  // Stiffness is monotone in settle time: bisection on a log scale converges in
+  // a few dozen solves, and this runs once per transition, not per frame.
+  let lo = 1;
+  let hi = 100000;
+  for (let i = 0; i < 40; i += 1) {
+    const mid = Math.sqrt(lo * hi);
+    const seconds = solveSpring({ stiffness: mid, damping: 2 * zeta * Math.sqrt(mid * mass), mass, from: 0, to: 1 }).duration();
+    if (seconds < targetSeconds) lo = mid;
+    else hi = mid;
+  }
+  const stiffness = Math.sqrt(lo * hi);
+  return { stiffness, damping: 2 * zeta * Math.sqrt(stiffness * mass), mass };
+}

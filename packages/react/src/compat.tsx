@@ -106,39 +106,46 @@
 //     useAnimate IS IMPLEMENTED: `[scopeRef, animate(element, keyframes, options)]`,
 //     where keyframes is `{opacity: [0, 1]}` and the returned handle reports when the
 //     last property landed. The scope ref is accepted and unused (the engine writes to
-//     the element the host names), and a keyframe array longer than two refuses rather
-//     than pretending a multi-stop policy exists.
+//     the element the host names). Multi-stop arrays play through every stop —
+//     numeric stops on the numeric driver, CSS text stops through per-segment
+//     mixValue.
 //
-//  2. transition IS FIXED AT MOUNT. The engine resolves a policy once per track
-//     (track.ts: resolved once, at registration) and useStage creates the stage once.
-//     Changing transition later does not re-policy live tracks; remount (key=) to
-//     change it.
+//     The animate PROP also takes keyframe sequences: `animate={{ x: [0, 100, 50] }}`
+//     registers a keyframes track (TrackSpec.keyframes) that plays the stops and
+//     rests on the last. Numeric stops only — a text stop refuses, because a
+//     CSS-text keyframe needs per-segment mixValue the numeric track lacks.
 //
-//  3. TRANSITION FIELDS THAT DO NOT EXIST HERE: repeat, repeatType, repeatDelay,
-//     delay, when, staggerChildren, delayChildren, times, elasticity,
-//     bounceStiffness, bounceDamping. All throw. The engine's policy is one closed
-//     form with no repeat and no delay (repeat is phase 2 of the design), and mapping
-//     repeat: 2 to something that plays once is the lie this file refuses.
+//  2. TRANSITION UPDATES AT COMMIT. The stage keeps the element and current
+//     value, but each commit updates the policy used by the next retarget.
+//     An in-flight segment keeps its own curve; a new target uses the newest one.
+//
+//  3. TRANSITION FIELDS THAT DO NOT EXIST HERE: elasticity, bounceStiffness,
+//     bounceDamping. when/times/ease lists are implemented, including real
+//     before/after-children schedules, delay/repeat and stagger direction.
 //
 //  4. EASE NAMES are the engine's own closed forms, a four-number bezier or a
 //     function. circIn/circOut/backIn/backOut/anticipate/spring are refused by name:
 //     there is no exact closed form here and a near neighbour would change the curve
 //     silently.
 //
-//  5. TARGETS ARE NUMBERS. x: "100%", color: "#fff", rotate: "45deg" throw. A track
-//     is a numeric lane; the engine parses strings for keyframes, not for a live
-//     intent, and a percentage needs a stride the stage does not have.
+//  5. TEXT TARGETS RUN ON VALUE TRACKS. x: "100%", color: "#fff", boxShadow:
+//     "0px 4px rgba(0,0,0,.2)" animate: the intent's string registers a value
+//     track (live/bundle.ts), which decomposes the value into numeric lanes and
+//     formats them back each frame. What remains refused: values that are not
+//     CSS text (objects, booleans) and keyframe sequences with non-numeric
+//     stops. Numeric and text targets may replace each other across commits;
+//     incompatible CSS length units are measured at the DOM stage boundary.
 //
-//  6. VARIANT-LEVEL transition AND DYNAMIC (function) VARIANTS throw. The engine
-//     resolves one policy per stage; a per-variant policy is the resolver the design
-//     deliberately does not have (gesture.ts refuses while* props for the same
-//     reason).
+//  6. DYNAMIC (function) VARIANTS throw: a variant whose value is a function of
+//     custom data has no name to resolve against the stage's one-policy-per-track
+//     model. Per-variant `transition` IS implemented — splitVariantBag lifts it
+//     out of the target and the named variant's transition overrides the prop's.
 //
 //  7. VARIANT PROPAGATION IS IMPLEMENTED, narrowly. A parent whose `animate` is a
 //     *name* provides that name to its descendants (a context); a child with no
 //     `animate` of its own adopts it when its own bag defines it. What is not
-//     implemented is propagation of a target *object* (there is no name to adopt)
-//     and the per-variant `transition` (GAPS.6).
+//     implemented is propagation of a target *object* and the custom/propagate
+//     props. String initial/exit labels propagate through the same context.
 //
 //  8. initial IS ONE TARGET, NOT PER-KEY HISTORY. It fires on mount only; a later
 //     animate change re-segments from continuity, never from a per-key from-value.
@@ -181,6 +188,14 @@
 //     `dragMomentum` when a host writes both, because both write the transform and a throw
 //     that carried the element away would contradict the prop.
 //
+//     `dragDirectionLock` IS IMPLEMENTED with its callback: the first decisive travel picks
+//     the axis (measured on the raw delta, so constraints cannot disguise the direction),
+//     `onDirectionLock` reports the pick once, and the losing axis freezes at zero for the
+//     rest of the drag. `dragTransition` feeds the momentum throw's inertia segment —
+//     `power` overrides dragMomentum's retention, `timeConstant` the decay, and
+//     `bounceStiffness`/`bounceDamping` the spring off a `dragConstraints` bound. The
+//     reference's modifyTarget/restDelta/restSpeed are not modeled.
+//
 //     `layout` AND `layoutId` ARE IMPLEMENTED. `layout` is a single-element FLIP against
 //     the previous commit (useLayoutFlip). `layoutId` bridges two commits through a
 //     module-level registry of the last box each name was seen at: the arriving element
@@ -191,15 +206,18 @@
 //     new box and does not invert, which is what stops a parent re-rendering for an unrelated
 //     reason from sliding its children. Recording while skipping is the part that matters —
 //     otherwise the next real change would animate from the box before the skipped commit.
-//     `layoutScroll` stays refused: it tells the reference's layout system to ignore a
-//     scroll-induced offset, and this implementation measures per commit with no scroll
-//     tracking to opt out of.
+//     `layoutScroll` IS IMPLEMENTED as content-space measurement: a layoutScroll
+//     container provides its node through context, and a layout descendant's
+//     measure() adds scrollLeft/scrollTop back into the box — a pure scroll
+//     reads as no change, so no phantom flip. Nested scrollers resolve to the
+//     nearest ancestor, matching the reference's nearest-scroll-container rule.
 //
-// 10. ANIMATEPRESENCE: mode="popLayout" throws (the engine's keep/sync/wait are its
-//     three ordering policies; popLayout is the absolute-positioning hack that the
-//     engine's keep mode replaces). initial={false} IS IMPLEMENTED with the
-//     reference's own scoping: it reaches only the children the first commit
-//     renders, and it beats a child's own initial prop — the reference's
+// 10. ANIMATEPRESENCE: mode="popLayout" IS IMPLEMENTED as keep mode plus a
+//     PresenceScope flag: an exiting child writes position:absolute at its last
+//     measured box (the same trick the reference plays, done in the child's own
+//     layout effect rather than by the parent). initial={false} IS IMPLEMENTED
+//     with the reference's own scoping: it reaches only the children the first
+//     commit renders, and it beats a child's own initial prop — the reference's
 //     isInitialAnimationBlocked picks animate over initial outright. A variant
 //     label is refused (that is the child's initial prop to write).
 //     onExitComplete takes no arguments and fires when the last exiting child
@@ -413,6 +431,7 @@
 import {
   Children,
   Fragment,
+  cloneElement,
   createContext,
   createElement,
   isValidElement,
@@ -427,6 +446,7 @@ import {
 import type {
   ComponentPropsWithRef,
   CSSProperties,
+  JSX,
   Key,
   ReactElement,
   ReactNode,
@@ -435,8 +455,8 @@ import type {
 import { createPortal } from "react-dom";
 import { createFrameLoop } from "@ui-kit/runtime";
 import type { ActivationConstraints, ActivationOptions, FrameLoop, Rect } from "@ui-kit/runtime";
-import { DEFAULT_TWEEN_MS, animate, createGestureState, createInView, createPresenceList, createScheduler, createScrollSource, cubicBezier, easeOut, easeOutCubic, inertiaSegment, keyframesSegment, springSegment } from "@ui-kit/motion";
-import type { Animation } from "@ui-kit/motion";
+import { DEFAULT_TWEEN_MS, animate, composeOrigin, composeTransform, createGestureState, createInView, createPresenceList, createScheduler, createScrollSource, cubicBezier, easeOut, easeOutCubic, inertiaSegment, isOriginChannel, isTransformChannel, keyframesSegment, mixValue, parseValue, resolvePolicy, springFromDuration, springSegment } from "@ui-kit/motion";
+import type { Animation, GestureEvent, GesturePoint, PanGestureInfo } from "@ui-kit/motion";
 import type { Driver, Easing } from "@ui-kit/motion";
 import type {
   Ease,
@@ -489,10 +509,52 @@ import {
   measure,
   type LayoutSnapshot,
 } from "@ui-kit/motion";
-import { useStage } from "./stage-hooks";
+import { keyframeTiming, roleOf, useStage } from "./stage-hooks";
 import type { StageEngineOptions } from "./stage-hooks";
 import type { StageTag } from "./stage";
 import { useIsClient, useIsomorphicLayoutEffect } from "./use-component";
+import { useLayoutFlip } from "./compat-layout";
+import { createFacade, useMotionValue } from "./compat-facades";
+import type { MotionValueFacade } from "./compat-facades";
+import { compatFrame, createBrowserDriver, NOOP, refuse } from "./compat-internal";
+import { DragContext } from "./compat-dnd";
+import { useDragProp } from "./compat-drag";
+import type { DragTransitionOptions } from "./compat-drag";
+import { MotionPresenceContext, useContextMotionPresence } from "./compat-presence";
+
+// AnimatePresence lives in compat-presence.tsx; re-exported so "./compat"
+// keeps the public name. The context is imported above for useCompatMotion
+// and usePresence.
+export { AnimatePresence } from "./compat-presence";
+export type { AnimatePresenceProps } from "./compat-presence";
+
+// The dnd surface lives in compat-dnd.tsx; export * keeps every public name
+// (DndContext, useDraggable, useSortable, DragOverlay, SortableContext,
+// Reorder and their types) reachable through "./compat" unchanged. DragContext
+// itself is imported above for useDragProp's context read.
+export * from "./compat-dnd";
+
+// The layout surface lives in compat-layout.tsx and the MotionValue facades in
+// compat-facades.tsx; both are re-exported here so the package's public path
+// (@ui-kit/react/compat consumers via index.ts) is unchanged by the split.
+export { LayoutGroup, addLayoutCorrector } from "./compat-layout";
+import { LayoutScrollContext } from "./compat-layout";
+export type { LayoutCorrector } from "./compat-layout";
+export {
+  createFacade,
+  useMotionValue,
+  useMotionValueEvent,
+  useMotionTemplate,
+  useSpring,
+  useTransform,
+  useVelocity,
+  useCycle,
+} from "./compat-facades";
+export type { MotionValueFacade } from "./compat-facades";
+
+// The imperative animation scope lives in compat-animate.tsx.
+export { useAnimate } from "./compat-animate";
+export type { AnimatePlayback, ScopedAnimate } from "./compat-animate";
 
 // The reference's answer to "what is the user's motion preference", re-exported rather
 // than reimplemented: two matchMedia listeners would be two answers. useTrack is
@@ -500,45 +562,28 @@ import { useIsClient, useIsomorphicLayoutEffect } from "./use-component";
 export { useReducedMotion, useTrack } from "./stage-hooks";
 export type { StageTag } from "./stage";
 
-const NOOP = (): void => { };
-
-function refuse(message: string): never {
-  throw new TypeError("motion compat: " + message);
-}
-
-// ---------------------------------------------------------------------------
-// The compat frame
-// ---------------------------------------------------------------------------
-
-/**
- * One loop for the whole compat surface, created on first use.
- *
- * The engine's own process loop is not exported from @ui-kit/motion (it is private to
- * live/frame.ts), so a component cannot fall back to it. One owned loop is still better
- * than one per component: it is the same "one frame per document" shape, just a second
- * document-wide chain when the app also uses native stages without a frame (GAPS.0).
- * Lazily, so importing this module on a server builds no loop.
- */
-let ownedFrame: FrameLoop | null = null;
-
-function compatFrame(frame: FrameLoop | undefined): FrameLoop {
-  if (frame !== undefined) return frame;
-  ownedFrame ??= createFrameLoop();
-  return ownedFrame;
-}
+// NOOP, compatFrame, refuse and createBrowserDriver live in compat-internal.ts
+// now — every compat-* module shares them from there.
 
 // ---------------------------------------------------------------------------
 // Targets, variants and transitions
 // ---------------------------------------------------------------------------
 
-/** A framer-motion target: property name to value. Strings are admitted so they reach the loud refusal in resolveTarget. */
-export type MotionTarget = Readonly<Record<string, number | string>>;
+/** A framer-motion target: property name to value. Strings are CSS text and animate through a value track. */
+export type MotionTarget = Readonly<Record<string, number | string | readonly number[] | MotionValueFacade<number | string>>>;
 
-/** A resolved target: the engine's own intent shape, numbers only. */
-export type MotionResolvedTarget = Readonly<Record<string, number>>;
+/** A resolved target: numbers and CSS text, the engine's intent value shape. */
+export type MotionResolvedTarget = Readonly<Record<string, number | string | readonly number[]>>;
+
+/**
+ * A variant's target bag: scalar properties, plus an optional `transition`.
+ * Variant bags cross the runtime boundary as unknown records. splitVariantBag
+ * lifts `transition` and `duration`; resolveTargetMap validates the rest.
+ */
+export type MotionVariantTarget = Readonly<Record<string, unknown>>;
 
 /** A named bag of intents: the framer-motion variants prop. */
-export type MotionVariants = Readonly<Record<string, MotionTarget>>;
+export type MotionVariants = Readonly<Record<string, MotionVariantTarget>>;
 
 /**
  * A transition, as far as this bridge maps it.
@@ -548,6 +593,7 @@ export type MotionVariants = Readonly<Record<string, MotionTarget>>;
  * repeat is the class of lie this file refuses.
  */
 export interface MotionTransition {
+  readonly [property: string]: unknown;
   readonly type?: "spring" | "tween";
   /** Seconds, the reference's unit. */
   readonly duration?: number;
@@ -562,21 +608,119 @@ export interface MotionTransition {
   readonly restDelta?: number;
   /** The reference's name for the engine's restVelocity. */
   readonly restSpeed?: number;
+  /** Seconds to wait before the motion starts. */
+  readonly delay?: number;
+  /** Extra plays after the first: repeat 2 is three traversals. Infinity loops. */
+  readonly repeat?: number;
+  readonly repeatType?: "loop" | "reverse" | "mirror";
+  /** Seconds of rest between repetitions. */
+  readonly repeatDelay?: number;
+  /**
+   * Keyframe stop positions, normalised 0..1 — only meaningful alongside a
+   * keyframe sequence target. On a scalar target it is accepted and ignored,
+   * the same answer the reference gives.
+   */
+  readonly times?: readonly number[];
+  /** Spring-from-duration: settle within this many seconds, with this much bounce (0..1). */
+  readonly visualDuration?: number;
+  readonly bounce?: number;
+  /**
+   * Orchestration, not policy: seconds each variant-propagated child waits beyond
+   * delayChildren, indexed by adoption order. Consumed through the variant
+   * context, never by policyFromTransition.
+   */
+  readonly staggerChildren?: number;
+  /** 1 follows adoption order; -1 starts from the last child. */
+  readonly staggerDirection?: number;
+  /** Seconds every variant-propagated child waits before starting. */
+  readonly delayChildren?: number | ((index: number, total: number) => number);
+  /**
+   * Orchestration order against variant-propagated children.
+   * "beforeChildren" delays children by the parent's actual segment duration;
+   * "afterChildren" delays the parent until the last moving child's segment ends.
+   */
+  readonly when?: "beforeChildren" | "afterChildren";
 }
 
 /** The transition keys a tween policy can carry. */
-const TWEEN_KEYS: ReadonlySet<string> = new Set(["type", "duration", "ease"]);
+const TWEEN_KEYS: ReadonlySet<string> = new Set([
+  "type",
+  "duration",
+  "ease",
+  "times",
+  "delay",
+  "repeat",
+  "repeatType",
+  "repeatDelay",
+  "staggerChildren",
+  "staggerDirection",
+  "delayChildren",
+  "when",
+]);
 
 /** The transition keys a spring policy can carry. */
 const SPRING_KEYS: ReadonlySet<string> = new Set([
   "type",
+  "times",
   "stiffness",
   "damping",
   "mass",
   "velocity",
   "restDelta",
   "restSpeed",
+  "delay",
+  "repeat",
+  "repeatType",
+  "repeatDelay",
+  "visualDuration",
+  "bounce",
+  "staggerChildren",
+  "staggerDirection",
+  "delayChildren",
+  "when",
 ]);
+
+/**
+ * Every key a single transition may carry — the union of what the two policy
+ * kinds accept plus the orchestration fields and `when` (which is refused, but
+ * still a transition field for bag detection).
+ */
+const TRANSITION_FIELDS: ReadonlySet<string> = new Set([...TWEEN_KEYS, ...SPRING_KEYS, "when"]);
+
+/**
+ * A transition prop: one bag applied to every property, or a per-property map
+ * `{ x: {...}, opacity: {...}, default: {...} }`. Detection is by key: a bag's
+ * keys are property names, so any key outside TRANSITION_FIELDS makes the whole
+ * object a map. A property literally named "duration" cannot be animated this
+ * way — it is not an animatable CSS property, so the ambiguity cannot arise.
+ */
+export type MotionTransitionProp = MotionTransition;
+
+/** Whether a transition prop is the per-property map rather than one bag. */
+function isTransitionBag(transition: MotionTransitionProp): boolean {
+  return Object.keys(transition).some((key) => !TRANSITION_FIELDS.has(key));
+}
+
+/**
+ * A transition prop split into the fallback bag and the per-property bags.
+ * `default` inside a map is the fallback; every other key names a property.
+ */
+function splitTransition(transition: MotionTransitionProp): {
+  readonly fallback: MotionTransition | undefined;
+  readonly perProperty: Readonly<Record<string, MotionTransition>> | undefined;
+} {
+  if (!isTransitionBag(transition)) return { fallback: transition, perProperty: undefined };
+  const perProperty: Record<string, MotionTransition> = {};
+  let fallback: MotionTransition | undefined;
+  for (const [key, value] of Object.entries(transition)) {
+    if (value === null || typeof value !== "object" || Array.isArray(value)) {
+      refuse("transition." + key + " must be a transition bag");
+    }
+    if (key === "default") fallback = value as MotionTransition;
+    else perProperty[key] = value as MotionTransition;
+  }
+  return { fallback, perProperty };
+}
 
 /**
  * The easings this engine has a closed form for.
@@ -585,6 +729,13 @@ const SPRING_KEYS: ReadonlySet<string> = new Set([
  * counterpart here, and a near neighbour would change the curve without saying so
  * (GAPS.4).
  */
+const MOTION_EASES: Readonly<Record<string, readonly [number, number, number, number]>> = {
+  easeIn: [0.42, 0, 1, 1],
+  easeOut: [0, 0, 0.58, 1],
+  easeInOut: [0.42, 0, 0.58, 1],
+};
+const MOTION_DEFAULT_EASE = [0.42, 0, 0.58, 1] as const;
+
 const EASE_NAMES: ReadonlySet<EaseName> = new Set<EaseName>([
   "linear",
   "easeIn",
@@ -601,6 +752,8 @@ const EASE_NAMES: ReadonlySet<EaseName> = new Set<EaseName>([
 function resolveEase(ease: Ease | string | undefined): Ease | undefined {
   if (ease === undefined) return undefined;
   if (typeof ease === "string") {
+    const reference = MOTION_EASES[ease];
+    if (reference !== undefined) return reference;
     if (!EASE_NAMES.has(ease as EaseName)) {
       refuse(
         'transition.ease "' +
@@ -619,6 +772,38 @@ function resolveEase(ease: Ease | string | undefined): Ease | undefined {
     return ease as unknown as readonly [number, number, number, number];
   }
   return refuse("transition.ease must be a named easing, a four-number bezier or a function");
+}
+
+
+/** Whether an ease value is a per-segment list rather than a bezier tuple. */
+function isEaseList(ease: Ease | string | undefined): boolean {
+  return (
+    Array.isArray(ease) &&
+    !(ease.length === 4 && ease.every((part) => typeof part === "number"))
+  );
+}
+
+/**
+ * An ease list for a keyframe sequence: every entry must be a valid ease —
+ * a named form, a function, or a four-number bezier. Returns the list as the
+ * engine's Ease; anything else refuses, because a half-valid list would play
+ * some segments on the wrong curve silently.
+ */
+function resolveEaseList(ease: readonly unknown[]): Ease {
+  for (const entry of ease) {
+    const single = entry as Ease | string;
+    if (typeof single === "function") continue;
+    if (typeof single === "string" && EASE_NAMES.has(single as EaseName)) continue;
+    if (
+      Array.isArray(entry) &&
+      entry.length === 4 &&
+      entry.every((part) => typeof part === "number")
+    ) {
+      continue;
+    }
+    refuse("transition.ease entries must each be a named easing, a bezier or a function");
+  }
+  return ease as Ease;
 }
 
 /** Refuses every key of a transition that the chosen policy kind cannot carry. */
@@ -658,7 +843,9 @@ function policyFromTransition(transition: MotionTransition | undefined): Policy 
     transition.mass !== undefined ||
     transition.velocity !== undefined ||
     transition.restDelta !== undefined ||
-    transition.restSpeed !== undefined;
+    transition.restSpeed !== undefined ||
+    transition.visualDuration !== undefined ||
+    transition.bounce !== undefined;
   const kind =
     transition.type ?? (duration !== undefined ? "tween" : springField ? "spring" : undefined);
 
@@ -667,26 +854,43 @@ function policyFromTransition(transition: MotionTransition | undefined): Policy 
     if (duration !== undefined && (!Number.isFinite(duration) || duration < 0)) {
       refuse("transition.duration must be a finite, non-negative number of seconds");
     }
-    const ease = resolveEase(transition.ease);
+    const easeIsList = isEaseList(transition.ease);
+    const ease = easeIsList ? undefined : resolveEase(transition.ease);
     return {
       type: "tween",
       // Seconds in, milliseconds out: the engine's unit is the one a frame carries.
       ...(duration === undefined ? {} : { durationMs: duration * 1000 }),
-      ...(ease === undefined ? {} : { ease }),
-    };
+      ease: ease ?? MOTION_DEFAULT_EASE,
+      ...timingFields(transition),
+      // times and ease lists ride along as extra fields: scalar tracks never
+      // read them, and the keyframes path picks them up through keyframeTiming.
+      ...(transition.times === undefined ? {} : { times: transition.times }),
+      ...(easeIsList ? { keyframeEase: resolveEaseList(transition.ease as readonly unknown[]) } : {}),
+    } as Policy;
   }
 
   if (kind === "spring") {
     assertTransitionKeys(transition, SPRING_KEYS, "spring");
+    // visualDuration + bounce is the duration-shaped way to ask for a spring:
+    // converted to stiffness/damping here, explicit fields win per-field.
+    const converted: { stiffness?: number; damping?: number } =
+      transition.visualDuration === undefined
+        ? {}
+        : springFromDuration(transition.visualDuration * 1000, transition.bounce ?? 0.25);
+    // Explicit fields win per-field; the conversion only fills what was not said.
+    const stiffness = transition.stiffness ?? converted.stiffness;
+    const damping = transition.damping ?? converted.damping;
     return {
       type: "spring",
-      ...(transition.stiffness === undefined ? {} : { stiffness: transition.stiffness }),
-      ...(transition.damping === undefined ? {} : { damping: transition.damping }),
+      ...(stiffness === undefined ? {} : { stiffness }),
+      ...(damping === undefined ? {} : { damping }),
       ...(transition.mass === undefined ? {} : { mass: transition.mass }),
       ...(transition.velocity === undefined ? {} : { velocity: transition.velocity }),
       ...(transition.restDelta === undefined ? {} : { restDistance: transition.restDelta }),
       ...(transition.restSpeed === undefined ? {} : { restVelocity: transition.restSpeed }),
-    };
+      ...timingFields(transition),
+      ...(transition.times === undefined ? {} : { times: transition.times }),
+    } as Policy;
   }
 
   // No kind and no field that names one: every key is unsupported, and the tween check
@@ -695,13 +899,143 @@ function policyFromTransition(transition: MotionTransition | undefined): Policy 
   return undefined;
 }
 
-/** A target as numbers, refusing every value a track cannot carry. */
+/** The timing modifiers a transition carries, in the engine's units (ms). */
+function timingFields(transition: MotionTransition): {
+  delayMs?: number;
+  repeat?: number;
+  repeatType?: "loop" | "reverse" | "mirror";
+  repeatDelayMs?: number;
+} {
+  return {
+    ...(transition.delay === undefined ? {} : { delayMs: transition.delay * 1000 }),
+    ...(transition.repeat === undefined ? {} : { repeat: transition.repeat }),
+    ...(transition.repeatType === undefined ? {} : { repeatType: transition.repeatType }),
+    ...(transition.repeatDelay === undefined ? {} : { repeatDelayMs: transition.repeatDelay * 1000 }),
+  };
+}
+
+/**
+ * The stage timing an adopted variant inherits from its propagating parent.
+ *
+ * delayChildren waits every child the same amount; staggerChildren adds
+ * `index * stagger` on top, where index is the child's position among adopters.
+ * Returns undefined when the parent's transition names neither field — and
+ * consumes no index, so children of an unorchestrated variant do not shift the
+ * positions of siblings that do stagger.
+ */
+type OrchestrationTiming = StageEngineOptions["timing"];
+
+function delayMs(timing: OrchestrationTiming): number {
+  const value = timing?.delayMs;
+  return (typeof value === "function" ? value() : value) ?? 0;
+}
+
+function sumTiming(left: OrchestrationTiming, right: OrchestrationTiming): OrchestrationTiming {
+  if (left === undefined) return right;
+  if (right === undefined) return left;
+  return { ...left, delayMs: () => delayMs(left) + delayMs(right) };
+}
+
+function orchestrationTiming(
+  inherited: InheritedVariant,
+  duration: (timing: OrchestrationTiming) => number,
+): OrchestrationTiming {
+  const parent =
+    inherited.transition === undefined ? undefined : splitTransition(inherited.transition).fallback;
+  const delayChildren = parent?.delayChildren;
+  const staggerChildren = parent?.staggerChildren;
+  const direction = parent?.staggerDirection ?? 1;
+  if (direction !== 1 && direction !== -1) refuse("transition.staggerDirection must be 1 or -1");
+  const when = parent?.when;
+  const index = inherited.plan.count;
+  inherited.plan.count += 1;
+  const timing: OrchestrationTiming = {
+    delayMs: () => {
+      const total = inherited.plan.count;
+      const ordered = direction === -1 ? total - 1 - index : index;
+      const parentWait = when === "beforeChildren" ? inherited.plan.parentDuration() : 0;
+      const childDelay = typeof delayChildren === "function"
+        ? delayChildren(index, total) * 1000
+        : (delayChildren ?? 0) * 1000;
+      return parentWait + childDelay + ordered * (staggerChildren ?? 0) * 1000;
+    },
+  };
+  inherited.plan.children.push(() => duration(timing));
+  return timing;
+}
+
+/** Motion's delayChildren factory, including first/last/centre/custom origins. */
+export function stagger(
+  duration = 0.1,
+  options: { readonly from?: "first" | "last" | "center" | number } = {},
+): (index: number, total: number) => number {
+  const from = options.from ?? "first";
+  return (index, total) => {
+    if (from === "last") return (total - 1 - index) * duration;
+    if (from === "center") return Math.abs(index - (total - 1) / 2) * duration;
+    if (typeof from === "number") return Math.abs(index - from) * duration;
+    return index * duration;
+  };
+}
+
+/** Whether a target entry is a MotionValue facade: get/set/on/jump/animate. */
+function isFacadeTarget(entry: unknown): boolean {
+  if (entry === null || typeof entry !== "object") return false;
+  const candidate = entry as Partial<MotionValueFacade<unknown>>;
+  return (
+    typeof candidate.get === "function" &&
+    typeof candidate.set === "function" &&
+    typeof candidate.on === "function"
+  );
+}
+
+/** A target as the engine's intent values, refusing what no lane can carry. */
 function resolveTargetMap(
   value: Readonly<Record<string, unknown>>,
   variantName: string | undefined,
 ): MotionResolvedTarget {
-  const resolved: Record<string, number> = {};
+  const resolved: Record<string, number | string | readonly number[]> = {};
   for (const [property, entry] of Object.entries(value)) {
+    if (typeof entry === "string") {
+      // CSS text: "50%", "#fff", "0px 4px". The value track decomposes it into
+      // numeric lanes; anything unparseable lands as an opaque jump, which is
+      // the same answer mixValue gives a broken colour.
+      resolved[property] = entry;
+      continue;
+    }
+    if (Array.isArray(entry)) {
+      // A keyframe sequence: every stop must be a finite number — the stage's
+      // keyframes track plays them in order and rests on the last. Text stops
+      // are refused rather than silently flattened, because a CSS-text
+      // keyframe needs per-segment mixValue the numeric track does not have.
+      if (entry.length === 0) {
+        refuse("the target names " + property + " as an empty keyframe sequence");
+      }
+      for (const stop of entry) {
+        if (typeof stop !== "number" || !Number.isFinite(stop)) {
+          refuse("the target names " + property + " as a keyframe sequence with a non-numeric stop");
+        }
+      }
+      resolved[property] = entry as readonly number[];
+      continue;
+    }
+    if (isFacadeTarget(entry)) {
+      // A MotionValue as target: the animation goes to the value the facade
+      // reads now — the same snapshot the reference takes when it resolves a
+      // value target. Later set() calls do not retarget; a re-render with a
+      // new read does.
+      const read = (entry as MotionValueFacade<number | string>).get();
+      if (typeof read === "number") {
+        if (!Number.isFinite(read)) refuse("the target names " + property + " as a non-finite facade value");
+        resolved[property] = read;
+        continue;
+      }
+      if (typeof read === "string") {
+        resolved[property] = read;
+        continue;
+      }
+      refuse("the target names " + property + " as a facade holding neither number nor CSS text");
+    }
     if (typeof entry !== "number") {
       const where = variantName === undefined ? "the target" : 'variant "' + variantName + '"';
       // A nested transition is the common case and gets its own sentence: it is the one
@@ -709,7 +1043,7 @@ function resolveTargetMap(
       const because =
         entry !== null && typeof entry === "object"
           ? "a per-variant transition or a dynamic variant is not expressible (GAPS.6)"
-          : "a track is a numeric lane (GAPS.5)";
+          : "a lane carries numbers and CSS text (GAPS.5)";
       refuse(where + " names " + property + " as " + JSON.stringify(entry) + "; " + because);
     }
     if (!Number.isFinite(entry)) refuse("the target names " + property + " as a non-finite number");
@@ -719,8 +1053,25 @@ function resolveTargetMap(
 }
 
 /** A variant bag, validated once per render: a function (a dynamic variant) is refused. */
-function resolveVariants(variants: MotionVariants | undefined): MotionVariants | undefined {
+interface SplitVariants {
+  /** The targets with each variant's `transition` key lifted out. */
+  readonly targets: MotionVariants;
+  /** The transition each named variant carries, if it carries one. */
+  readonly transitions: Readonly<Record<string, MotionTransitionProp>>;
+}
+
+/**
+ * A variants bag split into animatable targets and per-variant transitions.
+ *
+ * `transition` inside a variant is orchestration metadata, not a property: it is
+ * lifted out here so resolveTargetMap never sees it as a target key, and looked
+ * up by name when that variant drives an animation. Rejected alternative —
+ * leaving it in the target — animates a property literally named "transition".
+ */
+function splitVariantBag(variants: MotionVariants | undefined): SplitVariants | undefined {
   if (variants === undefined) return undefined;
+  const targets: Record<string, MotionTarget> = {};
+  const transitions: Record<string, MotionTransitionProp> = {};
   for (const [name, target] of Object.entries(variants)) {
     if (target === null || typeof target !== "object" || Array.isArray(target)) {
       refuse(
@@ -729,8 +1080,22 @@ function resolveVariants(variants: MotionVariants | undefined): MotionVariants |
           '" is not a target object; a dynamic variant (a function of custom) is not expressible (GAPS.6)',
       );
     }
+    const { transition, duration, ...rest } = target;
+    targets[name] = rest as MotionTarget;
+    if (transition !== undefined && (typeof transition !== "object" || transition === null)) {
+      refuse('variant "' + name + '" has a transition that is not a bag');
+    }
+    if (duration !== undefined && (typeof duration !== "number" || !Number.isFinite(duration) || duration < 0)) {
+      refuse('variant "' + name + '" has an invalid duration');
+    }
+    if (transition !== undefined || duration !== undefined) {
+      transitions[name] = {
+        ...(transition as MotionTransitionProp | undefined),
+        ...(duration === undefined ? {} : { duration }),
+      };
+    }
   }
-  return variants;
+  return { targets, transitions };
 }
 
 /**
@@ -786,11 +1151,11 @@ function neutralValue(property: string): number {
 export interface MotionSharedProps {
   /** Where the element starts on mount. false means "start at animate". */
   readonly initial?: MotionTarget | string | false;
-  readonly animate?: MotionTarget | string;
+  readonly animate?: MotionTarget | string | AnimationControls;
   /** The target while AnimatePresence lists this key as exiting. */
   readonly exit?: MotionTarget | string;
   readonly variants?: MotionVariants;
-  readonly transition?: MotionTransition;
+  readonly transition?: MotionTransitionProp;
   readonly whileHover?: MotionTarget | string;
   readonly whileTap?: MotionTarget | string;
   /**
@@ -852,6 +1217,18 @@ export interface MotionSharedProps {
    */
   readonly layoutDependency?: unknown;
   /**
+   * Called with the measured box on every commit the layout hook measures —
+   * including commits whose animation the dependency check skips. The snapshot
+   * is plain data ({rect: {x, y, width, height}}); it never reads the DOM.
+   */
+  readonly onLayoutMeasure?: (snapshot: LayoutSnapshot) => void;
+  /**
+   * This element is a scroll container whose `layout` descendants measure in
+   * content space: scroll offsets are added back into their boxes, so a pure
+   * scroll produces no phantom flip. Pair with `layout` on the children.
+   */
+  readonly layoutScroll?: boolean;
+  /**
    * Drag this element.
    *
    * `true` drags on both axes, `"x"` and `"y"` on one. The engine's controller does the
@@ -860,15 +1237,52 @@ export interface MotionSharedProps {
    * naming each bound, with `dragElastic` easing the overshoot.
    */
   readonly drag?: boolean | "x" | "y";
-  readonly dragConstraints?: number | { readonly left?: number; readonly right?: number; readonly top?: number; readonly bottom?: number };
+  readonly dragConstraints?:
+    | number
+    | { readonly left?: number; readonly right?: number; readonly top?: number; readonly bottom?: number }
+    | { readonly element: Element }
+    | { readonly relative: "parent" | "x" | "y" };
+  /**
+   * Elastic resistance past `dragConstraints` bounds: the overshoot keeps this
+   * fraction of its travel, so 0.2 follows at a fifth of pointer speed and 1 is
+   * a free drag. The reference's mix model — not a hard clamp.
+   */
   readonly dragElastic?: number;
+  /**
+   * Lock the drag to one axis: once the pointer has moved far enough to pick a
+   * direction, only that axis may still move. The reference's dragDirectionLock.
+   */
+  readonly dragDirectionLock?: boolean;
+  /**
+   * Called once, at the moment {@link dragDirectionLock} picks the drag's axis —
+   * the reference's onDirectionLock. It fires on the first decisive travel, so a
+   * caller can light up the winning axis while the drag is still live.
+   */
+  readonly onDirectionLock?: (direction: "x" | "y") => void;
+  /**
+   * The release physics of a drag with momentum — the reference's dragTransition,
+   * minus the fields the inertia segment does not model (modifyTarget, restDelta,
+   * restSpeed). `power` is how much of the throw survives and overrides the
+   * retention `dragMomentum` implies; `timeConstant` is how fast it decays;
+   * `bounceStiffness`/`bounceDamping` are the spring constants the throw uses
+   * when it meets a `dragConstraints` bound.
+   */
+  readonly dragTransition?: DragTransitionOptions;
+  /**
+   * MotionValues the drag writes its constrained position into on every move —
+   * readouts for useTransform chains and counters. The drag itself owns the
+   * transform; putting these in style.x would give transform two writers.
+   */
+  readonly _dragX?: MotionValueFacade<number>;
+  readonly _dragY?: MotionValueFacade<number>;
   /**
    * Throw the element after a release.
    *
-   * `true` keeps the pointer's momentum, `false` stops dead, a number is how much of it to
-   * keep (0.9 is a heavy object, 0.2 a light one). The velocity is sampled from the drag's
-   * own deltas here, because the controller's snapshot does not carry one; the travel is the
-   * engine's inertia segment, bounded by the same `dragConstraints`.
+   * Defaults to true, like the reference: `true` keeps the pointer's momentum at 0.8,
+   * `false` stops dead, a number is how much of it to keep (0.9 is a heavy object,
+   * 0.2 a light one). The velocity is sampled from the drag's own deltas here, because
+   * the controller's snapshot does not carry one; the travel is the engine's inertia
+   * segment, bounded by the same `dragConstraints`.
    */
   readonly dragMomentum?: boolean | number;
   /**
@@ -897,9 +1311,29 @@ export interface MotionSharedProps {
     stop?: () => void;
     cancel?: (reason?: string) => void;
   };
-  readonly onDragStart?: () => void;
-  readonly onDrag?: () => void;
-  readonly onDragEnd?: () => void;
+  readonly onDragStart?: (event: unknown, info: PanGestureInfo) => void;
+  readonly onDrag?: (event: unknown, info: PanGestureInfo) => void;
+  readonly onDragEnd?: (event: unknown, info: PanGestureInfo) => void;
+  // Gesture events: occurrences the gesture state reports, mapped onto the
+  // reference's callback names. `point` is client coordinates; pan info adds
+  // offset (from pointerdown), delta (since pan start) and velocity (px/s).
+  readonly onTap?: (event: Event, info: { readonly point: GesturePoint }) => void;
+  readonly onTapStart?: (event: Event, info: { readonly point: GesturePoint }) => void;
+  readonly onTapCancel?: (event: Event, info: { readonly point: GesturePoint }) => void;
+  readonly onHoverStart?: (event: Event, info: { readonly point: GesturePoint }) => void;
+  readonly onHoverEnd?: (event: Event, info: { readonly point: GesturePoint }) => void;
+  readonly onFocus?: (event: Event, info: { readonly point: GesturePoint }) => void;
+  readonly onBlur?: (event: Event, info: { readonly point: GesturePoint }) => void;
+  readonly onPanStart?: (event: Event, info: PanGestureInfo) => void;
+  readonly onPan?: (event: Event, info: PanGestureInfo) => void;
+  readonly onPanEnd?: (event: Event, info: PanGestureInfo) => void;
+  readonly onPanSessionStart?: (event: Event, info: { readonly point: GesturePoint }) => void;
+  /**
+   * When true, a press released anywhere — inside the element or not — still
+   * reports onTap. Read live by the gesture state, so flipping the prop takes
+   * effect on the next release without re-attaching.
+   */
+  readonly globalTapTarget?: boolean;
   /**
    * The target while this element is being dragged.
    *
@@ -911,7 +1345,7 @@ export interface MotionSharedProps {
   /** The loop to run this element on. See GAPS.0. */
   readonly frame?: FrameLoop;
   readonly reducedMotion?: () => boolean;
-  readonly style?: CSSProperties;
+  readonly style?: MotionStyle;
   readonly children?: ReactNode;
 }
 
@@ -940,18 +1374,6 @@ const UNSUPPORTED_MOTION_PROPS: readonly string[] = [
 ];
 
 /** The presence scope a motion component sits in, when AnimatePresence is its parent. */
-interface PresenceScope {
-  readonly presence: PresenceList<Key>;
-  readonly key: Key;
-  readonly phase: PresenceEntryPhase;
-  /**
-   * True only for the children the FIRST commit rendered while the host wrote
-   * initial={false}: they start at their animate values whatever their own
-   * initial said (the reference's isInitialAnimationBlocked picks animate over
-   * initial). Children added later read false and animate in normally.
-   */
-  readonly skipEnter: boolean;
-}
 
 /**
  * The presence scope's context: one context for the tree, not one per child.
@@ -969,10 +1391,21 @@ interface PresenceScope {
  * bag, so a child that does not define the variant renders its `rest` state rather than
  * borrowing the parent's targets.
  */
+interface OrchestrationPlan {
+  count: number;
+  readonly children: Array<() => number>;
+  parentDuration: () => number;
+}
+
 interface InheritedVariant {
   readonly name: string;
   readonly variants: MotionVariants | undefined;
-  readonly transition: MotionTransition | undefined;
+  /** The propagating bag's per-variant transitions, already lifted out of targets. */
+  readonly variantTransitions?: Readonly<Record<string, MotionTransitionProp>>;
+  readonly transition: MotionTransitionProp | undefined;
+  readonly initial?: string;
+  /** One render's complete child schedule, populated before layout effects run. */
+  readonly plan: OrchestrationPlan;
 }
 
 const InheritedVariantContext = createContext<InheritedVariant | null>(null);
@@ -986,8 +1419,30 @@ const InheritedVariantContext = createContext<InheritedVariant | null>(null);
  * behaviour are kept.
  */
 export interface MotionConfigValue {
-  readonly transition?: MotionTransition;
+  readonly transition?: MotionTransitionProp;
+  /**
+   * "user" follows the OS preference, "always" makes every animation instant,
+   * "never" disables the preference. A component's own `reducedMotion` prop
+   * beats this.
+   */
   readonly reducedMotion?: "user" | "always" | "never";
+  /**
+   * When true, every animation in the tree is instant — gesture targets,
+   * presence exits and layout flips included. The reference's isStatic.
+   */
+  readonly isStatic?: boolean;
+  /**
+   * Maps a page point before gesture callbacks see it — the hook the reference
+   * uses to correct for page offsets (a scrolled canvas, an embedded frame).
+   * Applied to `point` in tap/hover/pan/drag info; `offset`, `delta` and
+   * `velocity` stay in client space because they are differences, not points.
+   */
+  readonly transformPagePoint?: (point: { readonly x: number; readonly y: number }) => { readonly x: number; readonly y: number };
+  /**
+   * Accepted for API compatibility: the engine writes inline styles and
+   * injects no stylesheets, so there is nothing for a nonce to guard.
+   */
+  readonly nonce?: string;
 }
 
 const MotionConfigContext = createContext<MotionConfigValue | null>(null);
@@ -998,8 +1453,11 @@ export function MotionConfig(props: MotionConfigValue & { readonly children?: Re
     () => ({
       ...(props.transition === undefined ? {} : { transition: props.transition }),
       ...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion }),
+      ...(props.isStatic === undefined ? {} : { isStatic: props.isStatic }),
+      ...(props.transformPagePoint === undefined ? {} : { transformPagePoint: props.transformPagePoint }),
+      ...(props.nonce === undefined ? {} : { nonce: props.nonce }),
     }),
-    [props.transition, props.reducedMotion],
+    [props.transition, props.reducedMotion, props.isStatic, props.transformPagePoint, props.nonce],
   );
   return createElement(MotionConfigContext.Provider, { value }, props.children);
 }
@@ -1008,13 +1466,6 @@ MotionConfig.displayName = "MotionConfig";
 /** The config in scope, or null outside a MotionConfig. */
 function useMotionConfig(): MotionConfigValue | null {
   return useContext(MotionConfigContext);
-}
-
-const MotionPresenceContext = createContext<PresenceScope | null>(null);
-
-/** The presence scope this component sits in, if any. */
-function useContextMotionPresence(): PresenceScope | null {
-  return useContext(MotionPresenceContext);
 }
 
 /** The live state an intent getter reads, refreshed on every render. */
@@ -1051,7 +1502,7 @@ interface MotionLive {
  * in view reads as hovered. Initial sits under every live state because it is the
  * mount's own answer, not a state.
  */
-function valueFor(live: MotionLive, property: string): number {
+function valueFor(live: MotionLive, property: string): number | string | readonly number[] {
   const gesture: GestureSnapshot = live.gesture.state;
   if (live.phase === "exiting" && live.leave !== undefined) {
     const leaving = live.leave[property];
@@ -1083,12 +1534,14 @@ function valueFor(live: MotionLive, property: string): number {
   }
   const resting = live.rest[property];
   if (resting !== undefined) return resting;
+  const initial = live.start?.[property];
+  if (initial !== undefined) return initial;
   return neutralValue(property);
 }
 
 /** The whole effective target, for the callbacks' argument. */
 function effectiveTarget(live: MotionLive): MotionResolvedTarget {
-  const target: Record<string, number> = {};
+  const target: Record<string, number | string | readonly number[]> = {};
   for (const property of live.keys) target[property] = valueFor(live, property);
   return target;
 }
@@ -1097,7 +1550,19 @@ function effectiveTarget(live: MotionLive): MotionResolvedTarget {
 function sameTarget(a: MotionResolvedTarget, b: MotionResolvedTarget): boolean {
   const aNames = Object.keys(a);
   if (aNames.length !== Object.keys(b).length) return false;
-  for (const name of aNames) if (a[name] !== b[name]) return false;
+  for (const name of aNames) {
+    const left = a[name];
+    const right = b[name];
+    if (Array.isArray(left) || Array.isArray(right)) {
+      if (!Array.isArray(left) || !Array.isArray(right)) return false;
+      if (left.length !== right.length) return false;
+      for (let i = 0; i < left.length; i++) {
+        if (left[i] !== right[i]) return false;
+      }
+      continue;
+    }
+    if (left !== right) return false;
+  }
   return true;
 }
 
@@ -1122,7 +1587,7 @@ function targetKeys(targets: readonly (MotionResolvedTarget | undefined)[]): rea
  * engine already reads.
  */
 function createIntent(live: MotionLive): StageIntent {
-  const map: Record<string, number> = {};
+  const map: Record<string, number | string> = {};
   for (const property of live.keys) {
     Object.defineProperty(map, property, {
       enumerable: true,
@@ -1133,12 +1598,117 @@ function createIntent(live: MotionLive): StageIntent {
   return map;
 }
 
+// ---------------------------------------------------------------------------
+// MotionValues in style: facades written straight to the element
+// ---------------------------------------------------------------------------
+
+/**
+ * Whether a style value is a facade. Structural, not a brand: the five-method
+ * shape (get/set/on/jump/animate) is what createFacade returns, and a host
+ * object that imitates it closely enough to pass is also close enough to be
+ * treated as one.
+ */
+function isFacadeValue(value: unknown): value is MotionValueFacade<number | string> {
+  if (value === null || typeof value !== "object") return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.get === "function" &&
+    typeof candidate.set === "function" &&
+    typeof candidate.on === "function" &&
+    typeof candidate.jump === "function" &&
+    typeof candidate.animate === "function"
+  );
+}
+
+/** One facade found in a style object, with the channel it writes to. */
+interface StyleFacade {
+  readonly name: string;
+  readonly facade: MotionValueFacade<number | string>;
+  /** "transform" and "origin" compose with siblings; anything else is one property. */
+  readonly channel: "transform" | "origin" | "property";
+}
+
+/**
+ * A style object that may hold facades: every CSS property plus MotionValue
+ * facades, which splitStyleFacades routes to direct element writes. This is
+ * the reference's `style={{ x: mv }}` made typeable.
+ */
+export type MotionStyle =
+  | CSSProperties
+  | Readonly<Record<string, string | number | MotionValueFacade<number | string> | undefined>>;
+
+interface SplitStyle {
+  /** The style minus facade values: what React keeps rendering. */
+  readonly staticStyle: CSSProperties | undefined;
+  readonly facades: readonly StyleFacade[];
+}
+
+/**
+ * Splits a style object into the part React renders and the facades that write
+ * the element directly. A facade in style is the reference's core pattern —
+ * `style={{ x: mv }}` — and it works here the same way it works there: the
+ * value notifies, the element's style updates, no React render is involved.
+ */
+function splitStyleFacades(style: MotionStyle | CSSProperties | undefined): SplitStyle {
+  if (style === undefined) return { staticStyle: undefined, facades: [] };
+  const statics: Record<string, unknown> = {};
+  const facades: StyleFacade[] = [];
+  let hasStatics = false;
+  for (const [name, value] of Object.entries(style)) {
+    if (isFacadeValue(value)) {
+      facades.push({
+        name,
+        facade: value,
+        channel: isTransformChannel(name) ? "transform" : isOriginChannel(name) ? "origin" : "property",
+      });
+    } else {
+      statics[name] = value;
+      hasStatics = true;
+    }
+  }
+  return {
+    staticStyle: hasStatics ? (statics as CSSProperties) : undefined,
+    facades,
+  };
+}
+
+/** camelCase to kebab-case for setProperty; custom properties pass through. */
+function cssName(property: string): string {
+  if (property.startsWith("--") || !/[A-Z]/.test(property)) return property;
+  return property.replace(/[A-Z]/g, (letter) => "-" + letter.toLowerCase());
+}
+
+/**
+ * The style a server render can honestly produce for facade values: their
+ * current readings, with transform and origin channels composed into the one
+ * string each owns — the same shape the live painter writes.
+ */
+function facadeSsrStyle(facades: readonly StyleFacade[]): CSSProperties {
+  if (facades.length === 0) return {};
+  const style: Record<string, unknown> = {};
+  const transform: Record<string, number | string> = {};
+  const origin: Record<string, number | string> = {};
+  for (const entry of facades) {
+    const value = entry.facade.get();
+    if (entry.channel === "transform") transform[entry.name] = value;
+    else if (entry.channel === "origin") origin[entry.name] = value;
+    else style[entry.name] = value;
+  }
+  const transformText = composeTransform(transform);
+  if (transformText.length > 0) style.transform = transformText;
+  const originText = composeOrigin(origin);
+  if (originText.length > 0) style.transformOrigin = originText;
+  return style as CSSProperties;
+}
+
 /** What one motion element passes back to its tag's factory. */
 interface MotionRender<Tag extends StageTag> {
   readonly domProps: Omit<ComponentPropsWithRef<Tag>, "style" | "children" | "ref">;
   readonly ref: Ref<Element>;
   readonly style: CSSProperties | undefined;
   readonly children: ReactNode;
+  readonly orchestration: OrchestrationPlan;
+  readonly transition: MotionTransitionProp | undefined;
 }
 
 /** A pending start/complete pair: the target a change is travelling to. */
@@ -1155,136 +1725,6 @@ interface PendingAnimation {
  * concrete Tag and keeps that element's own prop types - the pattern stage.tsx uses.
  */
 
-/**
- * FLIP for one element, driven by React's own commit.
- *
- * The engine's `scene` takes the DOM change as a callback (`commit(run)`), which React
- * does not offer: by the time a layout effect runs, React has already committed. So the
- * measurement is taken from the previous commit instead — the element's box as it was
- * painted — and every commit compares it with the box the new render produced. That is
- * the same inversion the scene performs, one render later, and it needs no callback.
- *
- * What it does not do, and why the prop is refused rather than approximated for the rest:
- * a shared-element transition (`layoutId` matching a leaving element to an arriving one)
- * needs both boxes in one commit, and a React commit only ever shows one of them. The
- * scene owns that; this hook owns the single-element case, which is what a list row or a
- * growing panel actually asks for.
- */
-/**
- * The last measured box of each `layoutId`, shared across the tree.
- *
- * The engine's scene matches a leaving element to an arriving one inside one commit, which
- * React does not give: the exit renders in one commit and the arrival in the next. What
- * works instead is a registry keyed by the host's name — an element records its box while
- * it is mounted, and an element arriving with the same name finds the box its predecessor
- * left and inverts from it. The two commits are bridged by data rather than by a callback,
- * which is the same inversion one commit later.
- *
- * The limit, stated because it is real: this moves one element's box into another's and
- * nothing about opacity, so a shared transition here has no cross-fade. A host that wants
- * one animates `opacity` on the arriving element with an ordinary target.
- */
-const layoutRegistry = new Map<string, LayoutSnapshot>();
-
-function useLayoutFlip(
-  ref: { readonly current: HTMLElement | null },
-  enabled: boolean,
-  mode: "position" | "size" | "both",
-  sharedName?: string,
-  dependency?: unknown,
-): void {
-  const previous = useRef<LayoutSnapshot | null>(null);
-  const first = useRef(true);
-  // The reference's `layoutDependency`: when it is provided, a commit whose dependency did
-  // not change does not animate — the box is recorded and nothing is inverted. The effect
-  // below already runs per commit, so the whole feature is this comparison and the `undefined`
-  // case (no prop) meaning "animate every commit", which is the reference's rule too.
-  const lastDependency = useRef<{ readonly value: unknown } | undefined>(undefined);
-
-  // Before paint, so the inverted transform is on the element the frame paints.
-  useIsomorphicLayoutEffect(() => {
-    const element = ref.current;
-    if (element === null) return;
-    if (!enabled) {
-      previous.current = null;
-      return;
-    }
-    const next = measure(element);
-    // A dependency that has not changed means "the thing this layout belongs to did not
-    // change", so the box is recorded and no inversion happens. Recording it is essential:
-    // skipping the write as well would make the *next* real change measure against a stale
-    // box and animate from the wrong place.
-    if (dependency !== undefined && lastDependency.current?.value === dependency) {
-      previous.current = next;
-      if (sharedName !== undefined) layoutRegistry.set(sharedName, next);
-      return;
-    }
-    lastDependency.current = { value: dependency };
-    // A named element inverts from the box its predecessor left, not from its own previous
-    // commit: that is what makes the transition look shared across the two mounts.
-    const inherited = sharedName === undefined ? undefined : layoutRegistry.get(sharedName);
-    if (sharedName !== undefined) {
-      layoutRegistry.set(sharedName, next);
-    }
-    const before = inherited ?? previous.current;
-    previous.current = next;
-    if (first.current) {
-      // The first commit is the element arriving; it has no previous box to invert.
-      first.current = false;
-      return;
-    }
-    if (before === null) return;
-    const travel =
-      Math.abs(next.rect.x - before.rect.x) > 0.5 ||
-      Math.abs(next.rect.y - before.rect.y) > 0.5 ||
-      Math.abs(next.rect.width - before.rect.width) > 0.5 ||
-      Math.abs(next.rect.height - before.rect.height) > 0.5;
-    if (!travel) return;
-
-    const delta = flipTransform(before, next);
-    // "size" keeps the box it had and animates the size difference; "position" moves it
-    // from where it was; both is the whole inversion. Written as one transform on the
-    // element React just committed — the same property the engine's stage writes, and the
-    // reason this hook runs before paint.
-    const inverted =
-      mode === "size"
-        ? "translate(0px, 0px) scale(" + String(delta.scaleX) + ", " + String(delta.scaleY) + ")"
-        : mode === "position"
-          ? "translate(" + String(delta.translateX) + "px, " + String(delta.translateY) + "px)"
-          : "translate(" + String(delta.translateX) + "px, " + String(delta.translateY) + "px) scale(" + String(delta.scaleX) + ", " + String(delta.scaleY) + ")";
-    element.style.transformOrigin = "top left";
-    element.style.transform = inverted;
-    element.style.transition = "none";
-    // Next frame, animate the inversion away. One frame is what a FLIP needs: the browser
-    // has already painted the inverted box.
-    const frame = requestAnimationFrame(() => {
-      element.style.transition = "transform 180ms cubic-bezier(0.2, 0, 0, 1)";
-      element.style.transform = "";
-      element.addEventListener(
-        "transitionend",
-        () => {
-          element.style.transition = "";
-          element.style.transformOrigin = "";
-        },
-        { once: true },
-      );
-    });
-    return () => cancelAnimationFrame(frame);
-  });
-
-  useIsomorphicLayoutEffect(() => {
-    if (sharedName === undefined) return;
-    const element = ref.current;
-    return () => {
-      // Leave the last box in place for whoever arrives next; drop it only when nothing is
-      // mounted and no successor claimed it in this commit.
-      if (element !== null && layoutRegistry.get(sharedName)?.rect.x === element.getBoundingClientRect().x) {
-        return;
-      }
-      layoutRegistry.delete(sharedName);
-    };
-  }, [ref, sharedName]);
-}
 
 function useCompatMotion<Tag extends StageTag>(
   tag: Tag,
@@ -1312,6 +1752,8 @@ function useCompatMotion<Tag extends StageTag>(
     layout,
     layoutId,
     layoutDependency,
+    onLayoutMeasure,
+    layoutScroll,
     drag,
     dragConstraints,
     dragElastic,
@@ -1324,6 +1766,11 @@ function useCompatMotion<Tag extends StageTag>(
     onDragStart,
     onDrag,
     onDragEnd,
+    dragDirectionLock,
+    onDirectionLock,
+    dragTransition,
+    _dragX,
+    _dragY,
     whileHover,
     whileTap,
     whileFocus,
@@ -1331,6 +1778,18 @@ function useCompatMotion<Tag extends StageTag>(
     onViewportLeave,
     onAnimationStart,
     onAnimationComplete,
+    onTap,
+    onTapStart,
+    onTapCancel,
+    onHoverStart,
+    onHoverEnd,
+    onFocus,
+    onBlur,
+    onPanStart,
+    onPan,
+    onPanEnd,
+    onPanSessionStart,
+    globalTapTarget,
     frame,
     reducedMotion,
     style,
@@ -1344,12 +1803,22 @@ function useCompatMotion<Tag extends StageTag>(
   const loop = compatFrame(frame);
   const isClient = useIsClient();
 
-  const resolvedVariants = resolveVariants(variants);
+  // animate={controls}: the controls object is not a target — it is a channel
+  // that pushes targets into this component's animate slot on start()/set().
+  const controls = isAnimationControls(animate) ? animate : undefined;
+  const controlsStore = controls === undefined ? undefined : storeFor(controls);
+  const [controlTarget, setControlTarget] = useState<string | MotionTarget | undefined>(undefined);
+  const animateValue: MotionTarget | string | undefined =
+    controls === undefined ? (animate as MotionTarget | string | undefined) : controlTarget;
+
+  const variantSplit = splitVariantBag(variants);
+  const resolvedVariants = variantSplit?.targets;
+  const ownVariantTransitions = variantSplit?.transitions;
   // Inheritance, in the shape the reference uses: an `animate` of the component's own wins,
   // then the name a parent propagated, then nothing. The parent's bag is consulted only
   // when this component has none of its own, which is what lets a child declare a bag and
   // still be driven by the parent's name.
-  const inheritedName = animate === undefined ? inherited?.name : undefined;
+  const inheritedName = animateValue === undefined ? inherited?.name : undefined;
   const effectiveVariants = resolvedVariants ?? inherited?.variants;
   // An inherited name is used only when this component's own bag defines it. A child whose
   // bag does not name the parent's variant stays where it is — that is what the reference
@@ -1359,10 +1828,10 @@ function useCompatMotion<Tag extends StageTag>(
       ? inheritedName
       : undefined;
   const rest =
-    resolveTarget(animate, effectiveVariants, "animate") ??
+    resolveTarget(animateValue, effectiveVariants, "animate") ??
     (adopted === undefined ? undefined : resolveTarget(adopted, effectiveVariants, "animate")) ??
     {};
-  const resolvedStart = resolveTarget(initial, resolvedVariants, "initial");
+  const resolvedStart = resolveTarget(initial ?? inherited?.initial, resolvedVariants, "initial");
   // AnimatePresence initial={false}: a child the first commit mounted starts at
   // its animate values whatever its own initial said — the reference's
   // isInitialAnimationBlocked picks animate over initial outright (GAPS.10).
@@ -1375,15 +1844,57 @@ function useCompatMotion<Tag extends StageTag>(
   const dragTarget = resolveTarget(whileDrag, resolvedVariants, "whileDrag");
   const keys = targetKeys([rest, start, leave, hover, tap, focus, inViewTarget, dragTarget]);
 
+  // MotionValues in style: facades leave the React style and write the element
+  // directly on notify. The conflicts are real — a track and a facade would be
+  // two writers on one channel, and transform channels share ONE string — so
+  // they refuse rather than race (GAPS.1).
+  const styleSplit = splitStyleFacades(style);
+  if (styleSplit.facades.length > 0) {
+    const keySet = new Set(keys);
+    const animatedTransform = keys.some((name) => isTransformChannel(name) || isOriginChannel(name));
+    const facadeTransform = styleSplit.facades.some((entry) => entry.channel !== "property");
+    const staticTransform =
+      styleSplit.staticStyle?.transform !== undefined ||
+      styleSplit.staticStyle?.transformOrigin !== undefined;
+    for (const entry of styleSplit.facades) {
+      if (keySet.has(entry.name)) {
+        refuse(
+          'style."' +
+            entry.name +
+            '" is a MotionValue but animate/while* already drives that property; one channel has one writer (GAPS.1)',
+        );
+      }
+    }
+    if (facadeTransform && animatedTransform) {
+      refuse(
+        "transform MotionValues in style cannot share the element with animated transform channels; the stage writes one transform string and a facade would write another (GAPS.1)",
+      );
+    }
+    if (facadeTransform && staticTransform) {
+      refuse(
+        "style.transform alongside transform MotionValues is two writers on one channel; compose them into the facades or the static string, not both (GAPS.1)",
+      );
+    }
+  }
+  const mvFacades = styleSplit.facades;
+  const mvNodeRef = useRef<Element | null>(null);
+  const mvAttach = useCallback((node: Element | null) => {
+    mvNodeRef.current = node;
+  }, []);
+
   // One gesture state per element, created lazily: createGestureState installs nothing
   // until attach(), so a server render costs nothing.
   // In-view is a second bit of state beside the gesture snapshot, for the same reason: the
   // intent function reads it live, so a viewport entry re-segments a track with no render.
   const inViewRef = useRef(false);
   const draggingRef = useRef(false);
+  // The options object is stable and mutated per render: globalTapTarget is
+  // read live at release time, so flipping the prop needs no re-attach.
+  const gestureOptionsRef = useRef<{ globalTapTarget?: boolean }>({});
+  gestureOptionsRef.current.globalTapTarget = globalTapTarget === true;
   const gestureRef = useRef<GestureState | null>(null);
   const created = gestureRef.current;
-  const gesture = created ?? (gestureRef.current = createGestureState());
+  const gesture = created ?? (gestureRef.current = createGestureState(gestureOptionsRef.current));
 
   const liveRef = useRef<MotionLive | null>(null);
   const live: MotionLive = liveRef.current ?? {
@@ -1428,12 +1939,94 @@ function useCompatMotion<Tag extends StageTag>(
   // The tree's default transition applies where this component names none: MotionConfig's
   // whole purpose is that a host writes `transition` once.
   const config = useMotionConfig();
-  const effectiveTransition = transition ?? config?.transition;
-  const policy = policyFromTransition(effectiveTransition);
+  // A variant's own transition beats the component's for the animation that
+  // name drives: `animate="visible"` reads variants.visible.transition first,
+  // then the prop, then MotionConfig.
+  const variantName = presence?.phase === "exiting" && typeof exit === "string"
+    ? exit
+    : typeof animateValue === "string"
+      ? animateValue
+      : adopted;
+  const variantTransition =
+    variantName === undefined
+      ? undefined
+      : (ownVariantTransitions?.[variantName] ?? inherited?.variantTransitions?.[variantName]);
+  const effectiveTransition = variantTransition ?? transition ?? config?.transition;
+  // reducedMotion resolves to the engine's predicate: the component's own
+  // function wins, then MotionConfig's policy word, then isStatic's blanket
+  // instant. "user" is the browser's media query — the same answer the
+  // engine's default driver gives, spelled out so the config word means
+  // something here.
+  const configReduced = config?.reducedMotion;
+  const reducedMotionFn =
+    reducedMotion ??
+    (instantDepth > 0 || config?.isStatic === true
+      ? () => true
+      : configReduced === "always"
+        ? () => true
+        : configReduced === "never"
+          ? () => false
+          : configReduced === "user"
+            ? () =>
+                typeof matchMedia === "function"
+                  ? matchMedia("(prefers-reduced-motion: reduce)").matches
+                  : false
+            : undefined);
+  // A transition prop is either one bag or a per-property map; the fallback
+  // (the bag itself, or the map's `default`) becomes the stage policy and each
+  // named property gets its own through the policies channel.
+  const { fallback: fallbackTransition, perProperty } =
+    effectiveTransition === undefined
+      ? { fallback: undefined, perProperty: undefined }
+      : splitTransition(effectiveTransition);
+  const policy = policyFromTransition(fallbackTransition);
+  let policies: Record<string, Policy> | undefined;
+  if (perProperty !== undefined) {
+    policies = {};
+    for (const [name, bag] of Object.entries(perProperty)) {
+      const resolved = policyFromTransition(bag);
+      if (resolved !== undefined) policies[name] = resolved;
+    }
+    if (Object.keys(policies).length === 0) policies = undefined;
+  }
+  const planRef = useRef<OrchestrationPlan | null>(null);
+  const plan = planRef.current ?? { count: 0, children: [], parentDuration: () => 0 };
+  planRef.current = plan;
+  plan.count = 0;
+  plan.children.length = 0;
+  const previousTarget = live.previous;
+  const durationFor = (property: string, timing: OrchestrationTiming): number => {
+    const target = valueFor(live, property);
+    const previous = previousTarget[property];
+    if (previous !== undefined && sameTarget({ [property]: previous }, { [property]: target })) return 0;
+    const role = roleOf(property);
+    const propertyPolicy = policies?.[property] ?? policy;
+    if (Array.isArray(target)) {
+      return resolvePolicy(
+        { type: "keyframes", values: target, ...keyframeTiming(propertyPolicy) },
+        role,
+        timing,
+      ).build({ from: 0, to: 1, velocity: 0 }).durationMs;
+    }
+    return resolvePolicy(propertyPolicy, role, timing).build({ from: 0, to: 1, velocity: 0 }).durationMs;
+  };
+  plan.parentDuration = () => Math.max(0, ...keys.map((property) => durationFor(property, undefined)));
+  const inheritedTiming =
+    adopted === undefined || inherited === null
+      ? undefined
+      : orchestrationTiming(inherited, (timing) => Math.max(0, ...keys.map((property) => durationFor(property, timing))));
+  const afterChildrenTiming: OrchestrationTiming =
+    fallbackTransition?.when === "afterChildren"
+      ? { delayMs: () => Math.max(0, ...plan.children.map((duration) => duration())) }
+      : undefined;
+  const stageTiming = sumTiming(inheritedTiming, afterChildrenTiming);
   const engineOptions: StageEngineOptions = {
     frame: loop,
+    cssValueTracks: true,
     ...(policy === undefined ? {} : { policy }),
-    ...(reducedMotion === undefined ? {} : { reducedMotion }),
+    ...(policies === undefined ? {} : { policies }),
+    ...(stageTiming === undefined ? {} : { timing: stageTiming }),
+    ...(reducedMotionFn === undefined ? {} : { reducedMotion: reducedMotionFn }),
     name: "compat:" + tag,
   };
   const handle = useStage(intent, engineOptions);
@@ -1461,17 +2054,26 @@ function useCompatMotion<Tag extends StageTag>(
   const layoutMode =
     layout === true ? "both" : layout === "position" || layout === "size" ? layout : "both";
   const layoutNode = useRef<HTMLElement | null>(null);
+  // Drag works on SVG elements too — only the layout FLIP needs an HTMLElement
+  // (it measures boxes), so the drag ref keeps every Element while layoutNode
+  // keeps the HTML subset.
+  const dragNode = useRef<(HTMLElement | SVGElement) | null>(null);
   const layoutAttach = useCallback((node: Element | null) => {
     layoutNode.current = node instanceof HTMLElement ? node : null;
+    dragNode.current = node instanceof HTMLElement || node instanceof SVGElement ? node : null;
   }, []);
   // A layoutId implies a layout animation: the name is what makes the arrival start from its
   // predecessor's box, so a host that writes only layoutId still gets a transition.
   useLayoutFlip(
     layoutNode,
-    (layout !== undefined && layout !== false) || layoutId !== undefined,
+    // isStatic makes layout flips instant too: no inversion is written, the
+    // element simply appears at its new box.
+    (layout !== undefined && layout !== false || layoutId !== undefined) && config?.isStatic !== true,
     layoutMode,
     layoutId,
     layoutDependency,
+    onLayoutMeasure,
+    policy,
   );
 
   // whileInView and the viewport callbacks share one observation: the props that ask
@@ -1515,15 +2117,21 @@ function useCompatMotion<Tag extends StageTag>(
   }, [loop, wantsViewport, whileInView, viewport?.once, viewport?.amount, viewport?.margin]);
 
   useDragProp(
-    layoutNode,
+    dragNode,
     drag !== undefined && drag !== false,
     {
       id: (props as { id?: string }).id,
       axis: drag === "x" || drag === "y" ? drag : undefined,
       constraints: dragConstraints,
       elastic: dragElastic,
-      momentum: dragMomentum,
+      momentum: dragMomentum === undefined ? true : dragMomentum,
       snapToOrigin: dragSnapToOrigin,
+      directionLock: dragDirectionLock,
+      onDirectionLock,
+      transition: dragTransition,
+      dragX: _dragX,
+      dragY: _dragY,
+      transformPoint: config?.transformPagePoint,
       controls: dragControls,
       onStart: onDragStart,
       onDrag,
@@ -1535,8 +2143,15 @@ function useCompatMotion<Tag extends StageTag>(
   );
 
   const mergedRef = useMemo(
-    () => mergeRefs<Element>(handle.ref, attachGesture, hostRef as Ref<Element> | undefined, layoutAttach),
-    [handle.ref, attachGesture, hostRef, layoutAttach],
+    () =>
+      mergeRefs<Element>(
+        handle.ref,
+        attachGesture,
+        hostRef as Ref<Element> | undefined,
+        layoutAttach,
+        mvAttach,
+      ),
+    [handle.ref, attachGesture, hostRef, layoutAttach, mvAttach],
   );
 
 
@@ -1556,10 +2171,102 @@ function useCompatMotion<Tag extends StageTag>(
     return stop;
   }, [gesture]);
 
+  // Gesture events dispatch to whichever callbacks the host wrote this render.
+  // The ref indirection is the viewportCallbacks pattern: an inline arrow must
+  // not tear the subscription down every render.
+  const gestureCallbacksRef = useRef({
+    tap: onTap,
+    tapStart: onTapStart,
+    tapCancel: onTapCancel,
+    hoverStart: onHoverStart,
+    hoverEnd: onHoverEnd,
+    focus: onFocus,
+    blur: onBlur,
+    panStart: onPanStart,
+    pan: onPan,
+    panEnd: onPanEnd,
+    panSessionStart: onPanSessionStart,
+  });
+  gestureCallbacksRef.current = {
+    tap: onTap,
+    tapStart: onTapStart,
+    tapCancel: onTapCancel,
+    hoverStart: onHoverStart,
+    hoverEnd: onHoverEnd,
+    focus: onFocus,
+    blur: onBlur,
+    panStart: onPanStart,
+    pan: onPan,
+    panEnd: onPanEnd,
+    panSessionStart: onPanSessionStart,
+  };
+  useIsomorphicLayoutEffect(() => {
+    const transformPoint = config?.transformPagePoint;
+    const point = (p: GesturePoint): GesturePoint =>
+      transformPoint === undefined ? p : transformPoint(p);
+    const info = (i: PanGestureInfo): PanGestureInfo =>
+      transformPoint === undefined ? i : { ...i, point: transformPoint(i.point) };
+    return gesture.onGesture((event: GestureEvent) => {
+      const callbacks = gestureCallbacksRef.current;
+      switch (event.type) {
+        case "hoverStart":
+          callbacks.hoverStart?.(event.event, { point: point(event.point) });
+          return;
+        case "hoverEnd":
+          callbacks.hoverEnd?.(event.event, { point: point(event.point) });
+          return;
+        case "pressStart":
+          callbacks.tapStart?.(event.event, { point: point(event.point) });
+          return;
+        case "panSessionStart":
+          callbacks.panSessionStart?.(event.event, { point: point(event.point) });
+          return;
+        case "panStart":
+          callbacks.panStart?.(event.event, info(event.info));
+          return;
+        case "pan":
+          callbacks.pan?.(event.event, info(event.info));
+          return;
+        case "panEnd":
+          callbacks.panEnd?.(event.event, info(event.info));
+          return;
+        case "tap":
+          callbacks.tap?.(event.event, { point: point(event.point) });
+          return;
+        case "tapCancel":
+          callbacks.tapCancel?.(event.event, { point: point(event.point) });
+          return;
+        case "focus":
+          callbacks.focus?.(event.event, { point: point(event.point) });
+          return;
+        case "blur":
+          callbacks.blur?.(event.event, { point: point(event.point) });
+          return;
+      }
+    });
+  }, [gesture, config?.transformPagePoint]);
+
   // Every commit: take the stage, flip the initial latch, notice a changed target, and
   // keep the presence machine pointed at this child's stage. No dependency list on
   // purpose: a key that appeared needs its track, and the loop needs one request per
   // host change (registering a job is not standing demand).
+  // popLayout: an exiting child leaves the flow at its last measured box, so
+  // the siblings reflow around the gap immediately while the exit animates.
+  // Written once per exit — the element is already mounted, so this is a DOM
+  // write, not a React one.
+  useIsomorphicLayoutEffect(() => {
+    if (presence?.phase !== "exiting" || presence.popLayout !== true) return;
+    const node = layoutNode.current;
+    if (node === null) return;
+    const rect = node.getBoundingClientRect();
+    node.style.position = "absolute";
+    node.style.left = String(rect.x) + "px";
+    node.style.top = String(rect.y) + "px";
+    node.style.width = String(rect.width) + "px";
+    node.style.height = String(rect.height) + "px";
+    node.style.margin = "0";
+  }, [presence?.phase, presence?.popLayout, layoutNode]);
+
   useIsomorphicLayoutEffect(() => {
     stageRef.current = handle.stage;
     const current = liveRef.current;
@@ -1585,6 +2292,47 @@ function useCompatMotion<Tag extends StageTag>(
     }
   });
 
+  // useAnimation's subscriber half: the store pushes targets into controlTarget
+  // (a state slot the intent already reads as `animate`), and nextSettle resolves
+  // on the stage's settled edge — armed only after the stage has been seen
+  // moving, so a step that changes nothing cannot resolve before it starts. A
+  // bounded fallback covers the never-moving case; without it a no-op step
+  // would hang start() forever.
+  const settleWaitersRef = useRef<Array<(settled: boolean) => void>>([]);
+  useIsomorphicLayoutEffect(() => {
+    if (controlsStore === undefined) return;
+    const id = ++controlsStore.nextId;
+    let releaseWaiters: (() => void)[] = [];
+    controlsStore.subscribers.set(id, {
+      apply: (target) => setControlTarget(target),
+      nextSettle: () =>
+        new Promise<void>((resolve) => {
+          let armed = false;
+          let done = false;
+          const finish = (): void => {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            resolve();
+          };
+          const timer = setTimeout(finish, 500);
+          settleWaitersRef.current.push((settled) => {
+            if (done) return;
+            if (!settled) armed = true;
+            else if (armed) finish();
+          });
+          releaseWaiters.push(finish);
+        }),
+      release: () => {
+        for (const finish of releaseWaiters.splice(0)) finish();
+      },
+    });
+    return () => {
+      controlsStore.subscribers.delete(id);
+      for (const finish of releaseWaiters.splice(0)) finish();
+    };
+  }, [controlsStore]);
+
   // The callbacks' observer: one job, registered once per element. It reads nothing but
   // settled, at the engine's commit beat - after every stage sampled, the same slot
   // presence uses, for the same reason.
@@ -1594,10 +2342,15 @@ function useCompatMotion<Tag extends StageTag>(
       beat: "commit",
       name: "compat:callbacks:" + tag,
       run: (): void => {
-        const pending = pendingRef.current;
-        if (pending === null) return;
         const stage = stageRef.current;
-        if (stage === undefined) return;
+        if (stage !== undefined && settleWaitersRef.current.length > 0) {
+          const waiters = stage.settled
+            ? settleWaitersRef.current.splice(0)
+            : [...settleWaitersRef.current];
+          for (const waiter of waiters) waiter(stage.settled);
+        }
+        const pending = pendingRef.current;
+        if (pending === null || stage === undefined) return;
         if (!pending.started) {
           if (stage.settled) {
             // A change that needs no travel (the value is already there) completes
@@ -1618,17 +2371,70 @@ function useCompatMotion<Tag extends StageTag>(
     return stop;
   }, [loop, tag]);
 
+  // Facade values in style write the element directly: subscribe once per
+  // facade set, paint the current values immediately, then repaint on every
+  // notify. Transform and origin channels compose into their one shared string
+  // — the same rule the stage's writer keeps, because two writers on one
+  // channel is the conflict the checks above already refused.
+  useIsomorphicLayoutEffect(() => {
+    const node = mvNodeRef.current;
+    if (node === null || !(node instanceof HTMLElement) || mvFacades.length === 0) return;
+    const element = node;
+    const hasTransform = mvFacades.some((entry) => entry.channel === "transform");
+    const hasOrigin = mvFacades.some((entry) => entry.channel === "origin");
+    const paint = (): void => {
+      if (hasTransform) {
+        const channels: Record<string, number | string> = {};
+        for (const entry of mvFacades) {
+          if (entry.channel === "transform") channels[entry.name] = entry.facade.get();
+        }
+        const text = composeTransform(channels);
+        if (text.length === 0) element.style.removeProperty("transform");
+        else element.style.transform = text;
+      }
+      if (hasOrigin) {
+        const channels: Record<string, number | string> = {};
+        for (const entry of mvFacades) {
+          if (entry.channel === "origin") channels[entry.name] = entry.facade.get();
+        }
+        const text = composeOrigin(channels);
+        if (text.length === 0) element.style.removeProperty("transform-origin");
+        else element.style.transformOrigin = text;
+      }
+      for (const entry of mvFacades) {
+        if (entry.channel !== "property") continue;
+        element.style.setProperty(cssName(entry.name), String(entry.facade.get()));
+      }
+    };
+    paint();
+    const stops = mvFacades.map((entry) => entry.facade.on(paint));
+    return () => {
+      for (const stop of stops) stop();
+    };
+  }, [mvFacades]);
+
   // The stage-hooks rule, kept here because AnimatePresence needs the stage handle that
   // <Stage> does not expose: on the client the engine owns the properties the intent
   // names, so present() is left out of the style; on a server there is no engine and the
-  // intent IS the markup.
-  const mergedStyle: CSSProperties | undefined = isClient ? style : { ...style, ...handle.present };
+  // intent IS the markup. Facade values join the server style at their current
+  // reading — the only honest SSR answer a live value has.
+  const mergedStyle: CSSProperties | undefined = isClient
+    ? styleSplit.staticStyle
+    : { ...styleSplit.staticStyle, ...facadeSsrStyle(mvFacades), ...handle.present };
 
   return {
     domProps: domProps as Omit<ComponentPropsWithRef<Tag>, "style" | "children" | "ref">,
     ref: mergedRef,
     style: mergedStyle,
-    children,
+    // layoutScroll provides the scroller's live node to layout descendants:
+    // their measure() adds scrollLeft/scrollTop back, so scrolling alone is
+    // not a layout change. The ref object is stable, so the provider never
+    // re-renders on scroll — only the read at measure time matters.
+    children: layoutScroll === true
+      ? createElement(LayoutScrollContext.Provider, { value: layoutNode }, children)
+      : children,
+    orchestration: plan,
+    transition: effectiveTransition,
   };
 }
 
@@ -1637,6 +2443,7 @@ export type MotionComponent<Tag extends StageTag> = (props: MotionProps<Tag>) =>
 
 function makeMotion<Tag extends StageTag>(tag: Tag): MotionComponent<Tag> {
   const Component = (props: MotionProps<Tag>): ReactElement => {
+    const presence = useContextMotionPresence();
     const render = useCompatMotion(tag, props);
     const element = createElement(tag, {
       ...render.domProps,
@@ -1647,14 +2454,24 @@ function makeMotion<Tag extends StageTag>(tag: Tag): MotionComponent<Tag> {
     // A string `animate` is a variant name, and a variant propagates: the child below reads
     // this context when it has no `animate` of its own. A target object propagates nothing,
     // because there is no name for a child to adopt.
-    const name = typeof props.animate === "string" ? props.animate : undefined;
+    const name = presence?.phase === "exiting" && typeof props.exit === "string"
+      ? props.exit
+      : typeof props.animate === "string"
+        ? props.animate
+        : undefined;
     if (name === undefined) {
       return element;
     }
+    // Children receive the stripped targets: a variant's `transition` key is
+    // metadata for the child's own transition lookup, never an animatable prop.
+    const split = splitVariantBag(props.variants);
     const inherited: InheritedVariant = {
       name,
-      variants: props.variants,
-      transition: props.transition,
+      variants: split?.targets,
+      ...(split?.transitions === undefined ? {} : { variantTransitions: split.transitions }),
+      transition: render.transition,
+      ...(typeof props.initial === "string" ? { initial: props.initial } : {}),
+      plan: render.orchestration,
     };
     return createElement(InheritedVariantContext.Provider, { value: inherited }, element);
   };
@@ -1663,202 +2480,161 @@ function makeMotion<Tag extends StageTag>(tag: Tag): MotionComponent<Tag> {
 }
 
 /**
- * The motion namespace: six tags, each one stage.
+ * The motion namespace: every intrinsic element, each one a stage.
  *
- * Six rather than sixty: a tag is the one thing a host can write itself, and every extra
- * proxy multiplies the surface that must stay in step with the engine (stage.tsx makes
- * the same argument for <Stage as>). The six are the tags a compat host's entrances and
- * exits actually use; anything else is a <Stage as="tag"> away.
+ * A proxy rather than sixty hand-written exports: a tag is the one thing a host
+ * can write itself, and the engine routes by the DOM node's namespace — <motion.circle>
+ * gets the svg stage because the element says so, not because a lookup table
+ * knew the tag. Component identity is cached per tag so a re-render never hands
+ * React a new component type and remounts the subtree.
  */
+/**
+ * motion.create(Component): the same motion behaviour wrapped around a host's
+ * own component. The component must forward its ref to the DOM element it
+ * renders — the stage binds to that node, whatever tag it turns out to be.
+ */
+export function motionCreate<Props extends { readonly ref?: Ref<Element> }>(
+  Component: (props: Props) => ReactElement | null,
+): (props: Props & MotionSharedProps) => ReactElement {
+  const Wrapped = (props: Props & MotionSharedProps): ReactElement => {
+    const render = useCompatMotion("div" as StageTag, props as unknown as MotionProps<"div">);
+    return createElement(Component, {
+      ...(render.domProps as Props),
+      ref: render.ref,
+      style: render.style,
+      children: render.children,
+    } as Props);
+  };
+  Wrapped.displayName = "motion.create";
+  return Wrapped;
+}
+
+const motionCache = new Map<string, MotionComponent<StageTag>>();
+
+function motionFor(tag: string): MotionComponent<StageTag> {
+  let component = motionCache.get(tag);
+  if (component === undefined) {
+    component = makeMotion(tag as StageTag);
+    motionCache.set(tag, component);
+  }
+  return component;
+}
+
 export const motion: {
-  readonly div: MotionComponent<"div">;
-  readonly span: MotionComponent<"span">;
-  readonly li: MotionComponent<"li">;
-  readonly ul: MotionComponent<"ul">;
-  readonly button: MotionComponent<"button">;
-  readonly section: MotionComponent<"section">;
-} = {
-  div: makeMotion("div"),
-  span: makeMotion("span"),
-  li: makeMotion("li"),
-  ul: makeMotion("ul"),
-  button: makeMotion("button"),
-  section: makeMotion("section"),
-};
+  readonly create: typeof motionCreate;
+} & {
+  readonly [K in keyof JSX.IntrinsicElements]: MotionComponent<K>;
+} = new Proxy({} as Record<string, MotionComponent<StageTag>>, {
+  get: (_target, tag) =>
+    tag === "create" ? motionCreate : typeof tag === "string" ? motionFor(tag) : undefined,
+}) as never;
 // ---------------------------------------------------------------------------
-// Presence: AnimatePresence over createPresenceList
+// useAnimation: imperative variant controls
 // ---------------------------------------------------------------------------
 
-/** What AnimatePresence accepts. */
-export interface AnimatePresenceProps {
-  readonly children?: ReactNode;
-  /** The engine's three ordering policies. popLayout is refused (GAPS.10). */
-  readonly mode?: PresenceMode | "popLayout";
-  /**
-   * false disables enter animations on the children the first commit renders;
-   * children added later still animate in (the reference's rule, GAPS.10).
-   * A variant label is refused: naming one child's initial variant is the
-   * child's own `initial` prop to write.
-   */
-  readonly initial?: boolean;
-  /** Fires with no argument when the last exiting child has settled (GAPS.10). */
-  readonly onExitComplete?: () => void;
-  /** The loop the presence machine observes settles on. See GAPS.0. */
-  readonly frame?: FrameLoop;
+/**
+ * The controls object `useAnimation` returns and `animate={controls}` accepts.
+ * start() applies each step to every subscribed component in order and resolves
+ * when the last step's animations have all settled; set() applies at once.
+ */
+export interface AnimationControls {
+  start(targets: string | MotionTarget | readonly (string | MotionTarget)[]): Promise<void>;
+  stop(): void;
+  set(targets: string | MotionTarget): void;
 }
 
-/** One child found in the host's children: its key, and the element to render while it exits. */
-interface KeyedChild {
-  readonly key: Key;
-  readonly element: ReactElement;
+interface ControlsSubscriber {
+  /** Pushes a variant name or target into the component's animate slot. */
+  readonly apply: (target: string | MotionTarget) => void;
+  /** Resolves on the component's next stage settle. */
+  readonly nextSettle: () => Promise<void>;
+  /** Called by stop(): releases any pending nextSettle wait. */
+  readonly release: () => void;
+}
+
+interface ControlsStore {
+  readonly subscribers: Map<number, ControlsSubscriber>;
+  nextId: number;
+}
+
+/** Controls identity → internals, so the public object stays clean. */
+const controlsStores = new WeakMap<AnimationControls, ControlsStore>();
+
+function isAnimationControls(value: unknown): value is AnimationControls {
+  if (value === null || typeof value !== "object") return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.start === "function" &&
+    typeof candidate.stop === "function" &&
+    typeof candidate.set === "function"
+  );
+}
+
+function storeFor(controls: AnimationControls): ControlsStore | undefined {
+  return controlsStores.get(controls);
 }
 
 /**
- * The host's children as keyed slots.
- *
- * Keys are required (the machine keeps an exiting child mounted by key); an unkeyed child
- * falls back to its position, which is the only stable name React itself has for it. A
- * non-element child is refused: a string has no key and no stage, so "kept mounted while
- * it exits" has no meaning for it.
+ * Imperative animation controls: `const controls = useAnimation()` then
+ * `<motion.div animate={controls} variants={...} />` and
+ * `controls.start("visible")` later. Components sharing one controls object
+ * all receive each step; the returned promise resolves when every subscriber's
+ * animation for the final step has settled — the same completion the
+ * onAnimationComplete callback reports.
  */
-function keyedChildren(children: ReactNode): readonly KeyedChild[] {
-  const found: KeyedChild[] = [];
-  let position = 0;
-  Children.forEach(children, (child) => {
-    const at = position;
-    position += 1;
-    if (child === null || child === undefined || typeof child === "boolean") return;
-    if (!isValidElement(child)) {
-      refuse(
-        "AnimatePresence children must be elements: a " +
-          typeof child +
-          " child has no key and no stage (GAPS.11)",
-      );
-    }
-    found.push({ key: child.key ?? "@position:" + at, element: child });
-  });
-  return found;
-}
-
-/**
- * Keeps exiting children mounted until their own stage says the exit is over.
- *
- * The machine is the engine's presence list: membership is the diff of the host's keys,
- * and removal waits for the child's stage to settle, never for a timer (presence.ts).
- * This component owns what the machine cannot: the last rendered element for a key the
- * host has already removed, because a child that is exiting is no longer in the children
- * prop and still has to be rendered.
- */
-export function AnimatePresence(props: AnimatePresenceProps): ReactNode {
-  const { children, mode, initial, onExitComplete, frame } = props;
-  if (mode === "popLayout") {
-    refuse(
-      'AnimatePresence mode="popLayout" has no counterpart: the engine\'s keep mode is what replaces it (GAPS.10)',
-    );
-  }
-  if (initial !== undefined && typeof initial !== "boolean") {
-    refuse(
-      "AnimatePresence initial accepts only a boolean: a variant label belongs on the child's own initial prop (GAPS.10)",
-    );
-  }
-  const loop = compatFrame(frame);
-  const listRef = useRef<PresenceList<Key> | null>(null);
-  if (listRef.current === null) {
-    // Created once. mode is read here and belongs to the machine: the three policies are
-    // built at creation (MODES in presence.ts), so changing the prop later would be a
-    // different machine - remount to change it.
-    listRef.current = createPresenceList<Key>({
-      frame: loop,
-      mode: mode ?? "sync",
-      name: "compat:AnimatePresence",
-    });
-  }
-  const list = listRef.current;
-  const [, forceRender] = useState(0);
-  const rendered = useRef(new Map<Key, ReactElement>());
-  const exitComplete = useRef(onExitComplete);
-  exitComplete.current = onExitComplete;
-  // The reference's rule: initial={false} reaches only the children the first
-  // commit renders, so the flag flips after that commit and children added
-  // later animate in normally.
-  const isInitialRender = useRef(true);
-  useIsomorphicLayoutEffect(() => {
-    isInitialRender.current = false;
-  }, []);
-  const skipEnter = initial === false && isInitialRender.current;
-
-  const items = keyedChildren(children);
-  for (const item of items) rendered.current.set(item.key, item.element);
-
-  // sync() during render is the machine's own instruction ("call it on every render"):
-  // it is what turns an appearance into a membership and a disappearance into an exit,
-  // and its only side effect is a frame request. An effect would render one empty commit
-  // and make every first appearance land a frame late.
-  list.sync(items.map((item) => item.key));
-
-  useIsomorphicLayoutEffect(() => {
-    const stop = list.onSettled((key) => {
-      // The machine has already dropped the key; forget the element so a key that comes
-      // back starts from the host's newest element rather than the exiting copy.
-      rendered.current.delete(key);
-      forceRender((count) => count + 1);
-      // The reference fires one callback for the whole group; the engine reports one
-      // settle per key, so "the group is over" is read from the machine's own entries.
-      if (!list.entries.some((entry) => entry.phase === "exiting")) exitComplete.current?.();
-    });
-    return stop;
-  }, [list]);
-
-  // Disposal is deferred one microtask, the adapter's StrictMode rule: StrictMode's
-  // cleanup is followed by the same component's setup, which re-arms mounted before the
-  // microtask runs, and a real unmount has nothing to cancel it.
-  const mounted = useRef(false);
-  useIsomorphicLayoutEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      queueMicrotask(() => {
-        if (mounted.current) return;
-        list.dispose();
-      });
+export function useAnimation(): AnimationControls {
+  return useMemo<AnimationControls>(() => {
+    const store: ControlsStore = { subscribers: new Map(), nextId: 0 };
+    const controls: AnimationControls = {
+      async start(targets) {
+        const steps = Array.isArray(targets) ? targets : [targets];
+        for (const step of steps) {
+          for (const subscriber of [...store.subscribers.values()]) subscriber.apply(step);
+          // Wait for every subscriber's next settle before the next step —
+          // a step that animates nothing resolves on the frame it lands.
+          await Promise.all(
+            [...store.subscribers.values()].map((subscriber) => subscriber.nextSettle()),
+          );
+        }
+      },
+      stop() {
+        for (const subscriber of [...store.subscribers.values()]) subscriber.release();
+      },
+      set(targets) {
+        const step = Array.isArray(targets) ? targets[targets.length - 1] : targets;
+        if (step === undefined) return;
+        for (const subscriber of [...store.subscribers.values()]) subscriber.apply(step);
+      },
     };
-  }, [list]);
-
-  const renderedEntries: ReactElement[] = [];
-  for (const entry of list.entries) {
-    const element = rendered.current.get(entry.key);
-    // Unreachable in practice: an entry exists only for a key a commit stored. Skipped
-    // rather than thrown because a render that cannot name an element must not crash.
-    if (element === undefined) continue;
-    renderedEntries.push(
-      createElement(
-        MotionPresenceContext.Provider,
-        {
-          key: entry.key,
-          value: { presence: list, key: entry.key, phase: entry.phase, skipEnter },
-        },
-        element,
-      ),
-    );
-  }
-  // A fragment, so no wrapper element is added to the host's layout: AnimatePresence is a
-  // scope over children, never a box around them.
-  return createElement(Fragment, null, renderedEntries);
+    controlsStores.set(controls, store);
+    return controls;
+  }, []);
 }
 
 /**
- * The reference's useIsPresent: whether this component is still in the tree.
+ * The reference's usePresence: `[isPresent, safeToRemove]`.
  *
- * True outside AnimatePresence (there is nothing to leave), and true through
- * "entering" and "present" inside it — false only once the key is exiting, the
- * same bit the reference's isPresent reports. The tuple form, usePresence, is
- * not exported: its safeToRemove seam needs a manual-completion path in the
- * presence machine that does not exist, and a tuple without it would lie
- * (GAPS.13).
+ * isPresent is the same bit useIsPresent reports. safeToRemove completes an
+ * in-progress exit early — the presence machine's forceSettle marks the key's
+ * stage settled, and the observe pass removes it on its next beat through the
+ * same path a natural settle takes. Outside AnimatePresence both halves are
+ * inert: present is true and safeToRemove has nothing to complete.
+ */
+export function usePresence(): readonly [boolean, () => void] {
+  const presence = useContextMotionPresence();
+  const isPresent = presence === null || presence.phase !== "exiting";
+  const safeToRemove = useCallback(() => {
+    presence?.presence.forceSettle(presence.key);
+  }, [presence]);
+  return [isPresent, safeToRemove];
+}
+
+/**
+ * The reference's useIsPresent: whether this component is still in the tree —
+ * the first half of usePresence's tuple, on its own.
  */
 export function useIsPresent(): boolean {
-  const presence = useContextMotionPresence();
-  return presence === null || presence.phase !== "exiting";
+  return usePresence()[0];
 }
 
 /**
@@ -1875,6 +2651,104 @@ export function useIsPresent(): boolean {
  * ref bounds it to an element's box, an object names each bound. That is the same
  * vocabulary as the reference's `dragConstraints` without the value graph underneath.
  */
+/**
+ * A stable handle a host passes to `dragControls`. The drag hook fills its
+ * methods when the element mounts — before that they are honest no-ops, which
+ * is what calling start() on an unmounted element should do anyway.
+ */
+export function useDragControls(): DragControlsHandle {
+  return useMemo<DragControlsHandle>(
+    () => ({
+      start: () => undefined,
+      stop: () => undefined,
+      cancel: () => undefined,
+    }),
+    [],
+  );
+}
+
+/**
+ * The reference's deprecated alias for useScroll — kept because example code
+ * still names it.
+ */
+export function useViewportScroll(): ReturnType<typeof useScroll> {
+  return useScroll();
+}
+
+/**
+ * Whether an element is inside the viewport, as a hook.
+ *
+ * The same createInView the whileInView prop drives, exposed for hosts that
+ * need the bit themselves — a read-more fade, a lazy section. `ref` attaches
+ * to the element; `inView` is the boolean, live-updated without a render.
+ */
+export function useInView(options?: {
+  readonly once?: boolean;
+  readonly amount?: number | "some" | "all";
+  readonly margin?: string;
+}): { readonly ref: (node: Element | null) => void; readonly inView: boolean } {
+  const [node, setNode] = useState<Element | null>(null);
+  const [inView, setInView] = useState(false);
+  const ref = useCallback((next: Element | null) => {
+    setNode((current) => (current === next ? current : next));
+  }, []);
+  useIsomorphicLayoutEffect(() => {
+    if (node === null || typeof window === "undefined") return;
+    const amount =
+      options?.amount === "some" || options?.amount === undefined
+        ? undefined
+        : options.amount === "all"
+          ? 1
+          : options.amount;
+    const observer = createInView(node, {
+      ...(options?.once === undefined ? {} : { once: options.once }),
+      ...(amount === undefined ? {} : { amount }),
+      ...(options?.margin === undefined ? {} : { margin: options.margin }),
+    });
+    const stop = observer.subscribe((visible: boolean) => setInView(visible));
+    setInView(observer.inView);
+    return () => {
+      stop();
+      observer.dispose();
+    };
+  }, [node, options?.once, options?.amount, options?.margin]);
+  return { ref, inView };
+}
+
+// ---------------------------------------------------------------------------
+// useInstantTransition: one commit, all instant
+// ---------------------------------------------------------------------------
+
+/**
+ * How many instant-transition callbacks are currently open. Read during render
+ * by every motion component: a positive count makes that commit's animations
+ * instant, which is the reference's semantics — the flag is a window, not a
+ * mode.
+ */
+let instantDepth = 0;
+
+/**
+ * Returns a function that runs a callback with every animation it triggers
+ * made instant — the reference's `useInstantTransition`. The window closes on
+ * a macrotask: long enough for the batched commit the callback schedules,
+ * short enough that the next unrelated render animates normally. A transition
+ * that stays pending past the macrotask (a suspended concurrent render) reads
+ * as animated — `MotionConfig isStatic` is the answer for that case, and the
+ * distinction is documented rather than silently wrong.
+ */
+export function useInstantTransition(): (callback: () => void) => void {
+  return useCallback((callback: () => void) => {
+    instantDepth += 1;
+    try {
+      callback();
+    } finally {
+      setTimeout(() => {
+        instantDepth -= 1;
+      }, 0);
+    }
+  }, []);
+}
+
 /** What a host receives through `dragControls`. */
 export interface DragControlsHandle {
   /**
@@ -1884,328 +2758,16 @@ export interface DragControlsHandle {
    * apply — a distance-constrained drag needs movement after start(), exactly
    * as a real press does.
    */
-  start(event?: { readonly clientX?: number; readonly clientY?: number }): void;
+  start(
+    event?: { readonly clientX?: number; readonly clientY?: number },
+    options?: { readonly snapToCursor?: boolean },
+  ): void;
   /** Ends a live drag where it is. */
   stop(): void;
   /** Ends a live drag and reports why. */
   cancel(reason?: string): void;
 }
 
-interface DragHookOptions {
-  /** The id this element registers under inside a DndContext. */
-  readonly id?: string | undefined;
-  readonly axis?: "x" | "y" | undefined;
-  readonly constraints?: number | { readonly left?: number; readonly right?: number; readonly top?: number; readonly bottom?: number } | undefined;
-  readonly elastic?: number | undefined;
-  readonly momentum?: boolean | number | undefined;
-  readonly snapToOrigin?: boolean | undefined;
-  readonly controls?:
-    | {
-        start?: (event?: { readonly clientX?: number; readonly clientY?: number }) => void;
-        stop?: () => void;
-        cancel?: (reason?: string) => void;
-      }
-    | undefined;
-  readonly onStart?: (() => void) | undefined;
-  readonly onDrag?: (() => void) | undefined;
-  readonly onEnd?: (() => void) | undefined;
-}
-
-function useDragProp(
-  nodeRef: { readonly current: HTMLElement | null },
-  enabled: boolean,
-  options: DragHookOptions,
-  frame: FrameLoop | undefined,
-  dragging: { current: boolean },
-  onPhaseChange: () => void,
-): void {
-  const loop = compatFrame(frame);
-  // The callbacks live in refs so a host's inline arrow does not re-attach the node on
-  // every render (attach/unattach per frame would cancel a live drag).
-  const latest = useRef(options);
-  latest.current = options;
-  // Inside a DndContext the drag joins that context's space and controller instead of
-  // making its own: two controllers over one document would each measure the same nodes and
-  // answer two different `over` ids, and a `motion.div drag` dropped among `useSortable`
-  // rows would be invisible to them. `useContext` directly, not useDragContext, because a
-  // motion component outside a provider is ordinary and must not throw.
-  const outer = useContext(DragContext);
-
-  useIsomorphicLayoutEffect(() => {
-    const node = nodeRef.current;
-    if (!enabled || node === null || typeof window === "undefined") return;
-    // One controller per drag: the context's when there is one, a private one otherwise.
-    const shared = outer?.engine ?? null;
-    const space = shared?.space ?? createDragSpace(window.document);
-    const controller = shared?.controller ?? createDragController({ space, frame: loop });
-    const ownsController = shared === null;
-    let travel = { x: 0, y: 0 };
-    // Momentum needs a velocity, and the controller's snapshot does not carry one, so the
-    // hook samples its own: the last two deltas over the time between them. That is the same
-    // arithmetic the runtime's pointer tracker does, kept here because the tracker is not on
-    // the controller's public surface.
-    let lastSample = { x: 0, y: 0, t: 0 };
-    let velocity = { x: 0, y: 0 };
-    const restore = { transform: node.style.transform, transition: node.style.transition };
-
-    const constrain = (delta: { x: number; y: number }): { x: number; y: number } => {
-      const current = latest.current;
-      const axis = current.axis;
-      let x = axis === "y" ? 0 : delta.x;
-      let y = axis === "x" ? 0 : delta.y;
-      const constraints = current.constraints;
-      if (constraints !== undefined) {
-        const bounds =
-          typeof constraints === "number"
-            ? { left: -constraints, right: constraints, top: -constraints, bottom: constraints }
-            : {
-                left: constraints.left === undefined ? Number.NEGATIVE_INFINITY : constraints.left,
-                right: constraints.right === undefined ? Number.POSITIVE_INFINITY : constraints.right,
-                top: constraints.top === undefined ? Number.NEGATIVE_INFINITY : constraints.top,
-                bottom: constraints.bottom === undefined ? Number.POSITIVE_INFINITY : constraints.bottom,
-              };
-        const elastic = current.elastic === undefined ? 0 : Math.max(0, current.elastic);
-        x = resistAxis(x, bounds.left, bounds.right, elastic);
-        y = resistAxis(y, bounds.top, bounds.bottom, elastic);
-      }
-      return { x, y };
-    };
-
-    const stop = controller.subscribe((event) => {
-      if (event.type === "start") {
-        node.style.transition = "none";
-        dragging.current = true;
-        // whileDrag reads this ref inside the intent, which the engine samples per frame;
-        // asking for a frame is what makes the change visible without a React render.
-        onPhaseChange();
-        latest.current.onStart?.();
-        return;
-      }
-      if (event.type === "move") {
-        const next = constrain(event.snapshot.delta);
-        const now = typeof performance === "undefined" ? Date.now() : performance.now();
-        const dt = Math.max(1, now - lastSample.t);
-        // A delta that jumped (a re-measure, not a pointer move) must not read as a flick:
-        // only a plausible per-frame travel updates the velocity.
-        const dx = next.x - lastSample.x;
-        const dy = next.y - lastSample.y;
-        if (Math.abs(dx) < 200 && Math.abs(dy) < 200) {
-          velocity = { x: (dx / dt) * 16.7, y: (dy / dt) * 16.7 };
-        }
-        lastSample = { x: next.x, y: next.y, t: now };
-        travel = next;
-        node.style.transform = "translate3d(" + String(next.x) + "px, " + String(next.y) + "px, 0)";
-        latest.current.onDrag?.();
-        return;
-      }
-      if (event.type === "end" || event.type === "cancel") {
-        dragging.current = false;
-        onPhaseChange();
-        const momentum = latest.current.momentum;
-        // A snap-back beats momentum. The reference's `dragSnapToOrigin` means the element
-        // returns to where it started, so a throw that carried it away would contradict the
-        // prop; both write the same transform, so only one can own it. A cancel snaps back
-        // too — the gesture was abandoned, and leaving the element where the pointer left it
-        // is the bug the prop exists to prevent.
-        const snapBack = latest.current.snapToOrigin === true;
-        const started = snapBack
-          ? startSnapBack(node, travel)
-          : event.type === "end" && momentum !== undefined && momentum !== false
-            ? startMomentum(node, travel, velocity, momentum === true ? 0.8 : momentum, latest.current.constraints, () => travel)
-            : false;
-        if (!started) {
-          node.style.transition = "transform 160ms cubic-bezier(0.2, 0, 0, 1)";
-          node.style.transform = "translate3d(" + String(travel.x) + "px, " + String(travel.y) + "px, 0)";
-        }
-        latest.current.onEnd?.();
-      }
-    });
-
-    // A draggable is also a drop target: a `motion.div drag` among sortable rows has to be
-    // something the other rows can be dropped onto, or the plan would route around it.
-    //
-    // The id has to be unique per element, and a private controller needs no registry entry
-    // at all (nothing else would collide with it). A shared one does, so an element without
-    // an `id` gets one from a counter — the alternative was every anonymous draggable
-    // claiming "motion-drag" and the second registration throwing.
-    const dragId = latest.current.id ?? "motion-drag-" + String(nextDragSerial++);
-    const unregisterDroppable =
-      shared === null ? undefined : space.registerDroppable({ id: dragId, element: node });
-    const detach = controller.attach({ id: dragId, element: node });
-    // The host's handle is filled here rather than returned, because the controller only
-    // exists while the effect does. Assigning onto the object the host passed keeps the
-    // reference stable across renders.
-    const controls = latest.current.controls;
-    if (controls !== undefined) {
-      controls.stop = () => controller.cancel("controls");
-      controls.cancel = (reason?: string) => controller.cancel(reason ?? "controls");
-      controls.start = (event?: { readonly clientX?: number; readonly clientY?: number }): void => {
-        // The programmatic press is a real pointerdown event dispatched on the node, so
-        // the tracker's activation constraints, capture guards and document move binding
-        // all apply — start() cannot do what a user's press could not. pointerId 1 is
-        // the mouse's id, which is what lets the real pointer's moves and release
-        // continue the press in a browser.
-        const rect = node.getBoundingClientRect();
-        const x =
-          typeof event?.clientX === "number" && Number.isFinite(event.clientX)
-            ? event.clientX
-            : rect.left + rect.width / 2;
-        const y =
-          typeof event?.clientY === "number" && Number.isFinite(event.clientY)
-            ? event.clientY
-            : rect.top + rect.height / 2;
-        const synthetic = new MouseEvent("pointerdown", {
-          bubbles: true,
-          cancelable: true,
-          clientX: x,
-          clientY: y,
-          button: 0,
-        });
-        // The pointer fields a MouseEvent lacks; defined as own properties because the
-        // platform interfaces are read-only.
-        Object.defineProperty(synthetic, "pointerId", { value: 1 });
-        Object.defineProperty(synthetic, "pointerType", { value: "mouse" });
-        Object.defineProperty(synthetic, "isPrimary", { value: true });
-        node.dispatchEvent(synthetic);
-      };
-    }
-    return () => {
-      detach();
-      stop();
-      unregisterDroppable?.();
-      // A shared controller belongs to the provider: disposing it here would end every other
-      // draggable on the page.
-      if (ownsController) controller.dispose();
-      node.style.transform = restore.transform;
-      node.style.transition = restore.transition;
-    };
-  }, [nodeRef, enabled, loop, outer]);
-}
-
-
-/**
- * Snap the element back to where the drag started, on the engine's spring.
- *
- * The reference's `dragSnapToOrigin` is one line of policy — "return" — and the interesting
- * part is what it returns *on*: a spring, not a tween, because a snap-back that eases out on a
- * fixed duration reads as a UI transition while a spring reads as the element being pulled
- * home. The engine's default spring is the same one every other settle here uses.
- *
- * Both axes are animated from the travel the drag ended at, which is the constrained travel
- * rather than the raw pointer delta: an element dragged past a constraint and released must
- * spring from the edge it was held at, not from where the pointer was.
- *
- * Returns false when there is nothing to animate, so the caller can fall back to a plain write.
- */
-function startSnapBack(node: HTMLElement, from: { x: number; y: number }): boolean {
-  // Already home: no frame is needed, and animating a zero distance would keep the element's
-  // transition attribute busy for a settle that has nothing to settle.
-  if (from.x === 0 && from.y === 0) return false;
-  const driver = createBrowserDriver();
-  const start = driver.scheduler.now();
-  // Velocity is zero, not the release velocity: a snap-back is "the element was let go and
-  // returns", so carrying the throw's speed into it would make the same gesture mean two
-  // things at once. The reference has the same rule — snap-to-origin wins over momentum.
-  const x = springSegment({ type: "spring" }, { from: from.x, to: 0, velocity: 0 });
-  const y = springSegment({ type: "spring" }, { from: from.y, to: 0, velocity: 0 });
-  node.style.transition = "none";
-
-  const tick = (): void => {
-    const elapsed = driver.scheduler.now() - start;
-    const px = x.at(elapsed).value;
-    const py = y.at(elapsed).value;
-    node.style.transform = "translate3d(" + String(px) + "px, " + String(py) + "px, 0)";
-    if (x.done(elapsed) && y.done(elapsed)) {
-      // End on an exact zero: a spring's asymptote reports "close enough", and leaving a
-      // fraction of a pixel on the element would make the next drag start from an offset.
-      node.style.transform = "translate3d(0px, 0px, 0)";
-      return;
-    }
-    driver.scheduler.request(tick);
-  };
-  driver.scheduler.request(tick);
-  return true;
-}
-
-
-/**
- * Throw the element: an inertia segment per axis, bounded by the drag constraints.
- *
- * The travel is the engine's own `inertiaSegment`, sampled on a frame like every other
- * animation here, and each axis is clamped by the same bounds the drag used. Returns false
- * when there is nothing to throw (no velocity, or the host said no momentum), so the caller
- * can fall back to its settle.
- */
-function startMomentum(
-  node: HTMLElement,
-  from: { x: number; y: number },
-  velocity: { x: number; y: number },
-  momentum: number,
-  constraints: DragHookOptions["constraints"],
-  readTravel: () => { x: number; y: number },
-): boolean {
-  const power = Math.min(1, Math.max(0, momentum));
-  if (power === 0) return false;
-  const speed = Math.hypot(velocity.x, velocity.y);
-  // Below one pixel per frame the release was a stop, not a throw.
-  if (speed < 1) return false;
-  const bounds =
-    typeof constraints === "number"
-      ? { left: -constraints, right: constraints, top: -constraints, bottom: constraints }
-      : constraints === undefined
-        ? {}
-        : constraints;
-  const limit = (value: number, low: number | undefined, high: number | undefined): number => {
-    if (low !== undefined && value < low) return low;
-    if (high !== undefined && value > high) return high;
-    return value;
-  };
-  const segments = {
-    x: inertiaSegment(
-      { type: "inertia", power, ...(bounds.left === undefined ? {} : { min: bounds.left }), ...(bounds.right === undefined ? {} : { max: bounds.right }) },
-      { from: from.x, to: from.x, velocity: velocity.x },
-    ),
-    y: inertiaSegment(
-      { type: "inertia", power, ...(bounds.top === undefined ? {} : { min: bounds.top }), ...(bounds.bottom === undefined ? {} : { max: bounds.bottom }) },
-      { from: from.y, to: from.y, velocity: velocity.y },
-    ),
-  };
-  const driver = createBrowserDriver();
-  const start = driver.scheduler.now();
-  let handle: number | undefined;
-  let cancelled = false;
-  const tick = (): void => {
-    if (cancelled) return;
-    const elapsed = driver.scheduler.now() - start;
-    const doneX = segments.x.done(elapsed);
-    const doneY = segments.y.done(elapsed);
-    const x = limit(segments.x.at(elapsed).value, bounds.left, bounds.right);
-    const y = limit(segments.y.at(elapsed).value, bounds.top, bounds.bottom);
-    node.style.transition = "none";
-    node.style.transform = "translate3d(" + String(x) + "px, " + String(y) + "px, 0)";
-    if (doneX && doneY) {
-      readTravel();
-      return;
-    }
-    handle = driver.scheduler.request(tick);
-  };
-  handle = driver.scheduler.request(tick);
-  return handle !== undefined;
-}
-
-/** Distinguishes anonymous draggables inside one shared controller. */
-let nextDragSerial = 1;
-
-/** One axis of a constraint, with an elastic overshoot that approaches the bound. */
-function resistAxis(value: number, min: number, max: number, elastic: number): number {
-  if (elastic <= 0) {
-    return Math.min(max, Math.max(min, value));
-  }
-  const stretch = elastic * 0.55;
-  if (value > max) return max + Math.tanh((value - max) / stretch) * stretch;
-  if (value < min) return min - Math.tanh((min - value) / stretch) * stretch;
-  return value;
-}
 
 // ---------------------------------------------------------------------------
 // useScroll: the page's or a container's position, as a facade
@@ -2284,3131 +2846,105 @@ export function useScroll(options: {
   };
 }
 
-// ---------------------------------------------------------------------------
-// useAnimate: imperative animation with playback
-// ---------------------------------------------------------------------------
-
 /**
- * A running animation, as the host holds it.
- *
- * The reference's `useAnimate` returns a playback handle with `play`, `pause`, `stop`,
- * `time`, `speed` and `then`. What exists here is the half that means something without a
- * value graph: the animation travels from its current painted value to the target under
- * the engine's own segment, and the handle can stop it, jump to the end, or report when it
- * settled. `play()` after `pause()` restarts the remaining travel, and `speed` retimes it —
- * both are the same segment re-issued from where the screen is, which is what the engine
- * does for any interruption.
+ * The reference's imperative scroll(): the same source useScroll wraps, without
+ * the hook — for code that runs outside a component (an effect's body, a
+ * controller, a test). The returned facades live until `dispose()`; nothing
+ * else tears them down, which is the honest difference from the hook's
+ * lifetime-owned source.
  */
-export interface AnimatePlayback {
-  /** Resolves when the travel lands, or at once when it is stopped. */
-  then(resolve: () => void): void;
-  /** Stop where it is and let it settle there. */
-  stop(): void;
-  /** Stop and jump to the target. */
-  finish(): void;
-  /** Nothing travels: there is no queued work to resume, so this is a no-op that reads true. */
-  readonly paused: boolean;
-}
-
-/**
- * The animate function a `useAnimate` scope hands out: `(element, keyframes, options?)`.
- *
- * `keyframes` is the reference's shape — `{ opacity: [0, 1] }` — and every property must be
- * numeric or a two-number array. A property the engine cannot interpolate throws, because a
- * silent no-op is the failure this whole module refuses.
- */
-export type ScopedAnimate = (
-  element: Element | null,
-  keyframes: Readonly<Record<string, number | readonly number[]>>,
-  options?: { readonly duration?: number; readonly ease?: readonly [number, number, number, number] },
-) => AnimatePlayback;
-
-/**
- * An imperative animation scope, for a host that animates on an event rather than on a prop.
- *
- * The scope ref is accepted and unused: the engine writes to the element the host names, so
- * there is nothing to scope. `animate` returns a handle whose `then` resolves when the last
- * property lands, which is how a host sequences two calls.
- */
-export function useAnimate(): [React.RefObject<null>, ScopedAnimate] {
-  const scope = useRef<null>(null);
-  const animateFn = useCallback<ScopedAnimate>((element, keyframes, options) => {
-    const target = element;
-    if (target === null) {
-      return { then: (resolve) => resolve(), stop: () => undefined, finish: () => undefined, paused: true };
-    }
-    const node = target as HTMLElement;
-    const entries = Object.entries(keyframes);
-    if (entries.length === 0) {
-      return { then: (resolve) => resolve(), stop: () => undefined, finish: () => undefined, paused: true };
-    }
-    const durationMs = options?.duration === undefined ? DEFAULT_TWEEN_MS : options.duration * 1000;
-    const driver = createBrowserDriver();
-    const frames = entries.map(([property, value]) => {
-      const values = Array.isArray(value) ? [...value] : [value as number];
-      if (values.some((entry) => typeof entry !== "number" || !Number.isFinite(entry))) {
-        refuse(
-          "useAnimate keyframes for " + property + " must be numbers; a colour or a string needs a policy this scope does not create",
-        );
-      }
-      // One value is a constant, two is a tween, more is a multi-stop keyframe. The
-      // engine's keyframesSegment takes all three, so this scope does not have to
-      // refuse the long form any more.
-      const numeric = values as number[];
-      const from = numeric[0] as number;
-      const to = numeric[numeric.length - 1] as number;
-      return { property, values: numeric, from, to };
-    });
-    const cancel = { current: false };
-    let settled = false;
-    const done = (): void => {
-      settled = true;
-    };
-    // One start per property, on the engine's loop. A multi-stop array travels through the
-    // engine's own keyframes segment, so a host's three-value "pulse" is the same code path
-    // as its two-value tween.
-    const running = frames.map((frame) => {
-      if (frame.values.length > 2) {
-        return animateKeyframes(node, frame.property, frame.values, durationMs, options?.ease);
-      }
-      return animate({
-        from: frame.from,
-        to: frame.to,
-        driver,
-        easing:
-          options?.ease === undefined
-            ? easeOutCubic
-            : cubicBezier(options.ease[0], options.ease[1], options.ease[2], options.ease[3]),
-        durationMs,
-        onUpdate: (value: number) => {
-          if (!cancel.current) writeNumeric(node, frame.property, value);
-        },
-        onComplete: () => {
-          if (!cancel.current) writeNumeric(node, frame.property, frame.to);
-        },
-      });
-    });
-    const waiters: (() => void)[] = [];
-    void Promise.all(running.map((animation) => animation.finished)).then(() => {
-      done();
-      for (const waiter of waiters) waiter();
-    });
-    return {
-      then: (resolve) => {
-        if (settled) {
-          resolve();
-          return;
-        }
-        waiters.push(resolve);
-      },
-      stop: () => {
-        cancel.current = true;
-        for (const animation of running) animation.stop();
-        done();
-      },
-      finish: () => {
-        cancel.current = true;
-        for (const animation of running) animation.stop();
-        for (const frame of frames) writeNumeric(node, frame.property, frame.to);
-        done();
-      },
-      paused: false,
-    };
-  }, []);
-  return [scope, animateFn];
-}
-
-/**
- * The driver for a browser animation: the motion package's own scheduler, and the
- * reduced-motion answer read from the media query.
- *
- * A host that needs a scripted clock (a test, a deterministic recording) passes its own
- * `animate` call rather than this scope; that is why the driver is built here instead of
- * being read from a global inside the motion package.
- */
-function createBrowserDriver(reduced?: () => boolean): Driver {
-  return {
-    scheduler: createScheduler(),
-    reducedMotion:
-      reduced ??
-      (() =>
-        typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)").matches : false),
-  };
-}
-
-
-/**
- * A multi-stop keyframe animation for one property, driven by the engine's segment.
- *
- * `keyframesSegment` samples the whole curve at a time, so this writes `style` per frame
- * from that sample rather than starting one segment per pair of values. The handle is the
- * same shape `animate` returns, which is what lets the caller treat both the same way.
- */
-function animateKeyframes(
-  node: HTMLElement,
-  property: string,
-  values: readonly number[],
-  durationMs: number,
-  ease: readonly [number, number, number, number] | undefined,
-): Animation {
-  const driver = createBrowserDriver();
-  const segment = keyframesSegment(
-    {
-      type: "keyframes",
-      values,
-      durationMs,
-      ...(ease === undefined ? {} : { ease: cubicBezier(ease[0], ease[1], ease[2], ease[3]) }),
-    },
-    { from: values[0] as number, to: values[values.length - 1] as number, velocity: 0 },
-  );
-  let stop = false;
-  let handle: number | undefined;
-  let resolveFinished: (() => void) | undefined;
-  const finished = new Promise<void>((resolve) => {
-    resolveFinished = resolve;
-  });
-  // The same playback model `animate` runs: one integrated clock, rate for
-  // speed/reverse, elapsed for pause/time. `stop` doubles as the done flag.
-  const spanMs = segment.durationMs;
-  let elapsedMs = 0;
-  let lastNow = driver.scheduler.now();
-  let rate = 1;
-  let playing = true;
-
-  const endMotion = (atEnd: boolean): void => {
-    stop = true;
-    if (handle !== undefined) {
-      driver.scheduler.cancel(handle);
-      handle = undefined;
-    }
-    // The boundary value is written exactly, not sampled: a segment's last
-    // stop must land on the requested keyframe, epsilon and all.
-    writeNumeric(node, property, atEnd ? (values[values.length - 1] as number) : (values[0] as number));
-    resolveFinished?.();
-  };
-
-  const tick = (now: number): void => {
-    handle = undefined;
-    if (stop || !playing) return;
-    elapsedMs += (now - lastNow) * rate;
-    lastNow = now;
-    // Boundaries are rate-aware: a reversed motion parked at the top by a time
-    // jump must travel back, not complete forwards; a frozen rate (speed 0)
-    // reaches neither and keeps sampling its held position.
-    if (rate > 0 && (elapsedMs >= spanMs || segment.done(elapsedMs))) {
-      endMotion(true);
-      return;
-    }
-    if (rate < 0 && elapsedMs <= 0) {
-      endMotion(false);
-      return;
-    }
-    writeNumeric(node, property, segment.at(elapsedMs).value);
-    if (stop || !playing) return;
-    handle = driver.scheduler.request(tick);
-  };
-  handle = driver.scheduler.request(tick);
-  return {
-    get done() {
-      return stop;
-    },
-    stop: () => {
-      if (stop) return;
-      stop = true;
-      if (handle !== undefined) {
-        driver.scheduler.cancel(handle);
-        handle = undefined;
-      }
-      resolveFinished?.();
-    },
-    finished,
-    pause: () => {
-      playing = false;
-      if (handle !== undefined) {
-        driver.scheduler.cancel(handle);
-        handle = undefined;
-      }
-    },
-    play: () => {
-      if (stop || playing) return;
-      playing = true;
-      lastNow = driver.scheduler.now();
-      handle = driver.scheduler.request(tick);
-    },
-    reverse: () => {
-      if (stop) return;
-      rate = rate === 0 ? -1 : -rate;
-    },
-    get time() {
-      return Math.min(Math.max(elapsedMs, 0), spanMs);
-    },
-    set time(ms: number) {
-      if (stop || !Number.isFinite(ms)) return;
-      elapsedMs = Math.min(Math.max(ms, 0), spanMs);
-      writeNumeric(node, property, segment.at(elapsedMs).value);
-    },
-    get speed() {
-      return rate;
-    },
-    set speed(value: number) {
-      if (!Number.isFinite(value)) {
-        throw new RangeError(`animate speed must be finite, received ${value}`);
-      }
-      rate = value;
-    },
-  };
-}
-
-/** One numeric CSS property written from a track value. */
-function writeNumeric(node: HTMLElement, property: string, value: number): void {
-  (node.style as unknown as Record<string, string>)[property] = String(value);
-}
-
-// ---------------------------------------------------------------------------
-// useMotionValue / useTransform / useMotionTemplate: facades, not cells
-// ---------------------------------------------------------------------------
-
-/**
- * The facade a host's imperative code reads.
- *
- * Deliberately not a MotionValue: the engine has no value graph (GAPS.1). A facade is a
- * value and a listener set; set() notifies synchronously and nothing animates. on() takes
- * the listener rather than an event name, because there is exactly one event.
- */
-export interface MotionValueFacade<T> {
-  get(): T;
-  set(value: T): void;
-  on(change: (value: T) => void): () => void;
-  /** Kept for source compatibility: a facade has no continuity, so it lands immediately. */
-  jump(value: T): void;
-  /**
-   * Travel to a value on the engine's loop instead of jumping.
-   *
-   * This is the one part of the reference's value graph that transfers without the graph:
-   * a MotionValue here stays a value plus a listener set, and `animate` is an ordinary
-   * tween over it that calls `set` per frame. What it does NOT do is drive a *track* — a
-   * stage's track reads host state, not a facade — so a value animated this way moves
-   * whatever reads the facade and nothing else. A number facade is the case: `opacity`
-   * set on an element from a subscription, a scroll offset, a progress read. Interrupting
-   * re-issues from the value it is at, which is the continuity the engine gives a segment.
-   */
-  animate(to: T, options?: { readonly duration?: number; readonly ease?: Easing }): AnimatePlayback;
-}
-
-interface FacadeStore<T> {
-  value: T;
-  readonly listeners: Set<(value: T) => void>;
-}
-
-function createFacade<T>(initial: T): MotionValueFacade<T> {
-  const store: FacadeStore<T> = { value: initial, listeners: new Set() };
-  const read = (): T => store.value;
-  const write = (value: T): void => {
-    if (Object.is(store.value, value)) return;
-    store.value = value;
-    // A copy, so a listener that subscribes or unsubscribes during the dispatch cannot
-    // change who hears about the change it is being told about (gesture.ts's rule).
-    for (const listener of [...store.listeners]) listener(value);
-  };
-  return {
-    get: read,
-    set: write,
-    on(change) {
-      store.listeners.add(change);
-      return () => {
-        store.listeners.delete(change);
-      };
-    },
-    jump: write,
-    animate(to, options) {
-      if (typeof store.value !== "number" || typeof to !== "number") {
-        // A non-numeric value has no distance to travel; the honest answer is to land.
-        write(to);
-        return { then: (resolve) => resolve(), stop: () => undefined, finish: () => undefined, paused: true };
-      }
-      const from = store.value;
-      const target = to;
-      const cancel = { current: false };
-      const running = animate({
-        from,
-        to: target,
-        driver: createBrowserDriver(),
-        easing: options?.ease ?? easeOutCubic,
-        durationMs: options?.duration === undefined ? DEFAULT_TWEEN_MS : options.duration * 1000,
-        onUpdate: (value: number) => {
-          if (!cancel.current) write(value as T);
-        },
-        onComplete: () => {
-          if (!cancel.current) write(target as T);
-        },
-      });
-      const waiters: (() => void)[] = [];
-      let settled = false;
-      void running.finished.then(() => {
-        settled = true;
-        for (const waiter of waiters) waiter();
-      });
-      return {
-        then: (resolve) => {
-          if (settled) {
-            resolve();
-            return;
-          }
-          waiters.push(resolve);
-        },
-        stop: () => {
-          cancel.current = true;
-          running.stop();
-        },
-        finish: () => {
-          cancel.current = true;
-          running.stop();
-          write(target as T);
-        },
-        paused: false,
-      };
-    },
-  };
-}
-
-/** Stable identity for a facade across renders, so effects that depend on it do not re-run. */
-function useFacade<T>(initial: T): MotionValueFacade<T> {
-  const ref = useRef<MotionValueFacade<T> | null>(null);
-  ref.current ??= createFacade(initial);
-  return ref.current;
-}
-
-/**
- * A host's imperative value, as a facade.
- *
- * Honest limit: this is not a track. Nothing the engine animates writes it, and nothing
- * it holds animates; a host that wants an engine value reads one with useTrack.
- */
-export function useMotionValue(initial: number): MotionValueFacade<number> {
-  return useFacade(initial);
-}
-
-/**
- * A value derived from a facade.
- *
- * The derivation runs when the source notifies, not once per frame: there is no frame
- * graph to attach to (GAPS.1), and a per-frame recompute would be a subscription the
- * engine does not offer. The transform may be inline: it is read through a ref.
- */
-export function useTransform(
-  source: MotionValueFacade<number>,
-  transform: (value: number) => number,
-): MotionValueFacade<number> {
-  const transformRef = useRef(transform);
-  transformRef.current = transform;
-  const derived = useFacade(transform(source.get()));
-  const last = useRef(source.get());
-  useIsomorphicLayoutEffect(() => {
-    return source.on((value) => {
-      if (Object.is(last.current, value)) return;
-      last.current = value;
-      derived.set(transformRef.current(value));
-    });
-  }, [source, derived]);
-  return derived;
-}
-
-/**
- * A template string over facades.
- *
- * The tagged-template shape is kept, including the static chunks: the result is a facade
- * of strings for the same reason useTransform is a facade of numbers. The subscription is
- * re-made when the facade list's identity changes, which is the caller's render
- * behaviour; subscribing is a Set add, so the cost is the effect, not a frame.
- */
-export function useMotionTemplate(
-  strings: TemplateStringsArray,
-  ...values: readonly MotionValueFacade<number | string>[]
-): MotionValueFacade<string> {
-  const render = (): string => {
-    let text = strings[0] ?? "";
-    for (let index = 0; index < values.length; index += 1) {
-      const value = values[index];
-      text += (value === undefined ? "" : String(value.get())) + (strings[index + 1] ?? "");
-    }
-    return text;
-  };
-  const template = useFacade(render());
-  const read = useRef(render);
-  read.current = render;
-  useIsomorphicLayoutEffect(() => {
-    const stops = values.map((value) =>
-      value.on(() => {
-        template.set(read.current());
-      }),
-    );
-    return () => {
-      for (const stop of stops) stop();
-    };
-  }, [template, values]);
-  return template;
-}
-
-// ---------------------------------------------------------------------------
-// dnd: DndContext, useDraggable, useDroppable, useSortable, DragOverlay
-// ---------------------------------------------------------------------------
-
-/**
- * The one sensor class this bridge accepts, as the marker a host passes.
- *
- * Not a class: the engine's sensor is a reducer (dnd/sensors.ts createKeyboardSensor), and a
- * class whose constructor installed listeners is the shape this engine deliberately does not
- * have. A host passing it - or a descriptor {sensor: KeyboardSensor} - gets the keyboard
- * path; the token carries no behaviour of its own, which is why it is frozen (GAPS.14).
- */
-export interface KeyboardSensorToken {
-  readonly sensorKind: "keyboard";
-}
-
-/** The keyboard sensor, under the name a dnd-kit host imports. */
-export const KeyboardSensor: KeyboardSensorToken = Object.freeze({ sensorKind: "keyboard" });
-
-/**
- * The pointer sensor, under the name a dnd-kit host imports.
- *
- * Same marker shape as the keyboard token: the engine's pointer pipeline is always
- * on (the runtime tracker is the one activation guard per document), so the token
- * carries no behaviour of its own — what it contributes is its descriptor's
- * `activationConstraint`, mapped onto the tracker's constraint list. A bare
- * PointerSensor means dnd-kit's default constraint, `{distance: 0}`: the drag
- * starts on the first move, exactly as the reference's default sensor does
- * (GAPS.14).
- */
-export interface PointerSensorToken {
-  readonly sensorKind: "pointer";
-}
-
-/** The pointer sensor, under the name a dnd-kit host imports. */
-export const PointerSensor: PointerSensorToken = Object.freeze({ sensorKind: "pointer" });
-
-/**
- * The mouse-only sensor, under the name a dnd-kit host imports.
- *
- * dnd-kit's MouseSensor is a separate sensor class whose activator is
- * `mousedown`: with only it in the list a touch or pen press never becomes a
- * drag. This bridge's pointer pipeline is one tracker for every pointer type,
- * so the token contributes what the class split means here — a claim on
- * `pointerType: "mouse"` presses only — plus the same activationConstraint
- * mapping PointerSensor takes. The right-button refusal the reference's
- * activator makes is already the tracker's own guard for every pointer drag
- * (GAPS.14).
- */
-export interface MouseSensorToken {
-  readonly sensorKind: "mouse";
-}
-
-/** The mouse sensor, under the name a dnd-kit host imports. */
-export const MouseSensor: MouseSensorToken = Object.freeze({ sensorKind: "mouse" });
-
-/**
- * The touch-only sensor, under the name a dnd-kit host imports.
- *
- * dnd-kit's TouchSensor activates on `touchstart` and refuses a gesture that
- * begins with several fingers; the tracker's `isPrimary` guard is the same
- * refusal in pointer-event terms — a second finger's press never starts, and
- * the first keeps its own. Like its siblings the token claims only
- * `pointerType: "touch"` presses; the canonical dnd-kit touch recipe —
- * `{delay: 250, tolerance: 5}` — passes through activationConstraint
- * unchanged, and a bare token takes the same `{distance: 0}` default the
- * other pointer sensors do (GAPS.14).
- */
-export interface TouchSensorToken {
-  readonly sensorKind: "touch";
-}
-
-/** The touch sensor, under the name a dnd-kit host imports. */
-export const TouchSensor: TouchSensorToken = Object.freeze({ sensorKind: "touch" });
-
-/**
- * The sortable coordinate getter a dnd-kit host passes beside the keyboard sensor.
- *
- * Accepted and ignored, by design: in dnd-kit the getter decides which row the keyboard
- * drag has moved onto; here the controller's plan decides, from the rects it measured, so
- * the getter has no work left that would not be a second opinion about the insertion slot
- * (GAPS.14).
- */
-export interface KeyboardCoordinateMark {
-  readonly coordinates: "sortable";
-}
-
-/** The coordinate getter a keyboard descriptor may name. It changes nothing. */
-export const sortableKeyboardCoordinates: KeyboardCoordinateMark = Object.freeze({ coordinates: "sortable" });
-
-/**
- * The sortable strategies a host passes to SortableContext (or, by mistake, as
- * collisionDetection), as the tokens this bridge can recognise.
- *
- * A dnd-kit strategy is a function over the item list dnd-kit computes. This engine's plan
- * is measured slots and the order they take (dnd/live/plan.ts), so there is no item list to
- * hand a strategy, and a function called with the wrong argument shape would answer
- * nonsense. The tokens are constants a host's import resolves to, so the call that passes
- * one is accepted and does nothing, and the plan still runs (GAPS.15, GAPS.19).
- */
-export interface SortingStrategyToken {
-  readonly sorting: "vertical" | "horizontal" | "grid";
-}
-
-/** verticalListSortingStrategy, as a token this bridge accepts and ignores. */
-export const verticalListSortingStrategy: SortingStrategyToken = Object.freeze({ sorting: "vertical" });
-
-/** rectSortingStrategy, as a token this bridge accepts and ignores. */
-export const rectSortingStrategy: SortingStrategyToken = Object.freeze({ sorting: "grid" });
-
-/**
- * horizontalListSortingStrategy, as a token this bridge accepts and ignores.
- *
- * The third strategy name a dnd-kit host imports (the codemod routes every one of them to
- * this file rather than deleting the import, because a host may still reference the token
- * as a default parameter - GAPS.19). It changes nothing, like its two siblings.
- */
-export const horizontalListSortingStrategy: SortingStrategyToken = Object.freeze({ sorting: "horizontal" });
-
-/**
- * dnd-kit's SensorOptions, refused by type.
- *
- * A sensor descriptor's options describe a sensor class: an activation constraint, a
- * keyboard code map, a scroll behaviour. This bridge takes one sensor and reads none of
- * them - activation is DndContext's own prop, where the engine's tracker owns the one
- * guard - so the honest type is one no host can write through. The alternative was an
- * interface with fields this file never reads, which is the compile-clean lie the header
- * refuses. The migration reads this as a decision to make: pass
- * activation={distance, delayMs, tolerance} to DndContext instead (GAPS.14).
- */
-export type SensorOptions = never;
-
-/**
- * dnd-kit's SensorDescriptor, refused by type for the same reason as SensorOptions.
- *
- * What a host passes instead is a bare KeyboardSensor, a bare {sensor: KeyboardSensor}
- * descriptor, or a descriptor with {coordinateGetter: sortableKeyboardCoordinates}; the
- * sensors prop is typed readonly unknown[] on purpose, because narrowing it to this
- * bridge's shape is exactly the sensor-class surface it does not have (GAPS.14).
- */
-export type SensorDescriptor<T extends SensorOptions = SensorOptions> = never;
-
-/**
- * The attributes a draggable spreads on its element, in dnd-kit's shape.
- *
- * Every field is optional because the bag is empty unless the context was given a keyboard
- * sensor: advertising role="button" and a tabIndex over a drag that cannot be driven from
- * the keyboard is the lie GAPS.16 refuses. With the sensor present the four fields are the
- * whole bag, and they are what makes the row reachable by Tab and describable by a screen
- * reader.
- */
-export interface DraggableAttributes {
-  readonly role?: "button";
-  readonly tabIndex?: number;
-  readonly "aria-roledescription"?: "draggable";
-  readonly "aria-describedby"?: string;
-}
-
-/** The collision strategies a dnd-kit host can name instead of importing one. */
-
-export type CollisionName = "closestCenter" | "closestCorners" | "rectIntersection" | "pointerWithin";
-
-// ---------------------------------------------------------------------------
-// The collision vocabulary a dnd-kit host imports
-// ---------------------------------------------------------------------------
-
-// The three functions are re-exported exactly as @ui-kit/dnd publishes them, because the
-// bridge already accepts them as collisionDetection by name and resolveCollision already
-// maps the names onto them: exporting them means a host's existing import line resolves
-// instead of becoming an unresolved identifier.
-//
-// pointerWithin is the engine's FACTORY (a Point becomes a Strategy), which is why it is
-// exported here but refused as a collisionDetection string: a name the controller could
-// call with a rect is not the same function. Its dnd-kit call shape - pointerWithin(args) -
-// is a hand edit, and GAPS.26 says so.
-export { closestCenter, closestCorners, pointerWithin, rectIntersection };
-
-/** The engine's collision result: the winning id and its score. See CollisionInput. */
-export type { Collision, CollisionInput };
-/** The engine's strategy signature: one CollisionInput in, one Collision (or nothing) out. */
-export type { Strategy };
-
-/**
- * dnd-kit's ClientRect, as this engine has it: a measured box with x/y/width/height.
- *
- * Deliberately the engine's Rect, not dnd-kit's {width, height, top, left, right, bottom}:
- * the boxes this bridge hands out (useDroppable().rect) are measured through the runtime's
- * rect cache, which keeps x/y/width/height and no edges (GAPS.23). A host that reads
- * rect.left gets the compile error that names the difference rather than a silent undefined.
- */
-export type ClientRect = Rect;
-
-/**
- * dnd-kit's id type. A string here, and refusal rather than coercion for anything else.
- *
- * dnd-kit's UniqueIdentifier is string | number. This engine keys every drag by the string
- * the host registered, so a number would need a coercion at every registry lookup; the type
- * says string and assertId refuses a non-string that reaches a hook from JavaScript, naming
- * the reason (GAPS.26).
- */
-export type UniqueIdentifier = string;
-
-/**
- * The listeners bag a draggable returns, in dnd-kit's shape: event name to handler.
- *
- * Empty in this bridge (GAPS.16), and typed as an open record so an empty bag and a host's
- * own spread both compile. dnd-kit's own name for the type, so a host's annotation resolves.
- */
-export type DraggableSyntheticListeners = Readonly<Record<string, (event: Event) => void>>;
-
-/**
- * A dnd-kit sensor descriptor, as useSensor builds it.
- *
- * Not SensorDescriptor, which stays never on purpose (above): that type is dnd-kit's
- * class-shaped descriptor and this file refuses the class surface. This is the VALUE shape
- * useSensor returns and assertSensors validates - {sensor, options} - with the sensor left
- * unknown because any class (the keyboard token, a pointer sensor class a host still
- * imports) is a value this bridge can only refuse by identity at the provider (GAPS.26).
- */
-export interface SensorBag {
-  readonly sensor: unknown;
-  readonly options?: Readonly<Record<string, unknown>>;
-}
-
-/**
- * dnd-kit's useSensor: identity, so the descriptor is the one the host asked for.
- *
- * The honest option, stated here because the spec for this bridge allowed either: this
- * COMPILES and the refusal happens at DndContext with the existing GAPS.14 message naming
- * activation={distance, delayMs, tolerance}. The alternative - make useSensor return never -
- * would be a type that lies about a value the function really builds, and the sensors prop
- * is readonly unknown[] anyway, so the provider is already the one gate.
- */
-export function useSensor(sensor: unknown, options?: Readonly<Record<string, unknown>>): SensorBag {
-  return useMemo(
-    () => (options === undefined ? Object.freeze({ sensor }) : Object.freeze({ sensor, options })),
-    [sensor, options],
-  );
-}
-
-/** dnd-kit's useSensors: the descriptor list, unchanged. Validated by DndContext. */
-export function useSensors(...sensors: readonly SensorBag[]): readonly SensorBag[] {
-  return sensors;
-}
-
-/**
- * The layout-change question dnd-kit's AnimateLayoutChanges asks, accepted and ignored.
- *
- * A per-key layout animation is the plan's job here and the plan is measured slots, so the
- * bridge never calls this function. The argument shape is the one a dnd-kit host's function
- * reads (isSorting and wasDragging are the two fields a host's own composition touches),
- * with an open record for the rest: a host keeps its code, loses nothing, and the plan runs.
- */
-export interface AnimateLayoutChangesArgs {
-  readonly isSorting: boolean;
-  readonly wasDragging: boolean;
-  readonly [field: string]: unknown;
-}
-
-/**
- * Whether a displaced row animates, and how.
- *
- * `true` animates the plan's offset with the engine's tween on the injected frame loop; a
- * function is asked per move (dnd-kit's shape, called with no arguments). `false` and
- * `undefined` leave the movement to the CSS transition this surface has always written.
- */
-export type AnimateLayoutChanges = boolean | ((args: AnimateLayoutChangesArgs) => boolean);
-
-/**
- * dnd-kit's defaultAnimateLayoutChanges, accepted and ignored.
- *
- * It answers false - "do not animate a layout change" - because this bridge does no layout
- * animation to gate; a host that composes it with its own condition keeps compiling and the
- * answer changes nothing (GAPS.26).
- */
-export const defaultAnimateLayoutChanges: AnimateLayoutChanges = () => false;
-
-/**
- * dnd-kit's DropAnimationOptions: the object form of the drop animation.
- *
- * `duration` and `easing` are honoured; `sideEffects` and `keyframes` are accepted so a
- * host's annotation resolves, and ignored: side effects are the host's own styles to
- * write, and a keyframes override is the function form's job (GAPS.20).
- */
-export interface DropAnimationOptions {
-  readonly duration?: number;
-  readonly easing?: string;
-  readonly sideEffects?: unknown;
-  readonly keyframes?: unknown;
-}
-
-/**
- * What a host's drop-animation function is handed — the honest subset of the
- * reference's context, under the reference's own field names where they map.
- *
- * `from`/`to` are viewport top-left positions in pixels: where the overlay was
- * released and where the dragged element now lives. `element` is the source
- * draggable's node when it is still mounted, `overlay`/`feedbackElement` the
- * portalled box the bridge is animating (one handle, two names — the reference
- * splits them because its feedback can differ from the overlay it portals),
- * `source` the dragged node's public facts rather than its Draggable instance,
- * and `moved` whether the drag travelled at all — the same fact the
- * reference's `moved` reports, computed from the final delta.
- *
- * `placeholder` is always null: this bridge keeps the source row mounted and
- * dims it through isDragging instead of swapping in a placeholder clone, so
- * there is no second element to hand over (GAPS.20).
- */
-export interface DropAnimationContext {
-  readonly active: { readonly id: string; readonly data: Record<string, unknown> };
-  /** The dragged node's public facts — id, element, data — not a Draggable instance. */
-  readonly source: {
-    readonly id: string;
-    readonly element: Element;
-    readonly data: Record<string, unknown>;
-  } | null;
-  readonly element: Element | null;
-  readonly overlay: HTMLElement | null;
-  /** The reference's name for `overlay`. */
-  readonly feedbackElement: HTMLElement | null;
-  /** Always null here — see the note above (GAPS.20). */
-  readonly placeholder: Element | null;
-  readonly from: { readonly x: number; readonly y: number };
-  readonly to: { readonly x: number; readonly y: number };
-  /**
-   * The drawn translation the overlay was carrying when the drag ended —
-   * pointer travel plus any scroll compensation, the same `delta` the drag
-   * events report. The reference's `translate` field, under the same name.
-   */
-  readonly translate: { readonly x: number; readonly y: number };
-  readonly moved: boolean;
-}
-
-/** dnd-kit's function form: own the visuals, settle when the returned promise lands. */
-export type DropAnimationFunction = (context: DropAnimationContext) => void | Promise<void>;
-
-/** dnd-kit's DropAnimation: options bag or a function that owns the settle. */
-export type DropAnimation = DropAnimationOptions | DropAnimationFunction;
-
-/**
- * The per-role disabled bag dnd-kit's hooks accept.
- *
- * A boolean disables both roles; the object disables each role separately, which this
- * bridge DOES honour: useSortable is a draggable and a droppable on one element, so a host
- * that disables only one of them means exactly what it says (GAPS.26).
- */
-export type DndDisabled = boolean | { readonly draggable?: boolean; readonly droppable?: boolean };
-
-/**
- * What one DndContext owns: one space, one controller, and the keyboard path over them.
- *
- * The engine is also the one place the hooks read a drag from. It has to be a single object
- * rather than the controller alone, because a drag now has two possible drivers: the
- * controller's pointer pipeline and the keyboard reducer (GAPS.14). Whichever one is running
- * is what `view` reports, so useDraggable, useSortable and DragOverlay never learn which
- * input is behind a drag - the same reason the engine's own sensor interface is a reducer.
- */
-interface DragEngine {
-  readonly space: DragSpace;
-  readonly controller: DragController;
-  /** The keyboard path, or null when the context was given no keyboard sensor. */
-  readonly keyboard: KeyboardDriver | null;
-  /** The id of the instructions element every draggable describes itself by (GAPS.16). */
-  readonly describedBy: string;
-  /**
-   * True while a mounted DragOverlay owns the post-drop settle: the context then
-   * leaves the controller in its settling phase on the end event instead of
-   * settling immediately, because the settling phase IS the drop animation's
-   * window (GAPS.20). Written by the overlay, read by the event handler.
-   */
-  ownsDropSettle: boolean;
-  /**
-   * Ends the settling phase and tells the hooks: `controller.settle()` alone moves
-   * the snapshot to idle silently, which would leave every subscriber rendering
-   * the settling frame forever. The drop flight calls this when its animation
-   * lands, the same notify tail every lifecycle event ends with.
-   */
-  settleDrop(): void;
-  /**
-   * The drag as it stands: the keyboard lift while one is running, the controller's
-   * snapshot otherwise. Cached per event, because useSyncExternalStore compares by identity.
-   */
-  readonly view: DragView;
-  /** Notified once per event, after the host's callbacks. Returns the unsubscribe. */
-  subscribe(listener: () => void): () => void;
-  /** Also notified per event, for useDndMonitor's handlers. Returns the unsubscribe. */
-  monitor(listener: (event: DndMonitorEvent) => void): () => void;
-}
-
-interface DragContextValue {
-  readonly engine: DragEngine | null;
-}
-
-/**
- * The drag context. Null means "no provider": a hook outside a DndContext has nothing to
- * register with, and the null default is what lets that be an error rather than a silently
- * dead drag. Inside a provider the value is an object whose engine is null for the first
- * render only (the layout effect builds it).
- */
-const DragContext = createContext<DragContextValue | null>(null);
-
-/**
- * One end of a drag, in dnd-kit's shape: the id, and the value the host registered.
- *
- * data is TYPED as a bag (Record<string, unknown>) because that is what a dnd-kit host
- * writes and reads - a plain {type: "row"} bag and a host's {current} wrapper both index
- * through it. The bridge does not reshape the value: it publishes exactly what the host
- * registered (GAPS.22, GAPS.26).
- */
-export interface Over {
-  readonly id: string;
-  readonly data: Record<string, unknown>;
-}
-
-/** dnd-kit's event, reduced to what the engine's snapshot and registry can honestly say. */
-export interface DndDragEvent {
-  readonly active: { readonly id: string; readonly data: Record<string, unknown> };
-  readonly over: Over | null;
-  readonly delta: { readonly x: number; readonly y: number };
-  /**
-   * The order the drag would produce if it ended now — the engine's prospective
-   * order, our addition over the reference's shape: dnd-kit hosts recompute it
-   * from over.id and arrayMove, while the plan already resolved direction and
-   * offset, so adopting this is both shorter and more accurate (GAPS.22).
-   */
-  readonly order: readonly string[];
-}
-
-/**
- * dnd-kit's three drag events, under the names a host imports.
- *
- * They are aliases of one shape, and that is the honest answer rather than a shortcut: this
- * bridge produces one event for start, move and end alike, from the controller's own
- * snapshot. Which dnd-kit fields are absent, and why:
- *
- *   activatorEvent      the DOM event that started the drag is the pointer tracker's, and
- *                       the tracker does not expose it; the bridge has no event to forward.
- *   collisions          the engine's strategy answers one id and one score, and the
- *                       controller keeps the answer rather than the candidate list.
- *   rect / transform    active.rect.current, over.rect and the two "translated"/"delta"
- *                       rect views come from dnd-kit's rect adapters. This engine measures
- *                       through its own rect cache, and re-publishing a second box shape
- *                       would be a second place a measure happens (GAPS.23).
- *   data.current        dnd-kit wraps a host's data as {current}. Here active.data and
- *                       over.data ARE the value the host registered; a host that read
- *                       .current must drop the wrapper.
- *
- * What IS present: active.id, over (null when nothing is under the drag), delta — the
- * pointer's travel for the active item, or the plan's offset for a keyboard lift — and
- * order, the prospective order this bridge adds over the reference's shape (GAPS.22).
- */
-export type DragStartEvent = DndDragEvent;
-
-/** dnd-kit's DragMoveEvent: the same shape, produced once per move. See DragStartEvent. */
-export type DragMoveEvent = DndDragEvent;
-
-/** dnd-kit's DragEndEvent: the same shape, produced once the drag is over. See DragStartEvent. */
-export type DragEndEvent = DndDragEvent;
-
-/** dnd-kit's DragOverEvent: the same shape, produced when the target under the drag changes. */
-export type DragOverEvent = DndDragEvent;
-
-/** dnd-kit's DragCancelEvent: the same shape, produced when Escape (or a lost pointer) ends it. */
-export type DragCancelEvent = DndDragEvent;
-
-/** The five moments a monitor is told about. */
-export type DndMonitorEventType = "start" | "move" | "over" | "end" | "cancel";
-
-/**
- * One event as useDndMonitor receives it: the onDrag* shape, plus which moment it is.
- *
- * The snapshot is the engine's own state at that moment (phase, activeId, delta, overId,
- * order), which is the part dnd-kit's events do not carry and this engine can answer: a host
- * that wanted "what order would a drop produce" reads it here instead of recomputing it.
- */
-export interface DndMonitorEvent extends DndDragEvent {
-  readonly type: DndMonitorEventType;
-  readonly snapshot: DragSnapshot;
-}
-
-/** What a useDndMonitor handler bag accepts: the five prop names DndContext takes. */
-export interface DndMonitorHandlers {
-  readonly onDragStart?: (event: DndMonitorEvent) => void;
-  readonly onDragMove?: (event: DndMonitorEvent) => void;
-  readonly onDragOver?: (event: DndMonitorEvent) => void;
-  readonly onDragEnd?: (event: DndMonitorEvent) => void;
-  readonly onDragCancel?: (event: DndMonitorEvent) => void;
-}
-
-/** What DndContext accepts. */
-export interface DndContextProps {
-  readonly children?: ReactNode;
-  /**
-   * One of the engine's strategies, one of the strategy names dnd-kit ships by that name, or
-   * a sortable strategy token a host passed by mistake. A token is accepted and ignored
-   * (GAPS.15); so is a strategy function, which is only honest when it is the engine's own.
-   */
-  readonly collisionDetection?: Strategy | CollisionName | SortingStrategyToken;
-  /** The engine's modifier chain, applied once per move before collision. */
-  readonly modifiers?: readonly Modifier[];
-  /**
-   * dnd-kit's sensor list: PointerSensor, MouseSensor, TouchSensor and
-   * KeyboardSensor, bare or inside a {sensor, options} descriptor, in any
-   * number and order. Pointer-family descriptors contribute their
-   * activationConstraint to the pointer pipeline — matching claims stack as
-   * racing constraints, first satisfied wins; MouseSensor and TouchSensor
-   * additionally claim only their pointerType's presses, so a list without
-   * the generic PointerSensor refuses the other pointer types outright. A
-   * bare token is dnd-kit's {distance: 0}. Any other sensor is refused with
-   * the message that names the four this engine runs (GAPS.14).
-   */
-  readonly sensors?: readonly unknown[];
-  /**
-   * When a press becomes a drag — and, through the function form, WHERE it may:
-   * the runtime pointer tracker's activation, one constraint or several racing.
-   *
-   * An object or a list applies to every draggable; a function is resolved per
-   * pointerdown with the event and the node, so `event.target` can refuse a press
-   * on a nested control by answering `null` — the "when, not where" gap GAPS.14
-   * used to name. When this prop is given it replaces every pointer sensor's
-   * activationConstraint; the pointer-type claims the sensors make still gate
-   * which presses reach it, and the keyboard sensor is unaffected.
-   */
-  readonly activation?: ActivationConstraints | DndActivationResolver;
-  /**
-   * dnd-kit's autoScroll, as far as this bridge has an equivalent: `true` or an
-   * options bag enables the controller's edge scrolling on the window and every
-   * scrollable ancestor of the dragged node. `threshold` keeps dnd-kit's meaning
-   * (pixels from the edge that starts the scroll); `maxSpeed` is this engine's
-   * own cap, which dnd-kit derives from `acceleration` instead. dnd-kit's
-   * remaining AutoScrollOptions fields — acceleration, activator, canScroll,
-   * draggingRect, order, interval — are accepted and ignored (GAPS.24): the
-   * engine's scrollers are discovered from the DOM, not configured.
-   */
-  readonly autoScroll?: boolean | DndAutoScrollOptions;
-  readonly onDragStart?: (event: DndDragEvent) => void;
-  readonly onDragMove?: (event: DndDragEvent) => void;
-  readonly onDragOver?: (event: DndDragEvent) => void;
-  readonly onDragEnd?: (event: DndDragEvent) => void;
-  readonly onDragCancel?: (event: DndDragEvent) => void;
-  /** The loop the drag measures and re-resolves over on. See GAPS.0. */
+export function scroll(options: {
+  readonly container?: Element | null;
   readonly frame?: FrameLoop;
-  /**
-   * dnd-kit's measuring strategy, accepted and ignored (GAPS.26).
-   *
-   * The engine measures every registered node per frame from its own rect cache (the
-   * controller's read beat), so there is no measuring schedule left for a host to choose:
-   * the plan is measured slots. The alternative - refusing the prop - would turn a real
-   * migration file into a compile error about a difference that changes nothing observable,
-   * which is the class of complaint this bridge avoids; the comment says so instead.
-   */
-  readonly measuring?: unknown;
-  /** A name for diagnostics only. */
-  readonly id?: string;
+  readonly axis?: "x" | "y" | "both";
+} = {}): ScrollFacade & { readonly dispose: () => void } {
+  const loop = compatFrame(options.frame);
+  const y = createFacade(0);
+  const x = createFacade(0);
+  const progress = createFacade(0);
+  const source = createScrollSource({
+    frame: loop,
+    ...(options.container === undefined || options.container === null ? {} : { container: options.container }),
+    ...(options.axis === undefined ? {} : { axis: options.axis }),
+    name: "scroll",
+  });
+  const stop = source.subscribe((state) => {
+    y.set(state.y);
+    x.set(state.x);
+    progress.set(state.progress);
+  });
+  y.set(source.y);
+  x.set(source.x);
+  progress.set(source.progress);
+  return {
+    scrollY: y,
+    scrollX: x,
+    scrollYProgress: progress,
+    resample: () => source.request(),
+    dispose: () => {
+      stop();
+      source.dispose();
+    },
+  };
 }
 
-/** dnd-kit's AutoScrollOptions shape, with this engine's two tunings named. */
-export interface DndAutoScrollOptions {
-  /** Pixels from the scrollable edge that starts the scroll. Same meaning as dnd-kit's. */
-  readonly threshold?: number;
-  /** Fastest scroll speed, in px per frame tick. This engine's cap; dnd-kit has no name for it. */
-  readonly maxSpeed?: number;
-  /** dnd-kit's other AutoScrollOptions fields land here and are ignored (GAPS.24). */
-  readonly [option: string]: unknown;
+
+
+/** Wraps `value` into [min, max): 370deg at 360 is 10, -5 at 0 is 355. */
+export function wrap(min: number, max: number, value: number): number {
+  const range = max - min;
+  if (range === 0) return min;
+  return ((((value - min) % range) + range) % range) + min;
 }
 
-/**
- * The per-press activation resolver DndContext's `activation` prop accepts in
- * function form: the pointerdown event (whose `target` says where the press
- * landed) and the draggable it landed on. `undefined` falls back to the tracker
- * defaults, `null` refuses the press entirely (GAPS.14).
- */
-export type DndActivationResolver = (
-  event: PointerEvent,
-  node: DraggableNode,
-) => ActivationConstraints | null | undefined;
-
-/**
- * dnd-kit props this bridge refuses: each one is a mechanism the engine either has under
- * another name or deliberately does not have. measuring is NOT here any more: it is
- * accepted and ignored (GAPS.26) because the engine measures per frame. autoScroll is
- * NOT here either: it is wired to the controller since GAPS.24 was written (the prop
- * comment says which of its fields are read).
- */
-const UNSUPPORTED_DND_PROPS: readonly string[] = [
-  "cancelDrop",
-  "accessibility",
-  "modifier",
-  "container",
-];
-
-/** Whether a value is one of the sortable strategy tokens: accepted, ignored (GAPS.15). */
-function isSortingStrategy(value: unknown): value is SortingStrategyToken {
-  if (typeof value !== "object" || value === null) return false;
-  const sorting = (value as { readonly sorting?: unknown }).sorting;
-  return sorting === "vertical" || sorting === "horizontal" || sorting === "grid";
+/** Euclidean distance between two points. */
+export function distance2D(a: { readonly x: number; readonly y: number }, b: { readonly x: number; readonly y: number }): number {
+  return Math.hypot(b.x - a.x, b.y - a.y);
 }
 
-/**
- * Whether one entry of a host's sensors list is the keyboard sensor.
- *
- * Two shapes, because dnd-kit hosts build both: the bare class, and the descriptor
- * useSensor returns ({sensor, options}). Identity is the test rather than a structural one -
- * a custom sensor that happens to look like this token is not the engine's keyboard reducer,
- * and pretending it is would run a drag the host did not ask for (GAPS.14).
- */
-function isKeyboardSensor(entry: unknown): boolean {
-  if (entry === KeyboardSensor) return true;
-  return (
-    typeof entry === "object" &&
-    entry !== null &&
-    (entry as { readonly sensor?: unknown }).sensor === KeyboardSensor
-  );
+/** Linear interpolation between two numbers. For CSS text use `mixValue`. */
+export function mix(from: number, to: number, progress: number): number {
+  return from + (to - from) * progress;
+}
+
+export function clamp(min: number, max: number, value: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+/** Where `value` sits between `from` and `to`, unclamped: 0.5 is halfway. */
+export function progress(from: number, to: number, value: number): number {
+  return to === from ? 0 : (value - from) / (to - from);
+}
+
+/** Per-second velocity from a per-frame sample: the frame duration is the argument. */
+export function velocityPerSecond(velocity: number, frameDuration = 1 / 60): number {
+  return velocity / frameDuration;
 }
 
 /**
- * The pointer-family sensor kinds a descriptor can name: the generic one, and
- * the two dnd-kit splits that claim one pointer type each.
+ * `m.*` is the reference's name for the same proxy under LazyMotion's feature
+ * bundles. There is one proxy here — every intrinsic element is already
+ * supported — so the alias is honest rather than a second implementation.
  */
-type PointerSensorKind = "pointer" | "mouse" | "touch";
-
-const POINTER_KIND_CLAIMS: Readonly<Record<PointerSensorKind, "all" | readonly string[]>> = {
-  pointer: "all",
-  mouse: ["mouse"],
-  touch: ["touch"],
-};
-
-/**
- * Which pointer sensor an entry of a host's sensors list names, if any: the
- * same two shapes as the keyboard token — the bare token, and the descriptor
- * useSensor returns ({sensor, options}). Identity is the test rather than a
- * structural one, so a custom sensor class that happens to look like a token
- * is still refused rather than run (GAPS.14).
- */
-function pointerSensorKindOf(entry: unknown): PointerSensorKind | undefined {
-  const sensor =
-    entry === PointerSensor || entry === MouseSensor || entry === TouchSensor
-      ? entry
-      : typeof entry === "object" && entry !== null
-        ? (entry as { readonly sensor?: unknown }).sensor
-        : undefined;
-  if (sensor === PointerSensor) return "pointer";
-  if (sensor === MouseSensor) return "mouse";
-  if (sensor === TouchSensor) return "touch";
-  return undefined;
-}
-
-/** dnd-kit's PointerSensor default activationConstraint: activate on the first move. */
-const POINTER_DEFAULT_CONSTRAINT: ActivationOptions = Object.freeze({ distance: 0 });
-
-/**
- * The activationConstraint a pointer sensor descriptor carries, as the tracker's
- * ActivationOptions.
- *
- * dnd-kit's constraint is a union - {distance} or {delay, tolerance} - and this
- * engine's is the same three fields under delayMs, so the mapping is field-for-field.
- * A constraint that names both shapes is refused rather than silently picking one,
- * because dnd-kit's own type would not have compiled it (GAPS.14).
- */
-function pointerConstraintOf(entry: unknown): ActivationOptions {
-  if (
-    entry === PointerSensor ||
-    entry === MouseSensor ||
-    entry === TouchSensor
-  ) {
-    return POINTER_DEFAULT_CONSTRAINT;
-  }
-  const options = (entry as { readonly options?: unknown }).options;
-  if (options === undefined) return POINTER_DEFAULT_CONSTRAINT;
-  if (typeof options !== "object" || options === null) {
-    refuse("sensors descriptor options must be an object (GAPS.14)");
-  }
-  const record = options as Readonly<Record<string, unknown>>;
-  for (const name of Object.keys(record)) {
-    if (name !== "activationConstraint") {
-      refuse(
-        "sensors options." +
-          name +
-          " is not read by this bridge: the pointer path's only tunable is activationConstraint (GAPS.14)",
-      );
-    }
-  }
-  const constraint = record.activationConstraint;
-  if (constraint === undefined) return POINTER_DEFAULT_CONSTRAINT;
-  if (typeof constraint !== "object" || constraint === null) {
-    refuse("sensors options.activationConstraint must be an object (GAPS.14)");
-  }
-  const bag = constraint as Readonly<Record<string, unknown>>;
-  const hasDistance = bag.distance !== undefined;
-  const hasDelay = bag.delay !== undefined;
-  if (hasDistance && hasDelay) {
-    refuse(
-      "sensors options.activationConstraint names both distance and delay: dnd-kit's constraint is one or the other, and this engine reads it the same way (GAPS.14)",
-    );
-  }
-  if (hasDistance) {
-    if (typeof bag.distance !== "number") {
-      refuse("sensors options.activationConstraint.distance must be a number (GAPS.14)");
-    }
-    return { distance: bag.distance };
-  }
-  if (hasDelay) {
-    if (typeof bag.delay !== "number") {
-      refuse("sensors options.activationConstraint.delay must be a number (GAPS.14)");
-    }
-    return {
-      delayMs: bag.delay,
-      ...(typeof bag.tolerance === "number" ? { tolerance: bag.tolerance } : {}),
-    };
-  }
-  return POINTER_DEFAULT_CONSTRAINT;
-}
-
-/**
- * The keyboard options this bridge can honour: none, except that it must recognise
- * sortableKeyboardCoordinates.
- *
- * A coordinate getter IS honoured structurally - it is accepted - but any other value could
- * only be ignored, which would silently move a row somewhere the getter did not ask for. So
- * every key other than coordinateGetter is refused by name, and the activation constraint's
- * sentence names the prop that replaces it, which is the decision the migration needs to
- * report (GAPS.14).
- */
-function assertKeyboardOptions(entry: unknown): void {
-  if (entry === KeyboardSensor) return;
-  const options = (entry as { readonly options?: unknown }).options;
-  if (options === undefined) return;
-  if (typeof options !== "object" || options === null) {
-    refuse("sensors descriptor options must be an object (GAPS.14)");
-  }
-  const record = options as Readonly<Record<string, unknown>>;
-  for (const name of Object.keys(record)) {
-    if (name === "coordinateGetter") {
-      const getter = record[name];
-      if (getter !== undefined && getter !== sortableKeyboardCoordinates) {
-        refuse(
-          "sensors coordinateGetter is not expressible: this engine's insertion point is the plan's measured slot, not a coordinate getter's answer; pass sortableKeyboardCoordinates (accepted, does nothing) or drop the option (GAPS.14)",
-        );
-      }
-      continue;
-    }
-    if (name === "activationConstraint") {
-      refuse(
-        "sensors options.activationConstraint is not read from a descriptor: pass activation={distance, delayMs, tolerance} to DndContext, where the engine's pointer tracker owns the one activation guard (GAPS.14)",
-      );
-    }
-    refuse(
-      "sensors options." +
-        name +
-        " is not read by this bridge: the keyboard path's behaviour is the engine's (GAPS.14)",
-    );
-  }
-}
-
-/**
- * One pointer sensor's contribution to a press: the constraint it asks for and
- * the pointer types it answers. The generic PointerSensor answers all of them;
- * MouseSensor and TouchSensor are the dnd-kit class split — one pointer type
- * each — expressed as a claim the per-press resolver enforces (GAPS.14).
- */
-interface PointerClaim {
-  readonly constraint: ActivationOptions;
-  readonly pointerTypes: "all" | readonly string[];
-}
-
-/** What the sensors list resolves to: which paths exist, and the pointer claims to race. */
-interface SensorPlan {
-  readonly keyboard: boolean;
-  /** One entry per pointer sensor in the list, in order; empty when none was named. */
-  readonly pointer: readonly PointerClaim[];
-}
-
-/**
- * The whole sensors prop, checked once at the call that passed it.
- *
- * Two sensor kinds run here: the keyboard path and the pointer pipeline's
- * activation claims. Several pointer sensors stack as a claim list — matching
- * claims' constraints race first-satisfied-wins, which is what dnd-kit's
- * independent sensor instances do, and a press whose pointer type no sensor
- * claims never activates at all (the MouseSensor-only list refusing touch,
- * GAPS.14). A sensor that is neither kind is refused: running the drag
- * without it, on a threshold the host did not ask for, is the silent
- * difference the header refuses.
- */
-function assertSensors(sensors: readonly unknown[] | undefined): SensorPlan {
-  if (sensors === undefined || sensors.length === 0) {
-    return { keyboard: false, pointer: [] };
-  }
-  let keyboard = false;
-  const pointer: PointerClaim[] = [];
-  for (const entry of sensors) {
-    if (isKeyboardSensor(entry)) {
-      assertKeyboardOptions(entry);
-      keyboard = true;
-      continue;
-    }
-    const kind = pointerSensorKindOf(entry);
-    if (kind !== undefined) {
-      pointer.push({
-        constraint: pointerConstraintOf(entry),
-        pointerTypes: POINTER_KIND_CLAIMS[kind],
-      });
-      continue;
-    }
-    refuse(
-      "sensors is not expressible: this engine runs the pointer pipeline and the keyboard path only. Pass PointerSensor, MouseSensor, TouchSensor or KeyboardSensor (bare or as a {sensor, options} descriptor), or activation on DndContext for the pointer guard (GAPS.14)",
-    );
-  }
-  return { keyboard, pointer };
-}
-
-/** The dnd-kit strategy name as the engine's strategy, or undefined for "the default". */
-function resolveCollision(
-  collision: Strategy | CollisionName | SortingStrategyToken,
-): Strategy | undefined {
-  // A sortable strategy token where a collision strategy was meant: the controller's own
-  // sortable strategy is the answer to the question the token was trying to ask (GAPS.15).
-  if (isSortingStrategy(collision)) return undefined;
-  if (typeof collision === "function") return collision;
-  switch (collision) {
-    case "closestCenter":
-      return closestCenter;
-    case "closestCorners":
-      return closestCorners;
-    case "rectIntersection":
-      return rectIntersection;
-    case "pointerWithin":
-      // The engine's pointerWithin is a factory (it needs the point the pointer is at),
-      // and the controller hands a strategy a rect, not a point. A name that cannot be
-      // resolved is refused here rather than called and answered wrongly.
-      return refuse(
-        "collisionDetection pointerWithin needs the pointer, which the controller does not pass to a strategy; import pointerWithin from @ui-kit/dnd and pass pointerWithin(point) as the function (GAPS.15)",
-      );
-    default:
-      // Reachable from JavaScript, where the union is not enforced. A strategy that is not
-      // on this list is a dnd-kit import, which would be called with the engine's argument
-      // shape and answer nonsense (GAPS.15).
-      return refuse(
-        'collisionDetection "' +
-          String(collision) +
-          '" is not a strategy of this engine; pass one of closestCenter, closestCorners, rectIntersection, pointerWithin or the function itself (GAPS.15)',
-      );
-  }
-}
-
-/** The registered data of a draggable, read live from the registry's own node. */
-function draggableData(space: DragSpace, id: string | undefined): unknown {
-  if (id === undefined) return undefined;
-  for (const node of space.draggables()) if (node.id === id) return node.data;
-  return undefined;
-}
-
-/** The registered data of a droppable, read live from the registry's own node. */
-function droppableData(space: DragSpace, id: string | undefined): unknown {
-  if (id === undefined) return undefined;
-  for (const node of space.droppables()) if (node.id === id) return node.data;
-  return undefined;
-}
-
-/**
- * The registered value, published under the event's bag type.
- *
- * A cast, not a reshape: the engine stores whatever the host passed as data (unknown), and
- * dnd-kit's event types call it a bag because that is how a host reads it. The bridge does
- * not wrap it in {current} and does not copy it, so the assertion is about the surface a
- * host writes (GAPS.22, GAPS.26).
- */
-function asDragData(value: unknown): Record<string, unknown> {
-  return value as Record<string, unknown>;
-}
+export const m: typeof motion = motion;
 
 // ---------------------------------------------------------------------------
-// The keyboard path
+// LazyMotion: the reference's feature-bundle loader
 // ---------------------------------------------------------------------------
 
 /**
- * One keyboard lift's frozen facts: the layout it measured, and the slot the insertion point
- * is on now.
- *
- * Measured once, at the lift, for the same reason the pointer path measures once when its
- * drag begins: the rows do not move in the document until the host commits the drop, so every
- * offset a step needs is in this table, and re-measuring per arrow would be a layout read per
- * keypress that could disagree with the plan already on screen.
+ * The reference's LazyMotion exists to defer gesture/animation feature bundles
+ * until needed. This bridge has no feature split — the `motion` proxy and `m`
+ * already expose every intrinsic element with every capability — so the
+ * component is an honest passthrough: it renders its children and records that
+ * a host asked for the lazy shape. `features` and `strict` are accepted so a
+ * migrating host's JSX compiles; both are documented no-ops here.
  */
-interface KeyboardLift {
-  readonly id: string;
-  /** The slot the lift began on, as an index into order. */
-  readonly from: number;
-  /** The slot the insertion point is on now. */
-  readonly to: number;
-  /** Every measured draggable, in the layout's reading order. */
-  readonly order: readonly string[];
-  /** The rects order names, so a step is a function of one table. */
-  readonly rects: readonly Rect[];
-}
-
-/** One row, measured: what the reading order is computed from. */
-interface MeasuredRow {
-  readonly id: string;
-  readonly rect: Rect;
-}
-
-/**
- * The measured rows in the order a reader reads them: top to bottom, and left to right inside
- * one row.
- *
- * The keyboard path needs an order before it can move one item through it, and the only order
- * this bridge owns is the one it measured (SortableContext items are not consulted - GAPS.19).
- * Reading order is the honest answer for the three layouts a sortable produces: a vertical
- * list and a horizontal rail are both one band, and a grid is bands.
- *
- * Rows are grouped with a tolerance rather than by exact y: a rail whose items differ by a
- * pixel of vertical centring is still one row, and half the smallest item's height is the step
- * below which two y values cannot be two rows.
- */
-function readingOrder(rows: readonly MeasuredRow[]): readonly MeasuredRow[] {
-  if (rows.length === 0) return [];
-  const sorted = [...rows].sort(
-    (first, second) => first.rect.y - second.rect.y || first.rect.x - second.rect.x,
-  );
-  let smallest = sorted[0]?.rect.height ?? 0;
-  for (const row of sorted) smallest = Math.min(smallest, row.rect.height);
-  const tolerance = Number.isFinite(smallest) ? smallest / 2 : 0;
-  const bands: MeasuredRow[][] = [];
-  for (const row of sorted) {
-    const band = bands[bands.length - 1];
-    const head = band?.[0];
-    if (band === undefined || head === undefined || row.rect.y - head.rect.y > tolerance) {
-      bands.push([row]);
-      continue;
-    }
-    band.push(row);
-  }
-  const ordered: MeasuredRow[] = [];
-  for (const band of bands) {
-    band.sort((first, second) => first.rect.x - second.rect.x);
-    ordered.push(...band);
-  }
-  return ordered;
-}
-
-/** The distance one arrow press travels, from the slots the lift measured. */
-function pitchOf(rects: readonly Rect[]): number {
-  for (let index = 1; index < rects.length; index += 1) {
-    const previous = rects[index - 1];
-    const current = rects[index];
-    if (previous === undefined || current === undefined) continue;
-    const gap = Math.abs(current.y - previous.y);
-    if (gap > 1) return gap;
-  }
-  for (let index = 1; index < rects.length; index += 1) {
-    const previous = rects[index - 1];
-    const current = rects[index];
-    if (previous === undefined || current === undefined) continue;
-    const gap = Math.abs(current.x - previous.x);
-    if (gap > 1) return gap;
-  }
-  const first = rects[0];
-  return first === undefined || first.height <= 0 ? 40 : first.height + 8;
-}
-
-/** The order a drop would produce: the engine's pure move, applied to the measured order. */
-function liftOrder(lift: KeyboardLift): readonly string[] {
-  return reorder(lift.order, lift.from, lift.to);
-}
-
-/**
- * Where every row should be drawn for the lift's current slot.
- *
- * moveWithin is the engine's own answer to "how far does each row travel", and mapping its
- * offsets through the measured order is the whole plan. The active row is included, because
- * with no pointer to follow it has to be moved by the plan like every row the move displaces
- * (GAPS.17).
- */
-function liftPlan(lift: KeyboardLift): Plan {
-  const plan = new Map<string, PlanEntry>();
-  const move = moveWithin(lift.rects, lift.from, lift.to);
-  if (move === undefined) return plan;
-  for (const offset of [move.moved, ...move.displaced]) {
-    const id = lift.order[offset.from];
-    if (id !== undefined) plan.set(id, { x: offset.dx, y: offset.dy });
-  }
-  return plan;
-}
-
-/** The slot the drop would land on, or undefined when the lift has not moved. */
-function liftOverId(lift: KeyboardLift): string | undefined {
-  if (lift.to === lift.from) return undefined;
-  return lift.order[lift.to];
-}
-
-/** The lift, as the drag snapshot the hooks, the callbacks and a monitor read. */
-function liftSnapshot(lift: KeyboardLift, phase: "dragging" | "settling"): DragSnapshot {
-  const entry = liftPlan(lift).get(lift.id);
-  return {
-    phase,
-    activeId: lift.id,
-    delta: { x: entry?.x ?? 0, y: entry?.y ?? 0 },
-    // A keyboard lift has no pointer and no scroll: compensation is always zero.
-    compensation: { x: 0, y: 0 },
-    overId: liftOverId(lift),
-    overContainerId: undefined,
-    order: liftOrder(lift),
-  };
-}
-
-/** The snapshot an idle or cancelled drag reports: no active item and no travel. */
-function idleSnapshotOf(order: readonly string[]): DragSnapshot {
-  return {
-    phase: "idle",
-    activeId: undefined,
-    delta: { x: 0, y: 0 },
-    compensation: { x: 0, y: 0 },
-    overId: undefined,
-    overContainerId: undefined,
-    order,
-  };
-}
-
-/** The keys that lift and drop. The sensor owns the same set; this is for preventDefault. */
-const LIFT_KEYS: ReadonlySet<string> = new Set([" ", "Spacebar", "Space", "Enter"]);
-
-/** What the keyboard path needs from the context that owns it. */
-interface KeyboardDriverOptions {
-  readonly space: DragSpace;
-  /** The context's event handler: the same one the controller's stream goes through. */
-  readonly emit: (event: DragLifecycleEvent) => void;
-  /** The live region to announce into, read lazily because it mounts beside the children. */
-  readonly liveRegion: () => HTMLElement | null;
-}
-
-/** The keyboard path: one lift at a time, driven by the engine's own keyboard reducer. */
-interface KeyboardDriver {
-  /** The drag a lift is showing, or null when nothing is lifted. */
-  view(): DragView | null;
-  /** One keydown from a draggable's element. */
-  handleKey(event: KeyboardEvent, id: string, disabled: boolean): void;
-  dispose(): void;
-}
-
-/**
- * The keyboard drag, built from the engine's reducer and announcement helper.
- *
- * This is the worked example in examples/experiments/dnd/dnd-keyboard.tsx, moved inside the
- * provider so a host writes nothing: the reducer turns Space, the arrows, Space and Escape
- * into the same start/move/drop/cancel the pointer sensor emits, the pure reorder and
- * moveWithin answer where the insertion point and the rows are, and announceDrag writes the
- * sentence a screen reader reads. What this file adds is only the wiring - which element
- * owns the keys, and when a lift ends.
- */
-function createKeyboardDriver(options: KeyboardDriverOptions): KeyboardDriver {
-  const { space, emit, liveRegion } = options;
-  let lift: KeyboardLift | null = null;
-  /** The reducer for the current lift, built per lift because its step is the measured pitch. */
-  let sensor: SensorReducer<KeyboardSensorState, KeyboardSensorEvent> | null = null;
-  let sensorState: KeyboardSensorState | undefined;
-  /** The measurement a lift made, handed to the sensor's own start event. */
-  let pending: {
-    readonly id: string;
-    readonly index: number;
-    readonly order: readonly string[];
-    readonly rects: readonly Rect[];
-  } | null = null;
-  let disposed = false;
-
-  /** Writes one announcement into the live region (dnd/dom.ts announceDrag). */
-  function announce(message: string): void {
-    const element = liveRegion();
-    if (element !== null) announceDrag(element, message);
-  }
-
-  /**
-   * The sensor's start event, which is what makes a lift.
-   *
-   * The lift is built from the measurement the reducer was fed, not before it: a lift that
-   * set itself up by hand would leave the reducer idle, and the arrows would have nothing to
-   * move (the example's own reason for feeding it the activating key).
-   */
-  function startLift(): void {
-    const measured = pending;
-    pending = null;
-    if (measured === null) return;
-    const next: KeyboardLift = {
-      id: measured.id,
-      from: measured.index,
-      to: measured.index,
-      order: measured.order,
-      rects: measured.rects,
-    };
-    lift = next;
-    announce(
-      measured.id +
-        " lifted. Position " +
-        String(measured.index + 1) +
-        " of " +
-        String(measured.order.length) +
-        ". Use the arrow keys to move, Space to drop, Escape to cancel.",
-    );
-    emit({ type: "start", snapshot: liftSnapshot(next, "dragging") });
-  }
-
-  /**
-   * One arrow: the insertion point moves to the item nearest that way on screen.
-   *
-   * The sensor's vector names one axis per key, so its sign recovers the arrow, and
-   * spatialMove answers it in the measured geometry: a vertical list answers Up and
-   * Down, a rail answers Left and Right, and a board answers all four - an arrow with
-   * nothing ahead of it is a no-op rather than a slot in reading order (GAPS.14).
-   * Directions stay physical; the bridge owns no locale signal to swap them.
-   */
-  function step(by: Point): void {
-    const current = lift;
-    if (current === null) return;
-    const key =
-      by.y < 0
-        ? "ArrowUp"
-        : by.y > 0
-          ? "ArrowDown"
-          : by.x < 0
-            ? "ArrowLeft"
-            : by.x > 0
-              ? "ArrowRight"
-              : undefined;
-    const originId = key === undefined ? undefined : current.order[current.to];
-    if (key === undefined || originId === undefined) return;
-    const candidates: SpatialCandidate[] = [];
-    for (let index = 0; index < current.order.length; index += 1) {
-      const id = current.order[index];
-      const rect = current.rects[index];
-      if (id !== undefined && rect !== undefined) candidates.push({ id, rect });
-    }
-    const targetId = spatialMove(candidates, originId, key);
-    if (targetId === undefined) return;
-    const to = current.order.indexOf(targetId);
-    if (to < 0 || to === current.to) return;
-    const previousOver = liftOverId(current);
-    const next: KeyboardLift = { ...current, to };
-    lift = next;
-    announce(
-      current.id +
-        " moved to position " +
-        String(to + 1) +
-        " of " +
-        String(current.order.length) +
-        ".",
-    );
-    emit({ type: "move", snapshot: liftSnapshot(next, "dragging") });
-    // The controller reports a changed target as its own event; a lift does the same.
-    if (liftOverId(next) !== previousOver) {
-      emit({ type: "over", snapshot: liftSnapshot(next, "dragging") });
-    }
-  }
-
-  /** Space or Enter on the lifted row: the drop is reported, the host commits it. */
-  function drop(): void {
-    const current = lift;
-    if (current === null) return;
-    const snapshot = liftSnapshot(current, "settling");
-    lift = null;
-    sensor = null;
-    sensorState = undefined;
-    announce(
-      current.id +
-        " dropped at position " +
-        String(current.to + 1) +
-        " of " +
-        String(current.order.length) +
-        ".",
-    );
-    emit({ type: "end", snapshot });
-  }
-
-  /**
-   * Escape: the lift ends where it began.
-   *
-   * The plan is already gone with the lift - the hooks read the controller's idle snapshot
-   * again - so a cancel needs no animation of its own, and the announcement says the row never
-   * moved, which is what the document is showing.
-   */
-  function cancel(): void {
-    const current = lift;
-    if (current === null) return;
-    lift = null;
-    sensor = null;
-    sensorState = undefined;
-    announce(
-      "Reordering cancelled. " + current.id + " stays at position " + String(current.from + 1) + ".",
-    );
-    // The reason is the sensor's own vocabulary (sensors.ts CancelReason): an Escape is an
-    // escape, which is the fact a host's onDragCancel cannot otherwise tell from a detach.
-    emit({ type: "cancel", snapshot: idleSnapshotOf(current.order), reason: "escape" });
-  }
-
-  /** The sensor's emitted events, applied to the lift. */
-  function feed(event: KeyboardSensorEvent): void {
-    const reducer = sensor;
-    if (reducer === null) return;
-    const result = reducer(sensorState, event);
-    sensorState = result.state;
-    for (const emitted of result.emit ?? []) {
-      switch (emitted.type) {
-        case "start":
-          startLift();
-          return;
-        case "move":
-          step(emitted.by);
-          return;
-        case "drop":
-          drop();
-          return;
-        case "cancel":
-          cancel();
-          return;
-        case "activate":
-        case "settle":
-          return;
-      }
-    }
-  }
-
-  /**
-   * Space or Enter from a draggable's element: measure the layout, build a sensor with the
-   * measured step, and hand it the activating key.
-   */
-  function begin(id: string): void {
-    if (disposed || lift !== null) return;
-    // A lift is a layout question: drop the cached rects first, so a row that moved since the
-    // last measure is not planned against a slot it no longer holds.
-    space.invalidate();
-    const rows: MeasuredRow[] = [];
-    for (const node of space.draggables()) {
-      const rect = space.rectOf(node.id);
-      // A row with no box is one the measurement cannot see (display: none, not laid out):
-      // there is no slot to move through, so it is not part of the order.
-      if (rect === undefined || (rect.width === 0 && rect.height === 0)) continue;
-      rows.push({ id: node.id, rect });
-    }
-    const ordered = readingOrder(rows);
-    const index = ordered.findIndex((row) => row.id === id);
-    if (ordered[index] === undefined) return;
-    const rects = ordered.map((row) => row.rect);
-    pending = { id, index, order: ordered.map((row) => row.id), rects };
-    sensor = createKeyboardSensor({ clock: systemClock, step: pitchOf(rects) });
-    sensorState = undefined;
-    feed({ type: "keydown", key: " ", id });
-  }
-
-  function handleKey(event: KeyboardEvent, id: string, disabled: boolean): void {
-    if (disposed) return;
-    const current = lift;
-    if (current === null) {
-      if (disabled || !LIFT_KEYS.has(event.key)) return;
-      // Space scrolls the page and Enter activates a nested control; both would happen under
-      // a lift that starts on the same key.
-      event.preventDefault();
-      begin(id);
-      return;
-    }
-    // Only the lifted row drives its own lift; another row's keys are that row's business.
-    if (current.id !== id) return;
-    if (LIFT_KEYS.has(event.key) || event.key === "Escape" || event.key.startsWith("Arrow")) {
-      event.preventDefault();
-    }
-    feed({ type: "keydown", key: event.key, shiftKey: event.shiftKey });
-  }
-
-  return {
-    view(): DragView | null {
-      const current = lift;
-      if (current === null) return null;
-      return { snapshot: liftSnapshot(current, "dragging"), plan: liftPlan(current) };
-    },
-    handleKey,
-    dispose(): void {
-      disposed = true;
-      lift = null;
-      sensor = null;
-      sensorState = undefined;
-      pending = null;
-    },
-  };
-}
-
-/** The prefix of the announcer's id: a stable, unique name for aria-describedby. */
-const ANNOUNCEMENT_PREFIX = "dnd-announcements-";
-
-/**
- * What a keyboard user is told about a draggable, as the reference's own instructions do.
- *
- * This is the text aria-describedby points at, because the description of a control is how to
- * operate it; the live region next door is what the drag says while it runs. Two elements, two
- * jobs - one element doing both would read the last announcement when the row is focused.
- */
-const SCREEN_READER_INSTRUCTIONS =
-  "To pick up a draggable item, press the space bar. While dragging, use the arrow keys to " +
-  "move the item. Press space again to drop the item in its new position, or press escape to cancel.";
-
-/**
- * How the announcer is hidden: a live region a screen reader reads and a sighted reader never
- * sees. The same clipped box every accessibility tool kit writes, as data.
- */
-const ANNOUNCEMENT_STYLE: CSSProperties = Object.freeze({
-  position: "absolute",
-  width: 1,
-  height: 1,
-  margin: -1,
-  padding: 0,
-  overflow: "hidden",
-  clip: "rect(0 0 0 0)",
-  whiteSpace: "nowrap",
-  border: 0,
-});
-
-/**
- * The dnd-kit context: one space, one controller and one keyboard path for the tree below.
- *
- * They are created in a layout effect, not during render: createDragController registers a
- * frame job and a rect-cache subscription, and a render can be discarded (StrictMode, a
- * concurrent render), which would leak those. The cost is one render in which the context
- * holds no engine; the hooks below report their idle shapes for it - what dnd-kit's own
- * provider does too.
- */
-export function DndContext(props: DndContextProps): ReactElement {
-  const {
-    children,
-    collisionDetection,
-    modifiers,
-    sensors,
-    activation,
-    autoScroll,
-    onDragStart,
-    onDragMove,
-    onDragOver,
-    onDragEnd,
-    onDragCancel,
-    frame,
-    id,
-  } = props;
-  // Checked during render, at the call that asked for it: a sensor this engine cannot run is a
-  // refusal, not a warning, and the message names the prop that replaces it (GAPS.14).
-  const sensorPlan = assertSensors(sensors);
-  const keyboardEnabled = sensorPlan.keyboard;
-  const announcementId = ANNOUNCEMENT_PREFIX + useId();
-  const describedBy = announcementId + "-instructions";
-  const record = props as unknown as Readonly<Record<string, unknown>>;
-  for (const name of UNSUPPORTED_DND_PROPS) {
-    if (record[name] !== undefined) {
-      refuse("prop " + name + " is not implemented by this bridge (GAPS.14, GAPS.24)");
-    }
-  }
-  const loop = compatFrame(frame);
-  const [engine, setEngine] = useState<DragEngine | null>(null);
-  const liveRegion = useRef<HTMLElement | null>(null);
-  const attachLiveRegion = useCallback((node: HTMLDivElement | null): void => {
-    liveRegion.current = node;
-  }, []);
-  const callbacks = useRef({
-    start: onDragStart,
-    move: onDragMove,
-    over: onDragOver,
-    end: onDragEnd,
-    cancel: onDragCancel,
-  });
-  callbacks.current = {
-    start: onDragStart,
-    move: onDragMove,
-    over: onDragOver,
-    end: onDragEnd,
-    cancel: onDragCancel,
-  };
-  // A cancel clears the snapshot's activeId (the session is over), so the id is kept to report
-  // the item that was cancelled, the one fact the event still needs.
-  const lastActive = useRef<string | undefined>(undefined);
-
-  // The controller's options are fixed at creation (GAPS.21), so they are read through a
-  // ref: an inline collision function or modifier array in the host's render would otherwise
-  // re-create the controller on every render and drop every registration.
-  const optionsRef = useRef({
-    collisionDetection,
-    modifiers,
-    activation,
-    autoScroll,
-    sensorPointer: sensorPlan.pointer,
-  });
-  optionsRef.current = {
-    collisionDetection,
-    modifiers,
-    activation,
-    autoScroll,
-    sensorPointer: sensorPlan.pointer,
-  };
-
-  useIsomorphicLayoutEffect(() => {
-    const space = createDragSpace();
-    const options = optionsRef.current;
-    const listeners = new Set<() => void>();
-    const monitors = new Set<(event: DndMonitorEvent) => void>();
-    let cachedView: DragView | null = null;
-    let settleAfterEnd: (() => void) | null = null;
-    // The overlay's claim on the settle, as a box the event handler can read before
-    // engineValue exists: a drag cannot end before the engine is built, but the
-    // handler is defined first and the box keeps the read honest.
-    const dropSettle = { owned: false };
-
-    /**
-     * One event, both audiences: the props' callbacks, then the monitors, then the re-render.
-     *
-     * The monitor bag is fed the same event the callbacks get (plus the snapshot) rather than
-     * a second subscription to the controller: one stream, one place a drag event is built,
-     * so a monitor can never disagree with the prop it shadows (GAPS.22).
-     */
-    const handleEvent = (event: DragLifecycleEvent): void => {
-      const snapshot: DragSnapshot = event.snapshot;
-      const activeId = snapshot.activeId ?? lastActive.current;
-      const overId = snapshot.overId;
-      const detail: DndDragEvent = {
-        // The active id can be absent only for an event the engine published before a drag
-        // existed; the type needs a name, and the empty one is the honest one.
-        active: { id: activeId ?? "", data: asDragData(draggableData(space, activeId)) },
-        over:
-          overId === undefined
-            ? null
-            : { id: overId, data: asDragData(droppableData(space, overId)) },
-        // The drawn translation, scroll shift included: what an overlay or a
-        // follower needs is where the element visually is, not where the pointer
-        // travelled relative to a layout that has since moved.
-        delta: {
-          x: snapshot.delta.x + snapshot.compensation.x,
-          y: snapshot.delta.y + snapshot.compensation.y,
-        },
-        // The prospective order the plan already computed: what a sortable host
-        // adopts on drag end, without re-deriving it from over.id (GAPS.22).
-        order: snapshot.order,
-      };
-      const current = callbacks.current;
-      switch (event.type) {
-        case "start":
-          lastActive.current = activeId ?? lastActive.current;
-          current.start?.(detail);
-          break;
-        case "move":
-          current.move?.(detail);
-          break;
-        case "over":
-          current.over?.(detail);
-          break;
-        case "end":
-          lastActive.current = undefined;
-          current.end?.(detail);
-          break;
-        case "cancel":
-          lastActive.current = undefined;
-          current.cancel?.(detail);
-          break;
-      }
-      const monitored: DndMonitorEvent = { type: event.type, ...detail, snapshot };
-      for (const monitor of [...monitors]) monitor(monitored);
-      // The controller's settle() is the host's own drop animation finishing. When no
-      // overlay owns the settle (GAPS.20/25), this bridge settles immediately after the
-      // end event: without it the controller would stay in its settling phase forever,
-      // and every hook would keep the last delta and isDragging = true after the drag
-      // had ended.
-      if (event.type === "end" && !dropSettle.owned) settleAfterEnd?.();
-      // Every event is also a new answer for the hooks: nothing is re-read per frame.
-      cachedView = null;
-      for (const listener of [...listeners]) listener();
-    };
-
-    // Resolved once, at creation: a name becomes a strategy, a function is the strategy, and a
-    // sortable token means "the controller's own" (GAPS.15).
-    const collision =
-      options.collisionDetection === undefined
-        ? undefined
-        : resolveCollision(options.collisionDetection);
-    // dnd-kit's boolean|options bag onto the controller's {threshold?, maxSpeed?}:
-    // true means "on with the engine's defaults", an object passes the two tunings
-    // it names and ignores the rest (GAPS.24).
-    const autoScrollOption =
-      options.autoScroll === undefined || options.autoScroll === false
-        ? undefined
-        : options.autoScroll === true
-          ? {}
-          : {
-              ...(typeof options.autoScroll.threshold === "number"
-                ? { threshold: options.autoScroll.threshold }
-                : {}),
-              ...(typeof options.autoScroll.maxSpeed === "number"
-                ? { maxSpeed: options.autoScroll.maxSpeed }
-                : {}),
-            };
-    // The activation the controller gets. With no pointer claims the prop (or
-    // nothing, for the tracker default) passes through untouched. With claims,
-    // resolution is per pointerdown: a press whose pointer type no sensor
-    // claims never activates — the MouseSensor-only list refusing touch is the
-    // dnd-kit class split made literal — and the claims that do match race
-    // their constraints, or yield to the activation prop when it is given
-    // (the prop replaces the constraints; the type gate is the sensors' own
-    // statement about which inputs exist, so it still applies, GAPS.14).
-    const claims = options.sensorPointer;
-    const activationProp = options.activation;
-    const resolvedActivation =
-      claims.length === 0
-        ? activationProp
-        : (event: PointerEvent, node: DraggableNode): ActivationConstraints | null | undefined => {
-            const matching = claims.filter(
-              (claim) => claim.pointerTypes === "all" || claim.pointerTypes.includes(event.pointerType),
-            );
-            if (matching.length === 0) return null;
-            if (activationProp !== undefined) {
-              return typeof activationProp === "function"
-                ? activationProp(event, node)
-                : activationProp;
-            }
-            const [first] = matching;
-            if (matching.length === 1 && first !== undefined) return first.constraint;
-            return matching.map((claim) => claim.constraint);
-          };
-    const controller = createDragController({
-      space,
-      frame: loop,
-      ...(collision === undefined ? {} : { collision }),
-      ...(options.modifiers === undefined ? {} : { modifiers: options.modifiers }),
-      ...(resolvedActivation === undefined ? {} : { activation: resolvedActivation }),
-      ...(autoScrollOption === undefined ? {} : { autoScroll: autoScrollOption }),
-      onEvent: handleEvent,
-    });
-    settleAfterEnd = () => {
-      controller.settle();
-    };
-    // The keyboard path is created only when the host asked for it, and it is the same
-    // event handler: a lift publishes the controller's lifecycle shape, so the hooks, the
-    // callbacks and the monitors cannot tell the two inputs apart (GAPS.14).
-    const keyboard = keyboardEnabled
-      ? createKeyboardDriver({ space, emit: handleEvent, liveRegion: () => liveRegion.current })
-      : null;
-
-    const engineValue: DragEngine = {
-      space,
-      controller,
-      keyboard,
-      describedBy,
-      // Backed by the box the event handler reads: the overlay writes through this
-      // accessor and the end event sees the same value, whichever side ran first.
-      get ownsDropSettle(): boolean {
-        return dropSettle.owned;
-      },
-      set ownsDropSettle(value: boolean) {
-        dropSettle.owned = value;
-      },
-      settleDrop(): void {
-        controller.settle();
-        // The silent settle moves the snapshot to idle without an event; the hooks
-        // only re-render when the notify tail runs, so the drop flight ends with the
-        // same invalidation and fan-out every lifecycle event ends with.
-        cachedView = null;
-        for (const listener of [...listeners]) listener();
-      },
-      get view(): DragView {
-        const cached = cachedView;
-        if (cached !== null) return cached;
-        const keyboardView = keyboard?.view() ?? null;
-        const next: DragView =
-          keyboardView ?? { snapshot: controller.snapshot, plan: controller.plan() };
-        cachedView = next;
-        return next;
-      },
-      subscribe(listener: () => void): () => void {
-        listeners.add(listener);
-        return () => {
-          listeners.delete(listener);
-        };
-      },
-      monitor(listener: (event: DndMonitorEvent) => void): () => void {
-        monitors.add(listener);
-        return () => {
-          monitors.delete(listener);
-        };
-      },
-    };
-    setEngine(engineValue);
-    return () => {
-      // The context created all three, so it disposes all three: the hooks registered nodes in
-      // the space, and a lift in flight has nothing left to move.
-      keyboard?.dispose();
-      controller.dispose();
-      space.dispose();
-      listeners.clear();
-      monitors.clear();
-    };
-    // Only the loop, the id, the keyboard decision and the ids of what the provider renders
-    // create a new engine; the options are read through the ref above, which is what keeps a
-    // host's inline options from re-creating it.
-  }, [loop, id, keyboardEnabled, describedBy]);
-
-  const value = useMemo<DragContextValue>(() => ({ engine }), [engine]);
-  // The two hidden elements dnd-kit's DndContext renders too, and for the same two jobs: the
-  // instructions every draggable is described by, and the live region a lift announces into
-  // (GAPS.16). Both exist only when there is a keyboard path to describe.
-  return createElement(
-    DragContext.Provider,
-    { value },
-    children,
-    keyboardEnabled
-      ? createElement(
-          "div",
-          {
-            key: "dnd-instructions",
-            id: describedBy,
-            "data-drag-instructions": "",
-            style: ANNOUNCEMENT_STYLE,
-          },
-          SCREEN_READER_INSTRUCTIONS,
-        )
-      : null,
-    keyboardEnabled
-      ? createElement("div", {
-          key: "dnd-announcements",
-          id: announcementId,
-          "aria-live": "polite",
-          "aria-atomic": "true",
-          "data-drag-announcements": "",
-          ref: attachLiveRegion,
-          style: ANNOUNCEMENT_STYLE,
-        })
-      : null,
-  );
-}
-
-/** The context, or a refusal: a hook outside a provider has nothing to register with. */
-function useDragContext(): DragContextValue {
-  const value = useContext(DragContext);
-  if (value === null) refuse("dnd hooks must be used inside <DndContext>");
-  return value;
-}
-
-/** The controller's answers, recomputed only when an event arrives. */
-interface DragView {
-  readonly snapshot: DragSnapshot;
-  readonly plan: Plan;
-}
-
-/** What an idle view is: one frozen value, so useSyncExternalStore never sees a new object. */
-const IDLE_SNAPSHOT: DragSnapshot = Object.freeze({
-  phase: "idle",
-  activeId: undefined,
-  delta: { x: 0, y: 0 },
-  compensation: { x: 0, y: 0 },
-  overId: undefined,
-  overContainerId: undefined,
-  order: [],
-});
-const IDLE_VIEW: DragView = Object.freeze({ snapshot: IDLE_SNAPSHOT, plan: new Map() });
-
-/**
- * The drag as it stands: the keyboard lift while one is running, the controller's answer
- * otherwise.
- *
- * useSyncExternalStore compares snapshots by identity, so the engine builds the view once per
- * event and returns it unchanged until the next one: recomputing it in getSnapshot would
- * return a new object every read and re-render forever. plan() is called here rather than once
- * per hook because it walks every measured item.
- */
-function useDragView(): DragView {
-  const { engine } = useDragContext();
-  const subscribe = useCallback(
-    (notify: () => void): (() => void) => {
-      if (engine === null) return NOOP;
-      return engine.subscribe(notify);
-    },
-    [engine],
-  );
-  const read = useCallback((): DragView => (engine === null ? IDLE_VIEW : engine.view), [engine]);
-  return useSyncExternalStore(subscribe, read, read);
-}
-
-/**
- * Listens to every drag in the context it is mounted in, dnd-kit's useDndMonitor.
- *
- * A monitor is a prop that unmounts with its element rather than one the provider owns: a
- * column, a card or a drag kernel registers for as long as it is on screen. The subscription
- * is keyed on the engine, and the handlers are read through a ref, so a host that writes the
- * bag inline - every host does, because the callbacks close over its own state - does not
- * resubscribe on every render (and a drag in flight does not lose its listener mid-gesture).
- *
- * It hears exactly the provider's own events: the pointer pipeline's and a keyboard lift's,
- * in the order the callbacks see them, through the one place an event is built (GAPS.22).
- */
-export function useDndMonitor(handlers: DndMonitorHandlers): void {
-  const { engine } = useDragContext();
-  const current = useRef(handlers);
-  current.current = handlers;
-  useIsomorphicLayoutEffect(() => {
-    if (engine === null) return undefined;
-    // The engine is the subscription's identity: one provider, one stream, so two providers
-    // on a page deliver each event once, to the monitors inside the one that ran it.
-    return engine.monitor((event) => {
-      const bag = current.current;
-      switch (event.type) {
-        case "start":
-          bag.onDragStart?.(event);
-          return;
-        case "move":
-          bag.onDragMove?.(event);
-          return;
-        case "over":
-          bag.onDragOver?.(event);
-          return;
-        case "end":
-          bag.onDragEnd?.(event);
-          return;
-        case "cancel":
-          bag.onDragCancel?.(event);
-          return;
-      }
-    });
-  }, [engine]);
-}
-
-/** The empty handler bag dnd-kit's listeners is expected to spread (GAPS.16). */
-const NO_HANDLERS: Readonly<Record<string, never>> = Object.freeze({});
-
-/** The empty attributes bag a pointer-only context hands out: nothing to advertise (GAPS.16). */
-const NO_ATTRIBUTES: DraggableAttributes = Object.freeze({});
-
-/** A transform, in dnd-kit's shape: what a host writes into style.transform. */
-export interface DndTransform {
-  readonly x: number;
-  readonly y: number;
-  readonly scaleX: number;
-  readonly scaleY: number;
-}
-
-/**
- * Whether a hook's disabled bag disables one role.
- *
- * dnd-kit's Disabled is boolean | {draggable, droppable}; this bridge honours both forms,
- * because useSortable really is two registrations on one element, so "dock the draggable
- * but keep the droppable" is a sentence it can keep (GAPS.26).
- */
-function roleDisabled(disabled: DndDisabled | undefined, role: "draggable" | "droppable"): boolean {
-  if (disabled === undefined) return false;
-  if (typeof disabled === "boolean") return disabled;
-  return disabled[role] === true;
-}
-
-/**
- * Refuse an id that is not a string, naming why.
- *
- * The type says string, so only JavaScript can reach this; dnd-kit accepts a number id and
- * the registry here would have to coerce it at every lookup, which is why the answer is a
- * refusal rather than a silent String(id) (GAPS.26).
- */
-function assertId(id: unknown): void {
-  if (typeof id !== "string") {
-    refuse(
-      "id must be a string: this engine keys every drag by string, and a non-string dnd-kit id is refused rather than coerced (GAPS.26)",
-    );
-  }
-}
-
-/** What useDraggable and useSortable accept. */
-export interface UseDraggableOptions {
-  readonly id: string;
-  readonly data?: unknown;
-  /** A boolean, or the per-role bag dnd-kit's hooks take (GAPS.26). */
-  readonly disabled?: DndDisabled;
-  /**
-   * Whether the displaced rows travel through the engine or through CSS.
-   *
-   * `false` (the default) writes `transition` and leaves the movement to CSS, which is what a
-   * host already reading that string expects. `true` animates the plan's offset with the
-   * engine's tween on the injected frame loop, and a function is asked per move (dnd-kit's
-   * shape, called with no arguments). `gapPolicy` chooses the curve; without one it is the
-   * house tween.
-   *
-   * Why it is not the default: switching it changes how every existing board moves, and a
-   * CSS transition is not wrong — it is just less controllable than a segment.
-   */
-  readonly animateLayoutChanges?: AnimateLayoutChanges;
-  /** The curve an animated gap travels on. Defaults to the house tween. */
-  readonly gapPolicy?: Policy;
-  /** The loop an animated gap runs on. Without one the compat frame is used. */
-  readonly frame?: FrameLoop;
-}
-
-/** What useDraggable returns. */
-export interface DraggableState {
-  readonly setNodeRef: (node: Element | null) => void;
-  /**
-   * dnd-kit's drag-handle registration: the press has to land on this node (GAPS.26).
-   *
-   * Not an alias of setNodeRef: the engine already has the second registration -
-   * DraggableNode.handle is "where the press has to land, when the whole element must stay
-   * clickable", and the runtime pointer tracker attaches to it while the node stays the
-   * element whose rect collides and moves. So a row with a handle really is a row that
-   * drags from its handle and nowhere else.
-   */
-  readonly setActivatorNodeRef: (node: Element | null) => void;
-  /** Empty by design: the controller installs its own pointer listener in setNodeRef (GAPS.16). */
-  readonly listeners: DraggableSyntheticListeners;
-  /**
-   * What the element must carry to be lifted by the keyboard: empty when the context has no
-   * keyboard sensor, the role/tabIndex/description bag when it has one (GAPS.16).
-   */
-  readonly attributes: DraggableAttributes;
-  /** The pointer's travel for the active item, or a lift's plan offset; null otherwise. */
-  readonly transform: DndTransform | null;
-  readonly isDragging: boolean;
-  readonly over: Over | null;
-}
-
-/**
- * One draggable node: registration through the space, the press through the controller.
- *
- * setNodeRef stores the element in state so the registration is an effect: StrictMode
- * double-mounts effects, and a ref callback would register the same element twice with two
- * different teardown pairs. data and disabled are live getters on the registered node, so
- * a host that changes them does not re-register (and abort a running drag).
- */
-export function useDraggable(options: UseDraggableOptions): DraggableState {
-  const { engine } = useDragContext();
-  const { id, data } = options;
-  assertId(id);
-  const dataRef = useRef(data);
-  dataRef.current = data;
-  // A per-role bag is resolved here, so the draggable half of a sortable row obeys
-  // {draggable} and the droppable half obeys {droppable} (GAPS.26).
-  const disabled = roleDisabled(options.disabled, "draggable");
-  const disabledRef = useRef(disabled);
-  disabledRef.current = disabled;
-  const [node, setNode] = useState<Element | null>(null);
-  const setNodeRef = useCallback((value: Element | null): void => {
-    setNode(value);
-  }, []);
-  // dnd-kit's activator node: the element a press has to land on, when the whole row must
-  // stay clickable (GAPS.26). State rather than a ref for the same reason setNodeRef is:
-  // the registration is an effect, and a ref callback would register twice under
-  // StrictMode with two different teardown pairs.
-  const [handle, setHandle] = useState<Element | null>(null);
-  const setActivatorNodeRef = useCallback((value: Element | null): void => {
-    setHandle(value);
-  }, []);
-
-  useIsomorphicLayoutEffect(() => {
-    if (engine === null || node === null) return undefined;
-    const spec: DraggableNode = {
-      id,
-      element: node,
-      // The engine's own second registration: the press lands on handle, while element
-      // stays the box that moves and collides (DraggableNode.handle).
-      ...(handle === null ? {} : { handle }),
-      get data() {
-        return dataRef.current;
-      },
-      get disabled() {
-        return disabledRef.current === true;
-      },
-    };
-    const unregister = engine.space.registerDraggable(spec);
-    const detach = engine.controller.attach(spec);
-    // The keyboard path's keydown listener, installed on the element the host gave the hook:
-    // the provider owns the drag, so the element only has to say which draggable a key landed
-    // on. The listener reads disabled through the ref, so a host disabling a row mid-drag does
-    // not re-attach it.
-    const keyboard = engine.keyboard;
-    const onKeyDown =
-      keyboard === null
-        ? null
-        : (event: Event): void => {
-            // A keydown reaching an element is a KeyboardEvent; the Event signature is what
-            // Element.addEventListener declares for a string event name.
-            keyboard.handleKey(event as KeyboardEvent, id, disabledRef.current);
-          };
-    // A handle is a second place a key can land: dnd-kit's keyboard sensor listens on the
-    // activator, so both elements get the listener when they are different nodes.
-    const keyTargets = handle === null || handle === node ? [node] : [node, handle];
-    if (onKeyDown !== null) for (const target of keyTargets) target.addEventListener("keydown", onKeyDown);
-    return () => {
-      if (onKeyDown !== null) for (const target of keyTargets) target.removeEventListener("keydown", onKeyDown);
-      detach();
-      unregister();
-    };
-  }, [engine, node, handle, id]);
-
-  const view = useDragView();
-  const { snapshot } = view;
-  const active = snapshot.activeId === id;
-  // The delta only means something while the drag is live: in the settling phase
-  // the host's onDragEnd has already committed the reorder, so the element sits
-  // at its new home and a stale delta would only displace it away from it — the
-  // overlay owns the travel home from there (GAPS.20).
-  const transform = useMemo<DndTransform | null>(
-    () =>
-      active && snapshot.phase === "dragging"
-        ? { x: snapshot.delta.x, y: snapshot.delta.y, scaleX: 1, scaleY: 1 }
-        : null,
-    [active, snapshot],
-  );
-  const over = useMemo<Over | null>(() => {
-    const overId = snapshot.overId;
-    if (engine === null || overId === undefined) return null;
-    return { id: overId, data: asDragData(droppableData(engine.space, overId)) };
-  }, [engine, snapshot.overId]);
-  const attributes = useMemo<DraggableAttributes>(() => {
-    if (engine === null || engine.keyboard === null) return NO_ATTRIBUTES;
-    // The bag is only non-empty when the keyboard path exists: role="button" and a tabIndex
-    // over a drag nothing can drive from the keyboard is the advertisement GAPS.16 refuses.
-    return {
-      role: "button",
-      tabIndex: 0,
-      "aria-roledescription": "draggable",
-      "aria-describedby": engine.describedBy,
-    };
-  }, [engine]);
-
-  return {
-    setNodeRef,
-    setActivatorNodeRef,
-    listeners: NO_HANDLERS,
-    attributes,
-    transform,
-    isDragging: active,
-    over,
-  };
-}
-
-/** What useDroppable accepts. */
-export interface UseDroppableOptions {
-  readonly id: string;
-  readonly data?: unknown;
-  /** A boolean, or the per-role bag dnd-kit's hooks take (GAPS.26). */
-  readonly disabled?: DndDisabled;
-}
-
-/** What useDroppable returns. */
-export interface DroppableState {
-  readonly setNodeRef: (node: Element | null) => void;
-  readonly isOver: boolean;
-  /**
-   * The engine's measured box (GAPS.23): {x, y, width, height}, read through the space's
-   * cached table, so it is fresh after a scroll without a reflow per read. A getter, so the
-   * value is read when the host reads it rather than frozen at event time.
-   */
-  readonly rect: Rect | null;
-}
-
-/** One drop target. The registry measures it; the controller decides when it is over. */
-export function useDroppable(options: UseDroppableOptions): DroppableState {
-  const { engine } = useDragContext();
-  const { id, data } = options;
-  assertId(id);
-  const dataRef = useRef(data);
-  dataRef.current = data;
-  const disabled = roleDisabled(options.disabled, "droppable");
-  const disabledRef = useRef(disabled);
-  disabledRef.current = disabled;
-  const [node, setNode] = useState<Element | null>(null);
-  const setNodeRef = useCallback((value: Element | null): void => {
-    setNode(value);
-  }, []);
-
-  useIsomorphicLayoutEffect(() => {
-    // {droppable: true} means what it says: no registration, so the node is not a target at
-    // all. The engine has no per-droppable disabled filter in collision (a disabled flag on
-    // a DroppableNode is not consulted there), which is why this role is honoured by not
-    // registering rather than by a live getter (GAPS.26).
-    if (engine === null || node === null || disabled) return undefined;
-    const unregister = engine.space.registerDroppable({
-      id,
-      element: node,
-      get data() {
-        return dataRef.current;
-      },
-      get disabled() {
-        return disabledRef.current === true;
-      },
-    });
-    return unregister;
-  }, [engine, node, id, disabled]);
-
-  const view = useDragView();
-  const isOver = view.snapshot.overId === id;
-  const space = engine?.space;
-
-  return useMemo<DroppableState>(
-    () => ({
-      setNodeRef,
-      isOver,
-      // A getter, so the box is measured when it is read: the space's table is the one the
-      // runtime cache invalidates on scroll and resize, which keeps this from freezing a
-      // rect at event time (GAPS.23).
-      get rect(): Rect | null {
-        return space === undefined ? null : (space.rectOf(id) ?? null);
-      },
-    }),
-    [setNodeRef, isOver, space, id],
-  );
-}
-
-/** What useSortable returns. */
-export interface SortableState {
-  readonly setNodeRef: (node: Element | null) => void;
-  /**
-   * dnd-kit's drag-handle registration: the press has to land on this node (GAPS.26).
-   *
-   * The draggable's own handle registration, so a sortable row keeps the same two-node
-   * shape dnd-kit gives it: the row is what moves and collides, the handle is what the press
-   * must hit.
-   */
-  readonly setActivatorNodeRef: (node: Element | null) => void;
-  /** Empty by design, as useDraggable's (GAPS.16). */
-  readonly listeners: DraggableSyntheticListeners;
-  /** The draggable's bag: empty, or a focusable row described by the announcer (GAPS.16). */
-  readonly attributes: DraggableAttributes;
-  /** The plan's offset for a displaced row; null for the active row of a pointer drag (GAPS.17). */
-  readonly transform: DndTransform | null;
-  /** The house tween as CSS, because this surface applies the plan itself (GAPS.18). */
-  readonly transition: string | undefined;
-  readonly isDragging: boolean;
-}
-
-/**
- * The house tween as a CSS transition, for a host that applies the plan itself.
- *
- * The numbers are the engine's own default tween (segment.ts DEFAULT_TWEEN_MS and the ease
- * CSS calls "ease"), written as data because a CSS string cannot carry a function. Rejected
- * alternative: a spring's polynomial as a linear() easing, which is the engine's
- * acceleration path (waapi.ts) and belongs to a segment, not to a hook that owns no track.
- */
-const GAP_TRANSITION_CSS =
-  "transform " + DEFAULT_TWEEN_MS + "ms cubic-bezier(0.25, 0.1, 0.35, 1)";
-
-
-/**
- * The plan's displacement, animated by the engine instead of by CSS.
- *
- * GAPS.18 used to say this was CSS and that was the end of it. That is a real loss on a
- * board: a `transition` on a transform the pointer writes every frame is a rubber band on the
- * active row, and a row that jumps two slots in one move gets one long tween rather than the
- * acceleration of a spring. The core `sortable` component has animated its gaps through
- * `@ui-kit/motion` from the start — this is the same call, on the surface dnd-kit's shape gets.
- *
- * A host opts in with `animateGaps`, or by passing a `gapPolicy` (a spring). The default stays
- * CSS, because a host that already reads `transition` should keep seeing a string: changing
- * the default would change every existing board at once.
- */
-function useAnimatedGaps(
-  nodeRef: { readonly current: Element | null },
-  entry: PlanEntry | undefined,
-  active: boolean,
-  enabled: boolean,
-  policy: Policy | undefined,
-  frame: FrameLoop | undefined,
-): void {
-  const loop = compatFrame(frame);
-  const node = nodeRef.current;
-  const track = useRef<{ animation: Animation | null; x: number; y: number } | null>(null);
-  const target = useRef({ x: 0, y: 0 });
-  target.current = { x: entry?.x ?? 0, y: entry?.y ?? 0 };
-
-  useIsomorphicLayoutEffect(() => {
-    if (!enabled || node === null || active) {
-      // The active row follows the pointer, so a tween on it is the rubber band GAPS.17
-      // names; it is written directly by the host and left alone here.
-      track.current?.animation?.stop();
-      track.current = null;
-      return;
-    }
-    const to = target.current;
-    const from = track.current === null ? { x: 0, y: 0 } : track.current;
-    if (Math.abs(to.x - from.x) < 0.5 && Math.abs(to.y - from.y) < 0.5) return;
-    track.current?.animation?.stop();
-    const current = { x: from.x, y: from.y };
-    const animationX = animateScalar("x", current.x, to.x, policy, loop, (value) => {
-      current.x = value;
-      writeTranslate(node, current);
-    });
-    const animationY = animateScalar("y", current.y, to.y, policy, loop, (value) => {
-      current.y = value;
-      writeTranslate(node, current);
-    });
-    track.current = {
-      animation: {
-        get done() {
-          return animationX.done && animationY.done;
-        },
-        stop: () => {
-          animationX.stop();
-          animationY.stop();
-        },
-        finished: Promise.all([animationX.finished, animationY.finished]).then(() => undefined),
-        // Both axes run the same policy on the same clock, so they share
-        // duration and rate; the composite forwards every control to both.
-        pause: () => {
-          animationX.pause();
-          animationY.pause();
-        },
-        play: () => {
-          animationX.play();
-          animationY.play();
-        },
-        reverse: () => {
-          animationX.reverse();
-          animationY.reverse();
-        },
-        get time() {
-          return animationX.time;
-        },
-        set time(ms: number) {
-          animationX.time = ms;
-          animationY.time = ms;
-        },
-        get speed() {
-          return animationX.speed;
-        },
-        set speed(value: number) {
-          animationX.speed = value;
-          animationY.speed = value;
-        },
-      },
-      x: current.x,
-      y: current.y,
-    };
-    return () => {
-      animationX.stop();
-      animationY.stop();
-    };
-  }, [node, enabled, active, entry?.x, entry?.y, loop, policy]);
-}
-
-/**
- * One axis of a gap animation.
- *
- * The axis reads only its own coordinate: a shared `current` object that both axes write is
- * how a two-axis tween ends up with the y half overwriting the x half's progress. The
- * driver is the loop the host passed, not a fresh one — a second scheduler would put the gap
- * animation on a different clock from every other stage on the page, which is the thing
- * passing a frame exists to prevent (GAPS.0).
- *
- * `policy` is the engine's own: a tween travels in `durationMs`, a spring is solved in closed
- * form. A caller that resolved to something else — keyframes, instant — gets the instant
- * segment, because a gap is a two-stop move and those policies describe a different shape.
- */
-function animateScalar(
-  _axis: "x" | "y",
-  from: number,
-  to: number,
-  policy: Policy | undefined,
-  loop: FrameLoop,
-  write: (value: number) => void,
-): Animation {
-  const resolved = policy ?? { type: "tween", durationMs: DEFAULT_TWEEN_MS };
-  // The engine's own scheduler: a FrameLoop is the runtime's loop, not a `Scheduler`, and the
-  // motion package's driver takes the latter. One scheduler per animation is what the engine
-  // expects; the host's frame prop decides ordering within a frame, not the clock's identity.
-  const driver: Driver = { scheduler: createScheduler(), reducedMotion: () => false };
-  void loop;
-  if (resolved.type === "tween") {
-    return animate({
-      from,
-      to,
-      driver,
-      durationMs: resolved.durationMs ?? DEFAULT_TWEEN_MS,
-      easing: (resolved.ease as Easing | undefined) ?? easeOut,
-      onUpdate: write,
-    });
-  }
-  if (resolved.type === "spring") {
-    return animate({ from, to, driver, spring: resolved, onUpdate: write });
-  }
-  // Keyframes and instant have no travel to interpolate here; land immediately rather than
-  // pretending a two-stop gap is a curve.
-  write(to);
-  return {
-    get done() {
-      return true;
-    },
-    stop: () => undefined,
-    finished: Promise.resolve(),
-    pause: () => undefined,
-    play: () => undefined,
-    reverse: () => undefined,
-    get time() {
-      return 0;
-    },
-    set time(_ms: number) {},
-    get speed() {
-      return 1;
-    },
-    set speed(_value: number) {},
-  };
-}
-
-/** A plan offset as the transform string a row is drawn with. */
-function writeTranslate(node: Element, offset: { x: number; y: number }): void {
-  (node as HTMLElement).style.transform =
-    "translate3d(" + String(offset.x) + "px, " + String(offset.y) + "px, 0)";
-}
-
-/** The plan's entry as the transform a dnd-kit host writes. */
-function transformOf(entry: PlanEntry | undefined): DndTransform | null {
-  if (entry === undefined) return null;
-  const scale = entry.scale ?? 1;
-  return { x: entry.x, y: entry.y, scaleX: scale, scaleY: scale };
-}
-
-/**
- * One sortable row: both roles on one element, and the plan's answer as its transform.
- *
- * A row is a draggable and a droppable under one id (space.ts's Slot: one id, one element,
- * the roles share it), which is why this composes the two hooks instead of inventing a
- * third registration.
- */
-export function useSortable(options: UseDraggableOptions): SortableState {
-  const draggable = useDraggable(options);
-  const droppable = useDroppable(options);
-  const view = useDragView();
-  const { id } = options;
-  const active = view.snapshot.activeId === id;
-  // The plan's answer for this row, and nothing else: a pointer drag never puts the active row
-  // in the plan (it follows the pointer), so this is null for it exactly as GAPS.17 says, and
-  // a keyboard lift - whose plan does include the lifted row - gets its own offset the same
-  // way every displaced row does.
-  const entry = view.plan.get(id);
-  // The plan's answer for a displaced row; the draggable's own delta for the active one.
-  //
-  // GAPS.17 said a pointer drag never puts the active row in the plan, because it follows
-  // the pointer rather than travelling to a slot — true, and it left the host with a null
-  // transform for the one card the user is holding. dnd-kit's useSortable returns that
-  // displacement, so this does too, from the same snapshot the draggable half already reads.
-  const transform = useMemo(
-    () => transformOf(entry) ?? (active ? draggable.transform : null),
-    [view.plan, id, active, draggable.transform],
-  );
-
-  // The engine half, opt-in: when the host asks for animated gaps the plan's offset is
-  // written by a track on the frame loop instead of by the CSS transition below.
-  const wantsAnimation =
-    options.animateLayoutChanges === true ||
-    (typeof options.animateLayoutChanges === "function" && options.animateLayoutChanges({} as never));
-  const nodeRef = useRef<Element | null>(null);
-  const attachNode = useCallback((node: Element | null) => {
-    nodeRef.current = node;
-  }, []);
-  useAnimatedGaps(nodeRef, entry, active, wantsAnimation, options.gapPolicy, options.frame);
-  const setNodeRef = useMemo(
-    () => mergeRefs<Element>(draggable.setNodeRef, droppable.setNodeRef, attachNode),
-    [draggable.setNodeRef, droppable.setNodeRef, attachNode],
-  );
-  return {
-    setNodeRef,
-    // The handle is the draggable half's registration, not the row's merged refs: the row
-    // stays the element that moves and collides, and this is the node the press must land on
-    // (GAPS.26).
-    setActivatorNodeRef: draggable.setActivatorNodeRef,
-    listeners: NO_HANDLERS,
-    // The draggable's bag: with a keyboard sensor the row is focusable and described by the
-    // announcer, which is what makes the keyboard path reachable at all (GAPS.16).
-    attributes: draggable.attributes,
-    transform,
-    // No transition while the active row follows the pointer: a CSS transition on a value
-    // that changes every move is the rubber band the reference disables too.
-    transition: active || wantsAnimation ? undefined : GAP_TRANSITION_CSS,
-    isDragging: active,
-  };
-}
-
-/** What SortableContext accepts. */
-export interface SortableContextProps {
-  /** Accepted and validated, not consulted: the plan covers the whole space (GAPS.19). */
-  readonly items: readonly string[];
-  /**
-   * Accepted, not consulted: verticalListSortingStrategy and rectSortingStrategy are tokens
-   * this bridge recognises, a foreign strategy function is ignored with them, and the plan
-   * comes from measured slots either way (GAPS.19).
-   */
-  readonly strategy?: unknown;
+export function LazyMotion(props: {
+  readonly features?: unknown;
+  readonly strict?: boolean;
   readonly children?: ReactNode;
+}): ReactNode {
+  return props.children;
 }
-
-/**
- * The sortable scope, as a passthrough.
- *
- * It exists so a dnd-kit host's JSX compiles and renders, and it says in one place why it
- * cannot do more: the controller plans every measured draggable in its space, so a "list" is a
- * measurement, not a declaration (GAPS.19). A strategy is a function over the item list
- * dnd-kit computes; the engine's sortablePlan owns that answer, which is why the two tokens
- * (and any function a host still passes) change nothing here.
- */
-export function SortableContext(props: SortableContextProps): ReactElement {
-  const { items, children } = props;
-  if (!Array.isArray(items) || items.some((item) => typeof item !== "string")) {
-    refuse("SortableContext items must be a string[] of draggable ids (GAPS.19)");
-  }
-  return createElement(Fragment, null, children);
-}
-
-/** What DragOverlay accepts. */
-export interface DragOverlayProps {
-  readonly children?: ReactNode;
-  readonly style?: CSSProperties;
-  /** Applied to the portalled box, where dnd-kit applies it (GAPS.20). */
-  readonly className?: string;
-  /**
-   * The drop animation, in the reference's two forms.
-   *
-   * Absent means the default flight: 250ms on `ease`, the reference's own
-   * numbers. `null` ends the drag with no return flight, exactly as the
-   * reference's `dropAnimation={null}` does. An options bag tunes
-   * `duration`/`easing`; `sideEffects` and `keyframes` are accepted for
-   * migration and ignored (GAPS.20). A function owns the visuals itself and
-   * the settle lands when its returned promise does.
-   */
-  readonly dropAnimation?: DropAnimation | null;
-}
-
-/**
- * One drop or return flight: the frozen box the overlay was painting when the
- * drag ended, and the measured box it is flying to.
- *
- * Both ends carry size because the reference's drop animation morphs the
- * overlay onto the element's final rect, not only its position: a drag released
- * over a differently-sized droppable still lands flush.
- */
-interface OverlayFlight {
-  /** The drag it belongs to, for the function form's context bag. */
-  readonly id: string;
-  /** "end" flies to the post-reorder home; "cancel" flies back to the origin. */
-  readonly mode: "end" | "cancel";
-  readonly from: {
-    readonly x: number;
-    readonly y: number;
-    readonly width: number;
-    readonly height: number;
-  };
-  readonly to: {
-    readonly x: number;
-    readonly y: number;
-    readonly width: number;
-    readonly height: number;
-  };
-  /** Whether the pointer travelled at all, the reference's `moved` fact. */
-  readonly moved: boolean;
-  /** The drawn translation at release, for the function form's `translate`. */
-  readonly translate: { readonly x: number; readonly y: number };
-}
-
-/** The reference's default drop animation: 250ms on `ease`. */
-const DROP_DURATION_MS = 250;
-const DROP_EASING = "ease";
-
-/** The user's motion preference, read once per flight rather than subscribed. */
-function prefersReducedMotionNow(): boolean {
-  return (
-    typeof matchMedia === "function" &&
-    matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
-
-/**
- * The dragged element's stand-in: a portalled box that follows the drag, then
- * flies to its landing spot when the drag ends.
- *
- * While a dropAnimation is configured this component owns the controller's
- * settle: the context leaves it in the settling phase on the end event, the
- * flight measures where the dragged element landed, animates the frozen box
- * there, and only then calls `settleDrop` — the same seam a host's own drop
- * animation would end on (GAPS.20). A cancel never enters that phase, so its
- * return flight is driven off the monitor stream instead, back to the origin
- * rect the space still has cached because nothing reordered.
- */
-export function DragOverlay(props: DragOverlayProps): ReactElement | null {
-  const { children, style, className, dropAnimation } = props;
-  const { engine } = useDragContext();
-  const view = useDragView();
-  const snapshot = view.snapshot;
-  const activeId = snapshot.activeId;
-  const phase = snapshot.phase;
-
-  const [flight, setFlight] = useState<OverlayFlight | null>(null);
-  const overlayRef = useRef<HTMLDivElement | null>(null);
-  // `flight` mirrored for the monitor callback and the layout effects, which
-  // cannot read the state they are about to set.
-  const flightRef = useRef<OverlayFlight | null>(null);
-  // An end the monitor saw but no flight has measured yet. The monitor runs
-  // inside the event dispatch, before the listeners' re-render commits the
-  // host's onDragEnd reorder to the DOM — measuring there would read the OLD
-  // layout. The consume effect below runs after that commit instead.
-  const pendingEnd = useRef<{
-    readonly id: string;
-    readonly moved: boolean;
-    readonly translate: { readonly x: number; readonly y: number };
-  } | null>(null);
-  // The last drawn translation a live drag event reported. A cancel's own
-  // event reads delta 0 — the snapshot has already reset — so the return
-  // flight's `translate` comes from here instead of the event.
-  const lastDelta = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
-  // The last box the overlay painted while the drag was live: the position a
-  // drop or a cancel animates away from. Written from the measured rect plus
-  // delta each render, which is exactly what the portal is about to paint.
-  const lastBox = useRef<{
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-    moved: boolean;
-  } | null>(null);
-  const phaseRef = useRef(phase);
-  phaseRef.current = phase;
-  // dropAnimation read through a ref inside the effects: a host writes the bag or
-  // the function inline, so its identity changes every render, and an effect that
-  // depended on it would cancel a running flight — or invoke the host's function
-  // a second time — on every unrelated re-render.
-  const dropAnimationRef = useRef(dropAnimation);
-  dropAnimationRef.current = dropAnimation;
-
-  // While a dropAnimation is configured the overlay owns the settle. The claim
-  // is the overlay's lifetime, not the phase's: it is taken on mount and handed
-  // back on unmount, and an unmount mid-settle would strand the controller in
-  // its settling phase with every hook reporting isDragging forever, so the
-  // cleanup settles it through the same notifying path the flight ends on.
-  //
-  // The dep is the BOOLEAN, not the spec: an inline options bag is a new object
-  // every render, and a cleanup keyed on that identity would fire mid-flight —
-  // phase is still "settling" while the animation runs, so it would settle the
-  // drag out from under its own animation.
-  const ownsSettle = dropAnimation !== null;
-  useIsomorphicLayoutEffect(() => {
-    if (engine === null) return undefined;
-    engine.ownsDropSettle = ownsSettle;
-    return () => {
-      engine.ownsDropSettle = false;
-      if (ownsSettle && phaseRef.current === "settling") engine.settleDrop();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [engine, ownsSettle]);
-
-  // Both endings arrive on the monitor stream, because they are the same fact:
-  // the drag is over and the overlay still has a box to fly home with. A cancel
-  // goes straight back — nothing reordered, so the space's cached rect is still
-  // the origin and the flight can start inside the callback. An end only RECORDS
-  // the pending flight: the host's onDragEnd commits in the same batch as the
-  // snapshot that follows, and the consume effect below measures once that
-  // commit is in the document. This one path covers the pointer pipeline's
-  // settling phase and the keyboard lift's transient one alike (GAPS.20).
-  useIsomorphicLayoutEffect(() => {
-    if (engine === null) return undefined;
-    return engine.monitor((event) => {
-      if (dropAnimationRef.current === null || flightRef.current !== null) return;
-      const box = lastBox.current;
-      const id = event.active.id === "" ? undefined : event.active.id;
-      if (box === null || id === undefined) return;
-      if (event.type !== "cancel") lastDelta.current = event.delta;
-      if (event.type === "cancel") {
-        const home = engine.space.rectOf(id);
-        if (home === undefined || (home.width === 0 && home.height === 0)) return;
-        const next: OverlayFlight = {
-          id,
-          mode: "cancel",
-          from: { x: box.x, y: box.y, width: box.width, height: box.height },
-          to: { x: home.x, y: home.y, width: home.width, height: home.height },
-          moved: box.moved,
-          translate: lastDelta.current,
-        };
-        flightRef.current = next;
-        setFlight(next);
-        return;
-      }
-      if (event.type === "end") {
-        pendingEnd.current = { id, moved: box.moved, translate: event.delta };
-      }
-    });
-    // dropAnimation is read through the ref for the same reason as above.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [engine]);
-
-  // The pending end, consumed after the commit that carries the reorder: the
-  // layout effect runs post-mutation, so invalidate-then-measure reads where
-  // the dragged element actually landed. The space's cache only knows scroll
-  // and resize — the reorder that just landed is neither, which is why the
-  // invalidate comes first.
-  useIsomorphicLayoutEffect(() => {
-    if (engine === null) return;
-    const pending = pendingEnd.current;
-    if (pending === null || flightRef.current !== null) return;
-    pendingEnd.current = null;
-    const box = lastBox.current;
-    if (box === null) {
-      engine.settleDrop();
-      return;
-    }
-    engine.space.invalidate(pending.id);
-    const home = engine.space.rectOf(pending.id);
-    if (home === undefined || (home.width === 0 && home.height === 0)) {
-      engine.settleDrop();
-      return;
-    }
-    const next: OverlayFlight = {
-      id: pending.id,
-      mode: "end",
-      from: { x: box.x, y: box.y, width: box.width, height: box.height },
-      to: { x: home.x, y: home.y, width: home.width, height: home.height },
-      moved: pending.moved,
-      translate: pending.translate,
-    };
-    flightRef.current = next;
-    setFlight(next);
-  });
-
-  // The flight itself: one WAAPI animation of the frozen box onto the measured
-  // home for the options forms, the host's own function for the function form —
-  // which owns the visuals and the settle lands when its promise does. Reduced
-  // motion and a zero duration both collapse to the same immediate settle.
-  useIsomorphicLayoutEffect(() => {
-    const node = overlayRef.current;
-    const current = flightRef.current;
-    if (node === null || current === null || engine === null) return undefined;
-    const animationSpec = dropAnimationRef.current;
-    const finish = (): void => {
-      if (flightRef.current !== current) return;
-      flightRef.current = null;
-      setFlight(null);
-      if (current.mode === "end") engine.settleDrop();
-    };
-    if (typeof animationSpec === "function") {
-      const dragged = engine.space
-        .draggables()
-        .find((draggable) => draggable.id === current.id);
-      void Promise.resolve(
-        animationSpec({
-          active: {
-            id: current.id,
-            data: asDragData(draggableData(engine.space, current.id)),
-          },
-          source:
-            dragged === undefined
-              ? null
-              : {
-                  id: dragged.id,
-                  element: dragged.element,
-                  data: asDragData(dragged.data),
-                },
-          element: dragged?.element ?? null,
-          overlay: node,
-          feedbackElement: node,
-          placeholder: null,
-          from: { x: current.from.x, y: current.from.y },
-          to: { x: current.to.x, y: current.to.y },
-          translate: current.translate,
-          moved: current.moved,
-        }),
-      ).then(finish, finish);
-      return undefined;
-    }
-    const options =
-      typeof animationSpec === "object" && animationSpec !== null ? animationSpec : {};
-    const duration = prefersReducedMotionNow() ? 0 : (options.duration ?? DROP_DURATION_MS);
-    const easing = options.easing ?? DROP_EASING;
-    if (duration <= 0 || typeof node.animate !== "function") {
-      finish();
-      return undefined;
-    }
-    const dx = current.to.x - current.from.x;
-    const dy = current.to.y - current.from.y;
-    // Size is only a keyframe when it actually changes: the reference morphs
-    // min/max constraints for the same reason — a same-size drop (every sortable
-    // row) should not pay a layout pass per frame for a no-op.
-    const sizeDiffers =
-      current.from.width !== current.to.width || current.from.height !== current.to.height;
-    const animation = node.animate(
-      [
-        {
-          transform: "translate(0px, 0px)",
-          ...(sizeDiffers
-            ? {
-                width: `${String(current.from.width)}px`,
-                height: `${String(current.from.height)}px`,
-              }
-            : {}),
-        },
-        {
-          transform: `translate(${String(dx)}px, ${String(dy)}px)`,
-          ...(sizeDiffers
-            ? {
-                width: `${String(current.to.width)}px`,
-                height: `${String(current.to.height)}px`,
-              }
-            : {}),
-        },
-      ],
-      { duration, easing },
-    );
-    void animation.finished.then(finish, finish);
-    return () => {
-      animation.cancel();
-    };
-    // dropAnimation is read through the ref: the flight is keyed on `flight`,
-    // and a new spec mid-flight is the host's problem to express as a new drag.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [flight, engine]);
-
-  // The release position tracker: while the drag is live the overlay paints
-  // rect + delta, and this mirrors exactly that box so a flight has a `from`.
-  // Skipped during a flight, when the painted box is the frozen `from` anyway.
-  useIsomorphicLayoutEffect(() => {
-    if (engine === null || flightRef.current !== null) return;
-    if (activeId === undefined) {
-      lastBox.current = null;
-      return;
-    }
-    const rect = engine.space.rectOf(activeId);
-    if (rect === undefined) return;
-    lastBox.current = {
-      x: rect.x + snapshot.delta.x,
-      y: rect.y + snapshot.delta.y,
-      width: rect.width,
-      height: rect.height,
-      moved: snapshot.delta.x !== 0 || snapshot.delta.y !== 0,
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  });
-
-  if (engine === null || typeof document === "undefined") return null;
-  const flying = flight !== null;
-  if (!flying && activeId === undefined) return null;
-
-  let placement: CSSProperties;
-  if (flying && flight !== null) {
-    // The flight's frozen start box: left/top/size stay put and the WAAPI
-    // animation carries the travel on transform + size, so the React style
-    // never fights the animation's own writes.
-    placement = {
-      position: "fixed",
-      left: flight.from.x,
-      top: flight.from.y,
-      width: flight.from.width,
-      height: flight.from.height,
-      // The overlay is decoration over the drag: a pointer event on it must reach the
-      // element underneath, exactly as the reference makes its overlay pointer-transparent.
-      pointerEvents: "none",
-      ...style,
-    };
-  } else {
-    const rect = activeId === undefined ? undefined : engine.space.rectOf(activeId);
-    const delta = snapshot.delta;
-    placement = {
-      position: "fixed",
-      left: (rect?.x ?? 0) + delta.x,
-      top: (rect?.y ?? 0) + delta.y,
-      ...(rect === undefined ? {} : { width: rect.width, height: rect.height }),
-      pointerEvents: "none",
-      ...style,
-    };
-  }
-  return createPortal(
-    createElement(
-      "div",
-      { ref: overlayRef, className, style: placement, "data-drag-overlay": "" },
-      children,
-    ),
-    document.body,
-  );
-}
+LazyMotion.displayName = "LazyMotion";

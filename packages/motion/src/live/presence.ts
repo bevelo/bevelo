@@ -81,6 +81,8 @@ export interface PresenceList<K> {
    * re-render for a change that did not happen.
    */
   readonly entries: readonly PresenceEntry<K>[];
+  /** Change the ordering policy without losing mounted entries. */
+  setMode(mode: PresenceMode): void;
   /**
    * The keys the host wants this render. Call it on every render, including the ones
    * where nothing changed: it is also what turns an "entering" child into "present".
@@ -129,6 +131,14 @@ export interface PresenceList<K> {
    */
   detach(key: K): void;
   /**
+   * Marks an exiting key's stage as settled: the host's safeToRemove. The
+   * observe pass removes the key on its next beat and fires `onSettled`, which
+   * is the same path a natural settle takes — the exit just ends early. An
+   * unknown key or one that is not exiting is a no-op: safeToRemove outside an
+   * exit has nothing to complete.
+   */
+  forceSettle(key: K): void;
+  /**
    * Called once per leaving key, in the frame after which its stage settled: the host
    * unmounts that key here. Returns the unsubscribe.
    */
@@ -140,6 +150,8 @@ export interface PresenceList<K> {
 /** One listed key. `stage` stays undefined until the host attaches one. */
 interface EntryRecord {
   phase: PresenceEntryPhase;
+  /** safeToRemove's mark: the host says the exit is done regardless of the stage. */
+  forcedSettle?: boolean;
   stage: Stage | undefined;
   /** True when the stage belongs to this entry, so every way out of the entry disposes it. */
   owned: boolean;
@@ -185,7 +197,7 @@ function NOOP(): void {}
 /** Creates presence over a keyed list. */
 export function createPresenceList<K>(options: PresenceListOptions): PresenceList<K> {
   const { frame } = options;
-  const mode = resolveMode(options.mode ?? "sync");
+  let mode = resolveMode(options.mode ?? "sync");
   const label = options.name === undefined ? "presence" : "presence:" + options.name;
 
   // Every listed key: present, entering or exiting. Keys the host asked for but wait
@@ -226,7 +238,7 @@ export function createPresenceList<K>(options: PresenceListOptions): PresenceLis
 
   /** A key is over when its stage says so; no stage means nothing is animating. */
   function isSettled(record: EntryRecord): boolean {
-    return record.stage === undefined || record.stage.settled;
+    return record.stage === undefined || record.stage.settled || record.forcedSettle === true;
   }
 
   /** The render order: live keys in the host's order, leaving keys per the mode. */
@@ -437,6 +449,7 @@ export function createPresenceList<K>(options: PresenceListOptions): PresenceLis
       // its stage: that is what lets the element animate out at all.
       for (const [key, record] of records) {
         if (wanted.has(key) || record.phase === "exiting") continue;
+        delete record.forcedSettle;
         record.phase = "exiting";
       }
 
@@ -455,7 +468,10 @@ export function createPresenceList<K>(options: PresenceListOptions): PresenceLis
         // same stage, and the exit reverses from where it is. Rejected alternative:
         // treating the reappearance as a fresh child, which remounts the element and
         // restarts the enter from its first pixel.
-        if (record.phase === "exiting") record.phase = "present";
+        if (record.phase === "exiting") {
+          record.phase = "present";
+          delete record.forcedSettle;
+        }
       }
 
       desired = [...keys];
@@ -472,6 +488,14 @@ export function createPresenceList<K>(options: PresenceListOptions): PresenceLis
       }
       // The render also covers a pure reorder, where no phase changed but the order did.
       if (render()) frame.request();
+    },
+
+    setMode(next: PresenceMode): void {
+      const resolved = resolveMode(next);
+      if (mode === resolved || disposed) return;
+      mode = resolved;
+      const started = startHeld();
+      if (render() || started) frame.request();
     },
 
     attach(key: K, stage: Stage, attachOptions: PresenceAttachOptions = {}): void {
@@ -514,6 +538,18 @@ export function createPresenceList<K>(options: PresenceListOptions): PresenceLis
       // fresh entering entry rather than reviving a detach.
       const started = startHeld();
       if (render() || started) frame.request();
+    },
+
+    forceSettle(key: K): void {
+      if (disposed) return;
+      const record = records.get(key);
+      // Only an exiting key has a settle to force: entering/present keys are not
+      // leaving, and safeToRemove on them has nothing to complete.
+      if (record === undefined || record.phase !== "exiting") return;
+      record.forcedSettle = true;
+      // The observe job only runs on requested frames; without this the mark
+      // would sit until something else happened to ask for one.
+      frame.request();
     },
 
     onSettled(listener: (key: K) => void): () => void {

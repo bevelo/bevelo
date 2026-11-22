@@ -196,21 +196,32 @@ function parseColor(input: string): ParsedValue | undefined {
  * already in place.
  */
 function parseComplex(text: string): ParsedValue | undefined {
+  // Hex colours are one CSS token, not a run of digits. Normalising them before
+  // number extraction preserves leading zeroes and gives every notation the same
+  // four rgba lanes, so a shadow can travel between hex and functional colours.
+  const normalized = text.replace(
+    /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{4}|[0-9a-f]{3})(?![0-9a-f])/gi,
+    (token, offset: number) => {
+      if (/url\(\s*$/i.test(text.slice(0, offset))) return token;
+      const color = parseColor(token);
+      return color?.kind === "color" ? formatColor(color) : token;
+    },
+  );
   // A local regex per call: a global regex keeps state in `lastIndex`, and a shared
   // one breaks the moment two parses nest or interleave.
   const token = /(?<![A-Za-z_])-?(?:\d+\.?\d*|\.\d+)/g;
   const values: number[] = [];
   let format = "";
   let cursor = 0;
-  for (let match = token.exec(text); match !== null; match = token.exec(text)) {
+  for (let match = token.exec(normalized); match !== null; match = token.exec(normalized)) {
     const parsed = Number.parseFloat(match[0]);
     if (!Number.isFinite(parsed)) continue;
-    format += `${text.slice(cursor, match.index)}\u0000`;
+    format += `${normalized.slice(cursor, match.index)}\u0000`;
     values.push(parsed);
     cursor = match.index + match[0].length;
   }
   if (values.length === 0) return undefined;
-  format += text.slice(cursor);
+  format += normalized.slice(cursor);
   const slots = values.length;
   return {
     kind: "complex",
