@@ -148,7 +148,7 @@ presence in the adapter and whether any test file names it:
 | stage | x |  |  |  |  |
 | steps | x | x |  |  |  |
 | steps-parts | x | x | o |  |  |
-| switch | x | x | x | o | x |
+| switch | x | x | x | x | x |
 | switch-parts | x | x | x |  |  |
 | table | x | x | x | x |  |
 | table-parts | x | x | x |  |  |
@@ -184,4 +184,4 @@ presence in the adapter and whether any test file names it:
 | waterfall-chart-parts | x | x | o |  |  |
 | waterfall-parts | x | x | o |  |  |
 
-Coverage: 403/558 component-adapter cells have test evidence; 155 gaps.
+Coverage: 404/558 component-adapter cells have test evidence; 154 gaps.
