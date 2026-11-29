@@ -20,42 +20,19 @@
 // @experimental — the core primitive is new; the shape may change in any minor
 // release.
 
-import { For, Show, createEffect, createMemo, createSignal, onCleanup, splitProps } from "solid-js";
+import { For, Show, createEffect, createSignal, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import {
-  POINT_ANCHOR_ATTRIBUTE,
-  bindSurface,
-  createMenuPanel,
-  createPanelHandlers,
-  enabledIndex,
-  isInsideMenu,
-  pointAnchor,
-  writeSurface,
-} from "@ui-kit/core/bindings/menu-panel";
-import type { KeyboardContext, MenuRuntimeStore, PanelHandlers } from "@ui-kit/core/bindings/menu-panel";
 import { createElement as createDescription } from "@ui-kit/core";
 import type {
   Description,
-  DismissReason,
   LayerPhase,
-  LayerPresence,
   Placement,
   Schedule,
 } from "@ui-kit/core";
-import {
-  bindLayerPresence,
-  whenSettled,
-} from "@ui-kit/core";
-import {
-  MENU_ITEM_SELECTOR,
-  MENU_ROOT_KEY,
-  MENU_SUBMENU_PLACEMENT,
-  menuPrimitive,
-} from "@ui-kit/core/primitives/menu";
+import { menuPrimitive } from "@ui-kit/core/primitives/menu";
 import type {
   PrimitiveMenuApi,
   PrimitiveMenuCommandNode,
-  PrimitiveMenuFocusTarget,
   PrimitiveMenuGroupNode,
   PrimitiveMenuItem,
   PrimitiveMenuOpenReason,
@@ -120,31 +97,6 @@ function rootStyle(style: JSX.CSSProperties | string | undefined): JSX.CSSProper
   return { position: "fixed", left: "0", top: "0", ...style };
 }
 
-interface PanelSpec {
-  readonly element: () => HTMLElement | null;
-  readonly active: () => boolean;
-  readonly anchor: () => Element | undefined;
-  readonly placement: () => Placement;
-  readonly onDismiss: (reason: DismissReason, event: Event) => boolean | void;
-  readonly handlers: PanelHandlers | undefined;
-}
-
-/** One panel's DOM life, from core's `createMenuPanel`, re-applied whenever what it reads changes. */
-function usePanelRuntime(key: string, store: MenuRuntimeStore, spec: PanelSpec): void {
-  const binding = createMenuPanel(key, store);
-  createEffect(() => {
-    binding.sync({
-      element: spec.element(),
-      active: spec.active(),
-      anchor: spec.anchor(),
-      placement: spec.placement(),
-      onDismiss: spec.onDismiss,
-      handlers: spec.handlers,
-    });
-  });
-  onCleanup(() => binding.dispose());
-}
-
 /**
  * Host props with a lazy `children` getter.
  *
@@ -204,8 +156,6 @@ function descriptionContent(children: readonly unknown[] | undefined): JSX.Eleme
 
 interface NodeProps {
   readonly handle: MenuHandleInternals;
-  readonly store: MenuRuntimeStore;
-  readonly dismiss: (reason: DismissReason, event: Event) => boolean | void;
 }
 
 function MenuPart(props: {
@@ -242,12 +192,7 @@ function MenuGroupNode(
             {props.node.item.label}
           </MenuPart>
         </Show>,
-        <MenuNodes
-          handle={props.handle}
-          store={props.store}
-          dismiss={props.dismiss}
-          nodes={props.node.children}
-        />,
+        <MenuNodes handle={props.handle} nodes={props.node.children} />,
       ] as unknown as JSX.Element)),
     undefined,
     { index: props.node.index },
@@ -257,7 +202,7 @@ function MenuGroupNode(
 function MenuItemNode(
   props: NodeProps & { readonly node: PrimitiveMenuCommandNode },
 ): JSX.Element {
-  const { handle, node, store, dismiss } = props;
+  const { handle, node } = props;
 
   const children = once((): JSX.Element =>
     [
@@ -286,8 +231,6 @@ function MenuItemNode(
         {(_present) => (
           <SubmenuPanelNode
             handle={handle}
-            store={store}
-            dismiss={dismiss}
             panel={node.panel as PrimitiveMenuPanelNode}
           />
         )}
@@ -298,18 +241,7 @@ function MenuItemNode(
     handle,
     "item",
     () =>
-      lazyHost(
-        {
-          ref: (element: HTMLElement | null) => {
-            if (element === null) {
-              store.items.delete(node.key);
-              return;
-            }
-            store.items.set(node.key, element);
-          },
-        },
-        children,
-      ),
+      lazyHost({}, children),
     undefined,
     { index: node.index },
   );
@@ -338,73 +270,16 @@ interface SubmenuPanelProps extends NodeProps {
 }
 
 function SubmenuPanelNode(props: SubmenuPanelProps): JSX.Element {
-  const { handle, panel, store, dismiss } = props;
-  const api = handle.instance.api as PrimitiveMenuApi;
-  const [element, setElement] = createSignal<HTMLElement | null>(null);
-  const context = createMemo<KeyboardContext>(() => ({
-    api,
-    store,
-    panelKey: panel.key,
-    isRoot: false,
-    panel: () => element(),
-  }));
-  const handlers = createPanelHandlers(() => context());
-  let wait: (() => void) | null = null;
-
-  usePanelRuntime(panel.key, store, {
-    element: () => element(),
-    active: () => !panel.exiting,
-    anchor: () => store.items.get(panel.key) ?? undefined,
-    placement: () => MENU_SUBMENU_PLACEMENT,
-    onDismiss: dismiss,
-    handlers,
-  });
-
-  createEffect(() => {
-    const node = element();
-    if (!panel.exiting) {
-      wait?.();
-      wait = null;
-      return;
-    }
-    if (node === null) {
-      api.endSubmenuExit(panel.key);
-      return;
-    }
-    if (wait === null) {
-      wait = whenSettled(node, () => {
-        wait = null;
-        api.endSubmenuExit(panel.key);
-      });
-    }
-  });
-
-  onCleanup(() => {
-    wait?.();
-    wait = null;
-  });
-
   return usePart(
-    handle,
+    props.handle,
     "submenu",
     () =>
       lazyHost(
-        {
-          ref: (node: HTMLElement | null) => {
-            setElement(node);
-            if (node === null) {
-              store.panels.delete(panel.key);
-              return;
-            }
-            store.panels.set(panel.key, node);
-          },
-        },
-        once(() => (
-          <MenuNodes handle={handle} nodes={panel.children} store={store} dismiss={dismiss} />
-        )),
+        {},
+        once(() => <MenuNodes handle={props.handle} nodes={props.panel.children} />),
       ),
     undefined,
-    { index: panel.index, portal: true },
+    { index: props.panel.index, portal: true },
   );
 }
 
@@ -464,15 +339,9 @@ export function Menu(props: MenuProps): JSX.Element {
     return handle.instance.get() as PrimitiveMenuState;
   };
 
-  const store: MenuRuntimeStore = { items: new Map(), panels: new Map(), engines: new Map() };
-
-  const [panelElement, setPanelElement] = createSignal<HTMLElement | null>(null);
-  let contextAnchor: Element | null = null;
-  const [surfaceElement, setSurfaceElement] = createSignal<HTMLElement | null>(null);
-  let surfaceWritten: Map<string, string | null> = new Map();
-  let surfaceRelease: (() => void) | null = null;
-
   // ---- the tree, cached by structure -------------------------------------
+  // Solid's <For> walks an array by item identity, so a fresh node object per
+  // notify would recreate every row and throw focus away on a highlight change.
   let cache: { key: string; nodes: readonly PrimitiveMenuTreeNode[] } | undefined;
   const tree = (): readonly PrimitiveMenuTreeNode[] => {
     const current = kernel();
@@ -484,187 +353,10 @@ export function Menu(props: MenuProps): JSX.Element {
     return cache.nodes;
   };
 
-  // ---- dismissals --------------------------------------------------------
-  const rootDismiss = (reason: DismissReason, event: Event): boolean => {
-    if (reason === "escape-key") {
-      api.close();
-      return true;
-    }
-    if (isInsideMenu(event.target, store, local.anchor?.(), surfaceElement())) {
-      return false;
-    }
-    api.close();
-    return true;
-  };
-
-  const submenuDismiss = (reason: DismissReason, event: Event): boolean => {
-    if (reason === "escape-key") {
-      api.closeSubmenu();
-      return true;
-    }
-    if (isInsideMenu(event.target, store, local.anchor?.(), surfaceElement())) {
-      api.closeSubmenu();
-      return false;
-    }
-    api.close();
-    return true;
-  };
-
-  const rootContext: KeyboardContext = {
-    api,
-    store,
-    panelKey: MENU_ROOT_KEY,
-    isRoot: true,
-    panel: () => panelElement(),
-  };
-  const rootHandlers = createPanelHandlers(() => rootContext);
-
-  usePanelRuntime(MENU_ROOT_KEY, store, {
-    element: () => panelElement(),
-    active: () => state().open,
-    anchor: () => contextAnchor ?? local.anchor?.(),
-    placement: () => local.placement ?? "bottom-start",
-    onDismiss: rootDismiss,
-    handlers: rootHandlers,
-  });
-
-  // ---- presence ----------------------------------------------------------
-  let presence: { element: HTMLElement; presence: LayerPresence } | null = null;
-  createEffect(() => {
-    const node = panelElement();
-    if (node === null) {
-      presence?.presence.stop();
-      presence = null;
-      return;
-    }
-    if (presence === null || presence.element !== node) {
-      presence?.presence.stop();
-      presence = {
-        element: node,
-        presence: bindLayerPresence(node, {
-          isOpen: api.isOpen,
-          phase: (next) => api.setPhase(next),
-        }),
-      };
-    }
-    presence.presence.update();
-  });
-  onCleanup(() => {
-    presence?.presence.stop();
-    presence = null;
-  });
-
-  // ---- pending focus -----------------------------------------------------
-  createEffect(() => {
-    const current = kernel();
-    const target: PrimitiveMenuFocusTarget | undefined = current.pendingFocus;
-    if (target === undefined) {
-      return;
-    }
-    if (target.kind === "item") {
-      store.items.get(target.key)?.focus();
-      api.clearPendingFocus(target);
-      return;
-    }
-    const panel = target.key === MENU_ROOT_KEY
-      ? panelElement()
-      : store.panels.get(target.key) ?? null;
-    if (panel === null) {
-      if (!api.isOpen()) {
-        api.clearPendingFocus(target);
-      }
-      return;
-    }
-    const engine = store.engines.get(target.key);
-    const index = enabledIndex(panel);
-    if (index >= 0) {
-      if (engine !== undefined) {
-        engine.focus(index);
-      } else {
-        panel.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR)[index]?.focus();
-      }
-    } else if (target.key !== MENU_ROOT_KEY) {
-      panel.focus();
-    }
-    api.clearPendingFocus(target);
-  });
-
-  // ---- the context anchor's lifetime -------------------------------------
-  let wasOpen = false;
-  createEffect(() => {
-    const current = kernel();
-    const now = api.isOpen();
-    if (wasOpen && !now) {
-      const marker = contextAnchor;
-      if (marker !== null && marker.hasAttribute(POINT_ANCHOR_ATTRIBUTE)) {
-        marker.remove();
-      }
-      contextAnchor = null;
-    }
-    wasOpen = now;
-    if (now && !current.contextOpen && contextAnchor !== null) {
-      const marker = contextAnchor;
-      if (marker.hasAttribute(POINT_ANCHOR_ATTRIBUTE)) {
-        marker.remove();
-      }
-      contextAnchor = null;
-    }
-  });
-
-  // ---- the context area --------------------------------------------------
-  const openFromContext = (next: Element): void => {
-    api.cancel();
-    const previous = contextAnchor;
-    if (previous !== null && previous !== next && previous.hasAttribute(POINT_ANCHOR_ATTRIBUTE)) {
-      previous.remove();
-    }
-    contextAnchor = next;
-    if (api.isOpen()) {
-      // A second right-click in the area moves the open panel: the anchor is a
-      // signal the runtime effect reads, so the position follows.
-      return;
-    }
-    api.open("context-menu");
-  };
-
-  createEffect(() => {
-    // The surface's open state is a function of the panel's, so this effect has
-    // to follow the instance as well as the host's getter.
-    handle.revision();
-    const next = local.contextTrigger?.() ?? null;
-    if (next !== surfaceElement()) {
-      surfaceRelease?.();
-      surfaceRelease = null;
-      setSurfaceElement(next);
-      surfaceWritten = new Map();
-      if (next !== null) {
-        surfaceRelease = bindSurface(
-          next,
-          openFromContext,
-          () => pointAnchor(next.ownerDocument, contextAnchor as HTMLElement | null),
-          surfaceWritten,
-        );
-      }
-    }
-    const current = surfaceElement();
-    if (current !== null) {
-      writeSurface(current, surfaceWritten, {
-        "data-slot": "menu-context-trigger",
-        "data-state": api.isOpen() && contextAnchor !== null ? "open" : "closed",
-      });
-    }
-  });
-
-  onCleanup(() => {
-    surfaceRelease?.();
-    surfaceRelease = null;
-    const marker = contextAnchor;
-    if (marker !== null && marker.hasAttribute(POINT_ANCHOR_ATTRIBUTE)) {
-      marker.remove();
-    }
-    contextAnchor = null;
-    api.cancel();
-  });
+  // The panel element only feeds the host's handle; every other element concern
+  // (positioning, dismissal, presence, focus, the context area) is the core
+  // runtime's, bound through the slots.
+  const [panelElement, setPanelElement] = createSignal<HTMLElement | null>(null);
 
   // ---- the handle the host holds -----------------------------------------
   createEffect(() => {
@@ -691,14 +383,7 @@ export function Menu(props: MenuProps): JSX.Element {
           class: local.class,
           className: local.className,
           style: rootStyle(local.style),
-          ref: (node: HTMLElement | null) => {
-            setPanelElement(node);
-            if (node === null) {
-              store.panels.delete(MENU_ROOT_KEY);
-              return;
-            }
-            store.panels.set(MENU_ROOT_KEY, node);
-          },
+          ref: setPanelElement,
         },
         once(
           () => (
@@ -706,8 +391,6 @@ export function Menu(props: MenuProps): JSX.Element {
               <MenuNodes
                 handle={handle as unknown as MenuHandleInternals}
                 nodes={tree()}
-                store={store}
-                dismiss={submenuDismiss}
               />
             </Show>
           ),

@@ -1,30 +1,12 @@
 // The Vue adapter for `Menu` on the headless path: the primitive owns the tree,
-// the typeahead, the hover intent, and the dismissal arbitration; core's panel
-// bindings own positioning, presence, and keyboard roving; Vue owns the
-// recursive vnode rendering, the context-menu surface binding, and the point
-// anchor a right-click needs (a zero-sized fixed marker in the layer root).
+// the typeahead, the hover intent, and the dismissal arbitration; core's slot
+// bindings own every element concern (positioning, presence, roving focus, the
+// context area); Vue owns the recursive vnode rendering.
 //
 // @stable — follows semver.
 
-import { defineComponent, h, Fragment, ref, watchPostEffect, onBeforeUnmount, computed } from "vue";
-import {
-  menuPrimitive,
-  resolvePlacement,
-  createMenuPanel,
-  createPanelHandlers,
-  bindLayerPresence,
-  isInsideMenu,
-  whenSettled,
-  MENU_ROOT_KEY,
-  MENU_SUBMENU_PLACEMENT,
-} from "@ui-kit/core";
-import {
-  POINT_ANCHOR_ATTRIBUTE,
-  bindSurface,
-  pointAnchor,
-  writeSurface,
-  type SurfaceAction,
-} from "@ui-kit/core/bindings/menu-panel";
+import { defineComponent, h, Fragment, onBeforeUnmount, computed } from "vue";
+import { menuPrimitive, resolvePlacement } from "@ui-kit/core";
 import type {
   PrimitiveMenuApi,
   PrimitiveMenuTreeNode,
@@ -32,11 +14,6 @@ import type {
   PrimitiveMenuGroupNode,
   PrimitiveMenuSeparatorNode,
   PrimitiveMenuPanelNode,
-  MenuRuntimeStore,
-  MenuPanel,
-  KeyboardContext,
-  DismissReason,
-  LayerPresence,
   PanelPosition,
   Child,
 } from "@ui-kit/core";
@@ -46,23 +23,6 @@ import { descriptionNodes } from "./describe";
 import type { VNode } from "vue";
 
 const BASE_STYLE = { position: "fixed", left: "0", top: "0" } as const;
-
-/** One submenu or root panel's runtime: its positioning binding, keyboard
- * handlers, and the exit-settlement waiter. Managed imperatively against the
- * render-pass metadata, since panels come and go with the tree. */
-interface PanelRuntime {
-  readonly key: string;
-  readonly binding: MenuPanel;
-  readonly context: KeyboardContext;
-  readonly handlers: unknown;
-  element: HTMLElement | null;
-  exiting: boolean;
-  isRoot: boolean;
-  placement: unknown;
-  position: PanelPosition | undefined;
-  anchor: () => Element | undefined;
-  wait: (() => void) | null;
-}
 
 export const Menu = defineComponent({
   name: "Menu",
@@ -119,6 +79,9 @@ export const Menu = defineComponent({
       if (props.defaultOpen !== undefined) options["defaultOpen"] = props.defaultOpen;
       if (props.anchor !== undefined) options["anchor"] = props.anchor;
       options["placement"] = placement.value;
+      // A thunk, not the object: the kernel's payload diff exempts function
+      // identities, and a fresh object would resynchronize state every pass.
+      options["position"] = () => rootPosition.value;
       if (props.label !== undefined) options["label"] = props.label;
       if (props.closeOnSelect !== undefined) options["closeOnSelect"] = props.closeOnSelect;
       if (props.hoverDelay !== undefined) options["hoverDelay"] = props.hoverDelay;
@@ -136,253 +99,7 @@ export const Menu = defineComponent({
     if (controller !== undefined) {
       controller.api = api;
     }
-
-    const store: MenuRuntimeStore = { items: new Map(), panels: new Map(), engines: new Map() };
-
-    const panelElement = ref<HTMLElement | null>(null);
-    const contextAnchor = ref<Element | null>(null);
-    const surfaceElement = ref<HTMLElement | null>(null);
-    let surfaceWritten: Map<string, string | null> | null = null;
-    let surfaceRelease: (() => void) | null = null;
-
-    const isInside = (target: unknown): boolean =>
-      isInsideMenu(target as EventTarget | null, store, (props.anchor as (() => Element | undefined) | undefined)?.(), surfaceElement.value as HTMLElement | null);
-
-    // The root panel's dismissal: escape closes everything; a press inside the
-    // menu family (any panel, the anchor, the context surface) is not a dismissal.
-    const rootDismiss = (reason: DismissReason, event: Event): boolean => {
-      if (reason === "escape-key") {
-        api.close();
-        return true;
-      }
-      if (isInside(event.target)) {
-        return false;
-      }
-      api.close();
-      return true;
-    };
-    // A submenu's dismissal closes only itself when the press stays inside the
-    // family; outside, the whole menu closes.
-    const submenuDismiss = (reason: DismissReason, event: Event): boolean => {
-      if (reason === "escape-key") {
-        api.closeSubmenu();
-        return true;
-      }
-      if (isInside(event.target)) {
-        api.closeSubmenu();
-        return false;
-      }
-      api.close();
-      return true;
-    };
-
-    // ---- Panel runtimes, keyed by panel key. Created on demand as the tree
-    // renders panels, disposed when their panel leaves the DOM. ----
-    const runtimes = new Map<string, PanelRuntime>();
-    const runtimeFor = (key: string, isRoot: boolean): PanelRuntime => {
-      let runtime = runtimes.get(key);
-      if (runtime === undefined) {
-        const binding = createMenuPanel(key, store);
-        const context: KeyboardContext = {
-          api,
-          store,
-          panelKey: key,
-          isRoot,
-          panel: () => runtime!.element,
-        };
-        runtime = {
-          key,
-          binding,
-          context,
-          handlers: createPanelHandlers(() => context),
-          element: null,
-          exiting: false,
-          isRoot,
-          placement: isRoot ? placement.value : MENU_SUBMENU_PLACEMENT,
-          position: undefined,
-          anchor: () => undefined,
-          wait: null,
-        };
-        runtimes.set(key, runtime);
-      }
-      return runtime;
-    };
-    const disposeRuntime = (runtime: PanelRuntime): void => {
-      runtime.wait?.();
-      runtime.wait = null;
-      runtime.binding.dispose();
-      runtimes.delete(runtime.key);
-    };
-
-    // Render-pass metadata: which panel keys the current tree carries, with
-    // their exit state. Refreshed on every render; the post-effect syncs.
-    const treePanels = new Map<string, { exiting: boolean }>();
-
-    const rootRuntime = runtimeFor(MENU_ROOT_KEY, true);
-
-    let presence: { element: HTMLElement; presence: LayerPresence } | null = null;
-    let wasOpen = false;
-
-    const surfaceAction: { current: SurfaceAction } = {
-      current: {
-        openFromContext: () => {},
-      },
-    };
-    surfaceAction.current = {
-      openFromContext(next: Element): void {
-        api.cancel();
-        const previous = contextAnchor.value;
-        if (previous !== null && previous !== next && previous.hasAttribute(POINT_ANCHOR_ATTRIBUTE)) {
-          (previous as HTMLElement).remove();
-        }
-        contextAnchor.value = next;
-        if (api.isOpen()) {
-          // The panel is already up: re-anchor it at once, outside a render.
-          syncPanels();
-          return;
-        }
-        api.open("context-menu");
-      },
-    };
-
-    function syncPanels(): void {
-      const state = handle.state as unknown as { open?: boolean; contextOpen?: boolean };
-      // Root panel.
-      rootRuntime.element = panelElement.value;
-      rootRuntime.placement = placement.value;
-      rootRuntime.position = rootPosition.value;
-      rootRuntime.anchor = () =>
-        contextAnchor.value ?? (props.anchor as (() => Element | undefined) | undefined)?.();
-      rootRuntime.binding.sync({
-        element: rootRuntime.element,
-        active: state.open === true,
-        anchor: rootRuntime.anchor(),
-        placement: placement.value,
-        position: rootPosition.value,
-        onDismiss: rootDismiss,
-        handlers: rootRuntime.handlers as never,
-      });
-
-      // Submenu panels from the render-pass metadata.
-      for (const [key, meta] of treePanels) {
-        const runtime = runtimeFor(key, false);
-        runtime.exiting = meta.exiting;
-        runtime.element = store.panels.get(key) ?? null;
-        runtime.anchor = () => store.items.get(key) ?? undefined;
-        runtime.binding.sync({
-          element: runtime.element,
-          active: !meta.exiting,
-          anchor: runtime.anchor(),
-          placement: MENU_SUBMENU_PLACEMENT,
-          position: undefined,
-          onDismiss: submenuDismiss,
-          handlers: runtime.handlers as never,
-        });
-
-        // Exit settlement: an exiting submenu leaves the tree once its motion
-        // settles; without an element there is nothing to wait for.
-        if (!meta.exiting) {
-          runtime.wait?.();
-          runtime.wait = null;
-        } else if (runtime.element === null) {
-          api.endSubmenuExit(key);
-        } else if (runtime.wait === null) {
-          const node = runtime.element;
-          runtime.wait = whenSettled(node, () => {
-            runtime.wait = null;
-            api.endSubmenuExit(key);
-          });
-        }
-      }
-
-      // Dispose runtimes whose panels the tree no longer carries (except root).
-      for (const [key, runtime] of [...runtimes]) {
-        if (key !== MENU_ROOT_KEY && !treePanels.has(key)) {
-          disposeRuntime(runtime);
-        }
-      }
-
-      // Root panel presence: motion phases feed the primitive's `setPhase`.
-      const node = panelElement.value;
-      if (node === null) {
-        presence?.presence.stop();
-        presence = null;
-      } else {
-        if (presence === null || presence.element !== node) {
-          presence?.presence.stop();
-          presence = {
-            element: node,
-            presence: bindLayerPresence(node, {
-              isOpen: () => api.isOpen(),
-              phase: (next) => api.setPhase(next),
-            }),
-          };
-        }
-        presence.presence.update();
-      }
-
-      // The point anchor dies with the menu, or when the open stops being a
-      // context open (a keyboard open re-anchored to an element, say).
-      const now = api.isOpen();
-      if (wasOpen && !now) {
-        const marker = contextAnchor.value;
-        if (marker !== null && marker.hasAttribute(POINT_ANCHOR_ATTRIBUTE)) {
-          (marker as HTMLElement).remove();
-        }
-        contextAnchor.value = null;
-      }
-      wasOpen = now;
-      if (now && state.contextOpen !== true && contextAnchor.value !== null) {
-        const marker = contextAnchor.value;
-        if (marker.hasAttribute(POINT_ANCHOR_ATTRIBUTE)) {
-          (marker as HTMLElement).remove();
-        }
-        contextAnchor.value = null;
-      }
-
-      // The context surface: bind once per element, write open state per commit.
-      const next = (props.contextTrigger as (() => HTMLElement | null) | undefined)?.() ?? null;
-      if (next !== surfaceElement.value) {
-        surfaceRelease?.();
-        surfaceRelease = null;
-        surfaceElement.value = next;
-        surfaceWritten = next === null ? null : new Map<string, string | null>();
-        if (next !== null) {
-          surfaceRelease = bindSurface(
-            next,
-            surfaceAction,
-            () => pointAnchor(next.ownerDocument, contextAnchor.value as HTMLElement | null),
-            surfaceWritten ?? new Map<string, string | null>(),
-          );
-        }
-      }
-      const current = surfaceElement.value;
-      if (current !== null && surfaceWritten !== null) {
-        writeSurface(current, surfaceWritten, {
-          "data-slot": "menu-context-trigger",
-          "data-state": api.isOpen() && contextAnchor.value !== null ? "open" : "closed",
-        });
-      }
-    }
-
-    watchPostEffect(() => {
-      void handle.revision.value;
-      syncPanels();
-    });
     onBeforeUnmount(() => {
-      surfaceRelease?.();
-      surfaceRelease = null;
-      presence?.presence.stop();
-      presence = null;
-      const marker = contextAnchor.value;
-      if (marker !== null && marker.hasAttribute(POINT_ANCHOR_ATTRIBUTE)) {
-        (marker as HTMLElement).remove();
-      }
-      contextAnchor.value = null;
-      for (const runtime of [...runtimes.values()]) {
-        disposeRuntime(runtime);
-      }
-      api.cancel();
       if (controller !== undefined) {
         delete controller.api;
       }
@@ -445,31 +162,13 @@ export const Menu = defineComponent({
       }
       return renderPart(handle as never, "item", {
         key: "item:" + node.key,
-        ref: (element: unknown) => {
-          if (element === null || element === undefined) {
-            store.items.delete(node.key);
-            return;
-          }
-          store.items.set(node.key, element as HTMLElement);
-        },
       }, children as never, { index: node.index });
     };
 
-    const renderSubmenuPanel = (panel: PrimitiveMenuPanelNode, itemKey: string): any => {
-      // Record the panel in the render-pass metadata so the post-effect syncs
-      // its runtime (positioning, dismissal, exit settlement).
-      treePanels.set(panel.key, { exiting: panel.exiting === true });
-      return renderPart(handle as never, "submenu", {
+    const renderSubmenuPanel = (panel: PrimitiveMenuPanelNode, itemKey: string): any =>
+      renderPart(handle as never, "submenu", {
         key: "panel:" + itemKey,
-        ref: (element: unknown) => {
-          if (element === null || element === undefined) {
-            store.panels.delete(panel.key);
-            return;
-          }
-          store.panels.set(panel.key, element as HTMLElement);
-        },
       }, [h(Fragment, null, renderNodes(panel.children) as never)], { index: panel.index, portal: true });
-    };
 
     const containerElement =
       typeof props.container === "function" ? (props.container as () => HTMLElement)() : (props.container as HTMLElement | undefined);
@@ -482,7 +181,6 @@ export const Menu = defineComponent({
       // `showing` is the root part's state, not the instance's: it folds the
       // presence phase into whether the tree renders at all.
       const rootState = (handle.part("root") as { state?: { showing?: boolean } } | undefined)?.state ?? {};
-      treePanels.clear();
       const children = rootState.showing === true
         ? renderNodes(api.nodes())
         : null;
@@ -497,14 +195,6 @@ export const Menu = defineComponent({
       }
       return renderPart(handle as never, "root", {
         ...host,
-        ref: (node: unknown) => {
-          panelElement.value = node instanceof HTMLElement ? node : null;
-          if (node === null || node === undefined) {
-            store.panels.delete(MENU_ROOT_KEY);
-          } else {
-            store.panels.set(MENU_ROOT_KEY, node as HTMLElement);
-          }
-        },
       }, children === null ? undefined : children as never, { portal: true });
     };
   },
