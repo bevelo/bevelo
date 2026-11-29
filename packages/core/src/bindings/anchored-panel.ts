@@ -14,7 +14,7 @@
 //
 // @experimental — the shape may change in any minor release.
 
-import { bindDismissals, bindLayerPresence, focusFirst, lockScroll, rememberFocus, setInertOuter, trapFocus } from "@ui-kit/dom";
+import { bindDismissals, bindLayerPresence, focusFirst, lockScroll, rememberFocus, setInertOuter, trackFocusHeld, trapFocus } from "@ui-kit/dom";
 import type { DismissReason, LayerPhase, LayerPresence } from "@ui-kit/dom";
 import { positionElement } from "../engines/positioning";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
@@ -57,7 +57,7 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
   let releaseFocus: ReturnType<typeof rememberFocus> | undefined;
   // Kept from focus events: the close render may empty the panel before the
   // release runs, and the document cannot say where focus was then.
-  let focusHeld = false;
+  let focusTracker: ReturnType<typeof trackFocusHeld> | undefined;
   let binding: PositionBinding | undefined;
   let boundAnchor: Element | undefined;
   let boundPlacement: Placement | undefined;
@@ -65,18 +65,6 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
   // but the placement applies on the next measurement without a rebuild.
   const position: MutablePositionOptions = {};
   let reduced: (() => boolean) | undefined;
-
-  const onFocusIn = (): void => {
-    focusHeld = true;
-  };
-  const onFocusOut = (event: FocusEvent): void => {
-    const target = event.target;
-    // A removed node loses focus with no related target; that is the panel's own
-    // close emptying it, not a move to decide about.
-    if (target instanceof Node && !target.isConnected) return;
-    const next = event.relatedTarget;
-    focusHeld = next instanceof Node && element !== null && element.contains(next);
-  };
 
   const unposition = (): void => {
     binding?.destroy();
@@ -93,9 +81,7 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
     }
     if (options.modal === true) {
       releaseFocus = rememberFocus();
-      focusHeld = true;
-      panel.addEventListener("focusin", onFocusIn);
-      panel.addEventListener("focusout", onFocusOut);
+      focusTracker = trackFocusHeld(panel, true);
       releaseTrap = trapFocus(panel);
       releaseInert = setInertOuter(true, [panel]);
       releaseScroll = lockScroll(panel.ownerDocument);
@@ -116,12 +102,15 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
     unposition();
     if (element !== null) {
       element.removeAttribute("data-placement");
-      element.removeEventListener("focusin", onFocusIn);
-      element.removeEventListener("focusout", onFocusOut);
-      if (releaseFocus !== undefined) releaseFocus({ panel: element, tookFocus: true, focusInside: focusHeld });
+      const held = focusTracker?.held() ?? false;
+      focusTracker?.release();
+      focusTracker = undefined;
+      if (releaseFocus !== undefined) releaseFocus({ panel: element, tookFocus: true, focusInside: held });
+    } else {
+      focusTracker?.release();
+      focusTracker = undefined;
     }
     releaseFocus = undefined;
-    focusHeld = false;
   };
 
   return {

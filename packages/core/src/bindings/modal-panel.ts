@@ -11,7 +11,7 @@
 //
 // @experimental — the shape may change in any minor release.
 
-import { bindDismissals, bindLayerPresence, focusFirst, pushLayer, rememberFocus, trapFocus } from "@ui-kit/dom";
+import { bindDismissals, bindLayerPresence, focusFirst, pushLayer, rememberFocus, trackFocusHeld, trapFocus } from "@ui-kit/dom";
 import type { DismissReason, Layer, LayerPhase, LayerPresence } from "@ui-kit/dom";
 
 /** What the panel's primitive offers the binding. */
@@ -54,20 +54,8 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
   let tookFocus = false;
   // Whether focus is inside the panel, kept from focus events: a framework may
   // remove the panel before the release runs, and the document cannot answer then.
-  let focusHeld = false;
+  let focusTracker: ReturnType<typeof trackFocusHeld> | undefined;
   let reduced: (() => boolean) | undefined;
-
-  const onFocusIn = (): void => {
-    focusHeld = true;
-  };
-  const onFocusOut = (event: FocusEvent): void => {
-    const target = event.target;
-    // A removed node loses focus with no related target; that is the panel
-    // closing, not a move to decide about.
-    if (target instanceof Node && !target.isConnected) return;
-    const next = event.relatedTarget;
-    focusHeld = next instanceof Node && element !== null && element.contains(next);
-  };
 
   const releaseLayer = (restoreFocus: boolean, focusInside?: boolean): void => {
     releaseTrap?.();
@@ -76,17 +64,17 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
     releaseDismissals = undefined;
     // Releasing the layer restores inertness and the scroll lock before focus is
     // handed back: a trigger that is still inert cannot take it.
-    element?.removeEventListener("focusin", onFocusIn);
-    element?.removeEventListener("focusout", onFocusOut);
+    const held = focusTracker?.held() ?? false;
+    focusTracker?.release();
+    focusTracker = undefined;
     layer?.release();
     layer = undefined;
     layerModal = undefined;
     if (restoreFocus && element !== null) {
-      releaseFocus?.({ panel: element, tookFocus, focusInside: focusInside ?? focusHeld });
+      releaseFocus?.({ panel: element, tookFocus, focusInside: focusInside ?? held });
     }
     releaseFocus = undefined;
     tookFocus = false;
-    focusHeld = false;
   };
 
   const holdLayer = (node: HTMLElement, modal: boolean): void => {
@@ -154,9 +142,7 @@ export function createModalPanel(api: ModalPanelApi): ModalPanel {
       if (layer === undefined) {
         releaseFocus = rememberFocus();
         tookFocus = options.initialFocus !== "none";
-        focusHeld = tookFocus;
-        panel.addEventListener("focusin", onFocusIn);
-        panel.addEventListener("focusout", onFocusOut);
+        focusTracker = trackFocusHeld(panel, tookFocus);
         holdLayer(panel, options.modal);
         if (options.initialFocus === "panel") panel.focus();
         // The panel itself is the fallback: it opts into focus with tabindex -1

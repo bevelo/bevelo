@@ -1261,6 +1261,42 @@ export function rememberFocus(): (handBack?: FocusHandBack) => void {
   };
 }
 
+
+/**
+ * Tracks whether focus is inside one panel, kept from focus events rather than
+ * read on demand: a framework may remove the panel before the close asks, and
+ * the document cannot answer where focus was then.
+ *
+ * A removed node loses focus with no related target; that is the panel's own
+ * close emptying it, not a move to decide about, so the event is ignored.
+ */
+export function trackFocusHeld(panel: HTMLElement, initiallyHeld = false): {
+  /** Whether focus is inside the panel, as of the last focus event. */
+  held(): boolean;
+  /** Stops tracking and removes the listeners. */
+  release(): void;
+} {
+  let held = initiallyHeld;
+  const onFocusIn = (): void => {
+    held = true;
+  };
+  const onFocusOut = (event: FocusEvent): void => {
+    const target = event.target;
+    if (target instanceof Node && !target.isConnected) return;
+    const next = event.relatedTarget;
+    held = next instanceof Node && panel.contains(next);
+  };
+  panel.addEventListener("focusin", onFocusIn);
+  panel.addEventListener("focusout", onFocusOut);
+  return {
+    held: () => held,
+    release() {
+      panel.removeEventListener("focusin", onFocusIn);
+      panel.removeEventListener("focusout", onFocusOut);
+    },
+  };
+}
+
 /** Focuses whatever the last `rememberFocus` recorded, if it is still connected. */
 export function restoreFocus(): void {
   restoreElement(lastRemembered);
