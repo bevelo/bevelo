@@ -1,7 +1,6 @@
 {
   "gaps": [
     "accordion-parts:vue",
-    "accordion:svelte",
     "accordion:vue",
     "alert-dialog-parts:vue",
     "alert-dialog:svelte",

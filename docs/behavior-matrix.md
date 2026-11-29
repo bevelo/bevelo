@@ -9,7 +9,7 @@ presence in the adapter and whether any test file names it:
 
 | component | react | solid | vue | svelte | web |
 |---|---|---|---|---|---|
-| accordion | x | x | o | o | x |
+| accordion | x | x | o | x | x |
 | accordion-parts | x | x | o |  |  |
 | alert | x | x |  |  |  |
 | alert-dialog | x | x | o | o |  |
@@ -184,4 +184,4 @@ presence in the adapter and whether any test file names it:
 | waterfall-chart-parts | x | x | o |  |  |
 | waterfall-parts | x | x | o |  |  |
 
-Coverage: 399/558 component-adapter cells have test evidence; 159 gaps.
+Coverage: 400/558 component-adapter cells have test evidence; 158 gaps.
