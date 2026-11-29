@@ -7,14 +7,18 @@
 
   let {
     accept = "", multiple = undefined, directory = undefined, disabled = undefined,
-    label = "File upload", maxSize = 0, maxFiles = 0, name = undefined,
+    label = "File upload", maxSize = 0, minSize = 0, maxFiles = 0,
+    dropzone = undefined, value = undefined, defaultValue = undefined,
+    validate = undefined, name = undefined, form = undefined, required = undefined,
+    capture = undefined,
     onchange = undefined, onvaluechange = undefined, onfileschange = undefined, onreject = undefined,
     onChange = undefined, onValueChange = undefined, onFilesChange = undefined, onReject = undefined,
     ...rest
   }: Record<string, unknown> = $props();
 
   const handle = usePrimitive(fileInputPrimitive, () => ({
-    accept, multiple, directory, disabled, label, maxSize, maxFiles, name,
+    accept, multiple, directory, disabled, label, maxSize, minSize, maxFiles,
+    dropzone, value, defaultValue, validate, name, form, required, capture,
     onChange: onChange ?? onchange,
     onValueChange: onValueChange ?? onvaluechange,
     onFilesChange: onFilesChange ?? onfileschange,

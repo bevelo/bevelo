@@ -69,7 +69,7 @@ presence in the adapter and whether any test file names it:
 | error-state | x | x |  |  |  |
 | error-state-parts | x | x | o |  |  |
 | field | x | x | o | x | x |
-| file-input | x | o | o | o |  |
+| file-input | x | o | o | x |  |
 | file-input-parts | x | o | o |  |  |
 | form |  |  | o |  |  |
 | headless-props |  | o |  |  |  |
@@ -184,4 +184,4 @@ presence in the adapter and whether any test file names it:
 | waterfall-chart-parts | x | x | o |  |  |
 | waterfall-parts | x | x | o |  |  |
 
-Coverage: 408/558 component-adapter cells have test evidence; 150 gaps.
+Coverage: 409/558 component-adapter cells have test evidence; 149 gaps.

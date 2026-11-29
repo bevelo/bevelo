@@ -47,7 +47,6 @@
     "file-input-parts:solid",
     "file-input-parts:vue",
     "file-input:solid",
-    "file-input:svelte",
     "file-input:vue",
     "form:vue",
     "headless-props:solid",
