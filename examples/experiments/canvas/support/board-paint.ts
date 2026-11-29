@@ -110,6 +110,13 @@ export function boardRenderer(host: BoardHost<BoardElement>): CanvasRenderer<Boa
         case "sticky":
           drawRect(ctx, inset(element.bounds, spill), { ...paint, stroke: null });
           break;
+        case "frame":
+          // A pale panel the frame's members sit on. Its label is drawn below like any other text.
+          drawRect(ctx, element.bounds, { ...paint, fill: "rgba(140, 160, 200, 0.08)", stroke: "rgba(140, 160, 200, 0.6)" });
+          break;
+        case "group":
+          // A group has no paint of its own; its members are the elements.
+          return;
         case "line": {
           // Local consts so the undefined check narrows: the element's fields sit behind an index
           // signature (MemoryElement), and a narrowed property access does not survive being placed into

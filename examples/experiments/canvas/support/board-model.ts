@@ -17,7 +17,7 @@ import type {
 import type { Point, Rect } from "@ui-kit/core";
 
 /** The kinds a board element comes in. The engine never reads this; only the renderer does. */
-export type BoardKind = "rect" | "ellipse" | "line" | "ink" | "text" | "sticky" | "connector";
+export type BoardKind = "rect" | "ellipse" | "line" | "ink" | "text" | "sticky" | "connector" | "frame" | "group";
 
 /**
  * What a board element carries beyond the engine's three fields.
@@ -64,6 +64,8 @@ export const KIND_HUE: Readonly<Record<BoardKind, number>> = {
   text: 0,
   sticky: 50,
   connector: 0,
+  frame: 220,
+  group: 0,
 };
 
 /**
@@ -144,6 +146,11 @@ export function shapeFor(intent: ToolIntent, id: string, order: string): BoardEl
         strokeWidth: intent.strokeWidth,
         bounds: intent.bounds,
       };
+    case "frame":
+      return { id, order, kind: "frame", hue: KIND_HUE.frame, text: "Frame", bounds: intent.bounds };
+    case "group":
+      // A group paints nothing; the session derives its bounds from its members.
+      return { id, order, kind: "group", hue: KIND_HUE.group, bounds: intent.bounds };
   }
 }
 

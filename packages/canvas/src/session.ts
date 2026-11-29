@@ -51,6 +51,8 @@ import type { CanvasStructure } from "./structure";
 import { rotationView } from "./rotation";
 import type { CanvasRotation } from "./rotation";
 import { SNAP_THRESHOLD_PX } from "./snap";
+import { accessibleOutline, readingOrder } from "./a11y";
+import type { AccessibleNode } from "./a11y";
 import type { SnapView } from "./tool";
 
 /** The DOM pointer fields a session reads. Structural, so a test can pass a plain object. */
@@ -141,6 +143,13 @@ export interface CanvasSessionOptions<T extends CanvasElement = CanvasElement> {
    * during a drag turns it off for that move.
    */
   readonly snap?: boolean | { readonly thresholdPx?: number };
+  /** A short label for an element, for announcements and the accessible outline. Defaults to "element". */
+  readonly describe?: (element: T) => string;
+  /**
+   * Called with a short sentence after a selection change, a move by keyboard, a delete, an arrange
+   * or a group change. A host puts it in an `aria-live` region.
+   */
+  readonly announce?: (message: string) => void;
 }
 
 /** A session: the engine and tool registry a host drives, and the event entry points. */
@@ -191,6 +200,11 @@ export interface CanvasSession<T extends CanvasElement = CanvasElement> {
   ungroup(): boolean;
   /** Groups and frames, as the session reads them. */
   readonly structure: CanvasStructure;
+  /**
+   * The document as a labelled tree in reading order (a11y.ts), for a host to render as a visually
+   * hidden list or tree beside the canvas.
+   */
+  outline(): AccessibleNode[];
   /** Releases the engine. Terminal. The session attaches no listeners of its own, so there are none to remove. */
   destroy(): void;
 }
@@ -401,6 +415,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     if (parent !== undefined) document.set(id, field, parent);
     for (const member of members) document.set(member, field, id);
     selected = [id];
+    say(`Grouped ${plural(members.length)}`);
     return true;
   };
 
@@ -419,6 +434,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
       document.delete(id);
     }
     selected = released.filter((id) => document.has(id));
+    say(`Ungrouped ${plural(selected.length)}`);
     return true;
   };
 
@@ -492,8 +508,15 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
   }
   registry.start();
 
+  // The selection when the current press began, for the announcement on release.
+  let pressSelection: readonly string[] = [];
+
   const pointer = (phase: "down" | "move" | "up" | "cancel", event: PointerLike, surface: SurfaceBox): void => {
     if (destroyed) return;
+    if (phase === "down") {
+      pressSelection = liveSelection();
+      announced = false;
+    }
     // A press ends any text edit first. The commit is a write, so it lands before the tool sees the
     // press and before the press can hit anything.
     if (phase === "down") {
@@ -525,8 +548,66 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
       // something, so the gesture still ends and the area it touched is repainted.
       if (phase === "up") draft.commit();
       else if (phase === "cancel") draft.discard();
+      if (phase === "up" || phase === "cancel") announceSelection(pressSelection);
       refreshOverlay();
     }
+  };
+
+  const describe = (id: string): string => {
+    const element = document.get(id);
+    return element === undefined ? "element" : (options.describe?.(element) ?? "element");
+  };
+  // Set when an action has announced itself, so the selection-change announcement does not repeat it.
+  let announced = false;
+  const say = (message: string): void => {
+    announced = true;
+    options.announce?.(message);
+  };
+  const plural = (count: number): string => (count === 1 ? "1 item" : `${count} items`);
+  const announceSelection = (before: readonly string[]): void => {
+    const after = liveSelection();
+    if (announced || (after.length === before.length && after.every((id, index) => id === before[index]))) return;
+    if (after.length === 0) options.announce?.("Selection cleared");
+    else if (after.length === 1) options.announce?.(`Selected ${describe(after[0]!)}`);
+    else options.announce?.(`${plural(after.length)} selected`);
+  };
+
+  /** Moves the selection by a world offset with the arrow keys: one write per changed field. */
+  const nudge = (dx: number, dy: number): boolean => {
+    const moving = new Set<string>();
+    for (const id of liveSelection()) {
+      for (const member of [id, ...structure.descendantsOf(id)]) {
+        const element = document.get(member);
+        if (element !== undefined && !traitsOf(element).locked) moving.add(member);
+      }
+    }
+    if (moving.size === 0) return false;
+    for (const id of moving) {
+      const element = document.get(id);
+      if (element === undefined) continue;
+      if (dx !== 0) document.set(id, "x", element.bounds.x + dx);
+      if (dy !== 0) document.set(id, "y", element.bounds.y + dy);
+    }
+    const ids = liveSelection();
+    say(ids.length === 1 ? `Moved ${describe(ids[0]!)}` : `Moved ${plural(ids.length)}`);
+    return true;
+  };
+
+  /**
+   * Moves the selection to the next or previous element in reading order. At either end it returns
+   * false, so the host lets Tab move focus out of the canvas instead of trapping it.
+   */
+  const step = (backward: boolean): boolean => {
+    const reachable = readingOrder(document.list(WORLD).filter((element) => structure.selectionRoot(element.id) === element.id));
+    if (reachable.length === 0) return false;
+    const current = liveSelection();
+    const last = current[current.length - 1];
+    const index = last === undefined ? -1 : reachable.findIndex((element) => element.id === last);
+    const next = last === undefined ? (backward ? reachable.length - 1 : 0) : index + (backward ? -1 : 1);
+    const target = reachable[next];
+    if (target === undefined) return false;
+    selected = [target.id];
+    return true;
   };
 
   const arrange = (mode: ArrangeMode): boolean => {
@@ -541,6 +622,9 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     const stack = document.list(WORLD).map((element) => ({ id: element.id, order: element.order }));
     const writes = arrangeOrders(stack, chosen, mode);
     for (const [id, key] of writes) document.set(id, "order", key);
+    if (writes.size > 0) {
+      say({ front: "Brought to front", back: "Sent to back", forward: "Brought forward", backward: "Sent backward" }[mode]);
+    }
     return writes.size > 0;
   };
 
@@ -554,6 +638,8 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
 
   const keyDown = (event: CanvasKeyEvent): boolean => {
     if (destroyed) return false;
+    const before = liveSelection();
+    announced = false;
     try {
       if (event.key === "Escape") {
         // Escape first: a gesture in progress is cancelled, and only with nothing to cancel does
@@ -582,14 +668,25 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
       if (event.key === "Delete" || event.key === "Backspace") {
         const ids = liveSelection();
         if (ids.length === 0) return false;
+        const label = ids.length === 1 ? describe(ids[0]!) : plural(ids.length);
         selected = [];
         // A container takes its members with it. Members go first, so no member is ever left
         // naming a parent that is gone.
         for (const id of withDescendants(ids).reverse()) document.delete(id);
+        say(`Deleted ${label}`);
         return true;
+      }
+      if (!event.ctrlKey && !event.metaKey && !event.altKey) {
+        const distance = event.shiftKey ? 10 : 1;
+        if (event.key === "ArrowLeft") return nudge(-distance, 0);
+        if (event.key === "ArrowRight") return nudge(distance, 0);
+        if (event.key === "ArrowUp") return nudge(0, -distance);
+        if (event.key === "ArrowDown") return nudge(0, distance);
+        if (event.key === "Tab") return step(event.shiftKey);
       }
       return false;
     } finally {
+      announceSelection(before);
       refreshOverlay();
     }
   };
@@ -625,6 +722,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     group,
     ungroup,
     structure,
+    outline: () => accessibleOutline(document, structure, (element) => options.describe?.(element) ?? "element"),
     destroy,
   };
 }
