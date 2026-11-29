@@ -17,7 +17,7 @@ presence in the adapter and whether any test file names it:
 | alert-parts | x | x | o |  |  |
 | aspect-ratio | x | x |  |  |  |
 | aspect-ratio-parts | x | x | o |  |  |
-| autocomplete | x | x | o | o |  |
+| autocomplete | x | x | o | x |  |
 | autocomplete-parts | x | x | o |  |  |
 | avatar | x | x | o | o | x |
 | badge | x | x | o | x |  |
@@ -184,4 +184,4 @@ presence in the adapter and whether any test file names it:
 | waterfall-chart-parts | x | x | o |  |  |
 | waterfall-parts | x | x | o |  |  |
 
-Coverage: 410/558 component-adapter cells have test evidence; 148 gaps.
+Coverage: 411/558 component-adapter cells have test evidence; 147 gaps.

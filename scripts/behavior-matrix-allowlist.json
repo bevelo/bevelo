@@ -8,7 +8,6 @@
     "alert-parts:vue",
     "aspect-ratio-parts:vue",
     "autocomplete-parts:vue",
-    "autocomplete:svelte",
     "autocomplete:vue",
     "avatar:svelte",
     "avatar:vue",
