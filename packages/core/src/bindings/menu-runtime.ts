@@ -81,14 +81,26 @@ function dropMarker(runtime: MenuRuntime): void {
   runtime.contextAnchor = null;
 }
 
-/** Registers the item element under its key so panels can position beside it. */
+/** Registers the item element under its key so panels can position beside it.
+ * Registration is a commit-time act rather than a bind-time one: some adapters
+ * run refs before the kernel writes the part's attributes, and the key lives in
+ * `data-menu-key`, so the bind retries until the attribute lands. */
 export function bindMenuItem(el: HTMLElement, ctx: Ctx): () => void {
-  const key = el.getAttribute("data-menu-key");
-  if (key === null) return () => {};
   const { store } = menuRuntime(ctx.api);
-  store.items.set(key, el);
+  let registered: string | null = null;
+  const sync = (): void => {
+    if (registered !== null) return;
+    const key = el.getAttribute("data-menu-key");
+    if (key !== null) {
+      registered = key;
+      store.items.set(key, el);
+    }
+  };
+  sync();
+  const offCommit = ctx.onCommit?.(sync);
   return () => {
-    store.items.delete(key);
+    offCommit?.();
+    if (registered !== null) store.items.delete(registered);
   };
 }
 
@@ -318,10 +330,14 @@ export function bindMenuRootPanel(el: HTMLElement, ctx: Ctx): () => void {
  */
 export function bindMenuSubmenuPanel(el: HTMLElement, ctx: Ctx): () => void {
   const api = ctx.api;
-  const key = el.getAttribute("data-menu-panel") ?? "";
+  // The key lives in `data-menu-panel`, which some adapters write only after
+  // refs fire: read it lazily inside the sync rather than once at bind time.
+  let key = el.getAttribute("data-menu-panel") ?? "";
   const runtime = menuRuntime(api);
   const { store } = runtime;
-  store.panels.set(key, el);
+  if (key !== "") {
+    store.panels.set(key, el);
+  }
 
   const keyboard: KeyboardContext = {
     api,
@@ -347,7 +363,16 @@ export function bindMenuSubmenuPanel(el: HTMLElement, ctx: Ctx): () => void {
   };
 
   let wait: (() => void) | null = null;
+  let registeredKey: string | null = key === "" ? null : key;
   const sync = (): void => {
+    if (registeredKey === null) {
+      const read = el.getAttribute("data-menu-panel");
+      if (read !== null && read !== "") {
+        key = read;
+        registeredKey = read;
+        store.panels.set(read, el);
+      }
+    }
     const exiting = ctx.get().closing.includes(key);
     panel.sync({
       element: el,
@@ -385,6 +410,6 @@ export function bindMenuSubmenuPanel(el: HTMLElement, ctx: Ctx): () => void {
     wait?.();
     wait = null;
     panel.dispose();
-    store.panels.delete(key);
+    store.panels.delete(registeredKey ?? key);
   };
 }
