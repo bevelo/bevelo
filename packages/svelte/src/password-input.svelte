@@ -4,7 +4,7 @@
   // owns the elements and the caret choreography — the toggle press saves the
   // selection, and the reveal swap restores it after the type flip.
   import { passwordInputPrimitive } from "@ui-kit/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
 
   let {
     value = undefined, defaultValue = undefined, disabled = undefined,
@@ -60,5 +60,5 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, rest)}>{#if control}<svelte:element this={control.tag} bind:this={controlNode} {...partProps(control)}></svelte:element>{/if}{#if toggle}<svelte:element this={toggle.tag} {...partProps(toggle, { onmousedown: saveCaret })}>{state.shown === true ? "Hide" : "Show"}</svelte:element>{/if}{#if strength}<svelte:element this={strength.tag} {...partProps(strength)}>{#each [0, 1, 2, 3] as index (index)}{@const bar = handle.part("bar", { index })}{#if bar}<svelte:element this={bar.tag} {...partProps(bar)}></svelte:element>{/if}{/each}</svelte:element>{/if}{#if capsLock}<svelte:element this={capsLock.tag} {...partProps(capsLock)}>Caps Lock is on.</svelte:element>{/if}{#if hint}<svelte:element this={hint.tag} {...partProps(hint)}>{hintState?.text ?? ""}</svelte:element>{/if}</svelte:element>
+  <svelte:element this={root.tag} {...partProps(root, rest)}>{#if control}<svelte:element this={control.tag} bind:this={controlNode} use:bindPartAction={{ handle: handle as never, name: "control", revision: handle.revision }} {...partProps(control)}></svelte:element>{/if}{#if toggle}<svelte:element this={toggle.tag} use:bindPartAction={{ handle: handle as never, name: "toggle", revision: handle.revision }} {...partProps(toggle, { onmousedown: saveCaret })}>{state.shown === true ? "Hide" : "Show"}</svelte:element>{/if}{#if strength}<svelte:element this={strength.tag} {...partProps(strength)}>{#each [0, 1, 2, 3] as index (index)}{@const bar = handle.part("bar", { index })}{#if bar}<svelte:element this={bar.tag} {...partProps(bar)}></svelte:element>{/if}{/each}</svelte:element>{/if}{#if capsLock}<svelte:element this={capsLock.tag} {...partProps(capsLock)}>Caps Lock is on.</svelte:element>{/if}{#if hint}<svelte:element this={hint.tag} {...partProps(hint)}>{hintState?.text ?? ""}</svelte:element>{/if}</svelte:element>
 {/if}

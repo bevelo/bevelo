@@ -3,7 +3,7 @@
   // owns the file machine and the core bindings own the hidden input — its
   // `files` sync, the form reset and the picker's click. The adapter composes.
   import { fileInputPrimitive, formatFileSize } from "@ui-kit/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
 
   let {
     accept = "", multiple = undefined, directory = undefined, disabled = undefined,
@@ -33,8 +33,8 @@
 
 {#if root}
   <svelte:element this={root.tag} {...partProps(root, rest)}>
-    {#if native}<svelte:element this={native.tag} {...partProps(native)}></svelte:element>{/if}
-    {#if trigger}<svelte:element this={trigger.tag} {...partProps(trigger)}>{pickerLabel}</svelte:element>{/if}
+    {#if native}<svelte:element this={native.tag} use:bindPartAction={{ handle: handle as never, name: "input-input", revision: handle.revision }} {...partProps(native)}></svelte:element>{/if}
+    {#if trigger}<svelte:element this={trigger.tag} use:bindPartAction={{ handle: handle as never, name: "input-trigger", revision: handle.revision }} {...partProps(trigger)}>{pickerLabel}</svelte:element>{/if}
     {#if zone}<svelte:element this={zone.tag} {...partProps(zone)}>Drop files here</svelte:element>{/if}
     {#if list}
       <svelte:element this={list.tag} {...partProps(list)}>

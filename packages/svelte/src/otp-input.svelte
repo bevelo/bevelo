@@ -5,7 +5,7 @@
   // the cells exist — `focusRequest` is 0 until a gesture asks, so a mount
   // never steals focus.
   import { otpInputPrimitive } from "@ui-kit/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
   import HiddenInput from "./hidden-input.svelte";
 
   let {
@@ -64,7 +64,7 @@
 {/snippet}
 
 {#if root}
-  <svelte:element this={root.tag} bind:this={rootNode} {...partProps(root, rest)}>
+  <svelte:element this={root.tag} bind:this={rootNode} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, rest)}>
     {#if grouping > 0 && count > grouping}
       {#each runs as run, runIndex ("group-" + runIndex)}
         {#if runIndex > 0}

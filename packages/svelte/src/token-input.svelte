@@ -4,7 +4,7 @@
   // Svelte owns the chips. Focus is the machine's: a prevented default inside
   // the chips is it saying where the ring goes.
   import { tokenInputPrimitive } from "@ui-kit/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
 
   const NO_TOKENS: readonly never[] = [];
   const NO_SUGGESTIONS: readonly string[] = [];
@@ -77,7 +77,7 @@
 {#if root}
   <svelte:element this={root.tag} {...partProps(root, rest)}>
     {#if chips}
-      <svelte:element this={chips.tag} {...partProps(chips, { onkeydown: chipsKeydown })}>
+      <svelte:element this={chips.tag} use:bindPartAction={{ handle: handle as never, name: "chips", revision: handle.revision }} {...partProps(chips, { onkeydown: chipsKeydown })}>
         {#each tokenList as token, index (token.id)}
           {@const chip = handle.part("input-token", { index })}
           {@const remove = handle.part("input-token-remove", { index })}
@@ -87,7 +87,7 @@
         {/each}
       </svelte:element>
     {/if}
-    {#if editor}<svelte:element this={editor.tag} bind:this={editorNode} {...partProps(editor)}></svelte:element>{/if}
+    {#if editor}<svelte:element this={editor.tag} bind:this={editorNode} use:bindPartAction={{ handle: handle as never, name: "input-editor", revision: handle.revision }} {...partProps(editor)}></svelte:element>{/if}
     {#if listbox}
       <svelte:element this={listbox.tag} {...partProps(listbox)}>
         {#each visible as option, index (index)}
