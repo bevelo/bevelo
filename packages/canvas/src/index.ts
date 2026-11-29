@@ -123,6 +123,29 @@ export type { DraftDocument, DraftDocumentOptions, DraftFields } from "./draft";
 export { GEOMETRY_FIELDS, isGeometryField, readField, withField } from "./fields";
 export type { GeometryField } from "./fields";
 
+export {
+  createPresenceLayer,
+  livePeers,
+  pendingEntries,
+  pendingToRecord,
+  previewElement,
+  withPresence,
+  CURSOR_ARROW,
+  CURSOR_EDGE_PX,
+  GHOST_WIDTH_PX,
+  PEER_OUTLINE_OUTSET_PX,
+  PEER_OUTLINE_WIDTH_PX,
+  PRESENCE_EXPIRE_MS,
+  PRESENCE_FONT,
+  TAG_HEIGHT_PX,
+  TAG_MAX_WIDTH_PX,
+  TAG_MIN_WIDTH_PX,
+  TAG_OFFSET_PX,
+  TAG_PADDING_PX,
+} from "./presence";
+export type { PresenceLayer, PresenceOptions, PresencePeer, PresencePending } from "./presence";
+
+
 export { createTextEditor } from "./text-edit";
 export type { CanvasTextEditor, CanvasTextEditorOptions } from "./text-edit";
 

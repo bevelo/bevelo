@@ -42,6 +42,9 @@ const CALLS = [
   "ellipse",
   "arc",
   "setLineDash",
+  "closePath",
+  "quadraticCurveTo",
+  "fillText",
 ] as const;
 
 /** A 2D context that records calls instead of drawing. Style properties are plain assignments. */
