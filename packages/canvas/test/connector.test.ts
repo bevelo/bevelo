@@ -371,7 +371,8 @@ describe("canvas: connector arrowTriangles", () => {
 describe("canvas: the package entry in Node", () => {
   it("imports the connector surface without a DOM", async () => {
     const entry = await import("../src/index");
-    expect(typeof entry.followConnectors).toBe("function");
+    expect(typeof entry.deriveConnectors).toBe("function");
+    expect(typeof entry.createDraftDocument).toBe("function");
     expect(typeof entry.connectorRoute).toBe("function");
     expect(typeof entry.connectorTool).toBe("function");
   });

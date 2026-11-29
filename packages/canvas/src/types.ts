@@ -7,13 +7,13 @@
 // canvas needs — and nothing else. A shape, a colour, a text run: those belong to the
 // host, travel with the element the adapter returns, and reach the renderer untouched.
 //
-// One deliberate exception to that line: a connector's `bounds` is derived data, stored in the
-// document. A connector's box is a function of its two endpoints' boxes, and the engine culls, dirties
-// and hit-tests by `bounds` alone, so the box has to be in the document for the engine to see it. The
-// host's `followConnectors` (connector-follow.ts) writes it, and it syncs like any other field. The
-// alternative, the engine reading `fromId` and `toId` itself, would teach the engine about connectors,
-// which this file refuses. The decision and its rejected alternatives are recorded in the connector
-// design, outside this repository.
+// A connector's `bounds` is derived too. Its box is a function of its two endpoints' boxes, and the
+// session computes it on read (connector-derive.ts), so the engine sees a correct box and nothing is
+// written. Storing it instead made every replica write the same box for every endpoint move.
+//
+// `bounds` is four authored facts to a collaborative store: `x`, `y`, `width` and `height`. A write
+// names one of them (fields.ts), so a concurrent move and resize of one element both survive. A
+// write named `bounds` is accepted for a host's own code, and nothing in this package makes one.
 //
 // Two constraints on `bounds` are load-bearing rather than advisory, and both are
 // conformance cases:
@@ -80,6 +80,8 @@ export interface CanvasChange {
  * - `set` writes **one field**. Writing two is two calls. Field granularity is the
  *   merge unit, so a batched `set` would let an adapter implement it as a whole-object
  *   write and silently lose a concurrent edit.
+ * - A geometry field (`x`, `y`, `width`, `height`) writes that one component of `bounds`
+ *   and leaves the other three as they are.
  * - `subscribe` fires **after** the change is readable: a listener that calls `get`
  *   in the callback sees the new value.
  * - `subscribe` may coalesce and fires for every write, whoever made it — the host's

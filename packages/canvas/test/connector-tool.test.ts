@@ -9,7 +9,6 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { connectorBounds, connectorRoute, type CanvasConnectorFields } from "../src/connector";
 import type { ConnectorPredicate } from "../src/connector";
-import { followConnectors } from "../src/connector-follow";
 import { CONNECTOR_STROKE_WIDTH } from "../src/tools/connector";
 import { createCanvasSession } from "../src/session";
 import type { CanvasSession } from "../src/session";
@@ -244,14 +243,35 @@ describe("canvas: connector tool, the session's create contract", () => {
 });
 
 describe("canvas: connector tool, following the created connector", () => {
-  it("a connector the tool made is followed when an endpoint moves", () => {
+  it("a connector the tool made follows an endpoint move in the session's view, with no connector write", () => {
     const { session, document } = connectorSession([A, B]);
     session.tools.use("connector");
     drag(session, [5, 5], [35, 5]);
-    const stop = followConnectors({ document, isConnector });
-    document.set("b", "bounds", box(30, 60, 10, 10));
+    const set = vi.spyOn(document, "set");
+    document.set("b", "y", 60);
     const route = connectorRoute("straight", A.bounds, box(30, 60, 10, 10));
-    expect(document.get("k1")?.bounds).toEqual(connectorBounds(route ?? [], CONNECTOR_STROKE_WIDTH));
-    stop();
+    expect(session.document.get("k1")?.bounds).toEqual(connectorBounds(route ?? [], CONNECTOR_STROKE_WIDTH));
+    expect(set.mock.calls.filter((call) => call[0] === "k1")).toEqual([]);
+  });
+});
+
+describe("canvas: connector tool, a drag preview", () => {
+  it("a connector follows an endpoint while it is dragged, before anything is written", () => {
+    const { session, document } = connectorSession([A, B]);
+    session.tools.use("connector");
+    drag(session, [5, 5], [35, 5]);
+    session.tools.use("select");
+    const set = vi.spyOn(document, "set");
+    // Press inside b, clear of the connector's line, and drag it down by 60; release comes later.
+    session.pointer("down", pointer(38, 9), SURFACE);
+    session.pointer("move", pointer(38, 69), SURFACE);
+    expect(session.selection.ids()).toEqual(["b"]);
+    const moved = box(30, 60, 10, 10);
+    const route = connectorRoute("straight", A.bounds, moved);
+    expect(session.document.get("k1")?.bounds).toEqual(connectorBounds(route ?? [], CONNECTOR_STROKE_WIDTH));
+    expect(set).not.toHaveBeenCalled();
+    session.pointer("up", pointer(38, 69), SURFACE);
+    // The release writes b's y, and nothing for the connector.
+    expect(set.mock.calls).toEqual([["b", "y", 60]]);
   });
 });

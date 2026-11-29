@@ -4,7 +4,7 @@
 //
 // A connector stores its endpoints and its style, never its route. The route is a function of the
 // two endpoint boxes and is recomputed each time it is drawn. The box the engine culls, dirties and
-// hit-tests by is `bounds`, which followConnectors writes from the same function (connector-follow.ts).
+// hit-tests by is `bounds`, which the session derives on read from the same function (connector-derive.ts).
 //
 // The three routings are the three answers a user can ask for. A straight connector runs centre to
 // centre and stops where it leaves each box. An elbow connector is orthogonal: it leaves and enters
@@ -82,9 +82,8 @@ export interface CanvasConnectorFields {
 /**
  * Whether an element is a connector.
  *
- * One definition per host. The host passes the same function to `createCanvasSession` and to
- * `followConnectors`, so the session and the follower never disagree about which elements are
- * connectors. A connector is never a valid endpoint.
+ * One definition per host. The host passes it to `createCanvasSession`, which uses it for hit testing,
+ * traits and derived connector bounds, so they never disagree about which elements are connectors. A connector is never a valid endpoint.
  */
 export type ConnectorPredicate<T extends CanvasElement> = (element: T) => element is T & CanvasConnectorFields;
 

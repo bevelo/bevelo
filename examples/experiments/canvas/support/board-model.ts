@@ -41,7 +41,7 @@ export interface BoardElement extends MemoryElement {
   readonly opacity?: number;
   /** Whether the demo's shadow is on: the shape kinds only (see SHADOW_KINDS). On means `bounds` includes the spill. */
   readonly shadow?: boolean;
-  /** Connector only: the two endpoint ids, the routing and the arrowheads. `bounds` is derived by followConnectors. */
+  /** Connector only: the two endpoint ids, the routing and the arrowheads. `bounds` is derived by the session from the endpoints. */
   readonly fromId?: string;
   readonly toId?: string;
   readonly routing?: ConnectorRouting;

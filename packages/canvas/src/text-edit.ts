@@ -205,7 +205,8 @@ export function createTextEditor<T extends CanvasElement>(options: CanvasTextEdi
     const now = document.get(id);
     if (now === undefined) return;
     if (height !== now.bounds.height) {
-      document.set(id, "bounds", { x: now.bounds.x, y: now.bounds.y, width: now.bounds.width, height });
+      // `height` only, so a concurrent move or width change of the same box is kept (fields.ts).
+      document.set(id, "height", height);
     }
   };
 

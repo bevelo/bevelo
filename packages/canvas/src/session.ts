@@ -15,6 +15,15 @@
 // - It keeps no history. Selection is session state, and the document is the only thing an undo
 //   would have to revert (the design document leaves that to the document layer).
 //
+// Two things it puts between the tools and the host's document (`session.document` is the result,
+// and it is what a host's renderer and export should read):
+//
+// - A gesture draft (draft.ts). A pointer press begins a gesture and the release commits it: the
+//   tools' writes in between are applied to reads at once and written to the host's document once,
+//   as the fields that ended different. A cancelled gesture writes nothing.
+// - With `isConnector`, derived connectors (connector-derive.ts): a connector's bounds are computed
+//   from its endpoints on read and never written.
+//
 // @experimental — the session is the tool layer's entry point; its options may grow with the tools.
 
 import { screenToWorld } from "@ui-kit/core";
@@ -32,6 +41,9 @@ import type { CanvasDocument, CanvasEditableDocument, CanvasElement, CanvasRende
 import { connectorHit, connectorRoute } from "./connector";
 import type { ConnectorPredicate } from "./connector";
 import type { CanvasTextEditor } from "./text-edit";
+import { createDraftDocument } from "./draft";
+import type { DraftFields } from "./draft";
+import { deriveConnectors } from "./connector-derive";
 
 /** The DOM pointer fields a session reads. Structural, so a test can pass a plain object. */
 export interface PointerLike {
@@ -61,7 +73,7 @@ export interface ToolRegistration<T extends CanvasElement = CanvasElement> {
 
 /** What {@link createCanvasSession} takes. */
 export interface CanvasSessionOptions<T extends CanvasElement = CanvasElement> {
-  /** The document the tools write through. Must accept inserts and deletes. */
+  /** The host's document. Must accept inserts and deletes. The session reads and writes it through `session.document`. */
   readonly document: CanvasEditableDocument<T>;
   /** The host's own paint: draw, and optionally drawOverlay / overlayBounds for host state. */
   readonly renderer: CanvasRenderer<T>;
@@ -82,8 +94,9 @@ export interface CanvasSessionOptions<T extends CanvasElement = CanvasElement> {
    */
   readonly traits?: (element: T) => ElementTraits;
   /**
-   * The host's connector predicate. Pass the same instance given to `followConnectors`. Without it
-   * no element is a connector, so a connector intent is refused.
+   * The host's connector predicate. With it the session derives every connector's bounds from its
+   * endpoints (connector-derive.ts). Without it no element is a connector, so a connector intent is
+   * refused.
    */
   readonly isConnector?: ConnectorPredicate<T>;
   /**
@@ -91,11 +104,23 @@ export interface CanvasSessionOptions<T extends CanvasElement = CanvasElement> {
    * session commits it before every pointer press, so a click elsewhere ends an edit.
    */
   readonly editor?: CanvasTextEditor;
+  /**
+   * Called whenever the fields recorded by the gesture in progress change, and with an empty map
+   * when the gesture ends. A collaborative host publishes this on its presence channel so other
+   * people see the gesture before it is written.
+   */
+  readonly onPending?: (pending: ReadonlyMap<string, DraftFields>) => void;
 }
 
 /** A session: the engine and tool registry a host drives, and the event entry points. */
 export interface CanvasSession<T extends CanvasElement = CanvasElement> {
   readonly engine: CanvasEngine<T>;
+  /**
+   * The document as the session sees it: the host's, with the gesture in progress applied and
+   * connector bounds derived. A host's renderer and export read this one, so what they draw agrees
+   * with what the engine culls and hits.
+   */
+  readonly document: CanvasEditableDocument<T>;
   readonly tools: CanvasToolRegistry<T>;
   readonly selection: SelectionView;
   /** The id of the element under edit, or `undefined` when no edit is in progress. */
@@ -135,7 +160,16 @@ function sameRect(a: Rect, b: Rect): boolean {
  * other tool returns to, and a session without it has no state it can always be in.
  */
 export function createCanvasSession<T extends CanvasElement>(options: CanvasSessionOptions<T>): CanvasSession<T> {
-  const { document, canvas, newId, shape } = options;
+  const { canvas, newId, shape } = options;
+  const draft = createDraftDocument<T>({
+    document: options.document,
+    ...(options.onPending === undefined ? {} : { onPending: options.onPending }),
+  });
+  const derived =
+    options.isConnector === undefined
+      ? undefined
+      : deriveConnectors<T>({ document: draft.document, isConnector: options.isConnector });
+  const document: CanvasEditableDocument<T> = derived?.document ?? draft.document;
   let destroyed = false;
   // The selected ids in selection order. Stale ids are filtered when read, and pruned on removes.
   let selected: string[] = [];
@@ -155,7 +189,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
 
   // The traits a tool sees. `linkable` is derived here, never taken from the host alone: a connector
   // is not an endpoint, so the host's answer is ANDed with "not a connector" under the same predicate
-  // the follower uses.
+  // the derived-connector view uses.
   const editing = (): string | undefined => options.editor?.editing();
 
   // An element under edit is locked for as long as its text is open: a drag would move the box the
@@ -327,7 +361,10 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     if (destroyed) return;
     // A press ends any text edit first. The commit is a write, so it lands before the tool sees the
     // press and before the press can hit anything.
-    if (phase === "down") options.editor?.commit();
+    if (phase === "down") {
+      options.editor?.commit();
+      draft.begin();
+    }
     const screen = {
       x: event.clientX - surface.left - surface.borderLeft,
       y: event.clientY - surface.top - surface.borderTop,
@@ -349,7 +386,10 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
       else if (phase === "up") tool.onPointerUp?.(contextFor(), detail);
       else tool.cancel?.(contextFor());
     } finally {
-      // Even a tool that throws may have changed something; the area it touched is repainted.
+      // The release writes the gesture; a cancel drops it. Even a tool that throws may have changed
+      // something, so the gesture still ends and the area it touched is repainted.
+      if (phase === "up") draft.commit();
+      else if (phase === "cancel") draft.discard();
       refreshOverlay();
     }
   };
@@ -360,7 +400,10 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
       if (event.key === "Escape") {
         // Escape first: a gesture in progress is cancelled, and only with nothing to cancel does
         // it clear the selection.
-        if (registry.activeTool().cancel?.(contextFor())) return true;
+        if (registry.activeTool().cancel?.(contextFor())) {
+          draft.discard();
+          return true;
+        }
         if (liveSelection().length === 0) return false;
         selected = [];
         return true;
@@ -391,11 +434,15 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     destroyed = true;
     unsubscribe();
     engine.destroy();
+    draft.discard();
+    derived?.destroy();
+    draft.destroy();
     selected = [];
   };
 
   return {
     engine,
+    document,
     tools: {
       register: (factory: ToolFactory<T>, keys?: readonly string[]) => registry.register(factory, keys),
       unregister: (id: string) => registry.unregister(id),

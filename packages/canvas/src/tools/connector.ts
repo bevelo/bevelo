@@ -10,7 +10,7 @@
 // that is not linkable, creates nothing and leaves no half-made connector behind.
 //
 // Routing and arrows are not chosen here. The host changes them on the selected connector, and
-// followConnectors recomputes its bounds.
+// the session's derived connector view recomputes its bounds.
 //
 // @experimental — the stroke width and the default routing are the spec's first values.
 

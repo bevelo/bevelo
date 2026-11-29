@@ -24,6 +24,7 @@
 
 import { intersectRects } from "@ui-kit/core";
 import type { Rect } from "@ui-kit/core";
+import { withField } from "./fields";
 import type { CanvasChange, CanvasEditableDocument, CanvasElement } from "./types";
 
 /**
@@ -147,13 +148,12 @@ export function memoryDocument<T extends CanvasElement>(options: MemoryDocumentO
     set(id: string, field: string, value: unknown): void {
       const existing = elements.get(id);
       if (existing === undefined) return;
-      // Reading an arbitrary field of `T`: the same cast as the write below, for the same
-      // reason — the port lets a caller name any field.
-      if ((existing as unknown as Record<string, unknown>)[field] === value) return;
       // One field: the stored object is replaced by one whose field differs, which is the
-      // observable shape of a field-level merge register. The cast is the port's arithmetic:
-      // a caller may write any field name, and `T` cannot say which ones exist.
-      elements.set(id, { ...existing, [field]: value } as T);
+      // observable shape of a field-level merge register. A geometry field (`x`, `y`, `width`,
+      // `height`) replaces that component of `bounds` (fields.ts).
+      const next = withField(existing, field, value);
+      if (next === existing) return;
+      elements.set(id, next);
       report("change", id);
     },
 

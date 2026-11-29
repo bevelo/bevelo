@@ -4,8 +4,10 @@
 // Pressing on an element outside the selection replaces it with that element; pressing on one
 // already in it keeps the group (shift toggles membership instead). Either way the press drags the
 // whole selection. Pressing on empty space clears the selection and sweeps a marquee. Dragging
-// writes each selected element's `bounds` once per pointer move, so an undo or a remote observer
-// sees one write per element per move, and a cancel writes each origin back.
+// writes each selected element's `x` and `y` on every pointer move, and a resize writes only the
+// components its handle moves, so a concurrent edit of another component is never overwritten
+// (fields.ts). The session's gesture draft turns those moves into one write per changed field on
+// release, and a cancel into none (draft.ts).
 //
 // A lone selection also gets corner handles, and they claim a press before anything beneath
 // them: within HANDLE_HIT_PX / scale of a bounds corner the press starts a resize — even a
@@ -34,6 +36,7 @@ import {
 } from "../compose";
 import type { HandleCorner } from "../compose";
 import { NO_AREA, boxBetween, outset } from "../geometry";
+import type { GeometryField } from "../fields";
 import type { CanvasKeyEvent, CanvasTool, CanvasPointerEvent, ToolContext, ToolView } from "../tool";
 import type { CanvasElement } from "../types";
 
@@ -51,6 +54,22 @@ interface ResizeGesture {
   readonly handle: HandleCorner;
   readonly origin: Rect;
   readonly id: string;
+}
+
+/** The components of `bounds` a handle moves. The opposite corner stays where it is. */
+const HANDLE_FIELDS: Readonly<Record<HandleCorner, readonly GeometryField[]>> = {
+  nw: ["x", "y", "width", "height"],
+  ne: ["y", "width", "height"],
+  sw: ["x", "width", "height"],
+  se: ["width", "height"],
+};
+
+/** The components a drag moves. */
+const DRAG_FIELDS: readonly GeometryField[] = ["x", "y"];
+
+/** Writes the given components of `box` to one element, one field per write. */
+function writeFields<T extends CanvasElement>(ctx: ToolContext<T>, id: string, box: Rect, fields: readonly GeometryField[]): void {
+  for (const field of fields) ctx.document.set(id, field, box[field]);
 }
 
 /** The corner whose handle a press lands on, or `undefined`. The closest corner wins a tie. */
@@ -174,15 +193,15 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
           return;
         }
         const min = MIN_SIZE_PX / ctx.camera.scale;
-        ctx.document.set(resize.id, "bounds", resizedBounds(resize.handle, resize.origin, event.world, min));
+        writeFields(ctx, resize.id, resizedBounds(resize.handle, resize.origin, event.world, min), HANDLE_FIELDS[resize.handle]);
         return;
       }
       if (drag !== undefined) {
         const dx = event.world.x - drag.start.x;
         const dy = event.world.y - drag.start.y;
-        // One write per element per move: the field is `bounds`, and the write is the whole box.
+        // `x` and `y` only: a concurrent resize of the same element keeps its width and height.
         for (const [id, origin] of drag.origins) {
-          ctx.document.set(id, "bounds", { x: origin.x + dx, y: origin.y + dy, width: origin.width, height: origin.height });
+          writeFields(ctx, id, { x: origin.x + dx, y: origin.y + dy, width: origin.width, height: origin.height }, DRAG_FIELDS);
         }
         return;
       }
@@ -228,13 +247,13 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
     cancel(ctx: ToolContext<T>): boolean {
       if (resize !== undefined) {
         // A cancelled resize puts the element back at the bounds the press found it with.
-        ctx.document.set(resize.id, "bounds", resize.origin);
+        writeFields(ctx, resize.id, resize.origin, HANDLE_FIELDS[resize.handle]);
         resize = undefined;
         return true;
       }
       if (drag !== undefined) {
         // A cancelled drag puts every element back where the press found it.
-        for (const [id, origin] of drag.origins) ctx.document.set(id, "bounds", origin);
+        for (const [id, origin] of drag.origins) writeFields(ctx, id, origin, DRAG_FIELDS);
         drag = undefined;
         return true;
       }
@@ -246,9 +265,8 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
     },
 
     deactivate(): void {
-      // Nothing to roll back here: a resize or drag that was in progress has already written
-      // its bounds through the document, and `registry.use` runs `cancel` before this — which
-      // is what restores the origins. By the time deactivate runs the state is settled, so
+      // Nothing to roll back here: `registry.use` runs `cancel` before this, which restores the
+      // origins of a resize or drag that was in progress. By the time deactivate runs the state is settled, so
       // dropping the gesture records is all that is left.
       resize = undefined;
       drag = undefined;

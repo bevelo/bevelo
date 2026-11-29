@@ -19,7 +19,7 @@ import {
   straightRoute,
 } from "../src/connector";
 import type { CanvasConnectorFields, ConnectorAnchor, ConnectorAnchors, ConnectorPredicate } from "../src/connector";
-import { followConnectors } from "../src/connector-follow";
+import { deriveConnectors } from "../src/connector-derive";
 import { memoryDocument } from "../src/memory";
 import type { MemoryElement } from "../src/memory";
 
@@ -335,51 +335,51 @@ describe("canvas: connector follow, with anchors", () => {
   const A = shape("a", box(0, 0, 100, 100));
   const B = shape("b", box(300, 200, 100, 100));
 
-  it("attaches the bounds to the anchors, and writes them once when an anchor changes", () => {
+  it("derives the bounds from the anchors when an anchor changes, and writes no bounds", () => {
     const document = memoryDocument<MemoryElement>({ elements: [A, B, connector()] });
-    followConnectors({ document, isConnector });
+    const view = deriveConnectors({ document, isConnector }).document;
     const set = vi.spyOn(document, "set");
 
-    document.set("c", "fromAnchor", "n");
+    view.set("c", "fromAnchor", "n");
 
-    const boundsWrites = set.mock.calls.filter((call) => call[1] === "bounds");
-    expect(boundsWrites).toHaveLength(1);
-    expect(document.get("c")?.bounds).toEqual(expectedBounds("straight", A.bounds, B.bounds, { from: "n" }));
+    expect(set.mock.calls.map((call) => call[1])).toEqual(["fromAnchor"]);
+    expect(view.get("c")?.bounds).toEqual(expectedBounds("straight", A.bounds, B.bounds, { from: "n" }));
   });
 
-  it("writes nothing when the anchor is set to the value it already has", () => {
+  it("drops a geometry write to a connector: its box is not its own to store", () => {
     const document = memoryDocument<MemoryElement>({ elements: [A, B, connector({ fromAnchor: "n" })] });
-    followConnectors({ document, isConnector });
+    const view = deriveConnectors({ document, isConnector }).document;
     const set = vi.spyOn(document, "set");
 
-    document.set("c", "fromAnchor", "n");
+    view.set("c", "bounds", box(1, 2, 3, 4));
+    view.set("c", "x", 9);
 
-    expect(set.mock.calls.filter((call) => call[1] === "bounds")).toHaveLength(0);
+    expect(set).not.toHaveBeenCalled();
   });
 
   it("follows a moved endpoint through its anchor, so the bounds track the box", () => {
     const document = memoryDocument<MemoryElement>({ elements: [A, B, connector({ fromAnchor: "se", toAnchor: "nw" })] });
-    followConnectors({ document, isConnector });
+    const view = deriveConnectors({ document, isConnector }).document;
 
     const moved = box(50, 0, 100, 100);
-    document.set("a", "bounds", moved);
+    document.set("a", "x", 50);
 
-    expect(document.get("c")?.bounds).toEqual(
+    expect(view.get("c")?.bounds).toEqual(
       expectedBounds("straight", moved, B.bounds, { from: "se", to: "nw" }),
     );
   });
 
   it.each(["straight", "elbow"] as const)(
-    "keeps the stale bounds of a %s connector whose placeholder cannot be stored, and writes nothing",
+    "keeps the stored bounds of a %s connector whose placeholder is not finite, and writes nothing",
     (routing) => {
       const far = shape("a", box(-1.7e308, 0, 1, 1));
       const near = shape("b", box(1.7e308, 0, 1, 1));
       const document = memoryDocument<MemoryElement>({ elements: [far, near, connector({ routing })] });
       const set = vi.spyOn(document, "set");
-      followConnectors({ document, isConnector });
+      const view = deriveConnectors({ document, isConnector }).document;
 
-      expect(document.get("c")?.bounds).toEqual(box(0, 0, 1, 1));
-      expect(set.mock.calls.filter((call) => call[1] === "bounds")).toHaveLength(0);
+      expect(view.get("c")?.bounds).toEqual(box(0, 0, 1, 1));
+      expect(set).not.toHaveBeenCalled();
     },
   );
 });

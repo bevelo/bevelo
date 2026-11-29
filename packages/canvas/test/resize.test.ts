@@ -194,7 +194,7 @@ describe("canvas: resize, the four corners", () => {
 });
 
 describe("canvas: resize, the gesture", () => {
-  it("writes bounds exactly once per move, to the bounds field, and up writes nothing", () => {
+  it("writes nothing while moving, then the se handle's width and height once on release", () => {
     const { session, document } = sessionHarness({ elements: [resizable()] });
     session.tools.use("select");
     drag(session, [130, 120], [130, 120]); // a click inside the element selects it
@@ -203,9 +203,13 @@ describe("canvas: resize, the gesture", () => {
     session.pointer("down", pointer(160, 140), SURFACE); // the se corner
     session.pointer("move", pointer(180, 160), SURFACE);
     session.pointer("move", pointer(200, 180), SURFACE);
+    expect(set).not.toHaveBeenCalled();
     session.pointer("up", pointer(200, 180), SURFACE);
-    expect(set).toHaveBeenCalledTimes(2);
-    expect(set.mock.calls.every((call) => call[0] === "a" && call[1] === "bounds")).toBe(true);
+    // The se handle moves the right and bottom edges: width and height, never x or y.
+    expect(set.mock.calls.map((call) => [call[0], call[1]])).toEqual([
+      ["a", "width"],
+      ["a", "height"],
+    ]);
     expect(document.get("a")?.bounds).toEqual(box(100, 100, 100, 80));
     expect(session.selection.ids()).toEqual(["a"]);
   });
@@ -221,19 +225,24 @@ describe("canvas: resize, the gesture", () => {
     session.pointer("down", pointer(80, 70), SURFACE);
     // Drag to world (60,50) — past the anchor. 8 px at scale 0.5 is 16 world units.
     session.pointer("move", pointer(30, 25), SURFACE);
-    expect(document.get("a")?.bounds).toEqual(box(100, 100, 16, 16));
+    expect(session.document.get("a")?.bounds).toEqual(box(100, 100, 16, 16));
     session.pointer("up", pointer(30, 25), SURFACE);
+    expect(document.get("a")?.bounds).toEqual(box(100, 100, 16, 16));
   });
 
-  it("Escape cancels: the origin bounds go back, the key is consumed, the selection stays", () => {
+  it("Escape cancels: the origin bounds go back, nothing is written, the selection stays", () => {
     const { session, document } = sessionHarness({ elements: [resizable()] });
     session.tools.use("select");
     drag(session, [130, 120], [130, 120]);
+    const set = vi.spyOn(document, "set");
     session.pointer("down", pointer(160, 140), SURFACE);
     session.pointer("move", pointer(200, 180), SURFACE);
-    expect(document.get("a")?.bounds).toEqual(box(100, 100, 100, 80));
+    expect(session.document.get("a")?.bounds).toEqual(box(100, 100, 100, 80));
     // Escape reaches the tool's cancel before the clear-the-selection branch.
     expect(session.keyDown({ key: "Escape", shiftKey: false, altKey: false, ctrlKey: false, metaKey: false })).toBe(true);
+    expect(session.document.get("a")?.bounds).toEqual(box(100, 100, 60, 40));
+    session.pointer("up", pointer(200, 180), SURFACE);
+    expect(set).not.toHaveBeenCalled();
     expect(document.get("a")?.bounds).toEqual(box(100, 100, 60, 40));
     expect(session.selection.ids()).toEqual(["a"]);
   });
@@ -244,14 +253,14 @@ describe("canvas: resize, the gesture", () => {
     drag(session, [130, 120], [130, 120]);
     session.pointer("down", pointer(160, 140), SURFACE);
     session.pointer("move", pointer(180, 160), SURFACE);
-    expect(document.get("a")?.bounds).toEqual(box(100, 100, 80, 60));
+    expect(session.document.get("a")?.bounds).toEqual(box(100, 100, 80, 60));
     const set = vi.spyOn(document, "set");
-    // The switch runs the old tool's cancel first, which writes the origin back; deactivate
-    // then drops the gesture, so nothing more is ever written.
+    // The switch runs the old tool's cancel first, which puts the origin back in the gesture;
+    // deactivate then drops the gesture, so the release has nothing different to write.
     session.tools.use("pen");
-    const writes = set.mock.calls.length;
     session.pointer("move", pointer(220, 220), SURFACE);
-    expect(set.mock.calls.length).toBe(writes);
+    session.pointer("up", pointer(220, 220), SURFACE);
+    expect(set.mock.calls.filter((call) => call[0] === "a")).toEqual([]);
     expect(document.get("a")?.bounds).toEqual(box(100, 100, 60, 40));
   });
 
@@ -283,7 +292,7 @@ describe("canvas: resize, the gesture", () => {
     session.pointer("down", pointer(9, 9), SURFACE);
     session.pointer("move", pointer(14, 14), SURFACE);
     session.pointer("up", pointer(14, 14), SURFACE);
-    expect(set.mock.calls.every((call) => call[1] === "bounds")).toBe(true);
+    expect(set.mock.calls.every((call) => call[1] === "x" || call[1] === "y")).toBe(true);
     expect(document.get("a")?.bounds).toEqual(box(5, 5, 10, 10));
     expect(document.get("b")?.bounds).toEqual(box(55, 55, 10, 10));
     expect(session.selection.ids()).toEqual(["a", "b"]);
@@ -323,12 +332,13 @@ describe("canvas: resize, composed with the other features", () => {
     // The card spans (400..560, 300..460); its se corner is (560,460).
     session.pointer("down", pointer(560, 460), SURFACE);
     session.pointer("move", pointer(600, 500), SURFACE);
-    expect(document.get("el-1")?.bounds).toEqual(box(400, 300, 200, 200));
+    expect(session.document.get("el-1")?.bounds).toEqual(box(400, 300, 200, 200));
     session.pointer("up", pointer(600, 500), SURFACE);
+    expect(document.get("el-1")?.bounds).toEqual(box(400, 300, 200, 200));
   });
 
-  it("a resize writes bounds only, and the host's placed geometry lands inside the new box", () => {
-    // The bounds-as-position rule under a resize: the tool writes one field, and the host maps
+  it("a resize writes only width and height, and the host's placed geometry lands inside the new box", () => {
+    // The bounds-as-position rule under a resize: the tool writes the components it moved, and the host maps
     // its stored points onto the new box with placedGeometry — the mapped stroke's painted box
     // is exactly the new bounds, pen width included. The drag doubles the centre line (30→60,
     // 20→40), so every coefficient is exactly 2 and the equality is bit-exact.
@@ -347,8 +357,7 @@ describe("canvas: resize, composed with the other features", () => {
     session.pointer("down", pointer(32, 22), SURFACE); // the se corner of the natural box
     session.pointer("move", pointer(62, 42), SURFACE);
     session.pointer("up", pointer(62, 42), SURFACE);
-    expect(set).toHaveBeenCalledTimes(1);
-    expect(set.mock.calls[0]?.[1]).toBe("bounds");
+    expect(set.mock.calls.map((call) => call[1])).toEqual(["width", "height"]);
     const bounds = document.get("ink")?.bounds;
     expect(bounds).toEqual({ x: -2, y: -2, width: 64, height: 44 });
     expect(strokeBounds(placedGeometry(points, bounds ?? natural, width), width)).toEqual(bounds);

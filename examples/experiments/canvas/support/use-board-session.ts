@@ -31,10 +31,10 @@ import {
   zoomPercent,
 } from "@ui-kit/core";
 import type { Camera } from "@ui-kit/core";
-import { createCanvasSession, createTextEditor, followConnectors, memoryDocument } from "@ui-kit/canvas";
+import { createCanvasSession, createTextEditor, memoryDocument } from "@ui-kit/canvas";
 import type {
   CanvasChange,
-  CanvasConnectorFields,
+  CanvasDocument,
   CanvasElement,
   CanvasRenderer,
   CanvasSession,
@@ -50,6 +50,12 @@ import type {
 /** What a renderer may ask of its host: the document it paints, and the element under edit. */
 export interface BoardHost<E extends CanvasElement> {
   readonly document: MemoryDocument<E>;
+  /**
+   * The document as the session sees it: the gesture in progress applied and connector bounds
+   * derived. A renderer that looks up another element (a connector's endpoints) reads this one, so
+   * it draws what the engine culls and hits.
+   */
+  view(): CanvasDocument<E>;
   /** The id of the element whose text is open for editing, or `undefined`. The renderer skips it. */
   editing(): string | undefined;
 }
@@ -97,6 +103,8 @@ export interface BoardSession<E extends CanvasElement> {
   readonly canvasRef: RefObject<HTMLCanvasElement | null>;
   readonly textareaRef: RefObject<HTMLTextAreaElement | null>;
   readonly document: MemoryDocument<E>;
+  /** The session's view of the document (see {@link BoardHost.view}). An export renders from it. */
+  view(): CanvasDocument<E>;
   /** The renderer the session paints with. An export renders with the same one. */
   readonly renderer: CanvasRenderer<E>;
   readonly tools: readonly string[];
@@ -159,11 +167,6 @@ const DEFAULT_CAMERA: Camera = { scale: 1, offset: { x: 0, y: 0 } };
 /** The camera `recentre` goes to: 100% with the origin a margin in from the corner. */
 const HOME_CAMERA: Camera = { scale: 1, offset: { x: 24, y: 24 } };
 
-/** A connector predicate for a host with none: no element is a connector. */
-function noConnector<E extends CanvasElement>(): ConnectorPredicate<E> {
-  return (_element: E): _element is E & CanvasConnectorFields => false;
-}
-
 /**
  * A board session, created once per mounted canvas and destroyed with it.
  *
@@ -185,8 +188,15 @@ export function useBoardSession<E extends CanvasElement>(options: UseBoardSessio
   // Made once. The renderer closes over the host, and the host over the document and the editor handle.
   const [core] = useState(() => {
     const document = memoryDocument<E>({ elements: options.opening() });
-    const handle: { editor: CanvasTextEditor | undefined } = { editor: undefined };
-    const host: BoardHost<E> = { document, editing: () => handle.editor?.editing() };
+    const handle: { editor: CanvasTextEditor | undefined; session: CanvasSession<E> | undefined } = {
+      editor: undefined,
+      session: undefined,
+    };
+    const host: BoardHost<E> = {
+      document,
+      view: () => handle.session?.document ?? document,
+      editing: () => handle.editor?.editing(),
+    };
     return { document, handle, renderer: options.renderer(host) };
   });
 
@@ -283,11 +293,7 @@ export function useBoardSession<E extends CanvasElement>(options: UseBoardSessio
       editor,
     });
     sessionRef.current = session;
-
-    // Connectors follow their endpoints. Subscribed before the batch below, so a follower's write
-    // reaches the host's listener in the order it was made.
-    const isConnector = options.isConnector ?? noConnector<E>();
-    const stopFollowing = followConnectors<E>({ document, isConnector });
+    handle.session = session;
 
     // Synchronous, then batched. The flag is set on the first write of a block and cleared when the
     // microtask runs, so the block's writes share one repaint.
@@ -320,10 +326,10 @@ export function useBoardSession<E extends CanvasElement>(options: UseBoardSessio
     return () => {
       alive = false;
       observer.disconnect();
-      // The editor goes first: its commit is a document write, and the follower and session should hear it.
+      // The editor goes first: its commit is a document write, and the session should hear it.
       editor.destroy();
       handle.editor = undefined;
-      stopFollowing();
+      handle.session = undefined;
       unlisten();
       session.destroy();
       sessionRef.current = null;
@@ -435,6 +441,7 @@ export function useBoardSession<E extends CanvasElement>(options: UseBoardSessio
     selectedIds,
     log,
     version,
+    view: () => core.handle.session?.document ?? core.document,
     editing: () => core.handle.editor?.editing(),
     setLog,
     pickTool: (id) => {

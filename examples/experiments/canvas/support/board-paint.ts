@@ -4,7 +4,7 @@
 // need a `type` field on the element. The selection outline is not here: the session paints it.
 
 import { connectorRoute, decodeStroke, drawConnector, drawEllipse, drawLine, drawRect, drawStroke, drawText, drawTextBlock, placedGeometry } from "@ui-kit/canvas";
-import type { CanvasRenderer, InkPoint, MemoryDocument } from "@ui-kit/canvas";
+import type { CanvasDocument, CanvasRenderer, InkPoint } from "@ui-kit/canvas";
 import type { Point, Rect } from "@ui-kit/core";
 import type { BoardHost } from "./use-board-session";
 import { BOARD_SHADOW, inset, isConnectorElement, SHADOW_SPILL, type BoardElement } from "./board-model";
@@ -42,17 +42,17 @@ export function pointsOf(bytes: Uint8Array): readonly InkPoint[] {
  * The route a connector draws along, from its two endpoints as they are now.
  *
  * `undefined` for every case the model leaves undrawn: a missing or connector endpoint, or endpoints
- * that overlap, where the route has no line. followConnectors stores the same route's bounds, so the
- * paint and the box the engine culls by agree.
+ * that overlap, where the route has no line. The session derives the connector's bounds from the same
+ * route, so the paint and the box the engine culls by agree.
  */
-export function routeOf(board: MemoryDocument<BoardElement>, element: BoardElement): readonly Point[] | undefined {
+export function routeOf(board: CanvasDocument<BoardElement>, element: BoardElement): readonly Point[] | undefined {
   if (!isConnectorElement(element)) return undefined;
   const from = board.get(element.fromId);
   const to = board.get(element.toId);
   if (from === undefined || to === undefined) return undefined;
   if (isConnectorElement(from) || isConnectorElement(to)) return undefined;
-  // The anchors go to the route the same way they go to the follower: the drawn line and the stored
-  // bounds come from one set of inputs, so they cannot disagree about where an end sits.
+  // The anchors go to the route the same way they go to the session's derived bounds: the drawn line
+  // and the box come from one set of inputs, so they cannot disagree about where an end sits.
   return connectorRoute(element.routing, from.bounds, to.bounds, { from: element.fromAnchor, to: element.toAnchor });
 }
 
@@ -154,8 +154,8 @@ export function boardRenderer(host: BoardHost<BoardElement>): CanvasRenderer<Boa
           );
           break;
         case "connector": {
-          // The route is recomputed from the endpoints, and followConnectors stores its bounds: the same route.
-          const route = routeOf(host.document, element);
+          // The route is recomputed from the endpoints in the session's view, which derives the same box.
+          const route = routeOf(host.view(), element);
           if (route !== undefined) {
             drawConnector(ctx, route, element.arrow ?? "none", {
               stroke: CONNECTOR_COLOUR,

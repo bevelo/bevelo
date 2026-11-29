@@ -265,6 +265,6 @@ export const experiment: Experiment = {
     "Press Route again for an elbow, or set the ends to a corner: the same connector attaches at a different point.",
     "Select the connector and press Arrow: the arrowheads step through end, both, start and none.",
   ],
-  uses: ["connectorRoute", "connectorBounds", "drawConnector", "followConnectors", "createCanvasSession", "memoryDocument"],
+  uses: ["connectorRoute", "connectorBounds", "drawConnector", "deriveConnectors", "createCanvasSession", "memoryDocument"],
   Component: ConnectorsExperiment,
 };

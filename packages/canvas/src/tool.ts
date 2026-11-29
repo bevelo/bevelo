@@ -68,7 +68,7 @@ export type ToolIntent =
   /**
    * A connector between two existing elements. The endpoints, routing, arrow and stroke width are
    * the connector's authored fields; `bounds` is the box of the straight route, the value
-   * followConnectors would compute for it. The session checks the host's element against all six.
+   * derived connector view (connector-derive.ts) computes for it. The session checks the host's element against all six.
    */
   | {
       readonly kind: "connector";

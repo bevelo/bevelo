@@ -97,7 +97,7 @@ export function ExportExperiment(): JSX.Element {
       // An open edit is written first, so the bitmap has the text being typed.
       session.commitEdit();
       const rendered = renderToBitmap({
-        document: session.document,
+        document: session.view(),
         renderer: session.renderer,
         padding: 16,
         background: "#141416",

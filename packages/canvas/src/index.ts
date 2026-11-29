@@ -73,8 +73,14 @@ export type {
   ConnectorRouting,
 } from "./connector";
 
-export { followConnectors } from "./connector-follow";
-export type { FollowConnectorsOptions } from "./connector-follow";
+export { deriveConnectors } from "./connector-derive";
+export type { DeriveConnectorsOptions, DerivedConnectors } from "./connector-derive";
+
+export { createDraftDocument } from "./draft";
+export type { DraftDocument, DraftDocumentOptions, DraftFields } from "./draft";
+
+export { GEOMETRY_FIELDS, isGeometryField, readField, withField } from "./fields";
+export type { GeometryField } from "./fields";
 
 export { createTextEditor } from "./text-edit";
 export type { CanvasTextEditor, CanvasTextEditorOptions } from "./text-edit";

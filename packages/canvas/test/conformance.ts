@@ -133,6 +133,26 @@ export function runCanvasConformance(api: CanvasApi<SuiteElement>): void {
       expect(after?.bounds).toEqual(before?.bounds);
     });
 
+    // A geometry field writes one component of bounds, so a concurrent move and resize both survive.
+    it.each(["x", "y", "width", "height"] as const)("a %s write changes only that component of bounds", (field) => {
+      const document = api.empty();
+      api.seed(document, element("one", "a", 3, 4, 10, 20), false);
+      const before = document.get("one")?.bounds;
+      document.set("one", field, 99);
+      const after = document.get("one")?.bounds;
+      expect(after).toEqual({ ...before, [field]: 99 });
+    });
+
+    it("a move and a resize of one element, written field by field, both land", () => {
+      const document = api.empty();
+      api.seed(document, element("one", "a", 0, 0, 10, 10), false);
+      document.set("one", "x", 5);
+      document.set("one", "width", 40);
+      document.set("one", "y", 6);
+      document.set("one", "height", 30);
+      expect(document.get("one")?.bounds).toEqual(box(5, 6, 40, 30));
+    });
+
     // §3 rule 5: a listener reads the new value in the callback.
     it("fires subscribe after the change is readable", () => {
       const document = api.empty();

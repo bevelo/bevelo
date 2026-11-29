@@ -1,7 +1,7 @@
 // The select tool, driven through a session: click, shift-click, drag, cancel, and the marquee.
 //
-// Two rules are pinned with particular care. A drag writes each selected element's bounds exactly
-// once per pointer move, which a counting spy checks. And a marquee's answer from `list` is filtered
+// Two rules are pinned with particular care. A drag writes each selected element's `x` and `y` once,
+// on release, and nothing while it moves or when it is cancelled, which a counting spy checks. And a marquee's answer from `list` is filtered
 // with `intersectRects`, so an adapter that returns a superset cannot make the tool select an
 // element the marquee never touched. The superset case uses a wrapper around the memory adapter.
 
@@ -89,7 +89,7 @@ describe("canvas: select, drag", () => {
     expect(document.get("b")?.bounds).toEqual(box(70, 50, 10, 10));
   });
 
-  it("writes each selected element's bounds exactly once per pointer move", () => {
+  it("writes each selected element's x and y once, on release, and nothing while moving", () => {
     const { session, document } = sessionHarness({ elements: twoElements() });
     session.tools.use("select");
     drag(session, [-5, -5], [100, 100]);
@@ -98,20 +98,51 @@ describe("canvas: select, drag", () => {
     session.pointer("down", pointer(5, 5), SURFACE);
     session.pointer("move", pointer(15, 15), SURFACE);
     session.pointer("move", pointer(25, 25), SURFACE);
+    expect(set).not.toHaveBeenCalled();
+    // The session's view already shows the gesture.
+    expect(session.document.get("a")?.bounds).toEqual(box(20, 20, 10, 10));
     session.pointer("up", pointer(25, 25), SURFACE);
-    // Two selected elements, two moves: four writes, all of them to bounds.
+    // Two selected elements, x and y each: four writes, none of them to width, height or bounds.
     expect(set).toHaveBeenCalledTimes(4);
-    expect(set.mock.calls.every((call) => call[1] === "bounds")).toBe(true);
+    expect(set.mock.calls.map((call) => call[1]).sort()).toEqual(["x", "x", "y", "y"]);
+    expect(document.get("a")?.bounds).toEqual(box(20, 20, 10, 10));
+    expect(document.get("b")?.bounds).toEqual(box(70, 70, 10, 10));
   });
 
-  it("a cancelled drag puts the element back where the press found it", () => {
+  it("a cancelled drag puts the element back where the press found it and writes nothing", () => {
+    const { session, document } = sessionHarness({ elements: twoElements() });
+    session.tools.use("select");
+    const set = vi.spyOn(document, "set");
+    session.pointer("down", pointer(5, 5), SURFACE);
+    session.pointer("move", pointer(40, 40), SURFACE);
+    expect(session.document.get("a")?.bounds).toEqual(box(35, 35, 10, 10));
+    expect(document.get("a")?.bounds).toEqual(box(0, 0, 10, 10));
+    session.pointer("cancel", pointer(40, 40), SURFACE);
+    expect(session.document.get("a")?.bounds).toEqual(box(0, 0, 10, 10));
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it("a drag that ends where it began writes nothing", () => {
+    const { session, document } = sessionHarness({ elements: twoElements() });
+    session.tools.use("select");
+    const set = vi.spyOn(document, "set");
+    session.pointer("down", pointer(5, 5), SURFACE);
+    session.pointer("move", pointer(40, 40), SURFACE);
+    session.pointer("move", pointer(5, 5), SURFACE);
+    session.pointer("up", pointer(5, 5), SURFACE);
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it("keeps a resize another replica made while the drag was in progress", () => {
     const { session, document } = sessionHarness({ elements: twoElements() });
     session.tools.use("select");
     session.pointer("down", pointer(5, 5), SURFACE);
-    session.pointer("move", pointer(40, 40), SURFACE);
-    expect(document.get("a")?.bounds).toEqual(box(35, 35, 10, 10));
-    session.pointer("cancel", pointer(40, 40), SURFACE);
-    expect(document.get("a")?.bounds).toEqual(box(0, 0, 10, 10));
+    // A remote replica resizes "a" mid-drag, writing its own components.
+    document.set("a", "width", 40);
+    document.set("a", "height", 40);
+    session.pointer("move", pointer(25, 5), SURFACE);
+    session.pointer("up", pointer(25, 5), SURFACE);
+    expect(document.get("a")?.bounds).toEqual(box(20, 0, 40, 40));
   });
 
   it("a shift-press that deselects an element starts no drag", () => {
