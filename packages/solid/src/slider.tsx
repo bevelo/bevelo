@@ -28,7 +28,6 @@ import type {
   PrimitiveSliderState,
 } from "@ui-kit/core/primitives/slider";
 import { usePart, usePrimitive } from "./headless";
-import { createSliderBinding } from "./slider-binding";
 import type {
   HeadlessHandle,
   HeadlessPartRender,
@@ -174,7 +173,6 @@ function chainRefs(refs: readonly unknown[]): (value: unknown) => void {
 function SliderWhole(props: SliderProps): JSX.Element {
   const [local, element] = splitProps(props, OPTION_KEYS);
   const handle = usePrimitive(sliderPrimitive, () => sliderOptions(local));
-  const binding = createSliderBinding(handle);
 
   const fill = usePart(handle, "fill");
   const track = usePart(handle, "track", () => ({ children: fill }));
@@ -189,7 +187,7 @@ function SliderWhole(props: SliderProps): JSX.Element {
     "root",
     () => ({
       ...element,
-      ref: chainRefs([binding.ref, (element as Record<string, unknown>)["ref"]]),
+      ref: (element as Record<string, unknown>)["ref"],
       children: content,
     }),
     local.render,
@@ -270,13 +268,12 @@ function partOptions(props: SliderPartProps): PartOptions | undefined {
  */
 export function SliderControl(props: SliderPartProps): JSX.Element {
   const handle = useSliderHandle("SliderControl");
-  const binding = createSliderBinding(handle);
   return usePart(
     handle,
     "root",
     (() => ({
       ...props,
-      ref: chainRefs([binding.ref, props.ref]),
+      ref: props.ref,
     })) as HeadlessPropsSource,
     props.render,
     partOptions(props),

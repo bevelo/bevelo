@@ -6,8 +6,6 @@
 
 import { defineComponent } from "vue";
 import { sliderPrimitive } from "@ui-kit/core/primitives/slider";
-import type { PrimitiveSliderApi } from "@ui-kit/core/primitives/slider";
-import { bindSlider } from "@ui-kit/core/bindings/slider";
 import { usePrimitive, renderPart } from "./headless";
 
 export const Slider = defineComponent({
@@ -45,26 +43,13 @@ export const Slider = defineComponent({
       onValueChange: attrs["onValueChange"],
     }));
 
-    let release: (() => void) | null = null;
-    const attach = (node: unknown): void => {
-      release?.();
-      release = null;
-      if (node instanceof HTMLElement) {
-        release = bindSlider(node, handle.api as unknown as PrimitiveSliderApi) as unknown as () => void;
-      }
-    };
-
     return () => {
       void handle.revision.value;
       const fill = renderPart(handle as never, "fill", { key: "fill" });
       const track = renderPart(handle as never, "track", { key: "track" }, [fill]);
       const thumb = renderPart(handle as never, "thumb", { key: "thumb" });
       const input = renderPart(handle as never, "input", { key: "input" });
-      const host: Record<string, unknown> = {
-        ref: (node: unknown) => {
-          attach(node);
-        },
-      };
+      const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onChange" || key === "onValueChange" || key === "ref") continue;
         host[key] = value;

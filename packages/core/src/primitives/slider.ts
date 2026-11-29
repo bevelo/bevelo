@@ -30,6 +30,7 @@ import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 import { formValueCarrier } from "../foundation/forms";
 import { clamp, snap, valueFromPointer } from "./slider-logic";
+import { bindSlider } from "../bindings/slider";
 
 export type PrimitiveSliderOptions = {
   min?: number;
@@ -340,6 +341,7 @@ export const sliderPrimitive = definePrimitive<
     return {
       root: {
         tag: "div",
+        bind: (el, ctx) => bindSlider(el as HTMLElement, ctx.api),
         state: (current) => ({
           value: effective(current),
           percent: share(current),

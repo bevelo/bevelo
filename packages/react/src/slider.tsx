@@ -13,7 +13,6 @@ import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { mergeRefs } from "./primitive";
 import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
-import { useSliderBinding } from "./slider-binding";
 
 /**
  * `onChange` is the canonical schema name; the kit's older `onValueChange` still
@@ -179,7 +178,6 @@ function SliderWhole(props: SliderProps): ReactElement {
     ...element
   } = props as SliderProps & { children?: ReactNode };
   const handle = usePrimitive(sliderPrimitive, sliderOptions(props));
-  const binding = useSliderBinding(handle);
 
   const fill = usePart(handle, "fill");
   const track = usePart(handle, "track", { children: fill });
@@ -191,7 +189,7 @@ function SliderWhole(props: SliderProps): ReactElement {
     "root",
     {
       ...element,
-      ref: mergeRefs(binding.ref, hostRef),
+      ref: hostRef,
       children: createElement(Fragment, null, track, thumb, input),
     },
     render as never,
@@ -239,11 +237,10 @@ function useSliderHandle(part: string): SliderHandle {
 export function SliderControl(props: SliderPartProps): ReactNode {
   const { render, ref: hostRef, ...element } = props;
   const handle = useSliderHandle("SliderControl");
-  const binding = useSliderBinding(handle);
   return usePart(
     handle,
     "root",
-    { ...element, ref: mergeRefs(binding.ref, hostRef as Ref<unknown>) } as Record<string, unknown>,
+    { ...element, ref: hostRef as Ref<unknown> } as Record<string, unknown>,
     render,
   );
 }

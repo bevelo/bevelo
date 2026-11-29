@@ -1,11 +1,9 @@
 // <ui-slider> — strict custom element: track with fill, thumb and hidden input;
-// the pointer geometry is the shared `bindSlider` binding on the root.
+// the pointer geometry is the root slot's own binding, wired by the kernel.
 //
 // @experimental — the distribution's shape may change in any minor release.
 
 import { sliderPrimitive } from "@ui-kit/core/primitives/slider";
-import { bindSlider } from "@ui-kit/core";
-import type { PrimitiveSliderApi } from "@ui-kit/core/primitives/slider";
 import { defineStrictElement } from "../strict/element";
 
 export const UiSliderElement = defineStrictElement(sliderPrimitive, {
@@ -34,9 +32,4 @@ export const UiSliderElement = defineStrictElement(sliderPrimitive, {
       part("input"),
     ]),
   ],
-  bind: (host, instance) => {
-    const root = host.querySelector('[role="slider"]');
-    if (!(root instanceof HTMLElement)) return undefined;
-    return bindSlider(root, instance.api as unknown as PrimitiveSliderApi);
-  },
 });
