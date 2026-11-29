@@ -136,3 +136,24 @@ describe("canvas: drawTextBlock context discipline", () => {
     expect(uncoloured.calls).toEqual([]);
   });
 });
+
+describe("canvas: drawTextBlock output is pinned", () => {
+  it("records the same calls, in the same order, with the same arguments", () => {
+    const { ctx, calls } = recorder();
+    drawTextBlock(ctx, RECT, "aa bb cc\n\ntiny enormouslongword", STYLE, measure);
+    // The sequence the block drew before its wrap moved into layoutText, written out by hand.
+    expect(calls).toEqual([
+      { call: "save", args: [] },
+      { call: "setLineDash", args: [[]] },
+      { call: "beginPath", args: [] },
+      { call: "rect", args: [RECT.x, RECT.y, RECT.width, RECT.height] },
+      { call: "clip", args: [] },
+      { call: "fillText", args: ["aa bb", RECT.x, RECT.y + 0 * TEXT_FONT_SIZE * TEXT_LINE_HEIGHT] },
+      { call: "fillText", args: ["cc", RECT.x, RECT.y + 1 * TEXT_FONT_SIZE * TEXT_LINE_HEIGHT] },
+      { call: "fillText", args: ["", RECT.x, RECT.y + 2 * TEXT_FONT_SIZE * TEXT_LINE_HEIGHT] },
+      { call: "fillText", args: ["tiny", RECT.x, RECT.y + 3 * TEXT_FONT_SIZE * TEXT_LINE_HEIGHT] },
+      { call: "fillText", args: ["enormouslongword", RECT.x, RECT.y + 4 * TEXT_FONT_SIZE * TEXT_LINE_HEIGHT] },
+      { call: "restore", args: [] },
+    ]);
+  });
+});

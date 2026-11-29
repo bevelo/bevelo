@@ -133,6 +133,7 @@ export {
   drawEllipse,
   drawImage,
   drawTextBlock,
+  layoutText,
   TEXT_FONT_FAMILY,
   TEXT_FONT_SIZE,
   TEXT_LINE_HEIGHT,
@@ -158,6 +159,8 @@ export type {
   InkPoint,
   InkStyle,
   MeasureText,
+  TextLayoutOptions,
+  TextLine,
 } from "./draw";
 
 export { loadImageBitmap } from "./image";

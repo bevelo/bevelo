@@ -393,29 +393,54 @@ export const TEXT_LINE_HEIGHT = 1.2;
 /** The font family of a text block, and of the editor's textarea, which must match it. */
 export const TEXT_FONT_FAMILY = "ui-sans-serif, system-ui, sans-serif";
 
+/** How {@link layoutText} sizes its lines. Every field defaults to the text block's own value. */
+export interface TextLayoutOptions {
+  /** The CSS font the measure is asked about. Defaults to the text block's font. */
+  readonly font?: string;
+  /** The font size in world units. Defaults to {@link TEXT_FONT_SIZE}. */
+  readonly fontSize?: number;
+  /** The line pitch as a multiple of the font size. Defaults to {@link TEXT_LINE_HEIGHT}. */
+  readonly lineHeight?: number;
+}
+
+/** One line of laid-out text, positioned from the block's top-left corner in world units. */
+export interface TextLine {
+  readonly text: string;
+  /** Offset from the block's left edge; the layout is left-aligned, so always 0. */
+  readonly x: number;
+  /** Offset from the block's top edge to the line's top. */
+  readonly y: number;
+}
+
 /**
- * Greedy word wrap: the lines `text` takes to fit `width`, by the host's measure.
+ * Greedy word wrap: the lines `text` takes to fit `width`, by the host's measure, with their offsets.
  *
  * Paragraphs break at newlines. Within one, a line takes words while the next one still fits, and a
  * new line starts when it would not. A single word wider than the box gets a line of its own and is
  * clipped by the caller, not broken mid-word, so the wrap is the same for any measure.
+ *
+ * Pure: the measure is the only thing called, so every target that paints a text block (a bitmap, an
+ * SVG, a test) breaks the same string into the same lines.
  */
-function wrapText(text: string, width: number, measure: MeasureText, font: string): string[] {
-  const lines: string[] = [];
+export function layoutText(text: string, width: number, measure: MeasureText, options: TextLayoutOptions = {}): TextLine[] {
+  const fontSize = options.fontSize ?? TEXT_FONT_SIZE;
+  const lineHeight = options.lineHeight ?? TEXT_LINE_HEIGHT;
+  const font = options.font ?? `${fontSize}px ${TEXT_FONT_FAMILY}`;
+  const words: string[] = [];
   for (const paragraph of text.split("\n")) {
     let line = "";
     for (const word of paragraph.split(" ")) {
       const candidate = line === "" ? word : `${line} ${word}`;
       if (line !== "" && measure(candidate, font) > width) {
-        lines.push(line);
+        words.push(line);
         line = word;
       } else {
         line = candidate;
       }
     }
-    lines.push(line);
+    words.push(line);
   }
-  return lines;
+  return words.map((line, index) => ({ text: line, x: 0, y: index * fontSize * lineHeight }));
 }
 
 /**
@@ -445,9 +470,8 @@ export function drawTextBlock(
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
     ctx.fillStyle = colour;
-    const lines = wrapText(text, rect.width, measure, font);
-    for (let index = 0; index < lines.length; index += 1) {
-      ctx.fillText(lines[index] ?? "", rect.x, rect.y + index * TEXT_FONT_SIZE * TEXT_LINE_HEIGHT);
+    for (const line of layoutText(text, rect.width, measure, { font })) {
+      ctx.fillText(line.text, rect.x + line.x, rect.y + line.y);
     }
   } finally {
     ctx.restore();

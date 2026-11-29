@@ -100,7 +100,7 @@ describe("canvas: text editor, placement", () => {
     expect(textarea.style.overflow).toBe("hidden");
     expect(textarea.style.resize).toBe("none");
     // The painting rule, so a long word wraps the same way in the editor and on the canvas:
-    // `wrapText` breaks at spaces only, and the platform default would break the word.
+    // `layoutText` breaks at spaces only, and the platform default would break the word.
     expect(textarea.style.overflowWrap).toBe("normal");
     expect(textarea.style.wordBreak).toBe("normal");
   });
