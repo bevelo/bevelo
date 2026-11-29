@@ -9,10 +9,7 @@ NumberInput is a text field with `spinbutton` semantics and two step buttons. Th
 
 ## Usage
 
-`defaultValue` seeds an uncontrolled field, `value` makes it controlled, and `onValueChange` reports a `number` — or `undefined` when the field is empty or unparseable, which is a real state, not an error. `min`, `max`, `step` and `precision` shape the value; `label` names the field and `name` puts it in a form.
-
-<FrameworkTabs>
-<FrameworkTab value="react">
+`defaultValue` seeds an uncontrolled field, `value` makes it controlled, and `onValueChange` (or `onChange`; the two names are one handler) reports a `number` — or `undefined` when the field is empty or unparseable, which is a real state, not an error. `min`, `max`, `step` and `precision` shape the value; `label` names the field and `name` puts it in a form.
 
 ```tsx
 <NumberInput
@@ -24,45 +21,10 @@ NumberInput is a text field with `spinbutton` semantics and two step buttons. Th
   onValueChange={(value) => console.log(value)}
 />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<NumberInput label="Quantity" :min="0" :max="99" :step="1" default-value="1" :on-value-change="changed" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<NumberInput label="Quantity" min={0} max={99} step={1} defaultValue={1} onValueChange={changed} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<NumberInput
-  label="Quantity"
-  min={0}
-  max={99}
-  step={1}
-  defaultValue={1}
-  onValueChange={(value) => console.log(value)}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
-<Callout>
-Web components do not ship a number-input element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
 
 ## The Text/Number Split
 
-While typing, the field is text — "12.", "-", "1e" are all legal intermediate states and are never reformatted or rejected. The parse happens at blur or Enter: a valid text becomes the reported number, clamped to `min`/`max` and rounded to `precision`; an empty or unparseable field reports `undefined`. Step buttons and arrow keys move by `step` from the last parsed value.
+While typing, the field is text — `"12."`, `"-"`, `"1e"` are all legal intermediate states and are never reformatted or rejected. The parse happens at blur or Enter: a valid text becomes the reported number, clamped to `min`/`max` and rounded to `precision`; an empty or unparseable field reports `undefined`. Step buttons and arrow keys move by `step` from the last parsed value.
 
 `readOnly` keeps the text but refuses edits and steps; `disabled` takes it out of the tab order.
 
@@ -72,16 +34,42 @@ While typing, the field is text — "12.", "-", "1e" are all legal intermediate 
 <ComponentExample name="number-input/decimal"
   caption={"A controlled field with step 0.1: value only moves because the host writes it back, and precision follows the step."} />
 
+<ComponentExample name="number-input/empty"
+  caption={"With no value the field starts empty, and clearing it reports undefined rather than zero, so the host can tell \"none entered\" from \"zero\"."} />
+
+## Controlled
+
+Pass `value` and update it in `onValueChange`. The host owns the number: a report the host refuses leaves the field on the old value, and a reset from outside works because the field has no state of its own to disagree with. An empty field reports `undefined`, so the host decides what "none" means for its model.
+
+```tsx
+const [quantity, setQuantity] = useState(1);
+
+<NumberInput
+  label="Quantity"
+  value={quantity}
+  min={0}
+  max={99}
+  onValueChange={(next) => setQuantity(next ?? 0)}
+/>
+```
+
+## Formatting and Parsing
+
+`format` writes the committed value and `parse` reads typed text back, so the field can show a symbol that a plain `Number()` would refuse: a currency formatter writes `$4.50`, and the matching parser turns typing `4.50` into `4.5` again. Pair them — a formatter without a parser would make its own output untypeable. With `name`, a hidden input carries the value into the surrounding form.
+
 <ComponentExample name="number-input/formatted"
   caption={"format writes a currency value and parse reads it back, so the field can show a symbol that a plain Number() would refuse."} />
+
+## Disabled and Read-Only
+
+`disabled` removes the field from the tab order and from a form; `readOnly` keeps it focusable and submittable while refusing edits and steps. Both refuse typing and stepping.
 
 <ComponentExample name="number-input/states"
   caption={"Both refuse steps, typing and api writes. disabled removes the field from the tab order and from a form; readOnly keeps it focusable and submittable."} />
 
-<ComponentExample name="number-input/empty"
-  caption={"With no value the field starts empty, and clearing it reports undefined rather than zero, so the host can tell \"none entered\" from \"zero\"."} />
-
 ## Keyboard
+
+ArrowUp and ArrowDown — or the step buttons — move by `step`. The step buttons stay out of the Tab order because the focused field gives the same steps through its arrow keys. Enter commits typed text.
 
 <ComponentTable component="number-input" />
 

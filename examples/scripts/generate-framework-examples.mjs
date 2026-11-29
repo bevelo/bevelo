@@ -7112,7 +7112,11 @@ export function Example() {
         onFilesChange={(files) =>
           setLog(files.length === 0 ? "no files chosen" : files.map((file) => file.name).join(", "))
         }
-        onReject={(file, reason) => setLog(file.name + " refused: " + reason)}
+        onReject={(rejected) =>
+          setLog(
+            rejected.map((item) => item.file.name + " refused: " + item.reasons.join(", ")).join("; "),
+          )
+        }
       />
       <p class="muted" data-log>{log()}</p>
     </div>
@@ -7128,8 +7132,8 @@ export function Example() {
     log = files.length === 0 ? "no files chosen" : files.map((file) => file.name).join(", ");
   }
 
-  function rejected(file: File, reason: string): void {
-    log = file.name + " refused: " + reason;
+  function rejected(items: readonly { file: File; reasons: readonly string[] }[]): void {
+    log = items.map((item) => item.file.name + " refused: " + item.reasons.join(", ")).join("; ");
   }
 </script>
 
@@ -7158,8 +7162,10 @@ TEMPLATES["file-input/constraints"] = {
     log.value = describe(files);
   }
 
-  function rejected(file: File, reason: string): void {
-    log.value = file.name + " refused (" + formatFileSize(file.size) + "): " + reason;
+  function rejected(items: readonly { file: File; reasons: readonly string[] }[]): void {
+    log.value = items
+      .map((item) => item.file.name + " refused (" + formatFileSize(item.file.size) + "): " + item.reasons.join(", "))
+      .join("; ");
   }
 </script>
 
@@ -7196,8 +7202,19 @@ export function Example() {
         accept=".png,.jpg,.jpeg,image/webp"
         maxSize={150000}
         onFilesChange={(files) => setLog(describe(files))}
-        onReject={(file, reason) =>
-          setLog(file.name + " refused (" + formatFileSize(file.size) + "): " + reason)
+        onReject={(rejected) =>
+          setLog(
+            rejected
+              .map(
+                (item) =>
+                  item.file.name +
+                  " refused (" +
+                  formatFileSize(item.file.size) +
+                  "): " +
+                  item.reasons.join(", "),
+              )
+              .join("; "),
+          )
         }
       />
       <p class="muted" data-log>{log()}</p>

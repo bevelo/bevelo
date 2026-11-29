@@ -180,10 +180,10 @@ function stubMousePointer(): void {
       matches: query.includes("hover") || query.includes("pointer: fine"),
       media: query,
       onchange: null,
-      addListener: () => {},
-      removeListener: () => {},
-      addEventListener: () => {},
-      removeEventListener: () => {},
+      addListener: () => { },
+      removeListener: () => { },
+      addEventListener: () => { },
+      removeEventListener: () => { },
       dispatchEvent: () => false,
     }),
   });
@@ -203,7 +203,7 @@ beforeEach(() => {
 afterEach(() => {
   // The kit's portal root outlives body.innerHTML: empty it so each test sees
   // only its own panel (and document.querySelector counts are meaningful).
-  for (const root of document.querySelectorAll<HTMLElement>("[data-ui-kit-layer-root]")) {
+  for (const root of document.querySelectorAll<HTMLElement>("[data-example]")) {
     root.replaceChildren();
     root.remove();
   }
@@ -471,7 +471,7 @@ describe("Dialog", () => {
     await click(close);
     await settleExit();
     expect(dialogPanel().hasAttribute("hidden")).toBe(true);
-    expect(onOpenChange).toHaveBeenLastCalledWith(false, "close-press");
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "close-press" }));
     view.unmount();
   });
 
@@ -503,7 +503,7 @@ describe("Dialog", () => {
     await escape();
     await settleExit();
     expect(dialogPanel().hasAttribute("hidden")).toBe(true);
-    expect(onOpenChange).toHaveBeenLastCalledWith(false, "escape-key");
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "escape-key" }));
     view.unmount();
   });
 
@@ -511,7 +511,7 @@ describe("Dialog", () => {
     const onOpenChange = vi.fn();
     const view = render(<Sample open={false} onOpenChange={onOpenChange} />);
     await click(trigger());
-    expect(onOpenChange).toHaveBeenCalledWith(true, "imperative");
+    expect(onOpenChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: "imperative" }));
     expect(dialogPanel().hasAttribute("hidden")).toBe(true);
     expect(trigger().getAttribute("aria-expanded")).toBe("false");
 
@@ -640,7 +640,7 @@ describe("Dialog", () => {
     await click(close as HTMLElement);
     await settleExit();
     expect(dialogPanel().hasAttribute("hidden")).toBe(true);
-    expect(onOpenChange).toHaveBeenLastCalledWith(false, "close-press");
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "close-press" }));
     view.unmount();
   });
 

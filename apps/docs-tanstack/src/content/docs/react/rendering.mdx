@@ -1,41 +1,36 @@
 ---
 title: Rendering
-description: How a component's description becomes DOM, and who owns the element afterwards.
+description: How headless primitives become React elements, and who owns the DOM afterwards.
 ---
 
-Every component is authored once in `@ui-kit/core` as a factory: props in, a description tree plus an `api` out. The React adapter's job is lifetime and placement — nothing else.
+Every shipped React component is headless: a core primitive owns the interaction, options, state and part contract, while the React wrapper owns the elements. React therefore renders and reconciles the real tree; there is no adapter container hiding a second DOM tree.
 
 ## The pipeline
 
-`useComponent(factory, props)` creates one `ComponentInstance` per mounted component and returns it (`undefined` on a host with no DOM). The instance builds and patches its own DOM — React never reconciles inside it. The wrapper renders one container element and, in a layout effect, moves `instance.element` inside it; prop changes flow in through `instance.update(props)` on every render, and the kernel's own patching keeps the DOM in step.
+`usePrimitive(primitive, options)` creates one DOM-free primitive instance in the component body. The instance computes part attributes, listeners and state, and notifies React when state changes. `usePart(handle, "root", props, render)` turns one part into a React element: attributes are translated to React props, listeners become event props, refs are merged, and a portal part is rendered through `createPortal` when the browser is available.
 
 ```tsx
-import { useComponent } from "@ui-kit/react";
-import { button } from "@ui-kit/core";
-import { useLayoutEffect, useRef } from "react";
+import { usePart, usePrimitive } from "@ui-kit/react/headless";
+import { buttonPrimitive } from "@ui-kit/core";
 
 function SaveButton(props: { label?: string }) {
-  const instance = useComponent(button, props);
-  const host = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const parent = host.current;
-    const element = instance?.element;
-    if (parent && element && element.parentElement === null) {
-      parent.replaceChildren(element);
-    }
-  });
-  return <div ref={host} />;
+  const handle = usePrimitive(buttonPrimitive, { label: props.label });
+  return usePart(handle as never, "root", { children: props.label });
 }
 ```
 
-That container-plus-`replaceChildren` pair is the whole mount — every generated wrapper is this plus prop forwarding. `useComponent` also hands you the `ref` channel (`useInstanceRef` resolves a component `ref` to the instance, which is where `{ element, api }` handles come from — see [controllers](/docs/react/controllers)).
+That is the shape the shipped wrappers follow, with their own parts, content and render props added. The important split is ownership: the primitive decides what the element means, React decides where the element lives.
 
 ## Where the DOM lives
 
 - **Inline components** render inside your tree, in place.
-- **Portalled content** — popup panels, toast regions, tooltip bubbles — mounts into a layer root the platform owns (a lazily created `div` on `document.body`), so a panel is never clipped by an `overflow` ancestor.
-- **Children as content** — a component with a content slot (`dialog`, `card`, `item`) accepts React children; the adapter portals them into the slot element the description declares, which is why children keep their own React identity across moves.
+- **Children as content** stay React children. A component with a content surface places them in the part that owns that surface, so React keeps their identity and state.
+- **Popup panels** render into the layer root on the client when the primitive part is a portal. They are never clipped by an `overflow` ancestor there.
+
+## The lower-level factory path
+
+A primitive you write yourself mounts through the same `usePrimitive`/`usePart` pair the shipped wrappers use — the path shown in [build a component](/docs/core/build-a-component) and [custom parts](/docs/react/custom-parts). The primitive owns the parts' attributes and listeners; React owns the elements they land on.
 
 ## Server rendering
 
-A server render has no DOM to own: the instance is never created. Instead `factory.describe(props)` produces the same description tree the client would build, and a described pass serializes it — see [server rendering](/docs/react/server-rendering). On hydration a described stand-in is rendered first and replaced by the live element in a layout effect — the instance builds its own DOM and never adopts the server nodes.
+Because the headless primitive does not need a DOM, React can server-render the parts it owns. Portal parts follow the hydration contract described in [server rendering](/docs/react/server-rendering).

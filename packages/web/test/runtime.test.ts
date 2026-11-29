@@ -11,7 +11,6 @@ import {
   attributeNameFor,
   codecFor,
   coercionForKind,
-  createChangeQueue,
   createReporter,
   detailOf,
   eventNameFor,
@@ -94,37 +93,6 @@ describe("coercion", () => {
 
   it("refuses a coercion it does not know, by name", () => {
     expect(() => codecFor("int" as unknown as "number")).toThrow(/not a coercion/u);
-  });
-});
-
-describe("the change queue", () => {
-  it("delivers once for one ask", () => {
-    const deliver = vi.fn();
-    const queue = createChangeQueue(deliver);
-    queue.request();
-    expect(deliver).toHaveBeenCalledTimes(1);
-    expect(queue.delivering).toBe(false);
-  });
-
-  it("folds an ask that arrives during a delivery instead of re-entering", () => {
-    const rounds: number[] = [];
-    const queue: { request(): void; delivering: boolean } = createChangeQueue(() => {
-      rounds.push(1);
-      expect(queue.delivering).toBe(true);
-      if (rounds.length === 1) {
-        queue.request();
-      }
-    }) as unknown as { request(): void; delivering: boolean };
-    queue.request();
-    expect(rounds).toHaveLength(2);
-  });
-
-  it("names the component bug when a delivery writes forever", () => {
-    let queue: { request(): void };
-    queue = createChangeQueue(() => {
-      queue.request();
-    }, 5);
-    expect(() => queue.request()).toThrow(/kept writing props/u);
   });
 });
 

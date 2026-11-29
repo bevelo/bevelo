@@ -1,0 +1,53 @@
+// Framework-neutral DOM bindings for primitives: layers, dismissal, focus,
+// presence, portals and scroll effects. This package owns the single layer
+// stack; adapters must not maintain a second one.
+//
+// @experimental — the shape may change in any minor release.
+
+export * from "./platform";
+export * from "./foundation/platform/index";
+export { createDragGroupOverlay, createDragOverlay, trackPointerGesture } from "./drag";
+export type { DragGroupOverlaySource, DragOverlay, DragOverlayAnimator, DragOverlayMotion, PointerGestureHandlers } from "./drag";
+export { createScrollAreaChannel } from "./scroll-area";
+export type { ScrollAreaDomAxis, ScrollAreaDomElements } from "./scroll-area";
+export { createWaterfallChannel } from "./waterfall";
+export { directionOfKeyEvent } from "./direction";
+export { ratingStarFractionForPress, ratingStarIndexForInput } from "./rating";
+export { carouselCaptureRegion, carouselReleaseRegion, carouselViewportExtent } from "./carousel";
+export { imageCropperAnchor, imageCropperCaptureViewport, imageCropperReleaseViewport, imageCropperViewportSize } from "./image-cropper";
+export { startPadSession } from "./pad";
+export type { PadPoint } from "./pad";
+export { resizableGroupExtent, resizablePrepareDrag, resizableReleaseDrag } from "./resizable";
+export type { ResizableDomDirection } from "./resizable";
+export { createRovingFocus } from "./roving";
+export { createWaterfallChartRoving } from "./waterfall-chart-roving";
+export type { WaterfallChartRoving } from "./waterfall-chart-roving";
+export type { RovingFocus, RovingFocusOptions, RovingOrientation } from "./roving";
+
+export type ChangeSource =
+  | "mouse"
+  | "touch"
+  | "pen"
+  | "keyboard"
+  | "virtual"
+  | "programmatic"
+  | "agent";
+
+/** How a change came about, for a callback's source field. */
+export function resolveSource(event: Event | undefined): ChangeSource {
+  if (event === undefined) return "programmatic";
+  const type = event.type;
+  if (type.startsWith("key")) return "keyboard";
+  if (type.startsWith("touch")) return "touch";
+  if ("pointerType" in event) {
+    const pointer = (event as PointerEvent).pointerType;
+    if (pointer === "pen") return "pen";
+    if (pointer === "touch") return "touch";
+    return "mouse";
+  }
+  if (type.startsWith("pointer") || type === "click" || type === "dblclick" || type.startsWith("mouse")) {
+    return "mouse";
+  }
+  return "virtual";
+}
+export { inputMovementStaysWithin, inputTargetWithin, tablePressBelongsToRow, treeGridPressBelongsToRow } from "./event-target";

@@ -1,6 +1,8 @@
 // Shared internals for the compat split: helpers every compat-* module needs
 // but none of them owns. Import from here, never re-declare — two refuses would
 // be two error prefixes.
+//
+// @stable — follows semver.
 
 import { createFrameLoop } from "@ui-kit/runtime";
 import type { FrameLoop } from "@ui-kit/runtime";
@@ -18,8 +20,17 @@ export function refuse(message: string): never {
  * host that flips the preference mid-session is heard.
  */
 export function createBrowserDriver(reduced?: () => boolean): Driver {
+  const scheduler = createScheduler();
   return {
-    scheduler: createScheduler(),
+    scheduler: {
+      now: scheduler.now,
+      request(callback) {
+        return scheduler.request(() => callback(scheduler.now()));
+      },
+      cancel(handle) {
+        scheduler.cancel(handle);
+      },
+    },
     reducedMotion:
       reduced ??
       (() =>

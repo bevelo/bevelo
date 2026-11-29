@@ -3,7 +3,7 @@ title: State and events
 description: JSX props and event aliases, portalled children, composition parts, and which grouping component to use.
 ---
 
-The wrapper never re-implements behaviour: it reads each schema prop off the props proxy — one read per prop is what lets Solid's fine-grained tracking see which prop changed — mounts the component's element inside a container it owns, and calls `instance.update()` plus `flush()` in an effect. Solid never diffs the component's internals.
+The wrapper never re-implements behaviour: it reads each schema prop off the props proxy — one read per prop is what lets Solid's fine-grained tracking see which prop changed — renders the primitive's parts as elements it owns, and calls `instance.update()` when the props proxy changes. Solid never diffs behavior — the primitive owns attributes and listeners.
 
 ```tsx
 import { Button } from "@ui-kit/solid";

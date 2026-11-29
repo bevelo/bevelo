@@ -82,6 +82,9 @@
     "./skeleton": "./src/skeleton.tsx",
     "./slider": "./src/slider.tsx",
     "./sortable": "./src/sortable.tsx",
+    "./sortable-engine": "./src/sortable-engine.tsx",
+    "./sortable-strict": "./src/sortable-strict.tsx",
+    "./sortable-board-strict": "./src/sortable-board-strict.tsx",
     "./spinner": "./src/spinner.tsx",
     "./steps": "./src/steps.tsx",
     "./switch": "./src/switch.tsx",
@@ -102,7 +105,8 @@
     "./trigger-menu": "./src/trigger-menu.tsx",
     "./virtual-list": "./src/virtual-list.tsx",
     "./waterfall": "./src/waterfall.tsx",
-    "./waterfall-chart": "./src/waterfall-chart.tsx"
+    "./waterfall-chart": "./src/waterfall-chart.tsx",
+    "./headless": "./src/headless.tsx"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
@@ -110,6 +114,7 @@
   },
   "dependencies": {
     "@ui-kit/core": "workspace:*",
+    "@ui-kit/dom": "workspace:*",
     "@ui-kit/date": "workspace:*",
     "@ui-kit/dnd": "workspace:*",
     "@ui-kit/icons": "workspace:*",

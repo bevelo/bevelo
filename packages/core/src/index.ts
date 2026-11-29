@@ -2,10 +2,26 @@
 // engines, and the components. Subpath exports (./platform, ./signal, ./button,
 // ...) exist for consumers and adapters that want one module without the rest.
 
-export { atom, batch, computed, createScope, effect, flush, untrack } from "./signal";
-export type { Atom, Cleanup, ReadonlySignal, Scope } from "./signal";
 
-export { createMachine } from "./machine";
+// Infrastructure exports restored after the barrel rewrite.
+export {
+  atom,
+  batch,
+  computed,
+  createScope,
+  effect,
+  flush,
+  untrack,
+} from "./signal";
+export type {
+  Atom,
+  Cleanup,
+  ReadonlySignal,
+  Scope,
+} from "./signal";
+export {
+  createMachine,
+} from "./machine";
 export type {
   Machine,
   MachineOptions,
@@ -16,40 +32,32 @@ export type {
   Transition,
   TransitionList,
 } from "./machine";
-
-export { create as createElement, FOREIGN_NODE, onPatch, update as updateElement } from "./render";
-export type { AttrValue, Child, Description, PatchListener, PatchReport } from "./render";
-
-// Parts: the read side of the data-part contract — which elements a
-// description marked, and when the set changed.
-export { bindPartProjection, descriptionOf, partElement, partElements, watchParts } from "./parts";
-export type { PartProjection } from "./parts";
-export type { PartQuery, PartRoot } from "./parts";
-
-// The draft mechanism: live gesture value, committed on release.
-export { createDraft } from "./draft";
-export type { Draft } from "./draft";
-
-// The preview mechanism: candidate value while a scrub runs, committed on release.
-export { createPreview } from "./preview";
-export type { Preview, PreviewOptions } from "./preview";
-
-export { PANEL_SLOT, panelSlot, defineComponent, prop, withEventAliases } from "./component";
+export {
+  create as createElement,
+  FOREIGN_NODE,
+  onPatch,
+  update as updateElement,
+} from "./render";
 export type {
-  ComponentDefinition,
-  ComponentInstance,
-  Described,
-  ExpandedSchema,
-  MachineHandle,
-  PropSpec,
-  PropsOf,
-  ResolvedProps,
-  SetupContext,
-  SetupResult,
-} from "./component";
-
-// Event prop names: the DOM idiom is canonical, the older names are aliases.
-// Every component and adapter derives its alias handling from this table.
+  AttrValue,
+  Child,
+  Description,
+  PatchListener,
+  PatchReport,
+} from "./render";
+export {
+  createDraft,
+} from "./draft";
+export type {
+  Draft,
+} from "./draft";
+export {
+  createPreview,
+} from "./preview";
+export type {
+  Preview,
+  PreviewOptions,
+} from "./preview";
 export {
   aliasesOf,
   canonicalEventName,
@@ -58,10 +66,12 @@ export {
   eventNameAliases,
   isCanonicalEventName,
 } from "./event-names";
-export type { AliasEventName, AliasesOf, CanonicalEventName, EventNameAliases } from "./event-names";
-
-// The agent surface: describe what is on screen, and do the one thing a user
-// would do next.
+export type {
+  AliasEventName,
+  AliasesOf,
+  CanonicalEventName,
+  EventNameAliases,
+} from "./event-names";
 export {
   act,
   agentToolSurface,
@@ -92,18 +102,14 @@ export type {
   ObserveMeta,
   ObserveSource,
 } from "./agent";
-
-// Accessible role and name: what a screen reader says about an element. Core owns
-// them because the agent layer and the test toolkit must agree.
-export { accessibleName, accessibleRole } from "./a11y";
-
-// The string renderer: the same description tree, serialised, with no document.
-export { childrenToMarkup, toMarkup } from "./markup";
-
-// Instance ids: one counter and one format for every component that owns ids.
-// A pass opens its own counter (see ./component), and a seed is how an adapter
-// keeps the ids unique across the document while the two sides of a server
-// render still agree.
+export {
+  accessibleName,
+  accessibleRole,
+} from "./a11y";
+export {
+  childrenToMarkup,
+  toMarkup,
+} from "./markup";
 export {
   createIdSequence,
   createInstanceId,
@@ -111,10 +117,10 @@ export {
   lazyInstanceId,
   withIdSequence,
 } from "./id";
-export type { IdOptions, IdSequence } from "./id";
-
-// The platform layer: the only module that owns document-level policy (layers,
-// dismissal, focus, inertness, scroll lock, announcements, portal target).
+export type {
+  IdOptions,
+  IdSequence,
+} from "./id";
 export {
   activeElement,
   announce,
@@ -157,15 +163,17 @@ export type {
   LayerPresenceOptions,
   SettleOptions,
 } from "./platform";
-
-export { createRovingFocus } from "./engines/roving";
+export {
+  createRovingFocus,
+} from "./engines/roving";
 export type {
   RovingFocus,
   RovingFocusOptions,
   RovingOrientation,
 } from "./engines/roving";
-
-export { createGridFocus } from "./engines/grid";
+export {
+  createGridFocus,
+} from "./engines/grid";
 export type {
   GridCell,
   GridFocus,
@@ -173,137 +181,6 @@ export type {
   GridKeyModifiers,
   GridMoveOptions,
 } from "./engines/grid";
-
-// Components, alphabetical by module.
-export { accordion, normalizeOpen } from "./components/accordion";
-export type { AccordionItem, AccordionType } from "./components/accordion";
-
-export { avatar, initials } from "./components/avatar";
-export type { AvatarSize, AvatarStatus } from "./components/avatar";
-
-export { button } from "./components/button";
-export type {
-  ButtonContext,
-  ButtonEvents,
-  ButtonStates,
-  PressDetails,
-} from "./components/button";
-
-export {
-  calendar,
-  calendarGrid,
-  DEFAULT_TODAY,
-  moveFocus,
-  resolveFocus,
-} from "./components/calendar";
-export type {
-  CalendarGrid,
-  CalendarGridOptions,
-  FocusBounds,
-  FocusResolveOptions,
-} from "./components/calendar";
-
-export { checkbox } from "./components/checkbox";
-export type { CheckboxState } from "./components/checkbox";
-
-export { collapsible } from "./components/collapsible";
-export type { CollapsibleEvents, CollapsibleStates } from "./components/collapsible";
-
-export { field } from "./components/field";
-export type { FieldApi } from "./components/field";
-
-export { input, INPUT_TYPES } from "./components/input";
-export type { InputType } from "./components/input";
-
-export { label, labelParts } from "./components/label";
-export type { LabelPartsOptions } from "./components/label";
-
-export { menubar } from "./components/menubar";
-export type { MenubarItem } from "./components/menubar";
-
-export { meter, meterClamp, meterRegions, meterState } from "./components/meter";
-export type { MeterOptions, MeterRegions, MeterState } from "./components/meter";
-
-export { pagination, clampPage, paginationRange } from "./components/pagination";
-export type {
-  PaginationEllipsisItem,
-  PaginationPageItem,
-  PaginationRangeItem,
-} from "./components/pagination";
-
-export { progress, progressClamp, progressPercent } from "./components/progress";
-
-export { radio } from "./components/radio";
-export type { RadioItem, RadioOrientation } from "./components/radio";
-
-export {
-  rating,
-  ratingStarCount,
-  ratingStarIndex,
-  ratingStarState,
-  ratingValue,
-} from "./components/rating";
-export type { RatingStarState } from "./components/rating";
-
-export { segmentedControl } from "./components/segmented-control";
-export type { SegmentedItem } from "./components/segmented-control";
-
-export { separator } from "./components/separator";
-export type { SeparatorOrientation } from "./components/separator";
-
-export { clamp, slider, snap, valueFromPointer } from "./components/slider";
-export type { SliderContext, SliderEvents, SliderStates } from "./components/slider";
-
-export { sortable } from "./components/sortable";
-// The same list rebuilt on the engine: one drag space, one controller, one stage per row.
-// It ships beside the old component so a host can adopt it deliberately; the old one is
-// deleted once every host has moved, not before.
-export { sortableEngine } from "./components/sortable-engine";
-export type {
-  SortableApi,
-  SortableContext,
-  SortableEvents,
-  SortableItem,
-  SortableOrientation,
-  SortableStates,
-} from "./components/sortable";
-
-// `switch` is a reserved word, so the component is exported as switchControl.
-export { switch as switchControl } from "./components/switch";
-export type { SwitchState } from "./components/switch";
-
-export { tabs } from "./components/tabs";
-export type { TabsDirection, TabItem, TabsActivationMode } from "./components/tabs";
-
-export { textarea, TEXTAREA_RESIZE } from "./components/textarea";
-export type { TextareaResize } from "./components/textarea";
-
-export { timeline, isISOTime } from "./components/timeline";
-export type {
-  TimelineItem,
-  TimelineOrientation,
-  TimelineStatus,
-} from "./components/timeline";
-
-export { toggle } from "./components/toggle";
-export type { ToggleEvents, ToggleStates } from "./components/toggle";
-
-export { toggleGroup, normalizeValues } from "./components/toggle-group";
-export type {
-  ToggleGroupItem,
-  ToggleGroupType,
-} from "./components/toggle-group";
-
-export { toolbar } from "./components/toolbar";
-export type { ToolbarItem } from "./components/toolbar";
-
-export { virtualList } from "./components/virtual-list";
-export type {
-  VirtualListAlign,
-  VirtualListVisibleRange,
-} from "./components/virtual-list";
-
-// Anchored overlays: the positioning engine plus the three components built on it.
 export {
   computePosition,
   DEFAULT_OFFSET,
@@ -322,246 +199,11 @@ export type {
   Side,
   Size,
 } from "./engines/positioning";
-
-export { popover } from "./components/popover";
-export type {
-  PopoverCloseReason,
-  PopoverEvents,
-  PopoverStates,
-} from "./components/popover";
-
 export {
-  scheduleWithTimeout,
-  tooltip,
-} from "./components/tooltip";
-export type {
-  Schedule,
-  ScheduleHandle,
-  TooltipEvents,
-  TooltipStates,
-} from "./components/tooltip";
-
-export { hoverCard } from "./components/hover-card";
-export type { HoverCardEvents, HoverCardStates } from "./components/hover-card";
-
-// Dialog family: dialog owns the logic, alert-dialog and drawer configure it.
-export {
-  dialog,
-  dialogProps,
-  setupDialog,
-} from "./components/dialog";
-export type {
-  DialogApi,
-  DialogControls,
-  DialogDismissReason,
-  DialogEvents,
-  DialogInitialFocus,
-  DialogRole,
-  DialogSchema,
-  DialogSetupOptions,
-  DialogStates,
-} from "./components/dialog";
-
-export { alertDialog } from "./components/alert-dialog";
-export { drawer } from "./components/drawer";
-export type { DrawerSide } from "./components/drawer";
-
-// The sheet is the family's third configuration: the drawer's edge and drag,
-// with detents, a rubber band and a scroll body of its own. The maths it is
-// wired to is ./foundation/popups' sheet modules, exported further below.
-export { sheet } from "./components/sheet";
-export type { SheetDismissReason } from "./components/sheet";
-
-export { toast } from "./components/toast";
-export type {
-  ToastApi,
-  ToastMessage,
-  ToastPosition,
-  ToastSchedule,
-  ToastScheduleHandle,
-  ToastStatus,
-} from "./components/toast";
-
-// Specialised inputs.
-export {
-  clampNumber,
-  decimalsOf,
-  numberInput,
-  NUMBER_INPUT_BIG_STEPS,
-  roundNumber,
-} from "./components/number-input";
-
-export {
-  OTP_TYPES,
-  otpInput,
-  sanitizeOtp,
-  toCells,
-} from "./components/otp-input";
-export type { OtpType } from "./components/otp-input";
-
-export { passwordInput } from "./components/password-input";
-
-export {
-  acceptsFile,
-  FILE_REJECTION_REASONS,
-  fileInput,
-  formatFileSize,
-  rejectionFor,
-} from "./components/file-input";
-export type {
-  FileInputContext,
-  FileInputEvents,
-  FileInputStates,
-  FileRejectionReason,
-} from "./components/file-input";
-
-// Date family.
-export {
-  clampDateToRange,
-  dateFieldText,
-  dateInput,
-  isDateInRange,
-} from "./components/date-input";
-
-export { displayHour, MINUTE_STEPS, timeInput } from "./components/time-input";
-export type { TimeValue } from "./components/time-input";
-
-export { datePicker } from "./components/date-picker";
-
-// Layout.
-export { scrollArea } from "./components/scroll-area";
-export type {
-  ScrollAreaOrientation,
-  ScrollPosition,
-} from "./components/scroll-area";
-
-export { resizable } from "./components/resizable";
-export type { ResizableDirection, ResizablePanel } from "./components/resizable";
-
-export { flattenTree, tree } from "./components/tree";
-export type { TreeItem, TreeRow } from "./components/tree";
-
-
-// Menus and navigation surfaces.
-export { menu } from "./components/menu";
-
-// A suggestion menu anchored in someone else's text: the matching and the
-// insertion are pure functions so a host can reason about the same range.
-export {
-  defaultMentionFilter,
-  defaultMentionInsert,
-  findMentionMatch,
-  mentionMenu,
-  MENTION_FIELDS,
-  replaceMention,
-} from "./components/mention-menu";
-export type {
-  MentionEdit,
-  MentionField,
-  MentionFilter,
-  MentionItem,
-  MentionMatch,
-  MentionRange,
-  MentionSelection,
-} from "./components/mention-menu";
-
-export { triggerMenu } from "./components/trigger-menu";
-export { navigationMenu } from "./components/navigation-menu";
-
-// Selection surfaces: listbox owns the option model, select and combobox host it.
-export {
-  asValues,
-  enabledValues,
-  firstEnabled,
-  firstSelectedEnabled,
-  groupOptionSections,
-  indexOptions,
-  isSelected,
-  lastEnabled,
-  listbox,
-  moveEnabled,
-  optionDomId,
-  resolveActive,
-  typeaheadEnabled,
-} from "./components/listbox";
-
-export { select } from "./components/select";
-
-export { combobox, defaultOptionFilter } from "./components/combobox";
-
-export {
-  command,
-  defaultCommandFilter,
-  filterCommandGroups,
-} from "./components/command";
-
-export {
-  autocomplete,
-  defaultAutocompleteFilter,
-  filterOptions,
-} from "./components/autocomplete";
-
-// Media and layout extras.
-export { carousel, carouselSlideCount } from "./components/carousel";
-
-export {
-  layoutWaterfall,
-  visibleWaterfallItems,
-  waterfall,
-  waterfallColumns,
-  waterfallContentHeight,
-} from "./components/waterfall";
-
-// A waterfall chart: the spans of one distributed trace on a shared time axis.
-// It is not the masonry `waterfall` above — same reference name, different chart.
-export {
-  visibleWaterfallRows,
-  waterfallChart,
-  waterfallFormat,
-  waterfallPercentAt,
-  waterfallPlacement,
-  waterfallRange,
-  waterfallTickTimes,
-  waterfallTicks,
-} from "./components/waterfall-chart";
-export type {
-  WaterfallRange,
-  WaterfallRow,
-  WaterfallSpan,
-  WaterfallSpanStatus,
-  WaterfallTick,
-} from "./components/waterfall-chart";
-
-export {
-  COLOR_FORMATS,
-  colorPicker,
-  formatColor,
-  hexToHsv,
-  hexToRgba,
-  hsvToHex,
-  hueFromPoint,
-  parseColor,
-  saturationValueFromPoint,
-} from "./components/color-picker";
-
-export {
-  clampOffset,
-  clampZoom,
-  computeCrop,
-  imageCropper,
-  maxOffset,
-} from "./components/image-cropper";
-
-export {
-  filterSuggestions,
-  tokenIdFor,
-  tokenInput,
-} from "./components/token-input";
-
-
-// Attaching: behaviour on markup the host already wrote. The components above own
-// their DOM; this layer is the opposite half of the contract.
-export { attach, attachable, restoringAttrs } from "./attaching";
+  attach,
+  attachable,
+  restoringAttrs,
+} from "./attaching";
 export type {
   Attachable,
   AttachContext,
@@ -569,10 +211,6 @@ export type {
   AttachOptions,
   AttrSink,
 } from "./attaching";
-
-// Interactions: reusable behaviours as {state, api, bind, dispose} objects —
-// the same object a component binds in mount(), attach() reaches through an
-// attachable, and a test drives directly.
 export {
   attachedSwipeRow,
   bindSwipeActions,
@@ -607,138 +245,84 @@ export type {
   SwipeActionsOptions,
   SwipeBindOptions,
 } from "./interactions";
-
-export { attachedTabs } from "./components/attached-tabs";
-
-
-// The table family: a column grid over rows, and over a tree.
-export { table } from "./components/table";
 export type {
-  TableAlign,
-  TableCell,
-  TableColumn,
-  TableColumnKind,
-  TableRow,
-  TableSelectionMode,
-  TableSort,
-} from "./components/table";
-
-export { treeGrid } from "./components/tree-grid";
-export type { TreeGridColumn } from "./components/tree-grid";
-
-
-// Types that a host needs when it writes the props of a component, or handles a
-// callback. They are exported from each component's own module too; the root
-// barrel carries them because a package consumer should not have to know which
-// file a type lives in.
-export type { AttachProps } from "./attaching";
+  AttachProps,
+} from "./attaching";
+export {
+  cellBounds,
+  cellsToText,
+  textToCells,
+} from "./foundation/cells";
 export type {
-  AttachedTabsActivationMode,
-  AttachedTabsApi,
-  AttachedTabsOrientation,
-  AttachedTabsProps,
-} from "./components/attached-tabs";
-export type { AutocompleteApi, AutocompleteFilter, AutocompleteReason } from "./components/autocomplete";
-export type { CarouselApi, CarouselReason } from "./components/carousel";
+  CellAddress,
+  CellBounds,
+  CellRange,
+} from "./foundation/cells";
+export {
+  hexToRgb,
+  rgbToHsv,
+  hsvToRgb,
+  rgbToHex,
+  relativeLuminance,
+  contrastRatio,
+  mix,
+} from "./foundation/color";
+export {
+  formatNumber,
+  parseNumber,
+  percentOf,
+  stepNumber,
+} from "./foundation/number";
 export type {
-  ColorFormat,
-  ColorPickerEvents,
-  ColorPickerStates,
-  Hsv,
-  Rgba,
-} from "./components/color-picker";
+  FormatNumberOptions,
+  ParseNumberOptions,
+} from "./foundation/number";
+export {
+  repeatDelay,
+} from "./foundation/repeat";
 export type {
-  CommandApi,
-  CommandDismissReason,
-  CommandFilter,
-  CommandGroup,
-  CommandItem,
-  CommandMatch,
-  ShortcutRegistrar,
-} from "./components/command";
-export type { DrawerDismissReason } from "./components/drawer";
+  RepeatPlan,
+} from "./foundation/repeat";
+export {
+  fitContain,
+  scaleBy,
+  aspectRatio,
+  dataUrlBytes,
+} from "./foundation/image";
+export {
+  gaugeClamp,
+  gaugeRegions,
+  gaugeState,
+  gaugePercent,
+  indeterminateValue,
+} from "./foundation/gauge";
 export type {
-  CropChange,
-  CropRect,
-  ImageCropperContext,
-  ImageCropperEvents,
-  ImageCropperStates,
-  Offset,
-  ViewportSize,
-} from "./components/image-cropper";
-export type { IndexedOption, ListboxOption, OptionSection, ValueChange } from "./components/listbox";
+  GaugeOptions,
+  GaugeRegions,
+  GaugeState,
+} from "./foundation/gauge";
+export {
+  formatBytes,
+  formatList,
+  initials,
+  pluralise,
+  truncate,
+} from "./foundation/text";
+export {
+  createPreferences,
+  memoryStorage,
+} from "./foundation/storage";
+export {
+  createUndoStack,
+} from "./foundation/undo";
 export type {
-  MenuCloseReason,
-  MenuEvents,
-  MenuItem,
-  MenuItemKind,
-  MenuStates,
-} from "./components/menu";
-export type { NavigationMenuItem } from "./components/navigation-menu";
-export type { SelectValueChange } from "./components/select";
+  UndoStack,
+  UndoStackOptions,
+} from "./foundation/undo";
 export type {
-  Token,
-  TokenInputContext,
-  TokenInputEvents,
-  TokenInputStates,
-} from "./components/token-input";
-export type { WaterfallItem, WaterfallPlacement } from "./components/waterfall";
-
-
-// Foundation: the maths a component needs, kept out of the component. Each module
-// is pure except storage (which takes a Storage) — no DOM, no clocks, no randomness.
-// Names a component already exports at the root are not repeated here: the component
-// re-exports the same binding from the foundation module it now imports.
-export { cellBounds, cellsToText, textToCells } from "./foundation/cells";
-export type { CellAddress, CellBounds, CellRange } from "./foundation/cells";
-export { hexToRgb, rgbToHsv, hsvToRgb, rgbToHex, relativeLuminance, contrastRatio, mix } from "./foundation/color";
-export { formatNumber, parseNumber, percentOf, stepNumber } from "./foundation/number";
-export type { FormatNumberOptions, ParseNumberOptions } from "./foundation/number";
-export { repeatDelay } from "./foundation/repeat";
-export type { RepeatPlan } from "./foundation/repeat";
-export { fitContain, scaleBy, aspectRatio, dataUrlBytes } from "./foundation/image";
-export { gaugeClamp, gaugeRegions, gaugeState, gaugePercent, indeterminateValue } from "./foundation/gauge";
-export type { GaugeOptions, GaugeRegions, GaugeState } from "./foundation/gauge";
-export { formatBytes, formatList, pluralise, truncate } from "./foundation/text";
-export { createPreferences, memoryStorage } from "./foundation/storage";
-export { createUndoStack } from "./foundation/undo";
-export type { UndoStack, UndoStackOptions } from "./foundation/undo";
-export type { Preferences, PreferencesOptions } from "./foundation/storage";
-// `initials` reaches the root through the avatar, which imports it from foundation/text.
-
-// A group of checkboxes: one accessible name, one tab stop, one reported value.
-export { checkboxGroup } from "./components/checkbox-group";
-export type {
-  CheckboxGroupItem,
-  CheckboxGroupOrientation,
-} from "./components/checkbox-group";
-
-
-// Slots: elements a component renders for the host's own content. An adapter
-// fills them (React portals children into one; the web adapter adopts light DOM),
-// which is what lets a React component live inside a kit component.
-export { contentSlot, propSlot } from "./component";
-export type { Slots } from "./component";
-
-
-export { passwordStrength } from "./components/password-input";
-export type {
-  ToolbarButtonItem,
-  ToolbarGroupItem,
-  ToolbarInputItem,
-  ToolbarLinkItem,
-  ToolbarSeparatorItem,
-} from "./components/toolbar";
-
-
-// Foundation: lists — the decisions behind listbox, select, combobox,
-// autocomplete, tree and command menus: where the highlight goes, what is chosen,
-// which rows a query leaves, how a long list is windowed, whether a log follows its
-// end, what an in-place edit is doing and which rows find-in-page can reach. Every
-// export is @experimental until a component ships on it (docs/FOUNDATION-PLAN.md).
-// Names a component already exports at the root (the option-model helpers on
-// ./components/listbox) are not repeated here; the domain's shape is the id-based
-// one in ./foundation/lists.
+  Preferences,
+  PreferencesOptions,
+} from "./foundation/storage";
 export {
   DEFAULT_OVERSCAN,
   DEFAULT_PAGE_SIZE,
@@ -808,16 +392,6 @@ export type {
   TypeaheadRow,
   TypeaheadStep,
 } from "./foundation/lists";
-
-
-// Foundation: focus and selection — the decisions behind every collection, dialog,
-// toolbar and marquee: which part a Tab press reaches and in what order, where a
-// trap wraps, which part holds a roving stop, whether a focus ring is drawn, where
-// focus goes when its part is gone, what a region announces on entry; and then what
-// a Shift range selects, what a marquee touches, which word or line the caret is
-// on, and which ids survive a list change. Pure, except the two DOM edges in
-// ./foundation/focus/dom, which take the element they read. Every export is
-// @experimental until a component ships on it (docs/FOUNDATION-PLAN.md).
 export {
   FOCUS_OUTSIDE,
   bindFocusWithin,
@@ -837,6 +411,7 @@ export {
   rovingTabIndex,
   rovingTarget,
   showsFocusRing,
+  spatialNearest,
   stepForKey,
   tabbableKeys,
   trackInputModality,
@@ -854,6 +429,8 @@ export type {
   FocusWithinOptions,
   FocusWithinState,
   InputModality,
+  SpatialCandidate,
+  SpatialDirection,
   InputModalityTracker,
   ModalityEvent,
   NextTabbableOptions,
@@ -899,12 +476,6 @@ export type {
   TextTokenKind,
   TokenSpan,
 } from "./foundation/selection";
-
-// Foundation: popups — the arithmetic under an anchored overlay (placement,
-// collision, the cap a too-tall popup gets), the order of what is open, what a
-// gesture does to that order and where focus goes when a popup closes. Pure
-// value-in/value-out: the DOM half stays in ./platform. Every export is
-// @experimental until a component ships on it (docs/FOUNDATION-PLAN.md).
 export {
   acceptsDismissal,
   alignmentOffset,
@@ -956,13 +527,6 @@ export type {
   SolvePositionInput,
   SolveSizeInput,
 } from "./foundation/popups";
-
-
-// Foundation completion (wave 1): the parts of forms, text, number and colour a
-// component was still carrying privately. New blocks are @experimental until a
-// component ships on them (see docs/FOUNDATION-PLAN.md).
-//
-// Forms: the bookkeeping, rules and attribute maths every field shares.
 export {
   canSubmit,
   controlState,
@@ -1022,9 +586,6 @@ export type {
   TextRule,
   ValidationResult,
 } from "./foundation/forms";
-
-// Text: tokenising, casing, and the width-aware truncation and wrapping that
-// every label does by hand.
 export {
   breakLines,
   createTextMeasure,
@@ -1042,9 +603,6 @@ export type {
   TitleCaseOptions,
   TruncateToWidthOptions,
 } from "./foundation/text";
-
-// Number: significant digits, ranges, percentages, step grids and a locale's own
-// decimal separator.
 export {
   formatNumberRange,
   formatPercent,
@@ -1053,10 +611,9 @@ export {
   normalizeNumber,
   snapNumber,
 } from "./foundation/number";
-export type { NumberSettlement } from "./foundation/number";
-
-// Colour: named colours, Oklch, conversion between spaces, a gamut map, a
-// perceptual mix, a distance and a readable foreground.
+export type {
+  NumberSettlement,
+} from "./foundation/number";
 export {
   colorDistance,
   colorToRgba,
@@ -1076,71 +633,6 @@ export type {
   ForegroundChoice,
   ForegroundOptions,
 } from "./foundation/color";
-
-// Every subpath the manifest publishes, named here: the public-export check reads statements,
-// not stars, so a name has to be written to be published — which is the point of the check.
-export {
-  ALERT_VARIANTS,
-  alert,
-} from "./components/alert";
-export type {
-  AlertVariant,
-  AlertStates,
-  AlertEvents,
-} from "./components/alert";
-
-export {
-  aspectRatioBox,
-  usableRatio,
-} from "./components/aspect-ratio";
-
-export {
-  BADGE_VARIANTS,
-  badge,
-} from "./components/badge";
-export type {
-  BadgeVariant,
-} from "./components/badge";
-
-export {
-  breadcrumbTrail,
-  breadcrumb,
-} from "./components/breadcrumb";
-export type {
-  BreadcrumbItem,
-  BreadcrumbEntry,
-} from "./components/breadcrumb";
-
-export {
-  card,
-} from "./components/card";
-
-export {
-  contextMenu,
-} from "./components/context-menu";
-
-export {
-  DIRECTIONS,
-  readDirection,
-  direction,
-} from "./components/direction";
-export type {
-  Direction,
-} from "./components/direction";
-
-export {
-  headingTag,
-  statusScreen,
-  emptyState,
-} from "./components/empty-state";
-export type {
-  StatusScreenOptions,
-} from "./components/empty-state";
-
-export {
-  errorState,
-} from "./components/error-state";
-
 export {
   backingChanged,
   canvasSizing,
@@ -1214,7 +706,6 @@ export type {
   SurfaceSize,
   WheelInput,
 } from "./foundation/canvas";
-
 export {
   clampDayKey,
   compareDays,
@@ -1289,7 +780,6 @@ export type {
   DurationStyle,
   DayBounds,
 } from "./foundation/date";
-
 export {
   centreOf,
   insetRect,
@@ -1379,7 +869,6 @@ export type {
   SwipeSide,
   SwipeState,
 } from "./foundation/direct-manipulation";
-
 export {
   normalizeOpenSet,
   openState,
@@ -1401,7 +890,6 @@ export type {
   PanelPresenceOptions,
   PhaseOptions,
 } from "./foundation/disclosure";
-
 export {
   gaugeAngle,
   gaugeAngleRange,
@@ -1421,7 +909,6 @@ export type {
   GaugeTick,
   GaugeTickOptions,
 } from "./foundation/gauge";
-
 export {
   coverScale,
   coverSize,
@@ -1445,7 +932,6 @@ export type {
   OrientationTransform,
   OrientedCanvas,
 } from "./foundation/image";
-
 export {
   DEFAULT_DEBOUNCE,
   initialAsyncOptions,
@@ -1503,7 +989,6 @@ export type {
   TreeMove,
   TreeIntent,
 } from "./foundation/lists";
-
 export {
   isTouchDevice,
   platformOf,
@@ -1608,7 +1093,6 @@ export type {
   PointerTracker,
   PointerTrackerOptions,
 } from "./foundation/platform";
-
 export {
   DETENT_MERGE_DISTANCE,
   resolveDetents,
@@ -1649,7 +1133,6 @@ export type {
   SheetScrollInput,
   SheetScrollHandoff,
 } from "./foundation/popups";
-
 export {
   definePreference,
   enumCodec,
@@ -1693,7 +1176,6 @@ export type {
   AttributePreferenceOptions,
   AttributePreferenceScript,
 } from "./foundation/preferences";
-
 export {
   cookieBackend,
   memoryBackend,
@@ -1729,7 +1211,6 @@ export type {
   VersionedStore,
   VersionedStoreOptions,
 } from "./foundation/storage";
-
 export {
   deleteWordSpan,
   isWordChar,
@@ -1765,81 +1246,1580 @@ export type {
 } from "./foundation/text";
 
 export {
-  iconButton,
-} from "./components/icon-button";
+  normalizeOpen,
+} from "./primitives/accordion-logic";
+export type {
+  AccordionItem,
+  AccordionType,
+} from "./primitives/accordion-logic";
+
+
+export type {
+  AvatarSize,
+  AvatarStatus,
+} from "./primitives/avatar-logic";
+
+
+export type {
+  ButtonContext,
+  ButtonEvents,
+  ButtonStates,
+  PressDetails,
+} from "./primitives/button-logic";
 
 export {
-  image,
-} from "./components/image";
+  calendarGrid,
+  DEFAULT_TODAY,
+  moveFocus,
+  resolveFocus,
+} from "./primitives/calendar-logic";
+export type {
+  CalendarGrid,
+  CalendarGridOptions,
+  FocusBounds,
+  FocusResolveOptions,
+} from "./primitives/calendar-logic";
+
+
+export type {
+  CheckboxState,
+} from "./primitives/checkbox-logic";
+
+
+export type {
+  CollapsibleEvents,
+  CollapsibleStates,
+} from "./primitives/collapsible-logic";
+
+
+export type {
+  FieldApi,
+} from "./primitives/field-logic";
+
+export {
+  INPUT_TYPES,
+} from "./primitives/input-logic";
+export type {
+  InputType,
+} from "./primitives/input-logic";
+
+export {
+  labelParts,
+} from "./primitives/label-logic";
+export type {
+  LabelPartsOptions,
+} from "./primitives/label-logic";
+
+
+export type {
+  MenubarItem,
+} from "./primitives/menubar-logic";
+
+export {
+  meterClamp,
+  meterRegions,
+  meterState,
+} from "./primitives/meter-logic";
+export type {
+  MeterOptions,
+  MeterRegions,
+  MeterState,
+} from "./primitives/meter-logic";
+
+export {
+  clampPage,
+  paginationRange,
+} from "./primitives/pagination-logic";
+export type {
+  PaginationEllipsisItem,
+  PaginationPageItem,
+  PaginationRangeItem,
+} from "./primitives/pagination-logic";
+
+export {
+  progressClamp,
+  progressPercent,
+} from "./primitives/progress-logic";
+
+
+export type {
+  RadioItem,
+  RadioOrientation,
+} from "./primitives/radio-logic";
+
+export {
+  ratingStarCount,
+  ratingStarIndex,
+  ratingStarState,
+  ratingValue,
+} from "./primitives/rating-logic";
+export type {
+  RatingStarState,
+} from "./primitives/rating-logic";
+
+
+export type {
+  SegmentedItem,
+} from "./primitives/segmented-control-logic";
+
+
+export type {
+  SeparatorOrientation,
+} from "./primitives/separator-logic";
+
+export {
+  clamp,
+  snap,
+  valueFromPointer,
+} from "./primitives/slider-logic";
+export type {
+  SliderContext,
+  SliderEvents,
+  SliderStates,
+} from "./primitives/slider-logic";
+
+
+// The same list rebuilt on the engine: one drag space, one controller, one stage per row.
+// It ships beside the old component so a host can adopt it deliberately; the old one is
+// deleted once every host has moved, not before.
+
+export type {
+  SortableApi,
+  SortableContext,
+  SortableEvents,
+  SortableItem,
+  SortableOrientation,
+  SortableStates,
+} from "./primitives/sortable-logic";
+
+// `switch` is a reserved word, so the component is exported as switchControl.
+
+export type {
+  SwitchState,
+} from "./primitives/switch-logic";
+
+
+export type {
+  TabsDirection,
+  TabItem,
+  TabsActivationMode,
+} from "./primitives/tabs-logic";
+
+export {
+  TEXTAREA_RESIZE,
+} from "./primitives/textarea-logic";
+export type {
+  TextareaResize,
+} from "./primitives/textarea-logic";
+
+export {
+  isISOTime,
+} from "./primitives/timeline-logic";
+export type {
+  TimelineItem,
+  TimelineOrientation,
+  TimelineStatus,
+} from "./primitives/timeline-logic";
+
+
+export type {
+  ToggleEvents,
+  ToggleStates,
+} from "./primitives/toggle-logic";
+
+export {
+  normalizeValues,
+} from "./primitives/toggle-group-logic";
+export type {
+  ToggleGroupItem,
+  ToggleGroupType,
+} from "./primitives/toggle-group-logic";
+
+
+export type {
+  ToolbarItem,
+} from "./primitives/toolbar-logic";
+
+
+export type {
+  VirtualListAlign,
+  VirtualListVisibleRange,
+} from "./primitives/virtual-list-logic";
+
+// Anchored overlays: the positioning engine plus the three components built on it.
+
+export type {
+  PopoverCloseReason,
+  PopoverEvents,
+  PopoverStates,
+} from "./primitives/popover-logic";
+
+export {
+  scheduleWithTimeout,
+} from "./primitives/tooltip-logic";
+export type {
+  Schedule,
+  ScheduleHandle,
+  TooltipEvents,
+  TooltipStates,
+} from "./primitives/tooltip-logic";
+
+
+export type {
+  HoverCardEvents,
+  HoverCardStates,
+} from "./primitives/hover-card-logic";
+
+// Dialog family: dialog owns the logic, alert-dialog and drawer configure it.
+
+export type {
+  DialogControls,
+  DialogDismissReason,
+  DialogEvents,
+  DialogInitialFocus,
+  DialogRole,
+  DialogStates,
+} from "./primitives/dialog-logic";
+
+
+
+export type {
+  DrawerSide,
+} from "./primitives/drawer-logic";
+
+// The sheet is the family's third configuration: the drawer's edge and drag,
+// with detents, a rubber band and a scroll body of its own. The maths it is
+// wired to is ./foundation/popups' sheet modules, exported further below.
+
+export type {
+  SheetDismissReason,
+} from "./primitives/sheet-logic";
+
+
+export type {
+  ToastApi,
+  ToastMessage,
+  ToastPosition,
+  ToastSchedule,
+  ToastScheduleHandle,
+  ToastStatus,
+} from "./primitives/toast-logic";
+
+// Specialised inputs.
+export {
+  NUMBER_INPUT_BIG_STEPS,
+} from "./primitives/number-input-logic";
+
+export {
+  OTP_TYPES,
+  sanitizeOtp,
+  toCells,
+} from "./primitives/otp-input-logic";
+export type {
+  OtpType,
+} from "./primitives/otp-input-logic";
+
+
+
+
+export type {
+  FileInputContext,
+  FileInputEvents,
+  FileInputStates,
+} from "./primitives/file-input-logic";
+
+// Date family.
+export {
+  clampDateToRange,
+  dateFieldText,
+  isDateInRange,
+} from "./primitives/date-input-logic";
+
+export {
+  displayHour,
+  MINUTE_STEPS,
+} from "./primitives/time-input-logic";
+export type {
+  TimeValue,
+} from "./primitives/time-input-logic";
+
+
+
+// Layout.
+
+export type {
+  ScrollAreaOrientation,
+  ScrollPosition,
+} from "./primitives/scroll-area-logic";
+
+
+export type {
+  ResizableDirection,
+  ResizablePanel,
+} from "./primitives/resizable-logic";
+
+export {
+  flattenTree,
+} from "./primitives/tree-logic";
+export type {
+  TreeItem,
+  TreeRow,
+} from "./primitives/tree-logic";
+
+
+// Menus and navigation surfaces.
+
+
+// A suggestion menu anchored in someone else's text: the matching and the
+// insertion are pure functions so a host can reason about the same range.
+export {
+  defaultMentionFilter,
+  defaultMentionInsert,
+  findMentionMatch,
+  MENTION_FIELDS,
+  replaceMention,
+} from "./primitives/mention-menu-logic";
+export type {
+  MentionEdit,
+  MentionField,
+  MentionFilter,
+  MentionItem,
+  MentionMatch,
+  MentionRange,
+  MentionSelection,
+} from "./primitives/mention-menu-logic";
+
+
+
+
+// Selection surfaces: listbox owns the option model, select and combobox host it.
+export {
+  asValues,
+  enabledValues,
+  firstEnabled,
+  firstSelectedEnabled,
+  groupOptionSections,
+  indexOptions,
+  isSelected,
+  lastEnabled,
+  moveEnabled,
+  optionDomId,
+  resolveActive,
+  typeaheadEnabled,
+} from "./primitives/listbox-logic";
+
+
+
+export {
+  defaultOptionFilter,
+} from "./primitives/combobox-logic";
+
+export {
+  defaultCommandFilter,
+  filterCommandGroups,
+} from "./primitives/command-logic";
+
+export {
+  defaultAutocompleteFilter,
+  filterOptions,
+} from "./primitives/autocomplete-logic";
+
+// Media and layout extras.
+export {
+  carouselSlideCount,
+} from "./primitives/carousel-logic";
+
+export {
+  layoutWaterfall,
+  visibleWaterfallItems,
+  waterfallColumns,
+  waterfallContentHeight,
+} from "./primitives/waterfall-logic";
+
+// A waterfall chart: the spans of one distributed trace on a shared time axis.
+// It is not the masonry `waterfall` above — same reference name, different chart.
+export {
+  visibleWaterfallRows,
+  waterfallFormat,
+  waterfallPercentAt,
+  waterfallPlacement,
+  waterfallRange,
+  waterfallTickTimes,
+  waterfallTicks,
+} from "./primitives/waterfall-chart-logic";
+export type {
+  WaterfallRange,
+  WaterfallRow,
+  WaterfallSpan,
+  WaterfallSpanStatus,
+  WaterfallTick,
+} from "./primitives/waterfall-chart-logic";
+
+export {
+  hexToHsv,
+  hexToRgba,
+  hsvToHex,
+  hueFromPoint,
+  saturationValueFromPoint,
+} from "./primitives/color-picker-logic";
+
+
+
+export {
+  filterSuggestions,
+  tokenIdFor,
+} from "./primitives/token-input-logic";
+
+
+// Attaching: behaviour on markup the host already wrote. The components above own
+// their DOM; this layer is the opposite half of the contract.
+
+
+
+// The table family: a column grid over rows, and over a tree.
+
+export type {
+  TableAlign,
+  TableCell,
+  TableColumn,
+  TableColumnKind,
+  TableRow,
+  TableSelectionMode,
+  TableSort,
+} from "./primitives/table-logic";
+
+
+export type {
+  TreeGridColumn,
+} from "./primitives/tree-grid-logic";
+
+
+// Types that a host needs when it writes the props of a component, or handles a
+// callback. They are exported from each component's own module too; the root
+// barrel carries them because a package consumer should not have to know which
+// file a type lives in.
+
+export type {
+  AutocompleteApi,
+  AutocompleteFilter,
+  AutocompleteReason,
+} from "./primitives/autocomplete-logic";
+export type {
+  CarouselApi,
+  CarouselReason,
+} from "./primitives/carousel-logic";
+export type {
+  ColorPickerEvents,
+  ColorPickerStates,
+} from "./primitives/color-picker-logic";
+export type {
+  CommandApi,
+  CommandDismissReason,
+  CommandFilter,
+  CommandGroup,
+  CommandItem,
+  CommandMatch,
+  ShortcutRegistrar,
+} from "./primitives/command-logic";
+export type {
+  DrawerDismissReason,
+} from "./primitives/drawer-logic";
+export type {
+  CropChange,
+  ImageCropperContext,
+  ImageCropperEvents,
+  ImageCropperStates,
+  ViewportSize,
+} from "./primitives/image-cropper-logic";
+export type {
+  IndexedOption,
+  ListboxOption,
+  OptionSection,
+  ValueChange,
+} from "./primitives/listbox-logic";
+export type {
+  MenuCloseReason,
+  MenuEvents,
+  MenuItem,
+  MenuItemKind,
+  MenuStates,
+} from "./primitives/menu-logic";
+export type {
+  NavigationMenuItem,
+} from "./primitives/navigation-menu-logic";
+export type {
+  SelectValueChange,
+} from "./primitives/select-logic";
+export type {
+  Token,
+  TokenInputContext,
+  TokenInputEvents,
+  TokenInputStates,
+} from "./primitives/token-input-logic";
+export type {
+  WaterfallItem,
+  WaterfallPlacement,
+} from "./primitives/waterfall-logic";
+
+
+// Foundation: the maths a component needs, kept out of the component. Each module
+// is pure except storage (which takes a Storage) — no DOM, no clocks, no randomness.
+// Names a component already exports at the root are not repeated here: the component
+// re-exports the same binding from the foundation module it now imports.
+
+export type {
+  CheckboxGroupItem,
+  CheckboxGroupOrientation,
+} from "./primitives/checkbox-group-logic";
+
+
+// Slots: elements a component renders for the host's own content. An adapter
+// fills them (React portals children into one; the web adapter adopts light DOM),
+// which is what lets a React component live inside a kit component.
+
+export type {
+  ToolbarButtonItem,
+  ToolbarGroupItem,
+  ToolbarInputItem,
+  ToolbarLinkItem,
+  ToolbarSeparatorItem,
+} from "./primitives/toolbar-logic";
+
+
+// Foundation: lists — the decisions behind listbox, select, combobox,
+// autocomplete, tree and command menus: where the highlight goes, what is chosen,
+// which rows a query leaves, how a long list is windowed, whether a log follows its
+// end, what an in-place edit is doing and which rows find-in-page can reach. Every
+// export is @experimental until a component ships on it (docs/FOUNDATION-PLAN.md).
+// Names a component already exports at the root (the option-model helpers on
+// ./components/listbox) are not repeated here; the domain's shape is the id-based
+// one in ./foundation/lists.
+
+export type {
+  AlertVariant,
+  AlertStates,
+  AlertEvents,
+} from "./primitives/alert-logic";
+
+export {
+  usableRatio,
+} from "./primitives/aspect-ratio-logic";
+
+export {
+  BADGE_VARIANTS,
+} from "./primitives/badge-logic";
+export type {
+  BadgeVariant,
+} from "./primitives/badge-logic";
+
+export {
+  breadcrumbTrail,
+} from "./primitives/breadcrumb-logic";
+export type {
+  BreadcrumbItem,
+  BreadcrumbEntry,
+} from "./primitives/breadcrumb-logic";
+
+
+
+
+
+export {
+  DIRECTIONS,
+  readDirection,
+} from "./primitives/direction-logic";
+export type {
+  Direction,
+} from "./primitives/direction-logic";
+
+
+
+
+
+
+
 export type {
   ImageStatus,
-} from "./components/image";
+} from "./primitives/image-logic";
 
-export {
-  inputGroup,
-} from "./components/input-group";
+
 
 export {
   ITEM_VARIANTS,
-  item,
-} from "./components/item";
+} from "./primitives/item-logic";
 export type {
   ItemVariant,
-} from "./components/item";
+} from "./primitives/item-logic";
 
-export {
-  kbd,
-} from "./components/kbd";
+
 
 export {
   loaderDelay,
-  loader,
-} from "./components/loader";
+} from "./primitives/loader-logic";
 export type {
   LoaderStates,
   LoaderEvents,
-} from "./components/loader";
+} from "./primitives/loader-logic";
 
-export {
-  nativeSelect,
-} from "./components/native-select";
+
 export type {
   NativeSelectOption,
-} from "./components/native-select";
+} from "./primitives/native-select-logic";
 
-export {
-  sidebar,
-} from "./components/sidebar";
+
 export type {
   SidebarStates,
   SidebarEvents,
-} from "./components/sidebar";
+} from "./primitives/sidebar-logic";
 
 export {
   safeLength,
   skeletonLines,
-  skeleton,
-} from "./components/skeleton";
+} from "./primitives/skeleton-logic";
 
 export type {
   SortableEngineOrientation,
   SortableEngineApi,
-} from "./components/sortable-engine";
+} from "./primitives/sortable-engine-logic";
 
-export {
-  spinner,
-} from "./components/spinner";
+
 
 export {
   stepIndexOf,
   stepStateAt,
-  steps,
-} from "./components/steps";
+} from "./primitives/steps-logic";
 export type {
   StepState,
   StepItem,
-} from "./components/steps";
+} from "./primitives/steps-logic";
+
+
+
+// The headless primitive kernel: no view, no DOM. Adapters put the parts on
+// host-owned elements. This coexists with the view-based components above while
+// they migrate.
+export { definePrimitive } from "./primitive";
+export type {
+  OptionKind,
+  OptionSpec,
+  PartAddress,
+  PrimitiveAgentConfig,
+  PrimitiveAliases,
+  PrimitiveApiContext,
+  PrimitiveBoundContext,
+  PrimitiveDefinition,
+  PrimitiveEmit,
+  PrimitiveFactory,
+  PrimitiveInput,
+  PrimitiveInstance,
+  PrimitiveOptions,
+  PrimitivePart,
+  PrimitivePartContext,
+  PropKind,
+  PropSchema,
+  PropSpec,
+  PropSpecObject,
+  SlotDefinition,
+} from "./primitive";
+export {
+  bindPart,
+  type BindHost,
+  type BoundPartHandle,
+} from "./kernel/bind";
+export {
+  destroyInstance,
+  isDestroying,
+  keepInstance,
+  onLifecycleDestroy,
+  releaseInstance,
+  unwatched,
+  whenKept,
+  whileDestroying,
+  withLifecycle,
+} from "./kernel/keep";
+export { propKindOf, schemaOptionNames } from "./kernel/schema";
+export { sameSelects } from "./kernel/selects";
+export {
+  buttonPrimitive,
+  type PrimitiveButtonApi,
+  type PrimitiveButtonOptions,
+  type PrimitiveButtonState,
+} from "./primitives/button";
+export {
+  switchPrimitive,
+  type PrimitiveSwitchApi,
+  type PrimitiveSwitchOptions,
+  type PrimitiveSwitchState,
+} from "./primitives/switch";
+
+// Headless primitives: the kernel factories and their Primitive* types. The
+// React and Solid adapters import them from the package root. Generated from
+// packages/core/src/primitives/*.ts; regenerate instead of hand-editing.
+export {
+  type PrimitiveAccordionItem,
+  type PrimitiveAccordionType,
+  type PrimitiveAccordionOptions,
+  type PrimitiveAccordionState,
+  type PrimitiveAccordionApi,
+  accordionPrimitive,
+} from "./primitives/accordion";
+export {
+  PRIMITIVE_ALERT_VARIANTS,
+  type PrimitiveAlertVariant,
+  type PrimitiveAlertOptions,
+  type PrimitiveAlertState,
+  type PrimitiveAlertApi,
+  alertPrimitive,
+} from "./primitives/alert";
+export {
+  type PrimitiveAspectRatioOptions,
+  type PrimitiveAspectRatioState,
+  aspectRatioPrimitive,
+} from "./primitives/aspect-ratio";
+export {
+  type PrimitiveAttachedTabsItem,
+  type PrimitiveAttachedTabsOrientation,
+  type PrimitiveAttachedTabsActivationMode,
+  type PrimitiveAttachedTabsOptions,
+  type PrimitiveAttachedTabsState,
+  type PrimitiveAttachedTabsApi,
+  attachedTabsPrimitive,
+} from "./primitives/attached-tabs";
+export {
+  type PrimitiveAutocompleteOptions,
+  type PrimitiveAutocompleteState,
+  type PrimitiveAutocompleteApi,
+  autocompletePrimitive,
+} from "./primitives/autocomplete";
+export {
+  type PrimitiveAvatarOptions,
+  type PrimitiveAvatarState,
+  type PrimitiveAvatarApi,
+  avatarPrimitive,
+} from "./primitives/avatar";
+export {
+  type PrimitiveBadgeVariant,
+  type PrimitiveBadgeOptions,
+  type PrimitiveBadgeState,
+  badgePrimitive,
+} from "./primitives/badge";
+export {
+  type PrimitiveBreadcrumbOptions,
+  type PrimitiveBreadcrumbState,
+  breadcrumbPrimitive,
+} from "./primitives/breadcrumb";
+export {
+  type ButtonGroupOrientation,
+  type PrimitiveButtonGroupOptions,
+  type PrimitiveButtonGroupState,
+  type PrimitiveButtonGroupApi,
+  buttonGroupPrimitive,
+} from "./primitives/button-group";
+export {
+  type PrimitiveCalendarOptions,
+  type PrimitiveCalendarState,
+  type CalendarPartState,
+  type CalendarDayPartState,
+  type CalendarMonthChoice,
+  type PrimitiveCalendarApi,
+  calendarPrimitive,
+} from "./primitives/calendar";
+export {
+  type PrimitiveCardOptions,
+  type PrimitiveCardState,
+  cardPrimitive,
+} from "./primitives/card";
+export {
+  type PrimitiveCarouselPauseReason,
+  type PrimitiveCarouselOptions,
+  type PrimitiveCarouselState,
+  type PrimitiveCarouselApi,
+  carouselPrimitive,
+} from "./primitives/carousel";
+export {
+  type PrimitiveCheckboxGroupItem,
+  type PrimitiveCheckboxGroupOrientation,
+  type PrimitiveCheckboxGroupOptions,
+  type PrimitiveCheckboxGroupState,
+  type PrimitiveCheckboxGroupApi,
+  checkboxGroupPrimitive,
+} from "./primitives/checkbox-group";
+export {
+  type PrimitiveCheckboxStateName,
+  type PrimitiveCheckboxOptions,
+  type PrimitiveCheckboxState,
+  type PrimitiveCheckboxApi,
+  checkboxStateName,
+  checkboxPrimitive,
+} from "./primitives/checkbox";
+export {
+  type PrimitiveCollapsibleVariant,
+  type PrimitiveCollapsibleOptions,
+  type PrimitiveCollapsibleState,
+  type PrimitiveCollapsibleApi,
+  collapsiblePrimitive,
+} from "./primitives/collapsible";
+export {
+  type PrimitiveColorPickerStateName,
+  type PrimitiveColorPickerChannel,
+  type PrimitiveColorPickerOptions,
+  type PrimitiveColorPickerState,
+  type PrimitiveColorPickerApi,
+  type PrimitiveColorPickerPadPoint,
+  colorPickerPrimitive,
+} from "./primitives/color-picker";
+export {
+  type PrimitiveComboboxReason,
+  type PrimitiveComboboxValueChange,
+  type PrimitiveComboboxOptions,
+  type PrimitiveComboboxState,
+  type PrimitiveComboboxApi,
+  comboboxPrimitive,
+} from "./primitives/combobox";
+export {
+  type PrimitiveCommandOptions,
+  type PrimitiveCommandState,
+  type CommandFlatOption,
+  type PrimitiveCommandApi,
+  commandPrimitive,
+} from "./primitives/command";
+export {
+  type PrimitiveContextMenuHost,
+  type PrimitiveContextMenuOptions,
+  type PrimitiveContextMenuState,
+  type PrimitiveContextMenuApi,
+  contextMenuPrimitive,
+} from "./primitives/context-menu";
+export {
+  type PrimitiveDateInputOptions,
+  type PrimitiveDateInputState,
+  type DateInputPartState,
+  type PrimitiveDateInputApi,
+  dateTextInvalid,
+  dateInputPrimitive,
+} from "./primitives/date-input";
+export {
+  type PrimitiveDatePickerPreset,
+  type PrimitiveDatePickerOptions,
+  type PrimitiveDatePickerState,
+  type DatePickerPartState,
+  type PrimitiveDatePickerApi,
+  datePickerPrimitive,
+} from "./primitives/date-picker";
+export {
+  type PrimitiveDialogReason,
+  type PrimitiveDialogChangeDetails,
+  type PrimitiveDialogDismissAttemptDetails,
+  type PrimitiveDialogInput,
+  type PrimitiveDialogInitialFocus,
+  type PrimitiveDialogOptions,
+  type PrimitiveAlertDialogOptions,
+  type PrimitiveDialogState,
+  type PrimitiveDialogPartState,
+  type PrimitiveDialogApi,
+  dialogPrimitive,
+  alertDialogPrimitive,
+} from "./primitives/dialog";
+export {
+  type PrimitiveDirection,
+  PRIMITIVE_DIRECTIONS,
+  type PrimitiveDirectionOptions,
+  type PrimitiveDirectionState,
+  type PrimitiveDirectionApi,
+  directionPrimitive,
+} from "./primitives/direction";
+export {
+  type PrimitiveDrawerSide,
+  type PrimitiveDrawerDismissReason,
+  type PrimitiveDrawerOptions,
+  type PrimitiveDrawerState,
+  type PrimitiveDrawerApi,
+  drawerPrimitive,
+} from "./primitives/drawer";
+export {
+  statusHeadingTag,
+  statusScreenSlots,
+  type PrimitiveStatusScreenOptions,
+  type PrimitiveEmptyStateOptions,
+  type PrimitiveEmptyStateState,
+  emptyStatePrimitive,
+} from "./primitives/empty-state";
+export {
+  type PrimitiveErrorStateOptions,
+  type PrimitiveErrorStateState,
+  type PrimitiveErrorStateApi,
+  errorStatePrimitive,
+} from "./primitives/error-state";
+export {
+  type PrimitiveFieldOptions,
+  type PrimitiveFieldState,
+  type PrimitiveFieldApi,
+  fieldPrimitive,
+} from "./primitives/field";
+export {
+  type PrimitiveFileInputOptions,
+  type PrimitiveFileInputState,
+  type PrimitiveFileInputApi,
+  type PrimitiveFileInputChangeReason,
+  type PrimitiveFileInputDetails,
+  type FileRejectionReason,
+  type FileValidationContext,
+  type FileValidationResult,
+  type FileValidationRules,
+  type FileValidator,
+  FILE_REJECTION_REASONS,
+  acceptsFile,
+  fileInputPrimitive,
+  formatFileSize,
+  rejectionFor,
+  validateFiles,
+} from "./primitives/file-input";
+export {
+  type PrimitiveHoverCardOptions,
+  type PrimitiveHoverCardState,
+  type PrimitiveHoverCardPartState,
+  type PrimitiveHoverCardApi,
+  HOVER_CARD_OPEN_DELAY,
+  HOVER_CARD_CLOSE_DELAY,
+  hoverCardPrimitive,
+} from "./primitives/hover-card";
+export {
+  type IconButtonSize,
+  type IconButtonVariant,
+  type PrimitiveIconButtonOptions,
+  type PrimitiveIconButtonState,
+  type PrimitiveIconButtonApi,
+  iconButtonPrimitive,
+} from "./primitives/icon-button";
+export {
+  type PrimitiveImageCropperOptions,
+  type PrimitiveImageCropperState,
+  type PrimitiveImageCropperApi,
+  IMAGE_CROPPER_HANDLE_COUNT,
+  imageCropperPrimitive,
+} from "./primitives/image-cropper";
+export {
+  type PrimitiveImageStatus,
+  type PrimitiveImageFit,
+  type PrimitiveImageOptions,
+  type PrimitiveImageState,
+  type PrimitiveImageApi,
+  imagePrimitive,
+} from "./primitives/image";
+export {
+  type PrimitiveInputGroupOptions,
+  type PrimitiveInputGroupState,
+  type PrimitiveInputGroupApi,
+  inputGroupPrimitive,
+} from "./primitives/input-group";
+export {
+  INPUT_TYPE_NAMES,
+  type PrimitiveInputType,
+  type PrimitiveInputOptions,
+  type PrimitiveInputState,
+  type PrimitiveInputApi,
+  type InputPartState,
+  inputPrimitive,
+} from "./primitives/input";
+export {
+  type PrimitiveItemVariant,
+  type PrimitiveItemSize,
+  type PrimitiveItemOptions,
+  type PrimitiveItemState,
+  type PrimitiveItemApi,
+  itemPrimitive,
+} from "./primitives/item";
+export {
+  type PrimitiveKbdSize,
+  type PrimitiveKbdOptions,
+  type PrimitiveKbdState,
+  kbdPrimitive,
+} from "./primitives/kbd";
+export {
+  type PrimitiveLabelOptions,
+  type PrimitiveLabelState,
+  labelPrimitive,
+} from "./primitives/label";
+export {
+  type PrimitiveListboxOptions,
+  type PrimitiveListboxState,
+  type PrimitiveListboxApi,
+  listboxPrimitive,
+} from "./primitives/listbox";
+export {
+  type PrimitiveLoaderStateName,
+  LOADER_SIZES,
+  type PrimitiveLoaderSize,
+  type PrimitiveLoaderOptions,
+  type PrimitiveLoaderState,
+  type PrimitiveLoaderApi,
+  loaderPrimitiveDelay,
+  loaderPrimitive,
+} from "./primitives/loader";
+export {
+  type PrimitiveMentionMenuEntry,
+  type PrimitiveMentionMenuOptions,
+  type PrimitiveMentionMenuState,
+  type PrimitiveMentionMenuApi,
+  mentionMenuPrimitive,
+} from "./primitives/mention-menu";
+export {
+  type PrimitiveMenuItemKind,
+  type PrimitiveMenuItem,
+  type PrimitiveMenuPhase,
+  type PrimitiveMenuOpenReason,
+  type PrimitiveMenuCloseReason,
+  type PrimitiveMenuFocusTarget,
+  type PrimitiveMenuCommandNode,
+  type PrimitiveMenuSeparatorNode,
+  type PrimitiveMenuGroupNode,
+  type PrimitiveMenuTreeNode,
+  type PrimitiveMenuPanelNode,
+  type PrimitiveMenuTypeaheadEntry,
+  type PrimitiveMenuKeyAction,
+  type PrimitiveMenuKeydownInput,
+  type PrimitiveMenuOptions,
+  type PrimitiveMenuState,
+  type PrimitiveMenuApi,
+  MENU_ROOT_KEY,
+  MENU_ITEM_SELECTOR,
+  MENU_TYPEAHEAD_RESET_MS,
+  MENU_SUBMENU_PLACEMENT,
+  findMenuItem,
+  menuNodes,
+  menuCommandNodes,
+  menuSeparatorNodes,
+  menuGroupNodes,
+  menuPanelNodes,
+  menuPrimitive,
+} from "./primitives/menu";
+export {
+  type PrimitiveMenubarOptions,
+  type PrimitiveMenubarState,
+  type PrimitiveMenubarApi,
+  menubarPrimitive,
+} from "./primitives/menubar";
+export {
+  type PrimitiveMeterOptions,
+  type PrimitiveMeterState,
+  type PrimitiveMeterApi,
+  meterPrimitive,
+} from "./primitives/meter";
+export {
+  type PrimitiveNativeSelectSize,
+  type PrimitiveNativeSelectOptions,
+  type PrimitiveNativeSelectState,
+  type PrimitiveNativeSelectApi,
+  nativeSelectPrimitive,
+  nativeSelectPrompt,
+} from "./primitives/native-select";
+export {
+  type PrimitiveNavigationMenuOrientation,
+  type PrimitiveNavigationMenuFocusKind,
+  type PrimitiveNavigationMenuChangeOptions,
+  type PrimitiveNavigationMenuDismissReason,
+  type PrimitiveNavigationMenuOptions,
+  type PrimitiveNavigationMenuState,
+  type PrimitiveNavigationMenuApi,
+  navigationMenuPrimitive,
+} from "./primitives/navigation-menu";
+export {
+  type PrimitiveNumberInputOptions,
+  type PrimitiveNumberInputState,
+  type PrimitiveNumberInputApi,
+  numberInputPrimitive,
+} from "./primitives/number-input";
+export {
+  type PrimitiveOtpInputOptions,
+  type PrimitiveOtpInputState,
+  type PrimitiveOtpInputApi,
+  otpInputPrimitive,
+} from "./primitives/otp-input";
+export {
+  type PrimitivePaginationOptions,
+  type PrimitivePaginationState,
+  type PrimitivePaginationApi,
+  paginationPrimitive,
+} from "./primitives/pagination";
+export {
+  type PrimitivePasswordInputOptions,
+  type PrimitivePasswordInputState,
+  type PrimitivePasswordInputApi,
+  type PasswordInputPartState,
+  passwordStrengthOf,
+  passwordInputPrimitive,
+} from "./primitives/password-input";
+export {
+  type PrimitivePopoverOptions,
+  type PrimitivePopoverState,
+  type PrimitivePopoverPartState,
+  type PrimitivePopoverApi,
+  popoverPrimitive,
+} from "./primitives/popover";
+export {
+  type PrimitiveProgressOptions,
+  type PrimitiveProgressState,
+  type PrimitiveProgressApi,
+  progressPrimitive,
+} from "./primitives/progress";
+export {
+  type PrimitiveRadioItem,
+  type PrimitiveRadioOrientation,
+  type PrimitiveRadioOptions,
+  type PrimitiveRadioState,
+  type PrimitiveRadioApi,
+  radioPrimitive,
+} from "./primitives/radio";
+export {
+  type PrimitiveRatingOptions,
+  type PrimitiveRatingState,
+  type PrimitiveRatingApi,
+  ratingPrimitive,
+} from "./primitives/rating";
+export {
+  type PrimitiveResizableOptions,
+  type PrimitiveResizableState,
+  type PrimitiveResizableApi,
+  resizablePrimitive,
+} from "./primitives/resizable";
+export {
+  type PrimitiveScrollAreaOptions,
+  type PrimitiveScrollAreaState,
+  type PrimitiveScrollAreaApi,
+  type ScrollAreaAxis,
+  type ScrollAreaKeyInput,
+  type ScrollAreaPointerInput,
+  type ScrollAreaViewportChannel,
+  type ScrollMetrics,
+  scrollAreaPrimitive,
+} from "./primitives/scroll-area";
+export {
+  type PrimitiveSegmentedControlItem,
+  type PrimitiveSegmentedControlOrientation,
+  type PrimitiveSegmentedControlOptions,
+  type PrimitiveSegmentedControlState,
+  type PrimitiveSegmentedControlApi,
+  segmentedControlPrimitive,
+} from "./primitives/segmented-control";
+export {
+  type PrimitiveSelectValueChange,
+  type PrimitiveSelectOptions,
+  type PrimitiveSelectState,
+  type PrimitiveSelectApi,
+  selectPrimitive,
+} from "./primitives/select";
+export {
+  type PrimitiveSeparatorOrientation,
+  type PrimitiveSeparatorOptions,
+  type PrimitiveSeparatorState,
+  separatorPrimitive,
+} from "./primitives/separator";
+export {
+  type PrimitiveSheetDismissReason,
+  type PrimitiveSheetOptions,
+  type PrimitiveSheetState,
+  type PrimitiveSheetApi,
+  sheetPrimitive,
+} from "./primitives/sheet";
+export {
+  type PrimitiveSidebarCollapsible,
+  type PrimitiveSidebarSide,
+  type PrimitiveSidebarOptions,
+  type PrimitiveSidebarState,
+  type PrimitiveSidebarApi,
+  sidebarPrimitive,
+} from "./primitives/sidebar";
+export {
+  type PrimitiveSkeletonShape,
+  type PrimitiveSkeletonOptions,
+  type PrimitiveSkeletonState,
+  skeletonPrimitive,
+} from "./primitives/skeleton";
+export {
+  type PrimitiveSliderOptions,
+  type PrimitiveSliderState,
+  type PrimitiveSliderApi,
+  type PrimitiveSliderRect,
+  type PrimitiveSliderPointerInput,
+  type PrimitiveSliderKeyInput,
+  type PrimitiveSliderPointerEffects,
+  sliderPrimitive,
+} from "./primitives/slider";
+export {
+  type PrimitiveSortableStrictOrientation,
+  type PrimitiveSortableStrictMeasurement,
+  type PrimitiveSortableStrictAnnouncementDetail,
+  type PrimitiveSortableStrictAnnouncement,
+  type PrimitiveSortableStrictAnnouncements,
+  type PrimitiveSortableStrictOptions,
+  type PrimitiveSortableStrictState,
+  type PrimitiveSortableStrictPointerInput,
+  type PrimitiveSortableStrictKeyInput,
+  type PrimitiveSortableStrictEffects,
+  type PrimitiveSortableStrictApi,
+  sortableStrictPrimitive,
+} from "./primitives/sortable-strict";
 
 export {
-  switch,
-} from "./components/switch";
+  sortableBoardStrictPrimitive,
+} from "./primitives/sortable-board-strict";
+export type {
+  PrimitiveSortableBoardAnnouncement,
+  PrimitiveSortableBoardAnnouncementDetail,
+  PrimitiveSortableBoardAnnouncements,
+  PrimitiveSortableBoardApi,
+  PrimitiveSortableBoardContainerInput,
+  PrimitiveSortableBoardKeyInput,
+  PrimitiveSortableBoardEffects,
+  PrimitiveSortableBoardMeasurement,
+  PrimitiveSortableBoardOptions,
+  PrimitiveSortableBoardPointerInput,
+  PrimitiveSortableBoardState,
+} from "./primitives/sortable-board-strict";
+export { bindSortableBoard, sortableBoardMotionOptions, syncSortableBoardParts } from "./bindings/sortable-board";
+export type { SortableBoardBindingProps, SortableBoardInstance } from "./bindings/sortable-board";
+export { CARET_OFFSET, caretBoxAt, createCaretAnchor, mirrorCaret, placeCaretAnchor } from "./bindings/caret-mirror";
+export type { CaretBox, CaretPanel, CaretPanelApi, MentionFieldElement } from "./bindings/caret-mirror";
+export { createCaretPanel } from "./bindings/caret-mirror";
+export { bindSlider } from "./bindings/slider";
+export { bindSortableList } from "./bindings/sortable-list";
+export { createModalPanel } from "./bindings/modal-panel";
+export type { ModalPanel, ModalPanelApi, ModalPanelOptions } from "./bindings/modal-panel";
+export { createAnchoredPanel } from "./bindings/anchored-panel";
+export { createFocusLayer } from "./bindings/focus-layer";
+export { bindFocusRestoration } from "./bindings/focus-restoration";
+export { bindDisclosure } from "./bindings/disclosure";
+export { comboboxCreateText, comboboxEffectiveQuery, comboboxSelectedLabel } from "./foundation/lists/combobox-text";
+export type { ComboboxTextOption } from "./foundation/lists/combobox-text";
+export { moveTreeNode, validateTreeMove } from "./foundation/lists/tree-reorder";
+export type {
+  TreeDropPosition,
+  TreeMoveConstraint,
+  TreeMoveRejection,
+  TreeMoveRequest,
+  TreeMoveValidation,
+} from "./foundation/lists/tree-reorder";
+export {
+  pointInSafePolygon,
+  pointInSafeRect,
+  pointInSafeTraversal,
+  safeTraversalPolygon,
+} from "./foundation/safe-traversal";
+export type {
+  SafeTraversalPoint,
+  SafeTraversalPolygon,
+  SafeTraversalRect,
+} from "./foundation/safe-traversal";
+export { bindAccordion } from "./bindings/accordion";
+export { createLocalFilter } from "./bindings/local-filter";
+export { bindFocusRing } from "./bindings/focus-ring";
+export { bindSpatialFocus } from "./bindings/spatial-focus";
+export { bindComboboxInput } from "./bindings/combobox-input";
+export type { ComboboxInputBinding, ComboboxInputOptions, ComboboxInputReason } from "./bindings/combobox-input";
+export { bindListbox } from "./bindings/listbox";
+export type { ListboxBinding, ListboxBindingOptions } from "./bindings/listbox";
+export { bindPressKeepsFocus, keepFocus } from "./bindings/focus-keep";
+export type { KeepFocusCancel, PressKeepsFocusBinding, PressKeepsFocusOptions } from "./bindings/focus-keep";
+export type { SpatialFocusBinding, SpatialFocusOptions } from "./bindings/spatial-focus";
+export type { FocusRingBinding, FocusRingBindingOptions } from "./bindings/focus-ring";
+export type { LocalFilterBinding, LocalFilterOptions } from "./bindings/local-filter";
+export type { AccordionBinding, AccordionBindingOptions } from "./bindings/accordion";
+export type { DisclosureBinding, DisclosureBindingOptions } from "./bindings/disclosure";
+export type { FocusRestorationBinding, FocusRestorationOptions } from "./bindings/focus-restoration";
+export type { FocusLayer, FocusLayerApi } from "./bindings/focus-layer";
+export {
+  POINT_ANCHOR_ATTRIBUTE,
+  bindSurface,
+  createMenuPanel,
+  createPanelHandlers,
+  enabledIndex,
+  handlePanelFocusIn,
+  handlePanelFocusOut,
+  handlePanelKeyDown,
+  isInsideMenu,
+  isItemDisabled,
+  labelOf,
+  pointAnchor,
+  writeSurface,
+} from "./bindings/menu-panel";
+export type {
+  KeyboardContext,
+  MenuPanel,
+  MenuPanelSpec,
+  MenuRuntimeStore,
+  PanelHandlers,
+  PanelPosition,
+  SurfaceAction,
+} from "./bindings/menu-panel";
+export { createNavigationSurface } from "./bindings/navigation-menu";
+export type { NavigationSurface, NavigationSurfaceElements } from "./bindings/navigation-menu";
+export type { AnchoredPanel, AnchoredPanelApi, AnchoredPanelOptions } from "./bindings/anchored-panel";
+export type { SortableListBindingProps, SortableListInstance } from "./bindings/sortable-list";
+export { createVirtualListBinding } from "./bindings/virtual-list";
+export type { VirtualListBinding } from "./bindings/virtual-list";
+export { createRovingFocusRegistry } from "./bindings/roving-focus";
+export { bindControl, bindFormCarrier } from "./bindings/control";
+export { bindListField } from "./bindings/list-field";
+export type { ListFieldBinding, ListFieldBindingOptions, ListFieldState, ListFieldValidationTiming } from "./bindings/list-field";
+export { bindForm } from "./bindings/form";
+export { bindTabs } from "./bindings/tabs";
+export type { TabsBinding, TabsBindingOptions } from "./bindings/tabs";
+export { bindRadioGroup } from "./bindings/radio-group";
+export type { RadioGroupBinding, RadioGroupBindingOptions } from "./bindings/radio-group";
+export { bindToolbar } from "./bindings/toolbar";
+export type { ToolbarBinding, ToolbarBindingOptions } from "./bindings/toolbar";
+export { bindToggleGroup } from "./bindings/toggle-group";
+export type {
+  ToggleGroupBinding,
+  ToggleGroupBindingOptions,
+  ToggleGroupBindingType,
+} from "./bindings/toggle-group";
+export { createHoverPopup } from "./bindings/hover-popup";
+export type {
+  HoverPopupBinding,
+  HoverPopupOptions,
+  HoverPopupSafeTraversalOptions,
+} from "./bindings/hover-popup";
+export { createFileInput } from "./bindings/file-input";
+export type {
+  FileInputBinding,
+  FileInputChangeDetails,
+  FileInputChangeReason,
+  FileInputOptions,
+  FileInputRejection,
+} from "./bindings/file-input";
+export type {
+  FormBinding,
+  FormBindingOptions,
+  FormFieldController,
+  FormValidationResult,
+} from "./bindings/form";
+export { bindTextField } from "./bindings/text-field";
+export type {
+  TextFieldBinding,
+  TextFieldBindingOptions,
+  TextFieldState,
+  TextFieldValidationTiming,
+} from "./bindings/text-field";
+export { createAsyncOptions } from "./bindings/async-options";
+export type { AsyncOptionsBinding, AsyncOptionsBehaviorOptions } from "./bindings/async-options";
+export { createInlineEdit } from "./bindings/inline-edit";
+export type { InlineEditBinding, InlineEditCommitDetails, InlineEditOptions, InlineEditStartDetails } from "./bindings/inline-edit";
+export { bindStickToBottom } from "./bindings/stick-to-bottom";
+export type { StickToBottomBinding, StickToBottomOptions } from "./bindings/stick-to-bottom";
+export type { ControlBinding, ControlBindingOptions, FormCarrierBinding } from "./bindings/control";
+export { bindGridFocus } from "./bindings/grid-focus";
+export type { GridFocusBinding, GridFocusBindingOptions } from "./bindings/grid-focus";
+export { bindSelection } from "./bindings/selection";
+export type { SelectionBinding, SelectionBindingOptions } from "./bindings/selection";
+export { bindScrollPicker } from "./bindings/scroll-picker";
+export type {
+  ScrollPickerBinding,
+  ScrollPickerBindingOptions,
+  ScrollPickerMoveOptions,
+  ScrollPickerOrientation,
+  ScrollPickerPhase,
+  ScrollPickerSnapshot,
+} from "./bindings/scroll-picker";
+export { bindTreeChecked } from "./bindings/tree-checked";
+export type { TreeCheckedBinding, TreeCheckedBindingOptions, TreeCheckedCollectionSource } from "./bindings/tree-checked";
+export { bindTreeReorder } from "./bindings/tree-reorder";
+export type { TreeReorderBinding, TreeReorderBindingOptions } from "./bindings/tree-reorder";
+export { bindTree } from "./bindings/tree";
+export type { TreeBinding, TreeBindingOptions, TreeItemsSource } from "./bindings/tree";
+export { bindTypeahead } from "./bindings/typeahead";
+export type { TypeaheadBindingOptions } from "./bindings/typeahead";
+export type { RovingFocusRegistry } from "./bindings/roving-focus";
+export {
+  type PrimitiveSpinnerSize,
+  type PrimitiveSpinnerOptions,
+  type PrimitiveSpinnerState,
+  type PrimitiveSpinnerApi,
+  spinnerPrimitive,
+} from "./primitives/spinner";
+export {
+  type PrimitiveStepsOptions,
+  type PrimitiveStepsState,
+  stepsPrimitive,
+} from "./primitives/steps";
+export {
+  type PrimitiveTableOptions,
+  type PrimitiveTableState,
+  type PrimitiveTableApi,
+  tableCellValue,
+  tablePrimitive,
+} from "./primitives/table";
+export {
+  type PrimitiveTabsItem,
+  type PrimitiveTabsOrientation,
+  type PrimitiveTabsActivationMode,
+  type PrimitiveTabsDirection,
+  type PrimitiveTabsOptions,
+  type PrimitiveTabsState,
+  type PrimitiveTabsApi,
+  tabsPrimitive,
+} from "./primitives/tabs";
+export {
+  TEXTAREA_RESIZE_NAMES,
+  type PrimitiveTextareaResize,
+  type PrimitiveTextareaOptions,
+  type PrimitiveTextareaState,
+  type PrimitiveTextareaApi,
+  type TextareaPartState,
+  textareaPrimitive,
+} from "./primitives/textarea";
+export {
+  type PrimitiveTimeInputOptions,
+  type PrimitiveTimeInputState,
+  type PrimitiveTimeInputApi,
+  timeInputPrimitive,
+} from "./primitives/time-input";
+export {
+  type PrimitiveTimelineOptions,
+  type PrimitiveTimelineState,
+  type PrimitiveTimelineApi,
+  timelinePrimitive,
+} from "./primitives/timeline";
+export {
+  type PrimitiveToastItem,
+  type PrimitiveToastState,
+  type PrimitiveToastApi,
+  toastItems,
+  toastStatusGlyph,
+  type PrimitiveToastOptions,
+  toastPrimitive,
+} from "./primitives/toast";
+export {
+  type PrimitiveToggleGroupItem,
+  type PrimitiveToggleGroupType,
+  type PrimitiveToggleGroupOrientation,
+  type PrimitiveToggleGroupOptions,
+  type PrimitiveToggleGroupState,
+  type PrimitiveToggleGroupApi,
+  toggleGroupPrimitive,
+} from "./primitives/toggle-group";
+export {
+  type PrimitiveToggleOptions,
+  type PrimitiveToggleState,
+  type PrimitiveToggleApi,
+  togglePrimitive,
+} from "./primitives/toggle";
+export {
+  type PrimitiveToken,
+  type PrimitiveTokenInputOptions,
+  type PrimitiveTokenInputState,
+  type PrimitiveTokenInputApi,
+  tokenInputPrimitive,
+} from "./primitives/token-input";
+export {
+  type PrimitiveToolbarOptions,
+  type PrimitiveToolbarState,
+  type PrimitiveToolbarApi,
+  toolbarPrimitive,
+} from "./primitives/toolbar";
+export {
+  resolveSchedule,
+  delayOf,
+  hoverAvailable,
+  type PrimitiveTooltipPhase,
+  type PrimitiveTooltipOptions,
+  type PrimitiveTooltipState,
+  type PrimitiveTooltipApi,
+  TOOLTIP_DELAY_DURATION,
+  TOOLTIP_CLOSE_DELAY,
+  tooltipPrimitive,
+} from "./primitives/tooltip";
+export {
+  type PrimitiveTreeGridSelection,
+  type PrimitiveTreeGridOptions,
+  type PrimitiveTreeGridState,
+  type PrimitiveTreeGridApi,
+  treeGridColumns,
+  treeGridCellValue,
+  treeGridPrimitive,
+} from "./primitives/tree-grid";
+export {
+  type PrimitiveTreeOptions,
+  type PrimitiveTreeState,
+  type PrimitiveTreeApi,
+  initialTreeExpanded,
+  treePrimitive,
+} from "./primitives/tree";
+export {
+  type PrimitiveTriggerMenuRequest,
+  type PrimitiveTriggerMenuOptions,
+  type PrimitiveTriggerMenuState,
+  type PrimitiveTriggerMenuApi,
+  triggerMenuPrimitive,
+} from "./primitives/trigger-menu";
+export {
+  type PrimitiveVirtualListOptions,
+  type PrimitiveVirtualListState,
+  type PrimitiveVirtualListApi,
+  type VirtualListViewportMetrics,
+  virtualListPrimitive,
+} from "./primitives/virtual-list";
+export {
+  type PrimitiveWaterfallChartOptions,
+  type PrimitiveWaterfallChartState,
+  type PrimitiveWaterfallChartApi,
+  type PrimitiveWaterfallChartRoving,
+  waterfallChartPrimitive,
+} from "./primitives/waterfall-chart";
+export {
+  type PrimitiveWaterfallOptions,
+  type PrimitiveWaterfallState,
+  type PrimitiveWaterfallApi,
+  type WaterfallViewportChannel,
+  type WaterfallViewportReading,
+  waterfallPrimitive,
+} from "./primitives/waterfall";
+
+
+// Kernel details and placement props: formerly reached consumers through the
+// component modules; with the components gone they export from their true homes.
+export {
+  resolvePlacement,
+} from "./engines/placement-props";
+export type {
+  PopupPlacementProps,
+  ResolvedPlacement,
+} from "./engines/placement-props";
+export {
+  createDetails,
+  createDismissAttempt,
+  resolveSource,
+  isDismissal,
+} from "./kernel/details";
+export type {
+  ChangeDetails,
+  DismissAttemptDetails,
+  ChangeSource,
+} from "./kernel/details";
+export type {
+  ColorFormat,
+} from "./primitives/color-picker-logic";
+
+export { formatColor, parseColor, COLOR_FORMATS } from "./foundation/color";
+
+export type {
+  Hsv,
+  Rgba,
+} from "./foundation/color";
+
+export {
+  clampOffset,
+  clampZoom,
+  computeCrop,
+  maxOffset,
+} from "./foundation/image";
+export type {
+  CropRect,
+  Offset,
+} from "./foundation/image";
+
+export {
+  clampNumber,
+  decimalsOf,
+  roundNumber,
+} from "./foundation/number";

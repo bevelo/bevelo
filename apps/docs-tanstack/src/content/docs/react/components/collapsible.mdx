@@ -5,14 +5,11 @@ description: "A disclosure — a trigger that shows or hides a region. The APG d
 
 <ComponentMeta component="collapsible" />
 
-Collapsible is a disclosure — a trigger that shows or hides a region. The APG disclosure pattern: `aria-expanded` on the trigger, the region hidden when closed.
+Collapsible is a disclosure — a trigger that shows or hides a region. It follows the APG disclosure pattern: the trigger is a native button with `aria-expanded`, and the region exists only while it is open.
 
 ## Usage
 
-`open`/`defaultOpen` control the state, `onOpenChange` reports changes. `disabled` disables the trigger, `variant` is `"default"`, `"card"` or `"ghost"` for the surface, `label` names the trigger, `children` is the revealed content as a `Child[]` description tree, and `id` sets the trigger id.
-
-<FrameworkTabs>
-<FrameworkTab value="react">
+`open`/`defaultOpen` control the state and `onOpenChange` reports the next one. `disabled` disables the trigger, `variant` picks the surface — `"default"`, `"card"` or `"ghost"` — `label` is the trigger's text, `id` fixes the trigger and panel ids, and `children` is the revealed content as a `Child[]`: strings, numbers and description objects.
 
 ```tsx
 <Collapsible
@@ -23,58 +20,75 @@ Collapsible is a disclosure — a trigger that shows or hides a region. The APG 
   {["Orders placed before 15:00 ship the same working day."]}
 </Collapsible>
 ```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<Collapsible label="Shipping details" :children="body" :on-open-change="changed" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Collapsible label="Shipping details" children={body} onOpenChange={changed} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Collapsible
-  label="Shipping details"
-  defaultOpen={false}
-  onOpenChange={(open) => console.log(open)}
->
-  {["Orders placed before 15:00 ship the same working day."]}
-</Collapsible>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
-<Callout>
-Web components do not ship a collapsible element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
-
-## Disclosure, Not Accordion
-
-A single collapsible owns its own open state — for a set of them where one-open-at-a-time matters, use [accordion](/docs/components/accordion). `children` is a `Child[]` description tree like dialog's; `variant` picks the surface (`"card"` draws the bordered box, `"ghost"` the bare trigger).
 
 <ComponentExample name="collapsible/basic"
   caption={"An uncontrolled disclosure, closed at first. Enter, Space or a click on the trigger opens it; the same keys close it again."} />
 
-<ComponentExample name="collapsible/open"
-  caption={"defaultOpen mounts the panel on the first render. The id prop fixes the trigger and panel ids instead of leaving them to the instance counter."} />
+## Content
+
+`children` is the revealed content as a `Child[]` — strings, numbers and description objects. Describe the elements when the panel needs structure.
+
+```tsx
+<Collapsible
+  label="Delivery options"
+  defaultOpen
+  children={[
+    "Standard delivery arrives in three to five working days.",
+    {
+      tag: "a",
+      attrs: { href: "/docs/components/collapsible" },
+      children: ["Delivery details"],
+    },
+  ]}
+/>
+```
+
+## Disclosure, Not Accordion
+
+A collapsible owns its own open state. For a set of panels where one-open-at-a-time or a shared policy matters, use [Accordion](/docs/components/accordion); wrapping separate collapsibles gives you independent panels, not an accordion.
+
+The panel is unmounted while closed: there is no `hidden` attribute, no find-in-page hit and nothing for assistive technology to skip. The trigger drops `aria-controls` with the panel, because a reference that does not resolve is worse than none. A host that needs to preserve state inside a closed panel should keep that state in the host, not rely on the DOM.
+
+## Controlled
+
+Pass `open` and update it in `onOpenChange` to put the host in charge. A press still reports the next value, but only the host's write changes what is on screen — which is what lets a button elsewhere open the same panel.
+
+```tsx
+const [open, setOpen] = useState(false);
+
+<Collapsible
+  label="Advanced settings"
+  open={open}
+  onOpenChange={setOpen}
+>
+  {["Region, retry policy and timeout overrides."]}
+</Collapsible>
+```
 
 <ComponentExample name="collapsible/controlled"
   caption={"The host owns open and writes it back from onOpenChange. The extra button opens the same panel from outside the trigger, which is only possible while the host controls the state."} />
 
+## Open by Default
+
+`defaultOpen` mounts the panel on the first render. Pass `id` when the ids need to be stable and predictable — otherwise the trigger and panel get a per-instance counter, `<prefix>-trigger` and `<prefix>-panel`.
+
+<ComponentExample name="collapsible/open"
+  caption={"defaultOpen mounts the panel on the first render. The id prop fixes the trigger and panel ids instead of leaving them to the instance counter."} />
+
+## Disabled
+
+`disabled` disables the trigger with both the native attribute and `aria-disabled`, and refuses the transition rather than reporting a change that cannot happen. A panel that was open by default stays open.
+
 <ComponentExample name="collapsible/disabled"
   caption={"A disabled trigger is a disabled button with aria-disabled, and the machine refuses the transition rather than reporting a change that cannot happen. The second example was open by default and stays open."} />
 
+## Variants
+
+`variant` is a styling hook on the root: `"default"`, `"card"` and `"ghost"` name the surface. A non-default value is published as `data-variant`, so your stylesheet decides what each one looks like.
+
 ## Keyboard
+
+The trigger is a native button: Enter and Space toggle the panel and focus stays on the trigger. Tab moves from the trigger into an open panel.
 
 <ComponentTable component="collapsible" />
 

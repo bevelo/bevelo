@@ -1,6 +1,5 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Drawer } from "@ui-kit/react";
-import type { DialogApi } from "@ui-kit/core";
 import type { Child } from "@ui-kit/core";
 import type { ComponentDoc } from "../types";
 
@@ -66,27 +65,36 @@ export const doc: ComponentDoc = {
     },
     {
       id: "drawer-bottom",
-      title: "Bottom, uncontrolled",
+      title: "Bottom, host-controlled",
       description:
-        "A bottom sheet with a height instead of a width. Without an open prop the drawer tracks itself and the ref api opens and closes it.",
+        "A bottom sheet with a height instead of a width. The host owns the open value, so a button outside opens it and the close button inside writes the value back.",
       render() {
-        const drawer = useRef<{ api: DialogApi } | null>(null);
+        const [open, setOpen] = useState(false);
         const [log, setLog] = useState("closed");
         return (
           <div className="stack">
             <div className="row">
-              <button type="button" onClick={() => drawer.current?.api.open()}>
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(true);
+                  setLog('open after "imperative"');
+                }}
+              >
                 Open bottom drawer
               </button>
             </div>
             <Drawer
-              ref={drawer}
+              open={open}
               side="bottom"
               size={240}
               label="Share"
               description="A sheet anchored to the bottom edge."
-              onOpenChange={(next, reason) => setLog(`${next ? "open" : "closed"} after "${reason}"`)}
-              children={body(() => drawer.current?.api.close(), "For a top or bottom drawer size is the height, not the width.")}
+              onOpenChange={(next, reason) => {
+                setOpen(next);
+                setLog(`${next ? "open" : "closed"} after "${reason}"`);
+              }}
+              children={body(() => setOpen(false), "For a top or bottom drawer size is the height, not the width.")}
             />
             <p className="muted" data-log>
               {log}

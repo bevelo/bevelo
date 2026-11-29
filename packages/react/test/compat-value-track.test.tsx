@@ -7,7 +7,8 @@ import { cubicBezier } from "@ui-kit/motion";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-import { motion, useAnimation, useMotionValue, useSpring } from "../src/compat";
+import { arc, motion, useAnimation, useMotionValue } from "../src/compat";
+import type { MotionValueFacade } from "../src/compat";
 
 let root: Root | undefined;
 afterEach(() => { act(() => { root?.unmount(); }); root = undefined; document.body.innerHTML = ""; });
@@ -121,6 +122,95 @@ describe("text targets through value tracks", () => {
     frames.dispose();
   });
 
+  it("plays text keyframes and resolves a null first stop from the current style", () => {
+    const frames = createManualFrameLoop();
+    const host = mount(createElement(motion.div, {
+      style: { width: 100 },
+      animate: { width: [null, 50, 100] },
+      transition: { duration: 0.2, ease: "linear" },
+      frame: frames,
+    }));
+    const el = host.firstElementChild as HTMLElement;
+    act(() => frames.advance(16));
+    expect(el.style.width).toBe("100px");
+    act(() => frames.advance(50));
+    expect(el.style.width).toBe("75px");
+    act(() => frames.advance(150));
+    expect(el.style.width).toBe("100px");
+    frames.dispose();
+  });
+
+  it("settles initial=false keyframes, then replays equal stops on a new variant", () => {
+    const frames = createManualFrameLoop();
+    let variant: "a" | "b" = "a";
+    const variants = { a: { x: [0, 200] }, b: { x: [0, 200] } };
+    const tree = () => createElement(motion.div, {
+      initial: false,
+      animate: variant,
+      variants,
+      transition: { duration: 0.2, ease: "linear" },
+      frame: frames,
+    });
+    const host = mount(tree());
+    const el = host.firstElementChild as HTMLElement;
+    const x = () => Number(/translate3d\((-?[\d.]+)px/.exec(el.style.transform)?.[1] ?? 0);
+    expect(x()).toBe(200);
+    act(() => frames.advance(16));
+    expect(x()).toBe(200);
+    variant = "b";
+    act(() => { root?.render(tree()); });
+    act(() => frames.advance(16));
+    expect(x()).toBe(0);
+    act(() => frames.advance(84));
+    expect(x()).toBe(84);
+    act(() => frames.advance(200));
+    expect(x()).toBe(200);
+    frames.dispose();
+  });
+
+  it("travels x/y along the arc instead of rejecting transition.path", () => {
+    const frames = createManualFrameLoop();
+    const host = mount(createElement(motion.div, {
+      initial: { x: 0, y: 0 },
+      animate: { x: 200, y: 0 },
+      transition: { duration: 0.2, ease: "linear", path: arc({ strength: 1 }) },
+      frame: frames,
+    }));
+    const el = host.firstElementChild as HTMLElement;
+    const position = () => /translate3d\((-?[\d.]+)px,\s*(-?[\d.]+)px/.exec(el.style.transform)?.slice(1).map(Number);
+    act(() => frames.advance(16));
+    act(() => frames.advance(84));
+    expect(position()?.[0]).toBeCloseTo(84, 5);
+    expect(position()?.[1]).toBeCloseTo(97.44, 5);
+    act(() => frames.advance(200));
+    expect(position()).toEqual([200, 0]);
+    frames.dispose();
+  });
+
+  it("retargets a spring arc from its current point and composes path rotation", () => {
+    const frames = createManualFrameLoop();
+    let destination = 200;
+    const tree = () => createElement(motion.div, {
+      initial: { x: 0, y: 0 },
+      animate: { x: destination, y: 0 },
+      style: { rotate: 10 },
+      transition: { type: "spring", stiffness: 100, damping: 10, path: arc({ strength: 1, rotate: true }) },
+      frame: frames,
+    });
+    const host = mount(tree());
+    const el = host.firstElementChild as HTMLElement;
+    act(() => frames.advance(80));
+    expect(el.style.transform).toContain("rotate(");
+    expect(el.style.transform).toContain("rotate(10deg)");
+    destination = 0;
+    act(() => { root?.render(tree()); });
+    act(() => frames.advance(50));
+    expect(el.style.transform).toContain("translate3d(");
+    act(() => frames.advance(3000));
+    expect(el.style.transform).toContain("translate3d(0px, 0px, 0px)");
+    frames.dispose();
+  });
+
   it("still refuses a non-CSS value loudly", () => {
     expect(() =>
       mount(createElement(motion.div, { animate: { opacity: { nested: true } as never } })),
@@ -131,7 +221,7 @@ describe("text targets through value tracks", () => {
 describe("MotionValues in style", () => {
   it("writes a facade opacity straight to the element, no React render", () => {
     let renders = 0;
-    let mv: ReturnType<typeof useMotionValue> | undefined;
+    let mv: MotionValueFacade<number> | undefined;
     function Host() {
       renders += 1;
       mv = useMotionValue(0.2);
@@ -147,8 +237,8 @@ describe("MotionValues in style", () => {
   });
 
   it("composes transform facades into the one transform string", () => {
-    let x: ReturnType<typeof useMotionValue> | undefined;
-    let scale: ReturnType<typeof useMotionValue> | undefined;
+    let x: MotionValueFacade<number> | undefined;
+    let scale: MotionValueFacade<number> | undefined;
     function Host() {
       x = useMotionValue(10);
       scale = useMotionValue(2);
@@ -162,12 +252,48 @@ describe("MotionValues in style", () => {
     expect(el.style.transform).toContain("translate3d(50px");
   });
 
-  it("refuses a facade on a property the stage already animates", () => {
+  it("keeps a style facade's resting value until its gesture variant activates", () => {
+    const frames = createManualFrameLoop();
     function Host() {
-      const mv = useMotionValue(0);
-      return createElement(motion.div, { animate: { x: 100 }, style: { x: mv } });
+      const scale = useMotionValue(0.5);
+      return createElement(motion.div, { whileTap: "pressed", frame: frames },
+        createElement(motion.div, {
+          id: "child",
+          variants: { pressed: { scale: 1 } },
+          style: { scale },
+          frame: frames,
+        }),
+      );
     }
-    expect(() => mount(createElement(Host))).toThrow();
+    const host = mount(createElement(Host));
+    const child = host.querySelector("#child") as HTMLElement;
+    expect(child.style.transform).toContain("scale(0.5)");
+    act(() => {
+      const event = new Event("pointerdown", { bubbles: true });
+      Object.assign(event, { pointerId: 1, clientX: 10, clientY: 10, isPrimary: true, pointerType: "mouse", button: 0 });
+      child.dispatchEvent(event);
+    });
+    act(() => frames.advance(50));
+    expect(child.style.transform).not.toContain("scale(0.5)");
+    frames.dispose();
+  });
+
+  it("mirrors an animated track into its facade and the shared transform", () => {
+    const frames = createManualFrameLoop();
+    let mv: MotionValueFacade<number> | undefined;
+    function Host() {
+      mv = useMotionValue(0);
+      return createElement(motion.div, { initial: { x: 0 }, animate: { x: 100 }, style: { x: mv }, frame: frames, transition: { duration: 0.1, ease: "linear" } });
+    }
+    const host = mount(createElement(Host));
+    const el = host.firstElementChild as HTMLElement;
+    act(() => frames.advance(50));
+    expect(mv!.get()).toBeGreaterThan(0);
+    expect(mv!.get()).toBeLessThan(100);
+    act(() => frames.advance(70));
+    expect(mv!.get()).toBe(100);
+    expect(el.style.transform).toContain("translate3d(100px");
+    frames.dispose();
   });
 });
 
@@ -194,6 +320,7 @@ describe("useAnimation controls", () => {
     act(() => frames.advance(50));
     act(() => frames.advance(16));
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(host.firstElementChild).toBe(el);
     expect(el.style.opacity).toBe("1");
     expect(done).toBe(true);
     frames.dispose();

@@ -14,6 +14,6 @@ The Vue adapter creates each component's instance inside the wrapper and does no
 
 ## The one exception
 
-Core factories you mount yourself — through `createVuePartsRoot`/`createVuePart` or a hand-rolled `useComponent`-style setup — do hand you the `ComponentInstance`, and `instance.api` is the same per-component api React exposes (`select`'s `values()`/`open()`, `dialog`'s `isOpen`/`toggle()`). That path is [custom parts](/docs/vue/custom-parts) territory: you own the lifetime, so you own the api.
+A primitive you mount yourself hands you the instance directly, and `instance.api` is the same per-component api every framework sees (`select`'s open verbs, `dialog`'s `isOpen`/`toggle()`). That path is [custom parts](/docs/vue/custom-parts) territory: you own the lifetime, so you own the api.
 
 Reach for it only when props and events genuinely cannot say what you need — an imperative scroll, a read of selection state without subscribing. Everything else belongs in props.

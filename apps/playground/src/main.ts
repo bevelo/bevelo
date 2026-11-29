@@ -18,12 +18,10 @@
 // example style layer (tokens, base and per-component rules, scoped to
 // [data-example] - the stage is the scope), then this app's chrome.
 import "@ui-kit/styles/tokens.css";
-import "@ui-kit/examples/styles.css";
-import "@ui-kit/examples/styles/index.css";
-import "./index.css";
 import "./experiments.css";
-import "@ui-kit/examples/experiments.css";
-import { renderExperiments } from "./experiments";
+import { renderExperiments, renderOfficial } from "./experiments";
+import { renderBehaviorProbes } from "./behavior-probes";
+import { renderHeadless } from "./headless";
 
 import { renderIndex } from "./index";
 import { FRAMEWORKS, type Framework, type FixtureModule } from "./fixtures/types";
@@ -46,6 +44,15 @@ const root: HTMLElement = page;
 const params = new URLSearchParams(location.search);
 const fixture = params.get("fixture");
 const framework = params.get("framework") ?? "react";
+
+if (!params.has("official")) {
+  await Promise.all([
+    import("@ui-kit/examples/styles.css"),
+    import("@ui-kit/examples/styles/index.css"),
+    import("./index.css"),
+    import("@ui-kit/examples/experiments.css"),
+  ]);
+}
 
 /** The module path a fixture and framework name, when the generator wrote one. */
 function entryFor(name: string, candidate: string): string | undefined {
@@ -123,10 +130,63 @@ async function mountFixture(path: string, name: string, chosen: Framework): Prom
   }
 }
 
-// ?experiments mounts the engine gallery. It comes first so a URL carrying both
-// parameters lands on the gallery rather than on a fixture page that ignores it.
-if (params.has("experiments")) {
+// Official examples run in their own document: upstream styles often target body.
+// ?experiments mounts the gallery around that document, preserving the example verbatim.
+if (params.has("official")) {
+  renderOfficial(root, params.get("official"));
+} else if (params.has("experiments")) {
   await renderExperiments(root, params.get("experiment"));
+} else if (params.has("behavior-probes")) {
+  renderBehaviorProbes(root);
+} else if (params.has("headless")) {
+  renderHeadless(root);
+} else if (params.has("list")) {
+  // @ts-expect-error -- Vite's import.meta.glob keeps the Solid module out of this React program.
+  const solidList = import.meta.glob("./board/list-solid.tsx") as Record<string, () => Promise<{ mountSolidList(root: HTMLElement): void }>>;
+  const loadSolidList = solidList["./board/list-solid.tsx"];
+  if (loadSolidList === undefined) throw new Error("the Solid list module is missing");
+  const [{ mountReactList }, { mountSolidList }] = await Promise.all([import("./board/list-react"), loadSolidList()]);
+  const wrap = document.createElement("div");
+  wrap.className = "board";
+  const react = document.createElement("div");
+  const solid = document.createElement("div");
+  wrap.append(react, solid);
+  root.append(wrap);
+  mountReactList(react);
+  mountSolidList(solid);
+} else if (params.get("board") === "vanilla") {
+  const { mountVanillaBoard } = await import("./board/vanilla");
+  mountVanillaBoard(root);
+} else if (params.get("board") === "virtual") {
+  const { mountVirtualBoard } = await import("./board/virtual-react");
+  mountVirtualBoard(root);
+} else if (params.has("board")) {
+  // @ts-expect-error -- Vite's import.meta.glob keeps the Solid module out of this React program.
+  const solidBoard = import.meta.glob("./board/solid.tsx") as Record<string, () => Promise<{ mountSolidBoard(root: HTMLElement): void }>>;
+  const loadSolid = solidBoard["./board/solid.tsx"];
+  if (loadSolid === undefined) throw new Error("the Solid board module is missing");
+  const [{ mountReactBoard }, { mountSolidBoard }] = await Promise.all([import("./board/react"), loadSolid()]);
+  const feelBar = document.createElement("nav");
+  feelBar.className = "board-feel";
+  feelBar.setAttribute("aria-label", "Motion feel");
+  const current = params.get("motion") ?? "off";
+  for (const feel of ["off", "gentle", "playful", "snappy"]) {
+    const link = document.createElement("a");
+    const next = new URLSearchParams(params);
+    if (feel === "off") next.delete("motion");
+    else next.set("motion", feel);
+    link.href = "?" + next.toString().replace("board=&", "board&").replace(/board=$/, "board");
+    link.textContent = feel;
+    if (feel === current) link.setAttribute("aria-current", "page");
+    feelBar.append(link);
+  }
+  root.append(feelBar);
+  const react = document.createElement("section");
+  const solid = document.createElement("section");
+  root.append(react, solid);
+  const only = params.get("only");
+  if (only !== "solid") mountReactBoard(react);
+  if (only !== "react") mountSolidBoard(solid);
 } else if (fixture === null) {
   renderIndex(root, Object.keys(fixtures));
 } else {

@@ -194,7 +194,7 @@ describe("dragElastic", () => {
     });
     // Every bound is zero, so the whole 100 px is overshoot: 0.2 of it lands,
     // the reference's rubber band rather than a hard clamp.
-    expect((element as HTMLElement).style.transform).toBe("translate3d(20px, 0px, 0)");
+    expect((element as HTMLElement).style.transform).toBe("translate3d(20px, 0px, 0px)");
   });
 
   it("elastic 0 clamps overshoot dead", () => {
@@ -218,6 +218,6 @@ describe("dragElastic", () => {
     act(() => {
       document.dispatchEvent(pointerEvent("pointermove", { clientX: 150, clientY: 50, timeStamp: 1020 }));
     });
-    expect((element as HTMLElement).style.transform).toBe("translate3d(0px, 0px, 0)");
+    expect((element as HTMLElement).style.transform).toBe("translate3d(0px, 0px, 0px)");
   });
 });

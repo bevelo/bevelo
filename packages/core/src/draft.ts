@@ -14,7 +14,7 @@
 // @stable — follows semver.
 
 import { atom, effect, untrack } from "./signal";
-import type { Atom, Cleanup, ReadonlySignal } from "./signal";
+import type { ReadonlySignal } from "./signal";
 
 export interface Draft<T> {
   /**

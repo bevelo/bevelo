@@ -173,12 +173,12 @@ component. The slider's thumb is the usual example: the root keeps `role="slider
 computed.
 
 ```tsx
-import { usePrimitive, usePart } from "@ui-kit/react/primitive";
-import { slider as sliderFactory } from "@ui-kit/core";
+import { usePrimitive, usePart } from "@ui-kit/react/headless";
+import { sliderPrimitive } from "@ui-kit/core";
 
 function Thumb() {
-  const handle = usePrimitive(sliderFactory, { defaultValue: 30, label: "Volume" });
-  return usePart("thumb", handle); // the marked element, with the kit's own attributes
+  const handle = usePrimitive(sliderPrimitive, { defaultValue: 30, label: "Volume" });
+  return usePart(handle, "thumb"); // the marked element, with the kit's own attributes
 }
 ```
 

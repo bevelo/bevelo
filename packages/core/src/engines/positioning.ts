@@ -140,6 +140,27 @@ export interface PositionElementOptions {
   readonly placement?: Placement | undefined;
   readonly offset?: number | undefined;
   readonly padding?: number | undefined;
+  /**
+   * Shift along the anchor, measured inward from the aligned edge. See
+   * `SidePointInput.alignOffset` in the popups foundation.
+   */
+  readonly alignOffset?: number | undefined;
+  /**
+   * The rectangle the floating element must stay inside, in viewport
+   * coordinates. Defaults to the visible viewport; supply a collision boundary
+   * (for instance a clipping ancestor's rect) to position inside that instead.
+   * Read again on every update.
+   */
+  readonly boundary?: (() => Rect | undefined) | undefined;
+  /**
+   * The arrow element, read on every update. When present the binding measures
+   * it and positions it against the anchor-facing edge; a missing element only
+   * skips the arrow that update. The caller owns its stylesheet (size, border,
+   * rotation); the binding writes `transform` and `data-arrow-clamped`.
+   */
+  readonly arrow?: (() => Element | undefined) | undefined;
+  /** Distance kept between the arrow and the floating element's corners. */
+  readonly arrowPadding?: number | undefined;
 }
 
 /** A live binding between two elements and the maths above. */
@@ -208,7 +229,7 @@ export function positionElement(
     }
     const anchorRect = anchor.getBoundingClientRect();
     const floatingRect = floating.getBoundingClientRect();
-    const boundary = boundaryOf(doc);
+    const boundary = options.boundary?.() ?? boundaryOf(doc);
     const anchorBox: Rect = {
       x: anchorRect.x,
       y: anchorRect.y,
@@ -216,13 +237,24 @@ export function positionElement(
       height: anchorRect.height,
     };
     const content: Size = { width: floatingRect.width, height: floatingRect.height };
+    const arrowElement = options.arrow?.();
+    const arrowSize: Size | undefined =
+      arrowElement === undefined
+        ? undefined
+        : (() => {
+            const rect = arrowElement.getBoundingClientRect();
+            return { width: rect.width, height: rect.height };
+          })();
     const position = solvePosition({
       anchor: anchorBox,
       floating: content,
       boundary,
       placement: preferred,
       offset: options.offset,
+      alignOffset: options.alignOffset,
       padding: options.padding,
+      arrow: arrowSize,
+      arrowPadding: options.arrowPadding,
     });
     current = position.placement;
     // The room this side leaves, as the numbers a stylesheet caps with
@@ -246,6 +278,29 @@ export function positionElement(
       styled.style.setProperty("--available-height", `${room.maxHeight}px`);
     }
     floating.setAttribute("data-placement", current);
+    floating.setAttribute("data-side", position.side);
+    floating.setAttribute("data-align", position.alignment);
+
+    if (arrowElement !== undefined && position.arrow !== undefined) {
+      const arrowStyled = arrowElement as Element & { style?: CSSStyleDeclaration };
+      // The solver reports the arrow's offset along the edge facing the anchor.
+      // The axis the side chose is the cross axis here: a bottom/top popup moves
+      // its arrow along x, a left/right one along y.
+      const alongX = position.side === "top" || position.side === "bottom";
+      const translate = alongX
+        ? `translate(${position.arrow.offset}px, 0px)`
+        : `translate(0px, ${position.arrow.offset}px)`;
+      if (arrowStyled.style) {
+        arrowStyled.style.transform = translate;
+      }
+      if (position.arrow.clamped) {
+        arrowElement.setAttribute("data-arrow-clamped", "");
+      } else {
+        arrowElement.removeAttribute("data-arrow-clamped");
+      }
+      arrowElement.setAttribute("data-side", position.side);
+      arrowElement.setAttribute("data-align", position.alignment);
+    }
   };
 
   update();

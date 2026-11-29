@@ -1,16 +1,15 @@
 /* adapted: --shadow-1 -> --shadow-card (1); [data-slot="grid"] -> :is([data-slot="grid"], .grid-2) (2); [data-slot="hint"] -> :is([data-slot="hint"], .muted) (5); [data-open] -> [data-state="open"] (2). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; data-example="navigation-menu-basic" -> "navigation-menu-basic" (1); data-example="navigation-menu-vertical" -> "navigation-menu-vertical" (1).; "navigation-menu/basic" -> "navigation-menu-basic" (1); "navigation-menu/vertical" -> "navigation-menu-vertical" (1). */
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
+
   /* The menu sits near the top, centered, with room below for its open panels inside the preview. */
-  :scope:is(
-    [data-example="navigation-menu-basic"],
+  :scope:is([data-example="navigation-menu-basic"],
     [data-example="navigation-menu/link-component"],
     [data-example="navigation-menu/rtl"],
     [data-example="navigation-menu-vertical"],
     [data-example="navigation-menu/click-only"],
     [data-example="navigation-menu/nested"],
     [data-example="navigation-menu/animation"],
-    [data-example="navigation-menu/custom-rendering"]
-  ) {
+    [data-example="navigation-menu/custom-rendering"]) {
     justify-content: flex-start;
     min-height: 22rem;
   }
@@ -45,9 +44,7 @@
   }
 
   [data-slot="navigation-menu-trigger"],
-  [data-slot="navigation-menu-link"]:not(
-    [data-slot="navigation-menu-content"] *
-  ) {
+  [data-slot="navigation-menu-link"]:not([data-slot="navigation-menu-content"] *) {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -87,7 +84,7 @@
       color: var(--line-disabled);
     }
 
-    & > svg {
+    &>svg {
       width: 14px;
       height: 14px;
       opacity: 0.7;
@@ -97,27 +94,21 @@
       justify-content: space-between;
       width: 100%;
 
-      & > svg:is([dir="rtl"], [dir="rtl"] *) {
+      &>svg:is([dir="rtl"], [dir="rtl"] *) {
         rotate: 180deg;
       }
     }
   }
 
-  [data-slot="navigation-menu-trigger"][data-state="open"]:not(
-      [data-orientation="vertical"] *
-    )
-    > svg {
+  [data-slot="navigation-menu-trigger"][data-state="open"]:not([data-orientation="vertical"] *)>svg {
     rotate: 180deg;
   }
 
-  [data-slot="navigation-menu-trigger"]:not([data-disabled])
-    [data-show="disabled"],
+  [data-slot="navigation-menu-trigger"]:not([data-disabled]) [data-show="disabled"],
   [data-slot="navigation-menu-link"]:not([data-current]) [data-show="current"],
   [data-slot="navigation-menu-content"][data-motion] [data-hide="motion"],
-  [data-slot="navigation-menu-content"]:not([data-motion="from-end"])
-    [data-show="from-end"],
-  [data-slot="navigation-menu-content"]:not([data-motion="from-start"])
-    [data-show="from-start"] {
+  [data-slot="navigation-menu-content"]:not([data-motion="from-end"]) [data-show="from-end"],
+  [data-slot="navigation-menu-content"]:not([data-motion="from-start"]) [data-show="from-start"] {
     display: none;
   }
 
@@ -161,7 +152,7 @@
       transform-origin: var(--transform-origin);
     }
 
-    & > :is([data-slot="hint"], .muted) {
+    &> :is([data-slot="hint"], .muted) {
       padding: var(--space-1) 10px var(--space-2);
     }
 
@@ -176,7 +167,7 @@
         width: 18rem;
       }
 
-      & + ul {
+      &+ul {
         margin-top: var(--space-1);
         padding-top: var(--space-1);
         border-top: 1px solid var(--line-faint);
@@ -192,17 +183,18 @@
         width: 26rem;
       }
 
-      & > li:has([data-variant="featured"]) {
+      &>li:has([data-variant="featured"]) {
         grid-row: span 3;
       }
 
       @media (width < 40rem) {
+
         &,
         &:has([data-variant="featured"]) {
           grid-template-columns: minmax(0, 1fr);
         }
 
-        & > li:has([data-variant="featured"]) {
+        &>li:has([data-variant="featured"]) {
           grid-row: auto;
         }
       }
@@ -241,11 +233,11 @@
       gap: 2px;
       padding: var(--space-2) 10px;
 
-      & > :first-child {
+      &> :first-child {
         font-weight: 500;
       }
 
-      & > :is([data-slot="hint"], .muted) {
+      &> :is([data-slot="hint"], .muted) {
         display: -webkit-box;
         overflow: hidden;
         -webkit-box-orient: vertical;
@@ -259,13 +251,13 @@
         border-radius: var(--radius-control);
         background: var(--tint);
 
-        & > :first-child {
+        &> :first-child {
           font-size: 18px;
           font-weight: 600;
           line-height: 24px;
         }
 
-        & > :is([data-slot="hint"], .muted) {
+        &> :is([data-slot="hint"], .muted) {
           display: block;
         }
       }
@@ -276,7 +268,7 @@
     display: flex;
     color: var(--muted);
 
-    :is(:hover, :focus-visible) > & {
+    :is(:hover, :focus-visible)>& {
       color: inherit;
     }
 
@@ -288,15 +280,12 @@
 
   /* Only this demo animates; the slide between panels is what it shows. */
   :scope[data-example="navigation-menu/animation"] {
-    & [data-slot="navigation-menu-trigger"] > svg {
+    & [data-slot="navigation-menu-trigger"]>svg {
       transition: rotate var(--duration);
     }
 
-    &
-      :is(
-        [data-slot="navigation-menu-viewport"],
-        [data-slot="navigation-menu-content"]
-      ) {
+    & :is([data-slot="navigation-menu-viewport"],
+      [data-slot="navigation-menu-content"]) {
       transition: opacity var(--duration);
 
       &:is([data-starting-style], [data-ending-style]) {
@@ -312,31 +301,23 @@
         transition-property: opacity, translate;
         transition-duration: calc(var(--duration) * 3);
 
-        &:is(
-          [data-motion="from-end"][data-starting-style],
-          [data-motion="to-end"][data-ending-style]
-        ) {
+        &:is([data-motion="from-end"][data-starting-style],
+          [data-motion="to-end"][data-ending-style]) {
           translate: 4rem 0;
         }
 
-        &:is(
-          [data-motion="from-start"][data-starting-style],
-          [data-motion="to-start"][data-ending-style]
-        ) {
+        &:is([data-motion="from-start"][data-starting-style],
+          [data-motion="to-start"][data-ending-style]) {
           translate: -4rem 0;
         }
 
-        &:is([dir="rtl"], [dir="rtl"] *):is(
-            [data-motion="from-end"][data-starting-style],
-            [data-motion="to-end"][data-ending-style]
-          ) {
+        &:is([dir="rtl"], [dir="rtl"] *):is([data-motion="from-end"][data-starting-style],
+          [data-motion="to-end"][data-ending-style]) {
           translate: -4rem 0;
         }
 
-        &:is([dir="rtl"], [dir="rtl"] *):is(
-            [data-motion="from-start"][data-starting-style],
-            [data-motion="to-start"][data-ending-style]
-          ) {
+        &:is([dir="rtl"], [dir="rtl"] *):is([data-motion="from-start"][data-starting-style],
+          [data-motion="to-start"][data-ending-style]) {
           translate: 4rem 0;
         }
       }

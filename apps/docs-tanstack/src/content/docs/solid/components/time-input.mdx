@@ -11,9 +11,6 @@ TimeInput is a text field that parses and validates a time as the user types —
 
 `value`/`defaultValue` hold the `TimeValue`, `onValueChange` reports it (or `undefined` when cleared). `minuteStep` constrains the minutes (default 1 — set 5 or 15 for quarter hours), `singleField` merges hours/minutes into one input, `readOnly` keeps the text but refuses edits, `disabled` takes it out of the tab order, and `label` names the field.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
 ```tsx
 <TimeInput
   label="Start time"
@@ -22,35 +19,6 @@ TimeInput is a text field that parses and validates a time as the user types —
   onValueChange={(time) => console.log(time)}
 />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<TimeInput label="Start time" :minute-step="15" :on-value-change="pick" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<TimeInput label="Start time" minuteStep={15} onValueChange={pick} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<TimeInput
-  label="Start time"
-  defaultValue={undefined}
-  minuteStep={15}
-  onValueChange={(time) => console.log(time)}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <Callout>
 Web components do not ship a time-input element yet; the snippets cover React, Vue, Svelte and Solid.

@@ -11,79 +11,10 @@ Popover is a floating panel anchored to a trigger, for content that is more than
 
 `children` is the panel's `Child[]` description tree — `{ tag, attrs, children }` nodes, not framework JSX. Plain DOM converts, but a component cannot mount inside the panel. `anchor` returns the trigger element, `open`/`defaultOpen` control the state, `modal` makes it a modal layer, `placement` picks the side, `offset` sets the gap, `disabled` refuses opens, and `label` names the panel for assistive technology.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<button ref={trigger} type="button" onClick={() => setOpen((v) => !v)}>
-  Show details
-</button>
-<PopoverData
-  open={open}
-  label="Delivery details"
-  anchor={() => trigger.current ?? undefined}
-  onOpenChange={setOpen}
-  children={[{ tag: "p", children: ["Dispatched on Tuesday."] }]}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<button ref="trigger" type="button" @click="open = !open">Show details</button>
-<Popover
-  :open="open"
-  label="Delivery details"
-  :anchor="anchor"
-  :on-open-change="changed"
-  :children="panel"
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
 ```svelte
 <button bind:this={trigger} type="button" onclick={() => (open = !open)}>Show details</button>
 <Popover {open} label="Delivery details" anchor={() => trigger} onOpenChange={changed} children={panel} />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<button ref={trigger} type="button" onClick={() => setOpen((v) => !v)}>
-  Show details
-</button>
-<Popover
-  open={open()}
-  label="Delivery details"
-  anchor={() => trigger}
-  onOpenChange={setOpen}
-  children={[{ tag: "p", children: ["Dispatched on Tuesday."] }]}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="web-components">
-
-```ts
-import "@ui-kit/web/elements/popover";
-import { UiPopoverElement } from "@ui-kit/web/elements/popover";
-
-const popover = new UiPopoverElement();
-popover.label = "Delivery details";
-popover.anchor = () => trigger;
-popover.innerHTML = "<p>Dispatched on Tuesday.</p>";
-trigger.addEventListener("click", () => popover.api.toggle());
-popover.addEventListener("ui-open-change", (event) => {
-  console.log((event as CustomEvent).detail);
-});
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 ## Non-Modal by Default
 

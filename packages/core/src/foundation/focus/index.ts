@@ -20,6 +20,8 @@ export type { FocusRingPolicy, FocusRingTarget, InputModality, InputModalityTrac
 export { fieldKeepsKey, stepForKey } from "./keys";
 export type { CaretField, FocusOrientation, FocusStep } from "./keys";
 export { focusMemory, restoreTarget } from "./restoration";
+export { spatialNearest } from "./spatial";
+export type { SpatialCandidate, SpatialDirection } from "./spatial";
 export type { FocusMemory, RestoreDecision, RestoreInputs } from "./restoration";
 export {
   moveIndex,

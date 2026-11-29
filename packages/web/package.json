@@ -5,8 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./element": "./src/element.ts",
     "./elements": "./src/elements.ts",
+    "./virtual-list-strict": "./src/virtual-list-strict.ts",
+    "./sortable-board-strict": "./src/sortable-board-strict.ts",
     "./elements/accordion": "./src/elements/accordion.ts",
     "./elements/avatar": "./src/elements/avatar.ts",
     "./elements/button": "./src/elements/button.ts",
@@ -38,6 +39,10 @@
     "generate:check": "node scripts/generate-elements.mjs --check"
   },
   "dependencies": {
-    "@ui-kit/core": "workspace:*"
+    "@ui-kit/core": "workspace:*",
+    "@ui-kit/dom": "workspace:*"
+  },
+  "devDependencies": {
+    "@ui-kit/testing": "workspace:*"
   }
 }

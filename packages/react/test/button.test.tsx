@@ -35,12 +35,16 @@ afterEach(() => {
 });
 
 describe("Button", () => {
-  it("renders the component's element inside React's container", () => {
+  it("renders one element, the reference kit's button", () => {
     const view = render(<Button label="Save" />);
     const element = view.container.querySelector("button");
     expect(element).not.toBeNull();
+    expect(view.container.children.length).toBe(1);
+    expect(view.container.firstElementChild).toBe(element);
+    expect(element?.getAttribute("data-slot")).toBe("button");
     expect(element?.textContent).toBe("Save");
     expect(element?.getAttribute("data-state")).toBe("idle");
+    expect(element?.querySelector("[data-slot=content]")).not.toBeNull();
     view.unmount();
   });
 
@@ -79,12 +83,14 @@ describe("Button", () => {
       element.click();
     });
     expect(element.getAttribute("aria-busy")).toBe("true");
-    expect(element.getAttribute("data-state")).toBe("pending");
+    expect(element.getAttribute("data-pending")).toBe("");
 
     await act(async () => {
       resolve();
       await Promise.resolve();
     });
+    expect(element.getAttribute("aria-busy")).toBeNull();
+    expect(element.getAttribute("data-pending")).toBeNull();
     expect(element.getAttribute("data-state")).toBe("idle");
     view.unmount();
   });

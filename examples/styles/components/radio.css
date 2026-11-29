@@ -1,22 +1,18 @@
 /* adapted: [data-slot="stack"] -> :is([data-slot="stack"], .stack) (5); [data-slot="hint"] -> :is([data-slot="hint"], .muted) (1); [data-unchecked] -> [data-state="unchecked"] (3). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; data-example^="radio/" -> "radio-".; "radio/disabled" -> "radio-disabled" (1). */
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
+
   /* Each demo sits centered; a group of plain radios shrinks to its options, while cards keep their width. */
-  :scope[data-example^="radio-"] > * > * {
+  :scope[data-example^="radio-"]>*>* {
     align-self: center;
   }
 
-  :scope[data-example^="radio-"]
-    :is([data-slot="field"], fieldset, :is([data-slot="stack"], .stack)):has(
-      [data-slot="radio-group"]
-    ):not(:has([data-slot="card"], [data-slot="radio-group"] > button)) {
+  :scope[data-example^="radio-"] :is([data-slot="field"], fieldset, :is([data-slot="stack"], .stack)):has([data-slot="radio-group"]):not(:has([data-slot="card"], [data-slot="radio-group"] > button)) {
     width: max-content;
     max-width: 100%;
   }
 
   /* The check keeps its space on every card, so moving it never rewraps the text. */
-  :scope[data-example="radio/render"]
-    [data-slot="radio"]
-    > svg:not([data-checked]) {
+  :scope[data-example="radio/render"] [data-slot="radio"]>svg:not([data-checked]) {
     visibility: hidden;
   }
 
@@ -29,26 +25,26 @@
       color: var(--line-disabled);
     }
 
-    & > [data-slot="label"] {
+    &>[data-slot="label"] {
       font-weight: 400;
     }
 
-    & > [data-slot="label"] > :is([data-slot="hint"], .muted) {
+    &>[data-slot="label"]> :is([data-slot="hint"], .muted) {
       margin-inline-start: calc(var(--space-1) * -1);
     }
   }
 
-  [data-slot="field-description"] + [data-slot="radio-group"] {
+  [data-slot="field-description"]+[data-slot="radio-group"] {
     margin-top: var(--space-1);
   }
 
   /* Two groups, one under the other. */
-  :scope[data-example="radio-disabled"] > * > :is([data-slot="stack"], .stack) {
+  :scope[data-example="radio-disabled"]>*> :is([data-slot="stack"], .stack) {
     gap: var(--space-6);
   }
 
   /* A choice card keeps its radio at the top end, in line with the title. */
-  [data-slot="card"] > [data-slot="radio"] {
+  [data-slot="card"]>[data-slot="radio"] {
     margin-top: 2px;
     margin-inline-start: auto;
 
@@ -68,11 +64,11 @@
     align-items: flex-start;
     width: auto;
 
-    & > [data-slot="radio"] {
+    &>[data-slot="radio"] {
       margin-top: 2px;
     }
 
-    & > :is([data-slot="stack"], .stack) {
+    &> :is([data-slot="stack"], .stack) {
       gap: var(--space-1);
     }
   }
@@ -102,8 +98,7 @@
     transition: box-shadow var(--duration);
 
     &:hover:not([data-disabled], [data-readonly], [data-checked]) {
-      box-shadow: inset 0 0 0 1px
-        color-mix(in oklab, var(--ink) 45%, var(--surface-1));
+      box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 45%, var(--surface-1));
     }
 
     &[data-checked] {
@@ -138,7 +133,7 @@
       visibility: hidden;
     }
 
-    [data-disabled] > & {
+    [data-disabled]>& {
       background: var(--line-disabled);
     }
   }
@@ -191,8 +186,7 @@
     text-align: start;
 
     &:hover:not([data-disabled], [data-checked]) {
-      box-shadow: inset 0 0 0 1px
-        color-mix(in oklab, var(--ink) 45%, var(--surface-1));
+      box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 45%, var(--surface-1));
     }
 
     &[data-checked] {
@@ -206,7 +200,7 @@
       color: var(--line-disabled);
     }
 
-    & > :is([data-slot="stack"], .stack) {
+    &> :is([data-slot="stack"], .stack) {
       flex: 1;
       gap: var(--space-1);
       font-weight: 500;
@@ -216,12 +210,12 @@
       align-items: flex-start;
     }
 
-    & > svg:last-child:not(:first-child) {
+    &>svg:last-child:not(:first-child) {
       margin-top: 2px;
       margin-inline-start: auto;
     }
 
-    [data-slot="radio-group"]:not([data-variant]) > & {
+    [data-slot="radio-group"]:not([data-variant])>& {
       width: 100%;
     }
   }

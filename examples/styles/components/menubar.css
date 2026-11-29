@@ -1,5 +1,6 @@
 /* adapted: --shadow-1 -> --shadow-card (1); [data-open] -> [data-state="open"] (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
+
   /* The bar sits near the top, centered, with room below for its open menus inside the preview. */
   :scope[data-example="menubar/demo"] {
     justify-content: flex-start;

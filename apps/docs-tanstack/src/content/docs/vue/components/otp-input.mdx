@@ -11,46 +11,9 @@ OTPInput is a one-time code entered in a row of single-character cells that beha
 
 `length` is the cell count (default 6), `type` picks `"numeric"` or alphanumeric entry, `groupSize` splits the row visually into groups. `defaultValue` seeds an uncontrolled code, `value` makes it controlled, `onValueChange` reports the code as it grows, `label` names the group and `name` puts it in a form. `onComplete` fires once per finished code — not on every keystroke that happens to complete it.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<OTPInput
-  label="Verification code"
-  length={6}
-  onValueChange={(code) => console.log(code)}
-  onComplete={(code) => verify(code)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
 ```vue
 <OTPInput label="Verification code" :length="6" :on-value-change="changed" :on-complete="verify" />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<OTPInput label="Verification code" length={6} onValueChange={changed} onComplete={verify} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<OTPInput
-  label="Verification code"
-  length={6}
-  onValueChange={(code) => console.log(code)}
-  onComplete={(code) => verify(code)}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <Callout>
 Web components do not ship an otp-input element yet; the snippets cover React, Vue, Svelte and Solid.

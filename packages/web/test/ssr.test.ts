@@ -13,6 +13,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import * as elements from "../src/elements";
 import * as runtime from "../src/runtime";
+import * as packageRoot from "../src/index";
 
 describe("server safety", () => {
   it("runs with no DOM at all, so the loaded package above proves the guard", () => {
@@ -25,6 +26,8 @@ describe("server safety", () => {
     expect(Object.keys(elements)).toHaveLength(21);
     expect(runtime.hasElementRegistry()).toBe(false);
     expect(typeof runtime.renderElementMarkup).toBe("function");
+    expect(typeof packageRoot.StrictVirtualListElement).toBe("function");
+    expect(typeof packageRoot.StrictSortableBoardElement).toBe("function");
   });
 
   it("reads the generated tables without a registry", () => {
@@ -32,6 +35,7 @@ describe("server safety", () => {
       "disabled",
       "focusable-when-disabled",
       "type",
+      "variant",
       "label",
     ]);
     expect(elements.UiButtonElement.events).toEqual({ onClick: "ui-click" });
@@ -55,5 +59,21 @@ describe("server safety", () => {
       expect(markup.startsWith("<" + definition.tag)).toBe(true);
       expect(markup.endsWith("</" + definition.tag + ">")).toBe(true);
     }
+  });
+});
+
+describe("server render input fidelity", () => {
+  it("skips props the codec cannot accept instead of emitting malformed attributes", () => {
+    const markup = elements.UiButtonElement.render({ label: "Save", disabled: "yes" });
+    expect(markup).not.toContain('disabled="yes"');
+    expect(markup).not.toContain(" disabled ");
+    expect(markup).toContain('label="Save"');
+  });
+
+  it("skips attributes whose codec writes null", () => {
+    const markup = elements.UiButtonElement.render({ label: "Save", disabled: false });
+    expect(markup).not.toContain("disabled");
+    const enabled = elements.UiButtonElement.render({ label: "Save", disabled: true });
+    expect(enabled).toContain("disabled");
   });
 });

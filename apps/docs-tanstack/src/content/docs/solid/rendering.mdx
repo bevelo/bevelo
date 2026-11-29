@@ -3,20 +3,30 @@ title: Rendering
 description: How a component's description becomes DOM inside a Solid tree.
 ---
 
-Every component is authored once in `@ui-kit/core` as a factory: props in, a description tree plus an `api` out. The Solid adapter's job is lifetime and placement — nothing else.
+Every shipped Solid component is headless: a core primitive owns the interaction, options, state and part contract, while the Solid wrapper owns the elements. Solid therefore renders the real tree itself — there is no adapter container and no hidden instance DOM for Solid to work around.
 
 ## The pipeline
 
-`createSolidComponent(factory)` wraps the factory in a Solid component. The instance is created in the component body — Solid has no setup phase — and the wrapper renders one empty container. A computation reads the props proxy once per part and calls `instance.update(...)`; `onCleanup` disposes. Solid owns the nodes around the container; the kernel owns everything inside it, so Solid's fine-grained tracking never diffs the internals.
+`usePrimitive(primitive, options)` creates one primitive instance in the component body. The instance is DOM-free: it computes part attributes, listeners and state, and notifies the adapter when state changes. `usePart(handle, "root", props, render)` turns one part into Solid props; the wrapper spreads those props onto the element it owns. Option updates flow back into the primitive through an effect, and Solid's owner disposal disposes the instance.
 
-The props proxy matters here: the instance reads each schema prop through the proxy, so updating one prop updates the instance without re-running the component — the same reason the generated wrappers stay cheap.
+```tsx
+import { usePart, usePrimitive } from "@ui-kit/solid/headless";
+import { buttonPrimitive } from "@ui-kit/core";
+
+function SaveButton(props: { label?: string }) {
+  const handle = usePrimitive(buttonPrimitive, () => ({ label: props.label }));
+  return usePart(handle as never, "root", () => ({ children: props.label }));
+}
+```
+
+That is the shape the shipped wrappers follow, with their own parts, content and render props added. The important split is ownership: the primitive decides what the element means, Solid decides where the element lives.
 
 ## Where the DOM lives
 
 - **Inline components** render inside your tree, in place.
-- **Content slots** — JSX children for a component that declares `instance.slots.content` are wrapped in Solid's `<Portal>` and moved into the slot element the description declares, keeping their reactivity on the other side.
-- **Popup panels** portal to a layer root the platform owns, out of reach of `overflow` ancestors.
+- **Content** — JSX children for a component that exposes a content surface — stays Solid-owned and is placed by the wrapper.
+- **Popup panels** use Solid's `<Portal>` into the layer root the platform owns when the component's contract calls for one.
 
-## Client-only
+## Server rendering
 
-The instance needs a DOM at creation, so the component body throws during server rendering — gate it behind your meta-framework's client-only component (`<Show>` on a mounted signal, `client:only` directives, or equivalent). See [server rendering](/docs/solid/server-rendering).
+Because the headless primitive does not need a DOM, Solid can server-render the parts it owns. Portal content still follows Solid's own rule: a portal has no server markup and appears on the client. See [server rendering](/docs/solid/server-rendering).

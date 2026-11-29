@@ -6,12 +6,12 @@
 // merged with the host's own. The result has the same DOM contract as the
 // generated <Button>, because it is the same instance view.
 
-import { mergeProps, usePart, usePrimitive } from "@ui-kit/react/primitive";
-import { button } from "@ui-kit/core";
+import { mergeProps, usePart, usePrimitive } from "@ui-kit/react/headless";
+import { buttonPrimitive } from "@ui-kit/core/primitives/button";
 import { Button } from "@ui-kit/react";
 
 /** The press contract a host sees, matching <Button onClick>. */
-type PressHandler = (event: Event | undefined, details: { source: string }) => unknown;
+type PressHandler = (event: unknown, details: { source: string }) => unknown;
 
 export interface ConfirmButtonProps {
   readonly label: string;
@@ -33,12 +33,12 @@ export function ConfirmButton({ label, onPress, className, disabled }: ConfirmBu
   // forwards its own optional props has to do this, and that is the one idiom
   // here the kit could make cheaper (accept undefined for a schema prop whose
   // value is optional).
-  const handle = usePrimitive(button, {
+  const handle = usePrimitive(buttonPrimitive, {
     label,
     ...(disabled === undefined ? {} : { disabled }),
     ...(onPress === undefined ? {} : { onClick: onPress }),
   });
-  return usePart("root", handle, mergeProps({ "data-confirm-button": "" }, { className }));
+  return usePart(handle, "root", mergeProps({ "data-confirm-button": "" }, { className }));
 }
 
 export const confirmButtonExample = {

@@ -212,6 +212,30 @@ describe("ButtonGroup", () => {
     expect(ref.current).toBeNull();
   });
 
+  it("render replaces the container and receives the group's attributes and state", () => {
+    const view = render(
+      <ButtonGroup
+        label="Text style"
+        orientation="vertical"
+        render={(part, state) => (
+          <section {...part} data-seen={state.orientation} />
+        )}
+      >
+        <button type="button">Bold</button>
+      </ButtonGroup>,
+    );
+    const section = view.container.querySelector("section");
+    expect(section).not.toBeNull();
+    expect(view.container.querySelector("div[role=group]")).toBeNull();
+    expect(section?.getAttribute("role")).toBe("group");
+    expect(section?.getAttribute("aria-label")).toBe("Text style");
+    expect(section?.getAttribute("aria-orientation")).toBe("vertical");
+    expect(section?.hasAttribute("data-attached")).toBe(true);
+    expect(section?.getAttribute("data-seen")).toBe("vertical");
+    expect(section?.querySelector("button")?.textContent).toBe("Bold");
+    view.unmount();
+  });
+
   it("keeps the element and updates its attributes on rerender", () => {
     const view = render(
       <ButtonGroup label="Text style">

@@ -9,90 +9,103 @@ Resizable is panels the user can drag to resize — a splitter between sidebar a
 
 ## Usage
 
-`direction` is `"horizontal"` or `"vertical"`, `panels` is the `ResizablePanel` list — each holds an id, `min`/`max` size and whether it collapses. `children` is the panel content as a `Child[]` description tree, `disabled` disables the drag, `label` names the splitter landmark, and `onResize` reports the size array on every drag.
-
-<FrameworkTabs>
-<FrameworkTab value="react">
+`direction` is `"horizontal"` (the default) or `"vertical"`, `panels` is the `ResizablePanel` list, and `children` holds one entry per panel in order. Each panel has an `id` and a required `defaultSize` percentage, with optional `min` and `max`; sizes are percentages that always add up to 100. `label` names the group, `disabled` fixes every separator, and `onResize` reports the sizes.
 
 ```tsx
 <Resizable
   direction="horizontal"
   label="Workspace"
   panels={[
-    { id: "nav", min: 200, max: 400 },
-    { id: "main", min: 400 },
+    { id: "nav", defaultSize: 30, min: 15 },
+    { id: "main", defaultSize: 70 },
   ]}
   onResize={(sizes) => console.log(sizes)}
->
-  {[
-    { tag: "div", attrs: { "data-panel": "nav" }, children: ["Nav"] },
-    { tag: "div", attrs: { "data-panel": "main" }, children: ["Content"] },
-  ]}
-</Resizable>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<Resizable
-  direction="horizontal"
-  label="Workspace"
-  :panels="panels"
-  :on-resize="changed"
-  :children="body"
+  children={["Navigation", "Main content"]}
 />
 ```
 
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Resizable direction="horizontal" label="Workspace" {panels} onResize={changed} children={body} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Resizable
-  direction="horizontal"
-  label="Workspace"
-  panels={panels}
-  onResize={(sizes) => console.log(sizes)}
->
-  {[
-    { tag: "div", attrs: { "data-panel": "nav" }, children: ["Nav"] },
-    { tag: "div", attrs: { "data-panel": "main" }, children: ["Content"] },
-  ]}
-</Resizable>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
-<Callout>
-Web components do not ship a resizable element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
-
-## Constraints, Not Pixels
-
-`panels` declare `min`/`max` — the splitter clamps inside them and reports the resulting sizes through `onResize`. The drag handle is keyboard-operable (arrows resize, Home/End jump to limits) and announces its value; `disabled` freezes the layout.
+`children` accepts plain React nodes — one per panel — or a `Child[]` description tree. The host sizes the group: a horizontal group needs a width, a vertical one a height.
 
 <ComponentExample name="resizable/basic"
   caption={"Drag the divider, or focus it and use the arrow keys. The reported sizes are shown below, so a pointer drag reports once and a key press reports each time."} />
 
+## Constraints, Not Pixels
+
+`min` and `max` are percentages for each panel. A separator stops when either neighbour reaches a limit, and Home/End jump to the edges the pair allows; sizes always stay normalised to 100%. `defaultSize` is required on every panel — there is no single-panel "takes the rest" shorthand — so the starting layout is always explicit.
+
+`onResize` fires once per pointer drag, when the drag ends; a drag that returns to where it started reports nothing. A key move reports immediately, once per press.
+
 <ComponentExample name="resizable/constraints"
   caption={"Each panel has its own minimum and maximum. A separator stops when either neighbour reaches a limit, and Home/End jump to the edges the pair allows."} />
+
+## Vertical
+
+`direction="vertical"` stacks the panels and swaps the arrow pair. The container must give the group a height, or there is nothing for the separator to divide.
 
 <ComponentExample name="resizable/vertical"
   caption={"direction=vertical stacks the panels and swaps the arrow pair. The container gives the group the height the separator drags need."} />
 
-<ComponentExample name="resizable/disabled"
-  caption={"disabled drops every separator from the tab order and refuses drags and keys; the sizes the group already has are kept."} />
+## Sizes From Outside
+
+The group owns its sizes; there is no `layout` prop. To set a layout from outside, replace the `panels` array — a changed `defaultSize` is a new layout and reseeds the group — and read the result back through `onResize`.
 
 <ComponentExample name="resizable/reset"
   caption={"The group owns its sizes, so the way to set them from outside is to replace the panels array. A changed defaultSize is a new layout and reseeds the group."} />
+
+## Disabled
+
+`disabled` refuses pointer and key moves and removes every separator from the tab order, without changing the current sizes.
+
+<ComponentExample name="resizable/disabled"
+  caption={"disabled drops every separator from the tab order and refuses drags and keys; the sizes the group already has are kept."} />
+
+## Group Element
+
+`ref` receives the group element, and `className`, `style`, `id` and `data-*`/`aria-*` land on it. `render` replaces the group's element; it is a function of the part's props and state (`state`, `direction` and `disabled`), so the panels and separators stay the component's.
+
+```tsx
+<Resizable
+  label="Workspace"
+  panels={[
+    { id: "nav", defaultSize: 30, min: 15 },
+    { id: "main", defaultSize: 70 },
+  ]}
+  children={["Navigation", "Main content"]}
+  render={(props) => <section {...props} />}
+/>
+```
+
+## Styling
+
+The group is `[data-slot="resizable"]` with `role="group"`, laid out as a flex row or column. Each panel is `[data-slot="resizable-panel"]` and carries `data-id`, `data-index` and `data-size` as a percentage, plus a flex basis written inline. Each separator is `[data-slot="resizable-handle"]` with `data-separator`, `data-index` and `data-active` while dragged; it does not shrink and takes `touch-action: none`.
+
+```css
+[data-slot="resizable-handle"] {
+  width: 1px;
+  background: var(--border);
+}
+
+[data-slot="resizable-handle"][data-active] {
+  background: var(--accent);
+}
+```
+
+The group's `data-direction` and `data-state` (`dragging` or `idle`) let the stylesheet react to the whole layout. The separator's hit area is its own box: a thin line is hard to grab, so give it a wider transparent box or a pseudo-element.
+
+## Accessibility
+
+Separators follow the [WAI-ARIA window splitter pattern](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/). Each is a focusable `separator` whose `aria-valuenow` is the size of the panel before it, `aria-valuemin`/`aria-valuemax` describe that panel's limits, and `aria-orientation` runs across the group (a horizontal group's separator is announced vertical). `label` names the group; the separators themselves carry no name of their own, so the visible context should say what they divide.
+
+| Key                       | Does                                                                 |
+| ------------------------- | -------------------------------------------------------------------- |
+| Tab                       | Moves focus to the next separator; every separator is a tab stop     |
+| ArrowRight / ArrowLeft    | Horizontal groups: moves the panel before the handle by 10%          |
+| Shift+ArrowRight / Left   | The same move in 1% steps, for fine adjustment                       |
+| ArrowDown / ArrowUp       | The same pair in a vertical group                                    |
+| Home                      | Moves the separator to the smallest size the pair allows             |
+| End                       | Moves the separator to the largest size the pair allows              |
+
+A disabled group removes every separator from the tab order and refuses both pointer and key moves.
 
 ## Keyboard
 

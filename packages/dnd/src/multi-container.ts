@@ -233,7 +233,7 @@ export function applyBoardMove(
  * aspect is the fallback; a square container is treated as vertical, a decision
  * rather than a coin flip because a vertical board is the common one.
  */
-function axisOf(container: Container): Axis {
+export function axisOf(container: Container): Axis {
   let minX = Number.POSITIVE_INFINITY;
   let maxX = Number.NEGATIVE_INFINITY;
   let minY = Number.POSITIVE_INFINITY;

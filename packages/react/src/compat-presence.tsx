@@ -4,6 +4,8 @@
 // The context lives here rather than in compat.tsx so both sides import it
 // one-directionally: this module owns the provider and the component, compat
 // owns the consumers (useCompatMotion, usePresence).
+//
+// @stable — follows semver.
 
 import {
   Children,
@@ -19,7 +21,7 @@ import type { Key, ReactElement, ReactNode } from "react";
 import type { FrameLoop } from "@ui-kit/runtime";
 import { createPresenceList } from "@ui-kit/motion";
 import type { PresenceEntryPhase, PresenceList, PresenceMode } from "@ui-kit/motion";
-import { useIsomorphicLayoutEffect } from "./use-component";
+import { useIsomorphicLayoutEffect } from "./primitive";
 import { compatFrame, refuse } from "./compat-internal";
 
 interface PresenceScope {
@@ -40,6 +42,7 @@ interface PresenceScope {
    * positioning itself — the scope only carries the instruction.
    */
   readonly popLayout?: boolean;
+  readonly custom?: unknown;
 }
 export const MotionPresenceContext = createContext<PresenceScope | null>(null);
 
@@ -73,13 +76,7 @@ export interface AnimatePresenceProps {
    * hold it open.
    */
   readonly onRest?: () => void;
-  /**
-   * Refused: `custom` only feeds dynamic variant functions, which the bridge
-   * does not express (GAPS.6). `propagate` carries a variant label through the
-   * presence boundary to exiting children — variant propagation already flows
-   * through context, so what remains is the label hand-off, which has no
-   * counterpart until function variants exist.
-   */
+  /** Feeds dynamic variants; propagate also carries the parent's exiting phase to children. */
   readonly custom?: unknown;
   readonly propagate?: boolean;
   /** The loop the presence machine observes settles on. See GAPS.0. */
@@ -130,12 +127,7 @@ function keyedChildren(children: ReactNode): readonly KeyedChild[] {
  */
 export function AnimatePresence(props: AnimatePresenceProps): ReactNode {
   const { children, mode, initial, onExitComplete, onRest, custom, propagate, frame } = props;
-  if (custom !== undefined) {
-    refuse("AnimatePresence custom feeds dynamic variants, which the bridge does not express (GAPS.6)");
-  }
-  if (propagate !== undefined) {
-    refuse("AnimatePresence propagate hands a variant label through the presence boundary; variant functions are not expressible (GAPS.6)");
-  }
+  const parentPresence = useContextMotionPresence();
   // popLayout is the engine's keep mode plus one instruction: exiting children
   // leave the flow. The machine keeps them mounted until settle, exactly as
   // keep does; the absolute positioning is the child's own job (PresenceScope).
@@ -236,7 +228,7 @@ export function AnimatePresence(props: AnimatePresenceProps): ReactNode {
         MotionPresenceContext.Provider,
         {
           key: entry.key,
-          value: { presence: list, key: entry.key, phase: entry.phase, skipEnter, popLayout: mode === "popLayout" },
+          value: { presence: list, key: entry.key, phase: propagate === true && parentPresence?.phase === "exiting" ? "exiting" : entry.phase, skipEnter, popLayout: mode === "popLayout", ...(custom === undefined ? {} : { custom }) },
         },
         element,
       ),

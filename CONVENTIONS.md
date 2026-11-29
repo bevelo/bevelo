@@ -15,6 +15,21 @@ component       declares attributes, events and content              no policy
 A module that mixes two layers is split. If a pure function needs `Date.now()`,
 `Math.random()` or `requestAnimationFrame`, the value is **passed in**.
 
+## Part markers: data-slot styles, data-part identifies
+
+Every rendered part carries two markers, and they are not redundant:
+
+- `data-slot` is the **styling hook**: namespaced per component (`alert-title`,
+  `accordion-trigger`) so a selector never hits another component's part.
+- `data-part` is the **identity hook**: the part's local name (`trigger`, `item`,
+  `content`), uniform across components. The base stylesheet's reset selects
+  `[data-part]` globally, tests and `checkServer` query it, and behavior wiring
+  (`[data-part="trigger"]` in strict elements) depends on it. A part missing
+  `data-part` escapes the reset — that is a bug, not a choice.
+
+New primitives write both. The marker names a part is queried by come from the
+primitive's slot attrs, not from the composition layer.
+
 ## 2. Time, randomness and frame rate are inputs
 
 ```ts

@@ -237,7 +237,9 @@ export function animate(options: NumericAnimateOptions | AnimateOptions): Animat
   const sample = (progress: number): number | string => {
     const curve = curveAt(progress);
     if (laneFrom === undefined || laneTo === undefined || laneFormat === undefined) {
-      return (from as number) + ((to as number) - (from as number)) * curve;
+      // A numeric spring is solved in endpoint units, so its answer is already
+      // the value; an easing answer is a 0..1 curve and still needs interpolation.
+      return spring ? curve : (from as number) + ((to as number) - (from as number)) * curve;
     }
     return laneFormat(laneFrom.map((start, i) => start + ((laneTo[i] ?? start) - start) * curve));
   };

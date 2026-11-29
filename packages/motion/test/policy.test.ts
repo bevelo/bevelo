@@ -92,6 +92,39 @@ describe("resolvePolicy", () => {
     expect(policies.map((policy) => resolvePolicy(policy).kind)).toEqual(POLICY_KINDS);
   });
 
+
+  it("folds a policy's own delay and repeat into the segment it builds", () => {
+    const resolved = resolvePolicy({
+      type: "tween",
+      durationMs: 100,
+      delayMs: 30,
+      repeat: 1,
+      repeatType: "reverse",
+      repeatDelayMs: 10,
+    });
+    const segment = resolved.build(UP);
+    expect(segment.durationMs).toBe(240);
+    expect(segment.at(0).value).toBe(UP.from);
+    expect(segment.at(240).value).toBe(UP.from);
+  });
+
+  it("treats repeat zero as no repeat and still applies the delay", () => {
+    const resolved = resolvePolicy({ type: "tween", durationMs: 100, delayMs: 20, repeat: 0 });
+    const segment = resolved.build(UP);
+    expect(segment.durationMs).toBe(120);
+    expect(segment.at(10).value).toBe(UP.from);
+    expect(segment.at(120).value).toBe(UP.to);
+  });
+
+  it("wraps an already-resolved policy in stage timing without resolving it again", () => {
+    const base = resolvePolicy({ type: "instant" });
+    expect(resolvePolicy(base, undefined, {})).toBe(base);
+    const timed = resolvePolicy(base, undefined, { delayMs: () => 10, repeatType: "reverse" });
+    expect(timed).not.toBe(base);
+    expect(timed.kind).toBe("instant");
+    expect(timed.build(UP).durationMs).toBe(10);
+  });
+
   it("refuses a policy-shaped object that cannot build", () => {
     // A `build` key that is not a function is broken input, and it must fail where
     // the mistake is, not two frames later.

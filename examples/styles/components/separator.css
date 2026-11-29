@@ -1,5 +1,5 @@
 /* adapted: [data-slot="row"] -> :is([data-slot="row"], .row) (4); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (3). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
   [data-slot="separator"] {
     flex-shrink: 0;
     border: 0;
@@ -16,10 +16,8 @@
     }
   }
 
-  :is([data-slot="row"], .row):has(
-    > [data-slot="separator"][data-orientation="horizontal"],
-    > :not([data-slot]) > [data-slot="separator"][data-orientation="horizontal"]
-  ) {
+  :is([data-slot="row"], .row):has(> [data-slot="separator"][data-orientation="horizontal"],
+    > :not([data-slot]) > [data-slot="separator"][data-orientation="horizontal"]) {
     flex-wrap: nowrap;
     gap: var(--space-3);
     width: 20rem;
@@ -27,16 +25,14 @@
     color: var(--muted);
     font-size: var(--text-sm);
 
-    & > [data-slot="separator"],
-    & > :not([data-slot]) > [data-slot="separator"] {
+    &>[data-slot="separator"],
+    &> :not([data-slot])>[data-slot="separator"] {
       flex: 1;
     }
   }
 
-  :is([data-slot="row"], .row):has(
-    > [data-slot="separator"][data-orientation="vertical"],
-    > :not([data-slot]) > [data-slot="separator"][data-orientation="vertical"]
-  ) {
+  :is([data-slot="row"], .row):has(> [data-slot="separator"][data-orientation="vertical"],
+    > :not([data-slot]) > [data-slot="separator"][data-orientation="vertical"]) {
     flex-wrap: nowrap;
     align-items: stretch;
     gap: var(--space-4);
@@ -49,26 +45,23 @@
      row wraps instead, which keeps every button and every separator in the
      preview. */
   @media (width < 40rem) {
-    :is([data-slot="row"], .row):has(
-      > [data-slot="separator"][data-orientation="vertical"],
-      > :not([data-slot]) > [data-slot="separator"][data-orientation="vertical"]
-    ) {
+
+    :is([data-slot="row"], .row):has(> [data-slot="separator"][data-orientation="vertical"],
+      > :not([data-slot]) > [data-slot="separator"][data-orientation="vertical"]) {
       flex-wrap: wrap;
     }
   }
 
   /* adapted: the React adapter wraps Separator in a plain div, so the reference's
      direct-child checks also look through that wrapper. */
-  :is([data-slot="stack"], .stack):has(
-    > [data-slot="separator"],
+  :is([data-slot="stack"], .stack):has(> [data-slot="separator"],
     > :not([data-slot]) > [data-slot="separator"],
-    > :is([data-slot="row"], .row) > [data-slot="separator"][data-orientation="horizontal"]
-  ) {
+    > :is([data-slot="row"], .row) > [data-slot="separator"][data-orientation="horizontal"]) {
     align-items: stretch;
     width: 20rem;
     max-width: 100%;
 
-    & > :is([data-slot="stack"], .stack) {
+    &> :is([data-slot="stack"], .stack) {
       gap: var(--space-1);
     }
   }
@@ -83,7 +76,7 @@
     width: 20rem;
     max-width: 100%;
 
-    & > :is([data-slot="stack"], .stack) > :first-child {
+    &> :is([data-slot="stack"], .stack)> :first-child {
       font-size: var(--text-lg);
       font-weight: 600;
       font-variant-numeric: tabular-nums;

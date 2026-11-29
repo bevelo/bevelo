@@ -11,14 +11,16 @@ import { act } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { button, flush, switchControl } from "@ui-kit/core";
+import { flush } from "@ui-kit/core";
+import { buttonPrimitive } from "@ui-kit/core/primitives/button";
 import { Button } from "../src/button";
 import { Switch } from "../src/switch";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "../src/compound/menu";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "../src/compound/dialog";
-import { mergeProps, usePart, usePrimitive } from "../src/primitive";
-import { accessibleName, accessibleRole, checkAria } from "@ui-kit/testing"; 
-import { defineElement } from "@ui-kit/web"; 
+import { mergeProps } from "../src/primitive";
+import { usePart, usePrimitive } from "../src/headless";
+import { accessibleName, accessibleRole, checkAria } from "@ui-kit/testing";
+import { UiButtonElement, UiSwitchElement } from "@ui-kit/web";
 import { settingsRow } from "../../../examples/src/compat/settings-row";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -40,7 +42,6 @@ document.addEventListener(
 // Rendering helpers: the same shape the adapter's own tests use.
 // ---------------------------------------------------------------------------
 
-let container: HTMLDivElement | undefined;
 
 /** Settles the microtask work the adapter does after a commit. */
 async function settle(): Promise<void> {
@@ -52,7 +53,6 @@ async function settle(): Promise<void> {
 
 function render(node: ReactNode) {
   const host = document.createElement("div");
-  container = host;
   document.body.append(host);
   const root = createRoot(host);
   act(() => {
@@ -98,7 +98,7 @@ async function pressKey(element: Element, key: string): Promise<KeyboardEvent> {
 
 /** The kit's portal root outlives body.innerHTML; empty it between tests. */
 afterEach(() => {
-  for (const root of document.querySelectorAll<HTMLElement>("[data-ui-kit-layer-root]")) {
+  for (const root of document.querySelectorAll<HTMLElement>("[data-example]")) {
     root.replaceChildren();
     root.remove();
   }
@@ -239,8 +239,8 @@ interface ConfirmButtonProps {
  * the host's className and the kit's part props coexist.
  */
 function ConfirmButton({ label, onConfirm, className }: ConfirmButtonProps) {
-  const handle = usePrimitive(button, { label, onClick: () => onConfirm() });
-  return usePart("root", handle, mergeProps({ "data-compat": "confirm" }, { className, children: label }));
+  const handle = usePrimitive(buttonPrimitive, { label, onClick: () => onConfirm() });
+  return usePart(handle, "root", mergeProps({ "data-compat": "confirm" }, { className, children: label }));
 }
 
 describe("reference idiom: usePrimitive + usePart", () => {
@@ -283,12 +283,12 @@ describe("reference idiom: usePrimitive + usePart", () => {
     let resolve!: () => void;
     let seen: { state: string | undefined; pending: boolean } | undefined;
     function PendingProbe() {
-      const handle = usePrimitive(button, {
+      const handle = usePrimitive(buttonPrimitive, {
         label: "Save",
         onClick: () => new Promise<void>((done) => (resolve = done)),
       });
-      seen = { state: handle.state.state, pending: handle.state.pending };
-      return usePart("root", handle, { children: "Save" });
+      seen = { state: handle.state.state as string | undefined, pending: handle.state.pending as boolean };
+      return usePart(handle, "root", { children: "Save" });
     }
     const view = render(<PendingProbe />);
     const element = view.container.querySelector("button");
@@ -356,7 +356,7 @@ describe("reference idiom: controlled props", () => {
     }
     await click(trigger);
     expect(onOpenChange).toHaveBeenCalledTimes(1);
-    expect(onOpenChange).toHaveBeenCalledWith(true, "imperative");
+    expect(onOpenChange).toHaveBeenCalledWith(true, expect.objectContaining({ reason: "imperative" }));
 
     // Controlled and still closed: the host has not answered yet.
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
@@ -395,7 +395,7 @@ describe("reference idiom: controlled props", () => {
       );
     });
     await settle();
-    expect(onOpenChange).toHaveBeenLastCalledWith(false, "escape-key");
+    expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.objectContaining({ reason: "escape-key" }));
     view.unmount();
   });
 });
@@ -539,8 +539,8 @@ describe("reference idiom: compound Menu", () => {
 // ---------------------------------------------------------------------------
 
 /** The two adapters' elements, defined once for this file. */
-const CompatButton = defineElement(button, { tag: "ui-compat-button" });
-const CompatSwitch = defineElement(switchControl, { tag: "ui-compat-switch" });
+const CompatButton = UiButtonElement;
+const CompatSwitch = UiSwitchElement;
 
 /**
  * The accessible tree as role + name + state, read with @ui-kit/testing's

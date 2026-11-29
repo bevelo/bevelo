@@ -15,6 +15,8 @@ const solidFiles = [
   "**/fixtures/*/solid.tsx",
   "**/packages/solid/**",
   "**/examples/components/*/solid/**",
+  "**/playground/src/board/solid.tsx",
+  "**/playground/src/board/list-solid.tsx",
 ];
 
 export default defineConfig({

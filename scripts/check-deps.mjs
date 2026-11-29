@@ -28,7 +28,7 @@ const packagesDir = join(root, "packages");
 
 const TIERS = {
   0: ["runtime", "date", "icons", "styles"],
-  1: ["motion", "virtual", "dnd", "date-fns"],
+  1: ["motion", "virtual", "dnd", "date-fns", "dom"],
   2: ["core"],
   // canvas sits here rather than beside the engines: it needs the geometry, hit test and
   // dirty-rect algebra core owns, and copying them into a tier-1 package would be the
@@ -45,6 +45,10 @@ const SAME_TIER = new Map([
   // Keeping them independent would mean two drag implementations and two settle paths,
   // which is exactly the duplication this engine exists to remove.
   ["dnd->motion", "drag is a motion primitive; dnd adds geometry and ordering"],
+  // testing is dev-only tooling: nothing it exports ships in a build. web uses
+  // its checkServer to verify the elements' hydration contract in tests, so the
+  // edge exists only in devDependencies and carries no runtime weight.
+  ["web->testing", "dev-only test tooling; verifies the hydration contract, never shipped"],
 ]);
 
 const tierOf = new Map();

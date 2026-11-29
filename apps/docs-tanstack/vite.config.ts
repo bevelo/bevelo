@@ -2,9 +2,9 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import tailwindcss from "@tailwindcss/vite";
 import mdx from "fumadocs-mdx/vite";
 import react from "@vitejs/plugin-react";
-import { createReadStream } from "node:fs";
+import { createReadStream, readdirSync } from "node:fs";
 import { stat } from "node:fs/promises";
-import { join, normalize } from "node:path";
+import { join, normalize, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 
@@ -33,10 +33,39 @@ import { defineConfig, type Plugin } from "vite";
  * plugin for the same engine, so the postcss config file is gone and the
  * pipeline is a plugin instead.
  */
+const contentDocsRoot = fileURLToPath(new URL("./src/content/docs", import.meta.url));
+const docsUrls = collectDocsUrls().sort();
+
+function collectDocsUrls(dir = contentDocsRoot): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.name === "meta.json") {
+      return [];
+    }
+    const file = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      return collectDocsUrls(file);
+    }
+    if (!/\.(mdx|md)$/.test(entry.name)) {
+      return [];
+    }
+    let route = relative(contentDocsRoot, file).split(sep).join("/").replace(/\.(mdx|md)$/, "");
+    if (route.endsWith("/index")) {
+      route = route.slice(0, -"/index".length);
+    }
+    if (route === "index") {
+      route = "";
+    }
+    return ["/docs" + (route === "" ? "" : "/" + route)];
+  });
+}
+
 export default defineConfig({
   // 5320 is the playground; the docs site has 5322, and 5321 was the Next app
   // this one replaced.
   server: { port: 5322, strictPort: true },
+  // localhost can resolve to ::1 while the preview server only accepts IPv4;
+  // pinning the host keeps the post-build prerender fetch on the address it opened.
+  preview: { host: "127.0.0.1" },
   plugins: [
     // Before anything that reads .mdx: the macro transform has to see the
     // authored source, and the collection loader has to own the .mdx modules.
@@ -53,18 +82,18 @@ export default defineConfig({
     // and passes it the options it needs, so adding it again would generate the
     // route tree twice.
     tanstackStart({
-      // Prerendering is off, and this is the one place the port is not at parity.
-      //
-      // Next wrote every route to static HTML at build time (generateStaticParams
-      // plus static rendering). The equivalent here is the plugin's crawler -
-      // prerender: { enabled: true, crawlLinks: true } - and it is the wrong
-      // switch for this app as it stands: the crawl starts its own server on an
-      // ephemeral port, and in this environment that server never accepted a
-      // connection (UND_ERR_CONNECT_TIMEOUT on the first page), so the build
-      // failed rather than producing a half-written dist. The routes render on
-      // demand instead: identical HTML, rendered per request. Turning the crawl
-      // back on is a one-line change once that server starts reliably.
-      //
+      // Write the docs as static HTML, as the Next port did. The explicit list
+      // is generated from content/docs, so the build does not depend on a link
+      // crawl discovering every page (or wandering into Markdown endpoints).
+      // Server-only endpoints such as search, Markdown and OG images stay on the
+      // server; these are the HTML pages.
+      pages: docsUrls.map((path) => ({ path })),
+      prerender: {
+        enabled: true,
+        crawlLinks: false,
+        autoStaticPathsDiscovery: false,
+        concurrency: 8,
+      },
       // Next had no sitemap either, so none is written.
       sitemap: { enabled: false },
     }),

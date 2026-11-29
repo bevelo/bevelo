@@ -1,0 +1,25 @@
+.board { display: flex; gap: 16px; padding: 16px; font: 14px system-ui; }
+.board-column { width: 200px; height: 260px; overflow-y: auto; border: 1px solid #ccc; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+.board-column[data-drop-target] { border-color: #3b82f6; }
+.board-card { padding: 10px; border-radius: 6px; background: #f3f4f6; border: 1px solid #ddd; cursor: grab; touch-action: none; user-select: none; }
+.board-card[data-dragging] { position: relative; z-index: 1; background: #dbeafe; }
+.board-card:focus-visible { outline: 2px solid #3b82f6; }
+.board-empty { color: #888; padding: 24px 8px; text-align: center; border: 1px dashed #ccc; border-radius: 6px; }
+.board-log { font: 12px ui-monospace; padding: 0 16px; }
+.board-virtual { height: 420px; display: block; position: relative; }
+.board-virtual > .board-empty { margin-bottom: 8px; }
+
+.board-feel { display: flex; gap: 8px; padding: 12px 16px 0; font: 13px system-ui; align-items: center; }
+.board-feel a { padding: 4px 10px; border-radius: 999px; border: 1px solid #d4d4d8; color: #3f3f46; text-decoration: none; }
+.board-feel a[aria-current="page"] { background: #18181b; color: white; border-color: #18181b; }
+.board-column { transition: border-color 200ms, box-shadow 260ms, background-color 260ms, transform 320ms cubic-bezier(.34, 1.56, .64, 1); }
+.board-column[data-drop-target] { box-shadow: 0 0 0 4px rgb(59 130 246 / 0.15), 0 12px 30px -12px rgb(59 130 246 / 0.45); background-color: rgb(239 246 255); transform: translateY(-2px); }
+.board-card { transition: background-color 160ms, box-shadow 160ms; }
+.board-card:hover:not([data-dragging]) { box-shadow: 0 2px 8px -2px rgb(15 23 42 / 0.15); }
+.board-empty { transition: border-color 200ms, color 200ms, transform 300ms cubic-bezier(.34, 1.56, .64, 1); }
+.board-empty[data-drop-target] { border-color: #3b82f6; color: #2563eb; transform: scale(1.03); animation: board-march 0.6s linear infinite; border-image: repeating-linear-gradient(90deg, #3b82f6 0 8px, transparent 8px 14px) 1; }
+@keyframes board-march { to { border-image-source: repeating-linear-gradient(90deg, transparent 0 6px, #3b82f6 6px 14px); } }
+[data-drag-overlay] { cursor: grabbing; background-color: white !important; }
+@media (prefers-reduced-motion: reduce) {
+  .board-column, .board-empty { transition: none; transform: none !important; animation: none !important; }
+}

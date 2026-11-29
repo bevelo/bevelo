@@ -18,10 +18,9 @@
 //
 // @experimental — the web distribution's shape may change in any minor release.
 
-import type { PropSpec } from "@ui-kit/core";
 
 /** A schema kind, named without importing the schema that holds it. */
-export type PropKind = PropSpec<unknown>["kind"];
+export type PropKind = "boolean" | "text" | "number" | "choice" | "fn" | "list" | "data";
 
 /** How a prop's value crosses the attribute boundary. */
 export type Coercion = "boolean" | "number" | "text" | "list";

@@ -1,7 +1,7 @@
-import { useRef, useState } from "react";
-import { FileInput } from "@ui-kit/react";
+import { useState } from "react";
+import { FileInput, createFileInputController } from "@ui-kit/react";
 import { formatFileSize } from "@ui-kit/core";
-import type { FileRejectionReason } from "@ui-kit/core";
+import type { FileRejection } from "@ui-kit/core/primitives/file-input";
 import type { ComponentDoc } from "../types";
 
 function describe(files: readonly File[]): string {
@@ -11,8 +11,10 @@ function describe(files: readonly File[]): string {
   return files.map((file) => `${file.name} (${formatFileSize(file.size)})`).join(", ");
 }
 
-function reasonText(reason: FileRejectionReason): string {
-  return reason === "type" ? "its type is not accepted" : "it is too large";
+function rejectedText(rejected: readonly FileRejection[]): string {
+  return rejected
+    .map(({ file, reasons }) => `${file.name} refused: ${reasons.join(", ")}`)
+    .join("; ");
 }
 
 export const doc: ComponentDoc = {
@@ -22,9 +24,9 @@ export const doc: ComponentDoc = {
     "A hidden native file input behind a labelled picker button, plus the list of files chosen so far and an optional drop zone. The native input still carries accept and multiple for a form, but validation happens once for both paths, so a dropped file and a picked file are refused for exactly the same reasons.",
   notes: [
     "The native input is hidden and aria-hidden, so the picker button is the control a user and a screen reader meet; the root is role=group named by label.",
-    "Validation never throws: a refused file is reported through onReject with reason \"type\" or \"size\", and onFilesChange only ever carries accepted files.",
-    "accept uses HTML syntax — extensions (.png), exact types (image/png) or wildcards (image/*) — and maxSize is in bytes; 0 means no limit.",
-    "The component owns the file list and its Remove buttons; api.clear() clears it from outside, and api.files() reads it. There is no controlled files prop.",
+    "Validation never throws: a refused file is reported through onReject as one batch, each file with every reason it failed, and onFilesChange only ever carries accepted files.",
+    "accept uses HTML syntax — extensions (.png), exact types (image/png) or wildcards (image/*) — and maxSize/minSize are in bytes; 0 means no limit. maxFiles limits the list; 0 means no limit.",
+    "The component owns the file list and its Remove buttons unless value is supplied: then every change is reported and the host's prop is the list. api.clear() clears it from outside, and api.files() reads it.",
     "The component implements no keyboard handling of its own: the picker, each Remove button and the drop zone's pointer gestures are separate, and the first two are native buttons.",
     "disabled refuses the picker, drops and removals, including any call from the api.",
   ],
@@ -41,7 +43,7 @@ export const doc: ComponentDoc = {
             <FileInput
               label="Attachment"
               onFilesChange={(files) => setLog(describe(files))}
-              onReject={(file, reason) => setLog(`${file.name} refused: ${reasonText(reason)}`)}
+              onReject={(rejected) => setLog(rejectedText(rejected))}
             />
             <p className="muted" data-log>
               {log}
@@ -64,7 +66,16 @@ export const doc: ComponentDoc = {
               accept=".png,.jpg,.jpeg,image/webp"
               maxSize={150000}
               onFilesChange={(files) => setLog(files.length === 0 ? "nothing chosen yet" : describe(files))}
-              onReject={(file, reason) => setLog(`${file.name} refused (${formatFileSize(file.size)}): ${reasonText(reason)}`)}
+              onReject={(rejected) =>
+                setLog(
+                  rejected
+                    .map(
+                      ({ file, reasons }) =>
+                        `${file.name} refused (${formatFileSize(file.size)}): ${reasons.join(", ")}`,
+                    )
+                    .join("; "),
+                )
+              }
             />
             <p className="muted" data-log>
               {log}
@@ -79,7 +90,7 @@ export const doc: ComponentDoc = {
       description:
         "multiple keeps every accepted file and shows a Remove button per row; dropzone adds the drag target and its data-state becomes dragover while a file is over it. A host button clears the selection through the api.",
       render() {
-        const input = useRef<{ api: { clear(): void; files(): File[] } } | null>(null);
+        const [input] = useState(createFileInputController);
         const [log, setLog] = useState("no files chosen");
         return (
           <div className="stack">
@@ -87,7 +98,7 @@ export const doc: ComponentDoc = {
               <button
                 type="button"
                 onClick={() => {
-                  input.current?.api.clear();
+                  input.clear();
                   setLog("cleared through the api");
                 }}
               >
@@ -95,7 +106,7 @@ export const doc: ComponentDoc = {
               </button>
             </div>
             <FileInput
-              ref={input}
+              controller={input}
               label="Evidence"
               multiple
               dropzone

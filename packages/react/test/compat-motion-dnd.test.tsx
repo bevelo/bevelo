@@ -21,8 +21,7 @@ import type {
   MotionProps,
   MotionTransition,
   MotionValueFacade,
-  MotionVariants,
-} from "../src/compat";
+  } from "../src/compat";
 import {
   AnimatePresence,
   DndContext,
@@ -826,9 +825,21 @@ describe("the documented gaps are refused rather than approximated", () => {
     expectRefusal(<motion.div frame={loop()} animate={{ x: 100 }} transition={transition} />);
   });
 
-  it("refuses an ease this engine has no closed form for", () => {
-    const transition = { type: "tween", duration: 0.2, ease: "circOut" } as unknown as MotionTransition;
-    expectRefusal(<motion.div frame={loop()} animate={{ x: 100 }} transition={transition} />);
+  it("implements Motion's circOut easing", () => {
+    const frames = loop();
+    const mounted = mount(
+      <motion.div
+        frame={frames}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.1, ease: "circOut" }}
+      />,
+    );
+    const element = mustElement(mounted.container);
+    act(() => frames.advance(16));
+    act(() => frames.advance(50));
+    expect(Number(element.style.opacity)).toBeCloseTo(Math.sqrt(0.75), 6);
+    mounted.unmount();
   });
 
   it("accepts a layout prop and animates the box with it", () => {
@@ -887,10 +898,12 @@ describe("the documented gaps are refused rather than approximated", () => {
     mounted.unmount();
   });
 
-  it("refuses a variant name the bag does not define", () => {
-    expectRefusal(
+  it("keeps the available target when an initial variant is not in the bag", () => {
+    const mounted = mount(
       <motion.div frame={loop()} variants={{ visible: { opacity: 1 } }} initial="hidden" animate="visible" />,
     );
+    expect(mustElement(mounted.container).style.opacity).toBe("1");
+    mounted.unmount();
   });
 
   it("refuses dnd-kit sensor classes", () => {

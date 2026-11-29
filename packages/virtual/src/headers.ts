@@ -5,7 +5,7 @@ import { DEFAULT_OVERSCAN, computeRange } from "./range";
 import type { RangeIndex } from "./range";
 import { toRangeIndex } from "./measure";
 import type { SizeIndex } from "./measure";
-import { normalizeCount, normalizeLength, normalizeOverscan, sanitizeSize } from "./sizes";
+import { normalizeCount, normalizeLength, sanitizeSize } from "./sizes";
 
 // Header geometry for a virtualised table or grid: the visible slice of a
 // stacked header band, grouped header cells resolved to column spans, and the

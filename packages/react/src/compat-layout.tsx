@@ -5,10 +5,12 @@
 // The design constraint that shaped it: React commits before effects run, so
 // the inversion is measured against the previous commit's box rather than a
 // scene callback. See the doc comments on useLayoutFlip and the registry.
+//
+// @stable — follows semver.
 
 import { createContext, createElement, useContext, useRef } from "react";
 import type { ReactElement, ReactNode } from "react";
-import { useIsomorphicLayoutEffect } from "./use-component";
+import { useIsomorphicLayoutEffect } from "./primitive";
 import { DEFAULT_STOPS, flipTransform, measure, resolvePolicy, segmentCssEasing } from "@ui-kit/motion";
 import type { LayoutSnapshot, Policy } from "@ui-kit/motion";
 import { transformOf } from "@ui-kit/core/foundation/direct-manipulation";
@@ -246,13 +248,18 @@ export function LayoutGroup(props: {
 }
 let nextLayoutGroupSerial = 1;
 
+export interface MeasuredBox extends LayoutSnapshot {
+  readonly x: { readonly min: number; readonly max: number };
+  readonly y: { readonly min: number; readonly max: number };
+}
+
 export function useLayoutFlip(
   ref: { readonly current: HTMLElement | null },
   enabled: boolean,
   mode: LayoutMode,
   sharedName?: string,
   dependency?: unknown,
-  onMeasure?: (snapshot: LayoutSnapshot) => void,
+  onMeasure?: (snapshot: MeasuredBox) => void,
   policy?: Policy,
 ): void {
   const previous = useRef<LayoutSnapshot | null>(null);
@@ -307,7 +314,11 @@ export function useLayoutFlip(
     // The measurement callback fires on every measured commit — including the
     // ones the dependency check below skips animating for, because the box was
     // still read and a host listening for it asked for the read, not the flip.
-    onMeasure?.(next);
+    onMeasure?.({
+      ...next,
+      x: { min: next.rect.x, max: next.rect.x + next.rect.width },
+      y: { min: next.rect.y, max: next.rect.y + next.rect.height },
+    });
     const own = measureTransform(element);
     // A dependency that has not changed means "the thing this layout belongs to did not
     // change", so the box is recorded and no inversion happens. Recording it is essential:

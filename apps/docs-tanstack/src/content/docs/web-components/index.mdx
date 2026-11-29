@@ -3,7 +3,7 @@ title: Web components
 description: The custom-element adapter turns a component factory into a hyphenated tag any HTML page can use, with props mapped onto attributes and properties.
 ---
 
-`@ui-kit/web` is the adapter for hosts that are not a framework: plain HTML, a static site, or any runtime that speaks custom elements. Two ways in: import `@ui-kit/web/elements` to define every pre-built tag at once, or call `defineElement` yourself with a component factory and a tag name.
+`@ui-kit/web` is the adapter for hosts that are not a framework: plain HTML, a static site, or any runtime that speaks custom elements. Import `@ui-kit/web/elements` to define every pre-built tag at once — the distribution ships finished elements, each one a primitive from `@ui-kit/core` compiled to a custom element.
 
 ```ts
 import "@ui-kit/web/elements"; // defines <ui-button>, <ui-input>, <ui-tabs>, ...

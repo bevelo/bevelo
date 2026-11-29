@@ -27,7 +27,7 @@ file per page.
 
 | surface | how it is produced |
 | --- | --- |
-| component pages | one tree per framework at `/docs/<framework>/components/<name>`: `scripts/generate-content.mjs` writes the shared MDX from `@ui-kit/examples` + `@ui-kit/core`, and `scripts/generate-framework-pages.mjs` derives each framework's pages from it, the registry and that framework's example files — a variant a framework does not port is omitted, not faked |
+| component pages | one hand-written tree per framework at `/docs/<framework>/components/<name>`; each page carries its own framework's prose and examples, a component that framework has not ported yet is marked as React-only, and `scripts/generate-registry.mjs` fails the build when a registry component has no page in a tree or a page still uses shared `<FrameworkTabs>` |
 | live examples | `scripts/build-examples.mjs` compiles one bundle per example per framework into `public/examples`, jsdom-prerenders the non-React mounts, and `scripts/generate-example-data.mjs` writes the page-facing data under `src/generated/example-data`; `<ComponentExample>` figures load a bundle near the viewport and show the prerendered markup until then |
 | guides | authored MDX in `src/content/docs` |
 | Tokens | `scripts/generate-reference.mjs` parses `packages/styles/src/tokens.css` |
@@ -56,10 +56,9 @@ elements, changelog, search, keyboard tables and props.
 
 - `apps/docs-tanstack/scripts/parts.mjs` - the `data-part` contract: writes
   `scripts/parts.generated.ts` and the table in `docs/REACT-PARITY.md`.
-- `apps/docs-tanstack/scripts/generate-content.mjs` - the shared component
-  MDX under `src/content-src/components` and `registry.json`.
-- `apps/docs-tanstack/scripts/generate-framework-pages.mjs` - the per-framework
-  pages under `src/content/docs/<framework>`.
+- `apps/docs-tanstack/scripts/generate-registry.mjs` - `registry.json`, plus the
+  check that every registry component has a page in each of the five
+  hand-written framework trees under `src/content/docs/<framework>/components`.
 - `apps/docs-tanstack/scripts/build-examples.mjs` - the compiled example
   bundles, prerendered markup and stylesheets under `public/examples`.
 - `apps/docs-tanstack/scripts/generate-example-data.mjs` - the page-facing
@@ -68,9 +67,9 @@ elements, changelog, search, keyboard tables and props.
   data (`src/generated/reference/tokens.json`, `data-attributes.json`) and
   `src/content/docs/changelog.mdx`.
 
-All of them run from `pnpm --filter @ui-kit/docs-tanstack build` and `dev`, so a
-generated file can never be older than the source it came from. Nothing
-generated is edited by hand.
+All of them run from `pnpm --filter @ui-kit/docs-tanstack build` and `dev`, so
+generated data can never be older than the source it came from. The component
+pages themselves are hand-written per framework and are never overwritten.
 
 ## The docs' e2e projects
 

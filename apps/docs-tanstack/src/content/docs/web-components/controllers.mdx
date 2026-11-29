@@ -3,7 +3,7 @@ title: Controllers
 description: Custom elements expose the instance and its api directly — the one non-React adapter with imperative access.
 ---
 
-A defined element carries two getters once connected: `element.instance` (the `ComponentInstance` the kernel owns) and `element.api` (the per-component api — `select`'s `values()`/`open()`/`close()`, `dialog`'s `isOpen`/`toggle()`). Both throw if read before `connectedCallback` runs.
+A connected element carries two getters: `element.instance` (the primitive instance the element owns) and `element.api` (the per-primitive api). Both throw if read before `connectedCallback` runs.
 
 ```html
 <ui-dialog id="confirm"></ui-dialog>
@@ -20,7 +20,7 @@ A defined element carries two getters once connected: `element.instance` (the `C
 </script>
 ```
 
-`element.hydrated` reports whether server-rendered markup was adopted. For components you define yourself, `defineElement` returns a constructor whose instances carry the same getters — the api surface follows the component's schema, not the element's name.
+`element.hydrated` reports whether server-rendered markup was adopted. Every preset element exposes the same getters — the api surface follows the primitive, not the element's name.
 
 ## The rule, same as everywhere
 

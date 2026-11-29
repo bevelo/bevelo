@@ -11,12 +11,6 @@
 // declares (`onPress` next to `onClick`), so a handler written for either name
 // type-checks.
 
-export { createSolidComponent } from "./component";
-export type {
-  PropsOfComponent,
-  PublicPropsOf,
-  SolidComponent,
-} from "./component";
 export { Icon } from "./icon";
 export type { IconProps } from "./icon";
 
@@ -52,7 +46,7 @@ export { DatePicker } from "./date-picker";
 export type { DatePickerProps } from "./date-picker";
 export { Dialog } from "./dialog";
 export type { DialogProps } from "./dialog";
-export { Drawer } from "./drawer";
+export { Drawer, createDrawerController } from "./drawer";
 export type { DrawerProps } from "./drawer";
 export { Field } from "./field";
 export type { FieldProps } from "./field";
@@ -72,7 +66,7 @@ export { MentionMenu } from "./mention-menu";
 export type { MentionMenuProps } from "./mention-menu";
 export { Menu } from "./menu";
 export type { MenuProps } from "./menu";
-export { Menubar } from "./menubar";
+export { Menubar, createMenubarController } from "./menubar";
 export type { MenubarProps } from "./menubar";
 export { Meter } from "./meter";
 export type { MeterProps } from "./meter";
@@ -82,7 +76,7 @@ export { NumberInput } from "./number-input";
 export type { NumberInputProps } from "./number-input";
 export { OtpInput } from "./otp-input";
 export type { OtpInputProps } from "./otp-input";
-export { Pagination } from "./pagination";
+export { Pagination, createPaginationController } from "./pagination";
 export type { PaginationProps } from "./pagination";
 export { PasswordInput } from "./password-input";
 export type { PasswordInputProps } from "./password-input";
@@ -109,6 +103,41 @@ export { Slider } from "./slider";
 export type { SliderProps } from "./slider";
 export { Sortable } from "./sortable";
 export type { SortableProps } from "./sortable";
+export { SortableEngine, createSortableEngineController } from "./sortable-engine";
+export type { SortableEngineApi, SortableEngineProps } from "./sortable-engine";
+export {
+  SortableStrictAnnouncer,
+  SortableStrictHandle,
+  SortableStrictInstructions,
+  SortableStrictItem,
+  SortableStrictRoot,
+  useStrictSortableHandle,} from "./sortable-strict";
+
+export {
+  SortableBoardStrictAnnouncer,
+  SortableBoardStrictContainer,
+  SortableBoardStrictEmpty,
+  SortableBoardStrictHandle,
+  SortableBoardStrictInstructions,
+  SortableBoardStrictItem,
+  SortableBoardStrictRoot,
+} from "./sortable-board-strict";
+export type {
+  SortableBoardStrictAnnouncerProps,
+  SortableBoardStrictContainerProps,
+  SortableBoardStrictEmptyProps,
+  SortableBoardStrictHandleProps,
+  SortableBoardStrictInstructionsProps,
+  SortableBoardStrictItemProps,
+  SortableBoardStrictRootProps,
+} from "./sortable-board-strict";
+export type {
+  SortableStrictAnnouncerProps,
+  SortableStrictHandleProps,
+  SortableStrictInstructionsProps,
+  SortableStrictItemProps,
+  SortableStrictRootProps,
+} from "./sortable-strict";
 export { Switch } from "./switch";
 export type { SwitchProps } from "./switch";
 export { Table } from "./table";
@@ -129,7 +158,7 @@ export { Toggle } from "./toggle";
 export type { ToggleProps } from "./toggle";
 export { TokenInput } from "./token-input";
 export type { TokenInputProps } from "./token-input";
-export { Toolbar } from "./toolbar";
+export { Toolbar, createToolbarController } from "./toolbar";
 export type { ToolbarProps } from "./toolbar";
 export { Tooltip } from "./tooltip";
 export type { TooltipProps } from "./tooltip";
@@ -139,17 +168,15 @@ export { Tree } from "./tree";
 export type { TreeProps } from "./tree";
 export { TriggerMenu } from "./trigger-menu";
 export type { TriggerMenuProps } from "./trigger-menu";
-export { VirtualList } from "./virtual-list";
-export type { VirtualListProps } from "./virtual-list";
-export { WaterfallChart } from "./waterfall-chart";
+export { VirtualList, createVirtualListController } from "./virtual-list";
+export type { VirtualListApi, VirtualListProps } from "./virtual-list";
+export { WaterfallChart, createWaterfallChartController } from "./waterfall-chart";
 export type { WaterfallChartProps } from "./waterfall-chart";
-export { Waterfall } from "./waterfall";
+export { Waterfall, createWaterfallController } from "./waterfall";
 export type { WaterfallProps } from "./waterfall";
 
 // Composition surfaces: a root plus one component per part, generated from the
 // components own data-part attributes by scripts/generate-parts.mjs.
-export { createSolidPart, createSolidPartsRoot } from "./parts";
-export type { PartsContext, PartsContextValue } from "./parts";
 export { AccordionRoot, AccordionItem, AccordionTrigger, AccordionPanel, AccordionSurface } from "./accordion-parts";
 export { AlertDialogRoot, AlertDialogActions, AlertDialogCancel, AlertDialogConfirm } from "./alert-dialog-parts";
 export { AlertRoot, AlertClose, AlertTitle, AlertDescription, AlertIcon } from "./alert-parts";
@@ -197,7 +224,7 @@ export { RatingRoot, RatingStar, RatingSurface } from "./rating-parts";
 export { ResizableRoot, ResizablePanel, ResizableHandle, ResizableSurface } from "./resizable-parts";
 export { ScrollAreaRoot, ScrollAreaContent, ScrollAreaCorner } from "./scroll-area-parts";
 export { SegmentedControlRoot, SegmentedControlControlItem, SegmentedControlControl } from "./segmented-control-parts";
-export { SelectRoot, SelectOption, SelectIcon, SelectLabel, SelectIndicator, SelectAll, SelectInput, SelectStatus, SelectListbox, SelectButton } from "./select-parts";
+export { SelectRoot, SelectOption, SelectIcon, SelectLabel, SelectIndicator, SelectAll, SelectInput, SelectStatus, SelectListbox, SelectButton, SelectValue, SelectGroup, SelectContent, SelectClear } from "./select-parts";
 export { SeparatorRoot, SeparatorSurface } from "./separator-parts";
 export { SheetRoot, SheetBody, SheetHandle, SheetClose } from "./sheet-parts";
 export { SidebarRoot, SidebarSurface, SidebarNav } from "./sidebar-parts";
@@ -217,6 +244,51 @@ export { TokenInputRoot, TokenInputInputToken, TokenInputInputTokenRemove, Token
 export { ToolbarRoot, ToolbarSeparator, ToolbarGroup, ToolbarInput, ToolbarLink, ToolbarButton } from "./toolbar-parts";
 export { TreeGridRoot, TreeGridCaption, TreeGridHead, TreeGridBody } from "./tree-grid-parts";
 export { TreeRoot, TreeIndicator, TreeLabel } from "./tree-parts";
-export { VirtualListRoot, VirtualListSpacer } from "./virtual-list-parts";
+export { VirtualListRoot, VirtualListRows, VirtualListSpacer } from "./virtual-list-parts";
 export { WaterfallChartRoot, WaterfallChartMark, WaterfallChartAxis, WaterfallChartTick, WaterfallChartHeaderRow, WaterfallChartColumnHeader, WaterfallChartRow, WaterfallChartRowHeader, WaterfallChartIndicator, WaterfallChartLabel, WaterfallChartCell, WaterfallChartBar, WaterfallChartEmpty, WaterfallChartSurface } from "./waterfall-chart-parts";
 export { WaterfallRoot, WaterfallItem, WaterfallSpacer, WaterfallContainer } from "./waterfall-parts";
+
+// Whole-component wrappers on the headless path. Each also exports its props type.
+export { Alert } from "./alert";
+export type { AlertProps } from "./alert";
+export { AspectRatio } from "./aspect-ratio";
+export type { AspectRatioProps } from "./aspect-ratio";
+export { Badge } from "./badge";
+export type { BadgeProps } from "./badge";
+export { Breadcrumb } from "./breadcrumb";
+export type { BreadcrumbProps } from "./breadcrumb";
+export { Card } from "./card";
+export type { CardProps } from "./card";
+export { ContextMenu } from "./context-menu";
+export type { ContextMenuHandle, ContextMenuPartState, ContextMenuProps } from "./context-menu";
+export { Direction } from "./direction";
+export type { DirectionProps } from "./direction";
+export { EmptyState } from "./empty-state";
+export type { EmptyStateProps } from "./empty-state";
+export { ErrorState } from "./error-state";
+export type { ErrorStateProps } from "./error-state";
+export { IconButton } from "./icon-button";
+export type { IconButtonProps } from "./icon-button";
+export { Image } from "./image";
+export type { ImageProps } from "./image";
+export { InputGroup } from "./input-group";
+export type { InputGroupProps } from "./input-group";
+export { Item } from "./item";
+export type { ItemProps } from "./item";
+export { Kbd } from "./kbd";
+export type { KbdProps } from "./kbd";
+export { Loader } from "./loader";
+export type { LoaderProps } from "./loader";
+export { NativeSelect } from "./native-select";
+export type { NativeSelectProps } from "./native-select";
+export { Sheet, SheetDrawer, createSheetController } from "./sheet";
+export type { SheetProps } from "./sheet";
+export { Sidebar } from "./sidebar";
+export type { SidebarProps } from "./sidebar";
+export { Skeleton } from "./skeleton";
+export type { SkeletonProps } from "./skeleton";
+export { Spinner } from "./spinner";
+export type { SpinnerProps } from "./spinner";
+export { Steps } from "./steps";
+export type { StepsProps } from "./steps";
+export type { HeadlessRootPropsOf } from "./headless";

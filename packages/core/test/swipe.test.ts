@@ -67,17 +67,23 @@ function pointer(
   target: Element | Document,
   type: string,
   init: PointerEventInit = {},
+  timeStamp?: number,
 ): void {
-  target.dispatchEvent(
-    new PointerEvent(type, {
-      bubbles: true,
-      cancelable: true,
-      pointerId: 1,
-      pointerType: "touch",
-      isPrimary: true,
-      ...init,
-    }),
-  );
+  const event = new PointerEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    pointerId: 1,
+    pointerType: "touch",
+    isPrimary: true,
+    ...init,
+  });
+  if (timeStamp !== undefined) {
+    // jsdom stamps events from the wall clock. A flick test needs a fixed
+    // interval, or a loaded machine turns the same 10ms gesture into seconds
+    // and the release stops being a flick.
+    Object.defineProperty(event, "timeStamp", { value: timeStamp });
+  }
+  target.dispatchEvent(event);
 }
 
 function key(target: Element, name: string, init: KeyboardEventInit = {}): void {
@@ -364,11 +370,11 @@ describe("createSwipeActions bind", () => {
     const cleanup = behavior.bind(root, { announce: () => {} });
     const content = contentOf(root);
 
-    pointer(content, "pointerdown", { clientX: 100, clientY: 10 });
-    pointer(document.body, "pointermove", { clientX: 115, clientY: 10 }); // 15px, past slop
+    pointer(content, "pointerdown", { clientX: 100, clientY: 10 }, 1_000);
+    pointer(document.body, "pointermove", { clientX: 115, clientY: 10 }, 1_000); // 15px, past slop
     await tick(10);
-    // The release keeps travelling: 15px over ~10ms is a 1.5px/ms flick.
-    pointer(document.body, "pointerup", { clientX: 130, clientY: 10 });
+    // The release keeps travelling: 15px over exactly 10ms is a 1.5px/ms flick.
+    pointer(document.body, "pointerup", { clientX: 130, clientY: 10 }, 1_010);
 
     // dt>0 makes velocity huge → flick → open start despite 15 < 40.
     expect(behavior.api.current()).toEqual({ key: "a", side: "start" });

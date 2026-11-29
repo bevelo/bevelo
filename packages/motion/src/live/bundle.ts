@@ -14,11 +14,11 @@
 // @experimental — the shape may change in any minor release.
 
 import { decomposePair } from "../pure/decompose";
-import { parseValue } from "../pure/values";
-import type { Policy, PropertyRole, ResolvedPolicy, TimingOverrides } from "../pure/types";
+import { mixValue, parseValue } from "../pure/values";
+import type { KeyframesPolicy, ParsedValue, Policy, PropertyRole, ResolvedPolicy, TimingOverrides } from "../pure/types";
 import { createTrack } from "./track";
 import type { TrackDeps } from "./track";
-import type { TrackSpec } from "./types";
+import type { Track, TrackSpec } from "./types";
 
 /** What a value track needs from its stage — TrackDeps minus the numeric intent. */
 export interface ValueTrackDeps extends TrackDeps {
@@ -26,9 +26,14 @@ export interface ValueTrackDeps extends TrackDeps {
   readonly resolve?: (from: string, to: string) => { readonly from: string; readonly to: string } | undefined;
 }
 
-export interface ValueTrackSpec extends Omit<TrackSpec, "intent"> {
+export interface ValueKeyframesPolicy extends Omit<KeyframesPolicy, "values"> {
+  readonly values: readonly (number | string)[];
+}
+
+export interface ValueTrackSpec extends Omit<TrackSpec, "intent" | "keyframes"> {
   /** The host's target as text: "#fff", "10px 4px", "20%". */
   readonly intent: () => string;
+  readonly keyframes?: () => ValueKeyframesPolicy | undefined;
 }
 
 export interface ValueLaunchInput {
@@ -63,6 +68,16 @@ interface LanePlan {
   readonly count: number;
   readonly format: (lanes: readonly number[]) => string;
   readonly to: readonly number[];
+}
+
+interface TextSequence {
+  readonly progress: Track;
+  readonly pairs: readonly { readonly from: ParsedValue; readonly to: ParsedValue }[];
+  value: string;
+}
+
+function sequenceSignature(policy: ValueKeyframesPolicy, revision: string | number | undefined): string {
+  return policy.values.join(",") + "|" + (policy.times ?? []).join(",") + "|" + String(policy.durationMs) + "|" + String(policy.ease) + "|" + String(revision);
 }
 
 /**
@@ -119,6 +134,46 @@ export function createValueTrack(spec: ValueTrackSpec, deps?: ValueTrackDeps): V
   };
 
   const lanes: ReturnType<typeof createTrack>[] = [];
+  let sequence: TextSequence | undefined;
+  const settledFrames = spec.settleKeyframes === true ? spec.keyframes?.() : undefined;
+  let playedSequence = settledFrames === undefined ? undefined : sequenceSignature(settledFrames, spec.keyframeRevision?.());
+
+  const startSequence = (policy: ValueKeyframesPolicy): void => {
+    const values = policy.values.map(String);
+    const pairs = values.slice(1).map((to, index) => {
+      const from = values[index] ?? to;
+      const pair = decomposePair(parseValue(from), parseValue(to));
+      if (pair.kind === "lanes") return { from: parseValue(from), to: parseValue(to) };
+      const resolved = deps?.resolve?.(from, to);
+      return resolved === undefined
+        ? { from: parseValue(from), to: parseValue(to) }
+        : { from: parseValue(resolved.from), to: parseValue(resolved.to) };
+    });
+    const progressPolicy: KeyframesPolicy = {
+      ...policy,
+      values: values.map((_, index) => index),
+    };
+    sequence = {
+      progress: createTrack({
+        name: spec.name + ".keyframes",
+        intent: () => Math.max(0, values.length - 1),
+        keyframes: () => progressPolicy,
+        ...(spec.role === undefined ? {} : { role: spec.role }),
+      }, laneDeps),
+      pairs,
+      value: values[0] ?? spec.intent(),
+    };
+  };
+
+  const sampleSequence = (now: number): boolean => {
+    if (sequence === undefined) return false;
+    const running = sequence.progress.sample(now);
+    const position = Math.min(Math.max(sequence.progress.value(), 0), sequence.pairs.length);
+    const index = Math.min(Math.floor(position), Math.max(0, sequence.pairs.length - 1));
+    const pair = sequence.pairs[index];
+    if (pair !== undefined) sequence.value = String(mixValue(pair.from, pair.to, position - index));
+    return running;
+  };
 
   let usedResolver = false;
   const decompose = (fromText: string, targetText: string): ReturnType<typeof decomposePair> => {
@@ -163,13 +218,15 @@ export function createValueTrack(spec: ValueTrackSpec, deps?: ValueTrackDeps): V
   };
 
   const formatCurrent = (): string => {
+    if (sequence !== undefined) return sequence.value;
     if (jumpText !== undefined) return jumpText;
     if (plan === undefined) return spec.intent();
     if (!retargeting && finalText !== undefined) return finalText;
     return plan.format(lanes.map((lane) => lane.value()));
   };
 
-  const initial = spec.intent();
+  const initialFrames = spec.keyframes?.();
+  const initial = initialFrames === undefined || spec.settleKeyframes === true ? spec.intent() : String(initialFrames.values[0] ?? spec.intent());
   const initialPair = decomposePair(parseValue(initial), parseValue(initial));
   if (initialPair.kind === "lanes") {
     laneTargets = initialPair.to;
@@ -189,7 +246,7 @@ export function createValueTrack(spec: ValueTrackSpec, deps?: ValueTrackDeps): V
     },
 
     get settled(): boolean {
-      return !retargeting && (jumpText !== undefined || lanes.every((lane) => lane.settled));
+      return sequence?.progress.settled !== false && !retargeting && (jumpText !== undefined || lanes.every((lane) => lane.settled));
     },
 
     updatePolicy(next?: Policy | ResolvedPolicy, role?: PropertyRole, timing?: TimingOverrides): void {
@@ -207,9 +264,22 @@ export function createValueTrack(spec: ValueTrackSpec, deps?: ValueTrackDeps): V
 
     sample(now: number): boolean {
       const intent = spec.intent();
-      if (intent !== lastIntent) {
+      const frames = spec.keyframes?.();
+      const signature = frames === undefined ? undefined : sequenceSignature(frames, spec.keyframeRevision?.());
+      if (frames !== undefined && signature !== playedSequence) {
+        playedSequence = signature;
         lastIntent = intent;
+        startSequence(frames);
+      } else if (signature === undefined && intent !== lastIntent) {
+        lastIntent = intent;
+        sequence = undefined;
+        playedSequence = undefined;
         replan(intent);
+      }
+      if (sequence !== undefined) {
+        const running = sampleSequence(now);
+        for (const listener of listeners) listener(sequence.value);
+        return running;
       }
       if (jumpText !== undefined) {
         for (const listener of listeners) listener(jumpText);
@@ -227,9 +297,11 @@ export function createValueTrack(spec: ValueTrackSpec, deps?: ValueTrackDeps): V
 
     jump(to: string | number): void {
       const text = String(to);
+      const current = formatCurrent();
+      sequence = undefined;
       finalText = undefined;
       retargeting = false;
-      const pair = decomposePair(parseValue(formatCurrent()), parseValue(text));
+      const pair = decomposePair(parseValue(current), parseValue(text));
       if (pair.kind === "jump") {
         jumpText = String(pair.value);
         plan = undefined;
@@ -249,6 +321,7 @@ export function createValueTrack(spec: ValueTrackSpec, deps?: ValueTrackDeps): V
     launch(input?: ValueLaunchInput): void {
       const toText = input?.to === undefined ? spec.intent() : String(input.to);
       const fromText = input?.value === undefined ? formatCurrent() : String(input.value);
+      sequence = undefined;
       const pair = decompose(fromText, toText);
       if (pair.kind === "jump") {
         track.jump(pair.value);

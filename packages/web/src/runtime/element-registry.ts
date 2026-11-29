@@ -52,15 +52,3 @@ export function registerElement(
   return true;
 }
 
-/**
- * The base class a customised built-in has to extend.
- *
- * Read from an element the DOM creates rather than from a tag-to-constructor
- * table: a table is a list that goes stale, and the registry constructs the
- * class through the built-in's own constructor either way. Only called when a
- * registry exists, because it needs a document.
- */
-export function customisedBase(extendsTag: string): typeof HTMLElement {
-  const created = document.createElement(extendsTag);
-  return created.constructor as unknown as typeof HTMLElement;
-}

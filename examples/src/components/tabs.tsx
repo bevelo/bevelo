@@ -41,36 +41,19 @@ export const doc: ComponentDoc = {
       render() {
         return (
           <Tabs
-            label="Account"
-            defaultValue="profile"
+            label="Settings"
+            defaultValue="account"
+            mountAllPanels={false}
             items={[
               {
-                value: "profile",
-                label: "Profile",
-                content: [
-                  { tag: "p", children: ["Your name, email and avatar, shown wherever you comment."] },
-                ],
+                value: "account",
+                label: "Account",
+                content: ["Update your name, email address and profile photo. Your team sees changes right away."],
               },
               {
-                value: "notifications",
-                label: "Notifications",
-                content: [
-                  { tag: "p", children: ["Digest mail is on; mentions are sent immediately."] },
-                ],
-              },
-              {
-                value: "billing",
-                label: "Billing",
-                content: [
-                  { tag: "p", children: ["Three seats are in use."] },
-                  {
-                    tag: "ul",
-                    children: [
-                      { tag: "li", children: ["ana@example.com"] },
-                      { tag: "li", children: ["bas@example.com"] },
-                    ],
-                  },
-                ],
+                value: "password",
+                label: "Password",
+                content: ["Choose a new password for hollis@example.com. You stay signed in on this device."],
               },
             ]}
           />
@@ -81,37 +64,40 @@ export const doc: ComponentDoc = {
       id: "tabs-controlled",
       title: "Controlled",
       description:
-        "The host owns the selected value: a press reports the next one, and the button below selects a tab without touching the tablist, which then renders the new selection.",
+        "The host owns the selected value: a press reports the next one, and the button above selects a tab without touching the tablist, which then renders the new selection.",
       render() {
         const [value, setValue] = useState("inbox");
         return (
-          <div className="stack">
+          <div>
+            <div data-slot="controls">
+              <button type="button" onClick={() => setValue("sent")}>
+                Show Sent Mail
+              </button>
+            </div>
             <Tabs
-              label="Messages"
+              label="Mail"
               value={value}
               onValueChange={setValue}
+              indicator
+              mountAllPanels={false}
               items={[
                 {
                   value: "inbox",
                   label: "Inbox",
-                  content: [{ tag: "p", children: ["Four unread messages."] }],
+                  content: ["3 unread messages from Hollis Grant and Inès Moreau."],
                 },
                 {
                   value: "drafts",
                   label: "Drafts",
-                  content: [{ tag: "p", children: ["Two drafts, both unsent for a week."] }],
+                  content: ["2 drafts, the last one edited yesterday at 4:12 PM."],
                 },
                 {
                   value: "sent",
                   label: "Sent",
-                  content: [{ tag: "p", children: ["Nothing new since Tuesday."] }],
+                  content: ["12 messages sent this week, all delivered."],
                 },
               ]}
             />
-            <p data-log>host value: {value}</p>
-            <button type="button" onClick={() => setValue("sent")}>
-              Select Sent from the host
-            </button>
           </div>
         );
       },
@@ -120,42 +106,53 @@ export const doc: ComponentDoc = {
       id: "tabs-manual",
       title: "Manual activation",
       description:
-        "With activationMode=manual the arrows move focus without selecting, and Enter or Space is what selects. The fourth tab is disabled, so the arrows skip it and pressing it does nothing.",
+        "With activationMode=manual the arrows move focus without selecting, and Enter or Space is what selects.",
       render() {
-        const [value, setValue] = useState("inbox");
         return (
-          <div className="stack">
-            <Tabs
-              label="Mailboxes"
-              activationMode="manual"
-              value={value}
-              onValueChange={setValue}
-              items={[
-                {
-                  value: "inbox",
-                  label: "Inbox",
-                  content: [{ tag: "p", children: ["Selected when the host was last told."] }],
-                },
-                {
-                  value: "drafts",
-                  label: "Drafts",
-                  content: [{ tag: "p", children: ["Arrow here and the panel stays on Inbox until you press Enter."] }],
-                },
-                {
-                  value: "sent",
-                  label: "Sent",
-                  content: [{ tag: "p", children: ["Nothing new since Tuesday."] }],
-                },
-                {
-                  value: "archive",
-                  label: "Archive",
-                  disabled: true,
-                  content: [{ tag: "p", children: ["Never shown: the tab cannot be selected."] }],
-                },
-              ]}
-            />
-            <p data-log>selected: {value}</p>
-          </div>
+          <Tabs
+            label="Snippet"
+            defaultValue="preview"
+            activationMode="manual"
+            mountAllPanels={false}
+            items={[
+              {
+                value: "preview",
+                label: "Preview",
+                content: ["Welcome back, Hollis. You have 3 unread messages."],
+              },
+              {
+                value: "code",
+                label: "Code",
+                content: [
+                  {
+                    tag: "div",
+                    attrs: { "data-slot": "field" },
+                    children: [
+                      {
+                        tag: "label",
+                        attrs: {
+                          "data-slot": "field-label",
+                          id: "tabs-manual-code-label",
+                          for: "tabs-manual-code-input",
+                        },
+                        children: ["Source"],
+                      },
+                      {
+                        tag: "input",
+                        attrs: {
+                          "data-slot": "input",
+                          "data-filled": "",
+                          id: "tabs-manual-code-input",
+                          "aria-labelledby": "tabs-manual-code-label",
+                          value: '<Welcome name="Hollis" unread={3} />',
+                        },
+                      },
+                    ],
+                  },
+                ],
+              },
+            ]}
+          />
         );
       },
     },
@@ -167,24 +164,25 @@ export const doc: ComponentDoc = {
       render() {
         return (
           <Tabs
-            label="Release stages"
+            label="Preferences"
+            defaultValue="general"
             orientation="vertical"
-            defaultValue="build"
+            mountAllPanels={false}
             items={[
               {
-                value: "build",
-                label: "Build",
-                content: [{ tag: "p", children: ["Passed in 3 minutes 40 seconds."] }],
+                value: "general",
+                label: "General",
+                content: ["Choose your language, time zone and the page you start on."],
               },
               {
-                value: "test",
-                label: "Test",
-                content: [{ tag: "p", children: ["Two flaky specs were retried and passed."] }],
+                value: "security",
+                label: "Security",
+                content: ["Manage passkeys, signed-in sessions and recovery codes."],
               },
               {
-                value: "deploy",
-                label: "Deploy",
-                content: [{ tag: "p", children: ["Waiting for an approver."] }],
+                value: "integrations",
+                label: "Integrations",
+                content: ["Connect your calendar and chat apps to get reminders."],
               },
             ]}
           />
@@ -208,12 +206,12 @@ export const doc: ComponentDoc = {
                 {
                   value: "inbox",
                   label: "Inbox",
-                  content: [{ tag: "p", children: ["Back on a tab that exists."] }],
+                  content: ["Back on a tab that exists."],
                 },
                 {
                   value: "drafts",
                   label: "Drafts",
-                  content: [{ tag: "p", children: ["Two drafts, both unsent for a week."] }],
+                  content: ["Two drafts, both unsent for a week."],
                 },
               ]}
             />

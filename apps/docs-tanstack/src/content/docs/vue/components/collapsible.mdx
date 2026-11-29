@@ -11,48 +11,9 @@ Collapsible is a disclosure — a trigger that shows or hides a region. The APG 
 
 `open`/`defaultOpen` control the state, `onOpenChange` reports changes. `disabled` disables the trigger, `variant` is `"default"`, `"card"` or `"ghost"` for the surface, `label` names the trigger, `children` is the revealed content as a `Child[]` description tree, and `id` sets the trigger id.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<Collapsible
-  label="Shipping details"
-  defaultOpen={false}
-  onOpenChange={(open) => console.log(open)}
->
-  {["Orders placed before 15:00 ship the same working day."]}
-</Collapsible>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
 ```vue
 <Collapsible label="Shipping details" :children="body" :on-open-change="changed" />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Collapsible label="Shipping details" children={body} onOpenChange={changed} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Collapsible
-  label="Shipping details"
-  defaultOpen={false}
-  onOpenChange={(open) => console.log(open)}
->
-  {["Orders placed before 15:00 ship the same working day."]}
-</Collapsible>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <Callout>
 Web components do not ship a collapsible element yet; the snippets cover React, Vue, Svelte and Solid.

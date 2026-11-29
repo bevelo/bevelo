@@ -4,11 +4,11 @@
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { defineComponent, h } from "vue";
-import { item } from "@ui-kit/core";
+import { itemPrimitive } from "@ui-kit/core/primitives/item";
 import { createVuePart, createVuePartsRoot } from "../src/parts";
 
-const ItemRoot = createVuePartsRoot(item);
-const ItemDescription = createVuePart(item, "description");
+const ItemRoot = createVuePartsRoot(itemPrimitive);
+const ItemDescription = createVuePart(itemPrimitive, "description");
 
 afterEach(() => {
   document.body.innerHTML = "";

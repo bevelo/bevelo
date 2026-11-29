@@ -1,72 +1,53 @@
 <script lang="ts">
   // One part of a Svelte composition surface: the element is the tag the
-  // component chose for the part (or `as` when the host names one), and its
-  // attributes and listeners are the part's own, projected onto the host
-  // element and kept current by `watchParts`.
+  // primitive chose for the part (or `as` when the host names one), and its
+  // attributes and listeners are the part's own, spread through `partProps`.
   //
-  // @experimental — the composition surface follows the component.
-  import { getContext, onDestroy, onMount } from "svelte";
+  // @experimental — the composition surface follows the primitive.
+  import { getContext } from "svelte";
   import type { Snippet } from "svelte";
-  import {
-    bindPartProjection,
-    descriptionOf,
-    partElement,
-    watchParts,
-  } from "@ui-kit/core";
-  import type { ComponentInstance } from "@ui-kit/core";
-  import type { ComponentFactory, Schema } from "./component";
+  import type { PrimitiveFactory, PrimitiveOptions } from "@ui-kit/core";
+  import { partProps } from "./headless.svelte";
+  import type { PrimitiveHandle } from "./headless.svelte";
 
   let {
     factory,
     name,
     as,
+    index,
+    scope,
     children,
     ...rest
   }: {
-    factory: ComponentFactory<Schema, unknown>;
+    factory: PrimitiveFactory<PrimitiveOptions, unknown, unknown>;
     name: string;
     as?: string;
+    index?: number;
+    scope?: string;
     children?: Snippet;
     [key: string]: unknown;
   } = $props();
 
-  const instance = getContext<ComponentInstance<Schema, unknown> | undefined>(
+  const handle = getContext<PrimitiveHandle | undefined>(
     factory,
   );
-  if (instance === undefined) {
+  if (handle === undefined) {
     throw new Error(
-      `part "${name}": rendered outside its composition root — place it inside the component's Root.`,
+      `part "${name}": rendered outside its composition root — place it inside the primitive's Root.`,
     );
   }
-  const root = instance.element;
-  const resolve = () => {
-    const part = partElement(root, name);
-    return part === undefined ? undefined : descriptionOf(part);
-  };
 
-  const fallback = "div";
-  let tag = $state(resolve()?.tag ?? fallback);
-  let host: HTMLElement | undefined;
-  let projection: ReturnType<typeof bindPartProjection> | undefined;
-
-  onMount(() => {
-    if (host === undefined) {
-      return;
-    }
-    projection = bindPartProjection(host, {
-      resolve,
-      watch: (sync) =>
-        watchParts(root, () => {
-          sync();
-          tag = projection?.description?.tag ?? fallback;
-        }),
-    });
-    tag = projection.description?.tag ?? fallback;
+  const part = $derived.by(() => {
+    void handle.revision;
+    const address: { index?: number; scope?: string } = {};
+    if (typeof index === "number") address.index = index;
+    if (typeof scope === "string") address.scope = scope;
+    return handle.part(name, Object.keys(address).length === 0 ? undefined : address);
   });
-
-  onDestroy(() => projection?.dispose());
 </script>
 
-<svelte:element this={as ?? tag} bind:this={host} {...rest}>
-  {#if children}{@render children()}{/if}
-</svelte:element>
+{#if part}
+  <svelte:element this={as ?? part.tag} {...partProps(part, rest)}>
+    {#if children}{@render children()}{/if}
+  </svelte:element>
+{/if}

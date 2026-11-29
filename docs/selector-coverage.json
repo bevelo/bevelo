@@ -1,10 +1,11 @@
 {
-  "expected": 433,
-  "emitted": 358,
-  "missing": 133,
+  "expected": 504,
+  "emitted": 363,
+  "missing": 148,
   "byComponent": {
     "base": [
       "alert-dialog-backdrop",
+      "alert-dialog-content",
       "alert-dialog-trigger",
       "autocomplete-arrow",
       "autocomplete-group-label",
@@ -20,7 +21,6 @@
       "cart-trigger",
       "checkout-next",
       "city-map-arrow",
-      "color-picker-eye-dropper",
       "color-reset",
       "combobox-arrow",
       "combobox-chips",
@@ -29,12 +29,14 @@
       "command-separator",
       "confirm-button",
       "contacts-action",
+      "content",
       "copy",
       "copy-button",
       "desktop-action",
       "dialog-backdrop",
       "dialog-trigger",
       "drawer-backdrop",
+      "drawer-content",
       "drawer-shortcut",
       "drawer-trigger",
       "file-list-expand",
@@ -96,6 +98,8 @@
       "select-empty",
       "select-separator",
       "share-trigger",
+      "sheet-backdrop",
+      "sheet-content",
       "size-picker-item",
       "sortable-item",
       "suggestions-accept-all",
@@ -104,7 +108,6 @@
       "thread-action",
       "timer-done",
       "timer-trigger",
-      "toast-action",
       "toasts-add",
       "tooltip-arrow",
       "tooltip-shortcut",
@@ -126,6 +129,18 @@
       "drawer-outlet",
       "drawer-title"
     ],
+    "empty-state": [
+      "empty-state-action",
+      "empty-state-description",
+      "empty-state-icon",
+      "empty-state-title"
+    ],
+    "error-state": [
+      "error-state-action",
+      "error-state-description",
+      "error-state-icon",
+      "error-state-title"
+    ],
     "alert-dialog": [
       "alert-dialog-content",
       "alert-dialog-description",
@@ -135,6 +150,15 @@
       "menu-checkbox-item",
       "menu-item",
       "menu-radio-item"
+    ],
+    "sheet": [
+      "sheet-content",
+      "sheet-description",
+      "sheet-title"
+    ],
+    "breadcrumb": [
+      "breadcrumb-page",
+      "breadcrumb-text"
     ],
     "navigation-menu": [
       "navigation-menu-link",
@@ -174,12 +198,18 @@
     "meter": [
       "meter-value"
     ],
+    "native-select": [
+      "native-select-label"
+    ],
     "rating": [
       "rating-radio"
     ],
     "segmented-control": [
       "segmented-control-indicator"
+    ],
+    "select": [
+      "select-trigger-group"
     ]
   },
-  "extra": 82
+  "extra": 31
 }

@@ -106,11 +106,13 @@ function Passport() {
                     .join(", "),
             );
           }}
-          onReject={(file, reason) => {
+          onReject={(rejected) => {
+            const first = rejected[0];
+            if (first === undefined) return;
             setNote(
-              file.name +
+              first.file.name +
                 " refused: " +
-                (reason === "type" ? "not a scan" : "over " + formatFileSize(PASSPORT_LIMIT)),
+                (first.reasons.includes("file-type") ? "not a scan" : "over " + formatFileSize(PASSPORT_LIMIT)),
             );
           }}
         />

@@ -13,41 +13,6 @@ Progress is a progress bar for one value over a range, or for work whose size is
 
 Use indeterminate for work that cannot say how far along it is (a search, a sync); use a value the moment the total is known, even if the estimate is rough.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<Progress label="Upload" value={64} max={100} />
-<Progress label="Syncing" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<Progress label="Upload" :value="64" :max="100" />
-<Progress label="Syncing" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Progress label="Upload" value={64} max={100} />
-<Progress label="Syncing" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Progress label="Upload" value={64} max={100} />
-<Progress label="Syncing" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="web">
-
 ```ts
 import { UiProgressElement } from "@ui-kit/web/elements/progress";
 
@@ -57,9 +22,6 @@ progress.value = 64;
 progress.max = 100;
 root.append(progress);
 ```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <ComponentExample name="progress/basic"
   caption={"A determinate bar with its accessible name provided by label and the value printed beside it by showValue."} />

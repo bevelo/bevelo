@@ -9,10 +9,7 @@ Listbox is a selectable list of options — single or multiple — with grouped 
 
 ## Usage
 
-`options` is the `ListboxOption` list; `multiple` switches between one and many selections. `value`/`defaultValue` hold the selection — a string for single, a string array for multiple — and `onValueChange` reports the new selection. `disabled` disables the whole list, `label` names it, `indicator` shows the check/radio marker, and `id` sets the list's id for an external label.
-
-<FrameworkTabs>
-<FrameworkTab value="react">
+`options` is the `ListboxOption` list — `{ value, label }` rows with optional `group`, `icon` and `disabled`. `multiple` switches between one and many selections. `value`/`defaultValue` hold the selection — a string for single, a string array for multiple — and `onValueChange` reports the new selection. `disabled` disables the whole list, `label` names it, `indicator` shows the check marker in each selected row, and `id` sets the list's id for an external label.
 
 ```tsx
 <Listbox
@@ -22,35 +19,6 @@ Listbox is a selectable list of options — single or multiple — with grouped 
   onValueChange={(value) => console.log(value)}
 />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<Listbox label="Visibility" :options="options" default-value="team" :on-value-change="changed" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Listbox label="Visibility" options={options} defaultValue="team" onValueChange={changed} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Listbox
-  label="Visibility"
-  options={options}
-  defaultValue="team"
-  onValueChange={(value) => console.log(value)}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <Callout>
 Web components do not ship a listbox element yet; the snippets cover React, Vue, Svelte and Solid.
@@ -58,7 +26,7 @@ Web components do not ship a listbox element yet; the snippets cover React, Vue,
 
 ## Focus and Selection
 
-The list is one tab stop with roving focus inside: arrows move the focused option, Enter/Space selects it, and in `multiple` mode Ctrl/Cmd+click or Space toggles without moving focus. Groups label related runs of options; a disabled option is skipped by the arrows but still announced.
+The list is one tab stop with roving focus inside: arrows move the focused option, Enter/Space selects it, and in `multiple` mode Ctrl/Cmd+click or Space toggles without moving focus. Consecutive options that share a `group` name are rendered under a heading; a disabled option is skipped by the arrows but still announced.
 
 `value` accepts a string for single-select and a string array for `multiple` — the shape follows the mode, not a separate prop.
 
@@ -71,8 +39,25 @@ The list is one tab stop with roving focus inside: arrows move the focused optio
 <ComponentExample name="listbox/grouped"
   caption={"Consecutive options with the same group share a heading. The disabled row is still rendered and announced, but navigation, typeahead and selection skip it."} />
 
+## Controlled
+
+Pass `value` and update it in `onValueChange`. The list reports a selection but never changes it on its own — a controlled listbox renders the host's value, so a report the host refuses leaves the selection where it was.
+
 <ComponentExample name="listbox/controlled"
   caption={"With value present the list reports a selection but never changes it; the buttons here are the host and the only way the value moves."} />
+
+## Driving It from a Controller
+
+Create a `createListboxController()` and pass it as `controller`. While mounted it carries the api — `select(value)` to select through the same path a press takes, `setActive(value)` to move the highlight, `values()`/`value()`/`activeValue()` to read state, and `focus()` to put the list back in the tab order's hands — so a button outside the list can move the selection or the focus.
+
+```tsx
+const list = createListboxController();
+
+<button type="button" onClick={() => list.focus()}>
+  Focus the list
+</button>
+<Listbox controller={list} label="Visibility" options={options} />
+```
 
 ## Keyboard
 

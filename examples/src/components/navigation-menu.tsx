@@ -1,15 +1,7 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { NavigationMenu } from "@ui-kit/react";
+import { createNavigationMenuController } from "@ui-kit/react/navigation-menu";
 import type { ComponentDoc } from "../types";
-
-interface NavigationMenuHandle {
-  api: {
-    open(id: string, options?: { focus?: boolean }): void;
-    close(options?: { focus?: boolean }): void;
-    openId(): string | undefined;
-    focusItem(id: string): void;
-  };
-}
 
 export const doc: ComponentDoc = {
   name: "navigation-menu",
@@ -82,12 +74,12 @@ export const doc: ComponentDoc = {
       description:
         "With openId passed in, hovering and pressing report a requested value but the panel only changes when the host writes it back. The buttons here are the host.",
       render() {
-        const navRef = useRef<NavigationMenuHandle | null>(null);
+        const [nav] = useState(createNavigationMenuController);
         const [openId, setOpenId] = useState<string | undefined>("components");
         return (
           <div className="stack">
             <NavigationMenu
-              ref={navRef}
+              controller={nav}
               label="Documentation"
               openId={openId}
               onOpenChange={setOpenId}
@@ -105,10 +97,10 @@ export const doc: ComponentDoc = {
               ]}
             />
             <div className="row">
-              <button type="button" onClick={() => navRef.current?.api.open("learn", { focus: true })}>
+              <button type="button" onClick={() => nav.open("learn", { focus: true })}>
                 Open Learn and focus it
               </button>
-              <button type="button" onClick={() => navRef.current?.api.close({ focus: true })}>
+              <button type="button" onClick={() => nav.close({ focus: true })}>
                 Close
               </button>
             </div>

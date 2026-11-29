@@ -1,5 +1,6 @@
 import { useState, type CSSProperties, type JSX } from "react";
 import { motion, useMotionValue, useMotionValueEvent } from "@ui-kit/react/compat";
+import type { MotionValueFacade } from "@ui-kit/react/compat";
 import type { Experiment } from "../types";
 
 // Drag inside SVG, two coordinate stories at once — the Drag-svg and
@@ -39,8 +40,8 @@ const SVG_FRAME: CSSProperties = {
 
 /** The _dragX/_dragY pair plus the rounded readout a host would chart. */
 function useDragReadout(): {
-  dragX: ReturnType<typeof useMotionValue>;
-  dragY: ReturnType<typeof useMotionValue>;
+  dragX: MotionValueFacade<number>;
+  dragY: MotionValueFacade<number>;
   readout: { x: number; y: number };
 } {
   const dragX = useMotionValue(0);

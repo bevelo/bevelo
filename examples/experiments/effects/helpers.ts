@@ -66,7 +66,7 @@ export function luminance(r: number, g: number, b: number): number {
  * glare or shadow cannot flip the panel. Returns true when the backdrop reads light
  * (dark ink), false when it reads dark (light ink).
  */
-export function glassInkIsDark(samples: readonly number[], cols: number, rows: number, drop = 2): boolean {
+export function glassInkIsDark(samples: readonly number[], _cols: number, _rows: number, drop = 2): boolean {
   const sorted = [...samples].sort((a, b) => a - b);
   const kept = sorted.slice(drop, sorted.length - drop);
   const avg = kept.reduce((sum, v) => sum + v, 0) / Math.max(1, kept.length);

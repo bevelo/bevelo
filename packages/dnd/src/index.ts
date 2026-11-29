@@ -43,6 +43,11 @@ export type {
   KeyboardSensorEvent,
   KeyboardSensorOptions,
   KeyboardSensorState,
+  DragInputActivation,
+  DragInputSensor,
+  DragInputSensorEvent,
+  DragInputSensorOptions,
+  DragInputSensorState,
   PointerSensorEvent,
   PointerSensorOptions,
   PointerSensorState,
@@ -50,7 +55,7 @@ export type {
   SensorReducer,
   SensorResult,
 } from "./sensors";
-export { createKeyboardSensor, createPointerSensor } from "./sensors";
+export { createDragInputSensor, createKeyboardSensor, createPointerSensor } from "./sensors";
 
 export type {
   DragContext,
@@ -69,6 +74,7 @@ export type {
   SortingTransform,
 } from "./sortable";
 export {
+  applyMultiSort,
   applySort,
   horizontalSortingStrategy,
   rectSortingStrategy,
@@ -76,8 +82,16 @@ export {
   verticalSortingStrategy,
 } from "./sortable";
 
-export type { DraggedPreview, DraggedPreviewOptions, MeasuredSource } from "./dom";
-export { announceDrag, draggedPreview, measureRects, observeRects } from "./dom";
+export type { AutoscrollBindingOptions, DraggedPreview, DraggedPreviewOptions, MeasuredSource } from "./dom";
+export {
+  announceDrag,
+  startAutoscroll,
+  draggedPreview,
+  measureLayoutRects,
+  measureRects,
+  observeLayoutRects,
+  observeRects,
+} from "./dom";
 
 // dnd.modifiers: a pure rect transform applied to the proposed position before the
 // session resolves a target, so collision, sortable order and preview all agree.
@@ -96,6 +110,7 @@ export {
 export type { Axis, BoardMove, BoardState, Container, Insertion, ItemRect } from "./multi-container";
 export {
   applyBoardMove,
+  axisOf,
   containerAt,
   insertionFor,
   moveAcrossContainers,

@@ -9,10 +9,7 @@ Toolbar is a row of actions — the APG toolbar pattern. One tab stop with rovin
 
 ## Usage
 
-`items` is the `ToolbarItem` list — each holds a `value`, `label` and optional icon/disabled state. `orientation` is `"horizontal"` or `"vertical"`, `onClick` (aliased `onAction`) reports the pressed item's value, `disabled` disables the whole bar, and `label` names the toolbar landmark.
-
-<FrameworkTabs>
-<FrameworkTab value="react">
+`items` is the `ToolbarItem` list — a button holds `value`, `label` and optional `icon`/`disabled`, and `kind` changes the entry to a `"link"` (with `href`), an `"input"` (with `text`, `placeholder` and `onInput`), a `"separator"`, or a `"group"` that nests its own `items` and can disable them together. `orientation` is `"horizontal"` or `"vertical"`, `onClick` (aliased `onAction`) reports the activated item's value, `disabled` disables the whole bar, and `label` names the toolbar landmark.
 
 ```tsx
 <Toolbar
@@ -20,39 +17,12 @@ Toolbar is a row of actions — the APG toolbar pattern. One tab stop with rovin
   items={[
     { value: "bold", label: "Bold" },
     { value: "italic", label: "Italic" },
-    { value: "link", label: "Link" },
+    { kind: "separator", value: "s1" },
+    { value: "link", label: "Insert link" },
   ]}
   onClick={(value) => apply(value)}
 />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<Toolbar label="Editor" :items="tools" :on-click="apply" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Toolbar label="Editor" items={tools} onClick={apply} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Toolbar
-  label="Editor"
-  items={tools}
-  onClick={(value) => apply(value)}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <Callout>
 Web components do not ship a toolbar element yet; the snippets cover React, Vue, Svelte and Solid.
@@ -60,19 +30,44 @@ Web components do not ship a toolbar element yet; the snippets cover React, Vue,
 
 ## Roving Focus, Not Roving Selection
 
-The toolbar is one tab stop; arrows move focus between items without activating them — Enter/Space presses the focused item. `items` can mix buttons, toggles and menus; `onClick` reports the item's `value` so the host dispatches. `orientation` flips the arrow axis.
+The toolbar is one tab stop; arrows move focus between items without activating them — Enter/Space presses the focused item. A link keeps its navigation behavior and a text input keeps its caret keys: at the matching end of the field, with no text selected, an arrow moves to the next item. `onClick` reports the item's `value` so the host dispatches; `orientation` flips the arrow axis.
 
 <ComponentExample name="toolbar/basic"
   caption={"One tab stop, arrows move, Enter or a click activates. The disabled item is skipped by the keyboard and cannot be activated."} />
 
+## Vertical
+
+Set `orientation="vertical"` to move with Up and Down, like a canvas tool palette. The layout is the host's: the component sets the arrow axis and `aria-orientation`, and `data-orientation` on the root lets one stylesheet lay out both directions.
+
 <ComponentExample name="toolbar/vertical"
   caption={"orientation=\"vertical\" swaps the arrow pair to Up and Down. The look is the host's: the shipped stylesheet sets display: flex without a vertical rule, so these buttons still flow horizontally here."} />
+
+## Disabled
+
+Set `disabled` on the toolbar to remove every item's tab stop and refuse both pointer and keyboard activation — the roving engine is gone, so there is nothing to focus and nothing to report. A single disabled item inside an enabled bar is still announced but skipped by the arrows; a `kind: "group"` entry can disable its own `items` without touching the rest.
 
 <ComponentExample name="toolbar/disabled"
   caption={"Disabling the group is not a look: the roving engine is removed, so there is no tab stop, no arrows and no report when a button is pressed."} />
 
+## Icons
+
+An item's `icon` is description content rendered before the label, hidden from assistive technology because the label already names the button.
+
 <ComponentExample name="toolbar/icons"
   caption={"icon takes description children, so an icon is rendered by the same tree the rest of the component uses; it is hidden from assistive technology because the label already names the button."} />
+
+## Driving It from a Controller
+
+Create a `createToolbarController()` and pass it as `controller`. While mounted it carries the api — `focusItem(value)` moves the toolbar's tab stop to a named item, the way an Alt+F10 shortcut in an editor does. Create one controller per toolbar.
+
+```tsx
+const bar = createToolbarController();
+
+<button type="button" onClick={() => bar.focusItem("bold")}>
+  Focus Bold
+</button>
+<Toolbar controller={bar} label="Editor" items={items} onAction={apply} />
+```
 
 ## Keyboard
 

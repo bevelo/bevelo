@@ -3,7 +3,7 @@ title: State and events
 description: Snippet children moved into the content slot, event aliases, the generic composition parts, and which grouping component to use.
 ---
 
-The adapter is one component for every wrapper: it creates the instance from the schema props, places the component's element inside a container Svelte owns on mount, and runs `instance.update()` plus `flush()` in an `$effect`. Svelte never diffs the component's internals; `onDestroy` disposes the instance.
+Every wrapper composes the same headless surface: `usePrimitive` creates the instance from the props getter, each part renders as a Svelte element carrying `partProps(part, rest)`, and state changes re-read the parts through the handle's revision. Svelte owns every node; the primitive owns attributes and listeners. Destroying the component disposes the instance.
 
 ```svelte
 <script lang="ts">
@@ -31,7 +31,7 @@ The schema names callbacks the DOM-idiom way (`onClick`, `onChange`, `onInput`),
 
 ## Children: a snippet moved into the slot
 
-Svelte has no portal, so the adapter renders your `children` snippet in a span of its own and, on mount, **moves that span** into the component's content slot. Moving rather than copying keeps the snippet's anchor nodes — and its reactivity — live where the component needs them.
+Your `children` snippet composes inside the component's parts like any other Svelte content — the snippet keeps its anchor nodes and reactivity because it never leaves Svelte's ownership. Overlay components portal their panel into the layer root through the adapter's `portal` action; the content itself is still yours.
 
 ```svelte
 <Dialog {open}>
@@ -43,16 +43,16 @@ A component whose `children` prop is a list also accepts a description array (`C
 
 ## Composition parts
 
-Svelte's composition surface is generic rather than per-component: `PartsRoot` creates the instance from a core factory and provides it through context, and `PartsPart` names the `data-part` to borrow. The kit renders its own description DOM — detached for inline components, in the layer root for portalled ones; your element takes the part's contract attributes and listeners, projected on mount and restored on destroy. You write the markup; the part lends it the behaviour. A part outside its root throws.
+Svelte's composition surface is generic rather than per-component: `PartsRoot` creates the instance from a primitive factory and provides it through context, and `PartsPart` names the `data-part` to borrow. The kit renders its own description DOM — detached for inline components, in the layer root for portalled ones; your element takes the part's contract attributes and listeners, projected on mount and restored on destroy. You write the markup; the part lends it the behaviour. A part outside its root throws.
 
 ```svelte
 <script lang="ts">
-  import { item } from "@ui-kit/core";
+  import { itemPrimitive } from "@ui-kit/core";
   import { PartsRoot, PartsPart } from "@ui-kit/svelte";
 </script>
 
-<PartsRoot factory={item} description="the desc">
-  <PartsPart factory={item} name="description">hello</PartsPart>
+<PartsRoot factory={itemPrimitive} description="the desc">
+  <PartsPart factory={itemPrimitive} name="description">hello</PartsPart>
 </PartsRoot>
 ```
 

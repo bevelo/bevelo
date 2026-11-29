@@ -19,8 +19,8 @@
 //    container and consumes the props its schema declares, so aria-expanded,
 //    aria-controls and a pointer handler handed to <PopoverTrigger><Button/></>
 //    would be swallowed. The trigger therefore resolves the element from the ref
-//    value (a DOM element for an intrinsic child, instance.element for a kit
-//    component) and writes the attributes and the click listener directly. That
+//    value (the element itself, for an intrinsic child or a kit component) and
+//    writes the attributes and the click listener directly. That
 //    keeps the observable contract ("the host's element carries aria-expanded /
 //    aria-controls and toggles") true for both kinds of child, and it is why the
 //    click listener is registered in the capture phase: it must run before the
@@ -31,9 +31,9 @@
 // 3. The panel's id is written onto the mounted panel element. @ui-kit/core's
 //    popover schema has no id prop (the panel is a portalled dialog with no name
 //    of its own), so aria-controls would point at nothing. The root generates an
-//    id and assigns it to the panel through the wrapper's instance ref in a
-//    layout effect; the wrapper's ref value is the instance, whose element is the
-//    portalled panel. That is the one DOM fact the schema cannot express.
+//    id and assigns it to the panel through the wrapper's ref in a layout
+//    effect; the ref value is the portalled panel element. That is the one DOM
+//    fact the schema cannot express.
 //
 // 4. The open boolean is the root's, and the surface is always driven with it
 //    (never defaultOpen). The trigger's aria-expanded and the panel therefore
@@ -190,21 +190,12 @@ function assignRef<T>(ref: Ref<T> | undefined, value: T | null): void {
 /**
  * The DOM element behind a ref value.
  *
- * An intrinsic child hands React the element itself. A kit component hands the
- * wrapper's instance, whose `element` is the node the component rendered (for
- * Button, the button itself). Both are anchors the positioning engine can use.
+ * An intrinsic child hands React the element itself, and a kit component's ref
+ * hands over the node it rendered (for Button, the button itself). Both are
+ * anchors the positioning engine can use.
  */
 function resolveElement(value: unknown): HTMLElement | null {
-  if (value instanceof HTMLElement) {
-    return value;
-  }
-  if (value !== null && typeof value === "object" && "element" in value) {
-    const element = (value as { element?: unknown }).element;
-    if (element instanceof HTMLElement) {
-      return element;
-    }
-  }
-  return null;
+  return value instanceof HTMLElement ? value : null;
 }
 
 /** The trigger's one child element, or a message naming the mistake. */
@@ -246,9 +237,6 @@ function usePopoverRoot(part: string): PopoverRoot {
   }
   return root;
 }
-
-/** The wrapper's ref value: an instance whose element is the portalled panel. */
-type PopoverInstance = { readonly element: HTMLElement };
 
 // ---------------------------------------------------------------------------
 // The parts
@@ -389,7 +377,7 @@ export function Popover(props: PopoverProps): ReactElement {
   const open = controlledOpen ?? uncontrolledOpen;
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const panelId = "ui-popover-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const surface = useRef<PopoverInstance | null>(null);
+  const surface = useRef<HTMLElement | null>(null);
 
   const request = (next: boolean): void => {
     if (controlledOpen === undefined) {
@@ -404,14 +392,14 @@ export function Popover(props: PopoverProps): ReactElement {
   // The panel's id. The core schema has no id prop, so it is written onto the
   // mounted element; a closed panel keeps its element, so one pass is stable.
   useLayoutEffect(() => {
-    const element = surface.current?.element;
+    const element = surface.current;
     if (element) {
       element.id = panelId;
     }
   });
 
-  const setSurfaceRef = useCallback((value: unknown) => {
-    surface.current = (value as PopoverInstance | null) ?? null;
+  const setSurfaceRef = useCallback((element: HTMLElement | null) => {
+    surface.current = element;
   }, []);
 
   const content = findPart(children, PopoverContent);

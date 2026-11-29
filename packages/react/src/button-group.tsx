@@ -1,10 +1,10 @@
 // ButtonGroup — several buttons as one labelled unit.
 //
-// A group is ARIA and CSS, not behaviour, so this is a React-level layout
-// primitive rather than a @ui-kit/core component: it renders one element and the
-// children the host put in it, and nothing else. The name belongs to the group,
-// which is what makes a screen reader announce "Text style, group" instead of
-// three unrelated buttons.
+// A group is ARIA and CSS, not behaviour, so this is a headless layout primitive:
+// `buttonGroupPrimitive` owns the role, the name, the orientation and the
+// data-attached flag, and React renders one element and the children the host put
+// in it, and nothing else. The name belongs to the group, which is what makes a
+// screen reader announce "Text style, group" instead of three unrelated buttons.
 //
 // It deliberately does not manage focus. Tab reaches every button in DOM order
 // and the arrow keys stay the host's business. A roving group (one tab stop,
@@ -14,20 +14,20 @@
 // do their own thing (an editor toolbar, a split button, a group of links), and
 // a group that announces itself as one control would then be lying.
 //
-// `render` replaces the container element. The props it receives are built the
-// same way a generated wrapper's render path builds them - reactAttributes over
-// the group's role, name, orientation and data-attached - so a host that spreads
-// them keeps exactly the attributes the stylesheet and the accessibility tree
-// key on, and loses nothing but the div. The state is the primitive layer's
-// snapshot with the group's own facts (`orientation`, `attached`) alongside it;
-// a group has no machine, so the rest of the snapshot is the empty value.
+// `render` replaces the container element. The props it receives are the part's:
+// the group's role, name, orientation and data-attached, plus the host's own
+// class/data and the children, so a host that spreads them keeps exactly the
+// attributes the stylesheet and the accessibility tree key on and loses nothing
+// but the div. The state is the primitive's snapshot with the group's own facts
+// (`orientation`, `attached`) alongside it; a group has no machine, so the rest
+// of the snapshot is the empty value.
 //
 // @stable — follows semver.
 
 import type { ReactElement, ReactNode, Ref } from "react";
-import { reactAttributes } from "./describe";
-import { renderElement } from "./primitive";
-import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
+import { buttonGroupPrimitive } from "@ui-kit/core/primitives/button";
+import { usePart, usePrimitive } from "./headless";
+import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 
 /**
  * Attributes a host may pass through. `data-*` is the stylesheet's API (there is
@@ -91,43 +91,29 @@ export function ButtonGroup({
   render,
   ...data
 }: ButtonGroupProps): ReactElement {
-  // `label` is required by the type, but JavaScript (or a spread from
-  // untyped data) can still hand over an empty string. `aria-label=""` is an
-  // empty name rather than a missing one, so it is omitted when empty: the
-  // failure stays visible in the DOM and in the accessibility tree instead of
-  // being silently papered over.
-  //
-  // The host's `data-*` keep React's own attribute semantics (they are spread
-  // first, as the JSX spread was); the kit's attributes go through
-  // reactAttributes, which is the translation the server renderer and the
-  // generated wrappers' render path use. The kit's values win where a name
-  // collides - the group cannot stop being a group - and both paths read one
-  // list.
-  const part: PartHostProps<PrimitiveState> = {
-    ...data,
-    ...reactAttributes("div", {
-      role: "group",
-      ...(label === "" ? {} : { "aria-label": label }),
-      "aria-orientation": orientation,
-      ...(attached ? { "data-attached": "" } : {}),
-      ...(className === undefined ? {} : { class: className }),
-    }),
-    ...(ref === undefined ? {} : { ref }),
-    children,
-  };
-  const state: PrimitiveState = {
-    state: undefined,
-    disabled: false,
-    pending: false,
-    busy: false,
-    open: false,
-    pressed: false,
-    checked: false,
-    selected: false,
-    expanded: false,
-    value: undefined,
+  // `label` is required by the type, but JavaScript (or a spread from untyped
+  // data) can still hand over an empty string. The primitive omits
+  // `aria-label=""`: an empty name is not a missing one, so the failure stays
+  // visible in the DOM and in the accessibility tree instead of being papered
+  // over.
+  const handle = usePrimitive(buttonGroupPrimitive, {
+    label: label ?? "",
     orientation,
     attached,
-  };
-  return renderElement("div", part, render, state) as ReactElement;
+  });
+  // The host's `data-*` keep React's own attribute semantics; the kit's
+  // attributes come from the primitive. The adapter merges the two, so a host
+  // class joins, the ref chains, and the group still has its role, name and
+  // orientation even when a spread only carries data.
+  return usePart(
+    handle as never,
+    "root",
+    {
+      ...data,
+      ...(className === undefined ? {} : { className }),
+      ...(ref === undefined ? {} : { ref }),
+      children,
+    },
+    render as never,
+  ) as ReactElement;
 }

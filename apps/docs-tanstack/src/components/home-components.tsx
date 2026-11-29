@@ -17,7 +17,7 @@ import {
   Toolbar,
   Tree,
 } from "@ui-kit/react";
-import type { Token } from "@ui-kit/core/token-input";
+import type { PrimitiveToken as Token } from "@ui-kit/core/token-input";
 import type { ToolbarItem, TreeItem } from "@ui-kit/core";
 import { useState } from "react";
 

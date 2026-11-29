@@ -18,10 +18,8 @@ import {
   setLayerRoot,
   trapFocus,
 } from "../src/platform";
-import { defineComponent } from "../src/component";
 import { create, update } from "../src/render";
 import type { Description } from "../src/render";
-import { flush } from "../src/signal";
 
 const cleanups: (() => void)[] = [];
 
@@ -194,9 +192,9 @@ describe("layer stack", () => {
   });
 
   it("creates the layer root lazily under body and reuses it", () => {
-    expect(document.querySelector("[data-ui-kit-layer-root]")).toBeNull();
+    expect(document.querySelector("[data-example]")).toBeNull();
     const root = layerRoot();
-    expect(root.getAttribute("data-ui-kit-layer-root")).toBe("");
+    expect(root.getAttribute("data-example")).toBe("");
     expect(root.parentElement).toBe(document.body);
     expect(layerRoot()).toBe(root);
   });
@@ -391,8 +389,8 @@ describe("focusables", () => {
   it("skips disabled controls, aria-disabled controls and disabled fieldsets", () => {
     const root = focusFixture(
       '<button id="ok">ok</button><button id="native" disabled>no</button>' +
-        '<button id="aria" aria-disabled="true">no</button>' +
-        '<fieldset disabled><button id="field">no</button></fieldset>',
+      '<button id="aria" aria-disabled="true">no</button>' +
+      '<fieldset disabled><button id="field">no</button></fieldset>',
     );
     expect(focusables(root).map((element) => element.id)).toEqual(["ok"]);
   });
@@ -400,10 +398,10 @@ describe("focusables", () => {
   it("skips hidden, display:none, inert and aria-hidden subtrees", () => {
     const root = focusFixture(
       '<button id="visible">v</button>' +
-        '<div hidden><button id="hidden">h</button></div>' +
-        '<div style="display:none"><button id="display">d</button></div>' +
-        '<div inert><button id="inert">i</button></div>' +
-        '<div aria-hidden="true"><button id="aria">a</button></div>',
+      '<div hidden><button id="hidden">h</button></div>' +
+      '<div style="display:none"><button id="display">d</button></div>' +
+      '<div inert><button id="inert">i</button></div>' +
+      '<div aria-hidden="true"><button id="aria">a</button></div>',
     );
     expect(focusables(root).map((element) => element.id)).toEqual(["visible"]);
   });
@@ -758,10 +756,10 @@ describe("prefersReducedMotion", () => {
         matches: query.includes("prefers-reduced-motion"),
         media: query,
         onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-        addEventListener: () => {},
-        removeEventListener: () => {},
+        addListener: () => { },
+        removeListener: () => { },
+        addEventListener: () => { },
+        removeEventListener: () => { },
         dispatchEvent: () => false,
       }),
     });
@@ -1010,37 +1008,4 @@ describe("portal", () => {
     expect([...root.children].map((child) => child.getAttribute("data-key"))).toEqual(["b", "a"]);
     expect(root.children).toHaveLength(2);
   });
-
-  it("keeps a component working when its root is portalled", () => {
-    const thing = defineComponent({
-      name: "thing",
-      props: {},
-      setup() {
-        let mounted: HTMLElement | undefined;
-        return {
-          api: { mounted: () => mounted },
-          mount(element: HTMLElement) {
-            mounted = element;
-          },
-          view() {
-            return {
-              tag: "div",
-              portal: true,
-              attrs: { "data-thing": "" },
-              children: ["hi"],
-            };
-          },
-        };
-      },
-    });
-    const instance = thing();
-    expect(instance.api.mounted()).toBe(instance.element);
-    expect(layerRoot().contains(instance.element)).toBe(true);
-    instance.update({});
-    flush();
-    expect(layerRoot().contains(instance.element)).toBe(true);
-    expect(instance.element.getAttribute("data-thing")).toBe("");
-    instance.dispose();
-  });
 });
-

@@ -27,7 +27,7 @@
 
 import { createElement, Fragment } from "react";
 import type { ReactNode } from "react";
-import type { AttrValue, Child, Description } from "@ui-kit/core";
+import type { AttrValue, Child } from "@ui-kit/core";
 
 /** HTML attribute -> the prop name React wants. */
 const REACT_ATTRIBUTES: Record<string, string> = {
@@ -133,6 +133,19 @@ function styleObject(style: string): Record<string, string> {
     if (property === "" || value === "") {
       continue;
     }
+    // A custom property keeps its name exactly. The camelCase rule below is for CSS
+    // property names, which React spells in JS camelCase; a custom property is an
+    // identifier, and React writes it through `setProperty`.
+    //
+    // Running one through that rule turned `--color-area-background` into
+    // `ColorAreaBackground`: the leading-dash strip ate one of the two dashes, camelCasing
+    // ate the rest, and the declaration landed on the element as an unknown style key.
+    // Measured on the composed colour picker: the area's gradient never reached the DOM and
+    // the element painted its checkerboard fallback.
+    if (property.startsWith("--")) {
+      out[property] = value;
+      continue;
+    }
     // `background-color` and `-webkit-line-clamp` both become camelCase, and a
     // leading dash turns the second segment into the capital (`WebkitLineClamp`).
     const name = property
@@ -213,6 +226,25 @@ function childNode(child: Child, index: number): ReactNode {
 }
 
 /**
+ * Whether a value is the description list a component used to take: a list of
+ * description objects and plain text, never React elements.
+ */
+export function isDescriptionList(value: unknown): value is readonly Child[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (child) =>
+        child === null ||
+        child === undefined ||
+        child === false ||
+        typeof child === "string" ||
+        typeof child === "number" ||
+        (typeof child === "object" && "tag" in child),
+    )
+  );
+}
+
+/**
  * One description as a React element.
  *
  * A portalled description is rendered where it is: the server cannot move a node
@@ -221,7 +253,13 @@ function childNode(child: Child, index: number): ReactNode {
  * names, which is the one place this mapping beats the DOM renderer's old
  * `createElement` behaviour.
  */
-export function descriptionNode(description: Description, key?: number | string): ReactNode {
+export function descriptionNode(description: Child, key?: number | string): ReactNode {
+  if (description === null || description === undefined || description === false) {
+    return null;
+  }
+  if (typeof description === "string" || typeof description === "number") {
+    return description;
+  }
   const children = description.children ?? [];
   const props: ReactAttributes = {
     ...reactAttributes(description.tag, description.attrs),

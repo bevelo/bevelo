@@ -5,14 +5,11 @@ description: "A hierarchical list — files, org charts, nested settings — wit
 
 <ComponentMeta component="tree" />
 
-Tree is a hierarchical list — files, org charts, nested settings — with expand/collapse, single selection and roving focus. The APG tree view pattern.
+Tree is a hierarchical list — files, org charts, nested settings — with expand/collapse, single selection and roving focus. The APG tree view pattern. Use it when items have children; a flat list is a [Listbox](/docs/components/listbox).
 
 ## Usage
 
-`items` is the `TreeItem` hierarchy — each node can hold `children`. `selected`/`defaultExpanded` control the state: `selected` is the chosen node's id, `expanded` is the list of open node ids, and `onSelect`/`onExpandedChange` report changes. `indent` sets the per-level offset, `disabled` disables the whole tree, and `label` names it.
-
-<FrameworkTabs>
-<FrameworkTab value="react">
+`items` is the `TreeItem` hierarchy — each node has an `id`, a `label` and optional `children`, plus an optional `disabled` flag and an initial `expanded` flag. `expanded`/`defaultExpanded` decide which branches are open, `onExpandedChange` reports the full id list, and `selected` is the host's chosen id: the tree reports `onSelect` and never changes the selection itself. `indent` sets the per-level offset in pixels, `disabled` disables the whole tree, and `label` names it.
 
 ```tsx
 <Tree
@@ -25,54 +22,10 @@ Tree is a hierarchical list — files, org charts, nested settings — with expa
 />
 ```
 
-</FrameworkTab>
-<FrameworkTab value="vue">
+The full hierarchy lives in `items`, including collapsed branches, so keyboard navigation, counts and a screen reader's `aria-level`/`aria-expanded` know the whole tree even when only part of it shows.
 
-```vue
-<Tree
-  label="Files"
-  :items="files"
-  :selected="selected"
-  :default-expanded="['src']"
-  :on-select="pick"
-  :on-expanded-change="expanded"
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Tree
-  label="Files"
-  items={files}
-  {selected}
-  defaultExpanded={["src"]}
-  onSelect={pick}
-  onExpandedChange={expanded}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Tree
-  label="Files"
-  items={files}
-  selected={selected()}
-  defaultExpanded={["src"]}
-  onSelect={setSelected}
-  onExpandedChange={setExpanded}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
-<Callout>
-Web components do not ship a tree element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
+<ComponentExample name="tree/basic"
+  caption={"Two branches start open. Arrows move, Right and Left expand and collapse, Enter or Space selects, and the selection is rendered by the host from onSelect."} />
 
 ## Expanded and Selected Are Different Sets
 
@@ -80,11 +33,12 @@ Web components do not ship a tree element yet; the snippets cover React, Vue, Sv
 
 Arrow keys move between visible nodes — Right expands or moves to the first child, Left collapses or moves to the parent, Up/Down walk the visible order.
 
-<ComponentExample name="tree/basic"
-  caption={"Two branches start open. Arrows move, Right and Left expand and collapse, Enter or Space selects, and the selection is rendered by the host from onSelect."} />
-
 <ComponentExample name="tree/controlled-expansion"
   caption={"Passing expanded hands the open set to the host, so buttons outside the tree can open every branch or close them all and the tree renders exactly that."} />
+
+## Disabled
+
+`disabled` on the tree removes its tab stop, refuses every key and press, and stops reports — but it still renders, so a host that needs the state visible can show it. `disabled` on an item is inherited by its descendants: a disabled branch's children are announced as disabled too and none of them is focusable or selectable.
 
 <ComponentExample name="tree/disabled"
   caption={"A disabled tree renders its rows and the selected one but has no tab stop, no keys and no reports, so a host that needs the state visible can still show it."} />

@@ -1,4 +1,3 @@
-import { cn } from "cn";
 import Link from "fumadocs-core/link";
 
 // Ported from the reference docs' component-grid.tsx Card: the one card a

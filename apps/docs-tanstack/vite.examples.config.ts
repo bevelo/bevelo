@@ -96,7 +96,21 @@ const only = process.env.EXAMPLES_ONLY?.split(",");
 // example embeds for its own sake (Calendar inside a date picker) is added by
 // name in EXTRA_STYLESHEETS below.
 const sharedStylesheets = ["styles/tokens.css", "styles/base.css", "src/styles.css"];
-const EXTRA_STYLESHEETS: Record<string, string[]> = {};
+
+/**
+ * Example entries whose component's sheet is not their own name.
+ *
+ * The ported modules are the reference's examples written against the same component
+ * under a distinct registry name (`color-picker-ported` documents `ColorPicker`), so the
+ * sheet that paints them is `color-picker.css`. Without this the page loaded only the
+ * shared sheets and every part rendered unstyled: measured a 320×0 area, 0×0 sliders and
+ * `background: none` on all of them.
+ */
+const EXTRA_STYLESHEETS: Record<string, string[]> = {
+  "color-picker-ported/basic": ["color-picker"],
+  "color-picker-ported/swatches": ["color-picker"],
+  "color-picker-ported/disabled": ["color-picker"],
+};
 
 const stylesheets = new Map(
   globSync(["styles/components/*.css"], { cwd: examplesDir })

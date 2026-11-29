@@ -3,31 +3,28 @@ title: Custom parts
 description: Build your own composition surface on the primitive layer.
 ---
 
-The generated `XxxRoot`/`XxxPart` files are thin wrappers over three exports from `@ui-kit/react`'s primitive layer. Reach for them when a component's surface does not cover your layout — a part the catalog does not name, a different grouping, a wrapper that needs the instance itself.
+The generated `XxxRoot`/`XxxPart` files are thin wrappers over two exports from `@ui-kit/react`'s primitive layer. Reach for them when a component's surface does not cover your layout — a part the catalog does not name, a different grouping, a wrapper that needs the instance itself.
 
 ```tsx
 import { usePart, usePrimitive } from "@ui-kit/react";
-import { card } from "@ui-kit/core";
+import { cardPrimitive } from "@ui-kit/core";
 
 function CoverCard({ title, children }: { title: string; children?: React.ReactNode }) {
   // card renders its title and action parts only when the matching props
   // are non-empty, so the instance has to be created with them set.
-  const handle = usePrimitive(card, { title, action: ["Share"] });
+  const handle = usePrimitive(cardPrimitive, { title, action: ["Share"] });
   return (
     <section>
-      {usePart("root", handle)}
-      <header>{usePart("title", handle, { children: title })}</header>
+      {usePart(handle, "root")}
+      <header>{usePart(handle, "title", { children: title })}</header>
       <div className="cover-body">{children}</div>
-      {usePart("action", handle)}
+      {usePart(handle, "action")}
     </section>
   );
 }
 ```
 
-- `usePrimitive(factory, options)` creates the instance from the component's own props and returns a handle: `instance`, `props`, `state`, `api` — nothing else is public.
-- `usePart(name, handle, props?, render?, options?)` renders one part as a `ReactNode`. It throws a descriptive error when the component has no such part, merges the part's own props under yours, and falls back to the component's slot content when you pass no children. `render` and function-`children` are `usePart`'s own channels (they go through `renderElement`); the generated `XxxPart` components do not forward them. `options` accepts an index or scope when a name matches more than once.
-- `usePrimitivePart(factory, instance, props)` is the lower-level view — the store, slots and resolved root description, returned as the `PrimitivePart` type — for hosts building their own part renderer.
+- `usePrimitive(factory, options)` creates the instance from the component's own props and returns a handle carrying `instance`, the resolved `options`, and the live `state` and `api`.
+- `usePart(handle, name, props?, render?, options?)` renders one part as a `ReactNode`. It throws a descriptive error when the primitive has no such part, merges the part's own attributes under yours, and falls back to the part's slot content when you pass no children. `render` replaces the element the part would render as. `options` accepts an index or scope when a name matches more than once.
 
-`presentIn(handle)` provides the instance to generated parts, which is how the shipped `XxxRoot` components are built — compose generated parts under a custom root the same way.
-
-The contract is unchanged: parts resolve by `data-part` name against the live element (falling back to the description on a server render), and everything the part owns — attributes, listeners, ARIA — comes from the component, not from you.
+The contract is unchanged: everything the part owns — attributes, listeners, ARIA — comes from the primitive, not from you. Parts that carry listeners React cannot express (capture phases, non-delegated events) are attached through the part's ref, so the same element is safe on a server render and after hydration.

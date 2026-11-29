@@ -11,23 +11,6 @@ DatePicker is a text field with a calendar popup — type a date or pick one fro
 
 `value`/`defaultValue` hold the `CivilDate`, `onValueChange` reports it (or `undefined` when cleared). `min`/`max` bound the pickable range, `presets` add shortcut buttons ("Today", "Next week"), `clearable` adds a clear button, `open`/`defaultOpen`/`onOpenChange` manage the popup, `locale` and `weekStartsOn` localize, `today` marks today, `hint` adds helper text, and `label` names the field.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<DatePicker
-  label="Due date"
-  defaultValue={undefined}
-  min={today}
-  presets={[{ id: "today", label: "Today", date: today }]}
-  clearable
-  onValueChange={(date) => console.log(date)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
 ```vue
 <DatePicker
   label="Due date"
@@ -37,30 +20,6 @@ DatePicker is a text field with a calendar popup — type a date or pick one fro
   :on-value-change="pick"
 />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<DatePicker label="Due date" min={today} {presets} clearable onValueChange={pick} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<DatePicker
-  label="Due date"
-  defaultValue={undefined}
-  min={today}
-  presets={presets}
-  clearable
-  onValueChange={(date) => console.log(date)}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <Callout>
 Web components do not ship a date-picker element yet; the snippets cover React, Vue, Svelte and Solid.

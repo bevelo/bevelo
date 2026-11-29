@@ -2,18 +2,19 @@
 // direction lock, momentum, snap-to-origin and DndContext integration. Split
 // out of compat.tsx; the engine's drag controller does the physics, this hook
 // is the React wiring between props, gesture state and the controller.
+//
+// @stable — follows semver.
 
 import { useContext, useRef } from "react";
 import { inertiaSegment, springSegment } from "@ui-kit/motion";
 import type { PanGestureInfo } from "@ui-kit/motion";
-import type { Driver } from "@ui-kit/motion";
-import type { FrameLoop, Point, Rect } from "@ui-kit/runtime";
+import type { FrameLoop } from "@ui-kit/runtime";
 import { createDragController, createDragSpace } from "@ui-kit/dnd";
-import type { DragSpace } from "@ui-kit/dnd";
-import { DragContext, useDragContext } from "./compat-dnd";
+import { DragContext } from "./compat-dnd";
 import type { MotionValueFacade } from "./compat-facades";
-import { compatFrame, createBrowserDriver, refuse } from "./compat-internal";
-import { useIsomorphicLayoutEffect } from "./use-component";
+import type { Stage } from "@ui-kit/motion";
+import { compatFrame, createBrowserDriver } from "./compat-internal";
+import { useIsomorphicLayoutEffect } from "./primitive";
 
 /**
  * The dragTransition prop's physics subset: what the inertia segment reads.
@@ -30,6 +31,13 @@ export interface DragTransitionOptions {
   readonly timeConstant?: number | undefined;
   readonly bounceStiffness?: number | undefined;
   readonly bounceDamping?: number | undefined;
+}
+
+export interface DragPosition {
+  readonly x: number;
+  readonly y: number;
+  readonly translateX?: number;
+  readonly translateY?: number;
 }
 
 export interface DragHookOptions {
@@ -56,6 +64,9 @@ export interface DragHookOptions {
   readonly dragY?: MotionValueFacade<number> | undefined;
   /** MotionConfig's transformPagePoint, applied to info.point only. */
   readonly transformPoint?: ((point: { readonly x: number; readonly y: number }) => { readonly x: number; readonly y: number }) | undefined;
+  readonly stage?: { readonly current: Stage | undefined } | undefined;
+  readonly position?: { current: DragPosition } | undefined;
+  readonly blocked?: { readonly current: boolean } | undefined;
   readonly controls?:
     | {
         start?: (
@@ -198,15 +209,25 @@ export function useDragProp(
     });
 
     const writeTransform = (x: number, y: number): void => {
-      node.style.transform =
-        "translate3d(" +
-        String((x + cursorBase.x) * unitScale.x) +
-        "px, " +
-        String((y + cursorBase.y) * unitScale.y) +
-        "px, 0)";
+      const xValue = (x + cursorBase.x) * unitScale.x;
+      const yValue = (y + cursorBase.y) * unitScale.y;
+      const svg = node.namespaceURI === "http://www.w3.org/2000/svg";
+      const next: DragPosition = svg
+        ? { x: xValue, y: yValue, translateX: xValue, translateY: yValue }
+        : { x: xValue, y: yValue };
+      const stage = latest.current.stage?.current;
+      if (stage !== undefined && latest.current.position !== undefined) {
+        latest.current.position.current = next;
+        stage.jump(svg ? "translateX" : "x", next.x);
+        stage.jump(svg ? "translateY" : "y", next.y);
+        stage.request();
+        return;
+      }
+      node.style.transform = "translate3d(" + String(next.x) + "px, " + String(next.y) + "px, 0)";
     };
 
     const stop = controller.subscribe((event) => {
+      if (latest.current.blocked?.current === true) return;
       if (event.type === "start") {
         node.style.transition = "none";
         dragging.current = true;
@@ -250,8 +271,8 @@ export function useDragProp(
         lastSample = { x: next.x, y: next.y, t: now };
         travel = next;
         writeTransform(next.x, next.y);
-        latest.current.dragX?.set(next.x);
-        latest.current.dragY?.set(next.y);
+        latest.current.dragX?.set((next.x + cursorBase.x) * unitScale.x);
+        latest.current.dragY?.set((next.y + cursorBase.y) * unitScale.y);
         latest.current.onDrag?.(event, infoFor(raw, next));
         return;
       }
@@ -296,18 +317,8 @@ export function useDragProp(
             // velocity is px/frame (px per 16.7 ms); the inertia segment wants
             // units per second, so it gets the px/s conversion infoFor applies.
             ? startMomentum(node, rest, { x: velocity.x * 60, y: velocity.y * 60 }, momentum === true ? 0.8 : momentum, resolvedBounds, unitScale, () => {
-                // Momentum writes the transform directly, so the resting offset
-                // is read back off it — travel/cursorBase froze at release. The
-                // written values are local units for SVG, so they divide back
-                // into the px the rest of the drag math uses.
-                const match = /translate3d\(\s*([-\d.]+)px,\s*([-\d.]+)px/.exec(node.style.transform);
-                cursorBase =
-                  match === null
-                    ? rest
-                    : {
-                        x: Number(match[1]) / unitScale.x,
-                        y: Number(match[2]) / unitScale.y,
-                      };
+                const current = latest.current.position?.current;
+                cursorBase = current === undefined ? rest : { x: current.x / unitScale.x, y: current.y / unitScale.y };
                 return cursorBase;
               }, latest.current.transition)
             : false;
@@ -458,13 +469,13 @@ function startSnapBack(node: HTMLElement | SVGElement, from: { x: number; y: num
     const elapsed = driver.scheduler.now() - start;
     const px = x.at(elapsed).value * scale.x;
     const py = y.at(elapsed).value * scale.y;
-    node.style.transform = "translate3d(" + String(px) + "px, " + String(py) + "px, 0)";
+    node.style.transform = "translate3d(" + String(px) + "px, " + String(py) + "px, 0px)";
     if (x.done(elapsed) && y.done(elapsed)) {
       // End on the exact target: a spring's asymptote reports "close enough", and
       // leaving a fraction of a pixel on the element would make the next drag
       // start from an offset.
       node.style.transform =
-        "translate3d(" + String(to.x * scale.x) + "px, " + String(to.y * scale.y) + "px, 0)";
+        "translate3d(" + String(to.x * scale.x) + "px, " + String(to.y * scale.y) + "px, 0px)";
       return;
     }
     driver.scheduler.request(tick);

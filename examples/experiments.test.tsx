@@ -50,6 +50,14 @@ describe("the experiments", () => {
     expect(EXPERIMENTS.length).toBeGreaterThanOrEqual(20);
     const ids = EXPERIMENTS.map((entry) => entry.id);
     expect(new Set(ids).size).toBe(ids.length);
+    const official = EXPERIMENTS.filter((entry) => entry.official === true);
+    expect(official).toHaveLength(153);
+    expect(new Set(official.map((entry) => entry.sourceFile)).size).toBe(153);
+    for (const entry of official) {
+      expect(entry.category).toBeDefined();
+      expect(entry.sourceFile).toMatch(/\.tsx$/);
+    }
+    expect(official.filter((entry) => entry.dependency !== undefined)).toHaveLength(1);
     for (const entry of EXPERIMENTS) {
       expect(entry.title.length).toBeGreaterThan(3);
       expect(entry.blurb.length).toBeGreaterThan(10);

@@ -286,15 +286,16 @@ export function springFromDuration(
   const zeta = clamped <= 0 ? 1 : Math.min(1, Math.max(0.05, Math.abs(log) / Math.sqrt(Math.PI ** 2 + log * log)));
   const mass = 1;
   const targetSeconds = durationMs / 1000;
-  // Stiffness is monotone in settle time: bisection on a log scale converges in
-  // a few dozen solves, and this runs once per transition, not per frame.
+  // Settle time falls as stiffness rises, so a spring that settles too fast is
+  // too stiff. Bisection on a log scale converges in a few dozen solves, and this
+  // runs once per transition, not per frame.
   let lo = 1;
   let hi = 100000;
   for (let i = 0; i < 40; i += 1) {
     const mid = Math.sqrt(lo * hi);
     const seconds = solveSpring({ stiffness: mid, damping: 2 * zeta * Math.sqrt(mid * mass), mass, from: 0, to: 1 }).duration();
-    if (seconds < targetSeconds) lo = mid;
-    else hi = mid;
+    if (seconds < targetSeconds) hi = mid;
+    else lo = mid;
   }
   const stiffness = Math.sqrt(lo * hi);
   return { stiffness, damping: 2 * zeta * Math.sqrt(stiffness * mass), mass };

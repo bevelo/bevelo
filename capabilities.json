@@ -60,7 +60,7 @@
       {
         "id": "motion.layout",
         "status": "owned",
-        "summary": "Layout animation: the FLIP primitives (measure, flipTransform, applyTransform, layoutAnimation) plus the scene that makes them a system — commit(run) measures, runs the host DOM change, measures again, inverts through the style writer and animates every channel to identity, with position/size/shared modes, counter-scaled children, and an interrupted projection starting from the displayed box. A scene can also be cancelled: cancel() stops every projection now and either lands the elements at their real layout position (the default) or freezes them with the offset in place. A scene reports frozen: a cancelled projection that held its offset is a state, and at rest means neither projecting nor frozen.",
+        "summary": "Layout animation: the FLIP primitives (measure, flipTransform, applyTransform, layoutAnimation) plus the scene that makes them a system \u2014 commit(run) measures, runs the host DOM change, measures again, inverts through the style writer and animates every channel to identity, with position/size/shared modes, counter-scaled children, and an interrupted projection starting from the displayed box. A scene can also be cancelled: cancel() stops every projection now and either lands the elements at their real layout position (the default) or freezes them with the offset in place. A scene reports frozen: a cancelled projection that held its offset is a state, and at rest means neither projecting nor frozen.",
         "exports": [
           "measure",
           "flipTransform",
@@ -83,7 +83,7 @@
       {
         "id": "motion.orchestration",
         "status": "owned",
-        "summary": "Stagger, sequence and parallel over the injected clock, plus a value tween — reduced-motion aware and cancellable.",
+        "summary": "Stagger, sequence and parallel over the injected clock, plus a value tween \u2014 reduced-motion aware and cancellable.",
         "exports": [
           "stagger",
           "sequence",
@@ -134,7 +134,7 @@
       {
         "id": "motion.stage",
         "status": "owned",
-        "summary": "A stage is one element's visual state: tracks evaluate in the compute pass and write in the write pass, with present() for the no-animation path a server render and reduced motion need. A track carries continuity — value, velocity, and the segment in flight — so an interruption continues instead of restarting, and launch() lets a host start travel from a velocity it measured (the release of a drag), optionally on a policy of its own. A lane can also be claimed: while something else owns a channel (an accelerated Web Animations run), the stage neither samples nor writes it, and adopt() is how the value the browser reached comes back so the next change travels from the screen.",
+        "summary": "A stage is one element's visual state: tracks evaluate in the compute pass and write in the write pass, with present() for the no-animation path a server render and reduced motion need. A track carries continuity \u2014 value, velocity, and the segment in flight \u2014 so an interruption continues instead of restarting, and launch() lets a host start travel from a velocity it measured (the release of a drag), optionally on a policy of its own. A lane can also be claimed: while something else owns a channel (an accelerated Web Animations run), the stage neither samples nor writes it, and adopt() is how the value the browser reached comes back so the next change travels from the screen.",
         "exports": [
           "createStage",
           "createTrack",
@@ -281,7 +281,7 @@
         "summary": "Pure permutation for sortable lists and an axis-aware strategy.",
         "exports": [
           "applySort",
-          "sortableStrategy"
+          "sortingStrategy"
         ]
       },
       {
@@ -342,7 +342,7 @@
         "status": "owned",
         "summary": "Animated gaps while dragging, provided by the sortable component over the pure ordering: displaced rows tween to their slot on the injected scheduler, superseding from the visible offset, reduced-motion aware.",
         "exports": [
-          "sortable"
+          "sortableStrictPrimitive"
         ],
         "package": "@ui-kit/core"
       },
@@ -357,7 +357,7 @@
       {
         "id": "dnd.controller",
         "status": "owned",
-        "summary": "One drag at a time: pointer in, activation, modifiers once, collision from measured rects, and the order the list would take. Its snapshot answers for an idle list too — the registered order before anything has measured, the order the last drag resolved after one, the starting order after a cancel — because \"the order the list would have\" must not depend on whether a drag has happened yet.",
+        "summary": "One drag at a time: pointer in, activation, modifiers once, collision from measured rects, and the order the list would take. Its snapshot answers for an idle list too \u2014 the registered order before anything has measured, the order the last drag resolved after one, the starting order after a cancel \u2014 because \"the order the list would have\" must not depend on whether a drag has happened yet.",
         "exports": [
           "createDragController"
         ]
@@ -465,7 +465,7 @@
       {
         "id": "canvas.draw",
         "status": "owned",
-        "summary": "The primitive draws a host's renderer calls, and the ink codec behind one of them: quantised, delta, varint at 3.4 bytes per point. A style may carry a world-unit shadow (offset and blur are world units, converted to bitmap coordinates from the context's own transform, since canvas measures shadows outside the transform). A shadow paints outside the shape's geometric box, so the host folds the spill (|offset| + blur per axis) into the element's bounds when it turns one on — paint stays covered by bounds; ink/line shadows are not supported yet, because placedGeometry maps only the pen-width spill. An image is painted by drawImage from a source already decoded: stretch, or contain-fitted and centred in its rect, with the same opacity and shadow as a shape and no fill or stroke. Three optional image fields follow the same rule: a normalised crop (0–1 of the source's own size, so it survives a source that changes size), a mask clipped inside the rect (an inscribed ellipse or a rounded rect, saved and restored per call), and a filter given as numbers, never a CSS string, whose blur is world units; a blur paints outside the picture's box like a shadow, so the host folds the radius into the element's bounds when it enables one. A video is drawn by the same call and reads its frame size on every draw; a playing video needs the host to invalidateRect its bounds and paint on each frame, since the engine repaints only on document, camera or surface changes.",
+        "summary": "The primitive draws a host's renderer calls, and the ink codec behind one of them: quantised, delta, varint at 3.4 bytes per point. A style may carry a world-unit shadow (offset and blur are world units, converted to bitmap coordinates from the context's own transform, since canvas measures shadows outside the transform). A shadow paints outside the shape's geometric box, so the host folds the spill (|offset| + blur per axis) into the element's bounds when it turns one on \u2014 paint stays covered by bounds; ink/line shadows are not supported yet, because placedGeometry maps only the pen-width spill. An image is painted by drawImage from a source already decoded: stretch, or contain-fitted and centred in its rect, with the same opacity and shadow as a shape and no fill or stroke. Three optional image fields follow the same rule: a normalised crop (0\u20131 of the source's own size, so it survives a source that changes size), a mask clipped inside the rect (an inscribed ellipse or a rounded rect, saved and restored per call), and a filter given as numbers, never a CSS string, whose blur is world units; a blur paints outside the picture's box like a shadow, so the host folds the radius into the element's bounds when it enables one. A video is drawn by the same call and reads its frame size on every draw; a playing video needs the host to invalidateRect its bounds and paint on each frame, since the engine repaints only on document, camera or surface changes.",
         "exports": [
           "drawRect",
           "drawRoundedRect",
@@ -493,7 +493,7 @@
       {
         "id": "canvas.export",
         "status": "owned",
-        "summary": "renderToBitmap: one render of a document into a standalone PNG bitmap through the host's own renderer — the document only, never the session overlay. The camera transform bakes the bounds' origin and padding into its offset (bitmap = scale · world + offset) and the same camera is declared to the renderer and returned. Bounds default to the union of every element; padding, scale and background are explicit; a side past core's MAX_BACKING_SIDE, an unusable padding or scale, and empty bounds without an explicit rect are named errors. The DOM is touched only inside the default canvas factory, so importing the module in DOM-less Node is safe; tests and workers inject their own factory.",
+        "summary": "renderToBitmap: one render of a document into a standalone PNG bitmap through the host's own renderer \u2014 the document only, never the session overlay. The camera transform bakes the bounds' origin and padding into its offset (bitmap = scale \u00b7 world + offset) and the same camera is declared to the renderer and returned. Bounds default to the union of every element; padding, scale and background are explicit; a side past core's MAX_BACKING_SIDE, an unusable padding or scale, and empty bounds without an explicit rect are named errors. The DOM is touched only inside the default canvas factory, so importing the module in DOM-less Node is safe; tests and workers inject their own factory.",
         "exports": [
           "renderToBitmap"
         ]
@@ -517,7 +517,7 @@
       {
         "id": "canvas.tools",
         "status": "owned",
-        "summary": "The ten default canvas tools (select, pen, rectangle, ellipse, line, pan, eraser, text, sticky, connector) with their shortcut keys, each a pure state machine over the tool contract. The connector tool joins two linkable elements with a straight connector by a drag. Each tool's drag writes through the document, a cancel drops its uncommitted state, and an overlay always comes with its area. A lone selection gets corner handles (screen-constant size and hit radius): a press inside the radius resizes — one bounds write per move, each moving edge clamped to a screen-px minimum instead of flipping — and takes priority over the element beneath it; a group gets an outline and no handles.",
+        "summary": "The ten default canvas tools (select, pen, rectangle, ellipse, line, pan, eraser, text, sticky, connector) with their shortcut keys, each a pure state machine over the tool contract. The connector tool joins two linkable elements with a straight connector by a drag. Each tool's drag writes through the document, a cancel drops its uncommitted state, and an overlay always comes with its area. A lone selection gets corner handles (screen-constant size and hit radius): a press inside the radius resizes \u2014 one bounds write per move, each moving edge clamped to a screen-px minimum instead of flipping \u2014 and takes priority over the element beneath it; a group gets an outline and no handles.",
         "exports": [
           "canvasTools"
         ]
@@ -525,7 +525,7 @@
       {
         "id": "canvas.connector",
         "status": "owned",
-        "summary": "Connector geometry as pure functions over boxes: straight, elbow and curved routes between two boxes (undefined when the boxes overlap or one sits inside the other, for any non-finite point, and when the points span more than the largest finite number), each end optionally attached to a named point of its box or a normalised point on it (anchors move with the box and never change the stored box). A curved route is a cubic Bézier sampled at no more than CURVE_STEP_WORLD per chord, and its box is the box of its control polygon, which contains the curve. The box a route paints in is grown by six stroke widths, which covers the stroke and the arrowheads, and the arrowhead triangles of a route come from the same points. Nothing here touches the DOM or the camera; a connector stores its endpoints, anchors and style, never its route.",
+        "summary": "Connector geometry as pure functions over boxes: straight, elbow and curved routes between two boxes (undefined when the boxes overlap or one sits inside the other, for any non-finite point, and when the points span more than the largest finite number), each end optionally attached to a named point of its box or a normalised point on it (anchors move with the box and never change the stored box). A curved route is a cubic B\u00e9zier sampled at no more than CURVE_STEP_WORLD per chord, and its box is the box of its control polygon, which contains the curve. The box a route paints in is grown by six stroke widths, which covers the stroke and the arrowheads, and the arrowhead triangles of a route come from the same points. Nothing here touches the DOM or the camera; a connector stores its endpoints, anchors and style, never its route.",
         "exports": [
           "overlaps",
           "exitPoint",
@@ -707,14 +707,13 @@
       {
         "id": "core.kernel",
         "status": "owned",
-        "summary": "Signals, machines, the DOM renderer and the component runtime: state as signals, interaction as a graph, a description tree patched by identity.",
+        "summary": "Signals, machines, the DOM renderer and the primitive runtime: state as signals, interaction as a graph, a description tree patched by identity.",
         "exports": [
           "atom",
           "computed",
           "effect",
           "createMachine",
-          "defineComponent",
-          "prop",
+          "definePrimitive",
           "createElement",
           "createDraft",
           "onPatch",
@@ -748,19 +747,7 @@
           "attach",
           "attachable",
           "restoringAttrs",
-          "attachedTabs"
-        ],
-        "package": "@ui-kit/core"
-      },
-      {
-        "id": "core.parts",
-        "status": "owned",
-        "summary": "The data-part contract: part resolution over described and host markup, description access, patch and mutation watches, portal-aware ownership.",
-        "exports": [
-          "partElements",
-          "partElement",
-          "descriptionOf",
-          "watchParts"
+          "attachedTabsPrimitive"
         ],
         "package": "@ui-kit/core"
       },
@@ -845,7 +832,8 @@
         "status": "owned",
         "summary": "The sortable list rebuilt on the engine: one drag space, one controller and one stage per row, with the plan applied as stage targets instead of the hand-written session, measure-once policy and per-item motion records the old component carried.",
         "exports": [
-          "sortableEngine"
+          "sortableStrictPrimitive",
+          "sortableBoardStrictPrimitive"
         ]
       },
       {
@@ -865,7 +853,8 @@
         "status": "owned",
         "summary": "The sheet as a component: a dialog-family panel anchored to an edge that rests on the detents it was given, rubber-bands past them, hands a pull to its own scroll body before taking it, and reports every close with its reason. The element is portalled, the body is a scroll region, and the geometry is the popups foundation's sheet modules (resolveDetents, sheetExtent, decideSheetRelease, handoffScroll).",
         "exports": [
-          "sheet"
+          "sheetPrimitive",
+          "drawerPrimitive"
         ],
         "package": "@ui-kit/core"
       },
@@ -1365,7 +1354,6 @@
           "checkAria",
           "checkPattern",
           "checkDirection",
-          "checkServer",
           "accessibleName",
           "accessibleRole"
         ]

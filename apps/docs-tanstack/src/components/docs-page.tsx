@@ -1,4 +1,4 @@
-import { ComponentHeader } from "@/components/component-meta";
+import { ComponentDescription, ComponentTitle } from "@/components/component-meta";
 import { DocsArticle, PrevNextButtons } from "@/components/docs-article";
 import { DocsLayout } from "@/components/docs-layout";
 import { CurrentTocProvider } from "@/components/toc-context";
@@ -100,15 +100,17 @@ export function DocsPageContent({
       next={next}
       header={
         target === undefined ? undefined : (
-          <div className="mb-10 flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              {/* The title carries the package chip and the description sits under
-                  it, as on the reference's component pages; the MDX's
-                  <ComponentMeta /> marker follows with the pattern and count links. */}
-              <ComponentHeader component={target.component} framework={target.framework} />
+          /* The reference's title block: one row with the h1, the package chip and the
+             prev/next pair, then the description under all of it. Building the row here —
+             rather than handing over one opaque header node — is what keeps the title column
+             at the article's full measure instead of losing 80px to the buttons. */
+          <header data-component-header={target.component} className="not-prose mb-6">
+            <div className="flex items-start justify-between gap-4">
+              <ComponentTitle component={target.component} framework={target.framework} />
+              <PrevNextButtons previous={previous} next={next} />
             </div>
-            <PrevNextButtons previous={previous} next={next} />
-          </div>
+            <ComponentDescription component={target.component} />
+          </header>
         )
       }
     >

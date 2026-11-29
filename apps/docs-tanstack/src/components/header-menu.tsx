@@ -8,11 +8,10 @@
 import { cn } from "cn";
 import { FrameworkCheck, useSection } from "@/components/site-preferences";
 import { useFrameworkSwitch, useMenuLink } from "@/components/section-nav";
-import { frameworkIds, frameworks, isFramework } from "@/lib/framework-meta";
+import { frameworkIds, frameworks } from "@/lib/framework-meta";
 import { menu } from "@/lib/menu";
 import { Link } from "fumadocs-core/framework";
 import { ChevronDownIcon } from "lucide-react";
-import * as React from "react";
 
 const itemClassName =
   "inline-flex items-center rounded-md py-1.5 text-sm text-subtle outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30 data-current:text-foreground";

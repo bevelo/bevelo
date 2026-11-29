@@ -1,5 +1,6 @@
 /* adapted: --shadow-1 -> --shadow-card (1); [data-slot="row"] -> :is([data-slot="row"], .row) (3); [data-slot="grid"] -> :is([data-slot="grid"], .grid-2) (2). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; "tooltip/controlled" -> "tooltip-controlled" (1). */
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
+
   /* The tooltip grows out of its trigger and fades in, and one that opens at once, in a group, doesn't animate. */
   [data-slot="tooltip-content"] {
     display: flex;
@@ -106,7 +107,7 @@
     box-shadow: var(--shadow-card);
   }
 
-  ul > li [data-slot="tooltip-trigger"] {
+  ul>li [data-slot="tooltip-trigger"] {
     justify-content: flex-start;
     width: 100%;
     height: auto;
@@ -130,13 +131,13 @@
       outline-offset: -3px;
     }
 
-    & > svg {
+    &>svg {
       width: 14px;
       height: 14px;
       color: var(--muted);
     }
 
-    & > span {
+    &>span {
       min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -149,12 +150,12 @@
     width: 20rem;
     max-width: 100%;
 
-    & > input {
+    &>input {
       flex: 1;
     }
   }
 
-  :is([data-slot="row"], .row):has(> code):has([data-slot="tooltip-trigger"]) > code {
+  :is([data-slot="row"], .row):has(> code):has([data-slot="tooltip-trigger"])>code {
     padding: 6px 10px;
     border-radius: var(--radius-control);
     background: var(--tint);
@@ -173,16 +174,16 @@
     justify-items: center;
     gap: var(--space-2);
 
-    & > :nth-child(1 of :not([data-slot="tooltip-content"])),
-    & > :nth-child(4 of :not([data-slot="tooltip-content"])) {
+    &> :nth-child(1 of :not([data-slot="tooltip-content"])),
+    &> :nth-child(4 of :not([data-slot="tooltip-content"])) {
       grid-column: 2;
     }
 
-    & > :nth-child(2 of :not([data-slot="tooltip-content"])) {
+    &> :nth-child(2 of :not([data-slot="tooltip-content"])) {
       grid-column: 1;
     }
 
-    & > :nth-child(3 of :not([data-slot="tooltip-content"])) {
+    &> :nth-child(3 of :not([data-slot="tooltip-content"])) {
       grid-column: 3;
     }
   }

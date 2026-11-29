@@ -13,52 +13,9 @@ Meter is a value over a range, measured against `low`, `high` and `optimum` thre
 
 A meter is a measurement, not progress: nothing is "loading" — the value simply is what it is. For work in flight use [Progress](/docs/components/progress).
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<Meter label="Storage" value={72} max={100} low={50} high={90} optimum={30} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
 ```vue
 <Meter label="Storage" :value="72" :max="100" :low="50" :high="90" :optimum="30" />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Meter label="Storage" value={72} max={100} low={50} high={90} optimum={30} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Meter label="Storage" value={72} max={100} low={50} high={90} optimum={30} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="web">
-
-```ts
-import { UiMeterElement } from "@ui-kit/web/elements/meter";
-
-const meter = new UiMeterElement();
-meter.label = "Storage";
-meter.value = 72;
-meter.max = 100;
-meter.low = 50;
-meter.high = 90;
-meter.optimum = 30;
-root.append(meter);
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <ComponentExample name="meter/basic"
   caption={"One value in the default 0 to 100 range. With no thresholds every value is optimal, and aria-valuenow carries the number."} />

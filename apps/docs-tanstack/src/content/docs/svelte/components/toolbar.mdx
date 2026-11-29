@@ -11,48 +11,9 @@ Toolbar is a row of actions — the APG toolbar pattern. One tab stop with rovin
 
 `items` is the `ToolbarItem` list — each holds a `value`, `label` and optional icon/disabled state. `orientation` is `"horizontal"` or `"vertical"`, `onClick` (aliased `onAction`) reports the pressed item's value, `disabled` disables the whole bar, and `label` names the toolbar landmark.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<Toolbar
-  label="Editor"
-  items={[
-    { value: "bold", label: "Bold" },
-    { value: "italic", label: "Italic" },
-    { value: "link", label: "Link" },
-  ]}
-  onClick={(value) => apply(value)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<Toolbar label="Editor" :items="tools" :on-click="apply" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
 ```svelte
 <Toolbar label="Editor" items={tools} onClick={apply} />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Toolbar
-  label="Editor"
-  items={tools}
-  onClick={(value) => apply(value)}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <Callout>
 Web components do not ship a toolbar element yet; the snippets cover React, Vue, Svelte and Solid.

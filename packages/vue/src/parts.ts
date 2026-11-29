@@ -1,56 +1,51 @@
-// The composition surface for Vue: a root that creates the instance and
-// provides it, and one part per `data-part` the component renders.
+// The composition surface for Vue: a root that creates the primitive instance
+// and provides it, and one component per part. A host that wants the kit's
+// whole element uses the wrapper; this file is for the host that places the
+// pieces itself.
 //
-// The contract matches the React and Solid surfaces: the kit still renders
-// every part — its `data-part` element carries the description — and the
-// host's own element borrows exactly what a part is: the contract attributes
-// and the listeners, projected by `bindPartProjection`. Vue keeps owning the
-// host element (its attrs, its children slot); the projection only writes the
-// attributes the part owns and the listeners the part declares, and it
-// restores the host's own values on unmount.
+// The contract matches the React and Solid surfaces: every element is Vue's,
+// with the primitive's attributes and listeners on it through `renderPart`.
+// There is no detached description and no projection — the primitive never
+// owns DOM, so composition is the same headless path the wrappers use, with
+// the host choosing where each part goes.
 //
-// The instance's element never enters the document in composition mode: it
-// stays the detached description the parts resolve against, exactly as the
-// React surface's `usePrimitive` keeps it.
+// The root routes props by `primitive.optionNames`: anything else is an
+// element prop, so `aria-*`, `class` and data attributes reach the element
+// rather than the primitive. A part accepts `index`/`scope` to select a
+// repetition, the same address the primitive's `part()` takes.
 //
-// What this surface does not do:
-//
-// - No server projection. SSR renders the host markup; borrowed attributes
-//   land on mount.
-// - No content fallback and no index/scope selection: a name resolves to the
-//   first match in document order.
-// - The host's `children` are markup, never the component's own `children`
-//   prop — the same contract the React surface keeps.
-//
-// @experimental — the composition surface follows the component; it becomes
-// @stable when the component does.
+// @experimental — the composition surface follows the primitive; it becomes
+// @stable when the primitive does.
 
-import { defineComponent, h, inject, onBeforeUnmount, provide, ref, watchEffect } from "vue";
-import type { Component, ComponentPublicInstance, InjectionKey } from "vue";
-import {
-  bindPartProjection,
-  descriptionOf,
-  flush,
-  partElement,
-  watchParts,
-} from "@ui-kit/core";
-import type {
-  ComponentInstance,
-  Description,
-  PartProjection,
-  PropsOf,
-} from "@ui-kit/core";
-import type { ComponentFactory, Schema } from "./use-component";
+import { defineComponent, inject, provide } from "vue";
+import type { Component, InjectionKey } from "vue";
+import type { PrimitiveFactory, PrimitiveOptions } from "@ui-kit/core";
+import { renderPart, usePrimitive } from "./headless";
+import type { HeadlessHandle } from "./headless";
 
-/** The injection key is the factory itself: one component, one instance slot. */
-type PartsKey = ComponentFactory<Schema, unknown>;
+type AnyPrimitive = PrimitiveFactory<PrimitiveOptions, unknown, unknown>;
+type AnyHandle = HeadlessHandle<PrimitiveOptions, unknown, unknown>;
 
-function describe(root: Element, name: string): Description | undefined {
-  const part = partElement(root, name);
-  return part === undefined ? undefined : descriptionOf(part);
+/** One injection key per primitive: a part resolves the instance of its own root. */
+const keys = new WeakMap<AnyPrimitive, InjectionKey<AnyHandle>>();
+
+function keyFor(primitive: AnyPrimitive): InjectionKey<AnyHandle> {
+  let key = keys.get(primitive);
+  if (key === undefined) {
+    key = Symbol(primitive.name + "-composition");
+    keys.set(primitive, key);
+  }
+  return key;
 }
 
-/** `type: null` declarations keep schema props out of `attrs`. */
+function pascal(name: string): string {
+  return name
+    .split(/[-_]/u)
+    .map((piece) => piece.charAt(0).toUpperCase() + piece.slice(1))
+    .join("");
+}
+
+/** `type: null` declarations keep option props out of `attrs`. */
 function declarations(names: readonly string[]): Record<string, { type: null }> {
   const out: Record<string, { type: null }> = {};
   for (const name of names) {
@@ -60,142 +55,78 @@ function declarations(names: readonly string[]): Record<string, { type: null }> 
 }
 
 /**
- * The composition root for one component.
+ * The composition root for one primitive.
  *
- * It creates the instance from the schema props (`children` stays out, the
- * host's slot children are markup), provides it to the parts below, and
- * renders the root part's element — or nothing but the children when the
- * component portals its root.
+ * It creates the instance from the option props, provides it to the parts
+ * below, and renders the root part's element with the host's attrs and slot
+ * children inside it. `portal: true` renders the root into the layer root,
+ * the overlay-panel case.
  */
-export function createVuePartsRoot<Schema_ extends Schema, Api>(
-  factory: ComponentFactory<Schema_, Api>,
-  options: { portalled?: boolean } = {},
+export function createVuePartsRoot<Options extends PrimitiveOptions, State, Api>(
+  primitive: PrimitiveFactory<Options, State, Api>,
+  options: { portal?: boolean } = {},
 ): Component {
-  const schema = factory.props as Schema;
-  const propNames = Object.keys(schema).filter((key) => key !== "children");
-  const props = declarations(propNames);
-
+  const optionNames = primitive.optionNames.filter((key) => key !== "children");
   return defineComponent({
-    name: factory.name + "Root",
+    name: pascal(primitive.name) + "Root",
     inheritAttrs: false,
-    props,
-    setup(componentProps, { slots, attrs }) {
-      const snapshot = (): Record<string, unknown> => {
-        const out: Record<string, unknown> = {};
-        for (const key of propNames) {
-          out[key] = (componentProps as Record<string, unknown>)[key];
-        }
-        return out;
-      };
-
-      const instance = factory(snapshot() as PropsOf<Schema_>);
-      provide(factory as unknown as PartsKey, instance);
-      watchEffect(() => {
-        instance.update(snapshot() as PropsOf<Schema_>);
-        flush();
-      });
-      onBeforeUnmount(() => instance.dispose());
-
-      const [tag, setTag] = (() => {
-        const value = ref(descriptionOf(instance.element)?.tag ?? "div");
-        return [value, (next: string) => (value.value = next)] as const;
-      })();
-
-      let projection: PartProjection | undefined;
-      const bind = (element: Element | ComponentPublicInstance | null): void => {
-        projection?.dispose();
-        projection = undefined;
-        if (!(element instanceof Element)) {
-          return;
-        }
-        projection = bindPartProjection(element, {
-          resolve: () => descriptionOf(instance.element),
-          watch: (sync) =>
-            watchParts(instance.element, () => {
-              sync();
-              setTag(projection?.description?.tag ?? "div");
-            }),
-        });
-        setTag(projection.description?.tag ?? "div");
-      };
-      onBeforeUnmount(() => projection?.dispose());
-
-      return () => {
-        if (options.portalled === true) {
-          return slots.default?.() ?? [];
-        }
-        return h(tag.value, { ref: bind, ...attrs }, slots.default?.() ?? []);
-      };
+    props: declarations(optionNames),
+    setup(props, { slots, attrs }) {
+      const handle = usePrimitive(primitive, props as Options);
+      provide(keyFor(primitive as unknown as AnyPrimitive), handle as unknown as AnyHandle);
+      const address = options.portal === true ? { portal: true } : undefined;
+      return () =>
+        renderPart(
+          handle as unknown as AnyHandle,
+          "root",
+          attrs as Record<string, unknown>,
+          slots.default?.() as never,
+          address,
+        );
     },
   });
 }
 
 /**
- * One part of a composition surface.
- *
- * The element is the tag the component chose for the part, or `as` when the
- * host names one. Its attributes and listeners are the part's own,
- * projected onto the host element and kept current by `watchParts`.
+ * One part of the composition. It resolves the instance the root provides and
+ * renders the part's element with the host's attrs and slot children. `index`
+ * and `scope` select a repetition; `portal` renders the part into the layer
+ * root. A part outside its root throws, because the contract it would borrow
+ * does not exist.
  */
-export function createVuePart(
-  factory: ComponentFactory<Schema, unknown>,
+export function createVuePart<Options extends PrimitiveOptions, State, Api>(
+  primitive: PrimitiveFactory<Options, State, Api>,
   name: string,
-  options: { fallbackTag?: string } = {},
+  options: { portal?: boolean } = {},
 ): Component {
-  const fallback = options.fallbackTag ?? "div";
-
   return defineComponent({
-    name: factory.name + pascal(name),
+    name: pascal(primitive.name) + pascal(name),
     inheritAttrs: false,
-    setup(_, { attrs, slots }) {
-      const instance = inject<ComponentInstance<Schema, unknown> | undefined>(
-        factory as unknown as InjectionKey<ComponentInstance<Schema, unknown> | undefined>,
-      );
-      if (instance === undefined) {
+    props: {
+      index: { type: Number, required: false, default: undefined },
+      scope: { type: String, required: false, default: undefined },
+    },
+    setup(props, { slots, attrs }) {
+      const handle = inject(keyFor(primitive as unknown as AnyPrimitive), undefined);
+      if (handle === undefined) {
         throw new Error(
-          `part "${name}": rendered outside its composition root — place it inside the component's Root.`,
+          "<" + pascal(name) + "> is outside its composition root.",
         );
       }
-      const root = instance.element;
-      const resolve = () => describe(root, name);
-
-      const initial = resolve();
-      const tag = ref(initial?.tag ?? fallback);
-
-      let projection: PartProjection | undefined;
-      const bind = (element: Element | ComponentPublicInstance | null): void => {
-        projection?.dispose();
-        projection = undefined;
-        if (!(element instanceof Element)) {
-          return;
-        }
-        projection = bindPartProjection(element, {
-          resolve,
-          watch: (sync) =>
-            watchParts(root, () => {
-              sync();
-              tag.value = projection?.description?.tag ?? fallback;
-            }),
-        });
-        tag.value = projection.description?.tag ?? fallback;
-      };
-      onBeforeUnmount(() => projection?.dispose());
-
       return () => {
-        const { as, ...rest } = attrs as Record<string, unknown>;
-        return h(
-          (as as string | undefined) ?? tag.value,
-          { ref: bind, ...rest },
-          slots.default?.() ?? [],
+        const address: { index?: number; scope?: string; portal?: boolean } = {};
+        if (typeof props.index === "number") address.index = props.index;
+        if (typeof props.scope === "string") address.scope = props.scope;
+        if (options.portal === true) address.portal = true;
+        const at = Object.keys(address).length === 0 ? undefined : address;
+        return renderPart(
+          handle,
+          name,
+          attrs as Record<string, unknown>,
+          slots.default?.() as never,
+          at,
         );
       };
     },
   });
-}
-
-function pascal(name: string): string {
-  return name
-    .split("-")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join("");
 }

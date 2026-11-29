@@ -9,10 +9,7 @@ Textarea is a multi-line text field with the input component's contract: an opti
 
 ## Usage
 
-`label` becomes `aria-label` on the control — it is not rendered, and a placeholder is not a substitute for it, so a host that shows a visible label must draw it (with [`Field`](/docs/components/field) or by hand). `rows` and `cols` size the box, `resize` picks the CSS resize behaviour, and `onValueChange` reports every edit.
-
-<FrameworkTabs>
-<FrameworkTab value="react">
+`label` becomes `aria-label` on the control — it is not rendered, and a placeholder is not a substitute for it, so a host that shows a visible label must draw it (with [`Field`](/docs/components/field) or by hand). `rows` and `cols` size the box, `resize` picks the CSS resize behaviour, `name` submits it with a form, and `onValueChange` reports every edit.
 
 ```tsx
 <Textarea
@@ -23,61 +20,6 @@ Textarea is a multi-line text field with the input component's contract: an opti
   onEnter={(value) => console.log("enter with", value.length, "characters")}
 />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<Textarea
-  label="Release notes"
-  placeholder="What changed?"
-  :rows="4"
-  :on-value-change="changed"
-  :on-enter="entered"
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Textarea
-  label="Release notes"
-  placeholder="What changed?"
-  rows={4}
-  onValueChange={changed}
-  onEnter={entered}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Textarea
-  label="Release notes"
-  placeholder="What changed?"
-  rows={4}
-  onValueChange={(value) => console.log(value)}
-  onEnter={(value) => console.log("enter with", value.length, "characters")}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="web">
-
-```html
-<ui-textarea label="Release notes" placeholder="What changed?" rows="4"></ui-textarea>
-```
-
-```ts
-textarea.addEventListener("ui-enter", (event) => {
-  console.log("enter with", ((event as CustomEvent).detail as string).length, "characters");
-});
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <ComponentExample name="textarea/basic"
   caption={"A labelled textarea. Enter calls onEnter with the value and inserts the newline anyway, so a host can treat Enter as a submit gesture only if it also handles the key itself."} />
@@ -88,9 +30,9 @@ Uncontrolled unless `value` is passed; a controlled textarea whose host ignores 
 
 `showCount` adds an `aria-live="polite"` counter that takes `data-over` when the value exceeds `maxLength` — typing is capped by the native `maxlength`, so the over state is reached by a value a host supplies. `clearable` adds the same clear button and Escape-to-clear as [Input](/docs/components/input): Escape clears only when the field is editable and not already empty.
 
-`autoResize` lets the height follow the content; `resize` is written to the element's inline style, so the stylesheet cannot override it.
+`autoResize` lets the height follow the content — set `min-height` and `max-height` in CSS to bound its growth; past the maximum the text scrolls inside the box. `resize` is written to the element's inline style, so the stylesheet cannot override it.
 
-`invalid` only sets `aria-invalid` and a data attribute — the component does not validate anything; the verdict and the error text belong to the host.
+`invalid` only sets `aria-invalid` and a data attribute — the component does not validate anything; the verdict and the error text belong to the host. `valid` marks the opposite state, and `invalid` wins when both are set.
 
 <ComponentExample name="textarea/count"
   caption={"showCount adds a polite live region beside the field. With maxLength set the counter reads used / limit, and the value is capped by the native maxlength attribute as the user types."} />
@@ -103,6 +45,17 @@ Uncontrolled unless `value` is passed; a controlled textarea whose host ignores 
 
 <ComponentExample name="textarea/states"
   caption={"The three states that stop the textarea behaving like an editor. invalid is only the host's verdict written as aria-invalid; required and describedBy wire the semantics without validating anything."} />
+
+## Driving It from Anywhere
+
+A controller from `createTextareaController()`, passed as `controller`, exposes the textarea's api while mounted: `setValue()` writes a new value, `clear()` empties the field and returns focus to it, `focus()` moves the caret to the control, and `value()` reads what is there.
+
+```tsx
+const notes = createTextareaController();
+
+<Textarea controller={notes} label="Release notes" />
+<button type="button" onClick={() => notes.clear()}>Clear</button>
+```
 
 ## Keyboard
 

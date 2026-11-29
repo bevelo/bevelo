@@ -22,7 +22,7 @@ import {
 `mount(factory, props, options?)` creates a real instance in a real container and returns the handles a test needs:
 
 - `root` — the component's own root element, so queries and checks see the component and not the wrapper;
-- `instance`, `api`, `update(props)`, `flush()`, `dispose()`;
+- `instance`, `api`, `update(props)`, `dispose()`;
 - `query`/`queryAll`, `get(role, name?)`, `press(key, target?)`, `click(target?)`, `html()`.
 
 Events are **dispatched, not simulated**: `press()` sends a keydown to the focused element — the path components actually own — and returns the event so a test can assert whether the component claimed it. A synthetic keyup would be a second activation path the toolkit cannot predict.

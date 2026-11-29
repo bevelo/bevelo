@@ -30,8 +30,6 @@ export type {
 export { checkDirection } from "./direction";
 export type { DirectionOptions, DirectionReader, DirectionReport } from "./direction";
 
-export { checkServer } from "./server";
-export type { ServerCheckable, ServerReport } from "./server";
 
 export { checkPattern, PatternError } from "./pattern";
 export type {
@@ -42,3 +40,9 @@ export type {
 
 export { MarkupParseError, parseMarkup, renderMarkup } from "./markup";
 export type { MarkupNode } from "./markup";
+
+export { checkServer, ServerError, serverMarkup } from "./server";
+export type { ServerRenderable, ServerReport } from "./server";
+
+export { listboxSteps, rovingSteps, tabsSteps } from "./patterns";
+export type { RovingSpec } from "./patterns";

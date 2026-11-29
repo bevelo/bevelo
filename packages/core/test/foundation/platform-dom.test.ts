@@ -391,7 +391,7 @@ describe("bindObservation", () => {
   it("resolves a key that has not rendered yet by skipping it, not by throwing", () => {
     FakeResizeObserver.instances.length = 0;
     override(window, "ResizeObserver", FakeResizeObserver);
-    const stop = bindObservation(window, plan, () => undefined, () => {});
+    const stop = bindObservation(window, plan, () => undefined, () => { });
     // No elements resolved, so no observer is created at all.
     expect(FakeResizeObserver.instances).toHaveLength(0);
     stop();
@@ -594,7 +594,7 @@ describe("createClipboardPort", () => {
 
   it("calls an unfocused read denied rather than unsupported", async () => {
     override(window.navigator, "clipboard", {
-      writeText: async () => {},
+      writeText: async () => { },
       readText: async () => "pasted",
     });
     override(window, "isSecureContext", true);
@@ -605,7 +605,7 @@ describe("createClipboardPort", () => {
 
   it("names a read of an empty clipboard as a failure the user can ignore", async () => {
     override(window.navigator, "clipboard", {
-      writeText: async () => {},
+      writeText: async () => { },
       readText: async () => {
         throw { name: "NotFoundError" };
       },
@@ -703,7 +703,7 @@ describe("applyInertRegions", () => {
     icon: Element;
   } {
     document.body.innerHTML = `
-      <div data-ui-kit-layer-root id="layer"><div id="dialog">dialog</div></div>
+      <div data-example id="layer"><div id="dialog">dialog</div></div>
       <div data-ui-kit-announcer="polite" id="announcer">live</div>
       <div id="page">page</div>
       <svg id="icon"></svg>

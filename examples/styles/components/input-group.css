@@ -1,4 +1,4 @@
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
   /* A text field with affixes or an action inside its own box. The group is
      the box (the shared field rule gives it the width, radius and ring); the
      add-ons are muted text regions with a hairline toward the control, and
@@ -17,8 +17,8 @@
 
   /* The control's slot element is display:contents, so its child is the flex
      item that has to grow and shrink. */
-  [data-slot="input-group-control"] > *,
-  [data-slot="input-group"] > :is(input, textarea, select, [data-slot="field-control"]) {
+  [data-slot="input-group-control"]>*,
+  [data-slot="input-group"]> :is(input, textarea, select, [data-slot="field-control"]) {
     flex: 1 1 auto;
     min-inline-size: 0;
   }

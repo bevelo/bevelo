@@ -77,8 +77,9 @@ export function linearEasing(...stops: readonly number[]): Easing {
     }
     if (progress <= 0) return first;
     if (progress >= 1) return final;
+    if (last === 0) return first;
     const position = progress * last;
-    const index = Math.min(Math.floor(position), last - 1);
+    const index = Math.max(0, Math.min(Math.floor(position), last - 1));
     const fraction = position - index;
     const from = stops[index] as number;
     const to = stops[index + 1] as number;

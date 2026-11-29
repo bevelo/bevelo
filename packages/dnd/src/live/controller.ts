@@ -60,14 +60,6 @@ const NO_PLAN: ReadonlyMap<string, PlanEntry> = new Map();
 
 const NOOP = (): void => { };
 
-/**
- * types.ts types the host callback and `subscribe`'s listener as the DOM's `DragEvent`
- * — the global drag-and-drop event, not this engine's `DragLifecycleEvent`. That file
- * imports neither name, so the DOM one wins, and the two casts below are the place the
- * names meet. The fix belongs in the interface; nothing else here depends on it.
- */
-type LifecycleListener = (event: DragLifecycleEvent) => void;
-
 /** What an ordering decides from: the shape DragControllerOptions declares. */
 interface OrderingInput {
   readonly activeId: string;
@@ -116,7 +108,7 @@ export function createDragController(options: DragControllerOptions): DragContro
 
   /** One tracker per attach; disposing the controller ends every press it owns. */
   const attachments = new Map<Attachment, AttachmentTeardown>();
-  const listeners = new Set<LifecycleListener>();
+  const listeners = new Set<(event: DragLifecycleEvent) => void>();
 
   /** The measured list, in draggable registration order: the order and the plan are about these. */
   let list: readonly DragItem[] = [];

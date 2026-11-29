@@ -11,61 +11,6 @@ Textarea is a multi-line text field with the input component's contract: an opti
 
 `label` becomes `aria-label` on the control — it is not rendered, and a placeholder is not a substitute for it, so a host that shows a visible label must draw it (with [`Field`](/docs/components/field) or by hand). `rows` and `cols` size the box, `resize` picks the CSS resize behaviour, and `onValueChange` reports every edit.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<Textarea
-  label="Release notes"
-  placeholder="What changed?"
-  rows={4}
-  onValueChange={(value) => console.log(value)}
-  onEnter={(value) => console.log("enter with", value.length, "characters")}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<Textarea
-  label="Release notes"
-  placeholder="What changed?"
-  :rows="4"
-  :on-value-change="changed"
-  :on-enter="entered"
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Textarea
-  label="Release notes"
-  placeholder="What changed?"
-  rows={4}
-  onValueChange={changed}
-  onEnter={entered}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Textarea
-  label="Release notes"
-  placeholder="What changed?"
-  rows={4}
-  onValueChange={(value) => console.log(value)}
-  onEnter={(value) => console.log("enter with", value.length, "characters")}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="web">
-
 ```html
 <ui-textarea label="Release notes" placeholder="What changed?" rows="4"></ui-textarea>
 ```
@@ -75,9 +20,6 @@ textarea.addEventListener("ui-enter", (event) => {
   console.log("enter with", ((event as CustomEvent).detail as string).length, "characters");
 });
 ```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <ComponentExample name="textarea/basic"
   caption={"A labelled textarea. Enter calls onEnter with the value and inserts the newline anyway, so a host can treat Enter as a submit gesture only if it also handles the key itself."} />

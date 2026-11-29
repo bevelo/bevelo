@@ -17,7 +17,7 @@
 // @stable when a component ships on it.
 
 import { atom } from "../signal";
-import type { Atom, Cleanup, ReadonlySignal } from "../signal";
+import type { Cleanup, ReadonlySignal } from "../signal";
 import type { AttrSink } from "../attaching";
 import { areaPoint } from "../foundation/direct-manipulation/area";
 import type { AreaPoint } from "../foundation/direct-manipulation/area";
@@ -52,7 +52,7 @@ export interface AreaBindOptions {
 }
 
 /** The behaviour object {@link createArea} returns. */
-export interface Area<T> {
+export interface Area<_T> {
   /** Whether a pointer drag is in flight. */
   readonly dragging: ReadonlySignal<boolean>;
   /**

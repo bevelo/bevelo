@@ -1,32 +1,14 @@
 ---
 title: Custom parts
-description: Define your own element, or compose a factory the preset elements do not cover.
+description: What composition looks like for the shipped custom elements.
 ---
 
-Two levels, both built on `defineElement(factory, options)` from `@ui-kit/web`:
+The preset elements (`ui-button`, `ui-select`, `ui-dialog`, …) are built on `defineStrictElement`, the adapter's internal compiler: it takes a primitive from `@ui-kit/core`, plus a table of attribute bindings and event mappings, and registers the tag. That compiler is internal — the web distribution's public surface is the finished elements, and its shape is marked `@experimental` while it settles.
 
-## Your own element
+What composition means here today:
 
-The preset elements (`ui-button`, `ui-select`, `ui-dialog`, …) are generated definitions. A hand-written one is the same call with the options you need:
+- **Slots and light-DOM content.** The elements you ship content into — labels, icons, trigger content — project your nodes into the composition. The element owns behavior; the content stays yours.
+- **Attributes and properties.** Scalar options arrive as attributes (`disabled`, `value`, `orientation`); callbacks and objects are properties. Reports arrive as `ui-*` CustomEvents, with the original callback still running first when set as a property.
+- **Styling.** State is data attributes (`data-state`, `data-disabled`, …), so your stylesheet reads the same contract as in every other adapter.
 
-```ts
-import { card } from "@ui-kit/core";
-import { defineElement } from "@ui-kit/web";
-
-// defineElement registers the tag itself — calling customElements.define
-// around it would throw, the name is already taken.
-defineElement(card, { tag: "cover-card" });
-```
-
-`tag` must contain a hyphen. The remaining options, all optional:
-
-- `bindings` — per-prop attribute coercion; omit it and the schema derives one (scalar kinds get attributes, `list`/`fn` stay property-only — bind them explicitly when you need the string form, as `ui-accordion` does for `value`).
-- `events` — which callback props also dispatch a `ui-*` DOM event and under what name; a mapped callback still runs as a property first, then reports. Omit it and callbacks are reachable as properties only.
-- `renderProps` — props whose callback returns content, converted before the component sees them.
-- `shadow` — place the component's element in a shadow root instead of the host's light DOM.
-- `extends` — customise a built-in (`button`, `input`, …) instead of a fresh element.
-- `hydrate` — adopt server-rendered markup on connect instead of rendering cold; inert with `shadow: true`.
-
-## Composing parts you ship
-
-A custom element gets the same `data-part` adoption the presets do: direct children marked `data-part` are moved into the component's part positions and carry the contract — see [parts and composition](/docs/web-components/parts-and-composition). For a layout no single component describes, nest elements: each custom element owns its own instance, and `data-part` children only ever address their own parent.
+For a component the catalog does not cover, the paths are the same as everywhere else: compose [behaviors](/docs/core/compose-behaviors) onto your own markup, or write a primitive with `definePrimitive` (see [build a component](/docs/core/build-a-component)) — the strict-element compiler that turns one into a custom element is not public API yet.

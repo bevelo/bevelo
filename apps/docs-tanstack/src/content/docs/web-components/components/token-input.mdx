@@ -11,65 +11,6 @@ TokenInput is a text field that turns entries into removable tokens — tags, re
 
 `tokens` is the `Token` array — each holds `id` and `label`. `inputValue`/`onInputValueChange` is the text being typed, `onTokensChange` reports the token list, `onQueryChange` reports the raw query for suggestion filtering. `suggestions` is the candidate list, `placeholder` hints at the empty state, `disabled` disables the whole control, and `label` names it.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<TokenInput
-  label="Labels"
-  tokens={tokens}
-  suggestions={["design", "api", "bug"]}
-  placeholder="Add a label…"
-  onTokensChange={setTokens}
-  onInputValueChange={setInput}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<TokenInput
-  label="Labels"
-  :tokens="tokens"
-  :suggestions="suggestions"
-  placeholder="Add a label…"
-  :on-tokens-change="setTokens"
-  :on-input-value-change="setInput"
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<TokenInput
-  label="Labels"
-  {tokens}
-  suggestions={suggestions}
-  placeholder="Add a label…"
-  onTokensChange={setTokens}
-  onInputValueChange={setInput}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<TokenInput
-  label="Labels"
-  tokens={tokens()}
-  suggestions={suggestions}
-  placeholder="Add a label…"
-  onTokensChange={setTokens}
-  onInputValueChange={setInput}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
 <Callout>
 Web components do not ship a token-input element yet; the snippets cover React, Vue, Svelte and Solid.
 </Callout>

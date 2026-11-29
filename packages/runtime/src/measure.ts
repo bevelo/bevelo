@@ -29,7 +29,6 @@ const NOOP = (): void => { };
 
 /** Measured once per element until invalidated; the two boxes are different measurements. */
 const LAYOUT_OPTIONS: MeasureOptions = { ignoreTransform: true };
-const PAINTED_OPTIONS: MeasureOptions = { ignoreTransform: false };
 
 const TRANSFORM_MATRIX_2D = /^matrix\(([^)]*)\)$/;
 const TRANSFORM_MATRIX_3D = /^matrix3d\(([^)]*)\)$/;

@@ -5,14 +5,11 @@ description: "A panel that slides in from an edge of the viewport — a detail p
 
 <ComponentMeta component="drawer" />
 
-Drawer is a panel that slides in from an edge of the viewport — a detail pane, a filter sheet, a navigation rail on small screens. `side` picks the edge, `size` sets its extent in pixels, `children` is a `Child[]` description tree like [dialog](/docs/components/dialog)'s, and `onOpenChange` reports `(open, reason)`.
+Drawer is a panel that slides in from an edge of the viewport — a detail pane, a filter sheet, a navigation rail on small screens. `side` picks the edge, `size` sets its extent in pixels, and `onOpenChange` reports `(open, reason)`. It shares the dialog family's focus, layer and dismissal policy, and adds the edge gesture.
 
 ## Usage
 
-`side` is `"top"`, `"right"`, `"bottom"` or `"left"` (default `"right"`); `size` sets the panel's extent along the edge; `swipeToDismiss` enables the drag gesture; `dismissThreshold` tunes how far a swipe must travel; `handleLabel` and `closeLabel` name the drag handle and close button for assistive technology. `open`/`defaultOpen` control the state and `onOpenChange` reports `(open, reason)`.
-
-<FrameworkTabs>
-<FrameworkTab value="react">
+`side` is `"top"`, `"right"`, `"bottom"` or `"left"` (default `"right"`); `size` sets the panel's extent along that edge; `swipeToDismiss` enables the drag gesture; `dismissThreshold` tunes how far a swipe must travel. `handleLabel` and `closeLabel` name the drag handle and close button for assistive technology. `open`/`defaultOpen` control the state and `onOpenChange` reports `(open, reason)`.
 
 ```tsx
 <Drawer
@@ -22,83 +19,65 @@ Drawer is a panel that slides in from an edge of the viewport — a detail pane,
   size={320}
   label="Order details"
   description="The order's lines and totals."
-  children={[
-    { tag: "p", children: ["Order #1042 — two items, $48.00."] },
-    { tag: "button", attrs: { type: "button" }, on: { click: () => setOpen(false) }, children: ["Close"] },
-  ]}
-/>
+>
+  <p>Order #1042 — two items, $48.00.</p>
+  <button type="button" onClick={() => setOpen(false)}>
+    Close
+  </button>
+</Drawer>
 ```
 
-</FrameworkTab>
-<FrameworkTab value="vue">
+`children` can be React nodes, as above, or a `Child[]` description tree like [dialog](/docs/components/dialog)'s. React nodes land in the content slot; description children render after the title and description, before the close button.
 
-```vue
-<Drawer
-  :open="open"
-  label="Order details"
-  side="right"
-  description="The order's lines and totals."
-  :on-open-change="changed"
-  :children="body"
-/>
-```
+## Sides and Size
 
-</FrameworkTab>
-<FrameworkTab value="svelte">
+`side` chooses the edge the panel is anchored to. `size` is a pixel length along that edge — the width for a left or right drawer, the height for a top or bottom one. The value is written inline, and `data-side` and `data-size` are published on the panel so a stylesheet can select on them.
 
-```svelte
-<Drawer
-  {open}
-  label="Order details"
-  side="right"
-  description="The order's lines and totals."
-  onOpenChange={changed}
-  children={body}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Drawer
-  open={open()}
-  onOpenChange={setOpen}
-  side="right"
-  size={320}
-  label="Order details"
-  description="The order's lines and totals."
-  children={[
-    { tag: "p", children: ["Order #1042 — two items, $48.00."] },
-    { tag: "button", attrs: { type: "button" }, on: { click: () => setOpen(false) }, children: ["Close"] },
-  ]}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
-<Callout>
-Web components do not ship a drawer element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
-
-## Edge Panels, Not Modal Dialogs
-
-A drawer is for content that supplements the page rather than replacing it: details about a selected row, filters, a secondary rail. It does not trap focus the way [dialog](/docs/components/dialog) does, and `swipeToDismiss` makes the edge gesture a first-class close — the drag handle is labelled so assistive technology can find it.
-
-`reducedMotion` is a data prop the host feeds from its motion preferences; when set, the slide becomes an instant show/hide.
+`size={0}` writes no inline dimension, which leaves the width or height to the stylesheet. Use it when the drawer's size belongs to a layout rule rather than a prop.
 
 <ComponentExample name="drawer/right"
   caption={"The common case: a fixed-width panel sliding in from the right, with the open value owned by the host and every dismissal reported with its reason."} />
 
 <ComponentExample name="drawer/bottom"
-  caption={"A bottom sheet with a height instead of a width. Without an open prop the drawer tracks itself and the ref api opens and closes it."} />
+  caption={"A bottom sheet with a height instead of a width. For a top or bottom drawer size is the height, not the width."} />
+
+<ComponentExample name="drawer/stylesheet-size"
+  caption={"size=0 writes no inline dimension, so the stylesheet owns the width. data-side and data-size are still published for it to select on."} />
+
+## Controlled and Uncontrolled
+
+Pass `open` to own the state, or `defaultOpen` to let the drawer track itself. Every request — the close button, Escape, an outside press, a swipe — is reported through `onOpenChange(open, reason)`. The reasons are `"close-press"`, `"escape-key"`, `"outside-press"`, `"imperative"` and `"swipe"`.
+
+A controlled drawer renders the host's value and nothing else: a report the host refuses leaves the panel where it was. An uncontrolled drawer changes its own copy and reports the same way.
+
+## Swipe to Dismiss
+
+With `swipeToDismiss` on (the default), dragging the panel toward its anchored edge and releasing past `dismissThreshold` closes it with the reason `"swipe"`. The drag handle is a real button, labelled by `handleLabel`, so the gesture is reachable from assistive technology as well as by touch.
+
+Set `swipeToDismiss={false}` when a drag would conflict with the content, such as a map or a horizontally scrolling row inside the panel. `dismissThreshold` is in pixels and only matters while swiping is enabled.
+
+`reducedMotion` is a data prop the host feeds from its motion preferences; omitted, the platform's media query decides. When motion is reduced, the slide becomes an instant show/hide and the panel does not chase the pointer, but a release past the threshold still dismisses.
+
+## Modal and Non-Modal
+
+A drawer is modal by default: it renders a backdrop, makes the page inert, locks scroll, traps Tab inside the panel and restores focus to the opener when it closes. This is the right default for a sheet that supplements the page but still owns the interaction while it is open.
+
+`modal={false}` leaves the page usable: no backdrop, no inertness and no focus trap. Tab can leave the panel and the page beneath keeps working. The drawer is then an alternative view beside the page rather than a decision over it.
 
 <ComponentExample name="drawer/non-modal"
   caption={"modal=false leaves the page usable: no backdrop, no inertness, and no focus trap. Tab can leave the drawer and the page beneath keeps working — use it for a panel that is an alternative to the page, not a decision over it."} />
 
-<ComponentExample name="drawer/stylesheet-size"
-  caption={"size=0 writes no inline dimension, so the stylesheet owns the width. data-side and data-size are still published for it to select on."} />
+## Focus
+
+`initialFocus` picks what receives focus when the panel opens: `"first"` (the default) focuses the first tabbable control, falling back to the panel itself; `"panel"` focuses the panel; `"none"` leaves focus where it was. Focus returns to the element that opened the drawer when it closes.
+
+## Dismissal
+
+`dismissible` defaults to `true`. With `dismissible={false}`, Escape, outside presses, the swipe gesture and the drag handle's press are all deferred rather than handled: the drawer stays open. The close button still closes it explicitly, reporting the reason `"close-press"`. Use this for a sheet holding unsaved work, where an accidental gesture should not discard it.
+
+## When Not to Use It
+
+Use [Dialog](/docs/components/dialog) when the panel is a decision that must be answered before the page is usable. A drawer is for content that supplements the page — details about a selected row, filters, a secondary rail. For a small floating surface, a [Popover](/docs/components/popover) is lighter than either.
 
 ## Keyboard
 

@@ -6,14 +6,13 @@
 // The context (DragContext) is exported for compat.tsx's useDragProp: a
 // motion.div with `drag` inside a DndContext shares this controller, which is
 // what makes a plain draggable register as a droppable for free.
+//
+// @stable — follows semver.
 
 import {
-  Children,
-  cloneElement,
   createContext,
   createElement,
   Fragment,
-  isValidElement,
   useCallback,
   useContext,
   useId,
@@ -60,7 +59,7 @@ import type {
 import { animate, createScheduler, DEFAULT_TWEEN_MS, easeOut } from "@ui-kit/motion";
 import type { Animation, Driver, Easing, Policy } from "@ui-kit/motion";
 import { mergeRefs } from "./primitive";
-import { useIsomorphicLayoutEffect } from "./use-component";
+import { useIsomorphicLayoutEffect } from "./primitive";
 import { compatFrame, NOOP, refuse } from "./compat-internal";
 
 // ---------------------------------------------------------------------------
@@ -204,7 +203,7 @@ export type SensorOptions = never;
  * sensors prop is typed readonly unknown[] on purpose, because narrowing it to this
  * bridge's shape is exactly the sensor-class surface it does not have (GAPS.14).
  */
-export type SensorDescriptor<T extends SensorOptions = SensorOptions> = never;
+export type SensorDescriptor<_T extends SensorOptions = SensorOptions> = never;
 
 /**
  * The attributes a draggable spreads on its element, in dnd-kit's shape.
@@ -2732,61 +2731,99 @@ export function DragOverlay(props: DragOverlayProps): ReactElement | null {
 // Reorder: the reference's drag-to-reorder component over useSortable
 // ---------------------------------------------------------------------------
 
-export interface ReorderProps {
-  readonly axis?: "x" | "y";
-  readonly values: readonly string[];
-  readonly onReorder: (next: string[]) => void;
+export interface ReorderProps<T = string> {
+  readonly as?: string;
+  readonly axis?: "x" | "y" | "xy";
+  readonly values: readonly T[];
+  readonly onReorder: (next: T[]) => void;
   readonly children?: ReactNode;
+  readonly style?: CSSProperties;
 }
 
-/**
- * Reorder.Group + Reorder.Item in one component pair: `Reorder` is the group,
- * and each child element becomes an item keyed by its `value` prop. The drag
- * itself is useSortable's — this component supplies the axis, the values list
- * and the commit callback, which is the whole of what the reference's pair
- * adds over its own sortable.
- */
-export function Reorder(props: ReorderProps): ReactElement {
-  const { axis = "y", values, onReorder, children } = props;
-  const items = Children.toArray(children).filter(isValidElement) as ReactElement[];
+const ReorderContext = createContext<{
+  readonly axis: "x" | "y" | "xy";
+  readonly idForValue: (value: unknown) => string;
+} | null>(null);
+
+function ReorderGroup<T = string>(props: ReorderProps<T>): ReactElement {
+  const { as = "div", axis = "y", values, onReorder, children, style } = props;
+  const prefix = useId();
+  const ids = useRef(new Map<unknown, string>());
+  const idForValue = useCallback((value: unknown): string => {
+    const existing = ids.current.get(value);
+    if (existing !== undefined) return existing;
+    const id = prefix + ":" + String(ids.current.size);
+    ids.current.set(value, id);
+    return id;
+  }, [prefix]);
+  const context = useMemo(() => ({ axis, idForValue }), [axis, idForValue]);
   return createElement(
-    "div",
-    { "data-reorder-group": "", style: { display: "flex", flexDirection: axis === "x" ? "row" : "column" } },
-    items.map((child) => {
-      const props = child.props as { value?: string; "data-value"?: string };
-      const value = props.value ?? props["data-value"];
-      if (value === undefined) return child;
-      return createElement(ReorderItem, { key: value, value, axis, values, onReorder }, child);
-    }),
+    DndContext,
+    {
+      onDragEnd: ({ active, over }) => {
+        if (over === null || active.id === over.id) return;
+        const oldIndex = values.findIndex((value) => idForValue(value) === active.id);
+        const newIndex = values.findIndex((value) => idForValue(value) === over.id);
+        if (oldIndex >= 0 && newIndex >= 0) onReorder(reorder(values, oldIndex, newIndex));
+      },
+    },
+    createElement(
+      ReorderContext.Provider,
+      { value: context },
+      createElement(as, {
+        "data-reorder-group": "",
+        style: {
+          display: axis === "xy" ? "grid" : "flex",
+          flexDirection: axis === "x" ? "row" : "column",
+          ...style,
+        },
+      }, children),
+    ),
   );
 }
-Reorder.displayName = "Reorder";
+ReorderGroup.displayName = "Reorder";
 
-function ReorderItem(props: {
-  readonly value: string;
-  readonly axis: "x" | "y";
-  readonly values: readonly string[];
-  readonly onReorder: (next: string[]) => void;
+export interface ReorderItemProps {
+  readonly value: unknown;
+  readonly as?: string;
   readonly children?: ReactNode;
-}): ReactElement {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: props.value,
-  });
-  const child = Children.only(props.children) as ReactElement;
-  const childProps = child.props as Record<string, unknown>;
-  return cloneElement(child, {
-    ref: setNodeRef,
+  readonly style?: Readonly<Record<string, unknown>>;
+  readonly whileDrag?: Readonly<Record<string, number | string>>;
+  readonly ref?: Ref<Element>;
+  readonly [prop: string]: unknown;
+}
+
+function ReorderItem(props: ReorderItemProps): ReactElement {
+  const { as = "li", value, children, style, whileDrag, ref: hostRef, ...domProps } = props;
+  const group = useContext(ReorderContext);
+  const fallbackId = useId();
+  const id = group?.idForValue(value) ?? fallbackId;
+  const axis = group?.axis ?? "y";
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const { snapshot } = useDragView();
+  const active = isDragging && snapshot.phase === "dragging";
+  const x = active ? snapshot.delta.x + snapshot.compensation.x : transform?.x ?? 0;
+  const y = active ? snapshot.delta.y + snapshot.compensation.y : transform?.y ?? 0;
+  const scale = active ? whileDrag?.scale : undefined;
+  const transformText = "translate3d(" + String(axis === "y" ? 0 : x) + "px, " + String(axis === "x" ? 0 : y) + "px, 0)" + (scale === undefined ? "" : " scale(" + String(scale) + ")");
+  const dragStyle = active && whileDrag !== undefined
+    ? Object.fromEntries(Object.entries(whileDrag).filter(([name]) => name !== "scale"))
+    : undefined;
+  return createElement(as, {
+    ...domProps,
+    id: props.id ?? id,
+    ref: mergeRefs<Element>(setNodeRef, hostRef),
     style: {
-      ...(childProps.style as CSSProperties | undefined),
-      transform: transform
-        ? "translate3d(" + String(transform.x) + "px, " + String(transform.y) + "px, 0)"
-        : undefined,
+      ...style,
+      ...dragStyle,
+      transform: transformText,
       transition,
       position: "relative",
       zIndex: isDragging ? 1 : undefined,
     },
     ...attributes,
     ...listeners,
-  } as Partial<unknown>);
+  }, children);
 }
 ReorderItem.displayName = "ReorderItem";
+export const Reorder = Object.assign(ReorderGroup, { Group: ReorderGroup, Item: ReorderItem });

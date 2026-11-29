@@ -17,7 +17,7 @@
 //
 // @stable — follows semver.
 
-import type { AttrValue, Child, Description } from "./render";
+import type { AttrValue, Child, Description } from "./description";
 
 /** Elements that are written without a closing tag. */
 const VOID_ELEMENTS = new Set([

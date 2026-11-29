@@ -14,13 +14,13 @@
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import { createEnvironment, getClientRect } from "@ui-kit/runtime";
-import type { Environment, FrameLoop, Rect } from "@ui-kit/runtime";
+import type { Environment, Rect } from "@ui-kit/runtime";
 import { processFrameLoop } from "./frame";
 import { createLanes } from "./lane";
 import { createTrack, type TrackDeps } from "./track";
 import { createValueTrack } from "./bundle";
 import type { ValueTrack, ValueTrackDeps, ValueTrackSpec } from "./bundle";
-import { resolveDOMValuePair } from "./dom-values";
+import { formatDOMValue, resolveDOMValuePair } from "./dom-values";
 import type { DerivedTrack, Stage, StageOptions, Track, TrackSpec } from "./types";
 import {
   composeOrigin,
@@ -141,7 +141,7 @@ export function createStage(element: Element, options: StageOptions = {}): Stage
     // alternative: clearing the channel on claim, which composes a transform that drops the
     // claimed translate — a visible jump on an element the compositor is not painting yet.
     for (const entry of tracks) {
-      if (lanes.claimed(entry.spec.name)) continue;
+      if (entry.spec.write === false || lanes.claimed(entry.spec.name)) continue;
       writer.set(entry.spec.name, entry.track.value());
     }
     for (const entry of valueTracks) {
@@ -332,6 +332,20 @@ export function createStage(element: Element, options: StageOptions = {}): Stage
       lanes.adopt(name, value);
     },
 
+    jump(name: string, value: number | string): void {
+      const names = name === "x" ? [name, "translateX"] : name === "y" ? [name, "translateY"] : [name];
+      const numeric = Number.parseFloat(String(value));
+      for (const channel of names) {
+        if (Number.isFinite(numeric)) trackByName.get(channel)?.track.jump(numeric);
+        valueTrackByName.get(channel)?.track.jump(formatDOMValue(channel, value));
+      }
+      flushNow();
+    },
+
+    value(name: string): number | string | undefined {
+      return trackByName.get(name)?.track.value() ?? valueTrackByName.get(name)?.track.value() ?? derivedByName.get(name)?.value;
+    },
+
     flush(): void {
       // The caller does not need to know whether this frame actually changed anything;
       // the write job reads the same helper for that.
@@ -378,7 +392,9 @@ export function createStage(element: Element, options: StageOptions = {}): Stage
         else if (isOriginChannel(name)) origins[name] = value;
         else style[name] = formatCssValue(value);
       };
-      for (const entry of tracks) add(entry.spec.name, entry.spec.intent());
+      for (const entry of tracks) {
+        if (entry.spec.write !== false) add(entry.spec.name, entry.spec.intent());
+      }
       for (const entry of valueTracks) add(entry.spec.name, entry.spec.intent());
       for (const entry of derived) add(entry.name, entry.compute(intentValues(entry.inputs)));
       const transform = composeTransform(channels);

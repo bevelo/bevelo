@@ -11,65 +11,6 @@ Tree is a hierarchical list — files, org charts, nested settings — with expa
 
 `items` is the `TreeItem` hierarchy — each node can hold `children`. `selected`/`defaultExpanded` control the state: `selected` is the chosen node's id, `expanded` is the list of open node ids, and `onSelect`/`onExpandedChange` report changes. `indent` sets the per-level offset, `disabled` disables the whole tree, and `label` names it.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<Tree
-  label="Files"
-  items={files}
-  selected={selected}
-  defaultExpanded={["src"]}
-  onSelect={setSelected}
-  onExpandedChange={setExpanded}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<Tree
-  label="Files"
-  :items="files"
-  :selected="selected"
-  :default-expanded="['src']"
-  :on-select="pick"
-  :on-expanded-change="expanded"
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Tree
-  label="Files"
-  items={files}
-  {selected}
-  defaultExpanded={["src"]}
-  onSelect={pick}
-  onExpandedChange={expanded}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Tree
-  label="Files"
-  items={files}
-  selected={selected()}
-  defaultExpanded={["src"]}
-  onSelect={setSelected}
-  onExpandedChange={setExpanded}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
 <Callout>
 Web components do not ship a tree element yet; the snippets cover React, Vue, Svelte and Solid.
 </Callout>

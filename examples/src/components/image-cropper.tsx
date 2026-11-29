@@ -52,7 +52,9 @@ export const doc: ComponentDoc = {
       description:
         "aspect={1} makes the crop the largest centred square, whatever the viewport shape. Drag to pan, use the wheel or the controls to zoom, and the host's log shows what each change reports.",
       render() {
-        const cropper = useRef<{ api: { reset(): void } } | null>(null);
+        const [zoom, setZoom] = useState(1);
+        const [offsetX, setOffsetX] = useState(0);
+        const [offsetY, setOffsetY] = useState(0);
         const [log, setLog] = useState("no change yet");
         // The first report happens while the cropper is being created, before
         // React has committed this component; storing it in state there would be
@@ -64,17 +66,29 @@ export const doc: ComponentDoc = {
         return (
           <div className="stack">
             <div className="row">
-              <button type="button" onClick={() => cropper.current?.api.reset()}>
-                Reset through the api
+              <button
+                type="button"
+                onClick={() => {
+                  setZoom(1);
+                  setOffsetX(0);
+                  setOffsetY(0);
+                }}
+              >
+                Reset the crop
               </button>
             </div>
             <ImageCropper
-              ref={cropper}
               src={photo}
               aspect={1}
+              zoom={zoom}
+              offsetX={offsetX}
+              offsetY={offsetY}
               label="Portrait crop"
               onCropChange={(change) => {
                 if (ready.current) {
+                  setZoom(change.zoom);
+                  setOffsetX(change.offsetX);
+                  setOffsetY(change.offsetY);
                   setLog(cropText(change));
                 }
               }}

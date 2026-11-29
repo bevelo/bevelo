@@ -1,0 +1,318 @@
+// Shared DOM behavior for the dialog family (`dialogPrimitive` and
+// `alertDialogPrimitive`): coordinates the single modal-panel binding (stacking,
+// inert page, focus trap/restore, Escape/outside dismissal, presence phases)
+// across the `root` panel and sibling `backdrop` slots.
+//
+// @experimental — internal DOM binding helpers for the dialog family.
+
+import { prefersReducedMotion, resolveSource } from "@ui-kit/dom";
+import type { ChangeSource } from "../kernel/details";
+import type { LayerPhase } from "../layer";
+import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
+import { createModalPanel } from "./modal-panel";
+import type { ModalPanel } from "./modal-panel";
+
+/** The platform's reduced-motion preference, safe outside a browser document. */
+export function readReducedMotion(doc?: Document): boolean {
+  const target = doc ?? (typeof document === "undefined" ? undefined : document);
+  return target === undefined ? false : prefersReducedMotion(target);
+}
+
+/** Finds the `[data-part="body"]` scroll region containing an event target. */
+export function findSheetScrollBody(target: unknown): Element | undefined {
+  if (typeof Element === "undefined" || !(target instanceof Element)) {
+    return undefined;
+  }
+  return target.closest('[data-part="body"]') ?? undefined;
+}
+
+/** Reads scroll metrics from a sheet body element. */
+export function readSheetScroll(body: unknown): {
+  readonly scrollTop: number;
+  readonly scrollHeight: number;
+  readonly clientHeight: number;
+} | undefined {
+  if (typeof HTMLElement === "undefined" || !(body instanceof HTMLElement)) {
+    return undefined;
+  }
+  return {
+    scrollTop: body.scrollTop,
+    scrollHeight: body.scrollHeight,
+    clientHeight: body.clientHeight,
+  };
+}
+
+/** Writes the vertical scroll offset onto a sheet body element. */
+export function writeSheetScrollTop(body: unknown, value: number): void {
+  if (typeof HTMLElement !== "undefined" && body instanceof HTMLElement) {
+    body.scrollTop = value;
+  }
+}
+
+interface DialogBindApi {
+  isOpen(): boolean;
+  setPanelPhase?(phase: LayerPhase): void;
+  setPhase?(phase: LayerPhase): void;
+  setBackdropPhase(phase: LayerPhase): void;
+  dismiss(reason: never, input?: { readonly source?: ChangeSource }): boolean | void;
+  measure?(input: { container: number; content: number }): void;
+}
+
+interface DialogBindOptions extends PrimitiveOptions {
+  modal?: boolean | undefined;
+  initialFocus?: "first" | "panel" | "none" | undefined;
+  reducedMotion?: boolean | undefined;
+  side?: "top" | "right" | "bottom" | "left" | undefined;
+}
+
+interface DialogBindController {
+  panelEl: HTMLElement | null;
+  backdropEl: HTMLElement | null;
+  disposePending: boolean;
+  lastCtx: PrimitiveBoundContext<DialogBindOptions, unknown, DialogBindApi>;
+  sync(): void;
+  deferDispose(focusInside: boolean | undefined): void;
+  disposeNow(): void;
+}
+
+const controllers = new WeakMap<object, DialogBindController>();
+
+function controllerFor<Options extends DialogBindOptions, State, Api extends DialogBindApi>(
+  ctx: PrimitiveBoundContext<Options, State, Api>,
+): DialogBindController {
+  const typedCtx = ctx as unknown as PrimitiveBoundContext<
+    DialogBindOptions,
+    unknown,
+    DialogBindApi
+  >;
+  const existing = controllers.get(ctx.api as unknown as object);
+  if (existing !== undefined) {
+    existing.lastCtx = typedCtx;
+    return existing;
+  }
+
+  let controller!: DialogBindController;
+
+  const panelBinding: ModalPanel = createModalPanel({
+    isOpen: () => controller.lastCtx.api.isOpen(),
+    setPanelPhase: (next) =>
+      (controller.lastCtx.api.setPanelPhase ?? controller.lastCtx.api.setPhase)?.(next),
+    setBackdropPhase: (next) => controller.lastCtx.api.setBackdropPhase(next),
+    dismiss: (reason, event) =>
+      controller.lastCtx.api.dismiss(reason as never, {
+        source: resolveSource(event) as ChangeSource,
+      }),
+  });
+
+  controller = {
+    panelEl: null,
+    backdropEl: null,
+    disposePending: false,
+    lastCtx: typedCtx,
+    sync() {
+      if (controller.panelEl === null || !controller.panelEl.isConnected) {
+        return;
+      }
+      const opts = controller.lastCtx.options();
+      const doc = controller.panelEl.ownerDocument;
+      panelBinding.sync(controller.panelEl, controller.backdropEl, {
+        modal: opts.modal !== false,
+        initialFocus: opts.initialFocus ?? "first",
+        reducedMotion: () => opts.reducedMotion ?? readReducedMotion(doc),
+      });
+    },
+    deferDispose(focusInside) {
+      controller.disposePending = true;
+      queueMicrotask(() => {
+        if (!controller.disposePending || controller.panelEl !== null) {
+          return;
+        }
+        controller.disposePending = false;
+        panelBinding.dispose(focusInside);
+      });
+    },
+    disposeNow() {
+      controller.disposePending = false;
+      panelBinding.dispose(undefined);
+    },
+  };
+
+  controllers.set(ctx.api as unknown as object, controller);
+  return controller;
+}
+
+/**
+ * Binds the dialog panel (`root` slot) to Core's modal-panel layer coordinator.
+ */
+export function bindDialogRoot<
+  Options extends DialogBindOptions,
+  State,
+  Api extends DialogBindApi,
+>(
+  panelEl: HTMLElement,
+  ctx: PrimitiveBoundContext<Options, State, Api>,
+): () => void {
+  const ctrl = controllerFor(ctx);
+  ctrl.disposePending = false;
+  ctrl.panelEl = panelEl;
+  ctrl.sync();
+  if (!panelEl.isConnected) {
+    queueMicrotask(() => {
+      ctrl.sync();
+    });
+  }
+  const offCommit = ctx.onCommit?.(() => {
+    ctrl.sync();
+  });
+  return () => {
+    offCommit?.();
+    const doc = panelEl.ownerDocument;
+    const focusInside = doc ? panelEl.contains(doc.activeElement) : undefined;
+    if (ctrl.panelEl === panelEl) {
+      ctrl.panelEl = null;
+    }
+    ctrl.deferDispose(focusInside);
+  };
+}
+
+/**
+ * Binds the dialog backdrop (`backdrop` slot) so the panel controller positions
+ * and tracks it as a sibling before the panel in the layer root.
+ */
+export function bindDialogBackdrop<
+  Options extends DialogBindOptions,
+  State,
+  Api extends DialogBindApi,
+>(
+  backdropEl: HTMLElement,
+  ctx: PrimitiveBoundContext<Options, State, Api>,
+): () => void {
+  const ctrl = controllerFor(ctx);
+  ctrl.backdropEl = backdropEl;
+  ctrl.sync();
+  const offCommit = ctx.onCommit?.(() => {
+    ctrl.sync();
+  });
+  return () => {
+    offCommit?.();
+    if (ctrl.backdropEl === backdropEl) {
+      ctrl.backdropEl = null;
+    }
+  };
+}
+
+/** Attaches swipe pointer capture onto an element targeting the controller's panel. */
+export function bindPanelCapture<
+  Options extends DialogBindOptions,
+  State,
+  Api extends DialogBindApi,
+>(
+  targetEl: HTMLElement,
+  ctx: PrimitiveBoundContext<Options, State, Api>,
+): () => void {
+  const ctrl = controllerFor(ctx);
+  let capturedId: number | null = null;
+
+  const onPointerDown = (event: Event): void => {
+    const node = ctrl.panelEl;
+    const pointerId = (event as { pointerId?: number }).pointerId;
+    if (node === null || pointerId === undefined) {
+      return;
+    }
+    capturedId = pointerId;
+    try {
+      node.setPointerCapture(pointerId);
+    } catch {
+      // Synthetic events have no active pointer to capture.
+    }
+  };
+
+  const releaseCapture = (): void => {
+    const held = capturedId;
+    capturedId = null;
+    if (held === null) {
+      return;
+    }
+    try {
+      ctrl.panelEl?.releasePointerCapture(held);
+    } catch {
+      // Capture was never held or already released.
+    }
+  };
+
+  targetEl.addEventListener("pointerdown", onPointerDown);
+  targetEl.addEventListener("pointerup", releaseCapture);
+  targetEl.addEventListener("pointercancel", releaseCapture);
+
+  return () => {
+    targetEl.removeEventListener("pointerdown", onPointerDown);
+    targetEl.removeEventListener("pointerup", releaseCapture);
+    targetEl.removeEventListener("pointercancel", releaseCapture);
+    releaseCapture();
+  };
+}
+
+/** Binds the `drawer` root panel: modal layer + swipe pointer capture. */
+export function bindDrawerRoot<
+  Options extends DialogBindOptions,
+  State,
+  Api extends DialogBindApi,
+>(
+  panelEl: HTMLElement,
+  ctx: PrimitiveBoundContext<Options, State, Api>,
+): () => void {
+  const offRoot = bindDialogRoot(panelEl, ctx);
+  const offCapture = bindPanelCapture(panelEl, ctx);
+  return () => {
+    offCapture();
+    offRoot();
+  };
+}
+
+function measureSheetPanel(
+  panelEl: HTMLElement,
+  ctx: PrimitiveBoundContext<DialogBindOptions, unknown, DialogBindApi>,
+): void {
+  if (!panelEl.isConnected || !ctx.api.isOpen()) {
+    return;
+  }
+  const state = ctx.get() as { measured?: boolean } | undefined;
+  if (state?.measured === true) {
+    return;
+  }
+  const side = ctx.options().side ?? "bottom";
+  const win = panelEl.ownerDocument.defaultView;
+  const raw =
+    win === null
+      ? 0
+      : side === "bottom" || side === "top"
+        ? win.innerHeight
+        : win.innerWidth;
+  const container = Number.isFinite(raw) ? raw : 0;
+  ctx.api.measure?.({ container, content: panelEl.scrollHeight });
+}
+
+/** Binds the `sheet` root panel: modal layer, pointer capture, and detent measurement. */
+export function bindSheetRoot<
+  Options extends DialogBindOptions,
+  State,
+  Api extends DialogBindApi,
+>(
+  panelEl: HTMLElement,
+  ctx: PrimitiveBoundContext<Options, State, Api>,
+): () => void {
+  const typedCtx = ctx as unknown as PrimitiveBoundContext<
+    DialogBindOptions,
+    unknown,
+    DialogBindApi
+  >;
+  const offDrawer = bindDrawerRoot(panelEl, ctx);
+  measureSheetPanel(panelEl, typedCtx);
+  const offCommit = ctx.onCommit?.(() => {
+    measureSheetPanel(panelEl, typedCtx);
+  });
+  return () => {
+    offCommit?.();
+    offDrawer();
+  };
+}

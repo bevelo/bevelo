@@ -35,7 +35,7 @@ import type {
 import type { Policy } from "@ui-kit/motion";
 import type { FrameLoop } from "@ui-kit/runtime";
 import { mergeRefs } from "./primitive";
-import { useIsClient } from "./use-component";
+import { useIsClient } from "./primitive";
 import { useStage } from "./stage-hooks";
 import type { StageEngineOptions, StageHandle, StageIntent } from "./stage-hooks";
 

@@ -33,6 +33,9 @@ export type {
   WindowSnapshot,
 } from "./bidirectional";
 
+export { observeViewport } from "./viewport";
+export type { ViewportFacts, ViewportObserverOptions } from "./viewport";
+
 export { createVirtualizer } from "./dom";
 export type {
   Scheduler,

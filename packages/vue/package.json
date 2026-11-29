@@ -50,6 +50,7 @@
     "./separator": "./src/separator.ts",
     "./slider": "./src/slider.ts",
     "./sortable": "./src/sortable.ts",
+    "./sortable-board-strict": "./src/sortable-board-strict.ts",
     "./switch": "./src/switch.ts",
     "./table": "./src/table.ts",
     "./tabs": "./src/tabs.ts",
@@ -66,6 +67,7 @@
     "./tree": "./src/tree.ts",
     "./trigger-menu": "./src/trigger-menu.ts",
     "./virtual-list": "./src/virtual-list.ts",
+    "./virtual-list-strict": "./src/virtual-list-strict.ts",
     "./waterfall-chart": "./src/waterfall-chart.ts",
     "./waterfall": "./src/waterfall.ts"
   },
@@ -80,6 +82,9 @@
   },
   "dependencies": {
     "@ui-kit/core": "workspace:*",
-    "@ui-kit/icons": "workspace:*"
+    "@ui-kit/date": "workspace:*",
+    "@ui-kit/dom": "workspace:*",
+    "@ui-kit/icons": "workspace:*",
+    "@ui-kit/motion": "workspace:*"
   }
 }

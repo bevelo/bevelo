@@ -11,15 +11,6 @@
 // declares (`onPress` next to `onClick`), so a handler written for either name
 // type-checks.
 
-export { createVueComponent } from "./component";
-export type {
-  PropsOfComponent,
-  PublicPropsOf,
-  VueComponent,
-  VueComponentOptions,
-} from "./component";
-export { useComponent } from "./use-component";
-export type { ComponentFactory, EventMap } from "./use-component";
 export { Icon } from "./icon";
 export type { IconProps } from "./icon";
 
@@ -33,6 +24,14 @@ export { Avatar } from "./avatar";
 export type { AvatarProps } from "./avatar";
 export { Button } from "./button";
 export type { ButtonProps } from "./button";
+export { Badge } from "./badge";
+export type { BadgeProps } from "./badge";
+export { Kbd } from "./kbd";
+export type { KbdProps } from "./kbd";
+export { Skeleton } from "./skeleton";
+export type { SkeletonProps } from "./skeleton";
+export { Spinner } from "./spinner";
+export type { SpinnerProps } from "./spinner";
 export { Calendar } from "./calendar";
 export type { CalendarProps } from "./calendar";
 export { Carousel } from "./carousel";
@@ -112,6 +111,8 @@ export { Slider } from "./slider";
 export type { SliderProps } from "./slider";
 export { Sortable } from "./sortable";
 export type { SortableProps } from "./sortable";
+export { StrictSortableBoard } from "./sortable-board-strict";
+export type { StrictSortableBoardProps } from "./sortable-board-strict";
 export { Switch } from "./switch";
 export type { SwitchProps } from "./switch";
 export { Table } from "./table";
@@ -222,3 +223,6 @@ export { TreeRoot, TreeIndicator, TreeLabel } from "./tree-parts";
 export { VirtualListRoot, VirtualListSpacer } from "./virtual-list-parts";
 export { WaterfallChartRoot, WaterfallChartMark, WaterfallChartAxis, WaterfallChartTick, WaterfallChartHeaderRow, WaterfallChartColumnHeader, WaterfallChartRow, WaterfallChartRowHeader, WaterfallChartIndicator, WaterfallChartLabel, WaterfallChartCell, WaterfallChartBar, WaterfallChartEmpty, WaterfallChartSurface } from "./waterfall-chart-parts";
 export { WaterfallRoot, WaterfallItem, WaterfallSpacer, WaterfallContainer } from "./waterfall-parts";
+
+export { StrictVirtualList } from "./virtual-list-strict";
+export type { StrictVirtualListProps } from "./virtual-list-strict";

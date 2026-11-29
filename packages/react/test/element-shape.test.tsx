@@ -42,18 +42,24 @@ describe("the element each wrapper renders", () => {
     expect(host.querySelector("div")).toBeNull();
   });
 
-  it("Button still renders a button inside its container (container mode)", () => {
+  it("Button renders its button directly, with the content slot inside (headless)", () => {
     const host = mount(createElement(Button, { label: "Save" }));
-    // The container remains because a button has a content slot: React nodes the
-    // host passes have to land somewhere, and only the container path can portal
-    // them into the component's slot element.
-    expect(host.firstElementChild?.tagName.toLowerCase()).toBe("div");
+    // The headless wrapper places the element itself: no adapter container, and
+    // the slot React nodes land in is the component's own [data-slot=content]
+    // element rather than a second DOM tree.
+    expect(host.firstElementChild?.tagName.toLowerCase()).toBe("button");
+    expect(host.querySelector("div")).toBeNull();
+    expect(host.querySelector("button [data-slot=content]")).not.toBeNull();
     expect(host.querySelector("button")?.textContent).toContain("Save");
   });
 
-  it("Badge keeps its container, because it has a slot", () => {
+  it("Badge renders its own span, with no container (headless)", () => {
+    // The headless badge is the element React renders: its children are inside
+    // it, so there is no container and no slot to portal into.
     const host = mount(createElement(Badge, { label: "Live" }));
-    expect(host.firstElementChild?.tagName.toLowerCase()).toBe("div");
+    expect(host.children.length).toBe(1);
+    expect(host.firstElementChild?.tagName.toLowerCase()).toBe("span");
+    expect(host.firstElementChild?.getAttribute("data-slot")).toBe("badge");
   });
 
   // The five display-only wrappers that take the option. Each is placed inline or

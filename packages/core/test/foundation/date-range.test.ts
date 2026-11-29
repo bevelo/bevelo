@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vite-plus/test";
-import { shiftDays } from "../../src/foundation/date/day";
 import type { DayKey } from "../../src/foundation/date/day";
 import {
   idsInRange,

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 // `Dialog` with its parts is the compound React API; `DialogData` is the
 // data-driven wrapper whose children are a description tree.
 import {
@@ -12,7 +12,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@ui-kit/react";
-import type { DialogApi } from "@ui-kit/core";
 import type { Child } from "@ui-kit/core";
 import type { ComponentDoc } from "../types";
 
@@ -50,7 +49,7 @@ export const doc: ComponentDoc = {
   ],
   notes: [
     "Controlled or not: a present open prop is the truth the panel renders; without it the machine keeps its own state. onOpenChange reports every request as (open, reason) — a controlled host must write the prop back or the dialog will not move.",
-    "Dismissal reasons are \"escape-key\", \"outside-press\", \"close-press\" and \"imperative\" (the api, or a button the host renders that calls api.close()).",
+    "Dismissal reasons are \"escape-key\", \"outside-press\", \"close-press\" and \"imperative\" (an api request, not a dismissal).",
     "dismissible=false defers rather than blocks: Escape is left unprevented and an outside press is not swallowed, so a page shortcut or the page beneath still sees the gesture. Nothing closes and nothing is reported.",
     "initialFocus is \"first\" (the first tabbable inside, or the panel when there is none), \"panel\" (the panel itself) or \"none\" (focus stays where the host left it).",
     "The panel is portalled into the shared layer root, so the React container stays an empty div; a backdrop is rendered as a sibling for modal dialogs.",
@@ -93,28 +92,44 @@ export const doc: ComponentDoc = {
     },
     {
       id: "dialog-uncontrolled",
-      title: "Uncontrolled, opened through the api",
+      title: "Opened from outside the panel",
       description:
-        "Without an open prop the dialog tracks itself. The ref gives the host the api, so a button outside can open it and Escape closes it without the host doing anything.",
+        "The host owns the open value, so buttons outside the panel can open and toggle it. Escape still asks to close through onOpenChange, and the host applies the request.",
       render() {
-        const dialog = useRef<{ api: DialogApi } | null>(null);
+        const [open, setOpen] = useState(false);
         const [log, setLog] = useState("closed");
         return (
           <div className="stack">
             <div className="row">
-              <button type="button" onClick={() => dialog.current?.api.open()}>
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(true);
+                  setLog('open after "imperative"');
+                }}
+              >
                 Open dialog
               </button>
-              <button type="button" onClick={() => dialog.current?.api.toggle()}>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !open;
+                  setOpen(next);
+                  setLog(`${next ? "open" : "closed"} after "imperative"`);
+                }}
+              >
                 Toggle
               </button>
             </div>
             <Dialog
-              ref={dialog}
+              open={open}
               label="Release notes"
-              description="The panel owns its own open state here."
-              onOpenChange={(next, reason) => setLog(`${next ? "open" : "closed"} after "${reason}"`)}
-              children={describedBody(() => dialog.current?.api.close())}
+              description="The host owns the open value here."
+              onOpenChange={(next, reason) => {
+                setOpen(next);
+                setLog(`${next ? "open" : "closed"} after "${reason}"`);
+              }}
+              children={describedBody(() => setOpen(false))}
             />
             <p className="muted" data-log>
               {log}
@@ -130,7 +145,6 @@ export const doc: ComponentDoc = {
         "With dismissible=false, Escape and outside presses are not handled at all: the layer leaves them to the page, nothing is reported, and only the host's own control closes the panel.",
       render() {
         const [open, setOpen] = useState(false);
-        const dialog = useRef<{ api: DialogApi } | null>(null);
         const [log, setLog] = useState("nothing has happened yet");
         return (
           <div className="stack">
@@ -140,7 +154,6 @@ export const doc: ComponentDoc = {
               </button>
             </div>
             <Dialog
-              ref={dialog}
               open={open}
               dismissible={false}
               label="Unsaved changes"
@@ -153,13 +166,13 @@ export const doc: ComponentDoc = {
                 {
                   tag: "p",
                   children: [
-                    "Press Escape: nothing happens and nothing is reported. The button below calls the api, which is not a dismissal and closes anyway.",
+                    "Press Escape: nothing happens and nothing is reported. The button below closes it from the host, which is not a dismissal and closes anyway.",
                   ],
                 },
                 {
                   tag: "button",
                   attrs: { type: "button" },
-                  on: { click: () => dialog.current?.api.close() },
+                  on: { click: () => setOpen(false) },
                   children: ["Discard and close"],
                 },
               ]}

@@ -1,4 +1,5 @@
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
+
   /* Where the reader is in a hierarchy. Links read as links, the current page
      is text with aria-current, and separators are paint, not content. */
   [data-slot="breadcrumb"] {
@@ -50,7 +51,7 @@
     align-items: center;
     color: var(--line-disabled);
 
-    & > svg {
+    &>svg {
       width: var(--text-xs);
       height: var(--text-xs);
     }

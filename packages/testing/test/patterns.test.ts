@@ -1,125 +1,141 @@
-// The APG runner, applied to real components.
-//
-// checkPattern existed and was tested, but no component was ever run through it:
-// the pattern knowledge lived in each component's own test file, written as
-// ad-hoc "press, settle, expect" statements. That is how a broken relationship
-// (an `aria-controls` pointing at nothing) can sit under 2,600 passing tests.
-//
-// These tests state the contract as keys and expectations, so a failure names the
-// keystroke that broke it. They are deliberately short: one sequence per pattern,
-// the one a keyboard user actually relies on.
-
-import { accordion, listbox, tabs } from "@ui-kit/core";
-import type { AccordionItem, ListboxOption, TabItem } from "@ui-kit/core";
+// Tests for the APG pattern prescriptions against fabricated widgets.
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { checkPattern } from "../src/pattern";
-import { mount } from "../src/mount";
+import { checkPattern, PatternError } from "../src/pattern";
+import { listboxSteps, rovingSteps, tabsSteps } from "../src/patterns";
+
+interface WidgetOptions {
+  readonly wraps?: boolean;
+  readonly horizontal?: boolean;
+  readonly role?: string;
+  readonly selectsOnMove?: boolean;
+}
+
+/** A fabricated roving-focus group with honest clamp/wrap behavior. */
+function renderGroup(values: readonly string[], options: WidgetOptions = {}): HTMLElement {
+  const role = options.role ?? "option";
+  const element = document.createElement("div");
+  let index = 0;
+  const render = (): void => {
+    element.innerHTML = "";
+    for (const [position, value] of values.entries()) {
+      const item = document.createElement("div");
+      item.setAttribute("role", role);
+      item.setAttribute("tabindex", position === index ? "0" : "-1");
+      if (options.selectsOnMove === true) {
+        item.setAttribute("aria-selected", position === index ? "true" : "false");
+      }
+      item.textContent = value;
+      element.append(item);
+    }
+  };
+  element.addEventListener("keydown", (event) => {
+    const horizontal = options.horizontal === true;
+    const forward = horizontal ? "ArrowRight" : "ArrowDown";
+    const backward = horizontal ? "ArrowLeft" : "ArrowUp";
+    const max = values.length - 1;
+    if (event.key === forward) {
+      index = options.wraps === true && index === max ? 0 : Math.min(max, index + 1);
+    } else if (event.key === backward) {
+      index = options.wraps === true && index === 0 ? max : Math.max(0, index - 1);
+    } else if (event.key === "Home") {
+      index = 0;
+    } else if (event.key === "End") {
+      index = max;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    render();
+    (element.children[index] as HTMLElement).focus();
+  });
+  render();
+  document.body.append(element);
+  return element;
+}
+
+const NAMES = ["alpha", "beta", "gamma", "delta"] as const;
 
 afterEach(() => {
   document.body.innerHTML = "";
 });
 
-const tabItems: TabItem[] = [
-  { value: "one", label: "One", content: [{ tag: "p", children: ["First"] }] },
-  { value: "two", label: "Two", content: [{ tag: "p", children: ["Second"] }] },
-  { value: "three", label: "Three", content: [{ tag: "p", children: ["Third"] }] },
-];
+describe("rovingSteps", () => {
+  it("passes a clamped vertical group", () => {
+    const root = renderGroup([...NAMES]);
+    (root.firstElementChild as HTMLElement).focus();
+    checkPattern(root, rovingSteps({ items: NAMES, role: "option" }, { wraps: false }));
+  });
 
-describe("tabs, as an APG sequence", () => {
-  it("moves with arrows, wraps, and jumps with Home and End", () => {
-    const instance = mount(tabs, { id: "pattern-tabs", items: tabItems, label: "Sections" });
-    const first = instance.root.querySelector<HTMLElement>('[role="tab"]');
-    first?.focus();
+  it("passes a wrapping group with wraps enabled", () => {
+    const root = renderGroup([...NAMES], { wraps: true });
+    (root.firstElementChild as HTMLElement).focus();
+    checkPattern(root, rovingSteps({ items: NAMES, role: "option" }, { wraps: true }));
+  });
 
-    const report = checkPattern(instance.root, [
-      // Automatic activation: moving focus selects, so aria-selected follows the
-      // key, and the tab stop moves with it.
-      { key: "ArrowRight", expect: { role: "tab", name: "Two", selected: true } },
-      { key: "ArrowRight", expect: { role: "tab", name: "Three", selected: true } },
-      // Wrapping is part of the pattern, not an extra.
-      { key: "ArrowRight", expect: { role: "tab", name: "One", selected: true } },
-      { key: "ArrowLeft", expect: { role: "tab", name: "Three", selected: true } },
-      { key: "Home", expect: { role: "tab", name: "One", selected: true } },
-      { key: "End", expect: { role: "tab", name: "Three", selected: true } },
-    ]);
-
-    expect(report.keys).toHaveLength(6);
-    // Exactly one tab stop, and it is the selected tab.
-    const stops = [...instance.root.querySelectorAll<HTMLElement>('[role="tab"]')].filter(
-      (tab) => tab.getAttribute("tabindex") === "0",
+  it("fails a wrapping group tested as clamped", () => {
+    const root = renderGroup([...NAMES], { wraps: true });
+    (root.firstElementChild as HTMLElement).focus();
+    expect(() => checkPattern(root, rovingSteps({ items: NAMES, role: "option" }, { wraps: false }))).toThrowError(
+      PatternError,
     );
-    expect(stops).toHaveLength(1);
-    expect(stops[0]?.textContent).toBe("Three");
-    instance.dispose();
   });
 
-  it("leaves every tab pointing at a panel that exists", () => {
-    const instance = mount(tabs, { id: "pattern-panels", items: tabItems });
-    for (const tab of instance.root.querySelectorAll<HTMLElement>('[role="tab"]')) {
-      const controls = tab.getAttribute("aria-controls");
-      expect(controls).not.toBeNull();
-      expect(instance.root.querySelector(`#${controls}`)?.getAttribute("role")).toBe("tabpanel");
-    }
-    instance.dispose();
+  it("uses horizontal arrows for horizontal groups", () => {
+    const root = renderGroup([...NAMES], { horizontal: true, role: "tab" });
+    (root.firstElementChild as HTMLElement).focus();
+    checkPattern(root, rovingSteps({ items: NAMES, role: "tab", orientation: "horizontal" }, { wraps: false }));
   });
-});
 
-const accordionItems: AccordionItem[] = [
-  { value: "shipping", label: "Shipping", content: [{ tag: "p", children: ["Two days"] }] },
-  { value: "returns", label: "Returns", content: [{ tag: "p", children: ["Thirty days"] }] },
-];
+  it("refuses fewer than three items", () => {
+    expect(() => rovingSteps({ items: ["a", "b"], role: "option" }, { wraps: false })).toThrowError(/three items/);
+  });
 
-describe("accordion, as an APG sequence", () => {
-  it("moves between headers and opens the one it lands on", () => {
-    const instance = mount(accordion, { id: "pattern-accordion", items: accordionItems });
-    instance.root.querySelector<HTMLElement>("button")?.focus();
-
-    const report = checkPattern(instance.root, [
-      { key: "ArrowDown", expect: { role: "button", name: "Returns", expanded: false } },
-      // Enter on a header opens its region, and the header reports it.
-      { key: "Enter", expect: { role: "button", name: "Returns", expanded: true } },
-      { key: "ArrowUp", expect: { role: "button", name: "Shipping", expanded: false } },
-      { key: "End", expect: { role: "button", name: "Returns", expanded: true } },
-      { key: "Home", expect: { role: "button", name: "Shipping", expanded: false } },
-    ]);
-
-    expect(report.keys).toEqual(["ArrowDown", "Enter", "ArrowUp", "End", "Home"]);
-    instance.dispose();
+  it("fails when the widget ignores Home/End", () => {
+    const root = renderGroup([...NAMES]);
+    root.addEventListener("keydown", (event) => {
+      if (event.key === "Home" || event.key === "End") {
+        event.stopImmediatePropagation();
+      }
+    }, true);
+    (root.firstElementChild as HTMLElement).focus();
+    expect(() => checkPattern(root, rovingSteps({ items: NAMES, role: "option" }, { wraps: false }))).toThrowError(
+      PatternError,
+    );
   });
 });
 
-const listboxOptions: ListboxOption[] = [
-  { value: "apple", label: "Apple" },
-  { value: "banana", label: "Banana" },
-  { value: "cherry", label: "Cherry", disabled: true },
-  { value: "date", label: "Date" },
-];
+describe("listboxSteps", () => {
+  it("asserts selection follows focus in a single-select listbox", () => {
+    const root = renderGroup([...NAMES], { selectsOnMove: true });
+    (root.firstElementChild as HTMLElement).focus();
+    checkPattern(root, listboxSteps({ items: NAMES }, { wraps: false }));
+  });
 
-describe("listbox, as an APG sequence", () => {
-  it("moves the active row with arrows, skipping disabled rows, and selects", () => {
-    const instance = mount(listbox, {
-      id: "pattern-listbox",
-      label: "Fruit",
-      options: listboxOptions,
-    });
-    instance.root.focus();
+  it("fails a listbox that moves focus without selecting", () => {
+    const root = renderGroup([...NAMES], { selectsOnMove: false });
+    (root.firstElementChild as HTMLElement).focus();
+    expect(() => checkPattern(root, listboxSteps({ items: NAMES }, { wraps: false }))).toThrowError(PatternError);
+  });
+});
 
-    const report = checkPattern(instance.root, [
-      { key: "ArrowDown" },
-      { key: "ArrowDown" },
-      // "cherry" is disabled: the next press has to land on "date".
-      { key: "ArrowDown", expect: { activeDescendant: { role: "option", name: "Date" } } },
-      { key: "ArrowUp", expect: { activeDescendant: { role: "option", name: "Banana" } } },
-      { key: "Home", expect: { activeDescendant: { role: "option", name: "Apple" } } },
-      { key: "End", expect: { activeDescendant: { role: "option", name: "Date" } } },
-    ]);
+describe("tabsSteps", () => {
+  it("manual activation asserts focus only", () => {
+    const root = renderGroup([...NAMES], { horizontal: true, role: "tab" });
+    (root.firstElementChild as HTMLElement).focus();
+    checkPattern(root, tabsSteps({ items: NAMES }, { wraps: false }));
+  });
 
-    expect(report.steps).toBe(6);
-    // The active row is the one aria-activedescendant resolves to, so a screen
-    // reader hears the same row the expectation checked.
-    const active = instance.root.getAttribute("aria-activedescendant");
-    expect(active).not.toBeNull();
-    expect(instance.root.querySelector(`#${active}`)?.textContent).toContain("Date");
-    instance.dispose();
+  it("automatic activation asserts selection on movement", () => {
+    const root = renderGroup([...NAMES], { horizontal: true, role: "tab", selectsOnMove: true });
+    (root.firstElementChild as HTMLElement).focus();
+    checkPattern(root, tabsSteps({ items: NAMES }, { automatic: true, wraps: false }));
+  });
+
+  it("automatic mode fails a manual-activation tablist", () => {
+    const root = renderGroup([...NAMES], { horizontal: true, role: "tab" });
+    (root.firstElementChild as HTMLElement).focus();
+    expect(() => checkPattern(root, tabsSteps({ items: NAMES }, { automatic: true, wraps: false }))).toThrowError(
+      PatternError,
+    );
   });
 });

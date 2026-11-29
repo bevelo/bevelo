@@ -36,12 +36,6 @@ function rowHeight(row: number): number {
   return row % 5 === 0 ? ROW_BASE + 18 : ROW_BASE;
 }
 
-/** A deterministic cell label, so two loads paint the same sheet. */
-function label(row: number, column: number): string {
-  const letter = String.fromCharCode(65 + (column % 26));
-  return `${letter}${String(row + 1)}`;
-}
-
 /** A cell's value: a stable pseudo-number, so the sheet looks like data. */
 function value(row: number, column: number): string {
   const seed = (row * 7_919 + column * 104_729) % 100_000;

@@ -263,7 +263,7 @@ component that starts naming a part appears here on the next build. Refresh it b
 same parse, as its Parts section, so the guide and the page cannot disagree.
 
 <!-- parts:begin -->
-<!-- Generated from the data-part markers in packages/core/src/components/*.ts by
+<!-- Generated from the data-part markers in packages/core/src/primitives/*.ts by
      apps/docs-tanstack/scripts/parts.mjs. Do not edit this table by hand: the build rewrites it.
      Refresh it with pnpm --filter @ui-kit/docs-tanstack parts. -->
 
@@ -271,31 +271,32 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 | --- | --- |
 | `accordion` | `accordion`, `item`, `panel`, `trigger` |
 | `alert` | `close`, `description`, `icon`, `title` |
-| `alert-dialog` | `actions`, `cancel`, `confirm` |
 | `aspect-ratio` | `frame` |
 | `autocomplete` | `clear`, `empty`, `icon`, `input`, `label`, `loading`, `option`, `popup`, `root`, `trigger` |
 | `avatar` | `avatar`, `image`, `initials` |
 | `badge` | `dot` |
-| `breadcrumb` | `ellipsis`, `item`, `link`, `separator` |
-| `calendar` | `heading`, `month`, `year` |
+| `breadcrumb` | `ellipsis`, `item`, `link`, `page`, `separator`, `text` |
+| `button` | `button`, `content` |
+| `calendar` | `day`, `grid`, `heading`, `month`, `year` |
 | `card` | `action`, `content`, `description`, `footer`, `title` |
 | `carousel` | `autoplay`, `dot`, `dots`, `next`, `previous`, `progress`, `region`, `slide`, `tile`, `track`, `viewport` |
 | `checkbox` | `indicator` |
 | `checkbox-group` | `checkbox`, `group`, `indicator` |
 | `collapsible` | `collapsible`, `panel`, `trigger` |
-| `color-picker` | `area`, `area-canvas`, `area-thumb`, `channel-input`, `input`, `slider`, `slider-thumb`, `swatch`, `swatch-item`, `swatches` |
+| `color-picker` | `alpha-slider`, `alpha-slider-thumb`, `area`, `area-canvas`, `area-thumb`, `channel-input`, `eye-dropper`, `input`, `slider`, `slider-thumb`, `swatch`, `swatch-item`, `swatches` |
 | `combobox` | `clear`, `create`, `icon`, `indicator`, `label`, `status`, `trigger` |
 | `command` | `empty`, `group-label`, `input`, `item-icon`, `list`, `option`, `option-label`, `option-shortcut`, `panel`, `status` |
 | `context-menu` | `anchor` |
 | `date-input` | `input` |
 | `date-picker` | `clear`, `hint`, `preset` |
-| `dialog` | `description`, `title` |
+| `dialog` | `actions`, `cancel`, `confirm`, `description`, `title` |
 | `direction` | `direction` |
 | `drawer` | `close`, `handle` |
 | `empty-state` | `action`, `description`, `empty`, `icon`, `title` |
 | `error-state` | `error`, `retry` |
 | `field` | `description`, `error`, `group`, `legend`, `set` |
 | `file-input` | `input`, `input-dropzone`, `input-input`, `input-item`, `input-item-remove`, `input-list`, `input-trigger` |
+| `icon-button` | `content`, `wrapper` |
 | `image` | `fallback`, `frame`, `image` |
 | `image-cropper` | `grid`, `handle`, `preview` |
 | `input` | `input-wrapper` |
@@ -312,7 +313,6 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 | `navigation-menu` | `indicator`, `item`, `viewport` |
 | `number-input` | `group`, `input` |
 | `otp-input` | `group`, `input`, `separator` |
-| `pagination` | `first`, `last`, `next`, `previous` |
 | `password-input` | `caps-lock`, `strength` |
 | `progress` | `bar`, `label`, `track`, `value` |
 | `radio` | `group`, `indicator`, `input`, `label`, `radio` |
@@ -326,8 +326,8 @@ same parse, as its Parts section, so the guide and the page cannot disagree.
 | `sidebar` | `nav`, `sidebar` |
 | `skeleton` | `line`, `skeleton` |
 | `slider` | `fill`, `input`, `thumb`, `track` |
-| `sortable` | `instructions` |
-| `sortable-engine` | `handle`, `instructions` |
+| `sortable` | `announcer`, `handle`, `instructions` |
+| `sortable-board` | `announcer`, `empty`, `handle`, `instructions` |
 | `spinner` | `ring` |
 | `steps` | `description`, `indicator`, `label`, `labels`, `step` |
 | `switch` | `thumb` |

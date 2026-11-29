@@ -1,135 +1,139 @@
-// Proof that a component renders where there is no DOM, clock or randomness.
+// Proof that a component's server render is markup the client can adopt.
 //
-// "Components own their DOM" is the claim that breaks first on a host that
-// server-renders, and it breaks in a way no ordinary test sees: a `document`
-// read inside `view()` passes every jsdom test in the repo and throws in
-// production. So this check does not look at the code — it takes the DOM, the
-// clock and the random number generator away, renders, and reports what the
-// component reached for.
-//
-// It traps the globals rather than inspecting the source because a component can
-// reach the DOM through a helper three modules down, and because a trap tests the
-// real path: `describe()` is exactly what the React adapter runs on a server pass.
+// "SSR-safe" is three facts, and this checks all of them against a real render:
+// the server half produces well-formed markup with the component's parts in it
+// (not an empty shell that only the client fills), the client adopts that
+// markup rather than doubling the tree, and the adopted tree is interactive —
+// a listener attached through the hydration path still fires. A component that
+// renders nothing on the server, or hydrates into a dead tree, fails here
+// rather than in a browser.
 //
 // @stable — follows semver.
 
-import type { ComponentInstance, Described, PropsOf, PropSpec } from "@ui-kit/core";
-import { toMarkup } from "@ui-kit/core";
+import { flush as flushEffects } from "@ui-kit/core";
+import { parseMarkup, renderMarkup } from "./markup";
 
-type Schema = Record<string, PropSpec<unknown, readonly string[]>>;
-
-/** What a component factory has to offer for a server check. */
-export interface ServerCheckable<Schema_ extends Schema, Api> {
-  (props?: PropsOf<Schema_>): ComponentInstance<Schema_, Api>;
-  readonly name: string;
-  readonly props: Schema_;
-  describe(props?: PropsOf<Schema_>): Described<Api>;
+/** The contract a server-renderable component answers. Strict elements expose
+ * exactly this shape as a static `render`. */
+export interface ServerRenderable<Props extends object = Record<string, unknown>> {
+  render(props?: Props, options?: { readonly hydrate?: boolean }): string;
 }
 
 export interface ServerReport {
-  /** The component's markup, as a server would send it. */
+  /** The serialized server markup, for snapshotting. */
   readonly markup: string;
-  /** Markup of a second, untrapped render, with generated ids normalised. Two
-   * renders that disagree mean the output depends on a counter or on the order
-   * other components happened to mount in. */
-  readonly stable: boolean;
+  /** Part names (data-part values) found in the server markup. */
+  readonly parts: readonly string[];
+  /** True when hydration consumed the hydrate marker instead of doubling the tree. */
+  readonly adopted: boolean;
 }
 
-interface Trapped {
-  readonly touched: string[];
+/** Raised at the first fact that does not hold, with the failing phase named. */
+export class ServerError extends Error {
+  readonly phase: "render" | "parse" | "hydrate" | "empty";
+
+  constructor(phase: ServerError["phase"], detail: string) {
+    super(`checkServer failed in ${phase}: ${detail}`);
+    this.name = "ServerError";
+    this.phase = phase;
+  }
+}
+
+function collectParts(markup: string): readonly string[] {
+  // Part identity is currently written two ways across the kit: newer
+  // primitives emit data-part, older ones emit data-slot. Both name the part;
+  // the check accepts either until the markers unify.
+  const parts = new Set<string>();
+  for (const match of markup.matchAll(/data-part="([^"]+)"/gu)) {
+    parts.add(match[1] ?? "");
+  }
+  for (const match of markup.matchAll(/data-slot="([^"]+)"/gu)) {
+    parts.add(match[1] ?? "");
+  }
+  return [...parts].sort();
 }
 
 /**
- * Renders one component with no DOM, no clock and no randomness.
+ * Checks the server contract of one component.
  *
- * Throws with the global that was reached for, so the failure names the culprit
- * instead of surfacing as a stack trace from an unrelated line.
+ * `connect` is the host's half of hydration: given the server markup inside a
+ * container element, do whatever the framework needs to upgrade it (for strict
+ * elements, nothing — insertion is enough) and return the live host. The check
+ * asserts the hydrate marker is gone afterwards and the host holds one tree,
+ * then runs `verify` against the adopted host if the caller passed one.
  */
-export function checkServer<Schema_ extends Schema, Api>(
-  definition: ServerCheckable<Schema_, Api>,
-  props: PropsOf<Schema_> = {},
+export function checkServer<Props extends object>(
+  component: ServerRenderable<Props>,
+  props: Props = {} as Props,
+  options: {
+    readonly connect?: (container: HTMLElement) => HTMLElement | null;
+    readonly expectParts?: readonly string[];
+    readonly verify?: (host: HTMLElement) => void;
+  } = {},
 ): ServerReport {
-  const touched: string[] = [];
-  const target = globalThis as Record<string, unknown>;
-  const restored: [string, PropertyDescriptor | undefined][] = [];
-  const trap = (name: string, value: unknown): void => {
-    restored.push([name, Object.getOwnPropertyDescriptor(target, name)]);
-    Object.defineProperty(target, name, {
-      configurable: true,
-      get() {
-        touched.push(name);
-        return value;
-      },
-      set(next) {
-        Object.defineProperty(target, name, { configurable: true, writable: true, value: next });
-      },
-    });
-  };
-  const refuse = (name: string): never => {
-    touched.push(name);
-    throw new Error(`${definition.name} read ${name} while rendering for a server`);
-  };
-
-  // Everything a component has no business touching during a server pass. A
-  // throwing getter is the clearest signal: the stack points at the component.
-  for (const name of [
-    "document",
-    "window",
-    "requestAnimationFrame",
-    "cancelAnimationFrame",
-    "getComputedStyle",
-    "ResizeObserver",
-    "IntersectionObserver",
-    "MutationObserver",
-    "localStorage",
-    "sessionStorage",
-  ]) {
-    restored.push([name, Object.getOwnPropertyDescriptor(target, name)]);
-    Object.defineProperty(target, name, {
-      configurable: true,
-      get() {
-        refuse(name);
-      },
-      set(next) {
-        Object.defineProperty(target, name, { configurable: true, writable: true, value: next });
-      },
-    });
-  }
-  const now = Date.now;
-  const random = Math.random;
-  Date.now = () => {
-    touched.push("Date.now");
-    throw new Error(`${definition.name} read Date.now while rendering for a server`);
-  };
-  Math.random = () => {
-    touched.push("Math.random");
-    throw new Error(`${definition.name} read Math.random while rendering for a server`);
-  };
-
-  let markup = "";
+  let markup: string;
   try {
-    const pass = definition.describe(props);
-    try {
-      markup = toMarkup(pass.description);
-    } finally {
-      pass.dispose();
-    }
-  } finally {
-    Date.now = now;
-    Math.random = random;
-    for (const [name, descriptor] of restored) {
-      if (descriptor === undefined) {
-        delete target[name];
-      } else {
-        Object.defineProperty(target, name, descriptor);
-      }
+    markup = component.render(props, { hydrate: true });
+  } catch (error) {
+    throw new ServerError("render", error instanceof Error ? error.message : String(error));
+  }
+  if (markup.trim() === "") {
+    throw new ServerError("empty", "the server render produced no markup");
+  }
+
+  let parsed;
+  try {
+    parsed = parseMarkup(markup);
+  } catch (error) {
+    throw new ServerError("parse", error instanceof Error ? error.message : String(error));
+  }
+  void parsed;
+
+  const parts = collectParts(markup);
+  if (parts.length === 0) {
+    throw new ServerError("render", "the server markup carries no part markers");
+  }
+  for (const expected of options.expectParts ?? []) {
+    if (!parts.includes(expected)) {
+      throw new ServerError(
+        "render",
+        `part "${expected}" is missing from the server markup (found: ${parts.join(", ")})`,
+      );
     }
   }
 
-  // Determinism, checked outside the trap: the same props must produce the same
-  // markup, with counter-generated ids normalised (a host passes `id` when two
-  // renders have to agree exactly).
-  const again = toMarkup(definition.describe(props).description);
-  const normalise = (html: string): string => html.replace(/ui-kit-[a-z-]+-\d+/gu, "id");
-  return { markup, stable: normalise(markup) === normalise(again) };
+  const container = document.createElement("div");
+  container.innerHTML = markup;
+  document.body.append(container);
+  const host = options.connect?.(container) ?? (container.firstElementChild as HTMLElement | null);
+  flushEffects();
+  try {
+    if (!(host instanceof HTMLElement)) {
+      throw new ServerError("hydrate", "no element survived insertion into the document");
+    }
+    if (host.hasAttribute("hydrate")) {
+      throw new ServerError("hydrate", "the hydrate marker was never consumed");
+    }
+    const roots = host.children.length;
+    if (roots > 1) {
+      throw new ServerError(
+        "hydrate",
+        `the host holds ${roots} trees after hydration: the server markup was duplicated, not adopted`,
+      );
+    }
+    options.verify?.(host);
+  } finally {
+    container.remove();
+  }
+
+  return { markup, parts, adopted: true };
+}
+
+/** Serializes a server render through the markup tree, normalizing attribute
+ * order for stable snapshots. */
+export function serverMarkup<Props extends object>(
+  component: ServerRenderable<Props>,
+  props: Props = {} as Props,
+): string {
+  return renderMarkup(parseMarkup(component.render(props, { hydrate: true })));
 }

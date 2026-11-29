@@ -2,7 +2,7 @@
  * GENERATED FILE - do not edit by hand.
  *
  * The parts each component names with data-part, read out of
- * packages/core/src/components/*.ts by apps/docs-tanstack/scripts/parts.mjs. The
+ * packages/core/src/primitives/*.ts by apps/docs-tanstack/scripts/parts.mjs. The
  * docs' Data attributes page renders this through generate-reference.mjs, and
  * docs/REACT-PARITY.md's part table is written by the same run, so the two
  * cannot disagree.
@@ -19,31 +19,32 @@ export interface PartRow {
 export const COMPONENT_PARTS: readonly PartRow[] = [
   { component: "accordion", parts: ["accordion", "item", "panel", "trigger"] },
   { component: "alert", parts: ["close", "description", "icon", "title"] },
-  { component: "alert-dialog", parts: ["actions", "cancel", "confirm"] },
   { component: "aspect-ratio", parts: ["frame"] },
   { component: "autocomplete", parts: ["clear", "empty", "icon", "input", "label", "loading", "option", "popup", "root", "trigger"] },
   { component: "avatar", parts: ["avatar", "image", "initials"] },
   { component: "badge", parts: ["dot"] },
-  { component: "breadcrumb", parts: ["ellipsis", "item", "link", "separator"] },
-  { component: "calendar", parts: ["heading", "month", "year"] },
+  { component: "breadcrumb", parts: ["ellipsis", "item", "link", "page", "separator", "text"] },
+  { component: "button", parts: ["button", "content"] },
+  { component: "calendar", parts: ["day", "grid", "heading", "month", "year"] },
   { component: "card", parts: ["action", "content", "description", "footer", "title"] },
   { component: "carousel", parts: ["autoplay", "dot", "dots", "next", "previous", "progress", "region", "slide", "tile", "track", "viewport"] },
   { component: "checkbox", parts: ["indicator"] },
   { component: "checkbox-group", parts: ["checkbox", "group", "indicator"] },
   { component: "collapsible", parts: ["collapsible", "panel", "trigger"] },
-  { component: "color-picker", parts: ["area", "area-canvas", "area-thumb", "channel-input", "input", "slider", "slider-thumb", "swatch", "swatch-item", "swatches"] },
+  { component: "color-picker", parts: ["alpha-slider", "alpha-slider-thumb", "area", "area-canvas", "area-thumb", "channel-input", "eye-dropper", "input", "slider", "slider-thumb", "swatch", "swatch-item", "swatches"] },
   { component: "combobox", parts: ["clear", "create", "icon", "indicator", "label", "status", "trigger"] },
   { component: "command", parts: ["empty", "group-label", "input", "item-icon", "list", "option", "option-label", "option-shortcut", "panel", "status"] },
   { component: "context-menu", parts: ["anchor"] },
   { component: "date-input", parts: ["input"] },
   { component: "date-picker", parts: ["clear", "hint", "preset"] },
-  { component: "dialog", parts: ["description", "title"] },
+  { component: "dialog", parts: ["actions", "cancel", "confirm", "description", "title"] },
   { component: "direction", parts: ["direction"] },
   { component: "drawer", parts: ["close", "handle"] },
   { component: "empty-state", parts: ["action", "description", "empty", "icon", "title"] },
   { component: "error-state", parts: ["error", "retry"] },
   { component: "field", parts: ["description", "error", "group", "legend", "set"] },
   { component: "file-input", parts: ["input", "input-dropzone", "input-input", "input-item", "input-item-remove", "input-list", "input-trigger"] },
+  { component: "icon-button", parts: ["content", "wrapper"] },
   { component: "image", parts: ["fallback", "frame", "image"] },
   { component: "image-cropper", parts: ["grid", "handle", "preview"] },
   { component: "input", parts: ["input-wrapper"] },
@@ -60,7 +61,6 @@ export const COMPONENT_PARTS: readonly PartRow[] = [
   { component: "navigation-menu", parts: ["indicator", "item", "viewport"] },
   { component: "number-input", parts: ["group", "input"] },
   { component: "otp-input", parts: ["group", "input", "separator"] },
-  { component: "pagination", parts: ["first", "last", "next", "previous"] },
   { component: "password-input", parts: ["caps-lock", "strength"] },
   { component: "progress", parts: ["bar", "label", "track", "value"] },
   { component: "radio", parts: ["group", "indicator", "input", "label", "radio"] },
@@ -74,8 +74,8 @@ export const COMPONENT_PARTS: readonly PartRow[] = [
   { component: "sidebar", parts: ["nav", "sidebar"] },
   { component: "skeleton", parts: ["line", "skeleton"] },
   { component: "slider", parts: ["fill", "input", "thumb", "track"] },
-  { component: "sortable", parts: ["instructions"] },
-  { component: "sortable-engine", parts: ["handle", "instructions"] },
+  { component: "sortable", parts: ["announcer", "handle", "instructions"] },
+  { component: "sortable-board", parts: ["announcer", "empty", "handle", "instructions"] },
   { component: "spinner", parts: ["ring"] },
   { component: "steps", parts: ["description", "indicator", "label", "labels", "step"] },
   { component: "switch", parts: ["thumb"] },

@@ -58,7 +58,7 @@ function pointerEvent(type: string, init: { clientX?: number; clientY?: number; 
 }
 
 /** Releases the pointer at the dragged position, which is what ends the drag. */
-function release(element: HTMLElement, dx: number, dy: number): void {
+function release(_element: HTMLElement, dx: number, dy: number): void {
   act(() => {
     document.dispatchEvent(pointerEvent("pointerup", { clientX: 50 + dx, clientY: 50 + dy, timeStamp: 1050 }));
   });
@@ -152,13 +152,13 @@ describe("dragSnapToOrigin", () => {
     // is read from the element rather than hard-coded, because the protocol reports each move's
     // delta and the test's job is that it moved, not by which fraction of a pixel.
     expect(dragged).not.toBe("");
-    expect(dragged).not.toBe("translate3d(0px, 0px, 0)");
+    expect(dragged).not.toBe("translate3d(0px, 0px, 0px)");
     release(element, 40, 30);
 
     const landed = await settle();
     // The spring ends on an exact zero, not on a fraction of a pixel: a leftover offset would
     // make the next drag start from a place the element does not visually occupy.
-    expect(landed).toBe("translate3d(0px, 0px, 0)");
+    expect(landed).toBe("translate3d(0px, 0px, 0px)");
   });
 
   it("beats momentum, so the element does not fly away instead", async () => {
@@ -179,7 +179,7 @@ describe("dragSnapToOrigin", () => {
     await dragBy(element, 60, 0);
     release(element, 60, 0);
     const landed = await settle();
-    expect(landed).toBe("translate3d(0px, 0px, 0)");
+    expect(landed).toBe("translate3d(0px, 0px, 0px)");
   });
 
   it("without the prop the element stays where it was released", async () => {
@@ -202,7 +202,7 @@ describe("dragSnapToOrigin", () => {
     // The default: the element stays put. This is the assertion that makes the other two
     // meaningful — otherwise "back at the origin" would be true of every drag.
     expect(dragged).not.toBe("");
-    expect(dragged).not.toBe("translate3d(0px, 0px, 0)");
+    expect(dragged).not.toBe("translate3d(0px, 0px, 0px)");
     expect(after).toBe(dragged);
   });
 });

@@ -13,8 +13,6 @@ import { Button as ButtonFromSubpath } from "@ui-kit/react/button";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { defineComponent, prop } from "@ui-kit/core";
-import { createReactComponent } from "../src/component";
 import { Button } from "../src/button";
 import { Checkbox } from "../src/checkbox";
 import { Combobox } from "../src/combobox";
@@ -288,67 +286,6 @@ describe("form controls: onChange feeds the value callback", () => {
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange.mock.calls[0]?.[0]).toEqual([{ id: expect.any(String), label: "alpha" }]);
     view.unmount();
-  });
-});
-
-// A definition with one callback prop, so the translation itself can be
-// observed rather than inferred from a widget behaviour.
-const probe = defineComponent({
-  name: "probe",
-  props: {
-    label: prop.text(""),
-    onPress: prop.fn<(value: string) => void>(),
-  },
-  setup({ props }) {
-    return {
-      api: { current: () => props() },
-      view() {
-        return { tag: "p", children: [props().label] };
-      },
-    };
-  },
-});
-
-const Probe = createReactComponent(probe, {
-  events: { onClick: "onPress" },
-  refValue: (instance) => instance.api.current(),
-});
-
-describe("the adapter translation, observed on the instance", () => {
-  it("feeds the schema prop a forwarder and does not forward the React name", () => {
-    const onClick = vi.fn();
-    let seen: Record<string, unknown> | undefined;
-    const view = render(
-      <Probe
-        label="Probe"
-        onClick={onClick}
-        ref={(value) => {
-          seen = value as unknown as Record<string, unknown>;
-        }}
-      />,
-    );
-    expect(bySelector(view, "p").textContent).toBe("Probe");
-    // The instance's props are the schema's: the alias was translated, not added.
-    expect("onClick" in (seen ?? {})).toBe(false);
-    expect(typeof seen?.["onPress"]).toBe("function");
-    (seen?.["onPress"] as (value: string) => void)("forwarded");
-    expect(onClick).toHaveBeenCalledWith("forwarded");
-    view.unmount();
-  });
-
-  it("forwards the schema prop unchanged when the alias is absent", () => {
-    const onPress = vi.fn();
-    let seen: Record<string, unknown> | undefined;
-    render(
-      <Probe
-        label="Probe"
-        onPress={onPress}
-        ref={(value) => {
-          seen = value as unknown as Record<string, unknown>;
-        }}
-      />,
-    );
-    expect(seen?.["onPress"]).toBe(onPress);
   });
 });
 

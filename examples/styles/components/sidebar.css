@@ -1,4 +1,5 @@
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
+
   /* A collapsible navigation shell. The aside owns the column and its state;
      the nav inside is the host's list. Offcanvas collapse hides the shell
      outright; icon collapse narrows it to a rail. */

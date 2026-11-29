@@ -208,22 +208,26 @@ export function reactExampleSource(component: string, ids: string[]): string | u
   return variant === undefined ? undefined : reactVariantSource(component, variantId(component, variant));
 }
 
+function variantForId(component: string, id: string): string {
+  return id.startsWith(component + "-") ? id.slice(component.length + 1) : id;
+}
+
 /**
- * A component's example file for one framework, verbatim minus the generated
- * banner, with the fence language its extension implies. React is the one
- * framework whose examples are generated references into the authored modules,
- * so callers keep using reactExampleSource for it.
+ * One example file for one framework, verbatim minus the generated banner,
+ * with the fence language its extension implies. React is the one framework
+ * whose examples are generated references into the authored modules, so its
+ * variants come from reactVariantSource instead.
  */
-export function frameworkExampleSource(
+export function frameworkVariantSource(
   component: string,
   framework: string,
-  ids: string[],
+  id: string,
 ): { code: string; lang: string } | undefined {
   const dir = exampleDirs[framework];
-  const variant = exampleVariant(component, ids);
-  if (dir === undefined || variant === undefined) {
+  if (dir === undefined) {
     return undefined;
   }
+  const variant = variantForId(component, id);
   const folder = path.join(/* turbopackIgnore: true */ examplesRoot, component, dir);
   if (!existsSync(folder)) {
     return undefined;
@@ -234,4 +238,19 @@ export function frameworkExampleSource(
   }
   const code = stripBanner(readText(path.join(/* turbopackIgnore: true */ folder, file)));
   return { code, lang: fenceLangs[path.extname(file)] ?? "text" };
+}
+
+/**
+ * A component's first example file for one framework. Kept for callers that
+ * predate per-variant Markdown expansion.
+ */
+export function frameworkExampleSource(
+  component: string,
+  framework: string,
+  ids: string[],
+): { code: string; lang: string } | undefined {
+  const variant = exampleVariant(component, ids);
+  return variant === undefined
+    ? undefined
+    : frameworkVariantSource(component, framework, variantId(component, variant));
 }

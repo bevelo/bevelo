@@ -7,11 +7,11 @@ kit keeps. It ships no build step and no JavaScript: three CSS files.
 
 ## Files
 
-| file | what it is |
-|---|---|
-| `src/tokens.css` | Design tokens as CSS custom properties: colour, shadow, geometry, size, type, motion. One `light-dark()` pair per colour, one value per theme. |
-| `src/base.css` | An optional look for every component the kit ships, written against the attributes the components emit. Tokens only — no colour or size of its own. Not part of the default import. |
-| `src/index.css` | The entry point: the tokens, and nothing else. |
+| file             | what it is                                                                                                                                                                          |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/tokens.css` | Design tokens as CSS custom properties: colour, shadow, geometry, size, type, motion. One `light-dark()` pair per colour, one value per theme.                                      |
+| `src/base.css`   | An optional look for every component the kit ships, written against the attributes the components emit. Tokens only — no colour or size of its own. Not part of the default import. |
+| `src/index.css`  | The entry point: the tokens, and nothing else.                                                                                                                                      |
 
 The package exposes exactly three subpaths, in that order of granularity:
 
@@ -50,42 +50,42 @@ The values are the reference kit's design language: a warm near-black paper, lig
 pairs, a four-step shadow scale with line rings, four radii, three control sizes and a
 20px leading.
 
-| group | token | value |
-|---|---|---|
-| ink / paper | `--ui-color-ink` | `light-dark(#171717, #dedcd7)` |
-| | `--ui-color-paper` | `light-dark(#fff, #141413)` |
-| surfaces | `--ui-color-surface-1` | `light-dark(#fff, #1a1a19)` |
-| | `--ui-color-surface-2` | `light-dark(#fff, #212120)` |
-| | `--ui-color-surface-3` | `light-dark(#fff, #282827)` |
-| lines | `--ui-color-line` | `light-dark(#a2a2a0, #6f6e6b)` |
-| | `--ui-color-line-faint` | `light-dark(#e2e2e0, #3a3937)` |
-| | `--ui-color-line-disabled` | `light-dark(#a8a8a6, #5f5e5b)` |
-| tint / muted | `--ui-color-tint` | `light-dark(#f4f4f3, #262625)` |
-| | `--ui-color-muted` | `light-dark(#6f6f6c, #9a9893)` |
-| accent | `--ui-color-accent` | `var(--ui-color-ink)` |
-| | `--ui-color-halo` | `color-mix(in oklab, accent 22%, transparent)` |
-| | `--ui-color-accent-text` | `var(--ui-color-paper)` |
-| | `--ui-color-backdrop` | `light-dark(rgb(23 23 23 / 40%), rgb(0 0 0 / 60%))` |
-| danger | `--ui-color-danger` | `light-dark(#d60020, #ec7a72)` |
-| shadows | `--ui-shadow-drop` | `0 2px 3px -1px` (16% ink light / 60% black dark) |
-| | `--ui-shadow-drop-pressed` | `0 1px 1px -1px` (same mix) |
-| | `--ui-shadow-float` | `0 2px 4px -1px 6%, 0 9px 22px -6px 16%` |
-| | `--ui-shadow-2` | `0 0 0 1px var(--ui-color-line), var(--ui-shadow-float)` |
-| | `--ui-shadow-3` | ring + `0 4px 8px -2px 6% + 0 22px 46px -12px 26%` |
-| radii | `--ui-radius-row` | `7px` |
-| | `--ui-radius-control` | `8px` |
-| | `--ui-radius-surface` | `10px` |
-| | `--ui-radius-popup` | `12px` |
-| space | `--ui-space-1` … `--ui-space-6` | `4 / 8 / 12 / 16 / 24 / 32px` (`7` = 40, `8` = 48, kept for layouts that need the wider steps) |
-| sizes | `--ui-size-control-sm` | `28px` |
-| | `--ui-size-control-md` | `34px` |
-| | `--ui-size-control-lg` | `38px` |
-| | `--ui-size-item` | `32px` |
-| | `--ui-size-icon` | `16px` |
-| type | `--ui-text-xs` … `--ui-text-2xl` | `12 / 13 / 14 / 16 / 20 / 24px` |
-| | `--ui-leading` | `20px` |
-| motion | `--ui-duration` | `0.15s`, `0s` under `prefers-reduced-motion: reduce` |
-| | `--ui-ease-standard` / `--ui-ease-out` | `cubic-bezier(0.2, 0, 0, 1)` / `cubic-bezier(0, 0, 0.2, 1)` |
+| group        | token                                  | value                                                                                          |
+| ------------ | -------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| ink / paper  | `--ui-color-ink`                       | `light-dark(#171717, #dedcd7)`                                                                 |
+|              | `--ui-color-paper`                     | `light-dark(#fff, #141413)`                                                                    |
+| surfaces     | `--ui-color-surface-1`                 | `light-dark(#fff, #1a1a19)`                                                                    |
+|              | `--ui-color-surface-2`                 | `light-dark(#fff, #212120)`                                                                    |
+|              | `--ui-color-surface-3`                 | `light-dark(#fff, #282827)`                                                                    |
+| lines        | `--ui-color-line`                      | `light-dark(#a2a2a0, #6f6e6b)`                                                                 |
+|              | `--ui-color-line-faint`                | `light-dark(#e2e2e0, #3a3937)`                                                                 |
+|              | `--ui-color-line-disabled`             | `light-dark(#a8a8a6, #5f5e5b)`                                                                 |
+| tint / muted | `--ui-color-tint`                      | `light-dark(#f4f4f3, #262625)`                                                                 |
+|              | `--ui-color-muted`                     | `light-dark(#6f6f6c, #9a9893)`                                                                 |
+| accent       | `--ui-color-accent`                    | `var(--ui-color-ink)`                                                                          |
+|              | `--ui-color-halo`                      | `color-mix(in oklab, accent 22%, transparent)`                                                 |
+|              | `--ui-color-accent-text`               | `var(--ui-color-paper)`                                                                        |
+|              | `--ui-color-backdrop`                  | `light-dark(rgb(23 23 23 / 40%), rgb(0 0 0 / 60%))`                                            |
+| danger       | `--ui-color-danger`                    | `light-dark(#d60020, #ec7a72)`                                                                 |
+| shadows      | `--ui-shadow-drop`                     | `0 2px 3px -1px` (16% ink light / 60% black dark)                                              |
+|              | `--ui-shadow-drop-pressed`             | `0 1px 1px -1px` (same mix)                                                                    |
+|              | `--ui-shadow-float`                    | `0 2px 4px -1px 6%, 0 9px 22px -6px 16%`                                                       |
+|              | `--ui-shadow-2`                        | `0 0 0 1px var(--ui-color-line), var(--ui-shadow-float)`                                       |
+|              | `--ui-shadow-3`                        | ring + `0 4px 8px -2px 6% + 0 22px 46px -12px 26%`                                             |
+| radii        | `--ui-radius-row`                      | `7px`                                                                                          |
+|              | `--ui-radius-control`                  | `8px`                                                                                          |
+|              | `--ui-radius-surface`                  | `10px`                                                                                         |
+|              | `--ui-radius-popup`                    | `12px`                                                                                         |
+| space        | `--ui-space-1` … `--ui-space-6`        | `4 / 8 / 12 / 16 / 24 / 32px` (`7` = 40, `8` = 48, kept for layouts that need the wider steps) |
+| sizes        | `--ui-size-control-sm`                 | `28px`                                                                                         |
+|              | `--ui-size-control-md`                 | `34px`                                                                                         |
+|              | `--ui-size-control-lg`                 | `38px`                                                                                         |
+|              | `--ui-size-item`                       | `32px`                                                                                         |
+|              | `--ui-size-icon`                       | `16px`                                                                                         |
+| type         | `--ui-text-xs` … `--ui-text-2xl`       | `12 / 13 / 14 / 16 / 20 / 24px`                                                                |
+|              | `--ui-leading`                         | `20px`                                                                                         |
+| motion       | `--ui-duration`                        | `0.15s`, `0s` under `prefers-reduced-motion: reduce`                                           |
+|              | `--ui-ease-standard` / `--ui-ease-out` | `cubic-bezier(0.2, 0, 0, 1)` / `cubic-bezier(0, 0, 0.2, 1)`                                    |
 
 The full list, including the legacy aliases, is at the top and bottom of
 `src/tokens.css`.
@@ -193,7 +193,7 @@ paints as text. So the check is a fixture built from the components' own markup:
 1. **Render, do not hand-write.** A small Node script reuses the jsdom preamble from
    `examples/scripts/prerender.mjs` (same globals, same stubs), mounts one example per
    component, clicks the triggers that open panels, and serialises what the components
-   actually produced — including the markup they portal into `[data-ui-kit-layer-root]`.
+   actually produced — including the markup they portal into `[data-example]`.
    Every fragment is embedded in a fixture HTML with `tokens.css` and `base.css`
    inlined, plus a thin fixture-only layer that puts anchored panels in flow (jsdom has no
    layout, so a fixed panel would sit at 0,0) and caps scrolling regions to a visible

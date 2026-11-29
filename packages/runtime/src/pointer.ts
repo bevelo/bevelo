@@ -5,7 +5,6 @@
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
 import type {
-  ActivationConstraints,
   ActivationOptions,
   CancelReason,
   PointerSignal,

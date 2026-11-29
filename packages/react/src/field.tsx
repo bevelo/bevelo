@@ -1,33 +1,90 @@
 /**
  * @stable
  */
-import { createElement, isValidElement } from "react";
-import type { ReactElement, ReactNode } from "react";
-import { field } from "@ui-kit/core";
-import { createReactComponent } from "./component";
-import type { PropsOfComponent } from "./component";
-import { presentIn, readIn, usePart, usePrimitive } from "./primitive";
-import type { PartHostProps, PrimitiveHandle, PrimitiveState } from "./primitive";
+import {
+  createContext,
+  createElement,
+  isValidElement,
+  useContext,
+} from "react";
+import type { CSSProperties, HTMLAttributes, ReactElement, ReactNode, Ref } from "react";
+import { fieldPrimitive } from "@ui-kit/core";
+import type {
+  Child,
+  FieldApi,
+  PrimitiveFieldApi,
+  PrimitiveFieldOptions,
+  PrimitiveFieldState,
+} from "@ui-kit/core";
+import { createController, useControllerAttach } from "./controller";
+import type { Controller } from "./controller";
+import { descriptionNodes } from "./describe";
+import { hostChannelProps } from "./host-channels";
+import { usePart, usePrimitive } from "./headless";
+import type { HeadlessHandle } from "./headless";
+import type { RenderProp } from "./primitive";
 
-const WholeField = createReactComponent(field);
-
-/** Props for `Field`. */
-export type FieldProps = PropsOfComponent<typeof WholeField>;
+type FieldHandleOf = HeadlessHandle<
+  PrimitiveFieldOptions,
+  PrimitiveFieldState,
+  PrimitiveFieldApi
+>;
 
 /**
- * The props a composed field takes: the whole component's props, whose children
- * channel is already wide enough for both - a description tree or React nodes.
+ * What a field's `ref` receives is the root element. The api the docs use to
+ * wire a control to the ids the field actually rendered is attached to a
+ * `controller` while the field is mounted.
+ */
+
+/** The props one field part accepts: the host's element props plus children. */
+export type FieldPartProps = Omit<HTMLAttributes<HTMLElement>, "children"> & {
+  children?: ReactNode;
+};
+
+/**
+ * The props a field takes: the whole component's props, plus React content and
+ * the host's channels.
  *
- * The convenience form takes its caption, hint and error message as props and
- * renders them itself. A composed field takes them as parts instead, because
- * the reference writes them as children - `<Field><FieldLabel>Brand
- * color</FieldLabel><ColorPicker .../></Field>` - and the control between them
- * is a kit component whose content has to stay React's.
+ * `children` is both channels: a description list (the kit's own Child[]) is
+ * rendered by the field's renderer, while React nodes are placed as they are.
+ * The composed form is detected from the parts in that tree.
+ */
+export type FieldProps = {
+  /** The control's id prefix. Pass it for a stable id in server-rendered output. */
+  id?: string;
+  label?: string;
+  hint?: string;
+  error?: string;
+  required?: boolean;
+  disabled?: boolean;
+  invalid?: boolean;
+  /** The field is known-good; invalid wins when both are set. */
+  valid?: boolean;
+  /** Composed mode: caption, hint and error render even while their text is empty. */
+  parts?: boolean;
+  /** Several fields that belong together, rendered as a native fieldset. */
+  items?: readonly Child[];
+  children?: ReactNode | readonly Child[];
+  className?: string;
+  style?: CSSProperties;
+  render?: RenderProp<Record<string, unknown>, Record<string, unknown>>;
+  ref?: Ref<HTMLElement>;
+  /** Receives the field's api (`controlId`, `labelId`, `describedBy`) while mounted. */
+  controller?: Controller<FieldApi>;
+  readonly [key: `data-${string}`]: string | number | boolean | undefined;
+};
+
+/**
+ * The props a composed field takes.
+ *
+ * Kept as its own name because it is the public one: a composed field takes the
+ * whole component's props either way, and `children` already accepts both a
+ * description list and React nodes.
  */
 export type ComposedFieldProps = FieldProps;
 
 /** The name of the context a field's parts read their handle from. */
-const FIELD = "field";
+const FieldContext = createContext<FieldHandleOf | null>(null);
 
 /**
  * The parts this family owns, compared by identity so another family's part
@@ -39,10 +96,7 @@ const FIELD_PARTS: ReadonlySet<unknown> = new Set<unknown>([
   FieldError,
 ]);
 
-/** Whether a node tree holds one of this family's parts.
- *
- * The parameter is open because a field's children prop also accepts the kit's
- * description trees: those hold no part, and this answers false for them. */
+/** Whether a node tree holds one of this family's parts. */
 function hasFieldParts(node: unknown): boolean {
   if (Array.isArray(node)) {
     return node.some((child) => hasFieldParts(child));
@@ -58,41 +112,250 @@ function hasFieldParts(node: unknown): boolean {
   return hasFieldParts((node.props as { children?: ReactNode }).children);
 }
 
-/** The props one field part accepts. */
-export type FieldPartProps = PartHostProps<PrimitiveState>;
-
 /**
  * A field, composed out of the parts the host places.
  *
- * Without children this is the generated whole component, unchanged: the label,
- * the control and the messages are all rendered from props. With children it is
- * the composition root: the instance is created and published to the parts, and
- * its own element is never inserted - the host's root element (the kit's
- * `data-slot="field"` box) is the one on screen, with the host's children
- * inside it.
+ * Without a part in `children` this is the whole component, rendered by React
+ * itself: the caption, the control and the messages are all props. With a part
+ * it is the composition root: the instance is created and published to the
+ * parts, and the root element is React's, with the host's children inside it.
  */
-export function Field(props: ComposedFieldProps): ReactElement {
+export function Field(props: FieldProps): ReactElement {
   if (!hasFieldParts(props.children)) {
-    return createElement(WholeField, props as FieldProps);
+    return createElement(WholeField, props);
   }
   return createElement(FieldComposition, props);
 }
 
 Field.displayName = "Field";
 
-function FieldComposition(props: ComposedFieldProps): ReactElement {
-  const { children, render: _render, ...options } = props;
-  const handle = usePrimitive(field, { ...options, parts: true } as never);
-  const Provider = presentIn(handle, FIELD);
-  // Children that reach this branch are parts - React elements, since that is
-  // what switched the component - so the description channel a Child[] prop also
-  // accepts is not in play here.
-  return createElement(Provider, null, usePart("root", handle, { children: children as ReactNode }));
+/** A controller for a `Field`: the ids api, once the field is mounted. */
+export function createFieldController(): Controller<FieldApi> {
+  return createController<FieldApi>();
+}
+
+const OPTION_NAMES: ReadonlySet<string> = new Set([
+  "id",
+  "label",
+  "hint",
+  "error",
+  "required",
+  "disabled",
+  "invalid",
+  "valid",
+  "parts",
+  "items",
+]);
+
+/** The primitive's options, split from the element props. */
+function optionsOf(props: FieldProps): PrimitiveFieldOptions {
+  const options: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(props)) {
+    if (OPTION_NAMES.has(key)) {
+      options[key] = value;
+    }
+  }
+  return options as PrimitiveFieldOptions;
+}
+
+/** The state a headless field carries, in the primitive's own terms. */
+function stateOf(handle: FieldHandleOf): PrimitiveFieldState {
+  return handle.state as unknown as PrimitiveFieldState;
+}
+
+/** Whether a part's element belongs in the whole component's markup. */
+function shown(state: PrimitiveFieldState, text: string): boolean {
+  return state.composed || text !== "";
+}
+
+/** The caption's content: the words, then the marker hidden from its name. */
+function labelContent(state: Record<string, unknown>): ReactNode {
+  const text = typeof state["label"] === "string" ? state["label"] : "";
+  return (
+    <>
+      {text}
+      {state["required"] === true
+        ? createElement(
+            "span",
+            { key: "required", "aria-hidden": "true", "data-required-marker": "" },
+            "*",
+          )
+        : null}
+    </>
+  );
+}
+
+/** Whether a value is a description child rather than React content. */
+function isDescriptionChild(child: unknown): boolean {
+  if (
+    typeof child === "string" ||
+    typeof child === "number" ||
+    child === null ||
+    child === undefined ||
+    child === false
+  ) {
+    return true;
+  }
+  return typeof child === "object" && child !== null && "tag" in child;
+}
+
+const MEMO_TYPE = Symbol.for("react.memo");
+const FORWARD_REF_TYPE = Symbol.for("react.forward_ref");
+
+/** The name a component is known by, the way the description converter names it. */
+function componentNameOf(type: unknown): string {
+  let current: unknown = type;
+  for (let depth = 0; depth < 4; depth += 1) {
+    if (current === undefined || current === null) {
+      break;
+    }
+    const candidate = current as {
+      displayName?: unknown;
+      name?: unknown;
+      type?: unknown;
+      render?: unknown;
+    };
+    if (typeof candidate.displayName === "string" && candidate.displayName !== "") {
+      return candidate.displayName;
+    }
+    if (typeof candidate.name === "string" && candidate.name !== "") {
+      return candidate.name;
+    }
+    const inner = candidate.type ?? candidate.render;
+    if (inner === undefined || inner === current) {
+      break;
+    }
+    current = inner;
+  }
+  return "Unknown";
+}
+
+/** Whether a type is a React component: a function, or a memo or forwardRef wrapper. */
+function isComponentType(type: unknown): boolean {
+  if (typeof type === "function") {
+    return true;
+  }
+  if (typeof type !== "object" || type === null) {
+    return false;
+  }
+  const kind = (type as { $$typeof?: unknown }).$$typeof;
+  return kind === MEMO_TYPE || kind === FORWARD_REF_TYPE;
+}
+
+/**
+ * Refuses a React component in a whole field's children.
+ *
+ * The walk goes through arrays and each element's own children. Host elements,
+ * fragments and their styled DOM children pass; only a component type is refused,
+ * because a field's children are content, not a slot a component can fill.
+ */
+function refuseComponents(node: unknown): void {
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      refuseComponents(child);
+    }
+    return;
+  }
+  if (!isValidElement(node)) {
+    return;
+  }
+  const type = node.type as unknown;
+  if (isComponentType(type)) {
+    const name = componentNameOf(type);
+    throw new Error(
+      `Field: "${name}" is a React component and cannot be a child of a field. A field's children are its content: render "${name}" beside the field, or pass a DOM element or description children ({ tag, attrs, on, children } | string | number).`,
+    );
+  }
+  refuseComponents((node.props as { children?: ReactNode }).children);
+}
+
+/**
+ * Renders the description children a field still accepts, and passes React
+ * content through.
+ *
+ * Both channels are one prop because both were: a host that already builds
+ * Child[] keeps working, and a host writing JSX gets its nodes on screen. The
+ * field renders them itself rather than through the view-based renderer, so the
+ * description tree is turned into React elements here.
+ */
+function renderChildren(children: ReactNode | readonly Child[] | undefined): ReactNode {
+  if (children === undefined) {
+    return undefined;
+  }
+  const list: readonly unknown[] = Array.isArray(children) ? children : [children];
+  if (!list.every(isDescriptionChild)) {
+    return children as ReactNode;
+  }
+  return descriptionNodes(list as readonly Child[]);
+}
+
+/** The whole field: every element rendered from props, no host parts. */
+function WholeField(props: FieldProps): ReactElement {
+  const { children, items, render, ref, controller } = props;
+  refuseComponents(children);
+  const handle = usePrimitive(fieldPrimitive, optionsOf(props) as never);
+  useControllerAttach(controller, handle.api);
+  const state = stateOf(handle);
+  const channels = hostChannelProps(props as unknown as Record<string, unknown>);
+
+  const label = usePart(handle as never, "label", { children: labelContent(state) });
+  const description = usePart(handle as never, "description", {
+    children: state.hint === "" ? undefined : state.hint,
+  });
+  const error = usePart(handle as never, "error", {
+    children: state.error === "" ? undefined : state.error,
+  });
+  const legend = usePart(handle as never, "legend", { children: state.label });
+  const group = usePart(handle as never, "group", { children: renderChildren(items) });
+  const set = usePart(handle as never, "set", {
+    children: (
+      <>
+        {legend}
+        {group}
+        {shown(state, state.hint) ? description : null}
+        {shown(state, state.error) ? error : null}
+      </>
+    ),
+  });
+
+  const content: ReactNode = state.set ? (
+    set
+  ) : (
+    <>
+      {shown(state, state.label) ? label : null}
+      {renderChildren(children)}
+      {shown(state, state.hint) ? description : null}
+      {shown(state, state.error) ? error : null}
+    </>
+  );
+
+  return usePart(
+    handle as never,
+    "root",
+    { ...channels, ref, children: content },
+    render as never,
+  ) as ReactElement;
+}
+
+/** The composition root: it creates the instance and publishes it to its parts. */
+function FieldComposition(props: FieldProps): ReactElement {
+  const { children, ref, controller } = props;
+  const handle = usePrimitive(fieldPrimitive, {
+    ...optionsOf(props),
+    parts: true,
+  } as never);
+  useControllerAttach(controller, handle.api);
+  const channels = hostChannelProps(props as unknown as Record<string, unknown>);
+  return createElement(
+    FieldContext.Provider,
+    { value: handle },
+    usePart(handle as never, "root", { ...channels, ref, children }) as ReactNode,
+  ) as ReactElement;
 }
 
 /** The handle a part reads, or a message that says how to give it one. */
-function useFieldHandle(part: string): PrimitiveHandle {
-  const handle = readIn<PrimitiveHandle>(FIELD, { optional: true, part });
+function useFieldHandle(part: string): FieldHandleOf {
+  const handle = useContext(FieldContext);
   if (handle === null) {
     throw new Error(
       "<" +
@@ -105,11 +368,19 @@ function useFieldHandle(part: string): PrimitiveHandle {
 
 /**
  * The caption, wired to the control: it carries the field's label id and its
- * `for`, so clicking the words reaches the control and a screen reader names
- * it. The host's children are the words.
+ * `for`, so clicking the words reaches the control and a screen reader names it.
+ * The host's children are the words; with none, the field's label prop is.
  */
 export function FieldLabel(props: FieldPartProps): ReactNode {
-  return usePart("label", useFieldHandle("FieldLabel"), props);
+  const handle = useFieldHandle("FieldLabel");
+  const { children, ...rest } = props;
+  return usePart(handle as never, "label", {
+    ...rest,
+    children:
+      children !== undefined
+        ? children
+        : labelContent(handle.state as unknown as Record<string, unknown>),
+  });
 }
 
 /**
@@ -117,7 +388,13 @@ export function FieldLabel(props: FieldPartProps): ReactNode {
  * `aria-describedby`. The field's api reports the ids that exist.
  */
 export function FieldDescription(props: FieldPartProps): ReactNode {
-  return usePart("description", useFieldHandle("FieldDescription"), props);
+  const handle = useFieldHandle("FieldDescription");
+  const { children, ...rest } = props;
+  return usePart(handle as never, "description", {
+    ...rest,
+    children:
+      children !== undefined ? children : (handle.state as { hint?: string }).hint ?? "",
+  });
 }
 
 /**
@@ -128,5 +405,11 @@ export function FieldDescription(props: FieldPartProps): ReactNode {
  * on its root).
  */
 export function FieldError(props: FieldPartProps): ReactNode {
-  return usePart("error", useFieldHandle("FieldError"), props);
+  const handle = useFieldHandle("FieldError");
+  const { children, ...rest } = props;
+  return usePart(handle as never, "error", {
+    ...rest,
+    children:
+      children !== undefined ? children : (handle.state as { error?: string }).error ?? "",
+  });
 }

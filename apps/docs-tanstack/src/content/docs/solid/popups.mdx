@@ -7,7 +7,7 @@ Overlay mechanics are kernel business: the layer stack decides what is on top, t
 
 ## The layer root
 
-Portalled overlays — dialog, popover, tooltip, menu panels, sheets — live in one `<div data-ui-kit-layer-root>` the platform appends as the last child of `body`, one per document. Panels stack in document order inside it, so no z-index arithmetic is needed and an ancestor's `overflow` cannot clip a panel.
+Portalled overlays — dialog, popover, tooltip, menu panels, sheets — live in one `<div data-example>` the platform appends as the last child of `body`, one per document. Panels stack in document order inside it, so no z-index arithmetic is needed and an ancestor's `overflow` cannot clip a panel.
 
 ## The data-driven wrapper
 

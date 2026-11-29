@@ -9,29 +9,32 @@ ui-kit hasn't reached 1.0 yet, so any of these can still change between releases
 
 ## State and Parts
 
-`defineComponent` puts a component's prop schema, setup and view together. Inside `setup`, the machine holds state and the api exposes verbs; `view` is a pure function of props and state that returns the description tree:
+`definePrimitive` puts a component's options, state, parts and api together. State is a plain object the kernel synchronises through `sync`; slots are pure functions of state and options that describe each part — its tag, attributes and listeners; the api is the verb surface adapters and hosts call:
 
 ```ts
-import { defineComponent, prop } from "@ui-kit/core";
+import { definePrimitive } from "@ui-kit/core";
 
-const counter = defineComponent({
-  name: "counter",
-  props: {
-    start: prop.number(0),
-  },
-  setup({ props }) {
-    // machine, signals and api live here
-    return {
-      view() {
-        return { tag: "output", children: [String(props().start)] };
-      },
-    };
-  },
+export const meterPrimitive = definePrimitive({
+  name: "meter",
+  optionNames: ["value", "max", "label"],
+  state: (options) => ({
+    value: typeof options.value === "number" ? options.value : 0,
+  }),
+  sync: (options) => ({
+    value: typeof options.value === "number" ? options.value : 0,
+  }),
+  slots: (state) => ({
+    root: {
+      tag: "div",
+      state: () => ({ value: state.value }),
+      attrs: () => ({ role: "meter", "aria-valuenow": state.value }),
+    },
+  }),
 });
 ```
 
-- [Define a Component](./kernel/define-a-primitive) covers the prop schema, setup and view contract.
-- [Handle Changes](./kernel/handle-changes) covers callbacks, controlled state and undo.
+- [Define a primitive](./kernel/define-a-primitive) covers the definition contract — options, state, slots, api, repetition.
+- [Render a primitive](./kernel/render-a-primitive) covers how the parts become DOM and server markup.
 - [Build a Component](./build-a-component) walks a whole definition end to end.
 
 ## Add an Interaction
@@ -161,7 +164,7 @@ import reference from "@/generated/reference/packages.json";
 | --- | --- |
 | `signal.ts` | `atom`, `computed`, `effect`, `batch`, `createScope` — writes are synchronous, effects run after, ownership is explicit. |
 | `machine.ts` | The interaction graph: states, guarded transitions, `assign`, `enter`/`exit`/`effect`, queued sends. |
-| `component.ts` | `defineComponent`, the prop builders, prop/alias resolution, the instance and `describe()`. |
+| `primitive.ts` | `definePrimitive` — options, state, slots, api, the instance contract every adapter renders. |
 | `render.ts` | The description type and the DOM renderer: create, patch, keyed children, portals. |
 | `markup.ts` | `toMarkup` — the same description as HTML, with no document. |
 | `attaching.ts` | `attach()` and the `Attachable` contract for behaviour on host markup. |
@@ -169,9 +172,10 @@ import reference from "@/generated/reference/packages.json";
 | `event-names.ts` | Which event names are canonical and which are aliases — the table every adapter derives from. |
 | `engines/` | `roving.ts`, `grid.ts`, `positioning.ts` — keyboard and geometry decisions with no component attached. |
 | `foundation/` | `text`, `number`, `color`, `image`, `gauge`, `storage`, `cells` — pure maths and policy a component imports instead of owning. |
-| `components/` | Every component definition, one file each. |
+| `bindings/` | The DOM-owning behaviors — `bindTabs`, `bindRovingFocus`, `bindSelection`, `bindDismissals` — framework-agnostic, attached to markup you own. |
+| `primitives/` | Every primitive definition, one file each. |
 
-Every component is also a subpath (`@ui-kit/core/button`, `@ui-kit/core/dialog`, ...), and the component files are what the [Components](/docs/react/components) pages are generated from.
+Every primitive is also a subpath (`@ui-kit/core/primitives/toggle`, `@ui-kit/core/primitives/tabs`, ...), and the primitive files are what the [Components](/docs/react/components) pages are generated from.
 
 ## The dependency direction
 

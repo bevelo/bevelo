@@ -37,6 +37,7 @@ const TRANSFORM_UNITS: ReadonlyMap<string, "px" | "deg" | ""> = new Map<string, 
   ["scaleX", ""],
   ["scaleY", ""],
   ["rotate", "deg"],
+  ["pathRotation", "deg"],
   ["rotateX", "deg"],
   ["rotateY", "deg"],
   ["rotateZ", "deg"],
@@ -132,6 +133,8 @@ export function composeTransform(channels: Readonly<Record<string, number | stri
   const rotateX = channels["rotateX"];
   const rotateY = channels["rotateY"];
   const rotateZ = channels["rotateZ"] ?? channels["rotate"];
+  const pathRotation = channels["pathRotation"];
+  if (pathRotation) parts.push("rotate(" + formatChannel("pathRotation", pathRotation) + ")");
   if (rotateX !== undefined) parts.push("rotateX(" + formatChannel("rotateX", rotateX) + ")");
   if (rotateY !== undefined) parts.push("rotateY(" + formatChannel("rotateY", rotateY) + ")");
   if (rotateZ !== undefined) parts.push("rotate(" + formatChannel("rotateZ", rotateZ) + ")");

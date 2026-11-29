@@ -10,7 +10,7 @@
     "playground": "vp run --filter @ui-kit/playground dev",
     "docs": "vp run --filter @ui-kit/docs-tanstack dev",
     "capabilities": "node scripts/capabilities.mjs",
-    "verify": "pnpm typecheck && pnpm test && pnpm check:deps && pnpm check:purity && pnpm check:stability && pnpm test:codemod && pnpm capabilities && pnpm check:parts && pnpm check:parity && pnpm check:exports && pnpm check:size && pnpm check:css && pnpm check:ssr && pnpm check:a11y && pnpm build && pnpm build:apps && pnpm check:examples && pnpm check:browser && pnpm check:reorder && pnpm coverage",
+    "verify": "pnpm typecheck && pnpm test && pnpm check:deps && pnpm check:purity && pnpm check:migration && pnpm check:stability && pnpm test:codemod && pnpm capabilities && pnpm check:parts && pnpm check:parity && pnpm check:exports && pnpm check:size && pnpm check:css && pnpm check:ssr && pnpm check:a11y && pnpm build && pnpm build:apps && pnpm check:examples && pnpm check:browser && pnpm check:reorder && pnpm coverage",
     "build:apps": "pnpm --filter @ui-kit/playground build && pnpm --filter @ui-kit/docs-tanstack build",
     "test:e2e": "pnpm build:apps && playwright test -c e2e/playwright.config.ts",
     "verify:e2e": "pnpm test:e2e",
@@ -31,11 +31,15 @@
     "check:parity": "node scripts/check-parity.mjs",
     "check:parts": "node scripts/generate-parts.mjs --check",
     "parts": "node scripts/generate-parts.mjs",
-    "check:reorder": "node scripts/check-reorder.mjs"
+    "check:reorder": "node scripts/check-reorder.mjs",
+    "check:migration": "node scripts/report-strict-migration.mjs --check",
+    "migration:matrix": "node scripts/report-strict-migration.mjs --write"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.0",
+    "@vitest/browser-playwright": "5.1.0",
     "@vitest/coverage-v8": "5.1.0",
+    "@vitest/istanbul-lib-coverage": "2.1.0",
     "jsdom": "26.1.0",
     "playwright": "^1.65.1",
     "react-refresh": "^0.19.0",

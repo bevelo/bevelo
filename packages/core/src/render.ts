@@ -24,37 +24,10 @@
 // @stable — follows semver.
 
 import type { Cleanup } from "./signal";
+import type { AttrValue, Child, Description } from "./description";
 import { layerRoot, registerPortal } from "./platform";
 
-export type AttrValue = string | number | boolean | null | undefined;
-
-export interface Description {
-  /** Tag name. Changing it across patches replaces the element. */
-  tag: string;
-  /** Written as attributes. `false`, `null` and `undefined` remove. */
-  attrs?: Record<string, AttrValue>;
-  /** Listeners, replaced per type when the function identity changes. */
-  on?: Record<string, (event: Event) => void>;
-  /** Text and element children. Strings are text, never HTML. */
-  children?: readonly Child[];
-  /** Stable identity among siblings. */
-  key?: string | number;
-  /** Called with the element after it is created, and with null when removed. */
-  ref?: ((element: Element | null) => void) | undefined;
-  /**
-   * Renders under the layer root instead of under the natural parent.
-   *
-   * Render an overlay this way when an ancestor clips it or a stacking context
-   * traps it. The element leaves the component's subtree, so a host finds it
-   * through the element handed to `mount` (or a `ref`), not through the
-   * component root. A portalled root is placed by `create`; changing this flag
-   * on a mounted root does not reparent it, because moving a host-owned element
-   * is the host's decision, not a patch.
-   */
-  portal?: boolean;
-}
-
-export type Child = Description | string | number | null | undefined | false;
+export type { AttrValue, Child, Description } from "./description";
 
 /** What a patch left behind, so a caller can see whether anything moved. */
 export interface PatchReport {
@@ -160,9 +133,46 @@ function applyAttrs(
     if (element.getAttribute(name) !== text) {
       element.setAttribute(name, text);
       changed = true;
+      // A field whose value a person (or a keyboard handler) has touched carries
+      // a dirty flag, and after that the browser stops refreshing `value` from
+      // the attribute: writing the attribute updates the markup and nothing
+      // else. A component that rerenders its field from state - the colour
+      // picker writing the hex beside its alpha track, a slider's number input -
+      // would leave the old text on screen while the state moved on. Measured on
+      // the composed picker: data-color went to #0ea5e980 and the field still
+      // read #0ea5e9.
+      //
+      // Only the fields with a text value have this second channel, and only
+      // value (a checkbox applies `checked` inline the same way, and there the
+      // attribute is the only source).
+      if (name === "value" && hasDirtyValue(element)) {
+        (element as HTMLInputElement).value = text;
+      }
     }
   }
   return changed;
+}
+
+/**
+ * Whether the element is a field whose `value` a user gesture has already set.
+ *
+ * The dirty flag is not observable directly, so it is approximated from the two
+ * facts that are: the element is one of HTML's value-holding fields, and the
+ * property already disagrees with the attribute. A field the kit just created
+ * has them equal, so the first write is the attribute's; after that the property
+ * is the authority and the write has to be repeated on it.
+ */
+function hasDirtyValue(element: Element): boolean {
+  if (
+    !(
+      element instanceof HTMLInputElement ||
+      element instanceof HTMLTextAreaElement ||
+      element instanceof HTMLSelectElement
+    )
+  ) {
+    return false;
+  }
+  return element.value !== (element.getAttribute("value") ?? "");
 }
 
 function applyListeners(
@@ -756,117 +766,4 @@ export function update(element: Element, previous: Description, next: Descriptio
     }
   }
   return report;
-}
-
-// ---------------------------------------------------------------------------
-// Part projection: a host-owned element borrowing a part's contract
-// ---------------------------------------------------------------------------
-
-/**
- * What `bindPartProjection` returns: the live projection plus the two verbs
- * a framework binding needs — re-sync now, and take everything back.
- */
-export interface PartProjection {
-  /** The description currently projected, `undefined` while no part resolves. */
-  readonly description: Description | undefined;
-  /** Re-resolves and re-projects immediately. */
-  sync(): void;
-  /** Removes every attribute and listener the projection wrote. */
-  dispose(): void;
-}
-
-const liveAttr = (value: AttrValue | undefined): boolean =>
-  value !== undefined && value !== null && value !== false;
-
-/**
- * Projects a part's description onto an element the host owns.
- *
- * The composition contract, framework-free: the kit still renders the part
- * (its `data-part` element carries the description), and the host's own
- * element borrows exactly what a part is — the contract attributes
- * (`data-state`, `aria-*`, `role`) and the listeners. The host keeps the
- * tag and the children; the kit keeps the behaviour. Attribute writes are
- * diffed like the renderer's own patcher, and the host's pre-existing value
- * for a borrowed name is restored on dispose, so unmounting a part never
- * eats an attribute the host wrote first.
- *
- * `resolve` answers the description to project — typically
- * `descriptionOf(partElement(root, name))` — and `watch` wires the re-sync
- * trigger (`watchParts(root, sync)` covers kit patches and host markup
- * changes). The first sync runs before `watch` is installed, so a part that
- * already exists projects in the same tick the host element mounts.
- */
-export function bindPartProjection(
-  host: Element,
-  options: {
-    resolve: () => Description | undefined;
-    watch?: ((sync: () => void) => Cleanup) | undefined;
-  },
-): PartProjection {
-  // A host element never went through create(), so it has no listener store;
-  // give it one. Its DESCRIPTION stays unset on purpose — descriptionOf must
-  // keep answering "kit DOM or not" truthfully.
-  const record = bound(host);
-  record[LISTENERS] ??= new Map();
-
-  let applied: Description | undefined;
-  // name -> the host's value before the projection first touched it.
-  const restore = new Map<string, { present: boolean; value: string | null }>();
-  let stopWatch: Cleanup | undefined;
-
-  const remember = (names: Iterable<string>): void => {
-    for (const name of names) {
-      if (!restore.has(name)) {
-        restore.set(name, { present: host.hasAttribute(name), value: host.getAttribute(name) });
-      }
-    }
-  };
-
-  const sync = (): void => {
-    const next = options.resolve();
-    if (next === applied) {
-      return;
-    }
-    const before = applied?.attrs;
-    const after = next?.attrs;
-    const touched = new Set<string>();
-    for (const name of Object.keys(before ?? {})) {
-      if (liveAttr(before?.[name]) || liveAttr(after?.[name])) {
-        touched.add(name);
-      }
-    }
-    for (const [name, value] of Object.entries(after ?? {})) {
-      if (liveAttr(value) || liveAttr(before?.[name])) {
-        touched.add(name);
-      }
-    }
-    remember(touched);
-    applyAttrs(host, before, after);
-    applyListeners(host, applied?.on, next?.on);
-    applied = next;
-  };
-
-  sync();
-  stopWatch = options.watch?.(sync);
-
-  return {
-    get description() {
-      return applied;
-    },
-    sync,
-    dispose() {
-      stopWatch?.();
-      stopWatch = undefined;
-      applyListeners(host, applied?.on, undefined);
-      for (const [name, original] of restore) {
-        if (original.present) {
-          host.setAttribute(name, original.value ?? "");
-        } else {
-          host.removeAttribute(name);
-        }
-      }
-      restore.clear();
-      applied = undefined;
-    },
-  };
 }

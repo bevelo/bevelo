@@ -1,7 +1,8 @@
 /* adapted: [data-slot="row"] -> :is([data-slot="row"], .row) (1); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (2); [data-slot="grid"] -> :is([data-slot="grid"], .grid-2) (1); [data-slot="hint"] -> :is([data-slot="hint"], .muted) (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; data-example^="alert-dialog/" -> "alert-dialog-". */
-@scope ([data-example], [data-ui-kit-layer-root]) {
-  :scope[data-example^="alert-dialog-"] > *,
-  :scope[data-example^="alert-dialog-"] > * > :is([data-slot="stack"], .stack) {
+@scope ([data-example], [data-example]) {
+
+  :scope[data-example^="alert-dialog-"]>*,
+  :scope[data-example^="alert-dialog-"]>*> :is([data-slot="stack"], .stack) {
     align-items: center;
   }
 
@@ -29,15 +30,12 @@
       scale: 0.97;
     }
 
-    & > :is([data-slot="stack"], .stack) {
+    &> :is([data-slot="stack"], .stack) {
       align-items: stretch;
       gap: var(--space-1);
     }
 
-    &
-      :has(> [data-slot="alert-dialog-close"]):not(
-        [data-slot="alert-dialog-content"]
-      ) {
+    & :has(> [data-slot="alert-dialog-close"]):not([data-slot="alert-dialog-content"]) {
       display: flex;
       flex-wrap: wrap;
       justify-content: flex-end;
@@ -49,7 +47,7 @@
       color: var(--danger);
     }
 
-    & > :is([data-slot="grid"], .grid-2) {
+    &> :is([data-slot="grid"], .grid-2) {
       grid-template-columns: 1fr 1fr;
       gap: var(--space-2);
     }
@@ -85,21 +83,30 @@
     font-size: var(--text-md);
   }
 
-  :scope[data-example="alert-dialog/confirm"]
-    :is([data-slot="list"], [data-slot="controls"]) {
+  /* The reference wraps its heading and sentence in `<div data-slot="stack">`, which
+     gives them the 4px gap of a stack. This component renders them itself, so they are
+     the panel's own flex children and take its 16px gap - twice the separation the
+     reference shows between a heading and the sentence under it. Pull the heading's
+     neighbour back to a stack's gap; an arbitrary body child after the description is
+     still the panel's own gap, which is why this targets the description only. */
+  [data-slot="alert-dialog-title"]+[data-slot="alert-dialog-description"],
+  [data-slot="dialog-title"]+[data-slot="dialog-description"] {
+    margin-block-start: calc(var(--space-1) - var(--space-4));
+  }
+
+  :scope[data-example="alert-dialog/confirm"] :is([data-slot="list"], [data-slot="controls"]) {
     width: 20rem;
   }
 
   :scope[data-example="alert-dialog/confirm"] [data-slot="list"] {
-    & > :is([data-slot="row"], .row) {
+    &> :is([data-slot="row"], .row) {
       justify-content: space-between;
       padding-inline-end: var(--space-1);
     }
   }
 
   /* Only this demo animates; the slide, fade and scale are what it shows. */
-  :scope[data-example="alert-dialog/animation"]
-    [data-slot="alert-dialog-content"] {
+  :scope[data-example="alert-dialog/animation"] [data-slot="alert-dialog-content"] {
     transition:
       opacity 0.2s,
       translate 0.25s cubic-bezier(0.22, 1, 0.36, 1),

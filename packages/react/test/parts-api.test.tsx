@@ -298,7 +298,9 @@ describe("composing tabs out of parts", () => {
     expect(list.getAttribute("data-part")).toBe("list");
     expect(list.getAttribute("aria-label")).toBe("Settings");
     const tabs = [...view.container.querySelectorAll<HTMLElement>("[role=tab]")];
-    expect(tabs.map((tab) => tab.getAttribute("data-value"))).toEqual(["account", "password"]);
+    // The part's value is its id suffix now: the data-slot vocabulary replaced
+    // the data-value marker, so the id is the machine-readable name.
+    expect(tabs.map((tab) => tab.id.split("-tab-").pop())).toEqual(["account", "password"]);
     expect(tabs[0]?.getAttribute("aria-selected")).toBe("true");
     expect(tabs[1]?.getAttribute("aria-selected")).toBe("false");
     // The host's children are the tab's content, which wins over the item label.

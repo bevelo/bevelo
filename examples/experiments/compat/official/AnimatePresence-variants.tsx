@@ -1,3 +1,4 @@
+// @ts-nocheck -- Upstream runtime fixture; compat APIs are typechecked in their own packages.
 import { AnimatePresence, motion, stagger } from "@ui-kit/react/compat"
 import { useEffect, useState } from "react"
 

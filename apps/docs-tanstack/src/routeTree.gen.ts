@@ -19,6 +19,7 @@ import { Route as DocsSplatRouteImport } from './routes/docs/$'
 import { Route as MdSplatRouteImport } from './routes/md/$'
 import { Route as OgSplatRouteImport } from './routes/og/$'
 import { Route as ApiSearchFrameworkRouteImport } from './routes/api/search/$framework'
+import { Route as DocsSectionLlmsDottxtRouteImport } from './routes/docs/$section/llms[.]txt'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -70,6 +71,11 @@ const ApiSearchFrameworkRoute = ApiSearchFrameworkRouteImport.update({
   path: '/$framework',
   getParentRoute: () => ApiSearchRoute,
 } as any)
+const DocsSectionLlmsDottxtRoute = DocsSectionLlmsDottxtRouteImport.update({
+  id: '/$section/llms.txt',
+  path: '/$section/llms.txt',
+  getParentRoute: () => DocsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -82,6 +88,7 @@ export interface FileRoutesByFullPath {
   '/og/$': typeof OgSplatRoute
   '/docs/': typeof DocsIndexRoute
   '/api/search/$framework': typeof ApiSearchFrameworkRoute
+  '/docs/$section/llms.txt': typeof DocsSectionLlmsDottxtRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -93,6 +100,7 @@ export interface FileRoutesByTo {
   '/og/$': typeof OgSplatRoute
   '/docs': typeof DocsIndexRoute
   '/api/search/$framework': typeof ApiSearchFrameworkRoute
+  '/docs/$section/llms.txt': typeof DocsSectionLlmsDottxtRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -106,6 +114,7 @@ export interface FileRoutesById {
   '/og/$': typeof OgSplatRoute
   '/docs/': typeof DocsIndexRoute
   '/api/search/$framework': typeof ApiSearchFrameworkRoute
+  '/docs/$section/llms.txt': typeof DocsSectionLlmsDottxtRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -120,6 +129,7 @@ export interface FileRouteTypes {
     | '/og/$'
     | '/docs/'
     | '/api/search/$framework'
+    | '/docs/$section/llms.txt'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -131,6 +141,7 @@ export interface FileRouteTypes {
     | '/og/$'
     | '/docs'
     | '/api/search/$framework'
+    | '/docs/$section/llms.txt'
   id:
     | '__root__'
     | '/'
@@ -143,6 +154,7 @@ export interface FileRouteTypes {
     | '/og/$'
     | '/docs/'
     | '/api/search/$framework'
+    | '/docs/$section/llms.txt'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -226,17 +238,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSearchFrameworkRouteImport
       parentRoute: typeof ApiSearchRoute
     }
+    '/docs/$section/llms.txt': {
+      id: '/docs/$section/llms.txt'
+      path: '/$section/llms.txt'
+      fullPath: '/docs/$section/llms.txt'
+      preLoaderRoute: typeof DocsSectionLlmsDottxtRouteImport
+      parentRoute: typeof DocsRoute
+    }
   }
 }
 
 interface DocsRouteChildren {
   DocsSplatRoute: typeof DocsSplatRoute
   DocsIndexRoute: typeof DocsIndexRoute
+  DocsSectionLlmsDottxtRoute: typeof DocsSectionLlmsDottxtRoute
 }
 
 const DocsRouteChildren: DocsRouteChildren = {
   DocsSplatRoute: DocsSplatRoute,
   DocsIndexRoute: DocsIndexRoute,
+  DocsSectionLlmsDottxtRoute: DocsSectionLlmsDottxtRoute,
 }
 
 const DocsRouteWithChildren = DocsRoute._addFileChildren(DocsRouteChildren)

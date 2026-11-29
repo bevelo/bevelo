@@ -11,9 +11,6 @@ MentionMenu is an @-mention popup inside a text field — type `@` to filter peo
 
 `text`/`defaultText` hold the field's content, `onTextChange` reports edits. `trigger` is the character that opens the menu (default `"@"`), `items` is the `MentionItem` list, `filter` replaces the default matching, `onSelect` reports the chosen item with its position, `onOpenChange` reports the popup, `field` picks `"textarea"` or `"input"`, `placeholder` hints, `status` shows async state, and `label` names the field.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
 ```tsx
 <MentionMenu
   label="Comment"
@@ -23,9 +20,6 @@ MentionMenu is an @-mention popup inside a text field — type `@` to filter peo
   onSelect={(selection) => insert(selection)}
 />
 ```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <Callout>
 MentionMenu is React-only today; the snippet shows the React API.

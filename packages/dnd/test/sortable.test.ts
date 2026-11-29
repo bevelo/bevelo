@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  applyMultiSort,
   applySort,
   horizontalSortingStrategy,
   rectSortingStrategy,
@@ -67,6 +68,32 @@ describe("applySort", () => {
     expect(source.map((entry) => entry.id)).toEqual(["a", "b"]);
     expect(result).not.toBe(source as unknown as string[]);
     expect(result).toEqual(["b", "a"]);
+  });
+});
+
+describe("applyMultiSort", () => {
+  const order = ["a", "b", "c", "d", "e"];
+
+  it("moves a selected block down after the target, preserving its rendered order", () => {
+    expect(applyMultiSort(order, "a", "d", ["a", "c"])).toEqual(["b", "d", "a", "c", "e"]);
+  });
+
+  it("moves a selected block up before the target, preserving its rendered order", () => {
+    expect(applyMultiSort(order, "d", "b", ["c", "d"])).toEqual(["a", "c", "d", "b", "e"]);
+  });
+
+  it("collapses to applySort's answer for a one-item selection", () => {
+    expect(applyMultiSort(order, "a", "c", ["a"])).toEqual(["b", "c", "a", "d", "e"]);
+    expect(applyMultiSort(order, "d", "b", ["d"])).toEqual(["a", "d", "b", "c", "e"]);
+  });
+
+  it("drops unknown or cargo targets without producing a false order", () => {
+    expect(applyMultiSort(order, "a", "missing", ["a", "c"])).toEqual(order);
+    expect(applyMultiSort(order, "a", "c", ["a", "c"])).toEqual(order);
+  });
+
+  it("keeps only measurable selected ids, in the list's order rather than selection order", () => {
+    expect(applyMultiSort(order, "a", "e", ["c", "ghost", "a"])).toEqual(["b", "d", "e", "a", "c"]);
   });
 });
 

@@ -1,5 +1,5 @@
 /* adapted: [data-checked] -> [data-state="checked"] (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
   [data-slot="segmented-control"] {
     position: relative;
     display: inline-flex;
@@ -13,15 +13,14 @@
       flex-direction: column;
     }
 
-    [data-slot="field"] > & {
+    [data-slot="field"]>& {
       display: flex;
 
       &[data-orientation="vertical"] {
         align-self: flex-start;
       }
 
-      &:not([data-orientation="vertical"])
-        > [data-slot="segmented-control-item"] {
+      &:not([data-orientation="vertical"])>[data-slot="segmented-control-item"] {
         flex: 1;
       }
     }

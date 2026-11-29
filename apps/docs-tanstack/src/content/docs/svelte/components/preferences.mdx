@@ -13,71 +13,6 @@ Preferences is a remembered choice written to a `data-*` attribute, so your styl
 
 The `Preferences` component (or `<ui-preferences>` element) takes the preference list and wraps the content it styles. A control reads and writes the value through `usePreference` — a bare value in React, a ref in Vue, a `{ current }` object in Svelte, an accessor in Solid — or `preference.get()`/`set()` directly.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-import { createAttributePreference } from "@ui-kit/core";
-import { Preferences, usePreference } from "@ui-kit/react/preferences";
-
-const view = createAttributePreference({
-  key: "files-view",
-  attribute: "data-view",
-  values: ["list", "grid"],
-  defaultValue: "list",
-});
-
-function Files() {
-  const current = usePreference(view);
-  return (
-    <Preferences preferences={[view]}>
-      <SegmentedControl
-        label="View"
-        value={current}
-        items={[
-          { value: "list", label: "List" },
-          { value: "grid", label: "Grid" },
-        ]}
-        onValueChange={(next) => view.set(next)}
-      />
-      {/* the stylesheet reads data-view on this wrapper */}
-    </Preferences>
-  );
-}
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<script setup lang="ts">
-import { createAttributePreference } from "@ui-kit/core";
-import { Preferences, usePreference } from "@ui-kit/vue";
-
-const view = createAttributePreference({
-  key: "files-view",
-  attribute: "data-view",
-  values: ["list", "grid"],
-  defaultValue: "list",
-});
-const current = usePreference(view);
-</script>
-
-<template>
-  <Preferences :preferences="[view]">
-    <SegmentedControl
-      label="View"
-      :value="current"
-      :items="choices"
-      :on-value-change="(next) => view.set(next)"
-    />
-  </Preferences>
-</template>
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
 ```svelte
 <script lang="ts">
 import { createAttributePreference } from "@ui-kit/core";
@@ -101,62 +36,6 @@ const current = usePreference(view);
   />
 </Preferences>
 ```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-import { createAttributePreference } from "@ui-kit/core";
-import { Preferences, usePreference } from "@ui-kit/solid";
-
-const view = createAttributePreference({
-  key: "files-view",
-  attribute: "data-view",
-  values: ["list", "grid"],
-  defaultValue: "list",
-});
-
-function Files() {
-  const current = usePreference(view);
-  return (
-    <Preferences preferences={[view]}>
-      <SegmentedControl
-        label="View"
-        value={current()}
-        items={choices}
-        onValueChange={(next) => view.set(next)}
-      />
-    </Preferences>
-  );
-}
-```
-
-</FrameworkTab>
-<FrameworkTab value="web-components">
-
-```ts
-import { createAttributePreference } from "@ui-kit/core";
-import "@ui-kit/web/preferences";
-import type { UiPreferencesElement } from "@ui-kit/web";
-
-const view = createAttributePreference({
-  key: "files-view",
-  attribute: "data-view",
-  values: ["list", "grid"],
-  defaultValue: "list",
-});
-
-root.innerHTML = `
-  <ui-preferences>
-    <div data-slot="files">…</div>
-  </ui-preferences>
-`;
-(root.querySelector("ui-preferences") as UiPreferencesElement).preferences = [view];
-// view.get() / view.set("grid") read and write the preference directly.
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 ## Attribute, Not Prop
 

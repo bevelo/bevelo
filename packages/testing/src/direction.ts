@@ -71,7 +71,6 @@ function defaultRead(mounted: Mounted<object, MountableInstance<object, unknown>
 }
 
 type AnyInstance = MountableInstance<object, unknown>;
-type AnyMounted = Mounted<object, AnyInstance>;
 
 interface Landing {
   readonly before: string;

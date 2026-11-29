@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { Rect } from "../src/geometry";
-import type { BoardMove, BoardState, Container, ItemRect } from "../src/multi-container";
+import type { BoardMove, BoardState, Container } from "../src/multi-container";
 import {
   applyBoardMove,
   containerAt,

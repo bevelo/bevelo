@@ -9,37 +9,9 @@ Autocomplete is a text field with a suggestion list, for a value the host alread
 
 ## Usage
 
-`options` is the candidate string list and `query`/`value` are the controlled halves: `query` is what the user typed, `value` is the committed choice. `defaultValue` seeds an uncontrolled field, `onValueChange` reports the committed value and `onQueryChange` reports the text as it changes. `showLabel` controls whether `label` renders visibly, `trigger` opens the list on focus even before typing, `loading` shows a pending state, and `filter` replaces the default substring match.
+`options` is the candidate list — plain strings, in host order. `value`/`defaultValue` hold the committed value and `query` holds the text in the field; each half is controlled independently, so a present prop is the truth and an absent one leaves that half to the component. `onValueChange` reports a commit and `onQueryChange` reports every keystroke; `onChange` and `onInput` are the older names for the same two callbacks.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<Autocomplete
-  label="Framework"
-  options={["React", "Vue", "Svelte", "Solid"]}
-  defaultValue=""
-  onValueChange={(value) => console.log(value)}
-  onQueryChange={(query) => console.log(query)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<Autocomplete label="Framework" :options="frameworks" :on-value-change="chosen" :on-query-change="typed" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Autocomplete label="Framework" options={frameworks} onValueChange={chosen} onQueryChange={typed} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
+`label` names the field, `showLabel` renders that name visibly, `disabled` blocks typing, opening and choosing, `loading` swaps the rows for a status row, `trigger` adds a show/hide button, `optionIcons` gives a suggestion an icon, and `filter` replaces the default match. Ids are generated per instance; pass `id` for a stable prefix in server-rendered output.
 
 ```tsx
 <Autocomplete
@@ -51,33 +23,111 @@ Autocomplete is a text field with a suggestion list, for a value the host alread
 />
 ```
 
-</FrameworkTab>
-</FrameworkTabs>
-
-<Callout>
-Web components do not ship an autocomplete element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
-
-## Query vs Value
-
-The two callbacks are the contract: `onQueryChange` fires on every keystroke with the raw text, `onValueChange` fires only when a suggestion is committed (click, Enter, or Tab past a highlighted option). A controlled host can keep `query` in sync for filtering while `value` stays the chosen answer — typing "rea" shows "React" but `value` remains empty until the pick.
-
-`filter` receives the query and the options and returns the filtered list, so a host can match on more than the visible string; `loading` swaps the list for a pending state while an async source catches up.
+Without `defaultValue` the field starts empty. Focusing the input opens the popup even before typing, and a filter that leaves no rows shows a status row reading No suggestions. The popup is a sibling of the input rather than a portal, so an ancestor with `overflow: hidden` clips it.
 
 <ComponentExample name="autocomplete/basic"
   caption={"Type a letter to filter, then choose a suggestion with the pointer or Enter. The log shows the committed value, not the text."} />
 
+## Query and value
+
+The two callbacks are the contract: `onQueryChange` fires on every keystroke with the raw text, while `onValueChange` fires when a value is committed — a suggestion chosen, or the clear button emptying the field. A host can keep `query` in sync for filtering while `value` stays the chosen answer — typing “rea” shows React, but `value` remains empty until the pick.
+
+After a choice the search text opens up, so reopening the list shows every option instead of the one just picked. The two halves are controlled separately: a host can control `value` while the field's `query` stays internal, or the other way round.
+
+```tsx
+const [query, setQuery] = useState("rea");
+const [value, setValue] = useState("");
+
+<Autocomplete
+  label="Framework"
+  options={["React", "Vue", "Svelte", "Solid"]}
+  query={query}
+  onQueryChange={setQuery}
+  value={value}
+  onValueChange={(next) => {
+    setValue(next);
+    setQuery(next);
+  }}
+/>
+```
+
 <ComponentExample name="autocomplete/controlled"
   caption={"Both query and value are held here. Choosing a suggestion reports the value, and the host writes it back into the query so the field and the list agree on the next search."} />
+
+## Filtering
+
+The default match is a case- and accent-insensitive substring test, so “cafe” finds “Café”. `filter(option, query)` replaces it and receives the text as typed; return `true` to keep an option.
+
+```tsx
+<Autocomplete
+  label="Fruit"
+  options={["Apple", "Apricot", "Banana", "Blueberry"]}
+  filter={(option, query) => option.toLowerCase().startsWith(query.toLowerCase())}
+/>
+```
+
+While `loading` is true the open popup shows one status row instead of suggestions. The rows return when `loading` is false.
 
 <ComponentExample name="autocomplete/filter"
   caption={"filter replaces the default case-insensitive substring match. This one keeps suggestions that start with the text, so typing b shows no Apricot or Blueberry but does show Banana."} />
 
+<ComponentExample name="autocomplete/loading"
+  caption={"While loading is true the open popup shows one status row instead of suggestions. Focus the field to open it; the rows return when loading is false."} />
+
+## Disabled
+
+`disabled` closes the field to typing, focus and selection, and marks the input `aria-disabled`. `defaultValue` fills both the text and the value without the host controlling either.
+
 <ComponentExample name="autocomplete/disabled"
   caption={"disabled closes the field to typing, focus and selection, and marks the input aria-disabled. defaultValue fills both the text and the value without the host controlling either."} />
 
-<ComponentExample name="autocomplete/loading"
-  caption={"While loading is true the open popup shows one status row instead of suggestions. Focus the field to open it; the rows return when loading is false."} />
+## Trigger and clear
+
+`trigger` renders an optional button that opens and closes the suggestions. The clear button needs no prop: it appears whenever the field has text or a committed value, empties both, and returns focus to the input. Both buttons stay out of the tab order, so the field's own keys remain the keyboard path.
+
+```tsx
+<Autocomplete label="Fruit" options={fruits} defaultValue="Mango" trigger />
+```
+
+## Option icons
+
+`optionIcons` maps a suggestion's text to decorative content, which renders inside the row beside the text. The suggestion itself is still the string, so the icon never becomes part of what a choice commits.
+
+```tsx
+<Autocomplete
+  label="Framework"
+  options={["React", "Vue"]}
+  optionIcons={{
+    React: { tag: "span", attrs: { "aria-hidden": "true" }, children: ["⚛"] },
+  }}
+/>
+```
+
+## Controller
+
+Create one with `createAutocompleteController()` and pass it as `controller`. The attached api exposes `open()`, `close()`, `toggle()`, `isOpen()`, `value()`, `text()`, `setValue(value)`, `clear()`, `select(option)`, `visible()`, `commit()` and `typeText(text)`. A call made while no field is mounted throws, so create one controller per instance.
+
+```tsx
+import { useState } from "react";
+import { Autocomplete, createAutocompleteController } from "@ui-kit/react";
+
+const [controller] = useState(createAutocompleteController);
+
+<>
+  <button type="button" onClick={() => controller.open()}>
+    Show suggestions
+  </button>
+  <Autocomplete label="Fruit" options={fruits} controller={controller} />
+</>
+```
+
+## When Not to Use It
+
+Autocomplete's value is free text: suggestions help fill the field and anything typed is valid. When the value has to be one of the list's options, use [Combobox](/docs/components/combobox) — closing without a choice restores the selected label, and a form submits the value rather than the text. For a plain field with no suggestion list, use [Input](/docs/components/input).
+
+## Styling
+
+Every part carries a `data-slot`: `autocomplete`, `autocomplete-label`, `autocomplete-input`, `autocomplete-trigger`, `autocomplete-clear`, `autocomplete-content`, `autocomplete-list`, `autocomplete-item`, `autocomplete-item-text`, `autocomplete-item-icon`, `autocomplete-empty` and `autocomplete-status`. The highlighted row carries `data-highlighted`; the root carries `data-disabled` while the input is natively disabled and `aria-disabled`; the popup carries `data-state="open"` or `"closed"`.
 
 ## Keyboard
 

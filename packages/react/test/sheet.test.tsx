@@ -155,7 +155,7 @@ afterEach(() => {
 
 describe("sheet", () => {
   it("opens as the dialog family's panel, with its header, body and controls", () => {
-    const ref = { current: null as null | { element: HTMLElement; api: { close(): void } } };
+    const ref = createRef<HTMLElement>();
     const view = render(
       <Sheet ref={ref} open label="Filters" description="Narrow the list.">
         <p>Body copy</p>
@@ -179,7 +179,7 @@ describe("sheet", () => {
     expect(root.getAttribute("aria-labelledby")).toBe(
       root.querySelector('[data-slot="sheet-title"]')?.id,
     );
-    expect(ref.current?.element).toBe(root);
+    expect(ref.current).toBe(root);
     view.unmount();
   });
 
@@ -303,19 +303,21 @@ describe("sheet", () => {
     view.unmount();
   });
 
-  it("opens from the closed state through its api, and closes from its button", async () => {
-    const ref = createRef<{ api: { open(): void; close(): void; isOpen(): boolean } }>();
+  it("opens when its open prop turns on, and reports its close button's press", async () => {
+    const ref = createRef<HTMLElement>();
     const onOpenChange = vi.fn();
-    const view = render(<Sheet ref={ref} label="Filters" onOpenChange={onOpenChange}><p>Body</p></Sheet>);
+    const view = render(
+      <Sheet ref={ref} open={false} label="Filters" onOpenChange={onOpenChange}><p>Body</p></Sheet>,
+    );
     // A closed panel is still in the document (its exit has to be able to play);
     // "closed" is the state attribute and the hidden element, not absence.
     const root = panel();
     expect(root.getAttribute("data-state")).toBe("closed");
     expect(root.hasAttribute("hidden")).toBe(true);
-    await act(async () => {
-      ref.current?.api.open();
-    });
-    await settle();
+    expect(ref.current).toBe(root);
+    await view.rerender(
+      <Sheet ref={ref} open label="Filters" onOpenChange={onOpenChange}><p>Body</p></Sheet>,
+    );
     expect(root.getAttribute("data-state")).toBe("open");
     expect(root.hasAttribute("hidden")).toBe(false);
     expect(root.style.height).toBe(String(window.innerHeight) + "px");

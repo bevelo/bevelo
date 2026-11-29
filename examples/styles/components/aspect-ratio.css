@@ -1,10 +1,11 @@
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
+
   /* A layout box: the component writes aspect-ratio inline, so the frame only
      has to let its content fill it and mark a ratio it could not use. */
   [data-slot="aspect-ratio"] {
     display: block;
 
-    & > * {
+    &>* {
       inline-size: 100%;
       block-size: 100%;
     }

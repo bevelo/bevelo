@@ -1,5 +1,5 @@
 /* adapted: [data-slot="stack"] -> :is([data-slot="stack"], .stack) (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; data-example^="otp-input/" -> "otp-input-". */
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
   [data-slot="otp-input"] {
     display: inline-flex;
     align-items: center;
@@ -7,7 +7,7 @@
   }
 
   /* Each demo, a field or a stack of them, sits centered in the preview. */
-  :scope[data-example^="otp-input-"] > * > * {
+  :scope[data-example^="otp-input-"]>*>* {
     align-self: center;
   }
 
@@ -20,7 +20,7 @@
   :scope[data-example="otp-input/form"] :is([data-slot="stack"], .stack) {
     width: min-content;
 
-    & > form,
+    &>form,
     & [data-slot="field"] {
       align-self: stretch;
       width: auto;
@@ -36,7 +36,7 @@
     display: flex;
     border-radius: var(--radius-control);
 
-    [data-focused] > & {
+    [data-focused]>& {
       outline: none;
     }
   }
@@ -55,7 +55,7 @@
     font-weight: 400;
     font-variant-numeric: tabular-nums;
 
-    & + & {
+    &+& {
       margin-inline-start: -1px;
     }
 
@@ -69,14 +69,10 @@
       border-end-end-radius: var(--radius-control);
     }
 
-    [data-slot="otp-input"]:hover:not(
-        [data-focused],
-        [data-disabled],
-        :has([readonly], [aria-invalid="true"])
-      )
-      & {
-      box-shadow: inset 0 0 0 1px
-        color-mix(in oklab, var(--ink) 45%, var(--surface-1));
+    [data-slot="otp-input"]:hover:not([data-focused],
+      [data-disabled],
+      :has([readonly], [aria-invalid="true"])) & {
+      box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 45%, var(--surface-1));
     }
 
     &[data-active] {
@@ -87,7 +83,7 @@
     }
 
     &[data-fake-caret]:empty::after,
-    & > span:empty {
+    &>span:empty {
       content: "";
       width: 1px;
       height: var(--size-icon);
@@ -124,8 +120,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+
     [data-slot="otp-input-slot"]::after,
-    [data-slot="otp-input-slot"] > span {
+    [data-slot="otp-input-slot"]>span {
       animation: none;
     }
   }

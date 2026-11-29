@@ -23,8 +23,19 @@ export function Example() {
         accept=".png,.jpg,.jpeg,image/webp"
         maxSize={150000}
         onFilesChange={(files) => setLog(describe(files))}
-        onReject={(file, reason) =>
-          setLog(file.name + " refused (" + formatFileSize(file.size) + "): " + reason)
+        onReject={(rejected) =>
+          setLog(
+            rejected
+              .map(
+                (item) =>
+                  item.file.name +
+                  " refused (" +
+                  formatFileSize(item.file.size) +
+                  "): " +
+                  item.reasons.join(", "),
+              )
+              .join("; "),
+          )
         }
       />
       <p class="muted" data-log>{log()}</p>

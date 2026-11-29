@@ -5,7 +5,7 @@ import {
   observationPlan,
   scrollEdges,
 } from "../../src/foundation/platform/observation";
-import type { ObservationPlan, ResizeState } from "../../src/foundation/platform/index";
+import type { ResizeState } from "../../src/foundation/platform/index";
 
 const plan = observationPlan([
   { key: "trigger", role: "trigger" },

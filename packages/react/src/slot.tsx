@@ -34,8 +34,11 @@
 import { isValidElement, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
-import type { Child, Description, Slots } from "@ui-kit/core";
-import { useIsomorphicLayoutEffect } from "./use-component";
+import type { Child, Description } from "@ui-kit/core";
+
+/** The instance's slot elements by name, as the legacy kernel shaped them. */
+type Slots = Readonly<Record<string, HTMLElement | undefined>>;
+import { useIsomorphicLayoutEffect } from "./primitive";
 
 /** The React content one slot prop contributes, and the prop it came from. */
 export interface SlotContent {

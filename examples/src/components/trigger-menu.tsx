@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { TriggerMenu } from "@ui-kit/react";
-import type { MenuItem } from "@ui-kit/core/menu";
+import type { PrimitiveMenuItem as MenuItem } from "@ui-kit/core/menu";
 import type { ComponentDoc } from "../types";
 
 const fileActions: readonly MenuItem[] = [

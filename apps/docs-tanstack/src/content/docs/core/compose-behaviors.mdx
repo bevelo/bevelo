@@ -1,48 +1,45 @@
 ---
 title: Compose behaviors
-description: A component that owns its DOM and a behaviour attached to markup are the two halves of the contract; both are built by composing the same engines, platform calls and domain packages.
+description: A component that owns its DOM and a behaviour bound to markup are the two halves of the contract; both are built by composing the same engines, platform calls and domain packages.
 ---
 
 There are two ways a behaviour reaches a page, and they are deliberately not one API:
 
 - **the component owns the DOM** — props in, a description tree out, patched by `render.ts`;
-- **the host owns the DOM** — the markup already exists, and `attach()` supplies roles, ids, state attributes and listeners without creating, moving or removing a node.
+- **the host owns the DOM** — the markup already exists, and a behaviour binding supplies roles, ids, state attributes and listeners without creating, moving or removing a node.
 
-Under both sits the same set of modules. A menu is not a component that happens to use a dropdown library; it is a positioning engine, a roving-focus engine and the platform's dismissal stack, wired together in one definition. A behaviour attached to markup composes the same pieces in its own `attach`/`update`.
+Under both sits the same set of modules. A menu is not a component that happens to use a dropdown library; it is a positioning engine, a roving-focus engine and the platform's dismissal stack, wired together in one definition. A behaviour binding composes the same pieces behind one `bind` call.
 
-## Attaching: behaviour onto markup the host wrote
+## Bindings: behaviour onto markup the host wrote
 
 ```html
 <div data-tabs>
-  <div>
-    <button data-tab data-value="a">Account</button>
-    <button data-tab data-value="b">Billing</button>
+  <div data-tabs-list>
+    <button data-tabs-tab data-value="a">Account</button>
+    <button data-tabs-tab data-value="b">Billing</button>
   </div>
-  <section data-tab-panel data-value="a">…</section>
-  <section data-tab-panel data-value="b">…</section>
+  <section data-tabs-panel data-value="a">…</section>
+  <section data-tabs-panel data-value="b">…</section>
 </div>
 ```
 
 ```ts
-import { attach, attachedTabs } from "@ui-kit/core";
+import { bindTabs } from "@ui-kit/core";
 
-const handle = attach(attachedTabs, {
-  root: document.querySelector("[data-tabs]")!,
-  props: { defaultValue: "a" },
-});
+const tabs = bindTabs(document.querySelector("[data-tabs]")!, { defaultValue: "a" });
 
-handle.api.select("b"); // the same path a click takes
-handle.update(); // re-read the host: a tab appended after mount is picked up
-handle.dispose(); // every attribute the layer wrote is restored
+tabs.select("b"); // the same path a click takes
+tabs.refresh(); // re-read the host: a tab appended after mount is picked up
+tabs.dispose(); // removes the listeners; written attributes stay as the DOM's facts
 ```
 
-Three decisions make the layer trustworthy:
+Three decisions make a binding trustworthy:
 
-1. **No rendering.** The layer writes attributes (`aria-*`, `data-state`, ids) and adds listeners. Everything it writes is remembered per element with its previous value, so `dispose()` restores the document exactly as authored — including removing attributes the host never set.
-2. **Roles are a live query.** A definition names the roles it needs (`"tab"`, `"tab-panel"`) and `context.parts(role)` re-reads `[data-<role>]` on every call. Host markup can change between updates; the behaviour follows.
-3. **The definition owns its own cleanup.** `attach()` returns a cleanup for listeners; the layer runs it on dispose. `context.set(role, attrs)` is a convenience for attributes a whole role shares.
+1. **No rendering.** The binding writes attributes (`aria-*`, `data-state`, ids) and adds listeners. It never creates, moves or removes a node — mounting and unmounting stay host render ownership, which is why the same markup works in a static page, a server template and a framework's own output.
+2. **Host truth is re-read.** `refresh()` re-scans the markup and re-applies the contract, so a host that re-renders rows (a framework commit, a filtered list) calls it once and the behaviour follows — selection, focus continuity and the one tab stop included.
+3. **One shape.** Every binding is the same object: state reads on the handle, verbs for what a user can do (`select`, `focus`), `refresh()` for host-driven change, `dispose()` for teardown. Controlled and uncontrolled state use one rule everywhere: pass `value` and the binding reports instead of writing; pass `defaultValue` and it owns the writes.
 
-A definition is small — `attachedTabs` is the full pattern for tabs, and its `Attachable` types are `attach`, `update`, `api` in `packages/core/src/attaching.ts`. The same file works in a static page, a server template and a framework's own markup, because the host's elements are never replaced.
+The catalog covers the keyboard-and-focus contracts most interfaces rebuild badly: `bindTabs`, `bindRadioGroup`, `bindToolbar`, `bindToggleGroup`, `bindListbox`, `bindComboboxInput`, `bindTree`, `bindAccordion`, `bindDisclosure`, `bindSelection`, `bindTypeahead`, `bindGridFocus`, `bindSpatialFocus` and more, all exported from `@ui-kit/core`. Lower down, `attach()` and `restoringAttrs()` in `packages/core/src/attaching.ts` are the machinery a new attachable is built from — reach for them when the catalog does not cover the behaviour you need.
 
 ## Platform: the document is one module's job
 
@@ -90,14 +87,13 @@ A component composes engines rather than reimplementing their decisions:
 
 The menu is a good one because nothing about it is a single module's work:
 
-```ts title="packages/core/src/components/menu.ts (imports)"
-import { PLACEMENTS, positionElement } from "../engines/positioning";
+```ts title="packages/core/src/bindings/menu-panel.ts (imports)"
 import { createRovingFocus } from "../engines/roving";
-import { activeElement, bindDismissals } from "../platform";
+import type { Placement } from "../engines/positioning";
 ```
 
-- the **positioning engine** keeps the panel beside its trigger and re-runs on scroll, resize and content change;
-- the **roving-focus engine** gives the panel one tab stop and arrow movement;
+- the **primitive** (`primitives/menu.ts`) owns the DOM-free decisions: the open chain, the checked copies, the typeahead prefix, what each key should do;
+- the **binding** (`bindings/menu-panel.ts`) owns the DOM facts: it builds one roving-focus engine per open panel, positions the panel against its anchor, and tears everything down when the panel closes;
 - the **platform** owns Escape and outside-press dismissal — one layer per open panel, so a submenu closes first;
 - the **portal** is a description flag, not a third mechanism: the panel is rendered under the shared layer root and still nested in the component's logical tree.
 
@@ -105,11 +101,11 @@ import { activeElement, bindDismissals } from "../platform";
 
 <ComponentExample name="tabs/basic" />
 
-The tabs example is the other half for contrast: the same roving and ARIA contract, but rendered by a component that owns its DOM. `attachedTabs` above is the same contract attached to markup you already have.
+The tabs example is the other half for contrast: the same roving and ARIA contract, but rendered by a component that owns its DOM. `bindTabs` above is the same contract bound to markup you already have.
 
 ## Where this differs from the reference
 
-The reference composes behaviours *inside* a primitive: `createPopup`, `createRovingFocus` and `createConnect` are created in `api` and wired to the primitive's slots, so the composition lives in the definition's spawn function. Here composition is plain module use: a component imports the engine and calls it from `setup`; a host that wants behaviour on its own markup calls `attach()` and, if it needs more, the same engines directly. Nothing about the composition is declared twice — but there is also no runtime registry of behaviours a host can assemble from strings.
+The reference composes behaviours *inside* a primitive: `createPopup`, `createRovingFocus` and `createConnect` are created in `api` and wired to the primitive's slots, so the composition lives in the definition's spawn function. Here composition is plain module use: a primitive owns the decisions, a binding imports the engines and calls them, and a host that wants behaviour on its own markup binds the catalog behavior or composes the same engines directly. Nothing about the composition is declared twice — but there is also no runtime registry of behaviours a host can assemble from strings.
 
 ## Read next
 

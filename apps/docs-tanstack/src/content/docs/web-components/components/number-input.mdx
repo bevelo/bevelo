@@ -11,51 +11,6 @@ NumberInput is a text field with `spinbutton` semantics and two step buttons. Th
 
 `defaultValue` seeds an uncontrolled field, `value` makes it controlled, and `onValueChange` reports a `number` — or `undefined` when the field is empty or unparseable, which is a real state, not an error. `min`, `max`, `step` and `precision` shape the value; `label` names the field and `name` puts it in a form.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<NumberInput
-  label="Quantity"
-  min={0}
-  max={99}
-  step={1}
-  defaultValue={1}
-  onValueChange={(value) => console.log(value)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<NumberInput label="Quantity" :min="0" :max="99" :step="1" default-value="1" :on-value-change="changed" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<NumberInput label="Quantity" min={0} max={99} step={1} defaultValue={1} onValueChange={changed} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<NumberInput
-  label="Quantity"
-  min={0}
-  max={99}
-  step={1}
-  defaultValue={1}
-  onValueChange={(value) => console.log(value)}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
 <Callout>
 Web components do not ship a number-input element yet; the snippets cover React, Vue, Svelte and Solid.
 </Callout>

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { createElement, useRef } from "react";
+import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { act } from "react";
 

@@ -9,18 +9,44 @@ Label is the words beside a control, plus the required marker and the one behavi
 
 ## Usage
 
-`label` is the text, `for` the control's id (rendered as `htmlFor`), `required` adds the marker, and `disabled` marks the label and swallows the click so it cannot activate a disabled control.
+`label` is the visible text, `for` the control's id (rendered as `htmlFor`), `required` adds the marker, and `disabled` marks the label and swallows the click so it cannot activate a disabled control.
 
-The browser already gives a `label` its click-to-focus behaviour; the component's job is the disabled case and the required marker, which a bare label cannot express consistently.
+The browser already gives a `<label>` its click-to-focus behaviour for labelable elements; the component's job is the disabled case and the required marker, which a bare label cannot express consistently. Give the element itself an `id` and a control can name it back with `aria-labelledby` — that is how a label names a control that `for` cannot reach, such as a group or a slider.
+
+```tsx
+<div>
+  <Label label="Shipping speed" for="shipping-speed" />
+  <select id="shipping-speed">…</select>
+</div>
+```
+
+```tsx
+<div>
+  <Label id="plan-label" label="Plan" />
+  <Radio aria-labelledby="plan-label" value="pro">Pro</Radio>
+</div>
+```
 
 <ComponentExample name="label/basic"
   caption={"for names the input's id, so clicking the words focuses the field and a screen reader reads the words as its name."} />
 
+## Required
+
+`required` adds a marker after the words. The marker is hidden from assistive technology and does not become part of the accessible name — "Name *" is not the label, "Name" is; the asterisk is a visual convention. The control itself still carries `required`, so the form reports the missing field and the label announces nothing extra.
+
 <ComponentExample name="label/required"
   caption={"required adds a marker after the words. The marker is hidden from assistive technology and does not become part of the accessible name."} />
 
+## Disabled
+
+`disabled` renders the label in the disabled state and swallows its click, so pressing the words does not try to reach the control. A native label would still activate its input even while the input is disabled; a disabled label is a deliberate refusal, and it carries `data-disabled` for the stylesheet.
+
 <ComponentExample name="label/disabled"
   caption={"A label for a disabled control is rendered in the disabled state and swallows its own click, so pressing the words does not try to reach the control."} />
+
+## Field
+
+Inside a [Field](/docs/components/field), use `FieldLabel` rather than this component: it renders the same element — `for`, the marker, the disabled guard — and also ties the field's description and error messages to the control. Label is for a control that stands alone.
 
 ## Keyboard
 

@@ -1,5 +1,5 @@
 /* adapted: [data-slot="stack"] -> :is([data-slot="stack"], .stack) (1); [data-slot="grid"] -> :is([data-slot="grid"], .grid-2) (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; data-example^="number-input/" -> "number-input-". */
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
   [data-slot="number-input"] {
     display: flex;
     align-items: center;
@@ -9,7 +9,7 @@
       flex-direction: column;
       align-items: stretch;
 
-      & > [data-slot="number-input-scrub-area"] {
+      &>[data-slot="number-input-scrub-area"] {
         align-self: flex-start;
       }
     }
@@ -56,10 +56,8 @@
     }
   }
 
-  :is(
-    [data-slot="number-input-decrement"],
-    [data-slot="number-input-increment"]
-  ) {
+  :is([data-slot="number-input-decrement"],
+    [data-slot="number-input-increment"]) {
     display: inline-grid;
     flex-shrink: 0;
     place-items: center;
@@ -104,8 +102,8 @@
     }
   }
 
-  [data-slot="number-input-increment"]:not([data-at-bound]) > span,
-  [data-slot="number-input-increment"][data-at-bound] > svg:has(+ span) {
+  [data-slot="number-input-increment"]:not([data-at-bound])>span,
+  [data-slot="number-input-increment"][data-at-bound]>svg:has(+ span) {
     display: none;
   }
 

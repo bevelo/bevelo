@@ -1,4 +1,4 @@
-import { Badge, Icon, Item } from "@ui-kit/react";
+import { Item } from "@ui-kit/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

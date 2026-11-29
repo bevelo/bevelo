@@ -5,16 +5,27 @@ description: "A site navigation bar with dropdown panels — disclosure navigati
 
 <ComponentMeta component="navigation-menu" />
 
-NavigationMenu is a site navigation bar with dropdown panels — disclosure navigation, not a command menu. Items can hold links or nested panels; `hoverDelay` tunes the intent window before a panel opens.
+NavigationMenu is a site navigation bar with dropdown panels — disclosure navigation, not a command menu: the triggers show and hide groups of ordinary links. For a panel of actions rather than links, use a [Menu](/docs/components/menu).
 
 ## Usage
 
-`items` is the `NavigationMenuItem` tree — each node can be a link or hold children that form a panel. `orientation` is `"horizontal"` or `"vertical"`, `openId`/`onOpenChange` control which panel is open (by item id), `hoverDelay` sets the hover intent (default 120ms), `label` names the nav, and `id` sets the root id.
+`items` is the `NavigationMenuItem` tree — each entry carries `id`, `label` and an optional `content` description rendered only while its panel is open. `orientation` is `"horizontal"` or `"vertical"`, `openId`/`onOpenChange` control which panel is open (by item id), `hoverDelay` sets the hover intent (default 120ms), `label` names the nav, and `id` is the prefix for the bar's button and panel ids.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
+The shared viewport is positioned with `placement` (or `side` plus `align`), `offset`/`sideOffset`, `alignOffset`, `collisionPadding` and `collisionBoundary`; `arrow` and `arrowPadding` do the same for an arrow. `container` moves the portalled viewport into a host element. `data-placement`, `data-side` and `data-align` report where it landed.
 
 ```tsx
+const nav = [
+  {
+    id: "guides",
+    label: "Guides",
+    content: [
+      { tag: "a", attrs: { href: "/docs" }, children: ["Introduction"] },
+      { tag: "a", attrs: { href: "/docs/react" }, children: ["React"] },
+    ],
+  },
+  { id: "api", label: "API", content: [/* ... */] },
+];
+
 <NavigationMenu
   label="Main"
   items={nav}
@@ -23,56 +34,50 @@ NavigationMenu is a site navigation bar with dropdown panels — disclosure navi
 />
 ```
 
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<NavigationMenu label="Main" :items="nav" :open-id="openId" :on-open-change="opened" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<NavigationMenu label="Main" items={nav} {openId} onOpenChange={opened} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<NavigationMenu
-  label="Main"
-  items={nav}
-  openId={openId()}
-  onOpenChange={setOpenId}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
-<Callout>
-Web components do not ship a navigation-menu element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
-
 ## Disclosure, Not Commands
 
-Unlike [menu](/docs/components/menu), the items are navigation — links the user follows, not commands that fire. `openId` names which item's panel is open; `onOpenChange` reports the id or `undefined` when all close. Hover opens after `hoverDelay`; click pins it open; Escape closes the panel and returns focus to its trigger.
+Unlike [Menu](/docs/components/menu), the items are navigation — links the user follows, not commands that fire. `openId` names which item's panel is open; `onOpenChange(id, details)` reports the id or `undefined` when all close, with `details.reason` naming the cause (`"item-press"`, `"trigger-hover"`, `"escape-key"`, `"outside-press"`, `"imperative"`) and `details.cancel()` keeping the current panel when the bar owns it. Hover opens a panel after `hoverDelay`; a click toggles it; Escape closes it and returns focus to its trigger, and an outside press closes it without moving focus.
 
 <ComponentExample name="navigation-menu/basic"
   caption={"Three sections, each with a panel of page links. A click, Enter or ArrowDown opens a panel; hovering opens it after the delay; Escape closes it and returns focus to the trigger."} />
 
+## Controlled
+
+Pass `openId` and update it in `onOpenChange`. The host owns which panel is open: a report the host refuses leaves the old panel visible, and the panel only changes when the host writes the id back. Without `openId` the control tracks its own open section.
+
 <ComponentExample name="navigation-menu/controlled"
   caption={"With openId passed in, hovering and pressing report a requested value but the panel only changes when the host writes it back. The buttons here are the host."} />
 
+## The Controller
+
+`createNavigationMenuController()` returns a controller for the `controller` prop; while the bar is mounted it receives the api — `open(id)`, `close()`, `toggle(id)`, `openId()` and `isOpen()` — so a control outside the bar can drive it. `open` and `close` take `{ focus: true }` to move focus with the change, and every write reports through `onOpenChange` like a press.
+
+```tsx
+const [menu] = useState(createNavigationMenuController);
+
+<button type="button" onClick={() => menu.open("guides")}>
+  Browse Guides
+</button>
+<NavigationMenu label="Main" items={nav} controller={menu} />
+```
+
+## Hover Intent
+
+`hoverDelay` is how long the pointer rests on a trigger before its panel opens — 120 ms by default. Setting it to `0` opens on the first `pointerenter`, which is useful for a bar whose panels are cheap to build. Leaving the trigger before the delay elapses cancels the pending open.
+
 <ComponentExample name="navigation-menu/instant-hover"
   caption={"hoverDelay 0 opens on the first pointerenter instead of after the default 120 ms, which is useful for a bar whose panels are cheap to build."} />
+
+## Vertical
+
+Set `orientation="vertical"` for a sidebar: Up and Down move between the items instead of Left and Right, and the arrow that points into the panel opens it. The keys follow the axis that points into the panel.
 
 <ComponentExample name="navigation-menu/vertical"
   caption={"orientation vertical swaps the arrow pair to Up and Down and opens on ArrowRight. The keys follow the axis that points into the panel."} />
 
 ## Keyboard
+
+The bar is one tab stop: Tab reaches the trigger that currently holds the roving stop, and the arrow keys move between triggers. Enter or Space on a trigger opens its panel and moves focus into it, as does ArrowDown (ArrowRight in a vertical menu). Escape closes the panel and returns focus to its trigger, and an outside press closes it without moving focus. In a horizontal bar Left and Right move between the top-level items; in a vertical one Up and Down do. Home and End go to the first and last, the arrow keys wrap at either end, and keys pressed with a modifier are left to the browser.
 
 <ComponentTable component="navigation-menu" />
 

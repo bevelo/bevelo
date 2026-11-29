@@ -25,7 +25,7 @@
    so panels paint above page content, and document order inside the root decides
    the order between panels — the reason there is one root and not one per
    overlay. */
-[data-ui-kit-layer-root] {
+[data-example] {
   position: relative;
   z-index: var(--ui-z-overlay);
 }
@@ -59,8 +59,7 @@
    distribution defines the block box its component expects, and it names the
    structural primitives too, so the same rule is already right when they ship
    as elements. */
-:where(
-  ui-accordion,
+:where(ui-accordion,
   ui-alert,
   ui-aspect-ratio,
   ui-avatar,
@@ -115,6 +114,7 @@
 [data-ui-kit-container] {
   display: contents;
 }
+
 /* Shared — the focus ring.
    One ring for every focusable thing the kit renders. :focus-visible, not
    :focus, so a pointer press does not leave a ring behind. The ring is a 3px
@@ -124,8 +124,7 @@
    because this is a single, deliberate override. The list is :is() rather than
    :where() so the ring outranks the widget rules below that reset a box-shadow,
    and the two widgets that own their shadow restate it themselves. */
-:is(
-  button,
+:is(button,
   input,
   textarea,
   select,
@@ -144,8 +143,7 @@
   [role="radio"],
   [role="scrollbar"],
   [role="tree"],
-  [tabindex]:not([tabindex="-1"])
-):focus-visible {
+  [tabindex]:not([tabindex="-1"])):focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px var(--ui-color-halo);
 }
@@ -153,7 +151,7 @@
 /* Shared — invalid. */
 :where(input, textarea, select)[aria-invalid="true"],
 :where(input, textarea, select)[data-invalid],
-[data-invalid] > :where(input, textarea, select) {
+[data-invalid]> :where(input, textarea, select) {
   border-color: var(--ui-color-danger);
 }
 
@@ -162,8 +160,7 @@
    control stays in the tab order and stays announced), plus data-disabled as the
    stylesheet's mirror. Both are styled so a host that renders either one gets
    the same look. */
-:where(
-  button,
+:where(button,
   input,
   textarea,
   select,
@@ -177,10 +174,8 @@
   [role="radio"],
   [role="checkbox"],
   [role="switch"],
-  [role="spinbutton"]
-)[aria-disabled="true"],
-:where(
-  button,
+  [role="spinbutton"])[aria-disabled="true"],
+:where(button,
   input,
   textarea,
   select,
@@ -194,8 +189,7 @@
   [role="radio"],
   [role="checkbox"],
   [role="switch"],
-  [role="spinbutton"]
-)[data-disabled] {
+  [role="spinbutton"])[data-disabled] {
   cursor: not-allowed;
   opacity: 0.5;
 }
@@ -220,16 +214,14 @@
    Anything that floats over the page: one background, border, radius and
    shadow. The components position these (inline position/transform from the
    positioning engine or their own mount), so this file only paints. */
-:where(
-  [data-ui-kit-layer-root] > [role="dialog"],
-  [data-ui-kit-layer-root] > [role="alertdialog"],
+:where([data-example] > [role="dialog"],
+  [data-example] > [role="alertdialog"],
   [data-menu-panel],
   [data-select-panel],
   [data-combobox-panel],
   [data-calendar-panel],
   [data-part="popup"],
-  [role="dialog"][data-part="panel"]
-) {
+  [role="dialog"][data-part="panel"]) {
   background: var(--ui-color-surface-raised);
   border: 0;
   border-radius: var(--ui-radius-popup);
@@ -240,7 +232,7 @@
 }
 
 /* A dialog is the deepest step of the same scale. */
-:where([data-ui-kit-layer-root] > [role="dialog"], [data-ui-kit-layer-root] > [role="alertdialog"]) {
+:where([data-example] > [role="dialog"], [data-example] > [role="alertdialog"]) {
   box-shadow: var(--ui-shadow-3);
 }
 
@@ -255,14 +247,12 @@
   text-wrap: balance;
 }
 
-:where(
-  p,
+:where(p,
   li,
   blockquote,
   [data-slot$="-description"],
   [data-slot="description"],
-  [data-part="description"]
-) {
+  [data-part="description"]) {
   text-wrap: pretty;
 }
 
@@ -288,8 +278,7 @@
 /* Shared — transitions.
    Only properties that a state change actually moves; never layout. Reduced
    motion turns them off at the end of the file. */
-:where(
-  button,
+:where(button,
   [role="option"],
   [role="menuitem"],
   [role="menuitemcheckbox"],
@@ -301,8 +290,7 @@
   select,
   [role="checkbox"],
   [role="switch"],
-  [role="radio"]
-) {
+  [role="radio"]) {
   transition:
     background-color var(--ui-duration) var(--ui-ease-standard),
     border-color var(--ui-duration) var(--ui-ease-standard),
@@ -323,13 +311,9 @@
    otherwise add up to a specificity no component override could beat, and the
    otp/time/number groups below size their own fields. At zero specificity the
    rule still beats the browser's default form styling, which is all it needs. */
-:where(
-  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(
-      [type="hidden"]
-    ),
+:where(input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
   textarea,
-  select
-) {
+  select) {
   display: block;
   inline-size: 100%;
   padding-inline: var(--ui-space-3);
@@ -345,12 +329,8 @@
 /* A single-line field is a control: one height from the size scale and no
    block padding, so the 20px leading centres inside it. A textarea keeps its
    own block padding and grows. */
-:where(
-  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(
-      [type="hidden"]
-    ),
-  select
-) {
+:where(input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+  select) {
   block-size: var(--ui-size-control-md);
   padding-block: 0;
 }
@@ -383,20 +363,20 @@ div[data-orientation][data-type]:not([role]) {
   overflow: hidden;
 }
 
-div[data-orientation][data-type]:not([role]) > [data-value] {
+div[data-orientation][data-type]:not([role])>[data-value] {
   border-block-start: var(--ui-border-width) solid var(--ui-color-border);
 }
 
-div[data-orientation][data-type]:not([role]) > [data-value]:first-child {
+div[data-orientation][data-type]:not([role])>[data-value]:first-child {
   border-block-start: 0;
 }
 
-div[data-orientation][data-type]:not([role]) > [data-value] > :is(h1, h2, h3, h4, h5, h6) {
+div[data-orientation][data-type]:not([role])>[data-value]> :is(h1, h2, h3, h4, h5, h6) {
   margin: 0;
   font: inherit;
 }
 
-div[data-orientation][data-type]:not([role]) > [data-value] > :is(h1, h2, h3, h4, h5, h6) > button {
+div[data-orientation][data-type]:not([role])>[data-value]> :is(h1, h2, h3, h4, h5, h6)>button {
   inline-size: 100%;
   justify-content: space-between;
   /* A disclosure row is as tall as its padding makes it, not a control: it
@@ -453,13 +433,13 @@ div[data-orientation][data-type]:not([role]) [role="region"][data-value] {
   line-height: var(--ui-leading);
 }
 
-[data-slot="alert"] > [data-slot="alert-icon"] {
+[data-slot="alert"]>[data-slot="alert-icon"] {
   display: flex;
   flex: none;
   color: var(--ui-color-muted);
 }
 
-[data-slot="alert"] > :not([data-slot="alert-icon"], [data-slot="alert-close"]) {
+[data-slot="alert"]> :not([data-slot="alert-icon"], [data-slot="alert-close"]) {
   flex: 1 1 auto;
   min-inline-size: 0;
 }
@@ -478,15 +458,15 @@ div[data-orientation][data-type]:not([role]) [role="region"][data-value] {
   background: color-mix(in oklab, var(--ui-color-danger) 6%, var(--ui-color-surface-1));
 }
 
-[data-slot="alert"][data-variant="destructive"] > [data-slot="alert-icon"] {
+[data-slot="alert"][data-variant="destructive"]>[data-slot="alert-icon"] {
   color: var(--ui-color-danger);
 }
 
-[data-slot="alert"][data-variant="success"] > [data-slot="alert-icon"] {
+[data-slot="alert"][data-variant="success"]>[data-slot="alert-icon"] {
   color: var(--ui-color-success);
 }
 
-[data-slot="alert"][data-variant="warning"] > [data-slot="alert-icon"] {
+[data-slot="alert"][data-variant="warning"]>[data-slot="alert-icon"] {
   color: var(--ui-color-warning);
 }
 
@@ -564,7 +544,7 @@ div[data-orientation][data-type]:not([role]) [role="region"][data-value] {
   overflow: hidden;
 }
 
-[data-slot="aspect-ratio"] > :where(div, img, video, canvas, iframe, svg) {
+[data-slot="aspect-ratio"]> :where(div, img, video, canvas, iframe, svg) {
   position: absolute;
   inset: 0;
   inline-size: 100%;
@@ -575,7 +555,7 @@ div[data-orientation][data-type]:not([role]) [role="region"][data-value] {
   block-size: auto;
 }
 
-[data-slot="aspect-ratio"][data-unusable-ratio] > :where(div, img, video, canvas, iframe, svg) {
+[data-slot="aspect-ratio"][data-unusable-ratio]> :where(div, img, video, canvas, iframe, svg) {
   position: static;
   inline-size: auto;
   block-size: auto;
@@ -609,7 +589,7 @@ div[data-orientation][data-type]:not([role]) [role="region"][data-value] {
   display: block;
 }
 
-[data-part="root"] > input {
+[data-part="root"]>input {
   inline-size: 100%;
 }
 
@@ -816,7 +796,7 @@ div[data-orientation][data-type]:not([role]) [role="region"][data-value] {
   box-shadow: 0 0 0 2px var(--ui-color-halo);
 }
 
-[data-slot="breadcrumb-item"] > [aria-current="page"] {
+[data-slot="breadcrumb-item"]>[aria-current="page"] {
   overflow: hidden;
   color: var(--ui-color-ink);
   font-weight: var(--ui-weight-medium);
@@ -871,19 +851,11 @@ button,
   block-size: var(--ui-size-control-lg);
 }
 
-:where(
-  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(
-      [type="hidden"]
-    )
-)[data-size="sm"] {
+:where(input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]))[data-size="sm"] {
   block-size: var(--ui-size-control-sm);
 }
 
-:where(
-  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(
-      [type="hidden"]
-    )
-)[data-size="lg"] {
+:where(input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]))[data-size="lg"] {
   block-size: var(--ui-size-control-lg);
 }
 
@@ -1090,38 +1062,38 @@ button[aria-disabled="true"] {
   flex-direction: column;
 }
 
-[role="group"][data-attached] > :has(> :is(button, [role="button"])) {
+[role="group"][data-attached]> :has(> :is(button, [role="button"])) {
   display: contents;
 }
 
-[role="group"][data-attached] > :is(button, [role="button"]) {
+[role="group"][data-attached]> :is(button, [role="button"]) {
   border-radius: 0;
   border-inline-end-width: 0;
 }
 
-[role="group"][data-attached] > :is(button, [role="button"]):first-child {
+[role="group"][data-attached]> :is(button, [role="button"]):first-child {
   border-start-start-radius: var(--ui-radius-control);
   border-end-start-radius: var(--ui-radius-control);
 }
 
-[role="group"][data-attached] > :is(button, [role="button"]):last-child {
+[role="group"][data-attached]> :is(button, [role="button"]):last-child {
   border-start-end-radius: var(--ui-radius-control);
   border-end-end-radius: var(--ui-radius-control);
   border-inline-end-width: var(--ui-border-width);
 }
 
-[role="group"][data-attached][aria-orientation="vertical"] > :is(button, [role="button"]) {
+[role="group"][data-attached][aria-orientation="vertical"]> :is(button, [role="button"]) {
   border-inline-end-width: var(--ui-border-width);
   border-block-end-width: 0;
 }
 
-[role="group"][data-attached][aria-orientation="vertical"] > :is(button, [role="button"]):first-child {
+[role="group"][data-attached][aria-orientation="vertical"]> :is(button, [role="button"]):first-child {
   border-start-start-radius: var(--ui-radius-control);
   border-start-end-radius: var(--ui-radius-control);
   border-end-start-radius: 0;
 }
 
-[role="group"][data-attached][aria-orientation="vertical"] > :is(button, [role="button"]):last-child {
+[role="group"][data-attached][aria-orientation="vertical"]> :is(button, [role="button"]):last-child {
   border-start-end-radius: 0;
   border-end-end-radius: var(--ui-radius-control);
   border-end-start-radius: var(--ui-radius-control);
@@ -1147,7 +1119,7 @@ div[role="grid"] {
 /* A row is presentation for the grid: display: contents makes the cells the
    grid's own items, so the seven-column template lays out days and weekday
    headers alike (without it each row is one grid item and the days stack). */
-div[role="grid"] > [role="row"] {
+div[role="grid"]>[role="row"] {
   display: contents;
 }
 
@@ -1253,17 +1225,17 @@ div[role="grid"] [role="gridcell"][data-disabled] {
   background: var(--ui-color-surface-2);
 }
 
-[data-slot="card"][data-size="sm"] > [data-slot="card-header"],
-[data-slot="card"][data-size="sm"] > [data-slot="card-content"],
-[data-slot="card"][data-size="sm"] > [data-slot="card-footer"] {
+[data-slot="card"][data-size="sm"]>[data-slot="card-header"],
+[data-slot="card"][data-size="sm"]>[data-slot="card-content"],
+[data-slot="card"][data-size="sm"]>[data-slot="card-footer"] {
   padding-inline: var(--ui-space-3);
 }
 
-[data-slot="card"][data-size="sm"] > [data-slot="card-content"] {
+[data-slot="card"][data-size="sm"]>[data-slot="card-content"] {
   padding-block: var(--ui-space-3);
 }
 
-[data-slot="card"][data-size="sm"] > [data-slot="card-title"] {
+[data-slot="card"][data-size="sm"]>[data-slot="card-title"] {
   font-size: var(--ui-text-md);
 }
 
@@ -1281,7 +1253,7 @@ div[role="grid"] [role="gridcell"][data-disabled] {
 
 /* Scoped to the carousel: the navigation menu has a viewport part too, and its
    box is sized by the component, not by this frame. */
-[data-part="region"] > [data-part="viewport"] {
+[data-part="region"]>[data-part="viewport"] {
   position: relative;
   overflow: hidden;
   border-radius: var(--ui-radius-control);
@@ -1411,7 +1383,7 @@ input[type="checkbox"] {
 /* The native input inside the box is only the state carrier: it stays in the
    tab order and keeps the label's activation, but the drawing belongs to the
    box. The fallback above still paints a bare input a host renders on its own. */
-[data-slot="checkbox"] > input[type="checkbox"] {
+[data-slot="checkbox"]>input[type="checkbox"] {
   position: absolute;
   inset-block-start: 50%;
   inset-inline-start: 0;
@@ -1470,7 +1442,7 @@ span[role="checkbox"][aria-checked="true"],
    border, the fill and the radius. The checkbox group keeps its legacy shape
    (a transparent span[role=checkbox] around a painted indicator), so its
    indicator is left alone. */
-[data-slot="checkbox"]:not(span[role="checkbox"]) > [data-slot="checkbox-indicator"] {
+[data-slot="checkbox"]:not(span[role="checkbox"])>[data-slot="checkbox-indicator"] {
   display: grid;
   place-items: center;
   inline-size: 100%;
@@ -1530,7 +1502,7 @@ span[role="checkbox"]:has(> [data-indicator]) {
   column-gap: var(--ui-space-4);
 }
 
-[role="group"]:has(> [data-state] > [role="checkbox"][data-value]) > [data-state] {
+[role="group"]:has(> [data-state] > [role="checkbox"][data-value])>[data-state] {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
@@ -1539,7 +1511,7 @@ span[role="checkbox"]:has(> [data-indicator]) {
   cursor: pointer;
 }
 
-[role="group"]:has(> [data-state] > [role="checkbox"][data-value]) > [data-state][data-disabled] {
+[role="group"]:has(> [data-state] > [role="checkbox"][data-value])>[data-state][data-disabled] {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -1593,8 +1565,8 @@ span[role="checkbox"][data-indeterminate]::after,
   content: none;
 }
 
-[data-indicator] > svg,
-[data-indicator] > img {
+[data-indicator]>svg,
+[data-indicator]>img {
   display: block;
   inline-size: 100%;
   block-size: 100%;
@@ -1608,8 +1580,8 @@ span[role="checkbox"][data-indeterminate]::after,
    The component has one indicator slot for both states, so a host puts both
    faces in it and marks each with data-mark; the state on the wrapper paints the
    one that belongs to it. */
-[data-indicator][data-state="on"] > [data-mark="off"],
-[data-indicator][data-state="off"] > [data-mark="on"] {
+[data-indicator][data-state="on"]>[data-mark="off"],
+[data-indicator][data-state="off"]>[data-mark="on"] {
   display: none;
 }
 
@@ -1660,7 +1632,7 @@ button[aria-expanded]:not([aria-haspopup]):not([role]):not([data-value]) {
 
 /* The trigger and the value sit in one row, so the convenience form still reads
    as one line: swatch, then the formatted text. */
-[data-slot="color-picker"] > [data-slot="row"] {
+[data-slot="color-picker"]>[data-slot="row"] {
   display: inline-flex;
   align-items: center;
   gap: var(--ui-space-2);
@@ -1676,13 +1648,13 @@ button[aria-expanded]:not([aria-haspopup]):not([role]):not([data-value]) {
 }
 
 [data-slot="color-picker-value"],
-[data-trigger] > [data-value] {
+[data-trigger]>[data-value] {
   font-family: var(--ui-font-mono);
   font-size: var(--ui-text-xs);
   color: var(--ui-color-text-muted);
 }
 
-[data-ui-kit-layer-root] > [role="dialog"][data-format] {
+[data-example]>[role="dialog"][data-format] {
   padding: var(--ui-space-3);
   inline-size: max-content;
   z-index: var(--ui-z-dropdown);
@@ -1713,14 +1685,12 @@ button[aria-expanded]:not([aria-haspopup]):not([role]):not([data-value]) {
   /* Pills and circles keep round corners even where corner-shape is supported. */
   corner-shape: round;
   cursor: pointer;
-  background: linear-gradient(
-    to right,
-    var(--ui-color-danger),
-    var(--ui-color-warning),
-    var(--ui-color-success),
-    var(--ui-color-accent),
-    var(--ui-color-danger)
-  );
+  background: linear-gradient(to right,
+      var(--ui-color-danger),
+      var(--ui-color-warning),
+      var(--ui-color-success),
+      var(--ui-color-accent),
+      var(--ui-color-danger));
 }
 
 [data-hex] {
@@ -1783,11 +1753,11 @@ div[data-state]:has(> input[role="combobox"]) {
   overflow: hidden;
 }
 
-[role="dialog"][data-part="panel"] > [data-part="input"] {
+[role="dialog"][data-part="panel"]>[data-part="input"] {
   inline-size: 100%;
 }
 
-[role="dialog"][data-part="panel"] > [data-part="list"] {
+[role="dialog"][data-part="panel"]>[data-part="list"] {
   display: flex;
   flex-direction: column;
   gap: var(--ui-space-1);
@@ -1862,7 +1832,7 @@ div:has(> [data-picker-toggle]) {
   align-items: center;
 }
 
-div:has(> [data-picker-toggle]) > input {
+div:has(> [data-picker-toggle])>input {
   padding-inline-end: calc(var(--ui-space-1) * 10);
 }
 
@@ -1925,7 +1895,7 @@ div:has(> [data-picker-toggle]) > input {
    hover-card, colour picker) is positioned by the engine and only painted, so
    the centring selector requires data-role.
    ========================================================================== */
-[data-ui-kit-layer-root] > [role="dialog"][data-role] {
+[data-example]>[role="dialog"][data-role] {
   position: fixed;
   inset-block-start: 50%;
   inset-inline-start: 50%;
@@ -1937,7 +1907,7 @@ div:has(> [data-picker-toggle]) > input {
   padding: var(--ui-space-5);
 }
 
-[data-ui-kit-layer-root] > [role="dialog"][data-role] [data-part="description"] {
+[data-example]>[role="dialog"][data-role] [data-part="description"] {
   margin: 0 0 var(--ui-space-4);
   font-size: var(--ui-text-sm);
   color: var(--ui-color-text-muted);
@@ -1963,7 +1933,7 @@ div:has(> [data-picker-toggle]) > input {
    size (written inline as width or height). The centred dialog rule above is
    undone here; each side pins the panel to its edge.
    ========================================================================== */
-[data-ui-kit-layer-root] > [role="dialog"][data-side] {
+[data-example]>[role="dialog"][data-side] {
   transform: none;
   inline-size: auto;
   max-inline-size: none;
@@ -2003,6 +1973,7 @@ div:has(> [data-picker-toggle]) > input {
   block-size: calc(var(--ui-space-1) * 60);
   max-block-size: calc(100vh - var(--ui-space-6));
 }
+
 /* ==========================================================================
    empty-state — a centred column: a decorative icon, the title, the content
    slot, a description and the action row. It is not a live region (an empty
@@ -2019,7 +1990,7 @@ div:has(> [data-picker-toggle]) > input {
   text-align: center;
 }
 
-[data-slot="empty-state"] > [data-slot="empty-state-icon"] {
+[data-slot="empty-state"]>[data-slot="empty-state-icon"] {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2068,7 +2039,7 @@ div:has(> [data-picker-toggle]) > input {
   text-align: center;
 }
 
-[data-slot="error-state"] > [data-slot="error-state-icon"] {
+[data-slot="error-state"]>[data-slot="error-state-icon"] {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2130,7 +2101,7 @@ div:has(> [data-picker-toggle]) > input {
   gap: var(--ui-space-2);
 }
 
-[role="group"][data-file-count] > input[type="file"] {
+[role="group"][data-file-count]>input[type="file"] {
   display: none;
 }
 
@@ -2206,7 +2177,7 @@ div:has(> [data-picker-toggle]) > input {
    data-placement. It is an anchored panel rather than a modal one, so it only
    gets the surface from the shared rule plus the anchored-panel sizing below.
    ========================================================================== */
-:where([data-ui-kit-layer-root] > [role="dialog"]:not([data-role])) {
+:where([data-example] > [role="dialog"]:not([data-role])) {
   max-inline-size: min(calc(100vw - var(--ui-space-8)), calc(var(--ui-space-1) * 90));
   padding: var(--ui-space-4);
   z-index: var(--ui-z-dropdown);
@@ -2241,7 +2212,7 @@ div:has(> [data-picker-toggle]) > input {
   block-size: var(--ui-size-control-lg);
 }
 
-:is([data-icon-button-host] > button, button[data-slot="icon-button"]) > :where(svg, img) {
+:is([data-icon-button-host] > button, button[data-slot="icon-button"])> :where(svg, img) {
   inline-size: var(--ui-size-icon);
   block-size: var(--ui-size-icon);
   pointer-events: none;
@@ -2282,12 +2253,10 @@ div:has(> [data-picker-toggle]) > input {
 }
 
 [data-slot="image"][data-state="loading"] {
-  background: linear-gradient(
-    90deg,
-    var(--ui-color-tint),
-    color-mix(in oklab, var(--ui-color-ink) 6%, var(--ui-color-tint)),
-    var(--ui-color-tint)
-  );
+  background: linear-gradient(90deg,
+      var(--ui-color-tint),
+      color-mix(in oklab, var(--ui-color-ink) 6%, var(--ui-color-tint)),
+      var(--ui-color-tint));
   background-size: 200% 100%;
   animation: ui-skeleton-sweep 1.4s var(--ui-ease-out) infinite;
 }
@@ -2371,12 +2340,12 @@ input[type="range"] {
   display: block;
 }
 
-[data-part="input-wrapper"] > input {
+[data-part="input-wrapper"]>input {
   inline-size: 100%;
   padding-inline-end: calc(var(--ui-space-1) * 9);
 }
 
-[data-part="input-wrapper"] > [data-clear] {
+[data-part="input-wrapper"]>[data-clear] {
   position: absolute;
   inset-inline-end: var(--ui-space-1);
   inset-block-start: 50%;
@@ -2696,8 +2665,7 @@ label[data-disabled] {
   gap: calc(var(--ui-space-1) / 2);
 }
 
-:where([data-select-panel], [data-combobox-panel], [data-part="popup"], [data-part="list"])
-  [role="listbox"] {
+:where([data-select-panel], [data-combobox-panel], [data-part="popup"], [data-part="list"]) [role="listbox"] {
   display: flex;
   flex-direction: column;
   gap: calc(var(--ui-space-1) / 2);
@@ -2792,9 +2760,9 @@ label[data-disabled] {
    (inline left/top/transform from the positioning engine), so this rule paints
    and sizes only.
    ========================================================================== */
-[data-ui-kit-layer-root] > [role="menu"],
+[data-example]>[role="menu"],
 [data-trigger-menu] [role="menu"],
-[data-menu-host] > [role="menu"] {
+[data-menu-host]>[role="menu"] {
   display: flex;
   flex-direction: column;
   gap: calc(var(--ui-space-1) / 2);
@@ -2812,7 +2780,7 @@ label[data-disabled] {
   font-size: var(--ui-text-sm);
 }
 
-[role="menu"] > [role="group"] {
+[role="menu"]>[role="group"] {
   display: flex;
   flex-direction: column;
   gap: calc(var(--ui-space-1) / 2);
@@ -2948,11 +2916,11 @@ ul[role="menubar"] {
   list-style: none;
 }
 
-ul[role="menubar"] > li {
+ul[role="menubar"]>li {
   list-style: none;
 }
 
-[role="menubar"] > button,
+[role="menubar"]>button,
 [role="menubar"] [role="menuitem"] {
   block-size: var(--ui-size-item);
   border: 0;
@@ -3088,7 +3056,7 @@ nav[data-orientation] {
   position: relative;
 }
 
-nav[data-orientation] > ul[role="menubar"] > li[role="none"] {
+nav[data-orientation]>ul[role="menubar"]>li[role="none"] {
   list-style: none;
 }
 
@@ -3106,14 +3074,14 @@ div:has(> [data-step="up"]) {
   align-items: stretch;
 }
 
-div:has(> [data-step="up"]) > [role="spinbutton"] {
+div:has(> [data-step="up"])>[role="spinbutton"] {
   inline-size: calc(var(--ui-space-1) * 20);
   padding: var(--ui-space-2) var(--ui-space-3);
   border-start-end-radius: 0;
   border-end-end-radius: 0;
 }
 
-div:has(> [data-step="up"]) > [data-step] {
+div:has(> [data-step="up"])>[data-step] {
   inline-size: calc(var(--ui-space-1) * 8);
   /* The pair splits the field's height rather than declaring one of its own. */
   block-size: auto;
@@ -3124,7 +3092,7 @@ div:has(> [data-step="up"]) > [data-step] {
   line-height: 1;
 }
 
-div:has(> [data-step="up"]) > [data-step]:last-child {
+div:has(> [data-step="up"])>[data-step]:last-child {
   border-start-end-radius: var(--ui-radius-control);
   border-end-end-radius: var(--ui-radius-control);
 }
@@ -3139,7 +3107,7 @@ div:has(> [data-step="up"]) > [data-step]:last-child {
   gap: var(--ui-space-2);
 }
 
-[role="group"][data-length] > input {
+[role="group"][data-length]>input {
   inline-size: calc(var(--ui-space-1) * 10);
   block-size: calc(var(--ui-space-1) * 12);
   padding: 0;
@@ -3149,7 +3117,7 @@ div:has(> [data-step="up"]) > [data-step]:last-child {
   text-align: center;
 }
 
-[role="group"][data-length] > input[data-filled] {
+[role="group"][data-length]>input[data-filled] {
   border-color: var(--ui-color-accent);
 }
 
@@ -3157,7 +3125,7 @@ div:has(> [data-step="up"]) > [data-step]:last-child {
    pagination — nav with data-page / data-page-count, a ul of li, buttons with
    data-page or data-direction, data-current, data-ellipsis.
    ========================================================================== */
-nav[data-page-count] > ul {
+nav[data-page-count]>ul {
   display: flex;
   align-items: center;
   gap: var(--ui-space-1);
@@ -3205,7 +3173,7 @@ div:has(> [data-action="toggle-reveal"]) {
   display: block;
 }
 
-div:has(> [data-action="toggle-reveal"]) > input {
+div:has(> [data-action="toggle-reveal"])>input {
   inline-size: 100%;
   padding-inline-end: calc(var(--ui-space-1) * 12);
 }
@@ -3364,7 +3332,7 @@ div:has(> [data-action="toggle-reveal"]) > input {
   box-shadow: none;
 }
 
-[role="radio"] > [data-indicator] {
+[role="radio"]>[data-indicator] {
   border-radius: var(--ui-radius-full);
   /* Pills and circles keep round corners even where corner-shape is supported. */
   corner-shape: round;
@@ -3373,13 +3341,13 @@ div:has(> [data-action="toggle-reveal"]) > input {
 /* The optional icon and description slots are the row's, beside the dot: the
    icon is decorative (aria-hidden) and the description is the same muted
    secondary line as elsewhere. */
-[role="radiogroup"] [role="radio"] + [data-icon] {
+[role="radiogroup"] [role="radio"]+[data-icon] {
   display: inline-flex;
   align-items: center;
   flex: none;
 }
 
-[role="radiogroup"] [role="radio"] ~ [data-description] {
+[role="radiogroup"] [role="radio"]~[data-description] {
   color: var(--ui-color-text-muted);
   font-size: var(--ui-text-xs);
 }
@@ -3566,7 +3534,7 @@ div:has(> [data-action="toggle-reveal"]) > input {
   align-items: stretch;
 }
 
-[role="group"][data-count] > [role="radio"] {
+[role="group"][data-count]>[role="radio"] {
   block-size: var(--ui-size-control-sm);
   padding: 0 var(--ui-space-3);
   border-radius: var(--ui-radius-row);
@@ -3578,11 +3546,11 @@ div:has(> [data-action="toggle-reveal"]) > input {
 
 /* The segmented row owns no shadow of its own (the checked state adds the
    lift), so the ring is restated for it. */
-[role="group"][data-count] > [role="radio"]:focus-visible {
+[role="group"][data-count]>[role="radio"]:focus-visible {
   box-shadow: 0 0 0 3px var(--ui-color-halo);
 }
 
-[role="group"][data-count] > [role="radio"][aria-checked="true"] {
+[role="group"][data-count]>[role="radio"][aria-checked="true"] {
   background: var(--ui-color-surface-raised);
   border-color: var(--ui-color-border);
   color: var(--ui-color-text);
@@ -3590,7 +3558,7 @@ div:has(> [data-action="toggle-reveal"]) > input {
   box-shadow: var(--ui-shadow-drop);
 }
 
-[role="group"][data-count] > [role="radio"][aria-disabled="true"] {
+[role="group"][data-count]>[role="radio"][aria-disabled="true"] {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -3701,7 +3669,7 @@ button[role="combobox"]::after {
    written inline, so the size transition is the only thing added here - and it
    is off mid-gesture, where the sheet has to follow the finger.
    ========================================================================== */
-[data-ui-kit-layer-root] > [role="dialog"][data-slot="sheet-content"] {
+[data-example]>[role="dialog"][data-slot="sheet-content"] {
   position: fixed;
   display: flex;
   flex-direction: column;
@@ -3719,7 +3687,7 @@ button[role="combobox"]::after {
     inline-size var(--ui-duration) var(--ui-ease-out);
 }
 
-[data-ui-kit-layer-root] > [role="dialog"][data-slot="sheet-content"][data-dragging] {
+[data-example]>[role="dialog"][data-slot="sheet-content"][data-dragging] {
   transition: none;
   user-select: none;
 }
@@ -3800,7 +3768,7 @@ button[role="combobox"]::after {
 
 /* The body is the family's content slot, marked by the component: the element
    the hand-off reads and the one a pull over it scrolls before the sheet moves. */
-[data-slot="sheet-content"] > [data-part="body"] {
+[data-slot="sheet-content"]>[data-part="body"] {
   flex: 1 1 auto;
   min-block-size: 0;
   padding: var(--ui-space-4) var(--ui-space-5) var(--ui-space-5);
@@ -3879,8 +3847,7 @@ button[role="combobox"]::after {
 
 /* The labels are the only thing icon mode hides: the icon and the link stay on
    screen, which is what makes the links still reachable by keyboard. */
-[data-slot="sidebar"][data-collapsible="icon"][data-state="collapsed"]
-  :where([data-slot="sidebar-label"], [data-sidebar-label]) {
+[data-slot="sidebar"][data-collapsible="icon"][data-state="collapsed"] :where([data-slot="sidebar-label"], [data-sidebar-label]) {
   display: none;
 }
 
@@ -3935,13 +3902,11 @@ button[role="combobox"]::after {
 }
 
 [data-slot="skeleton"][data-animated],
-[data-slot="skeleton"][data-animated] > [data-slot="skeleton-line"] {
-  background: linear-gradient(
-    90deg,
-    var(--ui-color-tint),
-    color-mix(in oklab, var(--ui-color-ink) 6%, var(--ui-color-tint)),
-    var(--ui-color-tint)
-  );
+[data-slot="skeleton"][data-animated]>[data-slot="skeleton-line"] {
+  background: linear-gradient(90deg,
+      var(--ui-color-tint),
+      color-mix(in oklab, var(--ui-color-ink) 6%, var(--ui-color-tint)),
+      var(--ui-color-tint));
   background-size: 200% 100%;
   /* The sweep is a marquee, not an entrance: constant speed, linear role curve. */
   animation: ui-skeleton-sweep 1.4s var(--ui-ease-linear) infinite;
@@ -3953,33 +3918,33 @@ button[role="combobox"]::after {
    delay would exceed the fade itself. An animated skeleton keeps its sweep on
    the same lines, phase-shifted by the same delay so the shimmer ripples down
    the rows too. */
-[data-slot="skeleton"][data-lines] > [data-slot="skeleton-line"] {
+[data-slot="skeleton"][data-lines]>[data-slot="skeleton-line"] {
   animation: ui-skeleton-line-in var(--ui-duration-fast) var(--ui-ease-enter) both;
 }
 
-[data-slot="skeleton"][data-animated][data-lines] > [data-slot="skeleton-line"] {
+[data-slot="skeleton"][data-animated][data-lines]>[data-slot="skeleton-line"] {
   animation:
     ui-skeleton-line-in var(--ui-duration-fast) var(--ui-ease-enter) both,
     ui-skeleton-sweep 1.4s var(--ui-ease-linear) infinite;
 }
 
-[data-slot="skeleton"][data-lines] > [data-slot="skeleton-line"]:nth-child(2) {
+[data-slot="skeleton"][data-lines]>[data-slot="skeleton-line"]:nth-child(2) {
   animation-delay: 30ms;
 }
 
-[data-slot="skeleton"][data-lines] > [data-slot="skeleton-line"]:nth-child(3) {
+[data-slot="skeleton"][data-lines]>[data-slot="skeleton-line"]:nth-child(3) {
   animation-delay: 60ms;
 }
 
-[data-slot="skeleton"][data-lines] > [data-slot="skeleton-line"]:nth-child(4) {
+[data-slot="skeleton"][data-lines]>[data-slot="skeleton-line"]:nth-child(4) {
   animation-delay: 90ms;
 }
 
-[data-slot="skeleton"][data-lines] > [data-slot="skeleton-line"]:nth-child(5) {
+[data-slot="skeleton"][data-lines]>[data-slot="skeleton-line"]:nth-child(5) {
   animation-delay: 120ms;
 }
 
-[data-slot="skeleton"][data-lines] > [data-slot="skeleton-line"]:nth-child(n + 6) {
+[data-slot="skeleton"][data-lines]>[data-slot="skeleton-line"]:nth-child(n + 6) {
   animation-delay: 150ms;
 }
 
@@ -4110,7 +4075,7 @@ button[role="combobox"]::after {
   flex-direction: row;
 }
 
-[role="list"][data-state] > [role="listitem"] {
+[role="list"][data-state]>[role="listitem"] {
   padding: var(--ui-space-2) var(--ui-space-3);
   border: var(--ui-border-width) solid var(--ui-color-border);
   border-radius: var(--ui-radius-control);
@@ -4126,7 +4091,7 @@ button[role="combobox"]::after {
    row's transform is engine-owned, and a CSS `scale` property would compose
    with it by magnifying the translate itself, putting the row ahead of the
    pointer. */
-[role="list"][data-state] > [role="listitem"][data-dragging] {
+[role="list"][data-state]>[role="listitem"][data-dragging] {
   position: relative;
   z-index: 1;
   cursor: grabbing;
@@ -4135,7 +4100,7 @@ button[role="combobox"]::after {
     0 4px 12px -4px color-mix(in srgb, var(--ui-color-shadow, #000) 18%, transparent);
 }
 
-[role="list"][data-state] > [role="listitem"][data-over] {
+[role="list"][data-state]>[role="listitem"][data-over] {
   outline: calc(var(--ui-border-width) * 2) dashed var(--ui-color-accent);
   outline-offset: calc(var(--ui-border-width) * 2);
 }
@@ -4208,7 +4173,7 @@ button[role="combobox"]::after {
   list-style: none;
 }
 
-[data-slot="steps"][data-orientation="vertical"] > [data-slot="steps-list"] {
+[data-slot="steps"][data-orientation="vertical"]>[data-slot="steps-list"] {
   flex-direction: column;
   gap: var(--ui-space-3);
 }
@@ -4366,8 +4331,8 @@ button[data-slot="steps-step"]:hover {
    of the track, in flow so the track's padding insets them, moved with
    `translate` (not `transform`) because that is the property the ported
    stylesheet animates — two properties would add their distances up. */
-[role="switch"] > [data-thumb],
-[role="switch"] > [data-indicator] {
+[role="switch"]>[data-thumb],
+[role="switch"]>[data-indicator] {
   display: grid;
   place-items: center;
   flex: none;
@@ -4384,8 +4349,8 @@ button[data-slot="steps-step"]:hover {
   transition: translate var(--ui-duration) var(--ui-ease-standard);
 }
 
-[role="switch"][aria-checked="true"] > [data-thumb],
-[role="switch"][aria-checked="true"] > [data-indicator] {
+[role="switch"][aria-checked="true"]>[data-thumb],
+[role="switch"][aria-checked="true"]>[data-indicator] {
   translate: calc(var(--ui-space-1) * 4) 0;
 }
 
@@ -4565,11 +4530,11 @@ div:has(> textarea) {
   display: block;
 }
 
-div:has(> textarea) > textarea {
+div:has(> textarea)>textarea {
   padding-block-end: calc(var(--ui-space-1) * 8);
 }
 
-div:has(> textarea) > [data-count] {
+div:has(> textarea)>[data-count] {
   position: absolute;
   inset-block-end: var(--ui-space-1);
   inset-inline-end: var(--ui-space-2);
@@ -4578,11 +4543,11 @@ div:has(> textarea) > [data-count] {
   font-variant-numeric: tabular-nums;
 }
 
-div:has(> textarea) > [data-count][data-over] {
+div:has(> textarea)>[data-count][data-over] {
   color: var(--ui-color-danger);
 }
 
-div:has(> textarea) > [data-clear] {
+div:has(> textarea)>[data-clear] {
   position: absolute;
   inset-block-start: var(--ui-space-1);
   inset-inline-end: var(--ui-space-1);
@@ -4612,7 +4577,7 @@ div[data-step]:has(> [data-separator]) {
   background: var(--ui-color-surface-raised);
 }
 
-div[data-step]:has(> [data-separator]) > input {
+div[data-step]:has(> [data-separator])>input {
   inline-size: calc(var(--ui-space-1) * 12);
   padding: var(--ui-space-1);
   border: 0;
@@ -4621,11 +4586,11 @@ div[data-step]:has(> [data-separator]) > input {
   text-align: center;
 }
 
-div[data-step]:has(> [data-separator]) > [data-separator] {
+div[data-step]:has(> [data-separator])>[data-separator] {
   color: var(--ui-color-text-muted);
 }
 
-[data-single] > input {
+[data-single]>input {
   inline-size: calc(var(--ui-space-1) * 24);
 }
 
@@ -4653,14 +4618,14 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
    horizontal item's narrower column they are painted over each other. With them
    the status is the only part in row 1, so the marker's dot reads beside it, and
    the title, the time and the description follow in their own rows. */
-[data-part="timeline"][data-orientation="horizontal"] > [data-part="item"] {
+[data-part="timeline"][data-orientation="horizontal"]>[data-part="item"] {
   display: flex;
   flex-direction: column;
   gap: var(--ui-space-1);
   align-items: flex-start;
 }
 
-[data-part="timeline"][data-orientation="horizontal"] > [data-part="item"] > [data-part="icon"] {
+[data-part="timeline"][data-orientation="horizontal"]>[data-part="item"]>[data-part="icon"] {
   grid-row: auto;
   block-size: calc(var(--ui-space-1) * 4);
   inline-size: calc(var(--ui-space-1) * 4);
@@ -4816,7 +4781,7 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   inset-inline-end: var(--ui-space-4);
 }
 
-[role="region"][data-position] > [data-id] {
+[role="region"][data-position]>[data-id] {
   pointer-events: auto;
   display: grid;
   grid-template-columns: 1fr auto;
@@ -4830,15 +4795,15 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   color: var(--ui-color-text);
 }
 
-[role="region"][data-position] > [data-status="success"] {
+[role="region"][data-position]>[data-status="success"] {
   border-inline-start-color: var(--ui-color-success);
 }
 
-[role="region"][data-position] > [data-status="warning"] {
+[role="region"][data-position]>[data-status="warning"] {
   border-inline-start-color: var(--ui-color-warning);
 }
 
-[role="region"][data-position] > [data-status="error"] {
+[role="region"][data-position]>[data-status="error"] {
   border-inline-start-color: var(--ui-color-danger);
 }
 
@@ -4856,15 +4821,15 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   color: var(--ui-color-muted);
 }
 
-[role="region"][data-position] > [data-status="success"] [data-part="icon"] {
+[role="region"][data-position]>[data-status="success"] [data-part="icon"] {
   color: var(--ui-color-success);
 }
 
-[role="region"][data-position] > [data-status="warning"] [data-part="icon"] {
+[role="region"][data-position]>[data-status="warning"] [data-part="icon"] {
   color: var(--ui-color-warning);
 }
 
-[role="region"][data-position] > [data-status="error"] [data-part="icon"] {
+[role="region"][data-position]>[data-status="error"] [data-part="icon"] {
   color: var(--ui-color-danger);
 }
 
@@ -4982,34 +4947,34 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   flex-direction: column;
 }
 
-[role="group"][data-type] > button[aria-pressed] {
+[role="group"][data-type]>button[aria-pressed] {
   border-radius: 0;
   border-inline-end-width: 0;
 }
 
-[role="group"][data-type] > button[aria-pressed]:first-child {
+[role="group"][data-type]>button[aria-pressed]:first-child {
   border-start-start-radius: var(--ui-radius-control);
   border-end-start-radius: var(--ui-radius-control);
 }
 
-[role="group"][data-type] > button[aria-pressed]:last-child {
+[role="group"][data-type]>button[aria-pressed]:last-child {
   border-start-end-radius: var(--ui-radius-control);
   border-end-end-radius: var(--ui-radius-control);
   border-inline-end-width: var(--ui-border-width);
 }
 
-[role="group"][data-type][data-orientation="vertical"] > button[aria-pressed] {
+[role="group"][data-type][data-orientation="vertical"]>button[aria-pressed] {
   border-inline-end-width: var(--ui-border-width);
   border-block-end-width: 0;
 }
 
-[role="group"][data-type][data-orientation="vertical"] > button[aria-pressed]:first-child {
+[role="group"][data-type][data-orientation="vertical"]>button[aria-pressed]:first-child {
   border-start-start-radius: var(--ui-radius-control);
   border-start-end-radius: var(--ui-radius-control);
   border-end-start-radius: 0;
 }
 
-[role="group"][data-type][data-orientation="vertical"] > button[aria-pressed]:last-child {
+[role="group"][data-type][data-orientation="vertical"]>button[aria-pressed]:last-child {
   border-start-end-radius: 0;
   border-end-end-radius: var(--ui-radius-control);
   border-end-start-radius: var(--ui-radius-control);
@@ -5070,7 +5035,7 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   color: var(--ui-color-text);
 }
 
-[role="group"]:has(> [data-chips]) > [data-field] {
+[role="group"]:has(> [data-chips])>[data-field] {
   flex: 1;
   min-inline-size: calc(var(--ui-space-1) * 24);
   padding: var(--ui-space-1);
@@ -5078,7 +5043,7 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   background: transparent;
 }
 
-[role="group"]:has(> [data-chips]) > [data-listbox] {
+[role="group"]:has(> [data-chips])>[data-listbox] {
   position: absolute;
   inset-block-start: calc(100% + var(--ui-space-1));
   inset-inline: 0;
@@ -5109,16 +5074,16 @@ div[data-step]:has(> [data-separator]) > [data-separator] {
   flex-wrap: nowrap;
 }
 
-[role="toolbar"] > button {
+[role="toolbar"]>button {
   border: 0;
   background: transparent;
 }
 
-[role="toolbar"] > button:hover:not([aria-disabled="true"]) {
+[role="toolbar"]>button:hover:not([aria-disabled="true"]) {
   background: color-mix(in oklab, var(--ui-color-text) 8%, transparent);
 }
 
-[role="toolbar"] > button[aria-pressed="true"] {
+[role="toolbar"]>button[aria-pressed="true"] {
   background: color-mix(in oklab, var(--ui-color-accent) 16%, transparent);
 }
 
@@ -5274,7 +5239,7 @@ button[data-toggle][aria-disabled="true"] {
   inline-size: 100%;
 }
 
-[role="list"][data-visible] > [role="listitem"] {
+[role="list"][data-visible]>[role="listitem"] {
   padding: var(--ui-space-2) var(--ui-space-3);
   border-block-end: var(--ui-border-width) solid var(--ui-color-border);
   font-size: var(--ui-text-sm);
@@ -5284,7 +5249,7 @@ button[data-toggle][aria-disabled="true"] {
   pointer-events: none;
 }
 
-[role="list"][data-visible] > [data-empty] {
+[role="list"][data-visible]>[data-empty] {
   padding: var(--ui-space-4);
   color: var(--ui-color-text-muted);
   font-size: var(--ui-text-sm);
@@ -5303,7 +5268,7 @@ button[data-toggle][aria-disabled="true"] {
   inline-size: 100%;
 }
 
-[data-part="container"] > [data-part="item"] {
+[data-part="container"]>[data-part="item"] {
   position: absolute;
   overflow: hidden;
   padding: var(--ui-space-2);
@@ -5320,14 +5285,13 @@ button[data-toggle][aria-disabled="true"] {
    progress fill becomes a static half-full bar rather than a blank track.
    ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
-  :where(
-    button,
+
+  :where(button,
     input,
     textarea,
     select,
     [role],
-    [data-part]
-  ) {
+    [data-part]) {
     transition-duration: 0s !important;
     animation-duration: 0s !important;
     animation-iteration-count: 1 !important;
@@ -5352,25 +5316,25 @@ button[data-toggle][aria-disabled="true"] {
 /* Attached groups must also reach through a wrapper: the React adapter gives every
    kit component its own container, and the group demotes that container with
    display: contents, so the shared-edge rules need the wrapped shape too. */
-[role="group"][data-attached] > div:has(> button) {
+[role="group"][data-attached]>div:has(> button) {
   display: contents;
 }
 
-[role="group"][data-attached] > div > button,
-[role="group"][data-attached] > div > [role="button"] {
+[role="group"][data-attached]>div>button,
+[role="group"][data-attached]>div>[role="button"] {
   border-radius: 0;
   margin-inline-start: -1px;
 }
 
-[role="group"][data-attached][aria-orientation="horizontal"] > div:first-of-type > button,
-[role="group"][data-attached][aria-orientation="horizontal"] > div:first-of-type > [role="button"] {
+[role="group"][data-attached][aria-orientation="horizontal"]>div:first-of-type>button,
+[role="group"][data-attached][aria-orientation="horizontal"]>div:first-of-type>[role="button"] {
   border-start-start-radius: var(--ui-radius-control);
   border-end-start-radius: var(--ui-radius-control);
   margin-inline-start: 0;
 }
 
-[role="group"][data-attached][aria-orientation="horizontal"] > div:last-of-type > button,
-[role="group"][data-attached][aria-orientation="horizontal"] > div:last-of-type > [role="button"] {
+[role="group"][data-attached][aria-orientation="horizontal"]>div:last-of-type>button,
+[role="group"][data-attached][aria-orientation="horizontal"]>div:last-of-type>[role="button"] {
   border-start-end-radius: var(--ui-radius-control);
   border-end-end-radius: var(--ui-radius-control);
 }

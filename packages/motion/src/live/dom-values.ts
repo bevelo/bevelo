@@ -1,3 +1,13 @@
+/**
+ * @experimental
+ */
+import { formatChannelValue, formatCssValue } from "./writer";
+
+export function formatDOMValue(property: string, value: number | string): string {
+  if (typeof value === "string") return value;
+  return DIMENSIONS.has(property) ? formatCssValue(value) + "px" : formatChannelValue(property, value);
+}
+
 export interface ResolvedValuePair {
   readonly from: string;
   readonly to: string;
@@ -19,6 +29,22 @@ function matrixTranslation(transform: string, index: number): number | undefined
   if (parts.some((part) => !Number.isFinite(part))) return undefined;
   const translated = parts[parts.length === 16 ? index + 8 : index];
   return translated === undefined || !Number.isFinite(translated) ? undefined : translated;
+}
+
+export function readDOMValue(element: Element, property: string, fallback: string): string {
+  if (typeof getComputedStyle !== "function") return fallback;
+  const style = (element as Element & { readonly style: CSSStyleDeclaration }).style;
+  const computed = getComputedStyle(element);
+  if (DIMENSIONS.has(property)) {
+    const used = computed.getPropertyValue(property);
+    return used.endsWith("px") ? used : style.getPropertyValue(property) || fallback;
+  }
+  const axis = TRANSFORM_AXES[property];
+  if (axis !== undefined) {
+    const pixels = matrixTranslation(computed.transform, axis.index);
+    return pixels === undefined ? fallback : `${pixels}px`;
+  }
+  return computed.getPropertyValue(property) || style.getPropertyValue(property) || fallback;
 }
 
 /**

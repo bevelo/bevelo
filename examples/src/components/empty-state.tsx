@@ -1,4 +1,4 @@
-import { Button, EmptyState, ErrorState } from "@ui-kit/react";
+import { Button, EmptyState } from "@ui-kit/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

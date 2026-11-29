@@ -36,4 +36,4 @@ Parts must live inside their `Root` — the inject throws otherwise, same contra
 
 ## Custom parts
 
-`createVuePartsRoot(factory)` and `createVuePart(factory, name)` are the factories the generated files use; call them yourself when a component's surface does not cover your layout — see [custom parts](/docs/vue/custom-parts).
+The generated files are built on the adapter's internal `usePrimitive`/`renderPart` pair, which is not public API yet — see [custom parts](/docs/vue/custom-parts) for what composition means in Vue today.

@@ -8,7 +8,6 @@ import { NumberInput } from "@ui-kit/solid";
 
 /** Empty: an emptied or unparseable field commits undefined on blur. */
 export function Example() {
-  const [value, setValue] = createSignal<number | undefined>(undefined);
   const [log, setLog] = createSignal("reported: no value");
   return (
     <div class="stack">
@@ -16,7 +15,6 @@ export function Example() {
         label="Optional width"
         min={0}
         onValueChange={(next) => {
-          setValue(next);
           setLog("reported: " + (next === undefined ? "no value" : String(next)));
         }}
       />

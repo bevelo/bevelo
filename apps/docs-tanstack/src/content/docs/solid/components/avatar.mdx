@@ -11,43 +11,9 @@ Avatar is a user's face — an image, or initials when there is none. A broken i
 
 `src` is the image URL, `alt` its description (empty for decorative), `name` supplies the initials fallback. `size` is `"sm"`, `"md"` or `"lg"`, `status` adds a presence indicator, `loading` defers the image until near the viewport, `onStatusChange` reports image load state, and `parts` renders the compound pieces for custom layouts.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
 ```tsx
 <Avatar src="/avatars/milo.png" alt="Milo" name="Milo" size="md" status="online" />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<Avatar src="/avatars/milo.png" alt="Milo" name="Milo" size="md" :status="'online'" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Avatar src="/avatars/milo.png" alt="Milo" name="Milo" size="md" status="online" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Avatar src="/avatars/milo.png" alt="Milo" name="Milo" size="md" status="online" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="web-components">
-
-```html
-<ui-avatar src="/avatars/milo.png" alt="Milo" name="Milo" size="md"></ui-avatar>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 ## The Fallback Is Automatic
 

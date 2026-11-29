@@ -5,14 +5,11 @@ description: "A trigger button and a listbox in a positioned panel: one choice, 
 
 <ComponentMeta component="select" />
 
-Select renders a trigger button and a listbox in a portalled, fixed-positioned panel. It follows the select-only combobox pattern: focus never enters the panel — the trigger keeps it and `aria-activedescendant` names the active row, so there is no focus trap to manage and no `Tab` into a listbox that does not take focus anyway.
+Select renders a trigger button and a listbox in a portalled, fixed-positioned panel. It follows the select-only combobox pattern: focus never enters the panel — the trigger keeps it and `aria-activedescendant` names the active row, so there is no focus trap to manage and no `Tab` into a listbox that does not take focus anyway. Use it when someone needs to choose one value, or a few, from a set; for free text with suggestions, that is [Autocomplete](/docs/components/autocomplete).
 
 ## Usage
 
 Pass `options` — `{ value, label }` rows, with optional `disabled`, `group` and `icon` — and `label` for the trigger's accessible name. `onValueChange` reports the selection; `placeholder` names an empty trigger.
-
-<FrameworkTabs>
-<FrameworkTab value="react">
 
 ```tsx
 <Select
@@ -27,64 +24,6 @@ Pass `options` — `{ value, label }` rows, with optional `disabled`, `group` an
 />
 ```
 
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<Select
-  label="Size"
-  :options="sizes"
-  default-value="medium"
-  :on-value-change="changed"
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Select
-  label="Size"
-  options={sizes}
-  defaultValue="medium"
-  onValueChange={changed}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Select
-  label="Size"
-  options={sizes}
-  defaultValue="medium"
-  onValueChange={(value) => console.log(value)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="web">
-
-```ts
-import { UiSelectElement } from "@ui-kit/web/elements/select";
-
-const select = new UiSelectElement();
-select.label = "Size";
-select.options = [
-  { value: "small", label: "Small" },
-  { value: "medium", label: "Medium" },
-  { value: "large", label: "Large" },
-];
-select.addEventListener("ui-change", (event) => {
-  console.log((event as CustomEvent).detail);
-});
-root.append(select);
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
 <ComponentExample name="select/basic"
   caption={"An uncontrolled select with a default and a clear button. The most recent selection or panel event is reported below."} />
 
@@ -92,9 +31,6 @@ root.append(select);
 
 By default the selection is one value. `multiple` turns it into a set: Enter, Space and clicks toggle the active row and leave the panel open, because a panel that closed on every choice could not express a second one. `selectAll` adds a select-all row above the options in multiple mode.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
 ```tsx
 <Select
   label="Toppings"
@@ -104,56 +40,6 @@ By default the selection is one value. `multiple` turns it into a set: Enter, Sp
   onValueChange={(value) => console.log(value)}
 />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<Select
-  label="Toppings"
-  multiple
-  :options="toppings"
-  placeholder="Choose toppings"
-  :on-value-change="changed"
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Select
-  label="Toppings"
-  multiple
-  options={toppings}
-  placeholder="Choose toppings"
-  onValueChange={changed}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Select
-  label="Toppings"
-  multiple
-  options={toppings}
-  placeholder="Choose toppings"
-  onValueChange={(value) => console.log(value)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="web">
-
-```ts
-select.multiple = true;
-select.placeholder = "Choose toppings";
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <ComponentExample name="select/multiple"
   caption={"multiple allows more than one row. Enter, Space and clicks toggle the active row and leave the panel open, because a panel that closed on every choice could not express a second one."} />
@@ -163,9 +49,6 @@ In multiple mode the trigger shows the chosen labels joined with commas.
 ## Controlled and Uncontrolled
 
 `defaultValue` seeds an uncontrolled selection; `value` makes it controlled, with `onValueChange` the only way in. The distinction that matters: `value={undefined}` means uncontrolled — a controlled select cannot represent "not yet chosen" by omission — while `null` is controlled and empty. Refusing a report leaves the trigger showing the old choice, which is what controlled means here.
-
-<FrameworkTabs>
-<FrameworkTab value="react">
 
 ```tsx
 const [value, setValue] = useState<string | string[] | null>("small");
@@ -178,79 +61,49 @@ const [value, setValue] = useState<string | string[] | null>("small");
 />
 ```
 
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<script setup>
-const value = ref("small");
-function changed(next) {
-  value.value = next ?? null;
-}
-</script>
-
-<Select label="Controlled size" :options="sizes" :value="value" :on-value-change="changed" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<script>
-  let value = $state("small");
-  function changed(next) {
-    value = next ?? null;
-  }
-</script>
-
-<Select label="Controlled size" options={sizes} value={value} onValueChange={changed} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-const [value, setValue] = createSignal<string | string[] | null>("small");
-
-<Select
-  label="Controlled size"
-  options={sizes}
-  value={value()}
-  onValueChange={(next) => setValue(next ?? null)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="web">
-
-```ts
-select.value = "small";
-select.addEventListener("ui-change", (event) => {
-  select.value = (event as CustomEvent).detail ?? null;
-});
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
 <ComponentExample name="select/controlled"
   caption={"The host owns value and applies what onValueChange reports. Refusing the report leaves the trigger showing the old choice, which is what controlled means here."} />
 
 ## Groups and Disabled Rows
 
-Give options a `group` to bucket consecutive rows under a `role="group"` heading with that label — a group named again later is a second section, matching how the data reads. `disabled` on an option announces the row but keeps it unreachable and unchoosable.
+Give options a `group` to bucket consecutive rows under a `role="group"` heading with that label — a group named again later is a second section, matching how the data reads. `disabled` on an option announces the row but keeps it unreachable and unchoosable. An option's `icon` renders beside its label; `valueIcon` on the select shows the chosen option's icon inside the trigger too, and `indicator` adds a check mark to the selected row.
 
 <ComponentExample name="select/groups"
   caption={"Options that share a group are wrapped in one labelled group, and a disabled row is rendered and announced but cannot be chosen or reached with the arrows."} />
 
 ## Clearing and the Panel
 
-`clearable` renders a × inside the trigger. It is pointer-only — there is no key that clears the selection — and reports through `onClear`. `open` and `onOpenChange` control the panel itself when the host needs to drive it.
+`clearable` renders a × inside the trigger that reports through `onClear`. The × is pointer-only, but Delete on the focused trigger is its keyboard path — claimed only while `clearable` is on and something is selected. `open` and `defaultOpen` decide whether the panel starts open or is controlled, and `onOpenChange` reports every change so the host can drive the panel itself. `placement` picks which side of the trigger the panel lands on and how it aligns.
 
-`disabled` on the select disables the trigger and keeps the panel from opening.
+`disabled` on the select disables the trigger and keeps the panel from opening; `readOnly` keeps the trigger focusable but refuses every change; `invalid` marks the trigger with `aria-invalid` and `data-invalid` for the stylesheet, while the message itself is the host's to render.
 
 <ComponentExample name="select/disabled"
   caption={"disabled removes the tab stop, refuses every key and click, and closes the panel if the prop arrives while it is open."} />
+
+## Searchable
+
+`searchable` puts a text field at the top of the panel and filters the rows by their labels as you type — matching is folded, so `cafe` reaches `Café`. Focus moves into the field on open and back to the trigger on close, and closing the panel clears the query. `status` is a string announced from a polite live region — a result count, or a loading note the host updates.
+
+```tsx
+<Select
+  label="Country"
+  searchable
+  options={countries}
+  status={loading ? "Loading" : `${results.length} results`}
+  onValueChange={(value) => console.log(value)}
+/>
+```
+
+## Controller
+
+`createSelectController()` gives a host the component's api — `open`, `close`, `toggle`, `clear`, `value`/`values` and `focus` — once the trigger is mounted. Pass it as `controller`; writes go through the same change callbacks a gesture does.
+
+```tsx
+const [select] = useState(createSelectController);
+
+<Select controller={select} label="Size" options={sizes} />
+<button type="button" onClick={() => select.open()}>Open</button>
+```
 
 ## Keyboard
 

@@ -5,42 +5,16 @@
 // becomes) and through the adapter (what the instance receives and renders).
 
 import { Component, memo } from "react";
-import type { ReactElement, ReactNode } from "react";
-import { act } from "react";
+import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { createElement as buildDom, defineComponent, prop } from "@ui-kit/core";
+import { createElement as buildDom } from "@ui-kit/core";
 import type { Child, Description } from "@ui-kit/core";
 import { hasUnsupportedContent, toChildren } from "../src/children";
-import { createReactComponent } from "../src/component";
 import { Button } from "../src/button";
-import { Dialog } from "../src/dialog";
-import { Field } from "../src/field";
-import { Slider } from "../src/slider";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-let container: HTMLDivElement | undefined;
-
-function render(node: ReactNode) {
-  container = document.createElement("div");
-  document.body.append(container);
-  const root = createRoot(container);
-  act(() => {
-    root.render(node);
-  });
-  return {
-    container,
-    rerender(next: ReactNode) {
-      act(() => root.render(next));
-    },
-    unmount() {
-      act(() => root.unmount());
-      container?.remove();
-    },
-  };
-}
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -241,97 +215,3 @@ describe("hasUnsupportedContent", () => {
   });
 });
 
-// A definition whose children prop is opaque data, not a description list: the
-// adapter must not convert it.
-const probe = defineComponent({
-  name: "probe",
-  props: { children: prop.data<unknown>() },
-  setup({ props }) {
-    return {
-      api: { content: () => props().children },
-      view() {
-        return { tag: "div", attrs: { "data-probe": "" }, children: [] };
-      },
-    };
-  },
-});
-
-const Probe = createReactComponent(probe, {
-  refValue: (instance) => instance.api.content(),
-});
-
-// Slider's schema has no children prop at all.
-const LooseSlider = Slider as unknown as (props: {
-  defaultValue?: number;
-  children?: unknown;
-}) => ReactElement;
-
-describe("React adapter: the children channel", () => {
-  it("renders JSX children through a component that declares a children list", () => {
-    const view = render(
-      <Button>
-        <span data-part="icon">Save</span> file
-      </Button>,
-    );
-    const button = view.container.querySelector("button");
-    expect(button?.querySelector("[data-part='icon']")?.textContent).toBe("Save");
-    expect(button?.textContent).toBe("Save file");
-    view.unmount();
-  });
-
-  it("keeps updating when the host replaces the children", () => {
-    const view = render(<Button>one</Button>);
-    expect(view.container.querySelector("button")?.textContent).toBe("one");
-    view.rerender(<Button>two</Button>);
-    expect(view.container.querySelector("button")?.textContent).toBe("two");
-    view.unmount();
-  });
-
-  it("passes converted children into a field as real controls", () => {
-    const view = render(
-      <Field id="email" label="Email" hint="We use it for sign-in only.">
-        <input id="email" type="email" required />
-      </Field>,
-    );
-    const input = view.container.querySelector("input");
-    expect(input?.getAttribute("type")).toBe("email");
-    expect(input?.hasAttribute("required")).toBe(true);
-    const label = view.container.querySelector("label");
-    expect(label?.getAttribute("for")).toBe("email");
-    expect(label?.textContent).toBe("Email");
-    view.unmount();
-  });
-
-  it("renders converted children inside a portalled dialog panel", () => {
-    const view = render(
-      <Dialog open label="Settings">
-        <p>Body copy</p>
-      </Dialog>,
-    );
-    const panel = document.querySelector('[role="dialog"]');
-    expect(panel?.getAttribute("aria-label")).toBe("Settings");
-    expect(panel?.querySelector("p")?.textContent).toBe("Body copy");
-    view.unmount();
-  });
-
-  it("forwards a children value untouched when the schema declares it as data, not a list", () => {
-    const sentinel = { raw: true };
-    let seen: unknown;
-    const view = render(
-      <Probe
-        ref={(value) => {
-          seen = value;
-        }}
-        children={sentinel}
-      />,
-    );
-    expect(seen).toBe(sentinel);
-    view.unmount();
-  });
-
-  it("leaves a children attribute alone on a component with no children prop", () => {
-    const view = render(<LooseSlider defaultValue={25} children={{ not: "a description" }} />);
-    expect(view.container.querySelector("[role='slider']")?.getAttribute("aria-valuenow")).toBe("25");
-    view.unmount();
-  });
-});

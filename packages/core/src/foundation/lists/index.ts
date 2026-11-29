@@ -142,3 +142,13 @@ export type {
   TreeMove,
   TreeIntent,
 } from "./tree-collection";
+export { moveTreeNode, validateTreeMove } from "./tree-reorder";
+export type {
+  TreeDropPosition,
+  TreeMoveConstraint,
+  TreeMoveRejection,
+  TreeMoveRequest,
+  TreeMoveValidation,
+} from "./tree-reorder";
+export { comboboxCreateText, comboboxEffectiveQuery, comboboxSelectedLabel } from "./combobox-text";
+export type { ComboboxTextOption } from "./combobox-text";

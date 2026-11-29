@@ -97,7 +97,8 @@ export interface Machine<
 
 export interface MachineOptions<
   States extends StateName,
-  Context,
+  // Positional arity only: the spec carries the context type, the options never read it.
+  _Context,
   Events extends object,
 > {
   /** Called when an event arrives that the current state does not declare. */

@@ -1107,6 +1107,163 @@ try {
     );
   }
 
+  // Composable behavior probes: the bindings themselves in real layout and with real focus,
+  // not behind a primitive. jsdom proves the event contracts; this page proves the facts only
+  // Chrome can supply: pointer coordinates, focus traversal and text layout.
+  await page.goto(origin + "/?behavior-probes", { waitUntil: "networkidle" });
+  await page.waitForSelector("[data-behavior-probes]");
+
+  const caretFacts = await page.evaluate(() => {
+    const field = document.querySelector("[data-caret-field]");
+    const panel = document.querySelector("[data-caret-panel]");
+    const anchor = document.querySelector("[data-mention-anchor]");
+    const readout = document.querySelector("[data-caret-readout]");
+    if (!(field instanceof HTMLElement) || !(panel instanceof HTMLElement) || !(anchor instanceof HTMLElement) || !(readout instanceof HTMLElement)) return null;
+    const fieldRect = field.getBoundingClientRect();
+    const panelRect = panel.getBoundingClientRect();
+    return {
+      startX: Number(readout.getAttribute("data-start-x")),
+      endX: Number(readout.getAttribute("data-end-x")),
+      endY: Number(readout.getAttribute("data-end-y")),
+      anchorLeft: Number.parseFloat(anchor.style.left),
+      anchorTop: Number.parseFloat(anchor.style.top),
+      fieldWidth: fieldRect.width,
+      panelTop: panelRect.top,
+      panelWidth: panelRect.width,
+    };
+  });
+  check(
+    "browser caret measurement moves with real text layout",
+    caretFacts !== null && caretFacts.endX > caretFacts.startX + 80 && Math.abs(caretFacts.anchorLeft - caretFacts.endX) < 2 && Math.abs(caretFacts.anchorTop - caretFacts.endY) < 2,
+    JSON.stringify(caretFacts),
+  );
+  check(
+    "browser caret panel receives real layout",
+    caretFacts !== null && caretFacts.panelWidth > 0 && caretFacts.panelTop > caretFacts.endY,
+    JSON.stringify(caretFacts),
+  );
+
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(60);
+  const caretPanelAfterEscape = await page.locator("[data-caret-panel]").count();
+  check("Escape closes the caret panel in the browser", caretPanelAfterEscape === 0, String(caretPanelAfterEscape));
+
+  await page.locator('[data-probe-tabs] [data-tabs-tab][data-value="one"]').click();
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(40);
+  const tabFacts = await page.evaluate(() => {
+    const tabs = [...document.querySelectorAll('[data-probe-tabs] [data-tabs-tab]')];
+    const selected = tabs.find((tab) => tab.getAttribute("aria-selected") === "true");
+    return {
+      selected: selected?.getAttribute("data-value"),
+      active: document.activeElement?.getAttribute("data-value"),
+      tabstops: tabs.map((tab) => tab.getAttribute("tabindex")).join(","),
+      twoPanelHidden: document.querySelector('[data-probe-tabs] [data-tabs-panel][data-value="two"]')?.hasAttribute("hidden"),
+    };
+  });
+  check(
+    "browser tabs move focus and selection with one arrow",
+    tabFacts.selected === "two" && tabFacts.active === "two" && tabFacts.tabstops === "-1,0,-1" && tabFacts.twoPanelHidden === false,
+    JSON.stringify(tabFacts),
+  );
+
+  await page.locator('[data-probe-radio] [data-radio][data-value="small"]').click();
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(40);
+  const radioFacts = await page.evaluate(() => {
+    const radios = [...document.querySelectorAll('[data-probe-radio] [data-radio]')];
+    return {
+      checked: radios.find((radio) => radio.getAttribute("aria-checked") === "true")?.getAttribute("data-value"),
+      active: document.activeElement?.getAttribute("data-value"),
+      tabstops: radios.map((radio) => radio.getAttribute("tabindex")).join(","),
+    };
+  });
+  check(
+    "browser radio arrows move and select in one gesture",
+    radioFacts.checked === "medium" && radioFacts.active === "medium" && radioFacts.tabstops === "-1,0,-1",
+    JSON.stringify(radioFacts),
+  );
+
+  const toolbarButtons = page.locator("[data-probe-toolbar] button");
+  await toolbarButtons.first().click();
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(30);
+  const afterFirstToolbarArrow = await page.evaluate(() => document.activeElement?.textContent);
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(30);
+  const afterSecondToolbarArrow = await page.evaluate(() => document.activeElement?.textContent);
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(30);
+  const toolbarFacts = await page.evaluate(() => ({
+    active: document.activeElement?.textContent,
+    tabstops: [...document.querySelectorAll("[data-probe-toolbar] button")].map((button) => button.getAttribute("tabindex")).join(","),
+    pressed: [...document.querySelectorAll("[data-probe-toolbar] [data-toggle-group-item]")].map((button) => button.getAttribute("aria-pressed")).join(","),
+  }));
+  check(
+    "browser toolbar arrows cross plain and nested toggle controls",
+    afterFirstToolbarArrow === "bold" && afterSecondToolbarArrow === "italic" && toolbarFacts.active === "paste" && toolbarFacts.tabstops === "-1,-1,-1,0" && toolbarFacts.pressed === "false,false",
+    JSON.stringify({ afterFirstToolbarArrow, afterSecondToolbarArrow, ...toolbarFacts }),
+  );
+  await page.locator('[data-probe-toolbar] [data-toggle-group-item][data-value="bold"]').click();
+  const boldPressed = await page.locator('[data-probe-toolbar] [data-toggle-group-item][data-value="bold"]').getAttribute("aria-pressed");
+  check("browser toolbar toggle state stays independent of focus movement", boldPressed === "true", String(boldPressed));
+
+  const hoverAnchor = page.locator("[data-hover-anchor]");
+  const hoverPanel = page.locator("[data-hover-panel]");
+  const hoverAnchorBox = await hoverAnchor.boundingBox();
+  if (hoverAnchorBox === null) {
+    check("the hover probe has layout", false);
+  } else {
+    await page.mouse.move(hoverAnchorBox.x + hoverAnchorBox.width / 2, hoverAnchorBox.y + hoverAnchorBox.height / 2);
+    await page.waitForFunction(() => document.querySelector("[data-hover-panel]")?.getAttribute("data-state") === "open");
+    const hoverPanelBox = await hoverPanel.boundingBox();
+    if (hoverPanelBox === null) {
+      check("the open hover panel has layout", false);
+    } else {
+      const corridorX = hoverAnchorBox.x + hoverAnchorBox.width + 14;
+      const corridorY = hoverAnchorBox.y + hoverAnchorBox.height / 2;
+      await page.mouse.move(corridorX, corridorY, { steps: 4 });
+      await page.waitForTimeout(220);
+      const openInCorridor = await hoverPanel.getAttribute("data-state");
+      check("safe traversal keeps the popup open in the real pointer corridor", openInCorridor === "open", String(openInCorridor));
+
+      await page.mouse.move(corridorX, hoverAnchorBox.y - 24, { steps: 3 });
+      await page.waitForTimeout(190);
+      const closedOutsideCorridor = await hoverPanel.getAttribute("data-state");
+      check("leaving the safe corridor starts the normal close", closedOutsideCorridor === "closed", String(closedOutsideCorridor));
+
+      await page.mouse.move(hoverAnchorBox.x + hoverAnchorBox.width / 2, hoverAnchorBox.y + hoverAnchorBox.height / 2);
+      await page.waitForFunction(() => document.querySelector("[data-hover-panel]")?.getAttribute("data-state") === "open");
+      await page.mouse.move(hoverPanelBox.x + 10, hoverPanelBox.y + 10, { steps: 8 });
+      await page.waitForTimeout(160);
+      const openInPanel = await hoverPanel.getAttribute("data-state");
+      check("crossing into the panel completes traversal without a close", openInPanel === "open", String(openInPanel));
+    }
+  }
+
+  const gamma = page.locator('[data-tree-probe] [data-id="gamma"]');
+  const beta = page.locator('[data-tree-probe] [data-id="beta"]');
+  await gamma.scrollIntoViewIfNeeded();
+  const gammaBox = await gamma.boundingBox();
+  const betaBox = await beta.boundingBox();
+  if (gammaBox === null || betaBox === null) {
+    check("the tree reorder probe has rows with layout", false);
+  } else {
+    await page.mouse.move(gammaBox.x + 40, gammaBox.y + gammaBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(betaBox.x + 40, betaBox.y + 5, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(80);
+    const treeOrder = await page.locator("[data-tree-order]").getAttribute("data-order");
+    check(
+      "browser tree pointer drag commits a structural before-drop",
+      treeOrder === "alpha,alpha-child,gamma,beta",
+      String(treeOrder),
+    );
+  }
+
+  await page.screenshot({ path: join(out, "behavior-probes.png") });
+
   check("no page errors in that walk", errors.length === 0, errors.slice(0, 3).join(" | "));
 } finally {
   await browser.close();
@@ -1118,5 +1275,5 @@ if (failures.length > 0) {
   for (const failure of failures) console.error("  - " + failure);
   process.exit(1);
 }
-console.log("examples: the gallery, a kanban drag between columns, a handle-only drag, a layout morph, a sortable reorder, a launch throw, a cancelled layout pass, the canvas camera and its scrollbars, the two-axis sheet, the canvas board, and its connectors (anchors and curves), text, export and picture pages (crop, mask, filter) all work in Chrome");
+console.log("examples: the gallery, a kanban drag between columns, a handle-only drag, a layout morph, a sortable reorder, a launch throw, a cancelled layout pass, the canvas camera and its scrollbars, the two-axis sheet, the canvas board, and its connectors (anchors and curves), text, export and picture pages (crop, mask, filter), and the composable behavior probes all work in Chrome");
 console.log("screenshots: test-results/engine-examples/");

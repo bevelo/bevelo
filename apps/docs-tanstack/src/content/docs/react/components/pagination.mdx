@@ -5,14 +5,11 @@ description: "Page controls for a long list — previous/next, numbered pages an
 
 <ComponentMeta component="pagination" />
 
-Pagination is the page control for a long list — previous/next, numbered pages and ellipsis for gaps. The host owns the page count and the current page; the component reports the requested page.
+Pagination is the page control for a long list — first/last and previous/next steps, numbered pages and ellipsis for gaps. The host owns the page count and the current page; the component reports the requested page, already clamped.
 
 ## Usage
 
-`pageCount` is the total pages, `page`/`defaultPage` the current one (controlled/uncontrolled), `onPageChange` reports the request. `siblingCount` sets how many pages show on each side of the current (default 1), `disabled` disables the whole control, and `label` names the nav.
-
-<FrameworkTabs>
-<FrameworkTab value="react">
+`pageCount` is the total pages and is treated as at least one when absent or below one. `page`/`defaultPage` are the current page — controlled and uncontrolled respectively — and `onPageChange` reports the next one; `onChange` is the older name. `siblingCount` is how many pages show on each side of the current one (1 by default), `disabled` disables the whole control, and `label` names the nav.
 
 ```tsx
 <Pagination
@@ -23,45 +20,31 @@ Pagination is the page control for a long list — previous/next, numbered pages
 />
 ```
 
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<Pagination :page="page" :page-count="pageCount" :sibling-count="1" :on-page-change="go" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Pagination {page} pageCount={pageCount} siblingCount={1} onPageChange={go} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Pagination
-  page={page()}
-  pageCount={pageCount}
-  siblingCount={1}
-  onPageChange={setPage}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
-<Callout>
-Web components do not ship a pagination element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
-
-## The Host Owns the Count
-
-`pageCount` is required truth — the component does not know how many pages exist, it only knows how to ask for one. `siblingCount` controls the density: 1 shows current ±1 plus first/last, higher values show more neighbors before ellipsis appears. `page` outside the range is clamped to the valid set.
-
 <ComponentExample name="pagination/basic"
   caption={"Eight pages with the page held in the host. Pressing a number, Previous or Next reports the new page, and the nav re-renders from it."} />
+
+## The Host Owns the Page
+
+`pageCount` is the host's truth: the component does not know how many pages exist, only how to ask for one. A `page` outside `1..pageCount` is clamped before rendering, and every report is a clamped whole page, so a stale page from a shrunken result set cannot render an empty nav or be reported back. `defaultPage` seeds the uncontrolled case.
+
+`pageCount` below one is treated as one, because a pagination always names a page; with a single page every step is disabled. `label` defaults to “Pagination”.
+
+```tsx
+const [page, setPage] = useState(1);
+
+<Pagination page={page} pageCount={10} onPageChange={setPage} />
+```
+
+<ComponentExample name="pagination/clamped"
+  caption={"The host holds 999 for a five-page list. The nav renders page 5 and clamps, rather than rendering nothing; the first press reports the clamped page back to the host."} />
+
+## Siblings and Truncation
+
+`siblingCount` controls the density: 1 shows the current page ±1 plus the first and last page, and higher values show more neighbours before ellipsis appears. The first and last page are always shown; with `2 * siblingCount + 5` pages or fewer every page is shown and no ellipsis appears. Near an end the window expands into the free slots, and a gap of a single page shows that page instead of an ellipsis.
+
+```tsx
+<Pagination pageCount={24} defaultPage={12} siblingCount={2} />
+```
 
 <ComponentExample name="pagination/truncated"
   caption={"Twenty-four pages with page 12 current: the first and last pages stay, one neighbour on each side of the current page is shown, and both gaps become ellipses."} />
@@ -69,11 +52,61 @@ Web components do not ship a pagination element yet; the snippets cover React, V
 <ComponentExample name="pagination/siblings"
   caption={"The same page and page count with siblingCount 0 and 2. The number is how many pages sit on each side of the current one, in addition to the first and the last."} />
 
-<ComponentExample name="pagination/clamped"
-  caption={"The host holds 999 for a five-page list. The nav renders page 5 and clamps, rather than rendering nothing; the first press reports the clamped page back to the host."} />
+## Steps and Ellipsis
+
+The nav always renders First, Previous, the page numbers, Next and Last. A step at either end is natively disabled, so it cannot be pressed. The ellipsis is not a control: it is an `aria-hidden` mark in a list item carrying `data-ellipsis`, read as nothing rather than as a button.
+
+## Disabled
+
+`disabled` marks the nav `aria-disabled` and disables every control, leaving no tab stop anywhere in the landmark. It also refuses a page change from the controller.
 
 <ComponentExample name="pagination/disabled"
   caption={"A disabled nav is one landmark with every control disabled: nothing can be pressed and no page button is in the tab order."} />
+
+## Controller
+
+Create one with `createPaginationController()` and pass it as `controller`. `goTo(page)` reports the page through `onPageChange` exactly as a press would; `focusPage(page)` moves the tab stop and asks the adapter to focus that page button; `trackFocus(page)` records focus a page button already received. A call while no nav is mounted throws.
+
+```tsx
+import { useState } from "react";
+import { Pagination, createPaginationController } from "@ui-kit/react";
+
+const [controller] = useState(createPaginationController);
+
+<>
+  <button type="button" onClick={() => controller.goTo(5)}>
+    Go to page 5
+  </button>
+  <Pagination pageCount={10} controller={controller} onPageChange={(page) => console.log(page)} />
+</>
+```
+
+## Your Own Markup
+
+`paginationRange(page, pageCount, siblingCount)` is the pure range the nav renders, exported from `@ui-kit/core`. It returns page and ellipsis entries and runs anywhere, so a host can build a control that is not a list of page buttons:
+
+```tsx
+import { paginationRange } from "@ui-kit/core";
+
+const [page, setPage] = useState(12);
+const items = paginationRange(page, 24, 2);
+
+{items.map((item) =>
+  item.type === "page" ? (
+    <button key={item.page} type="button" onClick={() => setPage(item.page)}>
+      {item.page}
+    </button>
+  ) : (
+    <span key={"ellipsis-" + item.side} aria-hidden="true">
+      …
+    </span>
+  ),
+)}
+```
+
+## Styling
+
+The nav is a `navigation` landmark named by `label`, so assistive technology can list it with the page's other landmarks. It carries `data-slot="pagination"`, each row `data-slot="pagination-item"`, the numbered buttons `data-slot="pagination-link"`, and the steps their own `data-slot` names. The current page carries `aria-current="page"` and `data-current`; a step at its end carries `aria-disabled`, the native `disabled` attribute and `data-state="disabled"`. The page count and current page are also published as `data-page-count` and `data-page` on the nav.
 
 ## Keyboard
 

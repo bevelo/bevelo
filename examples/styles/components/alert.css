@@ -1,4 +1,5 @@
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
+
   /* A message in a bordered surface. Flat children — icon, slot, host
      content, title, description, close — so the box is a grid; only
      destructive spends the palette's one hue, like meter and progress. */
@@ -24,10 +25,9 @@
 
     &[data-variant="destructive"] {
       background: var(--danger-tint);
-      box-shadow: inset 0 0 0 1px
-        color-mix(in oklab, var(--danger) 30%, transparent);
+      box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--danger) 30%, transparent);
 
-      & > [data-slot="alert-icon"] {
+      &>[data-slot="alert-icon"] {
         color: var(--danger);
       }
     }
@@ -37,11 +37,11 @@
     &:not(:has(> [data-slot="alert-icon"])) {
       grid-template-columns: minmax(0, 1fr) auto;
 
-      & > :not([data-slot="alert-close"]) {
+      &> :not([data-slot="alert-close"]) {
         grid-column: 1;
       }
 
-      & > [data-slot="alert-close"] {
+      &>[data-slot="alert-close"] {
         grid-column: 2;
       }
     }
@@ -50,12 +50,10 @@
       grid-template-columns: auto minmax(0, 1fr);
     }
 
-    &:not(:has(> [data-slot="alert-icon"])):not(
-        :has(> [data-slot="alert-close"])
-      ) {
+    &:not(:has(> [data-slot="alert-icon"])):not( :has(> [data-slot="alert-close"])) {
       grid-template-columns: minmax(0, 1fr);
 
-      & > * {
+      &>* {
         grid-column: 1;
       }
     }
@@ -69,16 +67,23 @@
     justify-content: center;
     color: var(--muted);
 
-    & > svg {
+    &>svg {
       width: var(--size-icon);
       height: var(--size-icon);
     }
   }
 
-  [data-slot="alert"]
-    > :not([data-slot="alert-icon"]):not([data-slot="alert-close"]) {
-    grid-column: 2;
+  [data-slot="alert"]> :not([data-slot="alert-icon"]):not([data-slot="alert-close"]) {
     min-width: 0;
+  }
+
+  /* Only the form with an icon has a leading column, so only that form puts the text
+     in column 2. Stated for every form, this rule used to land after the no-icon
+     groups, match with the same specificity, and win: a one-column alert pushed its
+     title into a second implicit column, leaving an empty 95px first column while the
+     text sat in a 167px second one. */
+  [data-slot="alert"]:has(> [data-slot="alert-icon"])> :not([data-slot="alert-icon"]):not([data-slot="alert-close"]) {
+    grid-column: 2;
   }
 
   [data-slot="alert-title"] {

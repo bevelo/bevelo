@@ -11,49 +11,9 @@ Checkbox comes in one of two host shapes: a native `input[type=checkbox]` inside
 
 `label` is the only visible text — there is no way to render arbitrary content inside it from the props. `defaultChecked` seeds an uncontrolled box; `onCheckedChange` reports each toggle.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
 ```tsx
 <Checkbox label="Email me a weekly summary" defaultChecked onCheckedChange={setChecked} />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<Checkbox label="Email me a weekly summary" :default-checked="true" :on-checked-change="changed" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Checkbox label="Email me a weekly summary" defaultChecked={true} onCheckedChange={changed} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Checkbox label="Email me a weekly summary" defaultChecked onCheckedChange={setChecked} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="web">
-
-```html
-<ui-checkbox label="Email me a weekly summary" default-checked></ui-checkbox>
-```
-
-```ts
-checkbox.addEventListener("ui-change", (event) => {
-  console.log((event as CustomEvent).detail);
-});
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <ComponentExample name="checkbox/basic"
   caption={"An uncontrolled checkbox marked checked by default, with onCheckedChange reporting what the box became."} />
@@ -80,61 +40,11 @@ A disabled checkbox differs too: the native shape uses the `disabled` attribute 
 
 A present `checked` makes the box controlled and wins outright. A press still reports the next value through `onCheckedChange`, but the box only moves when the host writes `checked` back.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-const [checked, setChecked] = useState(true);
-
-<Checkbox label="Subscribe" checked={checked} onCheckedChange={setChecked} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<script setup>
-const checked = ref(true);
-function changed(next) {
-  checked.value = next;
-}
-</script>
-
-<Checkbox label="Subscribe" :checked="checked" :on-checked-change="changed" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<script>
-  let checked = $state(true);
-</script>
-
-<Checkbox label="Subscribe" checked={checked} onCheckedChange={(next) => (checked = next)} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
 ```tsx
 const [checked, setChecked] = createSignal(true);
 
 <Checkbox label="Subscribe" checked={checked()} onCheckedChange={setChecked} />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="web">
-
-```ts
-checkbox.checked = true;
-checkbox.addEventListener("ui-change", (event) => {
-  checkbox.checked = (event as CustomEvent).detail as boolean;
-});
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <ComponentExample name="checkbox/controlled"
   caption={"checked is owned by the host. The toggle is reported, not applied: the box moves only because the callback writes the new value back."} />

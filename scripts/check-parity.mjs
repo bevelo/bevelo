@@ -10,10 +10,10 @@
 // unchecked. The defect was not in any component; it was that "covered" was
 // defined by a hand-maintained list instead of by the component directory.
 //
-// This gate makes the component directory the definition. For every file in
-// `packages/core/src/components` it asserts the surfaces agree:
+// This gate makes the primitive directory the definition. For every primitive in
+// `packages/core/src/primitives` it asserts the surfaces agree:
 //
-//   core        packages/core/src/components/<name>.ts        (the definition)
+//   core        packages/core/src/primitives/<name>.ts        (the definition)
 //   react       packages/react/src/<name>.tsx                 (the host wrapper)
 //   example     examples/src/components/<name>.tsx            (the gates' input)
 //
@@ -28,7 +28,7 @@
 //
 // Run as part of `pnpm verify`: `pnpm check:parity`.
 
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -39,25 +39,25 @@ const root = join(fileURLToPath(new URL(".", import.meta.url)), "..");
  *
  * An entry here means "this cannot be shown as a standalone demo", not "nobody
  * wrote one yet". `attached-tabs` needs host markup that already exists;
- * `sortable-engine` is the machine `sortable` is built on and has no surface of
- * its own; `direction` is a provider whose only visible effect is on its
- * descendants.
+ * `sortable-engine` is the machine `sortable` is built on, so `sortable`'s own
+ * demo is the one that exercises it; `direction` is a provider whose only
+ * visible effect is on its descendants.
  */
 const INTERNAL = new Map([
   ["attached-tabs", "a behaviour for markup the host already wrote; there is no element to demo"],
-  ["sortable-engine", "the interaction machine under `sortable`; it renders nothing"],
+  ["sortable-engine", "the interaction machine under `sortable`; `sortable`'s demo mounts it"],
+  ["sortable-strict", "the strict facade `sortable` composes with; `sortable`'s demo mounts it"],
+  ["sortable-board-strict", "the strict facade `sortable-board` composes with; the board demo mounts it"],
 ]);
 
 /**
  * Components with no React wrapper, each with why.
  *
  * `attached-tabs` attaches to markup a host wrote in any framework, so a React
- * wrapper would be a second contract over the same function; `sortable-engine`
- * is reached through `sortable`'s wrapper.
+ * wrapper would be a second contract over the same function.
  */
 const NO_WRAPPER = new Map([
   ["attached-tabs", "an attaching behaviour: the host calls attach() itself, in any framework"],
-  ["sortable-engine", "reached through `sortable`'s wrapper; it has no host surface of its own"],
 ]);
 
 /** The React wrappers whose names differ from the core component's. */
@@ -65,13 +65,19 @@ const WRAPPER_ALIASES = new Map([
   ["switch-control", "switch"],
 ]);
 
-/** The core definitions: one file per component, ignoring tests and helpers. */
+/** The core definitions: every primitive the primitives directory declares. */
 function coreComponents() {
-  const dir = join(root, "packages/core/src/components");
-  return readdirSync(dir)
-    .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
-    .map((file) => file.slice(0, -3))
-    .sort();
+  const dir = join(root, "packages/core/src/primitives");
+  const names = new Set();
+  for (const file of readdirSync(dir)) {
+    if (!file.endsWith(".ts") || file.endsWith(".test.ts")) continue;
+    const source = readFileSync(join(dir, file), "utf8");
+    for (const match of source.matchAll(/export const ([a-z][A-Za-z0-9]*)Primitive\s*=\s*definePrimitive/gu)) {
+      // camelCase factory name to the component's kebab-case: alertDialog → alert-dialog.
+      names.add(match[1].replace(/([a-z0-9])([A-Z])/gu, "$1-$2").toLowerCase());
+    }
+  }
+  return [...names].sort();
 }
 
 /** The React wrapper file for a component, honouring the two naming rules. */

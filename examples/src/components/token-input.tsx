@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { TokenInput } from "@ui-kit/react";
-import type { Token } from "@ui-kit/core/token-input";
+import type { PrimitiveToken as Token } from "@ui-kit/core/token-input";
 import type { ComponentDoc } from "../types";
 
 const teams = ["design", "design system", "engineering", "accessibility", "api"] as const;

@@ -1,4 +1,4 @@
-import { Loader, Spinner } from "@ui-kit/react";
+import { Loader } from "@ui-kit/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

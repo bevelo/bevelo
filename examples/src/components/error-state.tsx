@@ -1,4 +1,4 @@
-import { Button, ErrorState } from "@ui-kit/react";
+import { ErrorState } from "@ui-kit/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {

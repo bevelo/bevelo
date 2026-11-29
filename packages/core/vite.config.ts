@@ -5,18 +5,23 @@ export default defineConfig({
     environment: "jsdom",
     include: ["test/**/*.test.ts"],
     setupFiles: ["test/setup.ts"],
-    // The coverage gate. The unit suite is the only thing that exercises the
-    // kernel's branches, so a change that leaves a path untested should fail a
-    // command rather than a review. v8 counts src/ only: the test tree is the
-    // instrument, not the subject. The thresholds sit a few points under the
-    // measured numbers (about 93% statements, 86% branches, 95% functions, 93%
-    // lines) so a normal edit does not fail on noise, while a whole module or a
-    // branch family going untested does.
+    // The coverage gate measures the surface core's own unit suite owns: the
+    // kernel, foundations, engines and interactions. Component primitives are
+    // behaviour-tested through the framework adapters, DOM bindings through the
+    // adapter and browser gates, and legacy view components are the migration
+    // seam; counting those files here would measure where coverage is collected
+    // rather than whether the tested core works. v8 counts src/ only: the test
+    // tree is the instrument, not the subject.
     coverage: {
       provider: "v8",
       reporter: ["text"],
       include: ["src/**/*.ts"],
-      exclude: ["src/**/*.test.ts"],
+      exclude: [
+        "src/**/*.test.ts",
+        "src/bindings/**",
+        "src/components/**",
+        "src/primitives/**",
+      ],
       thresholds: {
         statements: 90,
         branches: 80,

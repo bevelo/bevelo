@@ -24,6 +24,7 @@
     "./drawer": "./src/drawer.tsx",
     "./field": "./src/field.tsx",
     "./file-input": "./src/file-input.tsx",
+    "./headless": "./src/headless.tsx",
     "./hover-card": "./src/hover-card.tsx",
     "./image-cropper": "./src/image-cropper.tsx",
     "./input": "./src/input.tsx",
@@ -50,6 +51,9 @@
     "./separator": "./src/separator.tsx",
     "./slider": "./src/slider.tsx",
     "./sortable": "./src/sortable.tsx",
+    "./sortable-engine": "./src/sortable-engine.tsx",
+    "./sortable-strict": "./src/sortable-strict.tsx",
+    "./sortable-board-strict": "./src/sortable-board-strict.tsx",
     "./switch": "./src/switch.tsx",
     "./table": "./src/table.tsx",
     "./tabs": "./src/tabs.tsx",
@@ -67,7 +71,28 @@
     "./trigger-menu": "./src/trigger-menu.tsx",
     "./virtual-list": "./src/virtual-list.tsx",
     "./waterfall-chart": "./src/waterfall-chart.tsx",
-    "./waterfall": "./src/waterfall.tsx"
+    "./waterfall": "./src/waterfall.tsx",
+    "./alert": "./src/alert.tsx",
+    "./aspect-ratio": "./src/aspect-ratio.tsx",
+    "./badge": "./src/badge.tsx",
+    "./breadcrumb": "./src/breadcrumb.tsx",
+    "./card": "./src/card.tsx",
+    "./context-menu": "./src/context-menu.tsx",
+    "./direction": "./src/direction.tsx",
+    "./empty-state": "./src/empty-state.tsx",
+    "./error-state": "./src/error-state.tsx",
+    "./icon-button": "./src/icon-button.tsx",
+    "./image": "./src/image.tsx",
+    "./input-group": "./src/input-group.tsx",
+    "./item": "./src/item.tsx",
+    "./kbd": "./src/kbd.tsx",
+    "./loader": "./src/loader.tsx",
+    "./native-select": "./src/native-select.tsx",
+    "./sheet": "./src/sheet.tsx",
+    "./sidebar": "./src/sidebar.tsx",
+    "./skeleton": "./src/skeleton.tsx",
+    "./spinner": "./src/spinner.tsx",
+    "./steps": "./src/steps.tsx"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
@@ -79,6 +104,10 @@
   },
   "dependencies": {
     "@ui-kit/core": "workspace:*",
-    "@ui-kit/icons": "workspace:*"
+    "@ui-kit/dom": "workspace:*",
+    "@ui-kit/dnd": "workspace:*",
+    "@ui-kit/icons": "workspace:*",
+    "@ui-kit/motion": "workspace:*",
+    "@ui-kit/virtual": "workspace:*"
   }
 }

@@ -1,5 +1,17 @@
 import { useState } from "react";
-import { ColorPicker } from "@ui-kit/react";
+import {
+  ColorPicker,
+  ColorPickerAlphaThumb,
+  ColorPickerArea,
+  ColorPickerAreaThumb,
+  ColorPickerEyeDropper,
+  ColorPickerInput,
+  ColorPickerSlider,
+  ColorPickerSliderThumb,
+  ColorPickerSwatch,
+  ColorPickerSwatches,
+  ColorPickerSwatchItem,
+} from "@ui-kit/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {
@@ -140,6 +152,126 @@ export const doc: ComponentDoc = {
         "A disabled picker cannot open from the trigger or from the api, and the trigger is a disabled button with aria-disabled. The colour is still shown.",
       render() {
         return <ColorPicker label="Locked colour" defaultValue="#64748b" disabled />;
+      },
+    },
+    {
+      id: "color-picker-format-rgb",
+      title: "Reported as rgb()",
+      description:
+        "format changes what the trigger reads and what the field accepts, not what the component reports: the log stays normalised hex while the trigger shows rgb().",
+      render() {
+        const [color, setColor] = useState("#3b82f6");
+        return (
+          <div className="stack">
+            <ColorPicker label="Accent" format="rgb" defaultValue="#3b82f6" onValueChange={setColor} />
+            <p className="muted" data-log>
+              reported: {color}
+            </p>
+          </div>
+        );
+      },
+    },
+    {
+      id: "color-picker-format-hsl",
+      title: "Reported as hsl()",
+      description:
+        "The third format the kit writes. The value a host stores is the same string in every case, so switching the display never changes what is saved.",
+      render() {
+        const [color, setColor] = useState("#22c55e");
+        return (
+          <div className="stack">
+            <ColorPicker label="Accent" format="hsl" defaultValue="#22c55e" onValueChange={setColor} />
+            <p className="muted" data-log>
+              reported: {color}
+            </p>
+          </div>
+        );
+      },
+    },
+    {
+      id: "color-picker-swatches",
+      title: "Swatches",
+      description:
+        "Six presets inside the panel, each a button that commits a colour. The swatch matching the current value carries data-selected, so a host stylesheet can ring it.",
+      render() {
+        const [color, setColor] = useState("#0d63f8");
+        return (
+          <div className="stack">
+            <ColorPicker
+              label="Brand colour"
+              defaultValue="#0d63f8"
+              presets={["#0d63f8", "#ff0088", "#4ff0b7", "#9911ff", "#fff312", "#0cdcf7"]}
+              onValueChange={setColor}
+            />
+            <p className="muted" data-log>
+              reported: {color}
+            </p>
+          </div>
+        );
+      },
+    },
+    {
+      id: "color-picker-composed",
+      title: "Composed",
+      description:
+        "The parts are the picker: area, hue and alpha tracks, a screen eyedropper, the swatch, a format selector and the presets. Nothing is behind a trigger, so this is the form for a settings panel where the colour is always visible.",
+      render() {
+        const [value, setValue] = useState("#0ea5e9");
+        const [format, setFormat] = useState<"hex" | "rgb" | "hsl" | "oklch">("hex");
+        return (
+          <div className="stack">
+            <ColorPicker
+              label="Brand colour"
+              format={format}
+              value={value}
+              onValueChange={setValue}
+            >
+              <ColorPickerArea>
+                <ColorPickerAreaThumb />
+              </ColorPickerArea>
+              <div className="row">
+                <ColorPickerEyeDropper aria-label="Pick from screen" />
+                <div data-slot="color-picker-sliders">
+                  <ColorPickerSlider channel="hue">
+                    <ColorPickerSliderThumb />
+                  </ColorPickerSlider>
+                  <ColorPickerSlider channel="alpha">
+                    <ColorPickerAlphaThumb />
+                  </ColorPickerSlider>
+                </div>
+                <ColorPickerSwatch />
+              </div>
+              <div className="row">
+                <select
+                  aria-label="Format"
+                  value={format}
+                  onChange={(event) => {
+                    // `format` is display only: the value stays the same hex, and
+                    // the field prints it in the chosen notation. Converting the
+                    // value itself would lose precision on every switch.
+                    setFormat(event.target.value as typeof format);
+                  }}
+                >
+                  <option value="hex">Hex</option>
+                  <option value="rgb">RGB</option>
+                  <option value="hsl">HSL</option>
+                  <option value="oklch">OKLCH</option>
+                </select>
+                <ColorPickerInput aria-label="Color" />
+              </div>
+              <ColorPickerSwatches aria-label="Presets">
+                {["#ef4444", "#f97316", "#eab308", "#22c55e", "#0ea5e9", "#6366f1", "#a855f7", "#ec4899"].map(
+                  (preset) => (
+                    <ColorPickerSwatchItem key={preset} value={preset} />
+                  ),
+                )}
+              </ColorPickerSwatches>
+            </ColorPicker>
+            <p className="muted" data-log>
+              reported: {value}
+            </p>
+          </div>
+        );
       },
     },
   ],

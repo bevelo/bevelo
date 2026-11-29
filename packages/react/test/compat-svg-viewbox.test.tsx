@@ -39,8 +39,10 @@ function pointerEvent(type: string, init: { clientX?: number; clientY?: number; 
 }
 
 function translateXY(el: Element): { x: number; y: number } {
-  const match = /translate3d\(\s*([-\d.]+)px,\s*([-\d.]+)px/.exec((el as HTMLElement).style.transform);
-  return match === null ? { x: 0, y: 0 } : { x: Number(match[1]), y: Number(match[2]) };
+  const css = /translate3d\(\s*([-\d.]+)px,\s*([-\d.]+)px/.exec((el as HTMLElement).style.transform);
+  if (css !== null) return { x: Number(css[1]), y: Number(css[2]) };
+  const svg = /translate\(\s*([-\d.]+)(?:px)?(?:,|\s)\s*([-\d.]+)(?:px)?\s*\)/.exec(el.getAttribute("transform") ?? "");
+  return svg === null ? { x: 0, y: 0 } : { x: Number(svg[1]), y: Number(svg[2]) };
 }
 
 /** Press, activate past the deadzone, one frame, then carry the travel. */
@@ -89,6 +91,8 @@ describe("drag inside an SVG viewBox", () => {
     const at = translateXY(circle);
     expect(at.x).toBeCloseTo(50, 5);
     expect(at.y).toBeCloseTo(25, 5);
+    expect(circle.getAttribute("cx")).toBe("10");
+    expect(circle.getAttribute("cy")).toBe("10");
   });
 
   it("leaves HTML drags unscaled", async () => {

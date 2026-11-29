@@ -50,6 +50,7 @@
     "./separator": "./src/separator.svelte",
     "./slider": "./src/slider.svelte",
     "./sortable": "./src/sortable.svelte",
+    "./sortable-board-strict": "./src/sortable-board-strict.svelte",
     "./switch": "./src/switch.svelte",
     "./table": "./src/table.svelte",
     "./tabs": "./src/tabs.svelte",
@@ -66,10 +67,10 @@
     "./tree": "./src/tree.svelte",
     "./trigger-menu": "./src/trigger-menu.svelte",
     "./virtual-list": "./src/virtual-list.svelte",
+    "./virtual-list-strict": "./src/virtual-list-strict.svelte",
     "./waterfall-chart": "./src/waterfall-chart.svelte",
     "./waterfall": "./src/waterfall.svelte",
-    "./props": "./src/props.ts",
-    "./adapter": "./src/adapter.svelte"
+    "./props": "./src/props.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
@@ -81,6 +82,9 @@
   },
   "dependencies": {
     "@ui-kit/core": "workspace:*",
-    "@ui-kit/icons": "workspace:*"
+    "@ui-kit/icons": "workspace:*",
+    "@ui-kit/dom": "workspace:*",
+    "@ui-kit/date": "workspace:*",
+    "@ui-kit/motion": "workspace:*"
   }
 }

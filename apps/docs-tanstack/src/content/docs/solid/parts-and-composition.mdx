@@ -35,4 +35,4 @@ Parts must live inside their `Root` — the context lookup throws otherwise.
 
 ## Custom parts
 
-`createSolidPartsRoot(factory, context)` and `createSolidPart(context, name)` — keyed by a per-surface `createContext` — are the factories the generated files use; call them yourself when a component's surface does not cover your layout — see [custom parts](/docs/solid/custom-parts).
+`usePrimitive(factory, options)` and `usePart(handle, name)` from `@ui-kit/solid/headless` are the pair the generated files use; call them yourself when a component's surface does not cover your layout — see [custom parts](/docs/solid/custom-parts).

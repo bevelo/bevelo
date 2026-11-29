@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
 import { mixValue, parseValue } from "../src/pure/values";
-import type { ParsedValue } from "../src/pure/types";
 
 /** The colour fields of a parsed value, or a loud failure: a test helper may assert its own type. */
 function color(input: string): { r: number; g: number; b: number; a: number } {

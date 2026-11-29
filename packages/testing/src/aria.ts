@@ -128,12 +128,6 @@ function matchesIn(root: ParentNode, selector: string): Element[] {
   return found;
 }
 
-/** Whitespace normalisation for accessible names: what a screen reader says,
- * not the exact text nodes that produced it. */
-function normalizeName(text: string): string {
-  return text.replace(/\s+/gu, " ").trim();
-}
-
 /**
  * Resolves an id inside the tree the element lives in.
  *

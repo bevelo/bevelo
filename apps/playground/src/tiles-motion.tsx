@@ -910,7 +910,7 @@ function TagDrop() {
       isOver.current = inside;
       setOver(inside);
     },
-    release: (event, details) => {
+    release: (_event, details) => {
       preview.current?.dispose();
       preview.current = null;
       if (details.activated && !details.canceled && isOver.current && active.current !== null) {

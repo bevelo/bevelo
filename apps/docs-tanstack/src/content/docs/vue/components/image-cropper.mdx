@@ -11,24 +11,6 @@ ImageCropper crops an image to an aspect ratio — drag to pan, zoom with the wh
 
 `src` is the image URL, `aspect` the target ratio (controlled), `zoom`/`offsetX`/`offsetY` the transform (controlled), `minZoom`/`maxZoom` the zoom bounds, `shape` is `"rect"` or `"circle"`, `preview` shows the result, `disabled` disables interaction, `label` names the region, and `onCropChange` reports `(crop)` on every change.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<ImageCropper
-  label="Profile photo"
-  src="/photos/me.jpg"
-  aspect={1}
-  zoom={zoom}
-  offsetX={x}
-  offsetY={y}
-  onCropChange={(crop) => setCrop(crop)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
 ```vue
 <ImageCropper
   label="Profile photo"
@@ -40,39 +22,6 @@ ImageCropper crops an image to an aspect ratio — drag to pan, zoom with the wh
   :on-crop-change="changed"
 />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<ImageCropper
-  label="Profile photo"
-  src="/photos/me.jpg"
-  aspect={1}
-  {zoom}
-  offsetX={x}
-  offsetY={y}
-  onCropChange={changed}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<ImageCropper
-  label="Profile photo"
-  src="/photos/me.jpg"
-  aspect={1}
-  zoom={zoom()}
-  offsetX={x()}
-  offsetY={y()}
-  onCropChange={(crop) => setCrop(crop)}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <Callout>
 Web components do not ship an image-cropper element yet; the snippets cover React, Vue, Svelte and Solid.

@@ -3,7 +3,7 @@
 // implementation that keeps `instanceof PointerEvent` true and carries the two
 // fields a component reads.
 
-if (typeof globalThis.PointerEvent === "undefined") {
+if (typeof globalThis.PointerEvent === "undefined" && typeof MouseEvent !== "undefined") {
   class PointerEventPolyfill extends MouseEvent {
     readonly pointerId: number;
     readonly pointerType: string;

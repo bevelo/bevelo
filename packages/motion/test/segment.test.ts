@@ -258,17 +258,25 @@ describe("keyframesSegment", () => {
     expect(segment.done(99)).toBe(false);
   });
 
+  it("uses Motion's fallback for mismatched times and cycles extra easings", () => {
+    const segment = keyframesSegment({
+      type: "keyframes",
+      values: [0, 100],
+      times: [0, 0.1, 0.9, 1],
+      ease: ["linear", "easeIn", "easeOut"],
+      durationMs: 100,
+    }, UP);
+    expect(segment.at(50).value).toBe(50);
+  });
+
   it("rejects malformed lists loudly", () => {
     expect(() => keyframesSegment({ type: "keyframes", values: [] }, UP)).toThrow(RangeError);
     expect(() => keyframesSegment({ type: "keyframes", values: [0, Number.NaN] }, UP)).toThrow(RangeError);
-    expect(() => keyframesSegment({ type: "keyframes", values: [0, 1], times: [0] }, UP)).toThrow(RangeError);
     expect(() => keyframesSegment({ type: "keyframes", values: [0, 1], times: [0.5, 0.5] }, UP)).toThrow(RangeError);
     expect(() => keyframesSegment({ type: "keyframes", values: [0, 1], times: [0, 0.5] }, UP)).toThrow(RangeError);
     expect(() => keyframesSegment({ type: "keyframes", values: [0, 1], times: [-0.1, 1] }, UP)).toThrow(RangeError);
     expect(() => keyframesSegment({ type: "keyframes", values: [0, 1], times: [0, 1.5] }, UP)).toThrow(RangeError);
-    expect(() =>
-      keyframesSegment({ type: "keyframes", values: [0, 1, 2], ease: ["linear", "easeIn", "easeOut"] }, UP),
-    ).toThrow(RangeError);
+    expect(() => keyframesSegment({ type: "keyframes", values: [0, 1, 2], ease: [] }, UP)).toThrow(RangeError);
   });
 });
 

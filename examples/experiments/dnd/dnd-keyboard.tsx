@@ -16,7 +16,6 @@ import {
   systemClock,
 } from "@ui-kit/dnd";
 import type {
-  DragEvent,
   DragSpace,
   KeyboardSensorEvent,
   KeyboardSensorState,

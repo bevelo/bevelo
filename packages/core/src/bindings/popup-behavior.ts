@@ -1,0 +1,233 @@
+// Shared DOM behavior for anchored overlay primitives (`popover`, `tooltip`,
+// and `hover-card`): anchored positioning (`resolvePlacement` + `createAnchoredPanel`),
+// Escape/outside-press dismissal, presence phases, focus-on-open for interactive
+// popovers, disabled veto reconciliation, and unmount cancellation.
+//
+// @experimental — internal DOM binding helpers for anchored overlays.
+
+import { hoverCapability } from "@ui-kit/dom";
+import { resolvePlacement } from "../engines/placement-props";
+import type { Placement } from "../engines/positioning";
+import type { LayerPhase } from "../layer";
+import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
+import { createAnchoredPanel } from "./anchored-panel";
+import type { AnchoredPanel } from "./anchored-panel";
+
+/** Returns whether hover is available, defaulting to `true` in non-browser runtimes. */
+export function readHoverCapability(): boolean {
+  return typeof window === "undefined" ? true : hoverCapability(window);
+}
+
+interface PopupBindApi {
+  isOpen(): boolean;
+  setPhase(phase: LayerPhase): void;
+  close(): void;
+  reconcile?(): void;
+  cancel?(): void;
+}
+
+interface PopupBindOptions extends PrimitiveOptions {
+  modal?: boolean | undefined;
+  placement?: Placement | undefined;
+  side?: unknown;
+  align?: unknown;
+  offset?: number | undefined;
+  sideOffset?: unknown;
+  alignOffset?: number | undefined;
+  collisionPadding?: unknown;
+  collisionBoundary?: unknown;
+  padding?: unknown;
+  boundary?: unknown;
+  anchor?: unknown;
+  arrow?: (() => unknown) | undefined;
+  arrowPadding?: number | undefined;
+}
+
+interface PopupBehaviorConfig {
+  readonly defaultPlacement: Placement;
+  readonly defaultOffset: number;
+  readonly focusOnOpen: boolean;
+  readonly modalFromOptions: boolean;
+  readonly dismissOnEscapeOnly: boolean;
+  readonly ignoreAnchorOutsidePress: boolean;
+  readonly reconcileOnCommit: boolean;
+  readonly cancelOnDispose: boolean;
+}
+
+interface PopupController {
+  panelEl: HTMLElement | null;
+  lastCtx: PrimitiveBoundContext<PopupBindOptions, unknown, PopupBindApi>;
+  readonly binding: AnchoredPanel;
+  sync(ctx: PrimitiveBoundContext<PopupBindOptions, unknown, PopupBindApi>): void;
+  dispose(ctx: PrimitiveBoundContext<PopupBindOptions, unknown, PopupBindApi>): void;
+}
+
+const controllers = new WeakMap<object, PopupController>();
+
+function resolveAnchorElement(anchor: unknown): Element | undefined {
+  const value = typeof anchor === "function" ? (anchor as () => unknown)() : anchor;
+  return value instanceof Element ? value : undefined;
+}
+
+function controllerFor(
+  ctx: PrimitiveBoundContext<PopupBindOptions, unknown, PopupBindApi>,
+  config: PopupBehaviorConfig,
+): PopupController {
+  const existing = controllers.get(ctx.api as unknown as object);
+  if (existing !== undefined) {
+    existing.lastCtx = ctx;
+    return existing;
+  }
+
+  let controller!: PopupController;
+
+  const binding = createAnchoredPanel({
+    isOpen: () => controller.lastCtx.api.isOpen(),
+    setPhase: (next) => controller.lastCtx.api.setPhase(next),
+    dismiss: (reason, event) => {
+      if (config.dismissOnEscapeOnly && reason !== "escape-key") {
+        return false;
+      }
+      if (config.ignoreAnchorOutsidePress && reason === "outside-press") {
+        const anchorEl = resolveAnchorElement(controller.lastCtx.options().anchor);
+        if (anchorEl !== undefined && event.target instanceof Node && anchorEl.contains(event.target)) {
+          return false;
+        }
+      }
+      controller.lastCtx.api.close();
+      return true;
+    },
+  });
+
+  controller = {
+    panelEl: null,
+    lastCtx: ctx,
+    binding,
+    sync(currentCtx) {
+      controller.lastCtx = currentCtx;
+      if (config.reconcileOnCommit) {
+        currentCtx.api.reconcile?.();
+      }
+      const node = controller.panelEl;
+      if (node === null || !node.isConnected) {
+        return;
+      }
+      const opts = currentCtx.options();
+      const resolved = resolvePlacement({
+        placement: opts.placement,
+        side: opts.side as never,
+        align: opts.align as never,
+        offset: opts.offset,
+        sideOffset: opts.sideOffset as number | undefined,
+        alignOffset: opts.alignOffset,
+        collisionPadding: opts.collisionPadding as never,
+        collisionBoundary: opts.collisionBoundary as never,
+        defaultPlacement: config.defaultPlacement,
+        defaultOffset: config.defaultOffset,
+      });
+      binding.sync(node, {
+        anchor: resolveAnchorElement(opts.anchor),
+        ...(config.modalFromOptions ? { modal: opts.modal === true } : {}),
+        ...(config.focusOnOpen ? { focusOnOpen: true } : {}),
+        placement: resolved.placement,
+        offset: resolved.offset ?? config.defaultOffset,
+        alignOffset: opts.alignOffset,
+        padding: (opts.padding as never) ?? resolved.padding,
+        boundary: (opts.boundary as never) ?? resolved.boundary,
+        arrow: opts.arrow as (() => HTMLElement | undefined) | undefined,
+        arrowPadding: opts.arrowPadding,
+      });
+    },
+    dispose(currentCtx) {
+      binding.dispose();
+      if (config.cancelOnDispose) {
+        currentCtx.api.cancel?.();
+      }
+    },
+  };
+
+  controllers.set(ctx.api as unknown as object, controller);
+  return controller;
+}
+
+function bindPopupRoot<Options extends PopupBindOptions, State, Api extends PopupBindApi>(
+  panelEl: HTMLElement,
+  ctx: PrimitiveBoundContext<Options, State, Api>,
+  config: PopupBehaviorConfig,
+): () => void {
+  const typedCtx = ctx as unknown as PrimitiveBoundContext<PopupBindOptions, unknown, PopupBindApi>;
+  const ctrl = controllerFor(typedCtx, config);
+  ctrl.panelEl = panelEl;
+
+  if (panelEl.isConnected) {
+    ctrl.sync(typedCtx);
+  }
+  const stopCommit = ctx.onCommit?.(() => {
+    ctrl.sync(typedCtx);
+  });
+
+  return () => {
+    stopCommit?.();
+    if (ctrl.panelEl === panelEl) {
+      ctrl.panelEl = null;
+      ctrl.dispose(typedCtx);
+    }
+  };
+}
+
+const POPOVER_CONFIG: PopupBehaviorConfig = {
+  defaultPlacement: "bottom",
+  defaultOffset: 8,
+  focusOnOpen: true,
+  modalFromOptions: true,
+  dismissOnEscapeOnly: false,
+  ignoreAnchorOutsidePress: true,
+  reconcileOnCommit: true,
+  cancelOnDispose: false,
+};
+
+const TOOLTIP_CONFIG: PopupBehaviorConfig = {
+  defaultPlacement: "top",
+  defaultOffset: 4,
+  focusOnOpen: false,
+  modalFromOptions: false,
+  dismissOnEscapeOnly: true,
+  ignoreAnchorOutsidePress: false,
+  reconcileOnCommit: false,
+  cancelOnDispose: true,
+};
+
+const HOVER_CARD_CONFIG: PopupBehaviorConfig = {
+  defaultPlacement: "bottom",
+  defaultOffset: 8,
+  focusOnOpen: false,
+  modalFromOptions: false,
+  dismissOnEscapeOnly: true,
+  ignoreAnchorOutsidePress: false,
+  reconcileOnCommit: false,
+  cancelOnDispose: true,
+};
+
+/** Binds the `popover` root panel to Core's anchored-panel controller. */
+export function bindPopoverRoot<Options extends PopupBindOptions, State, Api extends PopupBindApi>(
+  panelEl: HTMLElement,
+  ctx: PrimitiveBoundContext<Options, State, Api>,
+): () => void {
+  return bindPopupRoot(panelEl, ctx, POPOVER_CONFIG);
+}
+
+/** Binds the `tooltip` root panel to Core's anchored-panel controller. */
+export function bindTooltipRoot<Options extends PopupBindOptions, State, Api extends PopupBindApi>(
+  panelEl: HTMLElement,
+  ctx: PrimitiveBoundContext<Options, State, Api>,
+): () => void {
+  return bindPopupRoot(panelEl, ctx, TOOLTIP_CONFIG);
+}
+
+/** Binds the `hover-card` root panel to Core's anchored-panel controller. */
+export function bindHoverCardRoot<Options extends PopupBindOptions, State, Api extends PopupBindApi>(
+  panelEl: HTMLElement,
+  ctx: PrimitiveBoundContext<Options, State, Api>,
+): () => void {
+  return bindPopupRoot(panelEl, ctx, HOVER_CARD_CONFIG);
+}

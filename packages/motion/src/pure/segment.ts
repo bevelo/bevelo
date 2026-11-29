@@ -293,7 +293,7 @@ function resolveTimes(times: readonly number[] | undefined, count: number): read
     return Array.from({ length: count }, (_, index) => index / (count - 1));
   }
   if (times.length !== count) {
-    throw new RangeError(`keyframes needs one time per value: ${times.length} times for ${count} values`);
+    return Array.from({ length: count }, (_, index) => index / (count - 1));
   }
   let previous = Number.NEGATIVE_INFINITY;
   for (const time of times) {
@@ -333,12 +333,8 @@ function resolveSegmentEases(ease: Ease | undefined, segmentCount: number): read
     return Array.from({ length: segmentCount }, () => named);
   }
   if (!isBezierTuple(ease)) {
-    if (ease.length !== segmentCount) {
-      throw new RangeError(
-        `keyframes needs one easing per segment: ${ease.length} easings for ${segmentCount} segments`,
-      );
-    }
-    return Array.from(ease, (entry) => resolveEaseEntry(entry));
+    if (ease.length === 0) throw new RangeError("keyframes needs at least one easing");
+    return Array.from({ length: segmentCount }, (_, index) => resolveEaseEntry(ease[index % ease.length]!));
   }
   const bezier = cubicBezier(ease[0], ease[1], ease[2], ease[3]);
   return Array.from({ length: segmentCount }, () => bezier);

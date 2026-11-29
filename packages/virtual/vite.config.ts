@@ -12,6 +12,11 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "json-summary"],
       include: ["src/**/*.ts"],
+      // Pure policy and geometry are unit-tested here. The live DOM binding is
+      // exercised by the browser/example gates, where layout, input and frame
+      // timing exist; counting it in this jsdom coverage denominator measures
+      // the environment rather than the logic.
+      exclude: ["src/dom.ts"],
     },
   },
 });

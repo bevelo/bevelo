@@ -9,60 +9,27 @@ Rating is one number on a scale, rendered as a row of stars. It is a slider rath
 
 ## Usage
 
-`max` sets the scale (default 5), `value` sets the rating, `onValueChange` reports it. `allowHalf` accepts half-star values, `readOnly` shows the rating without accepting input, `disabled` takes it out of interaction, `label` names the control and `name` puts it in a form.
-
-<FrameworkTabs>
-<FrameworkTab value="react">
+`max` sets the scale (default 5), `value` sets the rating and `onValueChange` reports it — `onChange` is the same callback under its canonical name. `allowHalf` accepts half-star values, `readOnly` shows the rating without accepting input, `disabled` takes it out of interaction, `label` names the control and `name` puts it in a form.
 
 ```tsx
 <Rating
   label="How was your order?"
   max={5}
-  defaultValue={0}
+  value={3}
   allowHalf
   onValueChange={(value) => console.log(value)}
 />
 ```
 
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<Rating label="How was your order?" :max="5" :allow-half="true" :on-value-change="changed" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Rating label="How was your order?" max={5} allowHalf onValueChange={changed} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Rating
-  label="How was your order?"
-  max={5}
-  defaultValue={0}
-  allowHalf
-  onValueChange={(value) => console.log(value)}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
-<Callout>
-Web components do not ship a rating element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
+`value` is a hybrid, not a strictly controlled field: a host write takes over the next render, while a user's click writes the component's own copy and reports it. Pass `value` when the rating should follow host state; omit it when the component can own the choice.
 
 ## One Control, Not Five Buttons
 
-Each star is not a separate control: the row is one `slider`-role widget, so a screen reader announces "3 of 5" and there is a single tab stop. Arrow keys move the value, Home/End jump to the ends, and with `allowHalf` the left half of a star means the half value. Pointer hover previews the rating before the click commits it.
+Each star is not a separate control: the root is one `slider`-role widget, so a screen reader announces "3 of 5" and there is a single tab stop. Arrow keys step the value, Home and End jump to the ends, the number keys 1–9 pick that score and 0 clears it, and with `allowHalf` the arrows step by half a star.
 
-`name` submits the numeric value with a form; `readOnly` renders the same stars with no interaction.
+A click on the left half of a star picks the half value when `allowHalf` is on. While a pointer moves over the stars they preview the score it would set; leaving shows the value again. Touch has no preview, since a tap picks the score at once.
+
+`name` renders a hidden input so the numeric value submits with a form; a disabled rating submits nothing. `readOnly` renders the same stars with no interaction.
 
 <ComponentExample name="rating/basic"
   caption={"A five-star rating held in the host. Arrows, the number keys and a click on a star all report the settled value, which the log prints."} />
@@ -70,14 +37,28 @@ Each star is not a separate control: the row is one `slider`-role widget, so a s
 <ComponentExample name="rating/half"
   caption={"With allowHalf the arrows step by half a star and a click on the left half of a star gives the half value. The value is what decides the picture, so 2.5 renders two full stars and one half."} />
 
+## Read-Only and Disabled
+
+`readOnly` shows the value and refuses every change. The root stays in the tab order and announces its value — the keys are still consumed so the page does not scroll — and the stars drop out of the accessibility tree because the slider already says the number. Use it for an average or a score the reader cannot change.
+
+`disabled` refuses changes and leaves the tab order, which is the visible difference from `readOnly`. Use it when the rating is not merely fixed but out of reach.
+
 <ComponentExample name="rating/readonly"
   caption={"A rating shown but not editable — an average, say. It stays in the tab order and announces its value, and the stars drop out of the accessibility tree because the slider already says the number."} />
 
 <ComponentExample name="rating/disabled"
   caption={"A disabled rating refuses changes and leaves the tab order, which is the visible difference from readOnly. Use it when the rating is not merely fixed but out of reach."} />
 
+## Scale
+
+`max` sets the scale, not only the number of stars: it is the slider's `aria-valuemax`, so End jumps to it and the value is snapped into `0..max`. Values are rounded to the nearest whole star, or to the nearest half with `allowHalf`. The number keys can only reach the first nine, so a `max` above 9 is still reachable with End or the arrows.
+
 <ComponentExample name="rating/max"
   caption={"max sets the scale, not only the number of stars: End jumps to 10 and the value is snapped into 0..10. The 1 to 9 shortcuts can only reach the first nine, so the last star is reached with End or the arrows."} />
+
+## Styling
+
+The root is `data-slot="rating"` and carries `data-value`, `data-max`, `data-state` (`"idle"`, `"readonly"` or `"disabled"`), `data-disabled`, `data-readonly` and `data-allow-half`. Each star is `data-slot="rating-item"` with `data-index`, `data-state` (`"filled"`, `"empty"` or `"half"`) and `data-highlighted` while the pointer previews it.
 
 ## Keyboard
 

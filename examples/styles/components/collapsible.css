@@ -1,5 +1,5 @@
 /* adapted: [data-slot="row"] -> :is([data-slot="row"], .row) (5); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (2); [data-open] -> [data-state="open"] (6). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
   [data-slot="collapsible"] {
     display: flex;
     flex-direction: column;
@@ -7,7 +7,7 @@
     width: 20rem;
     max-width: 100%;
 
-    & > h3 {
+    &>h3 {
       display: flex;
       flex-direction: column;
       align-items: flex-start;
@@ -25,7 +25,7 @@
       color: var(--line-disabled);
     }
 
-    li > & {
+    li>& {
       gap: 0;
     }
   }
@@ -33,20 +33,19 @@
   [data-slot="collapsible-trigger"] {
     align-self: flex-start;
 
-    &[data-state="open"] > svg:last-child {
+    &[data-state="open"]>svg:last-child {
       rotate: 180deg;
     }
 
-    &:is([dir="rtl"], [dir="rtl"] *) > svg:first-child:not(:last-child) {
+    &:is([dir="rtl"], [dir="rtl"] *)>svg:first-child:not(:last-child) {
       scale: -1 1;
     }
 
-    &[data-state="open"] > svg:first-child:not(:last-child) {
+    &[data-state="open"]>svg:first-child:not(:last-child) {
       rotate: 90deg;
     }
 
-    &[data-state="open"]:is([dir="rtl"], [dir="rtl"] *)
-      > svg:first-child:not(:last-child) {
+    &[data-state="open"]:is([dir="rtl"], [dir="rtl"] *)>svg:first-child:not(:last-child) {
       rotate: -90deg;
     }
 
@@ -58,7 +57,7 @@
       border-radius: var(--radius-row);
       font-weight: 400;
 
-      & > svg {
+      &>svg {
         color: var(--muted);
       }
     }
@@ -81,7 +80,7 @@
     width: 22rem;
     padding: 0;
 
-    & > h3 {
+    &>h3 {
       display: block;
     }
 
@@ -111,15 +110,15 @@
         border-end-end-radius: 0;
       }
 
-      & > :is([data-slot="stack"], .stack) {
+      &> :is([data-slot="stack"], .stack) {
         gap: 0;
 
-        & > :first-child {
+        &> :first-child {
           font-weight: 500;
         }
       }
 
-      & > svg {
+      &>svg {
         color: var(--muted);
       }
     }
@@ -134,25 +133,25 @@
         border-top: 0;
       }
 
-      & > :not(:is([data-slot="row"], .row)) {
+      &> :not(:is([data-slot="row"], .row)) {
         margin: 0;
         padding: var(--space-3);
       }
 
-      & > [data-slot="field"] {
+      &>[data-slot="field"] {
         box-sizing: border-box;
         width: 100%;
 
-        & > textarea {
+        &>textarea {
           width: 100%;
         }
       }
 
-      & > :is([data-slot="stack"], .stack) {
+      &> :is([data-slot="stack"], .stack) {
         align-items: flex-start;
         gap: var(--space-3);
 
-        & > ul {
+        &>ul {
           display: grid;
           grid-template-columns: 1fr 1fr;
           gap: var(--space-2) var(--space-6);
@@ -164,18 +163,18 @@
         }
       }
 
-      & > ul:not([data-slot]) {
+      &>ul:not([data-slot]) {
         padding-inline-start: calc(var(--space-3) + 1.25em);
         list-style: disc;
       }
 
-      & > :is([data-slot="row"], .row) {
+      &> :is([data-slot="row"], .row) {
         justify-content: space-between;
         padding: var(--space-2) var(--space-3);
         font-variant-numeric: tabular-nums;
       }
 
-      & > :is([data-slot="row"], .row) + :is([data-slot="row"], .row) {
+      &> :is([data-slot="row"], .row)+ :is([data-slot="row"], .row) {
         border-top: 1px solid var(--line-faint);
       }
     }
@@ -195,17 +194,15 @@
       list-style: none;
     }
 
-    & li > :is([data-slot="row"], .row) {
+    & li> :is([data-slot="row"], .row) {
       min-height: var(--size-sm);
-      padding-inline-start: calc(
-        var(--space-1) + var(--size-icon) + var(--space-2)
-      );
+      padding-inline-start: calc(var(--space-1) + var(--size-icon) + var(--space-2));
     }
   }
 
   /* Only this demo animates; the height transition is what it shows. */
   :scope[data-example="collapsible/animation"] {
-    & [data-slot="collapsible-trigger"] > svg {
+    & [data-slot="collapsible-trigger"]>svg {
       transition: rotate var(--duration);
     }
 

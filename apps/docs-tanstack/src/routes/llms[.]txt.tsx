@@ -67,7 +67,7 @@ function llmsText(): string {
     ...sections,
     "## Framework sections",
     "",
-    ...frameworkSections.map((section) => line(section.label + " docs", section.href, "The same docs tree with that adapter's examples and sources.")),
+    ...frameworkSections.map((section) => line(section.label + " agent briefing", section.href + "/llms.txt", "Guides whole, then every component as a Markdown link.")),
     "",
   ].join("\n");
 }

@@ -16,7 +16,11 @@ export function Example() {
         onFilesChange={(files) =>
           setLog(files.length === 0 ? "no files chosen" : files.map((file) => file.name).join(", "))
         }
-        onReject={(file, reason) => setLog(file.name + " refused: " + reason)}
+        onReject={(rejected) =>
+          setLog(
+            rejected.map((item) => item.file.name + " refused: " + item.reasons.join(", ")).join("; "),
+          )
+        }
       />
       <p class="muted" data-log>{log()}</p>
     </div>

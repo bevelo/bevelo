@@ -124,7 +124,7 @@ function shapeTool<T extends CanvasElement>(kind: ShapeKind, id: string, label: 
       ctx.stroke();
     },
 
-    overlayBounds(view: ToolView<T>): Rect | undefined {
+    overlayBounds(_view: ToolView<T>): Rect | undefined {
       if (gesture === undefined) return NO_AREA;
       const start = gesture.down.world;
       const end = gesture.current.world;

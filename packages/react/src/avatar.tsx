@@ -1,18 +1,44 @@
 /**
  * @stable
  */
-import { createElement, isValidElement } from "react";
-import type { ReactElement, ReactNode } from "react";
-import { avatar } from "@ui-kit/core";
-import { createReactComponent } from "./component";
-import type { PropsOfComponent } from "./component";
-import { presentIn, readIn, usePart, usePrimitive } from "./primitive";
-import type { PartHostProps, PrimitiveHandle, PrimitiveState } from "./primitive";
+import { createContext, createElement, Fragment, useContext } from "react";
+import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
+import { avatarPrimitive } from "@ui-kit/core";
+import type {
+  AvatarSize,
+  AvatarStatus,
+  PrimitiveAvatarApi,
+  PrimitiveOptions,
+} from "@ui-kit/core";
+import { hostChannelProps } from "./host-channels";
+import { usePart, usePrimitive } from "./headless";
+import type { HeadlessHandle } from "./headless";
+import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
 
-const WholeAvatar = createReactComponent(avatar);
-
-/** Props for `Avatar`. */
-export type AvatarProps = PropsOfComponent<typeof WholeAvatar>;
+/** The props `Avatar` takes: the image lifecycle and the host's own channels. */
+export interface AvatarProps {
+  /** Image URL; an empty string means "there is no picture". */
+  src?: string | undefined;
+  /** The image's text alternative. Empty makes the image decorative. */
+  alt?: string | undefined;
+  /** The person's name; its initials are the fallback and its text the label. */
+  name?: string | undefined;
+  size?: AvatarSize | undefined;
+  /** The host's starting lifecycle state; the image events own it after that. */
+  status?: AvatarStatus | undefined;
+  /** Whether the image is fetched lazily (the default) or eagerly. */
+  loading?: boolean | undefined;
+  /** Called when the image lifecycle changes, never for the initial state. */
+  onStatusChange?: ((status: AvatarStatus) => void) | undefined;
+  /** Composed mode; the composition root sets it and a host never needs to. */
+  parts?: boolean | undefined;
+  className?: string | undefined;
+  style?: CSSProperties | undefined;
+  /** Replaces the root element in the whole form; the composed form owns it. */
+  render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
+  ref?: Ref<HTMLElement> | undefined;
+  readonly [key: `data-${string}`]: string | number | boolean | undefined;
+}
 
 /**
  * The props a composed avatar takes: the whole component's props, plus the two
@@ -24,11 +50,23 @@ export type AvatarProps = PropsOfComponent<typeof WholeAvatar>;
  * Props still win when given, for a host that drives the component from data.
  */
 export interface ComposedAvatarProps extends AvatarProps {
-  children?: ReactNode;
+  children?: ReactNode | undefined;
 }
 
-/** The name of the context an avatar's parts read their handle from. */
-const AVATAR = "avatar";
+/** The props one avatar part accepts: the host's channels and element props. */
+export type AvatarPartProps = PartHostProps<PrimitiveState>;
+
+type AvatarHandle = HeadlessHandle<PrimitiveOptions, unknown, unknown>;
+
+/**
+ * The context the parts read their handle from.
+ *
+ * A part has to reach the instance the composition root created, and the
+ * headless adapter's handle is a value like any other, so it travels through a
+ * context of this family's own. Comparing the parts by identity (below) is what
+ * makes the context family-private.
+ */
+const AvatarContext = createContext<AvatarHandle | null>(null);
 
 /**
  * The parts this family owns, compared by identity so another family's part
@@ -41,10 +79,10 @@ function hasAvatarParts(node: ReactNode): boolean {
   if (Array.isArray(node)) {
     return node.some((child) => hasAvatarParts(child as ReactNode));
   }
-  if (!isValidElement(node)) {
+  if (node === null || typeof node !== "object" || !("type" in node)) {
     return false;
   }
-  if (AVATAR_PARTS.has(node.type)) {
+  if (AVATAR_PARTS.has((node as { type: unknown }).type)) {
     return true;
   }
   // A part counts wherever the host put it: a row or a wrapper around the
@@ -62,10 +100,10 @@ function imageFromParts(node: ReactNode): { src?: string; alt?: string } {
       }
       return;
     }
-    if (!isValidElement(child)) {
+    if (child === null || typeof child !== "object" || !("type" in child)) {
       return;
     }
-    if (child.type === AvatarImage) {
+    if ((child as { type: unknown }).type === AvatarImage) {
       const props = child.props as { src?: unknown; alt?: unknown };
       if (typeof props.src === "string") {
         found.src = props.src;
@@ -84,47 +122,79 @@ function imageFromParts(node: ReactNode): { src?: string; alt?: string } {
 }
 
 /**
- * The props one avatar part accepts: the host's channels plus every element
- * prop, written on the element the part renders over the kit's own.
- */
-export type AvatarPartProps = PartHostProps<PrimitiveState>;
-
-/**
  * An avatar, composed out of the parts the host places.
  *
- * Without children this is the generated whole component, unchanged. With
- * children it is the composition root: the instance is created, published to
- * the parts below, and its own element is never inserted - the host's elements
- * are the ones on screen.
+ * Without children it is the whole component: the primitive's root with its
+ * image and its initials, both rendered by this wrapper because a slot carries
+ * attributes and not content. With children it is the composition root: the
+ * instance is created, published to the parts below, and the primitive's own
+ * image and fallback are not rendered - the host's elements are the ones on
+ * screen, each carrying the part's attributes, state and listeners.
  */
 export function Avatar(props: ComposedAvatarProps): ReactElement {
   if (!hasAvatarParts(props.children)) {
-    return createElement(WholeAvatar, props as AvatarProps);
+    return createElement(AvatarWhole, props);
   }
   return createElement(AvatarComposition, props);
 }
 
 Avatar.displayName = "Avatar";
 
+/** The whole avatar: the primitive's two parts, with the kit's own content. */
+function AvatarWhole(props: ComposedAvatarProps): ReactElement {
+  const record = props as unknown as Record<string, unknown>;
+  const handle = usePrimitive(avatarPrimitive, {
+    src: props.src ?? "",
+    alt: props.alt ?? "",
+    name: props.name ?? "",
+    ...(props.size === undefined ? {} : { size: props.size }),
+    ...(props.status === undefined ? {} : { status: props.status }),
+    ...(props.loading === undefined ? {} : { loading: props.loading }),
+    // The whole form renders the visible part only, unless the host asked for
+    // both (the composed shape's markup without the composition root).
+    parts: props.parts === true,
+    ...(props.onStatusChange === undefined ? {} : { onStatusChange: props.onStatusChange }),
+  });
+  const capture = props.ref;
+  const initials = (handle.api as PrimitiveAvatarApi).initials;
+  const image = usePart(handle as never, "image", {});
+  const fallback = usePart(handle as never, "initials", { children: initials });
+  return usePart(
+    handle as never,
+    "root",
+    {
+      ...hostChannelProps(record),
+      ref: capture,
+      children: createElement(Fragment, null, image, fallback),
+    },
+    props.render as never,
+  ) as ReactElement;
+}
+
+/** The composition root: the host's parts are the root's children. */
 function AvatarComposition(props: ComposedAvatarProps): ReactElement {
-  const { children, render: _render, src, alt, ...options } = props;
+  const record = props as unknown as Record<string, unknown>;
+  const { children, render: _render, ref: _ref, src, alt, ...options } = props;
   const image = imageFromParts(children);
-  const handle = usePrimitive(avatar, {
+  const handle = usePrimitive(avatarPrimitive, {
     ...options,
     src: src ?? image.src ?? "",
     alt: alt ?? image.alt ?? "",
     parts: true,
   } as never);
-  const Provider = presentIn(handle, AVATAR);
+  const root = usePart(handle as never, "root", {
+    ...hostChannelProps(record),
+    children,
+  });
   // The root is a part of its own: the host's parts are its children, and the
   // kit's root element is the box they sit in. The instance's own element - the
   // one the kit would have inserted - is not rendered by the composition root.
-  return createElement(Provider, null, usePart("root", handle, { children }));
+  return createElement(AvatarContext.Provider, { value: handle as AvatarHandle }, root);
 }
 
 /** The handle a part reads, or a message that says how to give it one. */
-function useAvatarHandle(part: string): PrimitiveHandle {
-  const handle = readIn<PrimitiveHandle>(AVATAR, { optional: true, part });
+function useAvatarHandle(part: string): AvatarHandle {
+  const handle = useContext(AvatarContext);
   if (handle === null) {
     throw new Error(
       "<" +
@@ -138,14 +208,18 @@ function useAvatarHandle(part: string): PrimitiveHandle {
 /**
  * The picture.
  *
- * It keeps the image lifecycle: the kit renders it hidden until it loads, its
- * load and error events move the state, and the fallback follows. A composed
- * image is the host's node, so those listeners travel as props; the same
- * attributes the whole component writes are on it, which is what makes the two
- * forms behave alike.
+ * The load and error listeners are the primitive's, so they travel with the
+ * part whether this wrapper or the whole `Avatar` renders it; the hidden flag
+ * that swaps it for the fallback is the primitive's too.
  */
 export function AvatarImage(props: AvatarPartProps): ReactNode {
-  return usePart("image", useAvatarHandle("AvatarImage"), props);
+  const { render, ...rest } = props;
+  return usePart(
+    useAvatarHandle("AvatarImage"),
+    "image",
+    rest as never,
+    render as never,
+  );
 }
 
 /**
@@ -153,5 +227,13 @@ export function AvatarImage(props: AvatarPartProps): ReactNode {
  * or the host's children - the reference's two-line fallback included.
  */
 export function AvatarFallback(props: AvatarPartProps): ReactNode {
-  return usePart("initials", useAvatarHandle("AvatarFallback"), props);
+  const { render, ...rest } = props;
+  const handle = useAvatarHandle("AvatarFallback");
+  const initials = (handle.api as PrimitiveAvatarApi).initials;
+  return usePart(
+    handle,
+    "initials",
+    { ...rest, children: props.children === undefined ? initials : props.children } as never,
+    render as never,
+  );
 }

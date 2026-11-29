@@ -10,7 +10,7 @@ export default defineConfig({
     // widening it in a config.
     coverage: {
       provider: "v8",
-      reporter: ["text", "json-summary"],
+      reporter: ["text", "json-summary", "json"],
       include: ["src/**/*.ts"],
     },
   },

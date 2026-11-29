@@ -62,12 +62,13 @@
       "role": "Signals, machines, the description renderer, the platform layer, the engines and every component.",
       "path": "packages/core",
       "description": null,
-      "entryPoints": 119,
-      "modules": 234,
-      "lines": 71083,
+      "entryPoints": 215,
+      "modules": 365,
+      "lines": 86788,
       "dependsOn": [
         "@ui-kit/date",
         "@ui-kit/dnd",
+        "@ui-kit/dom",
         "@ui-kit/motion",
         "@ui-kit/runtime",
         "@ui-kit/virtual"
@@ -103,9 +104,9 @@
       "role": "Pure geometry, collision and sort maths, pointer and keyboard sensors, the drag session, gestures, modifiers and multi-container moves.",
       "path": "packages/dnd",
       "description": "Drag and drop: pure drag session machine, sensors, collision, sorting.",
-      "entryPoints": 2,
+      "entryPoints": 9,
       "modules": 21,
-      "lines": 4930,
+      "lines": 5200,
       "dependsOn": [
         "@ui-kit/runtime"
       ]
@@ -117,8 +118,8 @@
       "path": "packages/motion",
       "description": "Animation: springs, easings, keyframes, presence — with a deterministic clock.",
       "entryPoints": 2,
-      "modules": 36,
-      "lines": 11753,
+      "modules": 37,
+      "lines": 12173,
       "dependsOn": [
         "@ui-kit/runtime"
       ]
@@ -130,8 +131,8 @@
       "path": "packages/virtual",
       "description": "Virtualisation: range math with variable sizes, measurement, anchoring.",
       "entryPoints": 1,
-      "modules": 10,
-      "lines": 2316,
+      "modules": 11,
+      "lines": 2358,
       "dependsOn": []
     },
     {
@@ -140,11 +141,12 @@
       "role": "The React adapter: one wrapper per component, the server pass, children conversion and the primitive (part takeover) layer.",
       "path": "packages/react",
       "description": null,
-      "entryPoints": 98,
-      "modules": 190,
-      "lines": 23912,
+      "entryPoints": 102,
+      "modules": 202,
+      "lines": 39915,
       "dependsOn": [
         "@ui-kit/core",
+        "@ui-kit/dom",
         "@ui-kit/date",
         "@ui-kit/dnd",
         "@ui-kit/icons",
@@ -160,12 +162,16 @@
       "role": "The Solid adapter, generated from the same definitions.",
       "path": "packages/solid",
       "description": null,
-      "entryPoints": 63,
-      "modules": 137,
-      "lines": 4201,
+      "entryPoints": 88,
+      "modules": 169,
+      "lines": 24155,
       "dependsOn": [
         "@ui-kit/core",
-        "@ui-kit/icons"
+        "@ui-kit/dom",
+        "@ui-kit/dnd",
+        "@ui-kit/icons",
+        "@ui-kit/motion",
+        "@ui-kit/virtual"
       ]
     },
     {
@@ -174,12 +180,15 @@
       "role": "The Svelte adapter, generated from the same definitions.",
       "path": "packages/svelte",
       "description": null,
-      "entryPoints": 65,
-      "modules": 73,
-      "lines": 1419,
+      "entryPoints": 66,
+      "modules": 84,
+      "lines": 6793,
       "dependsOn": [
         "@ui-kit/core",
-        "@ui-kit/icons"
+        "@ui-kit/icons",
+        "@ui-kit/dom",
+        "@ui-kit/date",
+        "@ui-kit/motion"
       ]
     },
     {
@@ -188,12 +197,15 @@
       "role": "The Vue adapter, generated from the same definitions.",
       "path": "packages/vue",
       "description": null,
-      "entryPoints": 63,
-      "modules": 138,
-      "lines": 3888,
+      "entryPoints": 65,
+      "modules": 148,
+      "lines": 11235,
       "dependsOn": [
         "@ui-kit/core",
-        "@ui-kit/icons"
+        "@ui-kit/date",
+        "@ui-kit/dom",
+        "@ui-kit/icons",
+        "@ui-kit/motion"
       ]
     },
     {
@@ -202,11 +214,12 @@
       "role": "The custom-element adapter: attributes and properties in, a component instance out.",
       "path": "packages/web",
       "description": null,
-      "entryPoints": 25,
-      "modules": 33,
-      "lines": 2449,
+      "entryPoints": 26,
+      "modules": 34,
+      "lines": 3526,
       "dependsOn": [
-        "@ui-kit/core"
+        "@ui-kit/core",
+        "@ui-kit/dom"
       ]
     },
     {
@@ -241,7 +254,7 @@
       "description": "Design tokens for the kit's attribute contract, plus an optional base layer.",
       "entryPoints": 3,
       "modules": 3,
-      "lines": 5760,
+      "lines": 5724,
       "dependsOn": []
     },
     {
@@ -251,10 +264,11 @@
       "path": "packages/testing",
       "description": "Test toolkit: mount a component, check ARIA and APG keyboard patterns, render markup.",
       "entryPoints": 0,
-      "modules": 7,
-      "lines": 1696,
+      "modules": 8,
+      "lines": 1797,
       "dependsOn": [
-        "@ui-kit/core"
+        "@ui-kit/core",
+        "@ui-kit/virtual"
       ]
     },
     {
@@ -264,8 +278,8 @@
       "path": "apps/docs-tanstack",
       "description": null,
       "entryPoints": 0,
-      "modules": 101,
-      "lines": 12055,
+      "modules": 111,
+      "lines": 11214,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/examples",
@@ -280,9 +294,9 @@
       "role": "The runnable registry the docs site and the playground render.",
       "path": "examples",
       "description": null,
-      "entryPoints": 4,
+      "entryPoints": 6,
       "modules": 100,
-      "lines": 12697,
+      "lines": 12970,
       "dependsOn": [
         "@ui-kit/canvas",
         "@ui-kit/core",
@@ -307,8 +321,8 @@
       "path": "apps/playground",
       "description": null,
       "entryPoints": 0,
-      "modules": 380,
-      "lines": 29726,
+      "modules": 390,
+      "lines": 30719,
       "dependsOn": [
         "@ui-kit/core",
         "@ui-kit/date",

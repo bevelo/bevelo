@@ -137,9 +137,9 @@ export type {
   TweenPolicy,
   TimingOverrides,
 } from "./pure/types";
-export { composeOrigin, composeTransform, createStage, createStyleWriter, createTrack, createValueTrack, formatChannelValue, isOriginChannel, isTransformChannel, processFrameLoop } from "./live";
+export { composeOrigin, composeTransform, createStage, createStyleWriter, createTrack, createValueTrack, formatChannelValue, formatCssValue, isOriginChannel, isTransformChannel, processFrameLoop, formatDOMValue, readDOMValue } from "./live";
 export type { DerivedTrack, LaunchInput, Stage, StageIntent, StageOptions, StyleWriter, Track, TrackSpec } from "./live/types";
-export type { ValueLaunchInput, ValueTrack, ValueTrackSpec } from "./live/bundle";
+export type { ValueKeyframesPolicy, ValueLaunchInput, ValueTrack, ValueTrackSpec } from "./live/bundle";
 
 // A group is the schedule over child stages: one play, ordered releases, and time as
 // frames rather than timers. It is not a second animation system — every child keeps its
@@ -197,3 +197,15 @@ export type {
 } from "./live/view";
 export { morphPath } from "./pure/path";
 export type { PathMorph } from "./pure/path";
+
+// A dragged card's motion: lift, a swing with the pointer's speed, and a throw into
+// its slot. It takes pointer samples and offsets as facts, so any drag owner can drive it.
+export { createDragMotion } from "./live/drag-card";
+export type {
+  DragFeel,
+  DragMotion,
+  DragMotionAnimator,
+  DragMotionAttachOptions,
+  DragMotionFrame,
+  DragMotionOptions,
+} from "./live/drag-card";

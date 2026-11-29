@@ -201,10 +201,10 @@ export function createPointerSensor(
 
 /** Options for the keyboard sensor; the defaults live here once. */
 export interface KeyboardSensorOptions {
-  /** Distance of one arrow press. */
-  readonly step?: number;
-  /** Distance of an arrow press with Shift held. */
-  readonly stepLarge?: number;
+  /** Distance of one arrow press, or a pure measurement of the current layout. */
+  readonly step?: number | (() => number);
+  /** Distance of an arrow press with Shift held, or the same kind of measurement. */
+  readonly stepLarge?: number | (() => number);
   /** Injected for the same reason as the pointer sensor's. */
   readonly clock: Clock;
 }
@@ -258,6 +258,8 @@ export function createKeyboardSensor(
   options: KeyboardSensorOptions,
 ): SensorReducer<KeyboardSensorState, KeyboardSensorEvent> {
   const { step = 20, stepLarge = 40, clock } = options;
+  const read = (value: number | (() => number)): number =>
+    typeof value === "function" ? value() : value;
   return (state, event) => {
     const current = state ?? IDLE_KEYBOARD;
 
@@ -280,7 +282,7 @@ export function createKeyboardSensor(
       return { state: IDLE_KEYBOARD, emit: [{ type: "drop" }] };
     }
 
-    const size = event.shiftKey === true ? stepLarge : step;
+    const size = event.shiftKey === true ? read(stepLarge) : read(step);
     const by = keyDelta(event.key, size);
     if (by === undefined) return { state: current };
     return { state: current, emit: [{ type: "move", by }] };
@@ -301,4 +303,85 @@ function keyDelta(key: string, step: number): Point | undefined {
     default:
       return undefined;
   }
+}
+
+/** The activation policy a composed input sensor reads for every press. */
+export interface DragInputActivation {
+  readonly distance: number;
+  readonly delayMs: number;
+  readonly delayTolerance?: number;
+}
+
+/** A device event names its channel so one reducer can hold both sensor states. */
+export type DragInputSensorEvent =
+  | { readonly channel: "pointer"; readonly event: PointerSensorEvent }
+  | { readonly channel: "keyboard"; readonly event: KeyboardSensorEvent };
+
+/** The independent pointer and keyboard states of a composed input sensor. */
+export interface DragInputSensorState {
+  readonly pointer?: PointerSensorState;
+  readonly keyboard?: KeyboardSensorState;
+}
+
+/** What a composed pointer/keyboard input sensor needs. */
+export interface DragInputSensorOptions {
+  /** Read synchronously for each event, so host options can change between drags. */
+  readonly activation: () => DragInputActivation;
+  /** One ordinary arrow step, usually measured from the current layout. */
+  readonly keyboardStep: () => number;
+  /** One shifted arrow step; defaults to twice the ordinary step. */
+  readonly keyboardStepLarge?: () => number;
+}
+
+/** A pure pointer/keyboard transducer plus the clock input its events carry. */
+export interface DragInputSensor {
+  readonly reducer: SensorReducer<DragInputSensorState, DragInputSensorEvent>;
+  /** Sets the time the next dispatched event happened at. */
+  readonly setTime: (atTime: number) => void;
+}
+
+/**
+ * Composes the pointer and keyboard sensors behind one reducer.
+ *
+ * The composition is small, but it is the part every strict drag primitive would
+ * otherwise copy: sensor state is channel-independent, device time is an input
+ * rather than a platform read, and activation options are re-read without
+ * resetting sensor state in the middle of a gesture.
+ */
+export function createDragInputSensor(options: DragInputSensorOptions): DragInputSensor {
+  let atTime = 0;
+  const clock = { now: () => atTime };
+  const pointer: SensorReducer<PointerSensorState, PointerSensorEvent> = (state, event) => {
+    const activation = options.activation();
+    return createPointerSensor({
+      activationDistance: activation.distance,
+      delayMs: activation.delayMs,
+      ...(activation.delayTolerance === undefined ? {} : { delayTolerance: activation.delayTolerance }),
+      clock,
+    })(state, event);
+  };
+  const keyboard = createKeyboardSensor({
+    step: options.keyboardStep,
+    stepLarge: options.keyboardStepLarge ?? (() => options.keyboardStep() * 2),
+    clock,
+  });
+  return {
+    setTime(next) {
+      atTime = next;
+    },
+    reducer(state, input) {
+      if (input.channel === "pointer") {
+        const result = pointer(state?.pointer, input.event);
+        return {
+          state: { ...(state ?? {}), pointer: result.state },
+          ...(result.emit === undefined ? {} : { emit: result.emit }),
+        };
+      }
+      const result = keyboard(state?.keyboard, input.event);
+      return {
+        state: { ...(state ?? {}), keyboard: result.state },
+        ...(result.emit === undefined ? {} : { emit: result.emit }),
+      };
+    },
+  };
 }

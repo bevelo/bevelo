@@ -1,4 +1,4 @@
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
   [data-slot="label"] {
     display: inline-flex;
     align-items: center;

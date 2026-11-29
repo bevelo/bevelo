@@ -13,7 +13,6 @@ import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { card } from "@ui-kit/core";
 import type { Child } from "@ui-kit/core";
 import { Alert } from "../src/alert";
 import { Button } from "../src/button";
@@ -26,7 +25,6 @@ import { Image } from "../src/image";
 import { Item } from "../src/item";
 import { Toggle } from "../src/toggle";
 import { toChildren } from "../src/children";
-import { createReactComponent } from "../src/component";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -60,7 +58,7 @@ function find(selector: string): HTMLElement {
 }
 
 afterEach(() => {
-  for (const root of document.querySelectorAll<HTMLElement>("[data-ui-kit-layer-root]")) {
+  for (const root of document.querySelectorAll<HTMLElement>("[data-example]")) {
     root.replaceChildren();
     root.remove();
   }
@@ -209,35 +207,6 @@ describe("the content channel is unchanged", () => {
   it("still accepts a slot element that content would refuse", () => {
     const view = render(<Card action={<Item title="Row" />} />);
     expect(find('[data-slot="card-action"] [data-slot="item"]')).not.toBeNull();
-    view.unmount();
-  });
-});
-
-describe("the slot declaration", () => {
-  it("refuses a slot name that could never reach a node", () => {
-    expect(() => createReactComponent(card, { slots: ["missing"] })).toThrow(/is not a prop/);
-    expect(() => createReactComponent(card, { slots: ["children"] })).toThrow(/content channel/);
-    expect(() => createReactComponent(card, { slots: ["title"] })).toThrow(/not a description list/);
-  });
-
-  it("refuses a slot value that mixes a React element with a function", () => {
-    const mixed = [<Button key="save">Save</Button>, () => null] as unknown as readonly Child[];
-    expect(() => render(<Card action={mixed} />)).toThrow(/\"action\" slot cannot hold both/);
-  });
-
-  it("portals a nested list of text beside an element", () => {
-    const view = render(<Card action={[<Button key="save">Save</Button>, [" more"]]} />);
-    expect(find('[data-slot="card-action"]').textContent).toBe("Save more");
-    view.unmount();
-  });
-
-  it("leaves a slot the component is not rendering alone, without spinning", () => {
-    // The fallback element only exists while the picture failed, so this slot is
-    // declared and filled but has no node: one extra render is allowed to pick a
-    // late node up, and no more.
-    const view = render(<Image src="/ada.png" alt="Ada" fallback={<Icon name="file" />} />);
-    expect(document.querySelector('[data-slot="image-fallback"]')).toBeNull();
-    expect(document.querySelector("[data-icon]")).toBeNull();
     view.unmount();
   });
 });

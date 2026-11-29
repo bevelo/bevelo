@@ -1,5 +1,5 @@
 /* adapted: --shadow-1 -> --shadow-card (1); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (1); [data-highlighted] -> [data-active] (3). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
   [data-slot="listbox"] {
     display: flex;
     flex-direction: column;
@@ -23,7 +23,7 @@
       color: var(--line-disabled);
     }
 
-    [data-slot="field"] > & {
+    [data-slot="field"]>& {
       width: 100%;
     }
   }
@@ -59,16 +59,16 @@
       outline-offset: -3px;
     }
 
-    [data-disabled] > &[data-selected] {
+    [data-disabled]>&[data-selected] {
       background: none;
       box-shadow: none;
     }
 
-    & > svg:last-child {
+    &>svg:last-child {
       margin-inline-start: auto;
     }
 
-    &:not([data-selected]) > svg:last-child {
+    &:not([data-selected])>svg:last-child {
       visibility: hidden;
     }
   }
@@ -79,7 +79,7 @@
     display: flex;
     padding: 0;
 
-    & > svg {
+    &>svg {
       width: 14px;
       height: 14px;
     }
@@ -89,7 +89,7 @@
     display: flex;
     color: var(--muted);
 
-    :is([data-active], [data-selected]) > & {
+    :is([data-active], [data-selected])>& {
       color: inherit;
     }
   }
@@ -163,7 +163,7 @@
     width: 20rem;
     max-width: 100%;
 
-    & > form {
+    &>form {
       justify-content: flex-end;
     }
   }

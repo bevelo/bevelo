@@ -9,10 +9,7 @@ Toast is the transient notification surface — confirmations, warnings and erro
 
 ## Usage
 
-`messages` is the `ToastMessage` array — each holds `id`, `title`, optional `description`, `status` (`"info"`, `"success"`, `"warning"`, `"error"`) and `duration`. `label` names the region, `dismissLabel` names the close button, `schedule` injects the timer for tests, `onDismiss` reports a dismissed id, and `onAction` reports an action button's id when a message carries one.
-
-<FrameworkTabs>
-<FrameworkTab value="react">
+`messages` is the `ToastMessage` array — each holds `id`, `title`, optional `description`, `status` (`"info"`, `"success"`, `"warning"`, `"error"`), `duration`, an optional `action` (`{ label }`) and optional `progress` (0 to 1). `label` names the region, `dismissLabel` names the close button, `schedule` injects the timer for tests, `onDismiss` reports a dismissed id, and `onAction` reports an action button's id when a message carries one.
 
 ```tsx
 <Toast
@@ -25,68 +22,65 @@ Toast is the transient notification surface — confirmations, warnings and erro
 />
 ```
 
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<Toast :messages="messages" label="Notifications" :on-dismiss="remove" :on-action="act" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Toast {messages} label="Notifications" onDismiss={remove} onAction={act} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Toast
-  messages={[
-    { id: "saved", title: "Draft saved", status: "success", duration: 4000 },
-  ]}
-  onDismiss={(id) => remove(id)}
-  onAction={(id) => handle(id)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="web-components">
-
-```ts
-import "@ui-kit/web/elements/toast";
-import { UiToastElement } from "@ui-kit/web/elements/toast";
-
-const toast = new UiToastElement();
-toast.messages = [
-  { id: "saved", title: "Draft saved", description: "Kept locally.", duration: 4000 },
-];
-toast.addEventListener("ui-dismiss", (event) => {
-  const id = (event as CustomEvent).detail as string;
-  toast.messages = (toast.messages ?? []).filter((m) => m.id !== id);
-});
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
 ## The Host Owns the List
 
-`messages` is a prop, not internal state — the host adds a message by appending to the array and removes it in `onDismiss`. `duration` controls auto-dismiss (0 or absent keeps it until dismissed); `status` drives the icon and color. The region is a polite live area so screen readers announce new toasts without interrupting.
+`messages` is a prop, not internal state — the host adds a message by appending to the array and removes it in `onDismiss`. A close button, `duration` timing out, or a dismissal through the controller all follow the same path: the component records the id, plays the exit, and reports it once through `onDismiss`. A message the host removes without dismissing is simply gone, and the same id can be shown again later.
+
+`duration` controls auto-dismiss: a positive number of milliseconds starts a timer, while a value that is absent or not positive keeps the message until it is dismissed. The timer pauses while the pointer or focus is inside the region and resumes with the time it had left.
 
 <ComponentExample name="toast/basic"
   caption={"Messages the host adds and the component removes on a timer. Each message dismisses itself after 4000 ms, and the dismissal is reported so the host can drop it from its own list."} />
 
+## Statuses
+
+`status` drives the message's icon and the live-region role. `"error"` messages use `role="alert"` and are announced assertively; the other three use `role="status"` and are announced politely. The status is also written as `data-status`, so a stylesheet can colour the message without parsing its text.
+
+An absent `status` means `"info"`. All four messages are mounted as soon as they are in the list, so a host can show several at once.
+
 <ComponentExample name="toast/statuses"
   caption={"The four statuses, none of which expires: an absent duration means the message stays until it is dismissed. The error message is announced assertively, the others politely."} />
+
+## Actions and Progress
+
+Give a message an `action` and its label becomes a button in the footer. The press is reported through `onAction(id)`; the component does not decide what the action does, so the host can update its own state and then remove the message. A message without an action has no action button.
+
+`progress` draws a determinate bar for work still running. It is a fraction from 0 to 1; values outside that range are clamped rather than rejected.
+
+## Position
+
+`position` names one of six anchors: `"top-left"`, `"top-center"`, `"top-right"`, `"bottom-left"`, `"bottom-center"` or `"bottom-right"` (the default). It is written to the region as `data-position` and is otherwise the stylesheet's decision — the component does not position the region itself.
 
 <ComponentExample name="toast/position"
   caption={"position is written to the region as a data attribute and is otherwise the stylesheet's decision. The buttons change it so the attribute can be inspected; this stylesheet does not position the region."} />
 
+## Stacking
+
+Every live message in `messages` renders; the first is the front of the stack and carries `data-front`. While the pointer or focus is inside the region, `data-expanded` is set on the region and on every message, so a stylesheet can fan the stack out; leaving collapses it again. A closing message keeps its node until its exit finishes, then is removed.
+
+## Timers and Schedule
+
+`schedule` replaces the timer the component would start. It receives `(run, delayMs)` and returns something that cancels it — an object with `cancel()` or a function. The default is a `setTimeout` wrapper; a test can supply a scheduler that stores callbacks and fires them by hand. `now` is the clock the remaining-time maths reads, and defaults to `Date.now`.
+
+Because time is an input, an auto-dismiss is reproducible: the schedule seam can drive it without waiting, and the same callbacks run when a person waits.
+
 <ComponentExample name="toast/schedule"
   caption={"One message with a duration but a schedule the example supplies: it stores the callback instead of starting a timer, so the auto-dismiss only happens when a person fires it. The same seam lets a test run time at its own pace."} />
+
+## Controller
+
+`createToastController()` returns a controller whose `dismiss(id)` removes a message exactly like its close button and reports it through `onDismiss`. Pass it as `controller`; it throws if called while no region is mounted, because there is nothing to act on.
+
+```tsx
+const toasts = createToastController();
+
+<Toast controller={toasts} messages={messages} onDismiss={remove} />;
+
+toasts.dismiss("saved");
+```
+
+## Accessibility
+
+The region is a `region` landmark named by `label` (`"Notifications"` by default), and each message is its own live region so it is announced once without the region being live as a whole. Keep messages short. The close button's accessible name comes from `dismissLabel`, one name for the whole region.
 
 ## Keyboard
 

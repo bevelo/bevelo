@@ -12,8 +12,16 @@
 // @stable — follows semver: the picker ships on this module and a host may
 // import it directly.
 
-/** How the picker writes a colour out. */
-export const COLOR_FORMATS = ["hex", "rgb", "hsl"] as const;
+/**
+ * How the picker writes a colour out.
+ *
+ * `oklch` is here because CSS Color 4's perceptual space is what a designer picks
+ * with now, and a picker that can only print hex, rgb and hsl makes the value it
+ * reports lossy for exactly the colours people choose deliberately. The space is
+ * already the kit's working space (`convertColor`, `mixPerceptual`), so the format
+ * is a writer, not new maths.
+ */
+export const COLOR_FORMATS = ["hex", "rgb", "hsl", "oklch"] as const;
 
 export type ColorFormat = (typeof COLOR_FORMATS)[number];
 
@@ -589,9 +597,14 @@ export function parseColor(input: string): string | undefined {
 /**
  * The display string for a colour in one of the kit's formats.
  *
- * Rounded to whole rgb/hsl channels and a two-decimal alpha, because this is
- * what a person reads: `#ff0000`, `rgb(255, 0, 0)`, `hsl(0, 100%, 50%)`, and
- * the `rgba()`/`hsla()` forms only when the colour is translucent.
+ * Rounded to whole rgb/hsl channels, a two-decimal alpha and three-decimal oklch
+ * lightness and chroma, because this is what a person reads: `#ff0000`,
+ * `rgb(255, 0, 0)`, `hsl(0, 100%, 50%)`, `oklch(0.628 0.2578 29.23)`, and the
+ * `rgba()`/`hsla()`/`oklch(… / a)` forms only when the colour is translucent.
+ *
+ * Oklch keeps more decimals than the other two on purpose: its channels are
+ * small (lightness 0..1, chroma usually under 0.4), so rounding to whole numbers
+ * would collapse every colour to a handful of values.
  */
 export function formatColor(hex: string, format: ColorFormat): string {
   const normalized = parseColor(hex) ?? "#000000";
@@ -603,6 +616,9 @@ export function formatColor(hex: string, format: ColorFormat): string {
     return rgba.a >= 1
       ? `rgb(${rgba.r}, ${rgba.g}, ${rgba.b})`
       : `rgba(${rgba.r}, ${rgba.g}, ${rgba.b}, ${alphaText(rgba.a)})`;
+  }
+  if (format === "oklch") {
+    return formatColorValue(convertColor(rgbaToColor(rgba), "oklch"));
   }
   const hsl = rgbaToHsl(rgba);
   const h = Math.round(hsl.h);

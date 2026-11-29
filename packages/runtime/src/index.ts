@@ -12,3 +12,5 @@ export { createFrameLoop, createManualFrameLoop } from "./frame";
 export { canMeasureLayout, createRectCache, getClientRect, getTransformAgnosticClientRect } from "./measure";
 export { createEnvironment } from "./env";
 export { createPointerTracker } from "./pointer";
+export type { DismissReason, LayerPhase } from "./layer";
+export { ENDING_STYLE_ATTRIBUTE, STARTING_STYLE_ATTRIBUTE } from "./layer";

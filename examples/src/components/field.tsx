@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { Field } from "@ui-kit/react";
-import type { FieldApi } from "@ui-kit/core";
+import { useEffect, useState } from "react";
+import { Field, createFieldController } from "@ui-kit/react";
 import type { ComponentDoc } from "../types";
 
 // Field renders its children and hands the host the ids that tie them together.
@@ -123,18 +122,15 @@ export const doc: ComponentDoc = {
       description:
         "No id prop: the field generates one. The host reads controlId() and describedBy() from the ref in an effect and wires the control with them — the ids the field actually rendered, not a guess.",
       render() {
-        const field = useRef<{ api: FieldApi } | null>(null);
+        const [field] = useState(createFieldController);
         const [ids, setIds] = useState({ control: "", describedBy: "" });
         useEffect(() => {
-          const api = field.current?.api;
-          if (api) {
-            setIds({ control: api.controlId(), describedBy: api.describedBy() });
-          }
+          setIds({ control: field.controlId(), describedBy: field.describedBy() });
         }, []);
         return (
           <div className="stack">
             <Field
-              ref={field}
+              controller={field}
               label="Display name"
               hint="Shown on your profile."
               error="Required."

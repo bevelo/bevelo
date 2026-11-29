@@ -12,7 +12,8 @@
    the site sets its own --muted and --accent on every [data-color-scheme]
    element, so a demo can paint a colour scheme inside an example. */
 
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
+
   :scope,
   [data-color-scheme] {
     /* colour: the kit's semantic tokens, the reference's roles */

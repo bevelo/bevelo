@@ -77,7 +77,7 @@ describe("color", () => {
     expect(color.parseColor("nonsense")).toBeUndefined();
     expect(color.formatColor("#0af", "rgb")).toContain("0, 170, 255");
     expectTypeOf(color.hexToRgb).returns.toEqualTypeOf<color.Rgba>();
-    expectTypeOf(color.COLOR_FORMATS).toEqualTypeOf<readonly ["hex", "rgb", "hsl"]>();
+    expectTypeOf(color.COLOR_FORMATS).toEqualTypeOf<readonly ["hex", "rgb", "hsl", "oklch"]>();
   });
 });
 

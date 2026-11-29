@@ -1,0 +1,317 @@
+// Toasts on the headless path: the primitive owns the dismissal record, the
+// timers and every part's contract; React owns the region and the message nodes.
+// These tests pin the region's portal, the message chrome, dismissal and exit,
+// the injected clock and the pause-on-hover rule.
+
+import { act } from "react";
+import type { ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { PRESENCE_TIMEOUT } from "@ui-kit/core";
+import { Toast, createToastController } from "../src/toast";
+import { ToastClose, ToastRoot, ToastTitle } from "../src/toast-parts";
+import type { ToastMessage, ToastSchedule } from "@ui-kit/core/primitives/toast";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+interface Scheduled {
+  readonly run: () => void;
+  readonly ms: number;
+  cancelled: boolean;
+}
+
+/** Records what the component asked to schedule, so a timer can be fired by hand. */
+function scheduler(): { schedule: ToastSchedule; scheduled: Scheduled[] } {
+  const scheduled: Scheduled[] = [];
+  return {
+    scheduled,
+    schedule: (run, ms) => {
+      const entry: Scheduled = { run, ms, cancelled: false };
+      scheduled.push(entry);
+      return {
+        cancel() {
+          entry.cancelled = true;
+        },
+      };
+    },
+  };
+}
+
+function render(node: ReactNode) {
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  act(() => {
+    root.render(node);
+  });
+  return {
+    container,
+    rerender(next: ReactNode) {
+      act(() => root.render(next));
+    },
+    unmount() {
+      act(() => root.unmount());
+      container.remove();
+    },
+  };
+}
+
+afterEach(() => {
+  for (const root of document.querySelectorAll("[data-example]")) {
+    root.replaceChildren();
+  }
+  document.body.innerHTML = "";
+  document.documentElement.style.overflow = "";
+});
+
+const region = (): HTMLElement | null => document.querySelector<HTMLElement>('[role="region"]');
+
+const items = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>("[data-id]")];
+
+const message = (overrides: Partial<ToastMessage> = {}): ToastMessage => ({
+  id: "one",
+  title: "Saved",
+  ...overrides,
+});
+
+/** Waits out a closing toast's deferred removal. */
+async function settleExit(): Promise<void> {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, PRESENCE_TIMEOUT + 40));
+  });
+}
+
+describe("React Toast", () => {
+  it("renders a labelled region into the layer root", () => {
+    render(<Toast />);
+    const element = region();
+    expect(element).not.toBeNull();
+    expect(element?.getAttribute("aria-label")).toBe("Notifications");
+    expect(element?.getAttribute("data-position")).toBe("bottom-right");
+    expect(element?.getAttribute("data-slot")).toBe("toast-region");
+    expect(element?.closest("[data-example]")).not.toBeNull();
+  });
+
+  it("takes the region's label and position from props", () => {
+    render(<Toast label="Alerts" position="top-center" />);
+    expect(region()?.getAttribute("aria-label")).toBe("Alerts");
+    expect(region()?.getAttribute("data-position")).toBe("top-center");
+  });
+
+  it("renders one status message with its title, description and close button", () => {
+    render(<Toast messages={[message({ description: "All changes are live." })]} />);
+    const [item] = items();
+    expect(item?.getAttribute("role")).toBe("status");
+    expect(item?.getAttribute("data-status")).toBe("info");
+    expect(item?.getAttribute("data-state")).toBe("open");
+    expect(item?.getAttribute("aria-atomic")).toBe("true");
+    expect(item?.querySelector('[data-part="title"]')?.textContent).toContain("Saved");
+    expect(item?.querySelector('[data-part="icon"]')?.querySelector("svg")).not.toBeNull();
+    expect(item?.querySelector('[data-part="description"]')?.textContent).toBe(
+      "All changes are live.",
+    );
+    expect(item?.querySelector('[data-part="close"]')?.getAttribute("aria-label")).toBe(
+      "Dismiss",
+    );
+  });
+
+  it("uses an assertive alert role for errors and status for the rest", () => {
+    render(
+      <Toast
+        messages={[
+          message({ id: "error", status: "error" }),
+          message({ id: "success", status: "success" }),
+        ]}
+      />,
+    );
+    const [error, success] = items();
+    expect(error?.getAttribute("role")).toBe("alert");
+    expect(error?.getAttribute("data-status")).toBe("error");
+    expect(success?.getAttribute("role")).toBe("status");
+    expect(success?.getAttribute("data-status")).toBe("success");
+  });
+
+  it("keeps the host's order and gives each message its own close button", () => {
+    render(
+      <Toast
+        dismissLabel="Dismiss notification"
+        messages={[message({ id: "a" }), message({ id: "b", title: "Later" })]}
+      />,
+    );
+    expect(items().map((item) => item.getAttribute("data-id"))).toEqual(["a", "b"]);
+    for (const item of items()) {
+      expect(item.querySelector("button")?.getAttribute("aria-label")).toBe(
+        "Dismiss notification",
+      );
+    }
+  });
+
+  it("dismisses a message and keeps its node for the exit, then drops it", async () => {
+    const onDismiss = vi.fn();
+    render(<Toast messages={[message()]} onDismiss={onDismiss} />);
+    const close = items()[0]?.querySelector("button");
+    act(() => {
+      close?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    });
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onDismiss).toHaveBeenCalledWith("one");
+    // The message left the live list but its node stays for the exit.
+    expect(items()).toHaveLength(1);
+    expect(items()[0]?.getAttribute("data-state")).toBe("closed");
+    expect(items()[0]?.hasAttribute("data-ending-style")).toBe(true);
+    expect(items()[0]?.hasAttribute("inert")).toBe(true);
+
+    await settleExit();
+    expect(items()).toHaveLength(0);
+  });
+
+  it("schedules a duration once and auto-dismisses when it runs", () => {
+    const { schedule, scheduled } = scheduler();
+    const onDismiss = vi.fn();
+    render(
+      <Toast messages={[message({ duration: 1000 })]} schedule={schedule} onDismiss={onDismiss} />,
+    );
+    expect(scheduled).toHaveLength(1);
+    expect(scheduled[0]?.ms).toBe(1000);
+
+    act(() => {
+      scheduled[0]?.run();
+    });
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(items()[0]?.getAttribute("data-state")).toBe("closed");
+  });
+
+  it("schedules nothing for a message without a duration", () => {
+    const { schedule, scheduled } = scheduler();
+    render(<Toast messages={[message()]} schedule={schedule} />);
+    expect(scheduled).toHaveLength(0);
+  });
+
+  it("banks the remaining time on pointerover and resumes it on pointerout", () => {
+    let clock = 1000;
+    const { schedule, scheduled } = scheduler();
+    render(
+      <Toast messages={[message({ duration: 4000 })]} schedule={schedule} now={() => clock} />,
+    );
+    expect(scheduled).toHaveLength(1);
+
+    clock += 2000;
+    act(() => {
+      region()?.dispatchEvent(new Event("pointerover", { bubbles: true }));
+    });
+    expect(scheduled[0]?.cancelled).toBe(true);
+    // The stack is expanded while the pointer is inside.
+    expect(region()?.getAttribute("data-expanded")).toBe("");
+    expect(scheduled).toHaveLength(1);
+
+    clock += 5000;
+    act(() => {
+      region()?.dispatchEvent(new Event("pointerout", { bubbles: true }));
+    });
+    expect(scheduled).toHaveLength(2);
+    expect(scheduled[1]?.ms).toBe(2000);
+    expect(scheduled[1]?.cancelled).toBe(false);
+  });
+
+  it("pauses on focus inside the region and resumes when focus leaves", () => {
+    let clock = 0;
+    const { schedule, scheduled } = scheduler();
+    render(
+      <Toast messages={[message({ duration: 3000 })]} schedule={schedule} now={() => clock} />,
+    );
+    clock += 1000;
+    act(() => {
+      region()?.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    });
+    expect(scheduled[0]?.cancelled).toBe(true);
+
+    clock += 4000;
+    act(() => {
+      region()?.dispatchEvent(
+        new FocusEvent("focusout", { bubbles: true, relatedTarget: document.body }),
+      );
+    });
+    expect(scheduled).toHaveLength(2);
+    expect(scheduled[1]?.ms).toBe(2000);
+  });
+
+  it("renders an action with its ring and reports the press", () => {
+    const onAction = vi.fn();
+    render(
+      <Toast
+        messages={[
+          message({ id: "undo-me", action: { label: "Undo" }, duration: 5000 }),
+          message({ id: "stay", title: "Pinned", action: { label: "Open" } }),
+        ]}
+        onAction={onAction}
+      />,
+    );
+    const [first, second] = items();
+    expect(first?.querySelector('[data-part="action"]')?.textContent).toBe("Undo");
+    expect(first?.querySelector('[data-part="timer-ring"]')).not.toBeNull();
+    expect(second?.querySelector('[data-part="timer-ring"]')).toBeNull();
+
+    const action = first?.querySelector<HTMLElement>('[data-part="action"]');
+    act(() => {
+      action?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    });
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onAction).toHaveBeenCalledWith("undo-me");
+  });
+
+  it("renders a determinate progress bar clamped to 0-100", () => {
+    render(
+      <Toast
+        messages={[
+          message({ id: "p1", title: "Half", progress: 0.5 }),
+          message({ id: "p2", title: "Over", progress: 1.7 }),
+        ]}
+      />,
+    );
+    const bars = [...document.querySelectorAll<HTMLElement>('[role="progressbar"]')];
+    expect(bars).toHaveLength(2);
+    expect(bars[0]?.getAttribute("aria-valuenow")).toBe("50");
+    expect(bars[1]?.getAttribute("aria-valuenow")).toBe("100");
+    expect(bars[0]?.querySelector('[data-part="progress-fill"]')?.getAttribute("style")).toContain(
+      "50%",
+    );
+  });
+
+  it("dismisses through the controller", () => {
+    const toast = createToastController();
+    const onDismiss = vi.fn();
+    render(
+      <Toast
+        messages={[message()]}
+        onDismiss={onDismiss}
+        controller={toast}
+      />,
+    );
+    act(() => {
+      toast.dismiss("one");
+    });
+    expect(onDismiss).toHaveBeenCalledWith("one");
+    expect(items()[0]?.getAttribute("data-state")).toBe("closed");
+  });
+
+  it("composes the region from the exported parts", () => {
+    render(
+      <ToastRoot messages={[message()]} label="Alerts">
+        <ToastTitle />
+        <ToastClose />
+      </ToastRoot>,
+    );
+    expect(region()?.getAttribute("aria-label")).toBe("Alerts");
+    expect(document.querySelector('[data-part="title"]')).not.toBeNull();
+    expect(document.querySelector('[data-part="close"]')?.getAttribute("aria-label")).toBe(
+      "Dismiss",
+    );
+  });
+
+  it("removes the portalled region on unmount", () => {
+    const view = render(<Toast messages={[message()]} />);
+    expect(region()).not.toBeNull();
+    view.unmount();
+    expect(region()).toBeNull();
+  });
+});

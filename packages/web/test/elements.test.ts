@@ -206,7 +206,7 @@ describe("button: a boolean attribute and a report", () => {
 describe("switch: a data<boolean> prop", () => {
   it("reads checked by presence and reports the toggle", () => {
     const element = mount("ui-switch", { checked: "" }) as InstanceType<typeof UiSwitchElement>;
-    const control = element.instance.element;
+    const control = query(element, "[role=switch]", HTMLElement);
     expect(control.getAttribute("role")).toBe("switch");
     expect(control.getAttribute("aria-checked")).toBe("true");
     expect(element.checked).toBe(true);
@@ -313,7 +313,7 @@ describe("checkbox: a boolean report from the native control", () => {
     flush();
 
     expect(details).toEqual([true]);
-    expect(element.instance.api.checked()).toBe(true);
+    expect((element.instance.api as { checked(): boolean }).checked()).toBe(true);
   });
 });
 
@@ -351,7 +351,7 @@ describe("accordion: a data<readonly string[]> prop", () => {
   it("reads a comma list and writes it back, and an empty list removes the attribute", () => {
     const element = mount("ui-accordion", { value: "a,b" }) as InstanceType<typeof UiAccordionElement>;
     expect(element.value).toEqual(["a", "b"]);
-    expect(element.instance.props().value).toEqual(["a", "b"]);
+    expect(element.instance.options().value).toEqual(["a", "b"]);
 
     element.value = ["c"];
     expect(element.getAttribute("value")).toBe("c");
@@ -489,7 +489,7 @@ describe("hydration", () => {
     expect(element).toBeInstanceOf(UiButtonElement);
     const typed = element as InstanceType<typeof UiButtonElement>;
     expect(typed.hydrated).toBe(true);
-    expect(typed.instance.props().label).toBe("Save");
+    expect(typed.instance.options().label).toBe("Save");
     // One tree, not two: the server's markup was replaced where it stood.
     expect(document.body.querySelectorAll("button")).toHaveLength(1);
     expect(typed.textContent).toBe("Save");

@@ -11,46 +11,9 @@ Pagination is the page control for a long list — previous/next, numbered pages
 
 `pageCount` is the total pages, `page`/`defaultPage` the current one (controlled/uncontrolled), `onPageChange` reports the request. `siblingCount` sets how many pages show on each side of the current (default 1), `disabled` disables the whole control, and `label` names the nav.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<Pagination
-  page={page}
-  pageCount={pageCount}
-  siblingCount={1}
-  onPageChange={setPage}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
 ```vue
 <Pagination :page="page" :page-count="pageCount" :sibling-count="1" :on-page-change="go" />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Pagination {page} pageCount={pageCount} siblingCount={1} onPageChange={go} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Pagination
-  page={page()}
-  pageCount={pageCount}
-  siblingCount={1}
-  onPageChange={setPage}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <Callout>
 Web components do not ship a pagination element yet; the snippets cover React, Vue, Svelte and Solid.

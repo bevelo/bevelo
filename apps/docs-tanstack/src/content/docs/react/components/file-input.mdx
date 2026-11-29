@@ -9,10 +9,7 @@ FileInput is a hidden native file input behind a labelled picker button, plus th
 
 ## Usage
 
-`label` names the picker button; `accept` and `multiple` are forwarded to the native input; `maxSize` (bytes, 0 = no limit) and `dropzone` add constraints and the drop area. `onFilesChange` reports the accepted `File[]` and `onReject` reports each refused file with its reason — type, size, or count — so the host can say why.
-
-<FrameworkTabs>
-<FrameworkTab value="react">
+`label` names the picker button; `accept` and `multiple` are forwarded to the native input; `maxSize` (bytes, 0 = no limit) and `dropzone` add constraints and the drop area. `onFilesChange` (or `onChange` — the two names report the same call) reports the accepted `File[]`, and `onReject` reports each refused file with its `FileRejectionReason` — `"type"` or `"size"` — so the host can say why.
 
 ```tsx
 <FileInput
@@ -24,59 +21,12 @@ FileInput is a hidden native file input behind a labelled picker button, plus th
   onReject={(file, reason) => console.log(file.name, reason)}
 />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<FileInput
-  label="Attach resume"
-  accept=".pdf,.doc,.docx"
-  multiple
-  :max-size="5242880"
-  :on-files-change="upload"
-  :on-reject="rejected"
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<FileInput
-  label="Attach resume"
-  accept=".pdf,.doc,.docx"
-  multiple
-  maxSize={5242880}
-  onFilesChange={upload}
-  onReject={rejected}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<FileInput
-  label="Attach resume"
-  accept=".pdf,.doc,.docx"
-  multiple
-  maxSize={5 * 1024 * 1024}
-  onFilesChange={(files) => upload(files)}
-  onReject={(file, reason) => console.log(file.name, reason)}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
-<Callout>
-Web components do not ship a file-input element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
 
 ## One Validation Path
 
-The drop zone and the picker button feed the same validator: `accept` filters by type, `maxSize` by bytes, `multiple` by count. A rejected file never enters the list and is reported through `onReject` with its reason — the host owns the message ("PDF only", "Under 5 MB"). `disabled` disables both the button and the drop zone.
+The drop zone and the picker button feed the same validator: `accept` filters by type and `maxSize` by bytes. A rejected file never enters the list and is reported through `onReject` with its reason — the host owns the message ("PDF only", "Under 5 MB"). `disabled` disables both the button and the drop zone.
+
+Without `multiple`, a new file replaces the current one and a rejected file leaves it unchanged; with `multiple`, accepted files join the list and each row gets a Remove button.
 
 <ComponentExample name="file-input/basic"
   caption={"The picker opens the OS file dialog and the chosen name and size appear both in the component's own list and in the host's log."} />
@@ -89,6 +39,22 @@ The drop zone and the picker button feed the same validator: `accept` filters by
 
 <ComponentExample name="file-input/disabled"
   caption={"The picker is disabled and a drop is ignored, but the component still renders as the same control — nothing about the layout changes."} />
+
+## Opening from Anywhere
+
+`createFileInputController()` returns a controller for the `controller` prop, which receives the component's api while mounted: `open()` clicks the hidden input exactly as the picker button does, `files()`, `add()`, `remove(index)` and `clear()` work the selection. Open the picker from a user action, such as a button press, so the browser allows it.
+
+```tsx
+const [attachments] = useState(createFileInputController);
+
+<button type="button" onClick={() => attachments.open()}>
+  Choose Files
+</button>
+<button type="button" onClick={() => attachments.clear()}>
+  Clear
+</button>
+<FileInput multiple controller={attachments} label="Attachments" />
+```
 
 ## Keyboard
 

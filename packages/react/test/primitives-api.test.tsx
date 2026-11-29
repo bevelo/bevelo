@@ -264,10 +264,10 @@ describe("every structural primitive", () => {
 });
 
 describe("the wrapper surface", () => {
-  it("hands ref the instance, whose element is the component", () => {
-    const ref = createRef<{ element: HTMLElement } | null>();
+  it("hands ref the component element", () => {
+    const ref = createRef<HTMLElement>();
     const view = render(<Badge ref={ref} label="New" />);
-    expect(ref.current?.element).toBe(element('[data-slot="badge"]'));
+    expect(ref.current).toBe(element('[data-slot="badge"]'));
     view.unmount();
   });
 

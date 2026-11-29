@@ -1882,14 +1882,6 @@
       ]
     },
     {
-      "component": "alert-dialog",
-      "parts": [
-        "actions",
-        "cancel",
-        "confirm"
-      ]
-    },
-    {
       "component": "aspect-ratio",
       "parts": [
         "frame"
@@ -1930,12 +1922,23 @@
         "ellipsis",
         "item",
         "link",
-        "separator"
+        "page",
+        "separator",
+        "text"
+      ]
+    },
+    {
+      "component": "button",
+      "parts": [
+        "button",
+        "content"
       ]
     },
     {
       "component": "calendar",
       "parts": [
+        "day",
+        "grid",
         "heading",
         "month",
         "year"
@@ -1992,10 +1995,13 @@
     {
       "component": "color-picker",
       "parts": [
+        "alpha-slider",
+        "alpha-slider-thumb",
         "area",
         "area-canvas",
         "area-thumb",
         "channel-input",
+        "eye-dropper",
         "input",
         "slider",
         "slider-thumb",
@@ -2054,6 +2060,9 @@
     {
       "component": "dialog",
       "parts": [
+        "actions",
+        "cancel",
+        "confirm",
         "description",
         "title"
       ]
@@ -2108,6 +2117,13 @@
         "input-item-remove",
         "input-list",
         "input-trigger"
+      ]
+    },
+    {
+      "component": "icon-button",
+      "parts": [
+        "content",
+        "wrapper"
       ]
     },
     {
@@ -2248,15 +2264,6 @@
       ]
     },
     {
-      "component": "pagination",
-      "parts": [
-        "first",
-        "last",
-        "next",
-        "previous"
-      ]
-    },
-    {
       "component": "password-input",
       "parts": [
         "caps-lock",
@@ -2366,12 +2373,16 @@
     {
       "component": "sortable",
       "parts": [
+        "announcer",
+        "handle",
         "instructions"
       ]
     },
     {
-      "component": "sortable-engine",
+      "component": "sortable-board",
       "parts": [
+        "announcer",
+        "empty",
         "handle",
         "instructions"
       ]

@@ -1,4 +1,4 @@
-import { Card, Cards } from "@/components/card";
+import { Card } from "@/components/card";
 import {
   CodeBlockTab,
   CodeBlockTabs,
@@ -8,7 +8,7 @@ import {
   StyleTabs,
 } from "@/components/code-tabs";
 import { ChangelogPosts } from "@/components/changelog-posts";
-import { CodeBlock, Pre } from "@/components/code";
+import { Pre } from "@/components/code";
 import { Collapsible } from "@/components/collapsible";
 import { ComponentExample } from "@/components/component-example";
 import { ComponentCards, ComponentGrid } from "@/components/component-grid";

@@ -149,10 +149,10 @@ function stubMousePointer(): void {
       matches: query.includes("hover") || query.includes("pointer: fine"),
       media: query,
       onchange: null,
-      addListener: () => {},
-      removeListener: () => {},
-      addEventListener: () => {},
-      removeEventListener: () => {},
+      addListener: () => { },
+      removeListener: () => { },
+      addEventListener: () => { },
+      removeEventListener: () => { },
       dispatchEvent: () => false,
     }),
   });
@@ -167,7 +167,7 @@ afterEach(() => {
   // stays under it, and the next layerRoot() call re-appends the same detached
   // root with those stale children. Empty it, so each test sees only its own
   // panel (and document.querySelectorAll counts are meaningful).
-  for (const root of document.querySelectorAll<HTMLElement>("[data-ui-kit-layer-root]")) {
+  for (const root of document.querySelectorAll<HTMLElement>("[data-example]")) {
     root.replaceChildren();
     root.remove();
   }

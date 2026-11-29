@@ -1,9 +1,8 @@
 import { useRef, useState } from "react";
 import { HoverCard } from "@ui-kit/react";
+import { createHoverCardController } from "@ui-kit/react/hover-card";
 import type { Child } from "@ui-kit/core";
 import type { ComponentDoc } from "../types";
-
-type HoverCardApi = { api: { show(): void; hide(): void; isOpen(): boolean } };
 
 // Content is a Child[] description tree. It is only rendered while the card is
 // open, so there is nothing to keep for the closed state.
@@ -25,7 +24,7 @@ export const doc: ComponentDoc = {
     { keys: "Escape", does: "Closes the card while it is open; the only dismissal the component owns." },
   ],
   notes: [
-    "The host owns the anchor and its pointer handlers; api.show() and api.hide() are the whole interaction surface. show() waits openDelay (300ms by default) and hide() waits closeDelay (150ms); a new call cancels the pending one.",
+    "The host owns the anchor and its pointer handlers; show() and hide() on the controller are the whole interaction surface. show() waits openDelay (300ms by default) and hide() waits closeDelay (150ms); a new call cancels the pending one.",
     "Escape closes the card, but an outside press does not: pointer handling is the host's, so a host that opens on hover also closes on pointer leave.",
     "Focus is never moved into the card and nothing becomes inert. That is deliberate — and it means content inside the card is not reachable by keyboard, so a hover card must only carry a preview, never the only way to do something.",
     "The panel is portalled, positioned by the positioning engine against anchor(), and prefers placement, flipping when there is no room. data-placement on the panel says where it landed.",
@@ -39,7 +38,7 @@ export const doc: ComponentDoc = {
       description:
         "Pointer enter calls show(), pointer leave calls hide(). The 300ms open delay is what stops a card flashing up while the pointer crosses the trigger.",
       render() {
-        const card = useRef<HoverCardApi | null>(null);
+        const [card] = useState(createHoverCardController);
         const anchor = useRef<HTMLButtonElement | null>(null);
         return (
           <div className="stack">
@@ -47,14 +46,14 @@ export const doc: ComponentDoc = {
               <button
                 ref={anchor}
                 type="button"
-                onPointerEnter={() => card.current?.api.show()}
-                onPointerLeave={() => card.current?.api.hide()}
+                onPointerEnter={() => card.show()}
+                onPointerLeave={() => card.hide()}
               >
                 Ada Lovelace
               </button>
             </div>
             <HoverCard
-              ref={card}
+              controller={card}
               anchor={() => anchor.current ?? undefined}
               label="Ada Lovelace"
               children={preview("Ada Lovelace", "Mathematician", "Wrote the first published algorithm intended for a machine.")}
@@ -70,7 +69,7 @@ export const doc: ComponentDoc = {
         "A present open prop makes the card controlled: the pointer handlers still call show() and hide(), but the card only moves when the host writes the reported value back.",
       render() {
         const [open, setOpen] = useState(false);
-        const card = useRef<HoverCardApi | null>(null);
+        const [card] = useState(createHoverCardController);
         const anchor = useRef<HTMLButtonElement | null>(null);
         return (
           <div className="stack">
@@ -78,14 +77,14 @@ export const doc: ComponentDoc = {
               <button
                 ref={anchor}
                 type="button"
-                onPointerEnter={() => card.current?.api.show()}
-                onPointerLeave={() => card.current?.api.hide()}
+                onPointerEnter={() => card.show()}
+                onPointerLeave={() => card.hide()}
               >
                 Grace Hopper
               </button>
             </div>
             <HoverCard
-              ref={card}
+              controller={card}
               open={open}
               onOpenChange={setOpen}
               anchor={() => anchor.current ?? undefined}
@@ -105,7 +104,7 @@ export const doc: ComponentDoc = {
       description:
         "A host that also shows the card on focus makes the preview available without a pointer. Escape closes it, and focus stays on the trigger throughout — the card never becomes a place to type.",
       render() {
-        const card = useRef<HoverCardApi | null>(null);
+        const [card] = useState(createHoverCardController);
         const anchor = useRef<HTMLButtonElement | null>(null);
         const [log, setLog] = useState("not shown yet");
         return (
@@ -114,16 +113,16 @@ export const doc: ComponentDoc = {
               <button
                 ref={anchor}
                 type="button"
-                onPointerEnter={() => card.current?.api.show()}
-                onPointerLeave={() => card.current?.api.hide()}
-                onFocus={() => card.current?.api.show()}
-                onBlur={() => card.current?.api.hide()}
+                onPointerEnter={() => card.show()}
+                onPointerLeave={() => card.hide()}
+                onFocus={() => card.show()}
+                onBlur={() => card.hide()}
               >
                 Keyboard-reachable trigger
               </button>
             </div>
             <HoverCard
-              ref={card}
+              controller={card}
               anchor={() => anchor.current ?? undefined}
               openDelay={0}
               closeDelay={0}
@@ -144,7 +143,7 @@ export const doc: ComponentDoc = {
       description:
         "placement is a preference, not a promise: the engine flips the card when the preferred side has no room. data-placement on the panel reports where it landed.",
       render() {
-        const card = useRef<HoverCardApi | null>(null);
+        const [card] = useState(createHoverCardController);
         const anchor = useRef<HTMLButtonElement | null>(null);
         return (
           <div className="stack">
@@ -152,14 +151,14 @@ export const doc: ComponentDoc = {
               <button
                 ref={anchor}
                 type="button"
-                onPointerEnter={() => card.current?.api.show()}
-                onPointerLeave={() => card.current?.api.hide()}
+                onPointerEnter={() => card.show()}
+                onPointerLeave={() => card.hide()}
               >
                 Placed above
               </button>
             </div>
             <HoverCard
-              ref={card}
+              controller={card}
               placement="top"
               anchor={() => anchor.current ?? undefined}
               label="Placed above"

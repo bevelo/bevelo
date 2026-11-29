@@ -11,25 +11,6 @@ Select renders a trigger button and a listbox in a portalled, fixed-positioned p
 
 Pass `options` — `{ value, label }` rows, with optional `disabled`, `group` and `icon` — and `label` for the trigger's accessible name. `onValueChange` reports the selection; `placeholder` names an empty trigger.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<Select
-  label="Size"
-  options={[
-    { value: "small", label: "Small" },
-    { value: "medium", label: "Medium" },
-    { value: "large", label: "Large" },
-  ]}
-  defaultValue="medium"
-  onValueChange={(value) => console.log(value)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
 ```vue
 <Select
   label="Size"
@@ -39,74 +20,12 @@ Pass `options` — `{ value, label }` rows, with optional `disabled`, `group` an
 />
 ```
 
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Select
-  label="Size"
-  options={sizes}
-  defaultValue="medium"
-  onValueChange={changed}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Select
-  label="Size"
-  options={sizes}
-  defaultValue="medium"
-  onValueChange={(value) => console.log(value)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="web">
-
-```ts
-import { UiSelectElement } from "@ui-kit/web/elements/select";
-
-const select = new UiSelectElement();
-select.label = "Size";
-select.options = [
-  { value: "small", label: "Small" },
-  { value: "medium", label: "Medium" },
-  { value: "large", label: "Large" },
-];
-select.addEventListener("ui-change", (event) => {
-  console.log((event as CustomEvent).detail);
-});
-root.append(select);
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
 <ComponentExample name="select/basic"
   caption={"An uncontrolled select with a default and a clear button. The most recent selection or panel event is reported below."} />
 
 ## Single and Multiple
 
 By default the selection is one value. `multiple` turns it into a set: Enter, Space and clicks toggle the active row and leave the panel open, because a panel that closed on every choice could not express a second one. `selectAll` adds a select-all row above the options in multiple mode.
-
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<Select
-  label="Toppings"
-  multiple
-  options={toppings}
-  placeholder="Choose toppings"
-  onValueChange={(value) => console.log(value)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
 
 ```vue
 <Select
@@ -118,43 +37,6 @@ By default the selection is one value. `multiple` turns it into a set: Enter, Sp
 />
 ```
 
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Select
-  label="Toppings"
-  multiple
-  options={toppings}
-  placeholder="Choose toppings"
-  onValueChange={changed}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Select
-  label="Toppings"
-  multiple
-  options={toppings}
-  placeholder="Choose toppings"
-  onValueChange={(value) => console.log(value)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="web">
-
-```ts
-select.multiple = true;
-select.placeholder = "Choose toppings";
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
 <ComponentExample name="select/multiple"
   caption={"multiple allows more than one row. Enter, Space and clicks toggle the active row and leave the panel open, because a panel that closed on every choice could not express a second one."} />
 
@@ -163,23 +45,6 @@ In multiple mode the trigger shows the chosen labels joined with commas.
 ## Controlled and Uncontrolled
 
 `defaultValue` seeds an uncontrolled selection; `value` makes it controlled, with `onValueChange` the only way in. The distinction that matters: `value={undefined}` means uncontrolled — a controlled select cannot represent "not yet chosen" by omission — while `null` is controlled and empty. Refusing a report leaves the trigger showing the old choice, which is what controlled means here.
-
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-const [value, setValue] = useState<string | string[] | null>("small");
-
-<Select
-  label="Controlled size"
-  options={sizes}
-  value={value}
-  onValueChange={(next) => setValue(next ?? null)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
 
 ```vue
 <script setup>
@@ -191,47 +56,6 @@ function changed(next) {
 
 <Select label="Controlled size" :options="sizes" :value="value" :on-value-change="changed" />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<script>
-  let value = $state("small");
-  function changed(next) {
-    value = next ?? null;
-  }
-</script>
-
-<Select label="Controlled size" options={sizes} value={value} onValueChange={changed} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-const [value, setValue] = createSignal<string | string[] | null>("small");
-
-<Select
-  label="Controlled size"
-  options={sizes}
-  value={value()}
-  onValueChange={(next) => setValue(next ?? null)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="web">
-
-```ts
-select.value = "small";
-select.addEventListener("ui-change", (event) => {
-  select.value = (event as CustomEvent).detail ?? null;
-});
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <ComponentExample name="select/controlled"
   caption={"The host owns value and applies what onValueChange reports. Refusing the report leaves the trigger showing the old choice, which is what controlled means here."} />

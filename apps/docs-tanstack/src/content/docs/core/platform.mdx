@@ -7,7 +7,7 @@ description: The one module that touches the document — layers, dismissal, foc
 
 ## The portal root
 
-Every portalled panel — dialog, menu, select, popover, toast, tooltip — is appended to one `<div data-ui-kit-layer-root>` per document, created lazily as the last child of `body`. One root, not one per overlay, because stacking order is document order inside it; the panels carry their own `position` and `z-index`, so the root itself needs no styling.
+Every portalled panel — dialog, menu, select, popover, toast, tooltip — is appended to one `<div data-example>` per document, created lazily as the last child of `body`. One root, not one per overlay, because stacking order is document order inside it; the panels carry their own `position` and `z-index`, so the root itself needs no styling.
 
 `setLayerRoot(element)` points the root at a host container (a shadow root's parent, a test container). `setLayerRoot(undefined)` restores the body-level default.
 
@@ -33,15 +33,15 @@ Two decisions shape the stack:
 
 ## Focus
 
-| Helper | What it does |
-| --- | --- |
-| `activeElement(doc?)`, `isFocused(element)` | The document's focus, without every component reading `document.activeElement`. |
-| `focusables(root)` | The APG's tabbable set, filtered by visibility and disabledness. |
-| `focusFirst(root, { fallback? })` | First tabbable descendant, else the fallback, else a root that opted in with `tabindex`. Returns what it focused. |
-| `trapFocus(root)` | Keeps Tab and focus inside; only the innermost trap per document may move focus, so nested modals cannot fight. |
-| `rememberFocus()` / `restoreFocus()` | Remember the element that had focus and give it back — but never force focus onto a detached node. |
-| `setInertOuter(bool, except?)` | Make the page behind a modal inert, counted so nesting restores correctly. |
-| `lockScroll(doc?)` | Lock page scroll, counted the same way. |
+| Helper                                      | What it does                                                                                                      |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `activeElement(doc?)`, `isFocused(element)` | The document's focus, without every component reading `document.activeElement`.                                   |
+| `focusables(root)`                          | The APG's tabbable set, filtered by visibility and disabledness.                                                  |
+| `focusFirst(root, { fallback? })`           | First tabbable descendant, else the fallback, else a root that opted in with `tabindex`. Returns what it focused. |
+| `trapFocus(root)`                           | Keeps Tab and focus inside; only the innermost trap per document may move focus, so nested modals cannot fight.   |
+| `rememberFocus()` / `restoreFocus()`        | Remember the element that had focus and give it back — but never force focus onto a detached node.                |
+| `setInertOuter(bool, except?)`              | Make the page behind a modal inert, counted so nesting restores correctly.                                        |
+| `lockScroll(doc?)`                          | Lock page scroll, counted the same way.                                                                           |
 
 A modal `pushLayer` uses the last three for you; a component that manages its own overlay can call them directly.
 

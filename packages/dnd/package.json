@@ -7,7 +7,14 @@
   "exports": {
     ".": "./src/index.ts",
     "./reorder": "./src/reorder.ts",
-    "./spatial": "./src/spatial.ts"
+    "./spatial": "./src/spatial.ts",
+    "./collision": "./src/collision.ts",
+    "./geometry": "./src/geometry.ts",
+    "./modifiers": "./src/modifiers.ts",
+    "./multi-container": "./src/multi-container.ts",
+    "./sensors": "./src/sensors.ts",
+    "./session": "./src/session.ts",
+    "./sortable": "./src/sortable.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

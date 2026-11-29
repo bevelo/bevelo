@@ -6,8 +6,8 @@
 //
 // Splitting the intent from the phase is what keeps the machine pure. "Save" is a
 // request — the host validates the text and may refuse it — so the phase stays
-// editing until the host settles it, which is why a rejected value leaves the
-// input open with the text the reader typed rather than closing on them. The
+// editing and frozen until the host settles it, which is why a rejected value
+// leaves the input open with the text the reader typed rather than closing on them. The
 // reference's `commit` returning false is the same contract, synchronously.
 //
 // The key mapping is here too, because "Enter or F2 edits, a printable character
@@ -53,6 +53,9 @@ export type InlineEditPhase =
       /** Whether the draft came from a typed character, which means the caret goes
        * after it rather than the whole text being selected. */
       readonly typed: boolean;
+      /** Why the pending save was requested, or null when none is. While one is,
+       * the draft is frozen: closing with newer text the save never saw would lose it. */
+      readonly saving: InlineEditEndReason | null;
       /** Whether the host refused the last save; the input stays open and the
        * reader's text stays in it. */
       readonly rejected: boolean;
@@ -116,6 +119,7 @@ function editing(
     readonly draft: string;
     readonly typed: boolean;
     readonly rejected: boolean;
+    readonly saving: InlineEditEndReason | null;
   }>,
 ): InlineEditPhase {
   return { ...phase, ...patch };
@@ -150,12 +154,13 @@ export function inlineEditStep(
           initial: action.value,
           reason: action.reason ?? "imperative",
           typed: text !== undefined,
+          saving: null,
           rejected: false,
         },
       };
     }
     case "change": {
-      if (phase.kind === "idle" || phase.draft === action.text) {
+      if (phase.kind === "idle" || phase.saving !== null || phase.draft === action.text) {
         return { phase };
       }
       return { phase: editing(phase, { draft: action.text, rejected: false }) };
@@ -165,29 +170,32 @@ export function inlineEditStep(
         return { phase };
       }
       const reason = action.reason ?? "imperative";
+      if (phase.saving !== null) {
+        return { phase };
+      }
       if (phase.draft === phase.initial) {
         return { phase: IDLE_INLINE_EDIT, intent: { kind: "close", id: phase.id, reason } };
       }
       return {
         // Stays editing: the host may refuse, and a refused value must not close
         // the input. The rejected mark clears because this is a new request.
-        phase: editing(phase, { rejected: false }),
+        phase: editing(phase, { rejected: false, saving: reason }),
         intent: { kind: "save", id: phase.id, text: phase.draft, reason },
       };
     }
     case "settle": {
-      if (phase.kind === "idle") {
+      if (phase.kind === "idle" || phase.saving === null) {
         return { phase };
       }
       if (action.accepted) {
         return {
           phase: IDLE_INLINE_EDIT,
-          // The save's own reason went with the save intent; a close after a
-          // settled save is the host's to perform whenever it likes.
-          intent: { kind: "close", id: phase.id, reason: "imperative" },
+          // The close keeps the save's reason: a focus-out save must not pull
+          // focus back, while Enter and Escape owe focus to where editing started.
+          intent: { kind: "close", id: phase.id, reason: phase.saving },
         };
       }
-      return { phase: editing(phase, { rejected: true }) };
+      return { phase: editing(phase, { rejected: true, saving: null }) };
     }
     case "cancel": {
       if (phase.kind === "idle") {

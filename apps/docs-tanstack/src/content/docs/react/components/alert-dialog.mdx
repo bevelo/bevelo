@@ -9,10 +9,7 @@ AlertDialog is a dialog that interrupts for a decision the user must acknowledge
 
 ## Usage
 
-`dismissible={false}` is the default and the point: the panel ignores Escape and outside presses until the user picks `confirmLabel` or `cancelLabel`. `onConfirm` and `onCancel` report the choice; `initialFocus` picks where focus lands (`"first"`, `"panel"`, or `"none"`); `label` names the dialog.
-
-<FrameworkTabs>
-<FrameworkTab value="react">
+`dismissible={false}` is the default and the point: the panel ignores Escape and outside presses until the user picks `confirmLabel` or `cancelLabel`. `onConfirm` and `onCancel` report the choice; `initialFocus` picks where focus lands (`"first"`, `"panel"`, or `"none"`); `label` names the dialog and `description` explains the consequence.
 
 ```tsx
 <AlertDialog
@@ -25,72 +22,17 @@ AlertDialog is a dialog that interrupts for a decision the user must acknowledge
   onConfirm={() => deleteProject()}
   onCancel={() => setOpen(false)}
 >
-  {["This cannot be undone."]}
+  <p>This cannot be undone.</p>
 </AlertDialog>
 ```
 
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<AlertDialog
-  :open="open"
-  label="Delete project"
-  description="The project, its history and its open tasks are removed for everyone."
-  confirm-label="Delete"
-  cancel-label="Keep"
-  :on-confirm="remove"
-  :on-cancel="close"
-  :children="body"
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<AlertDialog
-  {open}
-  label="Delete project"
-  description="The project, its history and its open tasks are removed for everyone."
-  confirmLabel="Delete"
-  cancelLabel="Keep"
-  onConfirm={remove}
-  onCancel={close}
-  children={body}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<AlertDialog
-  open={open()}
-  onOpenChange={setOpen}
-  label="Delete project"
-  description="The project, its history and its open tasks are removed for everyone."
-  confirmLabel="Delete"
-  cancelLabel="Keep"
-  onConfirm={() => deleteProject()}
-  onCancel={() => setOpen(false)}
->
-  {["This cannot be undone."]}
-</AlertDialog>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
-<Callout>
-Web components do not ship an alert-dialog element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
+`children` can be React nodes, as above, or a `Child[]` description tree like [dialog](/docs/components/dialog)'s. Either way the content renders after the title and description, before the action row.
 
 ## The Dismissal Contract
 
-`dismissible` defaults to `false` — the panel treats Escape and outside presses as noise, because an alert that closes itself defeats its purpose. Set `dismissible` to allow them when the decision is genuinely optional. `initialFocus` decides whether focus lands on the first action, the panel itself, or nowhere; a destructive confirm should not be the default focus.
+`dismissible` defaults to `false` — the panel treats Escape and outside presses as noise, because an alert that closes itself defeats its purpose. Set `dismissible` to allow them when the decision is genuinely optional. `initialFocus` decides whether focus lands on the first action, the panel itself, or nowhere; a destructive confirm should not be the default focus, which is why Cancel is rendered first.
 
-`onConfirm` and `onCancel` are the only callbacks. `onOpenChange` still reports the state so the host can mount and unmount the dialog; when `dismissible` is on, its reason distinguishes a backdrop press from a button.
+`onConfirm` and `onCancel` are the answer callbacks. `onCancel` also runs when Escape or an outside press dismisses the dialog, so a host can treat every refusal the same way. `onOpenChange` still reports the state so the host can mount and unmount the dialog; its reason distinguishes `"escape-key"`, `"outside-press"`, `"close-press"` and `"imperative"`.
 
 <ComponentExample name="alert-dialog/decision"
   caption={"The host owns open and logs both answers. Cancel and Confirm close the panel and report separately, and the host copies the next open state from onOpenChange."} />
@@ -100,6 +42,24 @@ Web components do not ship an alert-dialog element yet; the snippets cover React
 
 <ComponentExample name="alert-dialog/dismissible"
   caption={"dismissible turns Escape and the backdrop into a cancellation. The reason arrives in onOpenChange, so the host can tell a backdrop press from a button."} />
+
+## Modal Behavior
+
+The dialog opens modally: it renders a backdrop, makes the page behind inert, locks scroll, traps Tab inside the panel and returns focus to the element that opened it when it closes. Cancelling, confirming or dismissing all take the same teardown path, so focus is never left on a removed panel.
+
+## The Two Answers
+
+The action row renders Cancel before Confirm. Cancel closes the panel and reports `onCancel`; Confirm reports `onConfirm` and closes. Both are ordinary buttons, so a press, Enter or Space all work.
+
+Set the labels to the actual decision — "Delete" and "Keep", not "OK" and "Cancel" — because the labels are the reader's last chance to tell the two apart. The dialog's accessible name is `label` and its description is `description`; neither comes from the button text.
+
+## Styling
+
+Each part has a `data-slot`: `alert-dialog-content`, `alert-dialog-backdrop`, `alert-dialog-title`, `alert-dialog-description` and `alert-dialog-close`. The panel also carries `data-state` and the layer's `data-starting-style` / `data-ending-style` phases, so a stylesheet can transition it as it opens and closes. The action buttons carry `data-part="cancel"` and `data-part="confirm"`.
+
+## When Not to Use It
+
+Use [Dialog](/docs/components/dialog) when the panel is a form or a task rather than a decision, and [Toast](/docs/components/toast) when the message needs no answer at all. An alert dialog is for the moment an action must be confirmed or refused before anything continues.
 
 ## Keyboard
 

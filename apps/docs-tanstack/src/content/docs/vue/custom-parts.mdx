@@ -1,34 +1,14 @@
 ---
 title: Custom parts
-description: Build your own composition surface on the parts factories.
+description: Compose beyond the shipped surface in Vue.
 ---
 
-The generated `XxxRoot`/`XxxPart` files are one-line calls into two factories exported from `@ui-kit/vue`. Reach for them when a component's surface does not cover your layout — a part the catalog does not name, a different grouping, a root that needs to render something other than the component's own root element.
+Vue's adapter ships finished components (`Tabs`, `Dialog`, `Select`, …) whose parts you compose in the template. The lower composition surface — `usePrimitive` plus per-part rendering — exists inside the adapter but is not public API yet: it is how the shipped wrappers themselves are built, and its shape is still settling.
 
-```ts
-import { card } from "@ui-kit/core";
-import { createVuePart, createVuePartsRoot } from "@ui-kit/vue";
-import { defineComponent, h } from "vue";
+What you can do today, in order of preference:
 
-const CoverRoot = createVuePartsRoot(card);
-const CoverTitle = createVuePart(card, "title");
-const CoverAction = createVuePart(card, "action");
+1. **Compose the shipped parts.** Every interactive component exposes its parts as components or scoped slots, and state arrives as data attributes — the layout is already yours.
+2. **Reach for bindings.** The behavior layer in `@ui-kit/core` is framework-agnostic: `bindTabs`, `bindRovingFocus`, `bindSelection` and their peers attach to elements you own in `onMounted` and detach in `onUnmounted`. This is the documented path for a component the catalog does not cover — see [compose behaviors](/docs/core/compose-behaviors).
+3. **Write a primitive** with `definePrimitive` when the component must also ship to other frameworks — see [build a component](/docs/core/build-a-component). Rendering it in Vue then uses the same internal machinery the shipped wrappers use, so expect to track the adapter until the headless surface is public.
 
-export const CoverCard = defineComponent({
-  setup(_, { slots }) {
-    return () =>
-      h(CoverRoot, { title: "Project details", description: "Last updated today.", action: ["Share"] }, {
-        default: () => [
-          h(CoverTitle, null, { default: () => slots.title?.() }),
-          h("div", { class: "cover-body" }, slots.default?.()),
-          h(CoverAction, null, { default: () => slots.action?.() }),
-        ],
-      });
-  },
-});
-```
-
-- `createVuePartsRoot(factory, { portalled? })` returns a component: it creates the instance from the schema props, provides it to the parts below, and renders the root part's element — or only its slot children when `portalled`.
-- `createVuePart(factory, name, { fallbackTag? })` returns a component for one `data-part`: it resolves the part by name (first match in document order), renders the tag the component chose — or the `as` attribute you pass — projects the contract attributes and listeners onto it, and throws a descriptive error outside its root. `fallbackTag` names the element used while no description is available yet.
-
-The contract is unchanged: parts borrow attributes and listeners through `bindPartProjection`, your attrs and slot content stay yours. `CoverRoot` creates the instance in `setup`, so it throws during SSR like the plain wrapper — there is no server projection; gate it behind your client-only mechanism.
+When the headless surface stabilises it will be documented here.

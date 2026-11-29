@@ -62,7 +62,7 @@ export const doc: ComponentDoc = {
                 { value: "cherry", label: "Cherry" },
                 { value: "durian", label: "Durian", disabled: true },
               ]}
-              onValueChange={setValue}
+              onValueChange={(next) => setValue(next ?? "")}
             />
             <p className="muted" data-log>
               value: {value}
@@ -89,7 +89,7 @@ export const doc: ComponentDoc = {
                 { value: "blueberry", label: "Blueberry", group: "Berries" },
                 { value: "basil", label: "Basil" },
               ]}
-              onValueChange={setValue}
+              onValueChange={(next) => setValue(next ?? "none")}
             />
             <p className="muted" data-log>
               value: {value}
@@ -119,7 +119,7 @@ export const doc: ComponentDoc = {
               inputValue={text}
               options={options}
               onValueChange={(next) => {
-                setValue(next);
+                setValue(next ?? "");
                 setText(options.find((option) => option.value === next)?.label ?? "");
               }}
               onInputChange={setText}
@@ -152,7 +152,7 @@ export const doc: ComponentDoc = {
               filter={(option, query) =>
                 option.label.toLowerCase().startsWith(query.toLowerCase())
               }
-              onValueChange={setValue}
+              onValueChange={(next) => setValue(next ?? "none")}
             />
             <p className="muted" data-log>
               value: {value}

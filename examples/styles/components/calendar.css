@@ -1,5 +1,6 @@
 /* adapted: --shadow-1 -> --shadow-card (1); [data-slot="row"] -> :is([data-slot="row"], .row) (3); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (2); [data-slot="hint"] -> :is([data-slot="hint"], .muted) (2). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; data-example^="calendar/" -> "calendar-". */
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
+
   /* Months with five or six weeks change the height; top alignment keeps the controls still. */
   :scope[data-example^="calendar-"] {
     justify-content: flex-start;
@@ -19,7 +20,7 @@
     font-size: var(--text-sm);
 
     /* The header takes the grid's width rather than widening the calendar for a long heading. */
-    & > :is([data-slot="row"], .row):first-child:has(> [data-slot="calendar-previous"]) {
+    &> :is([data-slot="row"], .row):first-child:has(> [data-slot="calendar-previous"]) {
       flex-wrap: nowrap;
       justify-content: space-between;
       width: 0;
@@ -96,9 +97,7 @@
   }
 
   /* Two months side by side, with room between them. */
-  :is([data-slot="row"], .row):has(
-    > [data-slot="calendar-grid"] + [data-slot="calendar-grid"]
-  ) {
+  :is([data-slot="row"], .row):has(> [data-slot="calendar-grid"] + [data-slot="calendar-grid"]) {
     flex-wrap: nowrap;
     align-items: flex-start;
     gap: var(--space-6);
@@ -111,18 +110,37 @@
     }
   }
 
-  [data-slot="calendar-grid"] {
-    width: auto;
-    border-collapse: separate;
-    border-spacing: 0 2px;
+  /* The grid is a real CSS grid, not a table.
+     The reference's rule here is a `<table>` rule — `border-collapse`, `border-spacing`,
+     `th`/`td` padding — because in that kit the grid element is a container the host fills
+     with its own table markup. This kit's calendar renders `<div role="grid">` with
+     `role="row"` and `role="gridcell"` children, so none of those properties applied and
+     the whole month laid out as one column: measured 54px wide by 1406px tall, 5 week rows
+     of 238px each, when it should be seven 34px columns.
 
-    & :is(th, td) {
-      padding: 0;
-      border: 0;
+     `grid-template-columns: repeat(7, 34px)` is the week, and the day cells carry their own
+     centring so a 34px square holds one number. The 2px vertical rhythm the reference got
+     from `border-spacing` is `row-gap` here. */
+  [data-slot="calendar-grid"] {
+    display: grid;
+    grid-template-columns: repeat(7, 34px);
+    width: auto;
+    row-gap: 2px;
+    justify-items: center;
+
+    /* The weekday header and each week span the full row. */
+    &>[data-slot="calendar-weekdays"],
+    &>[data-slot="calendar-week"] {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(7, 34px);
+      justify-items: center;
     }
   }
 
   :is([data-slot="calendar-weekday"], [data-slot="calendar-day"]) {
+    display: grid;
+    place-items: center;
     width: 34px;
     padding: 0;
     border: 0;
@@ -153,12 +171,10 @@
     cursor: default;
     user-select: none;
 
-    &:hover:not(
-        [data-outside],
-        [data-disabled],
-        [data-unavailable],
-        [data-selected]
-      ) {
+    &:hover:not([data-outside],
+      [data-disabled],
+      [data-unavailable],
+      [data-selected]) {
       background: var(--tint);
     }
 
@@ -196,11 +212,9 @@
       background: var(--tint);
     }
 
-    &[data-selected]:not(
-        [data-range-start],
-        [data-range-middle],
-        [data-range-end]
-      ) {
+    &[data-selected]:not([data-range-start],
+      [data-range-middle],
+      [data-range-end]) {
       background: var(--tint);
       box-shadow: inset 0 0 0 1px var(--ink);
       font-weight: 500;
@@ -227,7 +241,7 @@
       outline-offset: -3px;
     }
 
-    & > :is([data-slot="stack"], .stack) {
+    &> :is([data-slot="stack"], .stack) {
       align-items: center;
       gap: 0;
       line-height: 1.1;

@@ -3,16 +3,18 @@
 // chained off them. Split out of compat.tsx.
 //
 // These are facades, not a value graph (GAPS.1): set() notifies synchronously,
-// animate() tweens the facade itself, and a stage's track never samples one.
-// See the doc comments on MotionValueFacade for what that does and does not do.
+// animate() tweens the facade itself. A style channel shared with a stage mirrors
+// the track's sampled value into the facade, rather than making the track read it.
+//
+// @stable — follows semver.
 
-import { useCallback, useRef, useState, useSyncExternalStore } from "react";
-import { DEFAULT_TWEEN_MS, animate, easeOut, easeOutCubic } from "@ui-kit/motion";
+import { useCallback, useRef, useState } from "react";
+import { DEFAULT_TWEEN_MS, animate, easeOutCubic } from "@ui-kit/motion";
 import type { Easing } from "@ui-kit/motion";
-import { useIsomorphicLayoutEffect } from "./use-component";
-import { useTrack } from "./stage-hooks";
+import { useIsomorphicLayoutEffect } from "./primitive";
 import { createBrowserDriver, refuse } from "./compat-internal";
 import type { AnimatePlayback } from "./compat";
+type FacadePlayback = Pick<AnimatePlayback, "then" | "stop" | "finish" | "paused">;
 
 // ---------------------------------------------------------------------------
 // useMotionValue / useTransform / useMotionTemplate: facades, not cells
@@ -22,13 +24,14 @@ import type { AnimatePlayback } from "./compat";
  * The facade a host's imperative code reads.
  *
  * Deliberately not a MotionValue: the engine has no value graph (GAPS.1). A facade is a
- * value and a listener set; set() notifies synchronously and nothing animates. on() takes
- * the listener rather than an event name, because there is exactly one event.
+ * value and a listener set; set() notifies synchronously. animate() drives those writes
+ * over time, and on() accepts either a listener or Motion's change/update event name.
  */
 export interface MotionValueFacade<T> {
   get(): T;
   set(value: T): void;
   on(change: (value: T) => void): () => void;
+  on(event: "change" | "update", change: (value: T) => void): () => void;
   /** Kept for source compatibility: a facade has no continuity, so it lands immediately. */
   jump(value: T): void;
   /**
@@ -42,7 +45,7 @@ export interface MotionValueFacade<T> {
    * set on an element from a subscription, a scroll offset, a progress read. Interrupting
    * re-issues from the value it is at, which is the continuity the engine gives a segment.
    */
-  animate(to: T, options?: { readonly duration?: number; readonly ease?: Easing }): AnimatePlayback;
+  animate(to: T, options?: { readonly duration?: number; readonly ease?: Easing }): FacadePlayback;
 }
 
 interface FacadeStore<T> {
@@ -64,10 +67,12 @@ export function createFacade<T>(initial: T): MotionValueFacade<T> {
   return {
     get: read,
     set: write,
-    on(change) {
-      store.listeners.add(change);
+    on(change, listener?: (value: T) => void) {
+      const callback = typeof change === "function" ? change : listener;
+      if (callback === undefined) refuse("MotionValue.on needs a change listener");
+      store.listeners.add(callback);
       return () => {
-        store.listeners.delete(change);
+        store.listeners.delete(callback);
       };
     },
     jump: write,
@@ -132,10 +137,10 @@ function useFacade<T>(initial: T): MotionValueFacade<T> {
 /**
  * A host's imperative value, as a facade.
  *
- * Honest limit: this is not a track. Nothing the engine animates writes it, and nothing
- * it holds animates; a host that wants an engine value reads one with useTrack.
+ * This is not a full value graph. A facade can animate itself and mirror a stage channel;
+ * a host that needs the track's own velocity and continuity reads it with useTrack.
  */
-export function useMotionValue(initial: number): MotionValueFacade<number> {
+export function useMotionValue<T = number>(initial: T): MotionValueFacade<T> {
   return useFacade(initial);
 }
 
@@ -168,35 +173,34 @@ function rangeTransform(
   };
 }
 
+export function useTransform<T, R>(
+  source: MotionValueFacade<T>,
+  transform: (value: T) => R,
+): MotionValueFacade<R>;
 export function useTransform(
   source: MotionValueFacade<number>,
   input: readonly [number, number],
   output: readonly [number, number],
   options?: { readonly clamp?: boolean },
 ): MotionValueFacade<number>;
-export function useTransform(
-  source: MotionValueFacade<number>,
-  transform: (value: number) => number,
-): MotionValueFacade<number>;
-export function useTransform(
-  source: MotionValueFacade<number>,
-  inputOrTransform: readonly [number, number] | ((value: number) => number),
+export function useTransform<T, R>(
+  source: MotionValueFacade<T>,
+  inputOrTransform: readonly [number, number] | ((value: T) => R),
   output?: readonly [number, number],
   options?: { readonly clamp?: boolean },
-): MotionValueFacade<number> {
+): MotionValueFacade<R | number> {
   if (typeof inputOrTransform === "function") {
     return useTransformFn(source, inputOrTransform);
   }
-  if (output === undefined) {
-    refuse("useTransform range form needs both an input and an output range");
-  }
-  return useTransformFn(source, rangeTransform(inputOrTransform, output, options?.clamp ?? true));
+  if (output === undefined) refuse("useTransform range form needs both an input and an output range");
+  if (typeof source.get() !== "number") refuse("useTransform range form needs a numeric source");
+  return useTransformFn(source as MotionValueFacade<number>, rangeTransform(inputOrTransform, output, options?.clamp ?? true));
 }
 
-function useTransformFn(
-  source: MotionValueFacade<number>,
-  transform: (value: number) => number,
-): MotionValueFacade<number> {
+function useTransformFn<T, R>(
+  source: MotionValueFacade<T>,
+  transform: (value: T) => R,
+): MotionValueFacade<R> {
   const transformRef = useRef(transform);
   transformRef.current = transform;
   const derived = useFacade(transform(source.get()));
@@ -255,35 +259,70 @@ export function useMotionTemplate(
  * the stage's tracks keep. There is no shared clock between the two facades —
  * the spring runs on the driver's scheduler like any animate() call.
  */
+export interface SpringFacadeOptions {
+  readonly stiffness?: number;
+  readonly damping?: number;
+  readonly mass?: number;
+  readonly restDelta?: number;
+  readonly restSpeed?: number;
+}
+
+export function useSpring(source: MotionValueFacade<number> | number, config?: SpringFacadeOptions): MotionValueFacade<number>;
+export function useSpring(source: MotionValueFacade<string> | string, config?: SpringFacadeOptions): MotionValueFacade<string>;
 export function useSpring(
-  source: MotionValueFacade<number>,
-  config?: { readonly stiffness?: number; readonly damping?: number; readonly mass?: number },
-): MotionValueFacade<number> {
-  const spring = useFacade(source.get());
+  source: MotionValueFacade<number | string> | number | string,
+  config?: SpringFacadeOptions,
+): MotionValueFacade<number | string> {
+  const initial = typeof source === "object" ? source.get() : source;
+  const primitive = useFacade<number | string>(initial);
+  const input = typeof source === "object" ? source : primitive;
+  if (typeof source !== "object" && primitive.get() !== source) primitive.set(source);
+  const spring = useFacade<number | string>(input.get());
   const configRef = useRef(config);
   configRef.current = config;
   useIsomorphicLayoutEffect(() => {
     let playback: { stop(): void } | undefined;
-    const stop = source.on((value) => {
+    const stop = input.on((value) => {
       playback?.stop();
       const current = configRef.current;
+      const from = Number.parseFloat(String(spring.get()));
+      const to = Number.parseFloat(String(value));
+      if (!Number.isFinite(from) || !Number.isFinite(to)) {
+        refuse("useSpring expects numbers or numeric CSS values with a unit");
+      }
+      const unit = typeof value === "string" ? /^[+-]?(?:\d+\.?\d*|\.\d+)(.*)$/.exec(value)?.[1] ?? "" : "";
+      const driver = createBrowserDriver();
+      let previous = from;
+      let previousTime = driver.scheduler.now();
       playback = animate({
-        from: spring.get(),
-        to: value,
+        from,
+        to,
         spring: {
           ...(current?.stiffness === undefined ? {} : { stiffness: current.stiffness }),
           ...(current?.damping === undefined ? {} : { damping: current.damping }),
           ...(current?.mass === undefined ? {} : { mass: current.mass }),
         },
-        driver: createBrowserDriver(),
-        onUpdate: (next) => spring.set(next),
+        driver,
+        onUpdate: (next) => {
+          const now = driver.scheduler.now();
+          const elapsed = now - previousTime;
+          const velocity = elapsed === 0 ? Number.POSITIVE_INFINITY : Math.abs(next - previous) / (elapsed / 1000);
+          spring.set(unit === "" ? next : String(next) + unit);
+          if (current?.restDelta !== undefined && current.restSpeed !== undefined && Math.abs(to - next) <= current.restDelta && velocity <= current.restSpeed) {
+            spring.set(value);
+            playback?.stop();
+          }
+          previous = next;
+          previousTime = now;
+        },
+        onComplete: () => spring.set(value),
       });
     });
     return () => {
       stop();
       playback?.stop();
     };
-  }, [source, spring]);
+  }, [input, spring]);
   return spring;
 }
 
@@ -295,15 +334,15 @@ export function useSpring(
  * there is no earlier sample to difference against, and inventing one would
  * report a velocity the value never had.
  */
-export function useVelocity(source: MotionValueFacade<number>): MotionValueFacade<number> {
+export function useVelocity(source: MotionValueFacade<number | string>): MotionValueFacade<number> {
   const velocity = useFacade(0);
   useIsomorphicLayoutEffect(() => {
-    let lastValue = source.get();
+    let lastValue = Number(source.get());
     let lastTime = performance.now();
     const driver = createBrowserDriver();
     const tick = (): void => {
       const now = performance.now();
-      const value = source.get();
+      const value = Number(source.get());
       const dt = (now - lastTime) / 1000;
       if (dt > 0) velocity.set((value - lastValue) / dt);
       lastValue = value;
@@ -327,10 +366,10 @@ export function useVelocity(source: MotionValueFacade<number>): MotionValueFacad
  * a facade's animate() is fire-and-forget — so naming one refuses rather than
  * silently never firing (GAPS.1).
  */
-export function useMotionValueEvent(
-  source: MotionValueFacade<number>,
+export function useMotionValueEvent<T>(
+  source: MotionValueFacade<T>,
   event: "change" | "update" | "animationStart" | "animationComplete" | "velocityChange",
-  callback: (value: number) => void,
+  callback: (value: T) => void,
 ): void {
   const callbackRef = useRef(callback);
   callbackRef.current = callback;
@@ -350,6 +389,36 @@ export function useMotionValueEvent(
  * Pure React state — no engine involvement at all, which is why this one
  * finally needs no facade.
  */
+export function useDeprecatedAnimatedState<T extends Record<string, number>>(
+  initial: T,
+): readonly [T, (target: T, options?: { readonly duration?: number; readonly ease?: Easing }) => void] {
+  const [state, setState] = useState(initial);
+  const facades = useRef<Record<string, MotionValueFacade<number>>>({});
+  const subscriptions = useRef<Record<string, () => void>>({});
+  for (const [key, value] of Object.entries(initial)) {
+    facades.current[key] ??= createFacade(value);
+  }
+  const animate = useCallback((target: T, options?: { readonly duration?: number; readonly ease?: Easing }) => {
+    for (const [key, value] of Object.entries(target)) {
+      const facade = facades.current[key];
+      if (facade === undefined) continue;
+      subscriptions.current[key]?.();
+      subscriptions.current[key] = facade.on((next) => {
+        setState((current) => ({ ...current, [key]: next }));
+      });
+      void facade.animate(value, options).then(() => {
+        subscriptions.current[key]?.();
+        delete subscriptions.current[key];
+      });
+    }
+  }, []);
+  useIsomorphicLayoutEffect(() => () => {
+    for (const stop of Object.values(subscriptions.current)) stop();
+    subscriptions.current = {};
+  }, []);
+  return [state, animate];
+}
+
 export function useCycle<const Values extends readonly unknown[]>(
   ...values: Values
 ): readonly [Values[number], (next?: number) => void] {

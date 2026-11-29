@@ -1,12 +1,7 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Menubar } from "@ui-kit/react";
+import { createMenubarController } from "@ui-kit/react/menubar";
 import type { ComponentDoc } from "../types";
-
-interface MenubarHandle {
-  api: {
-    focusItem(value: string): void;
-  };
-}
 
 const menus = [
   { value: "file", label: "File" },
@@ -31,7 +26,7 @@ export const doc: ComponentDoc = {
     "expanded is read, never written: it only decides aria-expanded and data-state on the matching button. An empty string means nothing is open.",
     "The Escape handler is on the bar, so it fires only while focus is inside the bar. Once focus moves into a host-rendered popup, the host owns Escape.",
     "Roving focus comes from the shared engine: exactly one button is tabbable, disabled items are skipped by every movement, and a bar whose items are all disabled has no tab stop at all.",
-    "api.focusItem(value) moves the tab stop and focus, for a host shortcut. The bar does not expose the items' elements.",
+    "focusItem(value) on the controller moves the tab stop and focus, for a host shortcut. The bar does not expose the items' elements.",
   ],
   examples: [
     {
@@ -120,14 +115,14 @@ export const doc: ComponentDoc = {
       id: "menubar-api-focus",
       title: "Moving focus from outside",
       description:
-        "api.focusItem moves the roving tab stop and focus, which is what a host shortcut needs after the bar has been mounted.",
+        "The controller's focusItem moves the roving tab stop and focus, which is what a host shortcut needs after the bar has been mounted.",
       render() {
-        const barRef = useRef<MenubarHandle | null>(null);
+        const [bar] = useState(createMenubarController);
         return (
           <div className="stack">
-            <Menubar ref={barRef} label="Editor" items={menus} />
+            <Menubar controller={bar} label="Editor" items={menus} />
             <div className="row">
-              <button type="button" onClick={() => barRef.current?.api.focusItem("view")}>
+              <button type="button" onClick={() => bar.focusItem("view")}>
                 Focus the View menu
               </button>
             </div>

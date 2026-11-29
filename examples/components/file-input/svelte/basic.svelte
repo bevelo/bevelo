@@ -14,8 +14,8 @@
     log = files.length === 0 ? "no files chosen" : files.map((file) => file.name).join(", ");
   }
 
-  function rejected(file: File, reason: string): void {
-    log = file.name + " refused: " + reason;
+  function rejected(items: readonly { file: File; reasons: readonly string[] }[]): void {
+    log = items.map((item) => item.file.name + " refused: " + item.reasons.join(", ")).join("; ");
   }
 </script>
 

@@ -5,15 +5,14 @@ import { act } from "react";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-import { motion } from "../src/compat";
-import type { LayoutSnapshot } from "@ui-kit/motion";
+import { motion, type Box } from "../src/compat";
 
 let root: Root | undefined;
 afterEach(() => { act(() => { root?.unmount(); }); root = undefined; document.body.innerHTML = ""; });
 
 describe("onLayoutMeasure", () => {
   it("fires with the measured box on each measured commit", () => {
-    const measured: LayoutSnapshot[] = [];
+    const measured: Box[] = [];
     const host = document.createElement("div");
     document.body.append(host);
     root = createRoot(host);
@@ -25,7 +24,7 @@ describe("onLayoutMeasure", () => {
           createElement(motion.div, {
             layout: true,
             id: "measure-box",
-            onLayoutMeasure: (snapshot: LayoutSnapshot) => measured.push(snapshot),
+            onLayoutMeasure: (snapshot: Box) => measured.push(snapshot),
           }),
         );
       });
@@ -47,5 +46,6 @@ describe("onLayoutMeasure", () => {
     expect(last?.rect.width).toBe(100);
     expect(last?.rect.height).toBe(40);
     expect(last?.rect.x).toBe(30);
+    expect(last?.x).toEqual({ min: 30, max: 130 });
   });
 });

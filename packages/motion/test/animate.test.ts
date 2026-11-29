@@ -8,7 +8,7 @@ describe("animate with an easing", () => {
   it("runs one update per frame and reports progress alongside the value", () => {
     const driver = createTestDriver();
     const updates: Array<[number | string, number]> = [];
-    const animation = animate({
+    animate({
       from: 0,
       to: 100,
       easing: linear,
@@ -142,6 +142,23 @@ describe("animate with a spring", () => {
     expect(updates[0]).toBeCloseTo(solution.at(0.016), 9);
   });
 
+  it("samples numeric endpoints in their own units, not as a second interpolation", () => {
+    const driver = createTestDriver();
+    const config = { stiffness: 170, damping: 20, mass: 1 };
+    const solution = solveSpring({ ...config, from: 2.5, to: 3, velocity: 0 });
+    const updates: Array<number | string> = [];
+    animate({
+      from: 2.5,
+      to: 3,
+      spring: config,
+      driver,
+      onUpdate: (value) => updates.push(value),
+    });
+    driver.scheduler.advance(16);
+    expect(updates[0]).toBeCloseTo(solution.at(0.016), 9);
+    expect(updates[0]).toBeLessThan(3.1);
+  });
+
   it("completes immediately when its endpoints are equal and it is at rest", () => {
     const driver = createTestDriver();
     const updates: Array<number | string> = [];
@@ -244,6 +261,49 @@ describe("animate stop and reduced motion", () => {
     }).not.toThrow();
   });
 });
+
+
+  it("a degenerate jump exposes inert playback controls honestly", () => {
+    const driver = createTestDriver();
+    const animation = animate({
+      from: "#fff",
+      to: "auto",
+      easing: linear,
+      driver,
+    });
+    expect(animation.done).toBe(true);
+    expect(animation.time).toBe(0);
+    expect(animation.speed).toBe(1);
+    animation.time = 50;
+    animation.speed = 2;
+    animation.pause();
+    animation.play();
+    animation.reverse();
+    animation.stop();
+    expect(animation.time).toBe(0);
+    expect(animation.speed).toBe(1);
+  });
+
+  it("a zero-duration motion exposes its finished time and inert controls", () => {
+    const driver = createTestDriver();
+    const animation = animate({
+      from: 0,
+      to: 10,
+      easing: linear,
+      durationMs: 0,
+      driver,
+    });
+    expect(animation.done).toBe(true);
+    expect(animation.time).toBe(0);
+    expect(animation.speed).toBe(1);
+    animation.time = 20;
+    animation.speed = 3;
+    animation.pause();
+    animation.play();
+    animation.reverse();
+    animation.stop();
+    expect(animation.time).toBe(0);
+  });
 
 describe("animate validation", () => {
   it("rejects non-finite endpoints and durations", () => {

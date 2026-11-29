@@ -105,6 +105,29 @@ describe("createValueTrack", () => {
     expect(track.value()).toBe("rgba(0, 0, 0, 1)");
   });
 
+  it("plays CSS text through its intermediate stops and segment times", () => {
+    let frames = true;
+    const track = createValueTrack({
+      name: "width",
+      intent: () => "100px",
+      keyframes: () => frames ? {
+        type: "keyframes",
+        values: ["0px", "50px", "200px", "100px"],
+        durationMs: 200,
+        ease: "linear",
+        times: [0, 0.1, 0.9, 1],
+      } : undefined,
+    });
+    track.sample(0);
+    expect(track.value()).toBe("0px");
+    track.sample(100);
+    expect(track.value()).toBe("125px");
+    track.sample(200);
+    expect(track.value()).toBe("100px");
+    expect(track.settled).toBe(true);
+    frames = false;
+  });
+
   it("notifies subscribers with the formatted value", () => {
     const { spec: s, set } = spec("#fff");
     const track = createValueTrack(s);

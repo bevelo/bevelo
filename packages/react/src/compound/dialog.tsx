@@ -32,8 +32,8 @@
 //    The root therefore renders the title/description as elements with ids
 //    inside the portalled content and writes aria-labelledby/aria-describedby
 //    onto the mounted panel element in a layout effect, after the core's own
-//    patch. That is the documented workaround; the panel's element is reachable
-//    through the wrapper's instance ref, and the core patch never removes
+//    patch. That is the documented workaround; the wrapper's ref hands over the
+//    portalled panel element itself, and the core patch never removes
 //    attributes it does not declare, so the relationship survives re-renders.
 //
 //    DialogContent's `label` prop is still passed through as aria-label, as the
@@ -78,7 +78,8 @@ import {
   useState,
 } from "react";
 import type { ComponentPropsWithoutRef, ReactElement, ReactNode, Ref } from "react";
-import type { DialogDismissReason, DialogInitialFocus } from "@ui-kit/core";
+import { createDetails } from "@ui-kit/core";
+import type { ChangeDetails, DialogInitialFocus, DismissAttemptDetails } from "@ui-kit/core";
 import { Dialog as DialogSurface } from "../dialog";
 
 // ---------------------------------------------------------------------------
@@ -99,8 +100,11 @@ export interface DialogProps {
   readonly dismissible?: boolean | undefined;
   /** What receives focus when the panel opens. */
   readonly initialFocus?: DialogInitialFocus | undefined;
-  /** Reported whenever the open value changes, with the core's reason. */
-  readonly onOpenChange?: ((open: boolean, reason: DialogDismissReason) => void) | undefined;
+  /** Reported whenever the open value changes. `details.reason` names the cause
+   * and `details.cancel()` keeps the current open when uncontrolled. */
+  readonly onOpenChange?: ((open: boolean, details: ChangeDetails<string>) => void) | undefined;
+  /** Reported when `dismissible` is false and the user asked to leave anyway. */
+  readonly onDismissAttempt?: ((details: DismissAttemptDetails<string>) => void) | undefined;
 }
 
 /** Props of the trigger: exactly one child element, the host's own. */
@@ -182,18 +186,9 @@ function assignRef<T>(ref: Ref<T> | undefined, value: T | null): void {
   (ref as { current: T | null }).current = value;
 }
 
-/** The DOM element behind a ref value (the element, or a kit instance's). */
+/** The DOM element behind a ref value: the element the ref receives. */
 function resolveElement(value: unknown): HTMLElement | null {
-  if (value instanceof HTMLElement) {
-    return value;
-  }
-  if (value !== null && typeof value === "object" && "element" in value) {
-    const element = (value as { element?: unknown }).element;
-    if (element instanceof HTMLElement) {
-      return element;
-    }
-  }
-  return null;
+  return value instanceof HTMLElement ? value : null;
 }
 
 /** The trigger's one child element, or a message naming the mistake. */
@@ -280,7 +275,7 @@ function collectContent(node: ReactNode, parts: ContentParts): void {
 
 interface DialogRoot {
   readonly open: boolean;
-  readonly request: (next: boolean, reason: DialogDismissReason) => void;
+  readonly request: (next: boolean, details: ChangeDetails<string>) => void;
   readonly close: () => void;
 }
 
@@ -293,9 +288,6 @@ function useDialogRoot(part: string): DialogRoot {
   }
   return root;
 }
-
-/** The wrapper's ref value: an instance whose element is the portalled panel. */
-type DialogInstance = { readonly element: HTMLElement };
 
 // ---------------------------------------------------------------------------
 // The parts
@@ -342,8 +334,11 @@ export function DialogTrigger(props: DialogTriggerProps): ReactElement {
     if (!element) {
       return;
     }
-    const onClick = (): void => {
-      latest.current.request(!latest.current.open, "imperative");
+    const onClick = (event: MouseEvent): void => {
+      latest.current.request(
+        !latest.current.open,
+        createDetails({ reason: "imperative", event }),
+      );
     };
     element.addEventListener("click", onClick, true);
     return () => element.removeEventListener("click", onClick, true);
@@ -434,6 +429,7 @@ export function Dialog(props: DialogProps): ReactElement {
     dismissible = true,
     initialFocus = "first",
     onOpenChange,
+    onDismissAttempt,
   } = props;
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const open = controlledOpen ?? uncontrolledOpen;
@@ -441,17 +437,16 @@ export function Dialog(props: DialogProps): ReactElement {
   const titleId = "ui-dialog-title-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const descriptionId = "ui-dialog-description-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
 
-  const request = (next: boolean, reason: DialogDismissReason): void => {
-    if (controlledOpen === undefined) {
+  const request = (next: boolean, details: ChangeDetails<string>): void => {
+    if (controlledOpen === undefined && !details.canceled) {
       setUncontrolledOpen(next);
     }
-    onOpenChange?.(next, reason);
+    onOpenChange?.(next, details);
   };
-  const close = (): void => request(false, "close-press");
+  const close = (): void =>
+    request(false, createDetails({ reason: "close-press" }));
 
-  const setPanelRef = useCallback((value: unknown) => {
-    const instance = (value as DialogInstance | null) ?? null;
-    const element = instance?.element ?? null;
+  const setPanelRef = useCallback((element: HTMLElement | null) => {
     setPanelElement((previous) => (previous === element ? previous : element));
   }, []);
 
@@ -544,6 +539,7 @@ export function Dialog(props: DialogProps): ReactElement {
         // passed both still sees its label in aria-label.
         label={contentLabel !== "" ? contentLabel : labelledByTitle ? "" : "Dialog"}
         onOpenChange={request}
+        {...(onDismissAttempt === undefined ? {} : { onDismissAttempt })}
         children={body}
       />
     </DialogContext.Provider>

@@ -34,6 +34,30 @@ describe("decomposePair: numeric axis", () => {
   });
 });
 
+
+  it("uses zero as the fallback lane value for numeric formatters", () => {
+    const numeric = decomposePair(parsed(1), parsed(2));
+    if (numeric.kind === "lanes") expect(numeric.format([])).toBe("0");
+
+    const unit = decomposePair(parsed(1), parsed("2px"));
+    if (unit.kind === "lanes") expect(unit.format([])).toBe("0px");
+
+    const color = decomposePair(parsed("#000"), parsed("#fff"));
+    if (color.kind === "lanes") expect(color.format([])).toBe("rgba(0, 0, 0, 1)");
+  });
+
+  it("jumps numeric targets whose source has no single numeric axis", () => {
+    expect(decomposePair(parsed("#000"), parsed(10))).toEqual({ kind: "jump", value: 10 });
+    expect(decomposePair(parsed("0px 0px"), parsed(10))).toEqual({ kind: "jump", value: 10 });
+    expect(decomposePair(parsed("auto"), parsed(10))).toEqual({ kind: "jump", value: 10 });
+  });
+
+  it("jumps unit and complex targets whose sources cannot share their shape", () => {
+    expect(decomposePair(parsed("#000"), parsed("10px"))).toEqual({ kind: "jump", value: "10px" });
+    expect(decomposePair(parsed("0px 0px"), parsed("10px"))).toEqual({ kind: "jump", value: "10px" });
+    expect(decomposePair(parsed(0), parsed("10px 4px"))).toEqual({ kind: "jump", value: "10px 4px" });
+  });
+
 describe("decomposePair: colours", () => {
   it("decomposes to rgba lanes whatever notation the source used", () => {
     const plan = decomposePair(parsed("#fff"), parsed("rgb(0, 0, 0)"));

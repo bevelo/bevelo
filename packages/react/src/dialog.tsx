@@ -1,19 +1,86 @@
 /**
  * @stable
  */
-import { dialog } from "@ui-kit/core";
-import { createReactComponent } from "./component";
-import type { PropsOfComponent } from "./component";
+import type { CSSProperties, ReactNode, Ref } from "react";
+import type { Child, DialogInitialFocus } from "@ui-kit/core";
+import type {
+  PrimitiveDialogChangeDetails,
+  PrimitiveDialogDismissAttemptDetails,
+} from "@ui-kit/core/primitives/dialog";
+import { DialogSurface } from "./dialog-view";
+import type { DialogRenderState } from "./dialog-view";
+import type { PartElementProps, RenderProp } from "./primitive";
+
+export type DialogProps = {
+  open?: boolean | undefined;
+  defaultOpen?: boolean | undefined;
+  modal?: boolean | undefined;
+  dismissible?: boolean | undefined;
+  initialFocus?: DialogInitialFocus | undefined;
+  label?: string | undefined;
+  id?: string | undefined;
+  description?: string | undefined;
+  onOpenChange?: ((open: boolean, details: PrimitiveDialogChangeDetails) => void) | undefined;
+  onDismissAttempt?: ((details: PrimitiveDialogDismissAttemptDetails) => void) | undefined;
+  children?: ReactNode | readonly Child[] | undefined;
+  render?: RenderProp<PartElementProps<DialogRenderState>, DialogRenderState> | undefined;
+  className?: string | undefined;
+  style?: CSSProperties | undefined;
+  ref?: Ref<HTMLElement> | undefined;
+  readonly [key: `data-${string}`]: string | number | boolean | undefined;
+  readonly [key: `aria-${string}`]: string | number | boolean | undefined;
+};
 
 /**
- * `children` is React content: it is portalled into the panel's content slot, so a
- * kit component (a `<Button>`, a field, a nested dialog trigger) can live in the
- * panel and stay a React component. Description children (text, DOM elements or a
- * Child[] tree) still take the description channel and render after the slot.
+ * A dialog: one modal panel over the page, with its backdrop, focus trap,
+ * dismissal policy, and open graph handled by Core's `dialogPrimitive`.
  */
-export const Dialog = createReactComponent(dialog);
+export function Dialog(props: DialogProps): ReactNode {
+  const {
+    open,
+    defaultOpen,
+    modal = true,
+    dismissible = true,
+    initialFocus = "first",
+    label = "Dialog",
+    id = "",
+    description = "",
+    onOpenChange,
+    onDismissAttempt,
+    children,
+    render,
+    className,
+    style,
+    ref,
+    ...element
+  } = props;
 
-/** Props for `Dialog`. */
-export type DialogProps = PropsOfComponent<typeof Dialog>;
+  return (
+    <DialogSurface
+      alert={false}
+      options={{
+        open,
+        defaultOpen,
+        modal,
+        dismissible,
+        initialFocus,
+        label,
+        id,
+        description,
+        onOpenChange,
+        onDismissAttempt,
+      }}
+      children={children}
+      element={element}
+      className={className}
+      style={style}
+      render={render}
+      ref={ref}
+    />
+  );
+}
+
+Dialog.displayName = "dialog";
+
 export { DialogRoot, DialogTitle, DialogDescription } from "./dialog-parts";
 export type { DialogRootProps } from "./dialog-parts";

@@ -82,7 +82,7 @@ export interface PinchGesture {
   /** Binds an element. Idempotent per element, like GestureState.attach. */
   attach(element: Element): () => void;
   /** Fires with the new snapshot only when a measured value actually changed. */
-  onChange(listener: (state: PinchSnapshot) => void): () => void;
+  onChange(listener: (state: PinchSnapshot, event?: Event) => void): () => void;
   /** Removes every listener and forgets every pointer. Fires no notification. */
   dispose(): void;
 }
@@ -166,7 +166,7 @@ function samePoint(a: PinchPoint, b: PinchPoint): boolean {
 /** Creates pinch/resize measurement state for one element at a time. */
 export function createPinchGesture(options: PinchGestureOptions = {}): PinchGesture {
   let snapshot: PinchSnapshot = NEUTRAL;
-  const listeners = new Set<(state: PinchSnapshot) => void>();
+  const listeners = new Set<(state: PinchSnapshot, event?: Event) => void>();
 
   /** The attachment in force. */
   let binding: { element: Element; document: Document; detach: () => void } | null = null;
@@ -219,7 +219,7 @@ export function createPinchGesture(options: PinchGestureOptions = {}): PinchGest
     });
   };
 
-  const publish = (): void => {
+  const publish = (event?: Event): void => {
     const next = measure();
     const prev = snapshot;
     if (
@@ -234,7 +234,7 @@ export function createPinchGesture(options: PinchGestureOptions = {}): PinchGest
       return;
     }
     snapshot = next;
-    for (const listener of [...listeners]) listener(next);
+    for (const listener of [...listeners]) listener(next, event);
   };
 
   const unbindDocument = (): void => {
@@ -290,7 +290,7 @@ export function createPinchGesture(options: PinchGestureOptions = {}): PinchGest
     doc = binding.document;
     bindDocument();
     syncBaseline();
-    publish();
+    publish(event);
   };
 
   const onDocumentPointerMove = (event: Event): void => {
@@ -305,7 +305,7 @@ export function createPinchGesture(options: PinchGestureOptions = {}): PinchGest
     if (tracked === undefined) return;
     tracked.x = coord(fields.clientX);
     tracked.y = coord(fields.clientY);
-    publish();
+    publish(event);
   };
 
   const onDocumentPointerEnd = (event: Event): void => {
@@ -321,7 +321,7 @@ export function createPinchGesture(options: PinchGestureOptions = {}): PinchGest
       doc = null;
     }
     syncBaseline();
-    publish();
+    publish(event);
   };
 
   const attach = (element: Element): (() => void) => {

@@ -47,7 +47,7 @@ Feed `state.items` to the component's `options`; `state.status` is `"idle" | "lo
 
 ## Long lists
 
-`VirtualList` renders only the visible window plus overscan. `renderRow` — `(index) => Child[]` — is available in every adapter. The instance handle (`scrollToIndex`, `visibleRange`) reaches React through the component `ref` and web through `element.api`; Vue, Solid and Svelte reach the same facts through the documented `data-visible`/`data-index`/`data-empty` attributes. See the [virtual-list examples](/docs/react/components/virtual-list) for both shapes.
+`VirtualList` renders only the visible window plus overscan. `renderRow` — `(index) => Child[]` — is available in every adapter. React and Solid reach `scrollToIndex`/`visibleRange` through a controller prop, web through `element.api`; Vue and Svelte expose the same facts through the documented `data-visible`/`data-index`/`data-empty` attributes. See the [virtual-list examples](/docs/react/components/virtual-list) for both shapes.
 
 ## Keys and shortcuts
 

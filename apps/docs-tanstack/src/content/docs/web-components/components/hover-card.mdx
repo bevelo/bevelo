@@ -11,65 +11,6 @@ HoverCard is a rich preview that opens on hover or focus and closes when the poi
 
 `children` is a `Child[]` description tree — `{ tag, children }` nodes that can hold links, buttons and formatted content. `anchor` returns the trigger element, `open`/`defaultOpen` control the state, `onOpenChange` reports changes. `openDelay` (default 300ms) and `closeDelay` (default 150ms) tune the intent window so a passing pointer does not flash the card, `placement` picks the side, and `label` names the card.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<a ref={anchor} href="/users/milo">@milo</a>
-<HoverCard
-  open={open}
-  label="Milo"
-  anchor={() => anchor.current ?? undefined}
-  onOpenChange={setOpen}
-  children={[
-    { tag: "strong", children: ["Milo"] },
-    { tag: "p", children: ["Design engineer, Lisbon."] },
-  ]}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<a ref="trigger" href="/users/milo">@milo</a>
-<HoverCard
-  :open="open"
-  label="Milo"
-  :anchor="anchor"
-  :on-open-change="changed"
-  :children="preview"
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<a bind:this={trigger} href="/users/milo">@milo</a>
-<HoverCard {open} label="Milo" anchor={() => trigger} onOpenChange={changed} children={preview} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<a ref={anchor} href="/users/milo">@milo</a>
-<HoverCard
-  open={open()}
-  label="Milo"
-  anchor={() => anchor.current ?? undefined}
-  onOpenChange={setOpen}
-  children={[
-    { tag: "strong", children: ["Milo"] },
-    { tag: "p", children: ["Design engineer, Lisbon."] },
-  ]}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
 <Callout>
 Web components do not ship a hover-card element yet; the snippets cover React, Vue, Svelte and Solid.
 </Callout>

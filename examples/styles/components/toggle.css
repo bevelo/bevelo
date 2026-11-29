@@ -1,5 +1,5 @@
 /* adapted: --shadow-1 -> --shadow-card (1); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (1); [data-pressed] -> [data-state="on"] (7). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; "toggle/basic" -> "toggle-basic" (1). */
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
   [data-slot="toggle"] {
     display: inline-flex;
     flex-shrink: 0;
@@ -59,10 +59,8 @@
   }
 
   /* A toggle on its own looks like an outline button, and fills in while pressed. */
-  [data-slot="toggle"]:not(
-    [data-variant="ghost"],
-    [data-slot="toggle-group"] *
-  ) {
+  [data-slot="toggle"]:not([data-variant="ghost"],
+    [data-slot="toggle-group"] *) {
     padding-inline: 14px;
     background: var(--surface-1);
     box-shadow:
@@ -97,7 +95,7 @@
     display: flex;
   }
 
-  [data-state="on"] > [data-slot="toggle-icon"][data-variant="fill"] svg {
+  [data-state="on"]>[data-slot="toggle-icon"][data-variant="fill"] svg {
     fill: currentColor;
   }
 

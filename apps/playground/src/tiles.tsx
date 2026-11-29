@@ -36,7 +36,6 @@ import type {
   TimelineItem,
   Token,
   TreeItem,
-  VirtualListAlign,
 } from "@ui-kit/core";
 import {
   Accordion,
@@ -90,6 +89,9 @@ import {
   Resizable,
   ScrollArea,
   SegmentedControl,
+  createInputController,
+  createScrollAreaController,
+  createVirtualListController,
   Select,
   Slider,
   Sortable,
@@ -1384,12 +1386,6 @@ function Stops() {
   return <Timeline label="Stops" items={stops} />;
 }
 
-/** The part of VirtualList's instance API this tile uses. */
-interface VirtualListHandle {
-  element: HTMLElement;
-  api: { scrollToIndex(index: number, align?: VirtualListAlign): void };
-}
-
 /** Ten thousand tracks, named from a short rotation of artists. */
 const trackArtists = [
   "Aphex Twin",
@@ -1401,7 +1397,8 @@ const trackArtists = [
 ];
 
 function TenThousand() {
-  const list = useRef<VirtualListHandle | null>(null);
+  const listElement = useRef<HTMLElement | null>(null);
+  const list = useMemo(() => createVirtualListController(), []);
   const [draft, setDraft] = useState("1");
   const [rendered, setRendered] = useState("");
 
@@ -1409,8 +1406,8 @@ function TenThousand() {
   // scroller's own data-visible attribute is how the tile proves the maths
   // without a second copy of the range.
   useEffect(() => {
-    const root = list.current?.element;
-    if (root === undefined) {
+    const root = listElement.current;
+    if (root === null) {
       return;
     }
     const read = (): void => setRendered(root.getAttribute("data-visible") ?? "");
@@ -1426,7 +1423,7 @@ function TenThousand() {
       return;
     }
     const index = Math.min(9999, Math.max(0, parsed - 1));
-    list.current?.api.scrollToIndex(index, "start");
+    list.scrollToIndex(index, "start");
   };
 
   return (
@@ -1442,7 +1439,8 @@ function TenThousand() {
         <Button label="Jump" onPress={jump} />
       </div>
       <VirtualList
-        ref={list}
+        ref={listElement}
+        controller={list}
         label="Tracks"
         count={10000}
         itemSize={26}
@@ -4222,12 +4220,6 @@ const teammates = [
   { id: "yusuf", name: "Yusuf Demir" },
 ] as const;
 
-/** The part of Input's instance API this tile uses. */
-interface InputHandle {
-  element: HTMLElement;
-  api: { focus(): void };
-}
-
 /**
  * Popover plus a real search field: typing narrows the list, Enter takes the
  * first name left. The reference hosted a Command palette in the popover; this
@@ -4237,7 +4229,7 @@ function Assignee() {
   const [who, setWho] = useState<string | null>("kenji");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const field = useRef<InputHandle | null>(null);
+  const field = useMemo(() => createInputController(), []);
   const person = teammates.find((teammate) => teammate.id === who);
   const needle = query.trim().toLowerCase();
   const matches =
@@ -4250,7 +4242,7 @@ function Assignee() {
       return;
     }
     setQuery("");
-    field.current?.api.focus();
+    field.focus();
   }, [open]);
 
   const choose = (id: string | null): void => {
@@ -4284,7 +4276,7 @@ function Assignee() {
                 label="Assign to"
                 placeholder="Assign to…"
                 value={query}
-                ref={field}
+                controller={field}
                 onValueChange={setQuery}
                 onEnter={() => {
                   const first = matches[0];
@@ -4633,8 +4625,10 @@ function FolderImport() {
             chosen.length === 0 ? "Nothing chosen yet." : chosen.length + " file(s) ready to import",
           );
         }}
-        onReject={(file, reason) => {
-          setNote(file.name + " refused: " + (reason === "type" ? "wrong type" : "too large"));
+        onReject={(rejected) => {
+          const first = rejected[0];
+          if (first === undefined) return;
+          setNote(first.file.name + " refused: " + (first.reasons.includes("file-type") ? "wrong type" : "too large"));
         }}
       />
       <div className="fi-tree">
@@ -4973,7 +4967,9 @@ function PlaylistGenres() {
         label="Add a genre"
         value={value}
         options={genreOptions}
-        onValueChange={add}
+        onValueChange={(next) => {
+          if (next !== undefined) add(next);
+        }}
       />
       <div className="cg-chips" data-chips={picked.length}>
         {picked.map((id) => (
@@ -5157,15 +5153,6 @@ function OfflineSync() {
   );
 }
 
-/** The part of ScrollArea's instance API this tile uses. */
-interface ScrollAreaHandle {
-  element: HTMLElement;
-  api: {
-    scrollTo(position: { x?: number; y?: number }): void;
-    position(): { x: number; y: number };
-  };
-}
-
 /** The names the copy log walks through, newest last. */
 const copiedFiles = [
   ["Disc 1/01 Harbour Light.flac", "38.2 MB"],
@@ -5202,7 +5189,7 @@ function copyLine(index: number) {
  * the moment the reader scrolls up, and hands back a Jump to latest button.
  */
 function SyncLog() {
-  const area = useRef<ScrollAreaHandle | null>(null);
+  const area = useMemo(() => createScrollAreaController(), []);
   const [count, setCount] = useState(9);
   const [following, setFollowing] = useState(true);
   const lastY = useRef(0);
@@ -5218,7 +5205,7 @@ function SyncLog() {
   // is clamped by the component, so the tile needs no measurement of its own.
   useEffect(() => {
     if (following) {
-      area.current?.api.scrollTo({ y: Number.MAX_SAFE_INTEGER });
+      area.scrollTo({ y: Number.MAX_SAFE_INTEGER });
     }
   }, [count, following]);
 
@@ -5229,7 +5216,7 @@ function SyncLog() {
 
   const jump = (): void => {
     setFollowing(true);
-    area.current?.api.scrollTo({ y: Number.MAX_SAFE_INTEGER });
+    area.scrollTo({ y: Number.MAX_SAFE_INTEGER });
   };
 
   return (
@@ -5242,7 +5229,7 @@ function SyncLog() {
       </div>
       <div className="syl-wrap">
         <ScrollArea
-          ref={area}
+          controller={area}
           label="Copy log"
           orientation="vertical"
           onScroll={(position) => {
@@ -5299,18 +5286,18 @@ function RenamePlaylist() {
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [note, setNote] = useState("double-click, Enter or F2 to rename");
-  const field = useRef<InputHandle | null>(null);
+  const fieldElement = useRef<HTMLElement | null>(null);
+  const field = useMemo(() => createInputController(), []);
 
   useEffect(() => {
     if (editing === null) {
       return;
     }
-    const instance = field.current;
-    const control = instance?.element.querySelector("input");
-    if (instance === null || control === null || control === undefined) {
+    const control = fieldElement.current?.querySelector("input");
+    if (control === null || control === undefined) {
       return;
     }
-    instance.api.focus();
+    field.focus();
     control.select();
     const onKey = (event: KeyboardEvent): void => {
       if (event.key === "Escape") {
@@ -5353,7 +5340,8 @@ function RenamePlaylist() {
                   <Input
                     label={"Rename " + name}
                     defaultValue={draft}
-                    ref={field}
+                    ref={fieldElement}
+                    controller={field}
                     onValueChange={setDraft}
                     onEnter={() => {
                       commit(row.id);
@@ -7361,7 +7349,7 @@ function PatchBay() {
     setDrop(next);
   };
 
-  const endCable = (event: ReactPointerEvent<HTMLButtonElement>): void => {
+  const endCable = (_event: ReactPointerEvent<HTMLButtonElement>): void => {
     const current = gesture.current;
     if (current === null || current.kind !== "cable") {
       return;
@@ -7412,7 +7400,7 @@ function PatchBay() {
     setPreview({ from: current.from, to, draggedDy: event.clientY - current.startY, offsets });
   };
 
-  const endChannel = (event: ReactPointerEvent<HTMLDivElement>): void => {
+  const endChannel = (_event: ReactPointerEvent<HTMLDivElement>): void => {
     const current = gesture.current;
     if (current === null || current.kind !== "channel") {
       return;
@@ -7669,15 +7657,16 @@ function rateFor(code: string): string {
 }
 
 function Typeahead() {
-  const list = useRef<VirtualListHandle | null>(null);
+  const listElement = useRef<HTMLElement | null>(null);
+  const list = useMemo(() => createVirtualListController(), []);
   const [value, setValue] = useState("GBP");
   const [rendered, setRendered] = useState("");
 
   // The window is the component's own state; the tile reads its data-visible
   // attribute rather than keeping a second copy of the range.
   useEffect(() => {
-    const root = list.current?.element;
-    if (root === undefined) {
+    const root = listElement.current;
+    if (root === null) {
       return;
     }
     const read = (): void => setRendered(root.getAttribute("data-visible") ?? "");
@@ -7691,7 +7680,7 @@ function Typeahead() {
     setValue(next);
     const index = currencyRows.findIndex((row) => row.code === next);
     if (index >= 0) {
-      list.current?.api.scrollToIndex(index, "center");
+      list.scrollToIndex(index, "center");
     }
   };
 
@@ -7702,11 +7691,14 @@ function Typeahead() {
           label="Currency"
           value={value}
           options={currencyRows.map((row) => ({ value: row.code, label: row.code + " · " + row.name }))}
-          onValueChange={choose}
+          onValueChange={(next) => {
+            if (next !== undefined) choose(next);
+          }}
         />
       </TileField>
       <VirtualList
-        ref={list}
+        ref={listElement}
+        controller={list}
         label="Currencies"
         count={currencyRows.length}
         itemSize={24}
@@ -8027,7 +8019,7 @@ function Seats() {
         onKeyDown={onKeyDown}
       >
         {seatPrice.flatMap((price, row) =>
-          seatLetters.map((letter, column) => {
+          seatLetters.map((_letter, column) => {
             const id = seatId(row, column);
             const taken = seatTaken.includes(id);
             return (

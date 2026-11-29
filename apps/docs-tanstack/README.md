@@ -35,14 +35,22 @@ pnpm --filter @ui-kit/docs-tanstack typecheck  # tsc --noEmit
 
 ## Content
 
-`scripts/*.mjs` write `src/content-src/components` (the shared component MDX),
-`src/content/docs/<framework>` (one page tree per framework), `src/generated/registry.json`,
+`src/content/docs/<framework>/components` holds five hand-written page trees,
+one per framework (react, vue, svelte, solid, web-components); each page carries
+its own framework's prose and examples, and a page for a component that
+framework has not ported yet says so rather than showing another adapter's
+snippet as its own. The rest of `src/content/docs` (guides, tokens, core) is
+hand-written too, and no script overwrites it.
+
+`scripts/generate-registry.mjs` writes `src/generated/registry.json` from
+`@ui-kit/examples` and fails the build when a registry component has no page in
+a framework tree, when a `meta.json` disagrees with the registry, or when a
+component page still uses shared `<FrameworkTabs>`. The other scripts write
 `src/generated/example-data/**`, `src/generated/reference/*.json` and
-`public/examples/**` from `@ui-kit/examples`, `@ui-kit/core`, the token file, the
-attribute contract and `CHANGELOG.md`; `scripts/parts.mjs` first refreshes the
-`data-part` contract (`scripts/parts.generated.ts` plus the table in
-`docs/REACT-PARITY.md`). `dev` and `build` run all of them first, so a generated
-page can never be older than its source.
+`public/examples/**` from `@ui-kit/core`, the token file, the attribute contract
+and `CHANGELOG.md`; `scripts/parts.mjs` first refreshes the `data-part` contract
+(`scripts/parts.generated.ts` plus the table in `docs/REACT-PARITY.md`). `dev`
+and `build` run them before Vite, so generated data can never be stale.
 
 ## Server-only modules
 

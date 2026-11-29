@@ -11,32 +11,6 @@ Field is layout and description around a control the host supplies: a caption, a
 
 `label` is the caption, `hint` the help text, `error` the message. The field does not render a control — `children` is a list of element descriptions the host wires by hand: the control's `id` and `aria-describedby` come from an explicit `id` prop or from the api's `controlId()`, `labelId()` and `describedBy()`.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<Field
-  id="account-email"
-  label="Email"
-  hint="We use it for sign-in only."
-  required
-  children={[
-    {
-      tag: "input",
-      attrs: {
-        type: "email",
-        id: "account-email",
-        "aria-describedby": "account-email-hint",
-        required: true,
-      },
-    },
-  ]}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
 ```vue
 <script setup>
 import type { Child } from "@ui-kit/core";
@@ -58,64 +32,6 @@ const control: Child[] = [
   <Field id="account-email" label="Email" hint="We use it for sign-in only." required :children="control" />
 </template>
 ```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<script>
-  import type { Child } from "@ui-kit/core";
-
-  const control: Child[] = [
-    {
-      tag: "input",
-      attrs: {
-        type: "email",
-        id: "account-email",
-        "aria-describedby": "account-email-hint",
-        required: true,
-      },
-    },
-  ];
-</script>
-
-<Field id="account-email" label="Email" hint="We use it for sign-in only." required children={control} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Field
-  id="account-email"
-  label="Email"
-  hint="We use it for sign-in only."
-  required
-  children={[
-    {
-      tag: "input",
-      attrs: {
-        type: "email",
-        id: "account-email",
-        "aria-describedby": "account-email-hint",
-        required: true,
-      },
-    },
-  ]}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="web">
-
-```html
-<ui-field label="Email" hint="We use it for sign-in only." required>
-  <input type="email" name="email" autocomplete="email" required />
-</ui-field>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 In React there is also a composed form: `<Field>` accepts `FieldLabel`, `FieldDescription` and `FieldError` parts as real children — `<Field><FieldLabel>Email</FieldLabel><Input type="email" /><FieldDescription>…</FieldDescription></Field>` — and the presence of a part switches the field into composition mode.
 

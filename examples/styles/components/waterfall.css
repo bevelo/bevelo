@@ -1,5 +1,6 @@
 /* adapted: --shadow-1 -> --shadow-card (2); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
+
   /* Waterfalls grow downward as spans open, so the rows above stay put. */
   :scope:has([data-slot="waterfall"]) {
     justify-content: flex-start;
@@ -71,10 +72,8 @@
     width: 4rem;
   }
 
-  :is(
-    [data-slot="waterfall-header-row"] > :first-child,
-    [data-slot="waterfall-row-header"]
-  ) {
+  :is([data-slot="waterfall-header-row"] > :first-child,
+    [data-slot="waterfall-row-header"]) {
     display: flex;
     flex: 0 1 11rem;
     align-items: center;
@@ -88,18 +87,13 @@
     padding-inline-start: calc((var(--waterfall-level) - 1) * var(--space-4));
 
     &:not([data-branch]) {
-      padding-inline-start: calc(
-        (var(--waterfall-level) - 1) * var(--space-4) + var(--size-icon) +
-          var(--space-1)
-      );
+      padding-inline-start: calc((var(--waterfall-level) - 1) * var(--space-4) + var(--size-icon) + var(--space-1));
     }
   }
 
-  :is(
-    [data-slot="waterfall-row-header"],
+  :is([data-slot="waterfall-row-header"],
     [data-slot="waterfall-cell"],
-    [data-slot="waterfall-bar"]
-  ) {
+    [data-slot="waterfall-bar"]) {
     align-self: stretch;
     align-content: center;
     border-radius: var(--radius-row);
@@ -119,26 +113,24 @@
     display: flex;
     color: var(--muted);
 
-    & > svg {
+    &>svg {
       width: var(--size-icon);
       height: var(--size-icon);
       transition: rotate var(--duration);
     }
 
-    &[data-expanded] > svg {
+    &[data-expanded]>svg {
       rotate: 90deg;
     }
 
-    &:dir(rtl) > svg {
+    &:dir(rtl)>svg {
       scale: -1 1;
     }
   }
 
   /* The bar column and the axis above it share a width, so ticks line up with bars. */
-  :is(
-    [data-slot="waterfall-header-row"] > :last-child,
-    [data-slot="waterfall-bar"]
-  ) {
+  :is([data-slot="waterfall-header-row"] > :last-child,
+    [data-slot="waterfall-bar"]) {
     position: relative;
     flex: 1 1 10rem;
     align-self: stretch;
@@ -155,8 +147,7 @@
     background: color-mix(in oklab, var(--accent) 55%, transparent);
   }
 
-  [data-slot="waterfall-row"][data-selected]
-    [data-slot="waterfall-bar"]::before {
+  [data-slot="waterfall-row"][data-selected] [data-slot="waterfall-bar"]::before {
     background: var(--accent);
   }
 
@@ -222,7 +213,7 @@
     box-shadow: var(--shadow-card);
     overscroll-behavior: contain;
 
-    & > [data-slot="waterfall"] {
+    &>[data-slot="waterfall"] {
       display: block;
       width: auto;
       padding: 0;

@@ -5,119 +5,45 @@ description: "A short label shown on hover or focus, anchored to the element it 
 
 <ComponentMeta component="tooltip" />
 
-Tooltip is a short label shown on hover or focus, anchored to the element it describes. The anchor points `aria-describedby` at the panel's id, so the text describes the trigger even while the panel is hidden — the tooltip is a description, not a replacement for a visible label.
+Tooltip is a short label shown on hover or focus, anchored to the element it describes. Keep it to a few words of plain text: a tooltip can't be focused, so links or buttons inside it can't be reached — for anything interactive, use a [Popover](/docs/components/popover) or a [Hover Card](/docs/components/hover-card). The anchor points `aria-describedby` at the panel's id, so the text describes the trigger even while the panel is hidden — the tooltip is a description, not a replacement for a visible label.
 
 ## Usage
 
-`label` is the bubble's text, `anchor` returns the element it positions against, `open`/`defaultOpen` control the state, and `onOpenChange` reports changes. `delayDuration` is the open delay (default 400ms), `closeDelay` the close delay (default 100ms), `placement` picks the side, and `id` sets the panel id the anchor references. In React, `Tooltip`/`TooltipTrigger`/`TooltipContent` is the compound API that wires pointer and focus itself; `TooltipData` is the data-driven equivalent driven through its api.
-
-<FrameworkTabs>
-<FrameworkTab value="react">
+In React, `Tooltip`/`TooltipTrigger`/`TooltipContent` is the compound API: `TooltipTrigger` clones the host's element and wires hover, focus and Escape itself, and `TooltipContent`'s text becomes the bubble's label. `delayDuration` is the open delay (default 400ms), `closeDelay` the close delay (default 100ms), `placement` picks the side, and `open`/`defaultOpen`/`onOpenChange` control the state.
 
 ```tsx
+<Tooltip delayDuration={300} placement="top">
+  <TooltipTrigger>
+    <button type="button">Share</button>
+  </TooltipTrigger>
+  <TooltipContent>Anyone with the link can view</TooltipContent>
+</Tooltip>
+```
+
+`TooltipData` is the data-driven equivalent driven through a controller: `label` is the bubble's text, `anchor` returns the element it positions against, and `id` sets the panel id the anchor references. The host's element keeps `aria-describedby` pointing at that id, so the text describes it whether the bubble is open or not.
+
+```tsx
+const [tip] = useState(createTooltipController);
+const anchor = useRef<HTMLButtonElement | null>(null);
+
 <button
   ref={anchor}
   type="button"
   aria-describedby="tip-save"
-  onPointerEnter={() => tip.current?.api.show()}
-  onPointerLeave={() => tip.current?.api.hide()}
-  onFocus={() => tip.current?.api.show()}
-  onBlur={() => tip.current?.api.hide()}
+  onPointerEnter={() => tip.show()}
+  onPointerLeave={() => tip.hide()}
+  onFocus={() => tip.show()}
+  onBlur={() => tip.hide()}
 >
   Save
 </button>
 <TooltipData
-  ref={tip}
+  controller={tip}
   id="tip-save"
   label="Saves your changes"
   anchor={() => anchor.current ?? undefined}
 />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<button
-  ref="trigger"
-  type="button"
-  aria-describedby="tip-save"
-  @pointerenter="open = true"
-  @pointerleave="open = false"
-  @focus="open = true"
-  @blur="open = false"
->
-  Save
-</button>
-<Tooltip
-  id="tip-save"
-  label="Saves your changes"
-  :open="open"
-  :anchor="anchor"
-  :on-open-change="changed"
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<button
-  bind:this={trigger}
-  type="button"
-  aria-describedby="tip-save"
-  onpointerenter={() => (open = true)}
-  onpointerleave={() => (open = false)}
-  onfocus={() => (open = true)}
-  onblur={() => (open = false)}
->
-  Save
-</button>
-<Tooltip id="tip-save" label="Saves your changes" {open} anchor={() => trigger} onOpenChange={changed} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<button
-  ref={trigger}
-  type="button"
-  aria-describedby="tip-save"
-  onPointerEnter={() => setOpen(true)}
-  onPointerLeave={() => setOpen(false)}
-  onFocus={() => setOpen(true)}
-  onBlur={() => setOpen(false)}
->
-  Save
-</button>
-<Tooltip
-  id="tip-save"
-  label="Saves your changes"
-  open={open()}
-  anchor={() => trigger}
-  onOpenChange={setOpen}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="web-components">
-
-```ts
-import "@ui-kit/web/elements/tooltip";
-import { UiTooltipElement } from "@ui-kit/web/elements/tooltip";
-
-const tooltip = new UiTooltipElement();
-tooltip.label = "Saves your changes";
-tooltip.anchor = () => trigger;
-trigger.addEventListener("pointerenter", () => tooltip.api.show());
-trigger.addEventListener("pointerleave", () => tooltip.api.hide());
-trigger.addEventListener("focus", () => tooltip.api.show());
-trigger.addEventListener("blur", () => tooltip.api.hide());
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 ## Description, Not Label
 
@@ -137,6 +63,33 @@ A tooltip describes; it does not name. The trigger keeps its own accessible name
 
 <ComponentExample name="tooltip/compound"
   caption={"TooltipTrigger clones the host's button and wires hover, focus and Escape itself; TooltipContent's text becomes the bubble's label. The delay is the tooltip's, and the log reports the open change it produces."} />
+
+## Placement
+
+`placement` picks where the bubble opens — `top` by default — and flips to the opposite side when there is no room, shifting along the anchor to stay on screen. `side` and `align` are the same choice split in two; `sideOffset`/`offset` sets the gap, `alignOffset` shifts along the anchor, `collisionPadding` keeps the bubble off the viewport's edges, and `collisionBoundary` returns a rect to fit inside instead of the viewport. The side it landed on is written to `data-placement`, `data-side` and `data-align`, so the stylesheet and any arrow agree with the actual position.
+
+```tsx
+<Tooltip placement="right" sideOffset={8} alignOffset={4} collisionPadding={16}>
+  <TooltipTrigger>
+    <button type="button">Sync</button>
+  </TooltipTrigger>
+  <TooltipContent>Syncs with the server</TooltipContent>
+</Tooltip>
+```
+
+Pass `arrow` returning the arrow element: the binding positions it along the anchor-facing edge, writes `data-arrow-clamped` when it cannot point at the anchor's centre, and `arrowPadding` keeps it away from the bubble's corners. `container` renders the bubble into a host element instead of the layer root, for a shadow root or an iframe.
+
+## Controlled and the Controller
+
+`open` makes the tooltip controlled and `onOpenChange` reports every request — a hover, a focus, an Escape — so the trigger's description and the bubble always read the same boolean. To drive it from anywhere, like a step in a guided tour, `createTooltipController()` returns a controller whose `show()` and `hide()` run through the same delay contract; pass it as `controller` to `TooltipData`.
+
+## Styling
+
+The bubble renders `data-state` (`open` or `closed`) and the placement it landed on as `data-placement`. During its entry and exit it also gets `data-starting-style` and `data-ending-style`, and it stays mounted until the exit finishes, so those are the hooks a transition animates from. The words themselves are plain text: keep a tooltip to a sentence.
+
+## Disabled Buttons
+
+A natively disabled button can't receive focus, and some browsers send it no pointer events, so its tooltip never shows. When the tooltip explains why an action is unavailable, use `aria-disabled="true"` instead and ignore the button's presses yourself: the button stays in the Tab order, screen readers announce it as dimmed, and the tooltip explains what's missing.
 
 ## Keyboard
 

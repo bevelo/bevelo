@@ -86,7 +86,7 @@ const stubAll = (container: HTMLElement): void => {
 
 describe("a reorder commits before the next drag measures", () => {
   it("resolves collision and order against the reordered DOM, not the mount order", async () => {
-    const { container, root, ends } = setup();
+    const { container, root } = setup();
     stubAll(container);
     let t = 1000;
     const press = (id: string, y: number) => act(() => {

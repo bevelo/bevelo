@@ -1,31 +1,14 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Slider } from "@ui-kit/react";
 import type { ComponentDoc } from "../types";
 
-/** The instance's imperative api, which is all a host gets: a slider has no value prop. */
-interface SliderApi {
-  readonly value: number;
-}
-
-interface SliderInstance {
-  readonly api: SliderApi;
-}
-
 /**
- * Reads the value after a gesture. The value lives in the component's own
- * machine, and a slider reports no change event, so without a ref there is no
- * way for the example to show it.
+ * The value as state: `value` plus `onChange` makes the slider controlled, so
+ * every gesture reports the next value and the host writes it back.
  */
 function useReadout(initial: number) {
-  const api = useRef<SliderApi | null>(null);
   const [value, setValue] = useState(initial);
-  const read = (): void => {
-    setValue(api.current?.value ?? initial);
-  };
-  const ref = (instance: unknown): void => {
-    api.current = instance === null ? null : (instance as SliderInstance).api;
-  };
-  return { value, read, ref };
+  return { value, onChange: setValue };
 }
 
 export const doc: ComponentDoc = {
@@ -56,14 +39,17 @@ export const doc: ComponentDoc = {
       id: "slider-basic",
       title: "Basic",
       description:
-        "Arrows move by one step, PageUp/PageDown by ten, Home/End jump to the ends, and a drag sets the value under the pointer. The value is read after a gesture through the instance api.",
+        "Arrows move by one step, PageUp/PageDown by ten, Home/End jump to the ends, and a drag sets the value under the pointer. The host owns the value and writes each reported change back.",
       render() {
         const readout = useReadout(30);
         return (
           <div className="stack">
-            <div onPointerUp={readout.read} onKeyUp={readout.read}>
-              <Slider ref={readout.ref} label="Volume" defaultValue={30} step={5} />
-            </div>
+            <Slider
+              label="Volume"
+              value={readout.value}
+              onChange={readout.onChange}
+              step={5}
+            />
             <p data-log>value: {readout.value}</p>
           </div>
         );
@@ -78,16 +64,14 @@ export const doc: ComponentDoc = {
         const readout = useReadout(0.4);
         return (
           <div className="stack">
-            <div onPointerUp={readout.read} onKeyUp={readout.read}>
-              <Slider
-                ref={readout.ref}
-                label="Completion"
-                min={0}
-                max={1}
-                step={0.1}
-                defaultValue={0.4}
-              />
-            </div>
+            <Slider
+              label="Completion"
+              min={0}
+              max={1}
+              step={0.1}
+              value={readout.value}
+              onChange={readout.onChange}
+            />
             <p data-log>value: {readout.value.toFixed(1)}</p>
           </div>
         );
@@ -111,9 +95,12 @@ export const doc: ComponentDoc = {
         const readout = useReadout(30);
         return (
           <div dir="rtl" className="stack">
-            <div onPointerUp={readout.read} onKeyUp={readout.read}>
-              <Slider ref={readout.ref} label="Volume" defaultValue={30} step={10} />
-            </div>
+            <Slider
+              label="Volume"
+              value={readout.value}
+              onChange={readout.onChange}
+              step={10}
+            />
             <p data-log>value: {readout.value}</p>
           </div>
         );

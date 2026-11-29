@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: Install the packages, and choose between a component that owns its DOM and an attaching layer over yours.
+description: Install the packages, and choose between a component that owns its DOM and a behaviour bound to yours.
 ---
 
 The kit is a pnpm workspace. Install it, then depend on the kernel and on one adapter: the kernel owns the components, an adapter places them in a host.
@@ -15,7 +15,7 @@ pnpm add @ui-kit/core @ui-kit/web
 
 ## Two ways to use a component
 
-The component can own its DOM, or your markup can keep the DOM and the kit can supply the behaviour. These are deliberately not one API: a component renders a description tree and patches it, while the attaching layer never creates, moves or removes a node.
+The component can own its DOM, or your markup can keep the DOM and the kit can supply the behaviour. These are deliberately not one API: a component renders a description tree and patches it, while a behaviour binding never creates, moves or removes a node.
 
 **Own the DOM.** Import the component from the adapter and pass props. The adapter places a container; the component creates its element inside it on mount and patches that element from then on.
 
@@ -26,28 +26,30 @@ import { Button, Slider } from "@ui-kit/react";
 <Slider defaultValue={30} step={5} onInput={(value) => console.log(value)} />
 ```
 
-**Keep the DOM.** Mark up the page you already have, then hand the root to the attaching layer. It writes roles, ids and state attributes, adds delegated listeners, and restores every attribute it wrote on `dispose()`.
+**Keep the DOM.** Mark up the page you already have, then bind a behaviour to its root. The binding writes roles, ids, ARIA and state attributes, adds listeners, and owns the keyboard contract — the markup, the panel mounting and the rendering stay yours.
 
 ```html
 <div data-tabs>
-  <div>
-    <button data-tab data-value="a">Account</button>
-    <button data-tab data-value="b">Billing</button>
+  <div data-tabs-list>
+    <button data-tabs-tab data-value="a">Account</button>
+    <button data-tabs-tab data-value="b">Billing</button>
   </div>
-  <section data-tab-panel data-value="a">…</section>
-  <section data-tab-panel data-value="b">…</section>
+  <section data-tabs-panel data-value="a">…</section>
+  <section data-tabs-panel data-value="b">…</section>
 </div>
 ```
 
 ```ts
-import { attach, attachedTabs } from "@ui-kit/core";
+import { bindTabs } from "@ui-kit/core";
 
-const handle = attach(attachedTabs, { root: document.querySelector("[data-tabs]")! });
-handle.update({ defaultValue: "a" });
-// later: handle.dispose() puts every attribute back
+const tabs = bindTabs(document.querySelector("[data-tabs]")!, { defaultValue: "a" });
+
+tabs.select("b"); // the same path a click takes
+tabs.refresh(); // re-read the host: a tab appended after mount is picked up
+// later: tabs.dispose() removes the listeners; the attributes it wrote stay as the DOM's facts
 ```
 
-Reach for the component when the kit should own the markup; reach for attaching when the markup already exists (a static page, server output, a framework template) and only the behaviour is missing. Both paths run the same keyboard and ARIA rules, because both add attributes rather than styles.
+Reach for the component when the kit should own the markup; reach for a binding when the markup already exists (a static page, server output, a framework template) and only the behaviour is missing. Both paths run the same keyboard and ARIA rules, because both add attributes rather than styles. The behaviours are one catalog — `bindListbox`, `bindRadioGroup`, `bindToolbar`, `bindDisclosure`, `bindDismissals` and about forty more — each with the same shape: state reads on the handle, verbs for what a user can do, `refresh()` for host-driven change, `dispose()` for teardown.
 
 The stylesheet is a package too: `@ui-kit/styles` ships design tokens by default, with `base.css` as an optional look written against the attributes the components set. It is a starting point, not a requirement — see [Styling](/docs/guides/styling).
 

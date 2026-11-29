@@ -4,7 +4,11 @@
 //
 // @experimental — the shape may change in any minor release; it becomes @stable when a component ships on it.
 
-import type { Rect } from "./geometry";
+import { getTransformAgnosticClientRect } from "@ui-kit/runtime";
+import { computeAutoscroll } from "./autoscroll";
+import { systemClock } from "./clock";
+import type { Clock } from "./clock";
+import type { Point, Rect } from "./geometry";
 import type { DragItem } from "./sortable";
 
 /** A DOM element plus the identity the session knows it by. */
@@ -36,6 +40,15 @@ export function measureRects(elements: Iterable<MeasuredSource>): readonly DragI
   return measured;
 }
 
+/** Measures layout boxes rather than painted boxes, so a row's own drag transform does not move its slot. */
+export function measureLayoutRects(elements: Iterable<MeasuredSource>): readonly DragItem[] {
+  const measured: DragItem[] = [];
+  for (const source of elements) {
+    measured.push({ id: source.id, rect: getTransformAgnosticClientRect(source.element) });
+  }
+  return measured;
+}
+
 /**
  * Reports fresh measurements whenever an element resizes or the page scrolls.
  *
@@ -53,8 +66,9 @@ export function measureRects(elements: Iterable<MeasuredSource>): readonly DragI
  * honest there, and a host that wants resize tracking installs the polyfill
  * before calling.
  */
-export function observeRects(
+function observeMeasured(
   elements: Iterable<MeasuredSource>,
+  measure: (elements: Iterable<MeasuredSource>) => readonly DragItem[],
   onChange: (items: readonly DragItem[]) => void,
 ): () => void {
   const sources = [...elements];
@@ -62,7 +76,7 @@ export function observeRects(
 
   const report = (): void => {
     if (disposed) return;
-    onChange(measureRects(sources));
+    onChange(measure(sources));
   };
 
   const onScroll = (): void => report();
@@ -84,6 +98,135 @@ export function observeRects(
     // The capture flag has to match the one used to add, or the listener leaks.
     window.removeEventListener("scroll", onScroll, { capture: true });
     window.removeEventListener("resize", onResize);
+  };
+}
+
+export function observeRects(
+  elements: Iterable<MeasuredSource>,
+  onChange: (items: readonly DragItem[]) => void,
+): () => void {
+  return observeMeasured(elements, measureRects, onChange);
+}
+
+/** observeRects over layout boxes; sortable bindings use this while transforms displace rows. */
+export function observeLayoutRects(
+  elements: Iterable<MeasuredSource>,
+  onChange: (items: readonly DragItem[]) => void,
+): () => void {
+  return observeMeasured(elements, measureLayoutRects, onChange);
+}
+
+
+/** What the DOM autoscroll binding needs. Geometry and timing are inputs; the loop owns only scroll writes. */
+export interface AutoscrollBindingOptions {
+  /** The row being dragged. Its scrollable ancestors are the containers considered. */
+  readonly element: HTMLElement;
+  /** The latest pointer position, supplied by the adapter rather than read from events here. */
+  readonly pointer: () => Point;
+  readonly threshold?: number;
+  readonly maxSpeed?: number;
+  readonly intervalMs?: number;
+  readonly clock?: Clock;
+  /** Runs after this binding writes a scroll, so the adapter can re-measure immediately. */
+  readonly onScroll?: () => void;
+  /** Further elements whose scrollable ancestors are considered, such as the container under the pointer. */
+  readonly targets?: () => Iterable<Element>;
+}
+
+/**
+ * Runs edge scrolling for one active pointer drag.
+ *
+ * The policy stays in computeAutoscroll; this binding supplies the clock,
+ * interval and element writes. It starts from the dragged row's parent chain,
+ * which means the list itself is included when the host made the list the
+ * scroll container, and it always considers the document scrolling element.
+ */
+export function startAutoscroll(options: AutoscrollBindingOptions): () => void {
+  const clock = options.clock ?? systemClock;
+  const intervalMs = options.intervalMs ?? 16;
+  let lastAt = clock.now();
+  let disposed = false;
+
+  const policyInput = (now: number, pointer: Point) => ({
+    pointer,
+    now,
+    lastAt,
+    ...(options.threshold === undefined ? {} : { threshold: options.threshold }),
+    ...(options.maxSpeed === undefined ? {} : { maxSpeed: options.maxSpeed }),
+  });
+
+  const tick = (): void => {
+    if (disposed) return;
+    const now = clock.now();
+    if (now === lastAt) return;
+    const input = policyInput(now, options.pointer());
+    lastAt = now;
+    let scrolled = false;
+
+    const document = options.element.ownerDocument;
+    const view = document.defaultView;
+    const scroller = document.scrollingElement ?? document.documentElement;
+    if (view !== null && scroller !== null) {
+      const scrollableY = scroller.scrollHeight > scroller.clientHeight + 1;
+      const scrollableX = scroller.scrollWidth > scroller.clientWidth + 1;
+      if (scrollableY || scrollableX) {
+        const step = computeAutoscroll({
+          ...input,
+          viewport: { x: 0, y: 0, width: view.innerWidth, height: view.innerHeight },
+        });
+        if (step !== undefined) {
+          if (scrollableY && step.y !== 0) {
+            const before = scroller.scrollTop;
+            scroller.scrollTop += step.y;
+            scrolled = scrolled || scroller.scrollTop !== before;
+          }
+          if (scrollableX && step.x !== 0) {
+            const before = scroller.scrollLeft;
+            scroller.scrollLeft += step.x;
+            scrolled = scrolled || scroller.scrollLeft !== before;
+          }
+        }
+      }
+    }
+
+    const scrollers = new Set<Element>();
+    const starts: Element[] = [options.element, ...(options.targets?.() ?? [])];
+    for (const start of starts) {
+      for (let element = start.parentElement; element !== null; element = element.parentElement) {
+        scrollers.add(element);
+      }
+      if (start !== options.element) scrollers.add(start);
+    }
+    for (const element of scrollers) {
+      const scrollableY = element.scrollHeight > element.clientHeight + 1;
+      const scrollableX = element.scrollWidth > element.clientWidth + 1;
+      if (!scrollableY && !scrollableX) continue;
+      const bounds = element.getBoundingClientRect();
+      const step = computeAutoscroll({
+        ...input,
+        viewport: { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height },
+      });
+      if (step === undefined) continue;
+      if (scrollableY && step.y !== 0) {
+        const before = element.scrollTop;
+        element.scrollTop += step.y;
+        scrolled = scrolled || element.scrollTop !== before;
+      }
+      if (scrollableX && step.x !== 0) {
+        const before = element.scrollLeft;
+        element.scrollLeft += step.x;
+        scrolled = scrolled || element.scrollLeft !== before;
+      }
+    }
+
+    if (scrolled) options.onScroll?.();
+  };
+
+  const timer = setInterval(tick, intervalMs);
+  return (): void => {
+    if (disposed) return;
+    disposed = true;
+    clearInterval(timer);
   };
 }
 

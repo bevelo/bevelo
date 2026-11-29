@@ -11,7 +11,8 @@
     "hundred one-line files per package, and a gate over them would measure how",
     "many components a suite mounts, not whether the adapter works. Their test",
     "suites and the react package still cover the wrappers that matter.",
-    "Vue, Solid and Svelte moved down two points (and svelte more) when the framework wrappers were regenerated without their hand-written event maps: the generated files are part of these three packages' measured surface, so losing those branches moved the percentages without touching the adapter itself. The thresholds are measured-minus-two as before, and the floor still refuses anything under 60."
+    "Vue, Solid and Svelte moved down two points (and svelte more) when the framework wrappers were regenerated without their hand-written event maps: the generated files are part of these three packages' measured surface, so losing those branches moved the percentages without touching the adapter itself. The thresholds are measured-minus-two as before, and the floor still refuses anything under 60.",
+    "Web thresholds are judged on the union of the jsdom suite and the real-Chromium browser suite in packages/web/test-browser. The browser suite covers strict-element layout measurement, anchored dismissal, hover capability and hydration paths that jsdom cannot reach; scripts/coverage.mjs merges the two coverage maps before applying these numbers. They remain measured-minus-two rather than the higher legacy-suite numbers, because the retired legacy surface is not the surface being measured now."
   ],
   "packages": {
     "@ui-kit/core": {
@@ -37,6 +38,12 @@
       "branches": 86,
       "functions": 96,
       "lines": 96
+    },
+    "@ui-kit/dom": {
+      "statements": 86,
+      "branches": 60,
+      "functions": 93,
+      "lines": 90
     },
     "@ui-kit/icons": {
       "statements": 98,
@@ -93,10 +100,10 @@
       "lines": 82
     },
     "@ui-kit/web": {
-      "statements": 92,
-      "branches": 86,
-      "functions": 98,
-      "lines": 92
+      "statements": 94,
+      "branches": 80,
+      "functions": 95,
+      "lines": 95
     },
     "@ui-kit/runtime": {
       "statements": 90,

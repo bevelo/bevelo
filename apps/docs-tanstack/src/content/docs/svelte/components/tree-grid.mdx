@@ -11,39 +11,6 @@ TreeGrid is a grid whose rows form a hierarchy — expandable rows with columns 
 
 `columns` defines the columns, `items` the `TreeItem` hierarchy. `expanded`/`defaultExpanded` control which branches are open, `selection` is `"none"`, `"single"` or `"multiple"`, `selected` holds the chosen row ids, `onExpandedChange`/`onSelectionChange` report changes, `stickyHeader` keeps headers visible, `caption`/`label` name the grid, `indent` sets the per-level offset, and `emptyLabel` names the empty state.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<TreeGrid
-  label="Files"
-  columns={columns}
-  items={files}
-  selection="single"
-  selected={selected}
-  onSelectionChange={setSelected}
-  onExpandedChange={setExpanded}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<TreeGrid
-  label="Files"
-  :columns="columns"
-  :items="files"
-  selection="single"
-  :selected="selected"
-  :on-selection-change="pick"
-  :on-expanded-change="expanded"
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
 ```svelte
 <TreeGrid
   label="Files"
@@ -55,24 +22,6 @@ TreeGrid is a grid whose rows form a hierarchy — expandable rows with columns 
   onExpandedChange={expanded}
 />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<TreeGrid
-  label="Files"
-  columns={columns}
-  items={files}
-  selection="single"
-  selected={selected()}
-  onSelectionChange={setSelected}
-  onExpandedChange={setExpanded}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <Callout>
 Web components do not ship a tree-grid element yet; the snippets cover React, Vue, Svelte and Solid.

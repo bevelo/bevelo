@@ -12,7 +12,6 @@ import type {
   DragSpace,
   Modifier,
   ModifierState,
-  PlanEntry,
   Point,
 } from "@ui-kit/dnd";
 import { createStage } from "@ui-kit/motion";

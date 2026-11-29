@@ -1,5 +1,6 @@
 /* adapted: [data-slot="stack"] -> :is([data-slot="stack"], .stack) (2); [data-unchecked] -> [data-state="unchecked"] (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. Root box geometry is gated on :not(:has(> [data-label])) because our root is the row and holds the visible text. */
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
+
   /* adapted: our checkbox root is the row (native input + indicator + the label
      text, which our component puts in a span[data-label] inside the root) where the
      reference's root is the 16px box alone. The box geometry below applies only to
@@ -20,14 +21,11 @@
     color: var(--paper);
     cursor: default;
 
-    &:hover:not(
-        [data-disabled],
-        [data-readonly],
-        [data-checked],
-        [data-indeterminate]
-      ) {
-      box-shadow: inset 0 0 0 1px
-        color-mix(in oklab, var(--ink) 45%, var(--surface-1));
+    &:hover:not([data-disabled],
+      [data-readonly],
+      [data-checked],
+      [data-indeterminate]) {
+      box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 45%, var(--surface-1));
     }
 
     &:is([data-checked], [data-indeterminate]) {
@@ -68,7 +66,7 @@
     display: grid;
     place-items: center;
 
-    &[data-state="unchecked"] > svg {
+    &[data-state="unchecked"]>svg {
       visibility: hidden;
     }
   }
@@ -102,8 +100,7 @@
     text-align: start;
 
     &:hover:not([data-disabled], [data-checked]) {
-      box-shadow: inset 0 0 0 1px
-        color-mix(in oklab, var(--ink) 45%, var(--surface-1));
+      box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 45%, var(--surface-1));
     }
 
     &[data-checked] {
@@ -123,13 +120,13 @@
       stroke-width: 2;
     }
 
-    & > :is([data-slot="stack"], .stack) {
+    &> :is([data-slot="stack"], .stack) {
       flex: 1;
       gap: 0;
       font-weight: 500;
     }
 
-    & > svg:last-child:not(:first-child) {
+    &>svg:last-child:not(:first-child) {
       margin-inline-start: auto;
     }
   }
@@ -143,7 +140,7 @@
       color: var(--line-disabled);
     }
 
-    & > :is([data-slot="stack"], .stack) {
+    &> :is([data-slot="stack"], .stack) {
       gap: var(--space-2);
       padding-inline-start: var(--space-6);
     }
@@ -153,7 +150,7 @@
     color: var(--line-disabled);
   }
 
-  :is(th, td) > [data-slot="checkbox"] {
+  :is(th, td)>[data-slot="checkbox"] {
     vertical-align: middle;
   }
 }

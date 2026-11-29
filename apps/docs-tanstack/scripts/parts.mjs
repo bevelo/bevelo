@@ -36,7 +36,7 @@ import ts from "typescript";
 const here = dirname(fileURLToPath(import.meta.url));
 const appRoot = resolve(here, "..");
 const repoRoot = resolve(appRoot, "..", "..");
-const componentsDir = join(repoRoot, "packages", "core", "src", "components");
+const componentsDir = join(repoRoot, "packages", "core", "src", "primitives");
 const moduleFile = join(appRoot, "scripts", "parts.generated.ts");
 const docFile = join(repoRoot, "docs", "REACT-PARITY.md");
 const checkOnly = process.argv.includes("--check");
@@ -128,20 +128,42 @@ function compare(a, b) {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+/**
+ * The component a primitive source belongs to. Support modules merge into the
+ * component they serve: a `-logic`/`-core`/`-layout` suffix is the extracted
+ * pure half of the same component, the `-strict` facades are the component,
+ * and dialog-family is the shared panel machinery the dialog row stands for.
+ */
+function componentFor(file) {
+  const base = file.slice(0, -".ts".length);
+  if (base === "dialog-family") {
+    return "dialog";
+  }
+  return base.replace(/-(logic|core|layout|strict)$/u, "");
+}
+
 /** Every component that names parts: { component, parts }, both alphabetical. */
 function readParts() {
   if (!existsSync(componentsDir)) {
     throw new Error("parts: no component sources at " + componentsDir);
   }
-  const rows = [];
+  const byComponent = new Map();
   const files = readdirSync(componentsDir)
-    .filter((name) => name.endsWith(".ts") && !name.endsWith(".d.ts"))
+    .filter((name) => name.endsWith(".ts") && !name.endsWith(".d.ts") && !name.endsWith(".test.ts"))
     .sort();
   for (const name of files) {
-    const parts = partNamesIn(join(componentsDir, name)).sort(compare);
-    if (parts.length > 0) {
-      rows.push({ component: name.slice(0, -".ts".length), parts });
+    const parts = partNamesIn(join(componentsDir, name));
+    if (parts.length === 0) {
+      continue;
     }
+    const component = componentFor(name);
+    const merged = byComponent.get(component) ?? [];
+    merged.push(...parts);
+    byComponent.set(component, merged);
+  }
+  const rows = [];
+  for (const [component, parts] of byComponent) {
+    rows.push({ component, parts: [...new Set(parts)].sort(compare) });
   }
   return rows.sort((a, b) => compare(a.component, b.component));
 }
@@ -153,7 +175,7 @@ function renderModule(rows) {
     " * GENERATED FILE - do not edit by hand.",
     " *",
     " * The parts each component names with data-part, read out of",
-    " * packages/core/src/components/*.ts by apps/docs-tanstack/scripts/parts.mjs. The",
+    " * packages/core/src/primitives/*.ts by apps/docs-tanstack/scripts/parts.mjs. The",
     " * docs' Data attributes page renders this through generate-reference.mjs, and",
     " * docs/REACT-PARITY.md's part table is written by the same run, so the two",
     " * cannot disagree.",
@@ -186,7 +208,7 @@ function renderModule(rows) {
 function renderDocTable(rows) {
   const lines = [
     DOC_BEGIN,
-    "<!-- Generated from the data-part markers in packages/core/src/components/*.ts by",
+    "<!-- Generated from the data-part markers in packages/core/src/primitives/*.ts by",
     "     apps/docs-tanstack/scripts/parts.mjs. Do not edit this table by hand: the build rewrites it.",
     "     Refresh it with pnpm --filter @ui-kit/docs-tanstack parts. -->",
     "",
@@ -237,7 +259,7 @@ function write(file, content, label) {
 const rows = readParts();
 const partCount = new Set(rows.flatMap((row) => row.parts)).size;
 console.log(
-  "parts: " + rows.length + " components name " + partCount + " parts in packages/core/src/components",
+  "parts: " + rows.length + " components name " + partCount + " parts in packages/core/src/primitives",
 );
 
 const moduleContent = renderModule(rows);

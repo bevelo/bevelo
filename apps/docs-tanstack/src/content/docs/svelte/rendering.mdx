@@ -7,7 +7,7 @@ Every component is authored once in `@ui-kit/core` as a factory: props in, a des
 
 ## The pipeline
 
-Each `*.svelte` wrapper calls the adapter's mount path: the script creates the `ComponentInstance` at init, the instance builds and patches its own DOM, and `onMount` moves `instance.element` into the host `div` the component renders (`data-ui-kit-container`). Slot content takes a detour first — the `children` snippet renders into a host `span`, which `onMount` appends into `instance.slots.content` when the component declares one. Prop changes flow through `instance.update(...)` inside an `$effect` with a `flush()`; `onDestroy` disposes. Svelte owns the host nodes; the kernel owns everything the instance renders, so rune updates never diff the internals.
+Each `*.svelte` wrapper is a headless composition: the script creates the primitive instance with `usePrimitive`, derives each part with `handle.part(name)`, and renders the parts as Svelte elements — `<svelte:element this={part.tag} {...partProps(part, rest)}>`. The primitive owns the attributes and listeners; Svelte owns every node, so rune updates and the primitive's state flow through the same reactivity. Prop changes flow into `instance.update(...)` through the getter `usePrimitive` was given; destroying the component disposes the instance.
 
 ```svelte
 <script lang="ts">

@@ -12,6 +12,7 @@
     "test": "vp test run"
   },
   "dependencies": {
-    "@ui-kit/core": "workspace:*"
+    "@ui-kit/core": "workspace:*",
+    "@ui-kit/virtual": "workspace:*"
   }
 }

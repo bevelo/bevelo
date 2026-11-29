@@ -214,30 +214,21 @@ function PackageManagerSelect({
 // StyleTabs, FrameworkTabs) reads their props and renders the kit parts, so
 // they only need to exist as element types the parent can recognize.
 
-function CodeBlockTabsList({
-  label = "Package manager",
-  children,
-}: {
+function CodeBlockTabsList(_props: {
   label?: string;
   children?: ReactNode;
 }) {
   return null;
 }
 
-function CodeBlockTabsTrigger({
-  value,
-  children,
-}: {
+function CodeBlockTabsTrigger(_props: {
   value: string;
   children?: ReactNode;
 }) {
   return null;
 }
 
-function CodeBlockTab({
-  value,
-  children,
-}: {
+function CodeBlockTab(_props: {
   value: string;
   children?: ReactNode;
 }) {

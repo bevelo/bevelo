@@ -71,9 +71,6 @@ export interface DurationOptions {
 }
 
 const SECOND = 1000;
-const MINUTE = 60 * SECOND;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
 
 /** The units in display order, with the two spellings the short form never needs. */
 interface DurationUnit {

@@ -1,5 +1,6 @@
 /* adapted: [data-slot="row"] -> :is([data-slot="row"], .row) (1); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
+
   /* A table footer: the summary and page size on one line, the pages centered below. */
   :scope[data-example="pagination/total"] {
     & :is([data-slot="stack"], .stack) {
@@ -53,12 +54,9 @@
       background: var(--tint);
     }
 
-    &
-      :is(
-        [data-slot="pagination-link"],
-        [data-slot="pagination-previous"],
-        [data-slot="pagination-next"]
-      ) {
+    & :is([data-slot="pagination-link"],
+      [data-slot="pagination-previous"],
+      [data-slot="pagination-next"]) {
       gap: 4px;
       height: 28px;
       min-width: 28px;
@@ -86,7 +84,7 @@
         color: var(--line-disabled);
       }
 
-      & > span {
+      &>span {
         font-size: var(--text-sm);
         font-variant-numeric: tabular-nums;
       }
@@ -104,13 +102,11 @@
     font-variant-numeric: tabular-nums;
   }
 
-  :is(
-    [data-slot="pagination-first"],
+  :is([data-slot="pagination-first"],
     [data-slot="pagination-last"],
     [data-slot="pagination-link"],
     [data-slot="pagination-next"],
-    [data-slot="pagination-previous"]
-  ) {
+    [data-slot="pagination-previous"]) {
     min-width: var(--size);
     padding-inline: var(--space-2);
     font-variant-numeric: tabular-nums;
@@ -125,9 +121,7 @@
     }
   }
 
-  :is([data-slot="pagination-previous"], [data-slot="pagination-next"]):has(
-    > :not(svg, [data-slot="visually-hidden"])
-  ) {
+  :is([data-slot="pagination-previous"], [data-slot="pagination-next"]):has(> :not(svg, [data-slot="visually-hidden"])) {
     gap: 6px;
     padding-inline: 10px;
   }
@@ -147,13 +141,11 @@
       gap: 0;
     }
 
-    :is(
-      [data-slot="pagination-first"],
+    :is([data-slot="pagination-first"],
       [data-slot="pagination-last"],
       [data-slot="pagination-link"],
       [data-slot="pagination-next"],
-      [data-slot="pagination-previous"]
-    ) {
+      [data-slot="pagination-previous"]) {
       min-width: 30px;
       padding-inline: 4px;
     }
@@ -163,16 +155,14 @@
     }
 
     :scope[data-example="pagination/render"] {
-      &
-        :is(
-          [data-slot="pagination-link"],
-          [data-slot="pagination-previous"],
-          [data-slot="pagination-next"]
-        ) {
+
+      & :is([data-slot="pagination-link"],
+        [data-slot="pagination-previous"],
+        [data-slot="pagination-next"]) {
         min-width: 26px;
         padding-inline: 7px;
 
-        & > span {
+        &>span {
           display: none;
         }
       }

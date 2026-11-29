@@ -111,7 +111,7 @@ describe("whileDrag", () => {
     });
     // The delta counts from where the press began: the 10 px the activating
     // sample crossed belongs to the drag, so 10 + 5 = 15 px under the pointer.
-    expect((element as HTMLElement).style.transform).toBe("translate3d(0px, 15px, 0)");
+    expect((element as HTMLElement).style.transform).toBe("translate3d(0px, 15px, 0px)");
 
     act(() => {
       document.dispatchEvent(pointerEvent("pointerup", { clientX: 50, clientY: 65, timeStamp: 1030 }));

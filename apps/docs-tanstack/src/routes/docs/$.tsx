@@ -27,9 +27,9 @@ export const Route = createFileRoute("/docs/$")({
   loader: async ({ params }) => {
     const slug = splatSlug(params._splat);
     // The shared /docs/components URLs predate the per-framework sections;
-    // their pages are generated into src/content-src now, so the redirect is
-    // a pattern, not a page lookup. Anything that is not a registry component
-    // falls through to the ordinary notFound.
+    // their pages live under src/content/docs/<framework>/components now, so
+    // the redirect is a pattern, not a page lookup. Anything that is not a
+    // registry component falls through to the ordinary notFound.
     if (slug[0] === "components" && (slug.length === 1 || slug.length === 2)) {
       const name = slug[1];
       if (slug.length === 1 || (name !== undefined && registryComponent(name) !== undefined)) {

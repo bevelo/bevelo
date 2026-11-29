@@ -11,9 +11,6 @@ Tabs is a `tablist` with one panel per tab and a single tab stop — the APG tab
 
 `items` is the tab list — `{ value, label }` rows with optional `disabled`, `icon` and `content`. `value`/`defaultValue` pick the selected tab and `onValueChange` reports the next one. `label` names the tablist.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
 ```tsx
 <Tabs
   label="Account"
@@ -26,74 +23,26 @@ Tabs is a `tablist` with one panel per tab and a single tab stop — the APG tab
 />
 ```
 
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<Tabs label="Account" default-value="profile" :items="tabs" :on-value-change="changed" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Tabs label="Account" defaultValue="profile" items={tabs} onValueChange={changed} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Tabs
-  label="Account"
-  items={tabs}
-  defaultValue="profile"
-  onValueChange={(value) => console.log(value)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="web">
-
-```ts
-import { UiTabsElement } from "@ui-kit/web/elements/tabs";
-
-const tabs = new UiTabsElement();
-tabs.label = "Account";
-tabs.items = [
-  { value: "profile", label: "Profile" },
-  { value: "security", label: "Security" },
-];
-tabs.addEventListener("ui-change", (event) => {
-  console.log((event as CustomEvent).detail);
-});
-root.append(tabs);
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
 <ComponentExample name="tabs/basic"
   caption={"Uncontrolled tabs with defaultValue. Arrows move and select, Home and End jump to the ends, and the panels follow the selection."} />
 
 ## Panels Are Descriptions, Not Nodes
 
-A panel's `content` is a DOM description tree — plain element descriptions, not framework nodes. JSX inside `items[i].content` is a type error in React; describe elements there, or render richer content outside the tablist and let the panel stay a description.
+A panel's `content` is a DOM description tree — plain element descriptions, not framework nodes. JSX inside `items[i].content` is a type error in React; describe elements there, or render richer content with the composed parts below and let an item's panel stay a description.
 
-Every panel is mounted by default and the inactive ones are hidden, so each tab's `aria-controls` resolves — the APG expects the panels to exist. `mountAllPanels={false}` unmounts the inactive panels for a tablist whose content is expensive; `aria-controls` is still written for every tab.
+Every panel is mounted by default and the inactive ones are hidden, so each tab's `aria-controls` resolves — the APG expects the panels to exist. `mountAllPanels={false}` unmounts the inactive panels for a tablist whose content is expensive; the inactive tabs then have no `aria-controls`, because a reference that does not resolve is worse than none.
+
+Each panel is labelled by its tab and is itself focusable, so content without a focusable child is still reachable from the keyboard.
 
 ## Keyboard and Activation
 
-Arrows move focus between enabled tabs — Left/Right on a horizontal tablist, Up/Down on a vertical one, reversed inside `dir="rtl"` — and Home/End jump to the ends. Enter and Space select the focused tab.
+Arrows move focus between enabled tabs — Left/Right on a horizontal tablist, Up/Down on a vertical one, reversed inside `dir="rtl"` — and Home/End jump to the ends. Movement wraps at either end. Disabled tabs are skipped by the arrows and cannot be activated.
 
-`activationMode` decides when focus becomes selection: `"automatic"` (the default) selects as focus moves, so the press changes nothing; `"manual"` moves focus only and waits for Enter or Space.
+`activationMode` decides when focus becomes selection: `"automatic"` (the default) selects as focus moves, so a press changes nothing; `"manual"` moves focus only and waits for Enter or Space.
 
 ## Controlled
 
-With `value` passed, the tabs render the host's value and every gesture reports the next one through `onValueChange`. A controlled value that names no enabled tab leaves **nothing** selected rather than quietly falling back; uncontrolled tabs do fall back to the first enabled tab. `defaultValue` seeds the uncontrolled case.
-
-<FrameworkTabs>
-<FrameworkTab value="react">
+With `value` passed, the tabs render the host's value and every gesture reports the next one through `onValueChange`. A controlled value that names no enabled tab leaves **nothing** selected rather than quietly falling back; uncontrolled tabs fall back to the first enabled tab. `defaultValue` seeds the uncontrolled case.
 
 ```tsx
 const [value, setValue] = useState("profile");
@@ -101,66 +50,50 @@ const [value, setValue] = useState("profile");
 <Tabs label="Account" items={tabs} value={value} onValueChange={setValue} />
 ```
 
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<script setup>
-const value = ref("profile");
-function changed(next) {
-  value.value = next;
-}
-</script>
-
-<Tabs label="Account" :items="tabs" :value="value" :on-value-change="changed" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<script>
-  let value = $state("profile");
-</script>
-
-<Tabs label="Account" items={tabs} value={value} onValueChange={(next) => (value = next)} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-const [value, setValue] = createSignal("profile");
-
-<Tabs label="Account" items={tabs} value={value()} onValueChange={setValue} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="web">
-
-```ts
-tabs.value = "profile";
-tabs.addEventListener("ui-change", (event) => {
-  tabs.value = (event as CustomEvent).detail as string;
-});
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
 <ComponentExample name="tabs/controlled"
   caption={"The host owns the selected value: a press reports the next one, and the button below selects a tab without touching the tablist, which then renders the new selection."} />
 
 <ComponentExample name="tabs/manual"
   caption={"With activationMode=manual the arrows move focus without selecting, and Enter or Space is what selects. The fourth tab is disabled, so the arrows skip it and pressing it does nothing."} />
 
-<ComponentExample name="tabs/vertical"
-  caption={"A vertical tablist with the same behaviour on the vertical arrows. The horizontal arrows are ignored, so Left and Right stay available to whatever runs around the tablist."} />
-
 <ComponentExample name="tabs/missing-value"
   caption={"A controlled value matching no enabled tab selects nothing: no tab is selected and no panel is shown. The tablist is still reachable, because the first enabled tab carries the tab stop."} />
 
-`orientation`, `disabled` on the whole list, and `indicator` cover the remaining surface: a disabled tab is skipped by the arrows and cannot be activated, and disabling the tablist removes the tab stop entirely.
+## Vertical
+
+Set `orientation="vertical"` to stack the tabs and use Up/Down instead. The horizontal arrows are ignored, so Left and Right stay available to whatever runs around the tablist.
+
+<ComponentExample name="tabs/vertical"
+  caption={"A vertical tablist with the same behaviour on the vertical arrows. The horizontal arrows are ignored, so Left and Right stay available to whatever runs around the tablist."} />
+
+## Composed Tabs
+
+`Tabs` also accepts the parts directly. Place `TabsList`, `TabsTab` (`TabsTrigger` is the same component) and `TabsPanel` as children, and the root publishes one instance to them without rendering an element of its own. Each tab and panel names its item by `value`.
+
+```tsx
+<Tabs label="Settings" defaultValue="account">
+  <TabsList>
+    <TabsTab value="account">Account</TabsTab>
+    <TabsTab value="password">Password</TabsTab>
+  </TabsList>
+  <TabsPanel value="account">Manage your profile.</TabsPanel>
+  <TabsPanel value="password">Choose a new password.</TabsPanel>
+</Tabs>
+```
+
+The parts carry the same ARIA, data attributes and listeners as the `items` form, so a composed tab is the same element the primitive describes for its item. With `mountAllPanels={false}` only the selected panel exists, so a `TabsPanel` for another tab is refused rather than rendered without a home.
+
+## Disabled
+
+`disabled` on the whole tablist removes its tab stop entirely. A single disabled item is skipped by the arrows and cannot be pressed; the tablist remains reachable through the remaining tabs.
+
+## Indicator
+
+Pass `indicator` to publish a decoration inside the tablist. The wrapper measures the selected tab and positions the indicator over it, re-measuring when a tab, a label or the selection changes. `data-activation-direction` reports which way the selection moved, so a stylesheet can skip the animation on a direct selection.
+
+## Styling
+
+Tabs are unstyled. A tab carries `data-selected` and `data-disabled`; a panel carries `data-selected` while it shows. `data-orientation` on every part lets one stylesheet lay out horizontal and vertical tabs. Each part has a `data-slot` — `tabs`, `tabs-list`, `tabs-tab`, `tabs-panel`, `tabs-indicator` — and `data-activation-direction` shows which way the selection moved.
 
 ## Keyboard
 

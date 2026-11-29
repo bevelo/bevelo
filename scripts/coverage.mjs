@@ -36,9 +36,10 @@
 // discovery and coverage.json.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createCoverageMap } from "@vitest/istanbul-lib-coverage";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const gatePath = join(root, "coverage.json");
@@ -161,13 +162,20 @@ function heading(text) {
 function runPackage(pkg, gateway) {
   const report = new Report(pkg.name, gateway);
   const threshold = report.gate;
+  const browserConfig = join(pkg.dir, "vite.browser.config.ts");
+  const mergesBrowserCoverage = pkg.name === "@ui-kit/web" && existsSync(browserConfig);
   const args = [
     "test",
     "run",
     "--coverage",
-    "--coverage.reporter=text",
-    "--coverage.reporter=json-summary",
-    ...metrics.map((metric) => `--coverage.thresholds.${metric}=${threshold[metric]}`),
+    // The merged package needs its config's json reporter as well as the human
+    // table; repeating reporter flags here would replace that list instead of
+    // adding to it.
+    ...(mergesBrowserCoverage ? [] : ["--coverage.reporter=text", "--coverage.reporter=json-summary"]),
+    // A merged package is judged after the jsdom and browser maps are unioned.
+    // Applying the final threshold to either half would fail the partial evidence
+    // even when the union passes.
+    ...(mergesBrowserCoverage ? [] : metrics.map((metric) => `--coverage.thresholds.${metric}=${threshold[metric]}`)),
   ];
   heading(
     `${pkg.name} \u00b7 threshold ${metrics.map((metric) => threshold[metric]).join("/")} statements/branches/functions/lines`,
@@ -194,17 +202,58 @@ function runPackage(pkg, gateway) {
     report.failure = "the suite or its coverage gate failed (exit " + String(result.status) + ")";
   }
 
-  // The measured numbers come from the reporter's own summary, not from the text
-  // table: the table is for a reader, the json is for the judgement.
-  const summaryPath = join(pkg.dir, "coverage", "coverage-summary.json");
-  if (!existsSync(summaryPath)) {
-    report.failure ??= "no coverage/coverage-summary.json was written";
-    return report;
+  let summary;
+  if (mergesBrowserCoverage) {
+    const browserStarted = Date.now();
+    const browserResult = spawnSync(vpBin, ["test", "run", "--config", "vite.browser.config.ts", "--coverage"], {
+      cwd: pkg.dir,
+      encoding: "utf8",
+      env: { ...process.env, FORCE_COLOR: process.stdout.isTTY ? "1" : "0" },
+    });
+    if (browserResult.error !== undefined) {
+      report.failure ??= "could not start the browser coverage suite: " + browserResult.error.message;
+    }
+    if (browserResult.stdout) {
+      process.stdout.write(browserResult.stdout);
+    }
+    if (browserResult.stderr) {
+      process.stderr.write(browserResult.stderr);
+    }
+    if (browserResult.status !== 0) {
+      report.failure ??= "the browser coverage suite failed (exit " + String(browserResult.status) + ")";
+    }
+    const jsdomFinalPath = join(pkg.dir, "coverage", "coverage-final.json");
+    const browserFinalPath = join(pkg.dir, "coverage", "browser", "coverage-final.json");
+    if (!existsSync(jsdomFinalPath)) {
+      report.failure ??= "no jsdom coverage/coverage-final.json was written";
+      return report;
+    }
+    if (!existsSync(browserFinalPath)) {
+      report.failure ??= "no browser coverage/browser/coverage-final.json was written";
+      return report;
+    }
+    const merged = createCoverageMap(readJson(jsdomFinalPath, relative(root, jsdomFinalPath)));
+    merged.merge(createCoverageMap(readJson(browserFinalPath, relative(root, browserFinalPath))));
+    summary = merged.getCoverageSummary().toJSON();
+    const mergedFinalPath = join(pkg.dir, "coverage", "coverage-merged-final.json");
+    const mergedSummaryPath = join(pkg.dir, "coverage", "coverage-merged-summary.json");
+    writeFileSync(mergedFinalPath, JSON.stringify(merged.toJSON()));
+    writeFileSync(mergedSummaryPath, JSON.stringify({ total: summary }, null, 2));
+    const browserElapsed = ((Date.now() - browserStarted) / 1000).toFixed(1);
+    console.log(`  → browser coverage merged (${browserElapsed}s)`);
+  } else {
+    // The measured numbers come from the reporter's own summary, not from the text
+    // table: the table is for a reader, the json is for the judgement.
+    const summaryPath = join(pkg.dir, "coverage", "coverage-summary.json");
+    if (!existsSync(summaryPath)) {
+      report.failure ??= "no coverage/coverage-summary.json was written";
+      return report;
+    }
+    summary = readJson(summaryPath, relative(root, summaryPath)).total;
   }
-  const summary = readJson(summaryPath, relative(root, summaryPath));
   const measured = {};
   for (const metric of metrics) {
-    const cell = summary.total?.[metric];
+    const cell = summary?.[metric];
     const pct = cell?.pct;
     if (typeof pct !== "number" || !Number.isFinite(pct)) {
       report.failure ??= "the summary has no " + metric + " percentage";

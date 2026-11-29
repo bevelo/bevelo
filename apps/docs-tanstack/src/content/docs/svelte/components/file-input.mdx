@@ -11,37 +11,6 @@ FileInput is a hidden native file input behind a labelled picker button, plus th
 
 `label` names the picker button; `accept` and `multiple` are forwarded to the native input; `maxSize` (bytes, 0 = no limit) and `dropzone` add constraints and the drop area. `onFilesChange` reports the accepted `File[]` and `onReject` reports each refused file with its reason — type, size, or count — so the host can say why.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<FileInput
-  label="Attach resume"
-  accept=".pdf,.doc,.docx"
-  multiple
-  maxSize={5 * 1024 * 1024}
-  onFilesChange={(files) => upload(files)}
-  onReject={(file, reason) => console.log(file.name, reason)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<FileInput
-  label="Attach resume"
-  accept=".pdf,.doc,.docx"
-  multiple
-  :max-size="5242880"
-  :on-files-change="upload"
-  :on-reject="rejected"
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
 ```svelte
 <FileInput
   label="Attach resume"
@@ -52,23 +21,6 @@ FileInput is a hidden native file input behind a labelled picker button, plus th
   onReject={rejected}
 />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<FileInput
-  label="Attach resume"
-  accept=".pdf,.doc,.docx"
-  multiple
-  maxSize={5 * 1024 * 1024}
-  onFilesChange={(files) => upload(files)}
-  onReject={(file, reason) => console.log(file.name, reason)}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <Callout>
 Web components do not ship a file-input element yet; the snippets cover React, Vue, Svelte and Solid.

@@ -31,6 +31,77 @@ const SPLITS = [
 /** Packages that must import no other package at all. */
 const FOUNDATIONS = ["runtime", "date", "icons", "styles"];
 
+/**
+ * Primitives already migrated to the DOM-free boundary. Once a file is listed
+ * here it may not regain an element type, a DOM global, or the live binding
+ * packages. Add a primitive here only after its adapter owns those facts and
+ * effects.
+ */
+const DOM_FREE_PRIMITIVES = [
+  {
+    file: join(packagesDir, "core/src/primitives/virtual-list.ts"),
+    bannedImports: ["@ui-kit/motion", "@ui-kit/virtual"],
+  },
+  {
+    file: join(packagesDir, "core/src/primitives/slider.ts"),
+    bannedImports: ["@ui-kit/motion", "@ui-kit/virtual", "@ui-kit/dnd", "@ui-kit/runtime"],
+  },
+  {
+    file: join(packagesDir, "core/src/primitives/dialog.ts"),
+    bannedImports: [
+      "@ui-kit/motion",
+      "@ui-kit/virtual",
+      "@ui-kit/dnd",
+      "@ui-kit/runtime",
+      "../platform",
+    ],
+  },
+  {
+    file: join(packagesDir, "core/src/primitives/sortable-board-layout.ts"),
+    bannedImports: ["@ui-kit/motion", "@ui-kit/virtual", "@ui-kit/dnd", "@ui-kit/runtime"],
+    allowedImports: ["@ui-kit/dnd/geometry", "@ui-kit/dnd/multi-container"],
+  },
+  {
+    file: join(packagesDir, "core/src/primitives/sortable-board-strict.ts"),
+    bannedImports: ["@ui-kit/motion", "@ui-kit/virtual", "@ui-kit/dnd", "@ui-kit/runtime"],
+    allowedImports: [
+      "@ui-kit/dnd/geometry",
+      "@ui-kit/dnd/modifiers",
+      "@ui-kit/dnd/multi-container",
+      "@ui-kit/dnd/sensors",
+      "@ui-kit/dnd/session",
+      "@ui-kit/dnd/sortable",
+    ],
+  },
+  {
+    file: join(packagesDir, "core/src/primitives/sortable-strict.ts"),
+    bannedImports: ["@ui-kit/motion", "@ui-kit/virtual", "@ui-kit/dnd", "@ui-kit/runtime"],
+    // The strict slice may use dnd's pure reducers and geometry. The package root
+    // also exports its DOM half, so only the named pure subpaths are allowed.
+    allowedImports: [
+      "@ui-kit/dnd/collision",
+      "@ui-kit/dnd/geometry",
+      "@ui-kit/dnd/modifiers",
+      "@ui-kit/dnd/sensors",
+      "@ui-kit/dnd/session",
+      "@ui-kit/dnd/sortable",
+    ],
+  },
+];
+
+
+/**
+ * The compatibility renderer is not a general core dependency. With the legacy
+ * component runtime retired, the complete render seam is two modules: agent
+ * observation (which reads the renderer's descriptions to observe live DOM)
+ * and the root barrel's re-exports. Everything else in core must use the pure
+ * description types or a strict primitive boundary.
+ */
+const LEGACY_RENDER_SEAM = new Set([
+  join(packagesDir, "core/src/agent.ts"),
+  join(packagesDir, "core/src/index.ts"),
+]);
+
 const DOM_GLOBALS = [
   "document",
   "window",
@@ -123,6 +194,40 @@ for (const { pkg, pure, live, liveMay } of SPLITS) {
   }
 }
 
+for (const { file, bannedImports, allowedImports = [] } of DOM_FREE_PRIMITIVES) {
+  const source = readFileSync(file, "utf8");
+  const stripped = stripComments(source);
+  for (const global of DOM_GLOBALS) {
+    if (new RegExp("\\b" + global + "\\b").test(stripped)) {
+      problems.push(relative(root, file) + ": DOM-free primitive references " + global);
+    }
+  }
+  for (const specifier of importsOf(source)) {
+    if (allowedImports.includes(specifier)) continue;
+    if (bannedImports.some((banned) => specifier === banned || specifier.startsWith(banned + "/"))) {
+      problems.push(relative(root, file) + ": DOM-free primitive imports live binding package " + specifier);
+    }
+  }
+}
+
+
+// The legacy renderer stays inside its declared seam. In particular, primitive
+// modules may not reach back into defineComponent or render.ts; doing so would
+// make the strict boundary depend on the system it replaces.
+for (const file of filesIn(join(packagesDir, "core/src"))) {
+  if (file.endsWith("/render.ts")) continue;
+  const specifiers = importsOf(readFileSync(file, "utf8"));
+  for (const specifier of specifiers) {
+    const legacyRenderer = specifier === "./render" || specifier === "../render";
+    if (legacyRenderer && !LEGACY_RENDER_SEAM.has(file)) {
+      problems.push(relative(root, file) + ": imports the legacy renderer outside its compatibility seam");
+    }
+    if (file.includes("/primitives/") && (specifier === "../component" || specifier === "../render")) {
+      problems.push(relative(root, file) + ": primitive imports the legacy component/render system");
+    }
+  }
+}
+
 for (const pkg of FOUNDATIONS) {
   const manifestPath = join(packagesDir, pkg, "package.json");
   if (!existsSync(manifestPath)) continue;
@@ -142,4 +247,4 @@ if (problems.length > 0) {
   for (const problem of problems) console.error("  - " + problem);
   process.exit(1);
 }
-console.log("purity: pure code touches no DOM and no package; live code imports only its own foundation");
+console.log("purity: pure code touches no DOM; legacy render access is confined to its compatibility seam");

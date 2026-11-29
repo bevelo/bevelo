@@ -1,19 +1,47 @@
 ---
 title: Controllers
-description: No instance api on this adapter — controlled props, events and the DOM contract are the channels.
+description: Imperative access through controller props, with refs kept as plain DOM elements.
 ---
 
-The Solid adapter creates each component's instance inside the wrapper and does not expose it: there is no `api` object, no ref handle, nothing to call `open()` on. That is deliberate — the instance is an implementation detail the kernel owns, and the supported channels are the ones that survive server rendering and fine-grained updates.
+Most driving happens through props and events; controllers are for the cases props cannot express — scrolling a list to an index, moving focus, reading a selection without subscribing, or driving an overlay from outside its tree.
 
-## What you use instead
+## Refs and controllers are different channels
 
-- **Controlled props.** `open`, `value`, `defaultOpen` and friends are ordinary props on the props proxy — bind them and the component follows, with updates flowing through the projection rather than re-rendering your JSX.
-- **Events.** `onOpenChange`-style callbacks report every transition the machine makes, whoever caused it.
-- **The DOM contract.** `data-state`, `data-part`, `aria-*` and `data-*` attributes on the rendered element are readable and observable — a `MutationObserver` or a test can read exactly what the machine believes.
-- **Composition.** `XxxRoot`/`XxxPart` give you the instance's *shape* — which parts exist and what they carry — without handing you the instance.
+A component `ref` is the DOM element, as it is in Solid. It is not an instance handle and it does not carry `api`.
 
-## The one exception
+An imperative API travels through a controller instead. Create one with the component's factory, pass it as the `controller` prop, and call it after the component has mounted:
 
-`createSolidPartsRoot`/`createSolidPart` hand you the `ComponentInstance` inside a composition root you own — `instance.api` is the same per-component api React exposes (`select`'s `values()`/`open()`, `dialog`'s `isOpen`/`toggle()`). That path is [custom parts](/docs/solid/custom-parts) territory: you own the lifetime, so you own the api.
+```tsx
+import { VirtualList, createVirtualListController } from "@ui-kit/solid";
 
-Reach for it only when props and events genuinely cannot say what you need — an imperative scroll, a read of selection state without subscribing. Everything else belongs in props.
+function JumpToLatest() {
+  const controller = createVirtualListController();
+  let scroller!: HTMLElement;
+
+  return (
+    <>
+      <button type="button" onClick={() => controller.scrollToIndex(999, "end")}>
+        Latest
+      </button>
+      <VirtualList
+        ref={scroller}
+        controller={controller}
+        count={1000}
+        itemSize={48}
+        height={400}
+        renderRow={(index) => <div>Row {index + 1}</div>}
+      />
+    </>
+  );
+}
+```
+
+The controller is a stable host-owned proxy. The component attaches its live API while mounted and detaches it when Solid disposes the owner; calling a method while nothing is attached throws, because there is no live component to act on. The element is for DOM concerns such as measuring or focusing; the controller is for the component's API.
+
+## Which API
+
+Controller methods are per-component and documented on the component page. The factories are exported beside the components as `createVirtualListController`, `createDrawerController`, `createPaginationController` and the other `create*Controller` functions.
+
+## The rule
+
+Reach for a controller only when the prop surface genuinely cannot say it. Controlled `value`/`open` plus change events cover almost everything, keep state in one place, and render correctly on the server — an imperative call does neither.

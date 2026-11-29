@@ -11,55 +11,6 @@ Drawer is a panel that slides in from an edge of the viewport — a detail pane,
 
 `side` is `"top"`, `"right"`, `"bottom"` or `"left"` (default `"right"`); `size` sets the panel's extent along the edge; `swipeToDismiss` enables the drag gesture; `dismissThreshold` tunes how far a swipe must travel; `handleLabel` and `closeLabel` name the drag handle and close button for assistive technology. `open`/`defaultOpen` control the state and `onOpenChange` reports `(open, reason)`.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<Drawer
-  open={open}
-  onOpenChange={setOpen}
-  side="right"
-  size={320}
-  label="Order details"
-  description="The order's lines and totals."
-  children={[
-    { tag: "p", children: ["Order #1042 — two items, $48.00."] },
-    { tag: "button", attrs: { type: "button" }, on: { click: () => setOpen(false) }, children: ["Close"] },
-  ]}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<Drawer
-  :open="open"
-  label="Order details"
-  side="right"
-  description="The order's lines and totals."
-  :on-open-change="changed"
-  :children="body"
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Drawer
-  {open}
-  label="Order details"
-  side="right"
-  description="The order's lines and totals."
-  onOpenChange={changed}
-  children={body}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
 ```tsx
 <Drawer
   open={open()}
@@ -74,9 +25,6 @@ Drawer is a panel that slides in from an edge of the viewport — a detail pane,
   ]}
 />
 ```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <Callout>
 Web components do not ship a drawer element yet; the snippets cover React, Vue, Svelte and Solid.

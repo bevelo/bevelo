@@ -35,11 +35,16 @@ function control(root: HTMLDivElement, selector: string): HTMLElement {
 }
 
 describe("Button", () => {
-  it("renders the component's element inside Solid's container", () => {
+  it("renders the component's button directly, with no adapter container", () => {
     const root = renderView(() => <Button label="Save" />);
-    expect(root.firstElementChild?.tagName).toBe("DIV");
+    // The headless wrapper places the element itself; the old adapter's
+    // `[data-ui-kit-container]` div is gone, and the button's own content slot is
+    // inside it.
+    expect(root.firstElementChild?.tagName).toBe("BUTTON");
+    expect(root.querySelector("[data-ui-kit-container]")).toBeNull();
     expect(control(root, "button").textContent).toBe("Save");
     expect(control(root, "button").getAttribute("data-state")).toBe("idle");
+    expect(control(root, "button").querySelector("[data-slot=content]")).not.toBeNull();
   });
 
   it("feeds the onClick alias to onPress with the schema prop's arguments", () => {

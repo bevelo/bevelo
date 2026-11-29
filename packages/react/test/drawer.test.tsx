@@ -1,0 +1,328 @@
+// The drawer, and the composition surface it publishes.
+//
+// The sheet suite (./sheet.test.tsx) already drives the dialog family's layer,
+// detents and scroll hand-off through `Sheet`/`SheetDrawer`. What it does not
+// cover is the drawer's own policy — the side, the inline size, the swipe
+// toward its own edge — or the migrated `*-parts` files, so those are here. The
+// markup assertions are the view-based component's contract: they would fail if
+// the headless adapter dropped a slot, an aria id or a control.
+
+import { act, createRef } from "react";
+import type { ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { Drawer, SheetDrawer } from "../src/drawer";
+import { DrawerClose, DrawerHandle, DrawerRoot } from "../src/drawer-parts";
+import { SheetBody, SheetClose, SheetRoot } from "../src/sheet-parts";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+// jsdom has no PointerEvent, and a press is a pointer press or it is not a drag.
+if (typeof globalThis.PointerEvent === "undefined") {
+  class PointerEventPolyfill extends MouseEvent {
+    readonly pointerId: number;
+    readonly pointerType: string;
+    readonly isPrimary: boolean;
+
+    constructor(type: string, init: PointerEventInit = {}) {
+      super(type, init);
+      this.pointerId = init.pointerId ?? 0;
+      this.pointerType = init.pointerType ?? "touch";
+      this.isPrimary = init.isPrimary ?? true;
+    }
+  }
+  globalThis.PointerEvent = PointerEventPolyfill as unknown as typeof PointerEvent;
+}
+if (typeof Element !== "undefined" && !Element.prototype.setPointerCapture) {
+  Element.prototype.setPointerCapture = () => {};
+  Element.prototype.releasePointerCapture = () => {};
+}
+
+let container: HTMLDivElement | undefined;
+let active: { unmount(): void } | undefined;
+
+async function settle(): Promise<void> {
+  await act(async () => {
+    await Promise.resolve();
+  });
+}
+
+function render(node: ReactNode) {
+  container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  act(() => {
+    root.render(node);
+  });
+  const view = {
+    container,
+    async rerender(next: ReactNode) {
+      await act(async () => {
+        root.render(next);
+      });
+      await settle();
+    },
+    unmount() {
+      act(() => root.unmount());
+      container?.remove();
+      if (active === view) {
+        active = undefined;
+      }
+    },
+  };
+  active = view;
+  return view;
+}
+
+/** The drawer's panel, portalled into the layer root. */
+function panel(slot = "drawer-content"): HTMLElement {
+  const found = document.querySelector<HTMLElement>(`[data-slot="${slot}"]`);
+  if (found === null) {
+    throw new Error("no " + slot + " panel");
+  }
+  return found;
+}
+
+function grabber(root: HTMLElement): HTMLElement {
+  const found = root.querySelector<HTMLElement>('[data-slot="drawer-handle"]');
+  if (found === null) {
+    throw new Error("no grabber");
+  }
+  return found;
+}
+
+function pointer(
+  type: string,
+  init: { x?: number; y?: number; time: number },
+): PointerEvent {
+  const event = new PointerEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    clientX: init.x ?? 0,
+    clientY: init.y ?? 0,
+    pointerId: 1,
+    pointerType: "touch",
+    isPrimary: true,
+    button: 0,
+  });
+  Object.defineProperty(event, "timeStamp", { value: init.time });
+  return event;
+}
+
+/** One gesture on the grabber: down at `from`, moves to `to`, up there. */
+async function swipe(target: Element, from: number, to: number, stepMs = 16): Promise<void> {
+  let time = 0;
+  await act(async () => {
+    target.dispatchEvent(pointer("pointerdown", { x: from, time }));
+  });
+  time += stepMs;
+  await act(async () => {
+    target.dispatchEvent(pointer("pointermove", { x: to, time }));
+  });
+  time += stepMs;
+  await act(async () => {
+    target.dispatchEvent(pointer("pointerup", { x: to, time }));
+  });
+  await settle();
+}
+
+async function escape(): Promise<void> {
+  const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+  await act(async () => {
+    document.body.dispatchEvent(event);
+  });
+  await settle();
+}
+
+afterEach(() => {
+  active?.unmount();
+  active = undefined;
+  document.body.innerHTML = "";
+});
+
+describe("drawer", () => {
+  it("renders the family's panel, its side, its size and its controls", () => {
+    const view = render(
+      <Drawer open label="Filters" description="Narrow the list." side="left" size={320}>
+        <p>Body copy</p>
+      </Drawer>,
+    );
+    const root = panel();
+    expect(root.getAttribute("role")).toBe("dialog");
+    expect(root.getAttribute("data-slot")).toBe("drawer-content");
+    expect(root.getAttribute("data-state")).toBe("open");
+    expect(root.hasAttribute("hidden")).toBe(false);
+    expect(root.getAttribute("data-side")).toBe("left");
+    expect(root.getAttribute("data-size")).toBe("320");
+    expect(root.style.width).toBe("320px");
+    expect(root.style.height).toBe("");
+    expect(root.querySelector('[data-slot="drawer-title"]')?.textContent).toBe("Filters");
+    expect(root.querySelector('[data-slot="drawer-description"]')?.textContent).toBe(
+      "Narrow the list.",
+    );
+    expect(root.querySelector('[data-slot="content"]')?.textContent).toContain("Body copy");
+    expect(root.querySelector('[data-slot="drawer-handle"]')?.getAttribute("aria-label")).toBe(
+      "Drag to close",
+    );
+    expect(root.querySelector('[data-slot="drawer-close"]')?.getAttribute("aria-label")).toBe(
+      "Close",
+    );
+    expect(root.getAttribute("aria-labelledby")).toBe(
+      root.querySelector('[data-slot="drawer-title"]')?.id,
+    );
+    expect(root.getAttribute("aria-describedby")).toBe(
+      root.querySelector('[data-slot="drawer-description"]')?.id,
+    );
+    view.unmount();
+  });
+
+  it("keeps the inline size when the host also passes a style", () => {
+    const view = render(<Drawer open label="Filters" size={320} style={{ color: "red" }} />);
+    const root = panel();
+    expect(root.style.width).toBe("320px");
+    expect(root.style.color).toBe("red");
+    view.unmount();
+  });
+
+  it("portals the panel and its backdrop into the layer root, backdrop first", () => {
+    const view = render(<Drawer open label="Filters" />);
+    const root = panel();
+    const parent = root.parentElement;
+    expect(parent?.hasAttribute("data-example")).toBe(true);
+    const backdrop = parent?.querySelector('[data-dialog-backdrop]');
+    expect(backdrop).not.toBeNull();
+    // Layer stacking is document order, so the backdrop must sit before the panel.
+    expect(backdrop?.nextSibling).toBe(root);
+    view.unmount();
+  });
+
+  it("renders a closed, hidden panel when it is not open", () => {
+    const view = render(<Drawer label="Filters" />);
+    const root = panel();
+    expect(root.getAttribute("data-state")).toBe("closed");
+    expect(root.hasAttribute("hidden")).toBe(true);
+    view.unmount();
+  });
+
+  it("closes on Escape through the family's dismissal", async () => {
+    const onOpenChange = vi.fn();
+    const view = render(<Drawer open label="Filters" onOpenChange={onOpenChange} />);
+    await escape();
+    expect(onOpenChange).toHaveBeenCalledWith(false, "escape-key");
+    view.unmount();
+  });
+
+  it("dismisses when a swipe carries it toward its own edge", async () => {
+    const onOpenChange = vi.fn();
+    const view = render(
+      <Drawer open label="Filters" side="right" dismissThreshold={96} onOpenChange={onOpenChange} />,
+    );
+    const root = panel();
+    await swipe(grabber(root), 300, 420);
+    expect(onOpenChange).toHaveBeenCalledWith(false, "swipe");
+    view.unmount();
+  });
+
+  it("follows the pointer while the swipe is live", async () => {
+    const view = render(<Drawer open label="Filters" side="right" />);
+    const root = panel();
+    await act(async () => {
+      grabber(root).dispatchEvent(pointer("pointerdown", { x: 300, time: 0 }));
+    });
+    await act(async () => {
+      grabber(root).dispatchEvent(pointer("pointermove", { x: 340, time: 16 }));
+    });
+    // 40px toward a right-hand edge: the panel translates with the pointer.
+    expect(root.style.transform).toBe("translate(40px, 0px)");
+    await act(async () => {
+      grabber(root).dispatchEvent(pointer("pointerup", { x: 340, time: 32 }));
+    });
+    await settle();
+    // A release short of the threshold snaps back: no inline transform left.
+    expect(root.style.transform).toBe("");
+    view.unmount();
+  });
+
+  it("does not swipe when swipeToDismiss is false", async () => {
+    const onOpenChange = vi.fn();
+    const view = render(
+      <Drawer open label="Filters" swipeToDismiss={false} onOpenChange={onOpenChange} />,
+    );
+    const root = panel();
+    expect(root.querySelector('[data-slot="drawer-handle"]')).toBeNull();
+    await swipe(root, 300, 420);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    view.unmount();
+  });
+
+  it("is controlled: reports a request without writing the host's value", async () => {
+    const onOpenChange = vi.fn();
+    const view = render(<Drawer open label="Filters" onOpenChange={onOpenChange} />);
+    const root = panel();
+    // A closed panel binds no layer, so Escape is not a dismissal it hears; an
+    // open one reports the request and leaves the value to the host.
+    await escape();
+    expect(onOpenChange).toHaveBeenCalledWith(false, "escape-key");
+    expect(root.getAttribute("data-state")).toBe("open");
+    view.unmount();
+  });
+
+  it("opens when its open prop turns on, and reports its close button's press", async () => {
+    const ref = createRef<HTMLElement>();
+    const onOpenChange = vi.fn();
+    const view = render(<Drawer ref={ref} label="Filters" open={false} onOpenChange={onOpenChange} />);
+    const root = panel();
+    expect(root.getAttribute("data-state")).toBe("closed");
+    expect(ref.current).toBe(root);
+    await view.rerender(<Drawer ref={ref} label="Filters" open onOpenChange={onOpenChange} />);
+    expect(root.getAttribute("data-state")).toBe("open");
+    const close = root.querySelector('[data-slot="drawer-close"]');
+    if (close === null) {
+      throw new Error("no close button");
+    }
+    await act(async () => {
+      close.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    });
+    await settle();
+    expect(onOpenChange).toHaveBeenCalledWith(false, "close-press");
+    view.unmount();
+  });
+
+  it("keeps SheetDrawer on the sheet family, with one side and one place", () => {
+    const view = render(<SheetDrawer open label="Filters" detent={0.5} />);
+    const root = panel("sheet-content");
+    expect(root.getAttribute("data-side")).toBe("right");
+    expect(root.style.width).toBe(String(window.innerWidth / 2) + "px");
+    expect(root.getAttribute("data-detent")).toBe("0.5");
+    view.unmount();
+  });
+});
+
+describe("composition surfaces", () => {
+  it("publishes the drawer's root and its own controls", () => {
+    const view = render(
+      <DrawerRoot open label="Filters">
+        <DrawerHandle>grip</DrawerHandle>
+        <DrawerClose>close</DrawerClose>
+      </DrawerRoot>,
+    );
+    const root = panel();
+    expect(root.getAttribute("role")).toBe("dialog");
+    expect(root.querySelector('[data-part="handle"]')?.textContent).toBe("grip");
+    expect(root.querySelector('[data-part="close"]')?.textContent).toBe("close");
+    view.unmount();
+  });
+
+  it("publishes the sheet's body and its controls", () => {
+    const view = render(
+      <SheetRoot open label="Filters">
+        <SheetBody>body</SheetBody>
+        <SheetClose>close</SheetClose>
+      </SheetRoot>,
+    );
+    const root = panel("sheet-content");
+    expect(root.querySelector('[data-part="body"]')?.textContent).toBe("body");
+    expect(root.querySelector('[data-part="close"]')?.textContent).toBe("close");
+    view.unmount();
+  });
+});

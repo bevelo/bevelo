@@ -4,11 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "generate": "node scripts/parts.mjs && node scripts/generate-content.mjs && node scripts/generate-framework-pages.mjs && node scripts/generate-reference.mjs && node scripts/core-exports.mjs && node scripts/generate-urls.mjs",
+    "generate": "node scripts/parts.mjs && node scripts/generate-registry.mjs && node scripts/generate-reference.mjs && node scripts/core-exports.mjs && node scripts/generate-urls.mjs",
     "parts": "node scripts/parts.mjs",
     "parts:check": "node scripts/parts.mjs --check",
-    "dev": "node scripts/parts.mjs && node scripts/generate-content.mjs && node scripts/generate-framework-pages.mjs && node scripts/generate-reference.mjs && node scripts/core-exports.mjs && node scripts/generate-urls.mjs && vite dev --port 5322 --strictPort",
-    "build": "node scripts/parts.mjs && node scripts/generate-content.mjs && node scripts/generate-framework-pages.mjs && node scripts/generate-reference.mjs && node scripts/core-exports.mjs && node scripts/generate-urls.mjs && pnpm examples:build && vite build",
+    "dev": "node scripts/parts.mjs && node scripts/generate-registry.mjs && node scripts/generate-reference.mjs && node scripts/core-exports.mjs && node scripts/generate-urls.mjs && vite dev --port 5322 --strictPort",
+    "build": "node scripts/parts.mjs && node scripts/generate-registry.mjs && node scripts/generate-reference.mjs && node scripts/core-exports.mjs && node scripts/generate-urls.mjs && pnpm examples:build && vite build",
     "start": "node server.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "examples:build": "node scripts/build-examples.mjs"

@@ -15,6 +15,7 @@ import type { FocusCandidate } from "../../src/foundation/focus/candidates";
 import { modalityAfter, showsFocusRing, trackInputModality } from "../../src/foundation/focus/focus-visible";
 import { fieldKeepsKey, stepForKey } from "../../src/foundation/focus/keys";
 import { focusMemory, restoreTarget } from "../../src/foundation/focus/restoration";
+import { spatialNearest } from "../../src/foundation/focus/spatial";
 import { moveIndex, rovingStop, rovingTabIndex, rovingTarget } from "../../src/foundation/focus/roving";
 import { trapTab } from "../../src/foundation/focus/trap";
 
@@ -559,6 +560,29 @@ describe("nextFocusWithin", () => {
     const left = nextFocusWithin(FOCUS_OUTSIDE, { kind: "leave" });
     expect(left.state.inside).toBe(false);
     expect(left.message).toBeUndefined();
+  });
+});
+
+
+describe("spatialNearest", () => {
+  it("chooses the nearest candidate in the requested direction only", () => {
+    expect(spatialNearest({ x: 0, y: 0 }, [
+      { x: -10, y: 0 },
+      { x: 20, y: 0 },
+      { x: 10, y: 0 },
+    ], "right")).toBe(2);
+    expect(spatialNearest({ x: 0, y: 0 }, [{ x: 0, y: -10 }], "down")).toBe(-1);
+  });
+
+  it("prefers alignment over a slightly closer diagonal and keeps order on ties", () => {
+    expect(spatialNearest({ x: 0, y: 0 }, [
+      { x: 10, y: 8 },
+      { x: 11, y: 0 },
+    ], "right")).toBe(1);
+    expect(spatialNearest({ x: 0, y: 0 }, [
+      { x: 10, y: 0 },
+      { x: 10, y: 0 },
+    ], "right")).toBe(0);
   });
 });
 

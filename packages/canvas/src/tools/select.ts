@@ -255,7 +255,7 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
       marquee = undefined;
     },
 
-    drawOverlay(ctx: CanvasRenderingContext2D, camera, view: ToolView<T>): void {
+    drawOverlay(ctx: CanvasRenderingContext2D, _camera, view: ToolView<T>): void {
       if (marquee === undefined) return;
       const box = boxBetween(marquee.start, marquee.end);
       const scale = view.camera.scale;

@@ -404,7 +404,7 @@
         {
           "id": "button-pending",
           "title": "Pending action",
-          "description": "A promise from onPress keeps the button busy for its duration; the log counts the saves, and every press meanwhile is ignored."
+          "description": "A promise from onClick keeps the button busy for its duration; the log counts the saves, and every press meanwhile is ignored."
         },
         {
           "id": "button-children",
@@ -419,7 +419,7 @@
         {
           "id": "button-icon",
           "title": "With an icon",
-          "description": "React content inside a kit component goes through the component's content slot, so <Icon> — or any React element — works as a child. Without a label an icon is aria-hidden, so the button keeps its own name, and the icon is the same description data @ui-kit/icons ships to every adapter."
+          "description": "The icon is a description child, the same data @ui-kit/icons ships to every adapter, so the button stays one node and the icon stays decorative."
         }
       ]
     },
@@ -506,8 +506,10 @@
         }
       ],
       "notes": [
-        "The calendar reads no clock. month defaults to the month of today, and today defaults to 1970-01-01, which makes a missing today obvious in the rendered grid.",
-        "month, selected and today are props; onSelect reports a choice without storing it. A calendar that kept its own month would hold a second copy that disagrees with the host.",
+        "The calendar reads no clock. month wins, then defaultMonth, then today, and today defaults to 1970-01-01, which makes a missing today obvious in the rendered grid.",
+        "month, selected and today are props; onSelect reports a choice without storing it. A calendar that kept its own month would hold a second copy that disagrees with the host. defaultMonth is the uncontrolled starting point and is read once, at setup.",
+        "fixedWeeks pads every month to six rows by continuing the date sequence into the next month, so paging does not change the calendar's height. The padding days are marked as outside days and cannot be selected unless showOutsideDays allows it.",
+        "disabled removes every tab stop and marks the grid aria-disabled; readOnly keeps the roving tab stop so the grid can still be read with the keyboard, and refuses only the selection.",
         "PageUp and PageDown move focus inside the rendered grid and stop at its edge; only the host changes month. With showOutsideDays false the edge is the month itself.",
         "Days marked by isDateDisabled still receive arrow focus and can become the tab stop; they only refuse to be chosen. Pointer clicks and Enter/Space on them report nothing.",
         "Arrow keys ignore writing direction: ArrowLeft is always the previous day, so a right-to-left layout is not mirrored.",
@@ -535,6 +537,26 @@
           "id": "calendar-host-month",
           "title": "The host owns the month",
           "description": "The two buttons move month in host state. Arrow keys and PageUp/PageDown move only focus, so the grid cannot leave March until the host changes the month."
+        },
+        {
+          "id": "calendar-default-month",
+          "title": "Opens on a chosen month",
+          "description": "defaultMonth is the month an uncontrolled calendar starts on. The host does not steer it, so it can be any month without a second piece of state."
+        },
+        {
+          "id": "calendar-fixed-weeks",
+          "title": "Six rows, always",
+          "description": "fixedWeeks pads a five-week month to six rows, so paging from one month to the next does not change the calendar's height and the content under it stops jumping."
+        },
+        {
+          "id": "calendar-read-only",
+          "title": "Read-only",
+          "description": "A read-only calendar keeps its roving tab stop, so a keyboard user can still walk the grid and read the dates, but no selection is reported."
+        },
+        {
+          "id": "calendar-disabled",
+          "title": "Disabled",
+          "description": "A disabled calendar takes no tab stop at all, so it is skipped by the keyboard and announced as unavailable. The grid is still drawn rather than collapsing its space."
         }
       ]
     },
@@ -858,6 +880,26 @@
           "id": "color-picker-disabled",
           "title": "Disabled",
           "description": "A disabled picker cannot open from the trigger or from the api, and the trigger is a disabled button with aria-disabled. The colour is still shown."
+        },
+        {
+          "id": "color-picker-format-rgb",
+          "title": "Reported as rgb()",
+          "description": "format changes what the trigger reads and what the field accepts, not what the component reports: the log stays normalised hex while the trigger shows rgb()."
+        },
+        {
+          "id": "color-picker-format-hsl",
+          "title": "Reported as hsl()",
+          "description": "The third format the kit writes. The value a host stores is the same string in every case, so switching the display never changes what is saved."
+        },
+        {
+          "id": "color-picker-swatches",
+          "title": "Swatches",
+          "description": "Six presets inside the panel, each a button that commits a colour. The swatch matching the current value carries data-selected, so a host stylesheet can ring it."
+        },
+        {
+          "id": "color-picker-composed",
+          "title": "Composed",
+          "description": "The parts are the picker: area, hue and alpha tracks, a screen eyedropper, the swatch, a format selector and the presets. Nothing is behind a trigger, so this is the form for a settings panel where the colour is always visible."
         }
       ]
     },
@@ -1195,6 +1237,16 @@
           "id": "date-picker-disabled",
           "title": "Disabled",
           "description": "A disabled picker renders a disabled field and refuses to open the calendar from the field, the calendar or the api. The value is still shown."
+        },
+        {
+          "id": "date-picker-read-only",
+          "title": "Read-only",
+          "description": "A read-only picker keeps the field focusable and the panel openable, so a date can be read and compared, but neither typing nor a calendar press changes the value."
+        },
+        {
+          "id": "date-picker-form",
+          "title": "In a form",
+          "description": "name puts a hidden input in the form carrying the value as ISO text, and required is passed through so the browser's own validation reports an empty field. Submit the form to see what a server would receive."
         }
       ]
     },
@@ -1219,7 +1271,7 @@
       ],
       "notes": [
         "Controlled or not: a present open prop is the truth the panel renders; without it the machine keeps its own state. onOpenChange reports every request as (open, reason) — a controlled host must write the prop back or the dialog will not move.",
-        "Dismissal reasons are \"escape-key\", \"outside-press\", \"close-press\" and \"imperative\" (the api, or a button the host renders that calls api.close()).",
+        "Dismissal reasons are \"escape-key\", \"outside-press\", \"close-press\" and \"imperative\" (an api request, not a dismissal).",
         "dismissible=false defers rather than blocks: Escape is left unprevented and an outside press is not swallowed, so a page shortcut or the page beneath still sees the gesture. Nothing closes and nothing is reported.",
         "initialFocus is \"first\" (the first tabbable inside, or the panel when there is none), \"panel\" (the panel itself) or \"none\" (focus stays where the host left it).",
         "The panel is portalled into the shared layer root, so the React container stays an empty div; a backdrop is rendered as a sibling for modal dialogs.",
@@ -1235,8 +1287,8 @@
         },
         {
           "id": "dialog-uncontrolled",
-          "title": "Uncontrolled, opened through the api",
-          "description": "Without an open prop the dialog tracks itself. The ref gives the host the api, so a button outside can open it and Escape closes it without the host doing anything."
+          "title": "Opened from outside the panel",
+          "description": "The host owns the open value, so buttons outside the panel can open and toggle it. Escape still asks to close through onOpenChange, and the host applies the request."
         },
         {
           "id": "dialog-deferred-dismissal",
@@ -1317,8 +1369,8 @@
         },
         {
           "id": "drawer-bottom",
-          "title": "Bottom, uncontrolled",
-          "description": "A bottom sheet with a height instead of a width. Without an open prop the drawer tracks itself and the ref api opens and closes it."
+          "title": "Bottom, host-controlled",
+          "description": "A bottom sheet with a height instead of a width. The host owns the open value, so a button outside opens it and the close button inside writes the value back."
         },
         {
           "id": "drawer-non-modal",
@@ -1431,9 +1483,9 @@
       "description": "A hidden native file input behind a labelled picker button, plus the list of files chosen so far and an optional drop zone. The native input still carries accept and multiple for a form, but validation happens once for both paths, so a dropped file and a picked file are refused for exactly the same reasons.",
       "notes": [
         "The native input is hidden and aria-hidden, so the picker button is the control a user and a screen reader meet; the root is role=group named by label.",
-        "Validation never throws: a refused file is reported through onReject with reason \"type\" or \"size\", and onFilesChange only ever carries accepted files.",
-        "accept uses HTML syntax — extensions (.png), exact types (image/png) or wildcards (image/*) — and maxSize is in bytes; 0 means no limit.",
-        "The component owns the file list and its Remove buttons; api.clear() clears it from outside, and api.files() reads it. There is no controlled files prop.",
+        "Validation never throws: a refused file is reported through onReject as one batch, each file with every reason it failed, and onFilesChange only ever carries accepted files.",
+        "accept uses HTML syntax — extensions (.png), exact types (image/png) or wildcards (image/*) — and maxSize/minSize are in bytes; 0 means no limit. maxFiles limits the list; 0 means no limit.",
+        "The component owns the file list and its Remove buttons unless value is supplied: then every change is reported and the host's prop is the list. api.clear() clears it from outside, and api.files() reads it.",
         "The component implements no keyboard handling of its own: the picker, each Remove button and the drop zone's pointer gestures are separate, and the first two are native buttons.",
         "disabled refuses the picker, drops and removals, including any call from the api."
       ],
@@ -1472,7 +1524,7 @@
         }
       ],
       "notes": [
-        "The host owns the anchor and its pointer handlers; api.show() and api.hide() are the whole interaction surface. show() waits openDelay (300ms by default) and hide() waits closeDelay (150ms); a new call cancels the pending one.",
+        "The host owns the anchor and its pointer handlers; show() and hide() on the controller are the whole interaction surface. show() waits openDelay (300ms by default) and hide() waits closeDelay (150ms); a new call cancels the pending one.",
         "Escape closes the card, but an outside press does not: pointer handling is the host's, so a host that opens on hover also closes on pointer leave.",
         "Focus is never moved into the card and nothing becomes inert. That is deliberate — and it means content inside the card is not reachable by keyboard, so a hover card must only carry a preview, never the only way to do something.",
         "The panel is portalled, positioned by the positioning engine against anchor(), and prefers placement, flipping when there is no room. data-placement on the panel says where it landed.",
@@ -2059,7 +2111,7 @@
         "expanded is read, never written: it only decides aria-expanded and data-state on the matching button. An empty string means nothing is open.",
         "The Escape handler is on the bar, so it fires only while focus is inside the bar. Once focus moves into a host-rendered popup, the host owns Escape.",
         "Roving focus comes from the shared engine: exactly one button is tabbable, disabled items are skipped by every movement, and a bar whose items are all disabled has no tab stop at all.",
-        "api.focusItem(value) moves the tab stop and focus, for a host shortcut. The bar does not expose the items' elements."
+        "focusItem(value) on the controller moves the tab stop and focus, for a host shortcut. The bar does not expose the items' elements."
       ],
       "examples": [
         {
@@ -2080,7 +2132,7 @@
         {
           "id": "menubar-api-focus",
           "title": "Moving focus from outside",
-          "description": "api.focusItem moves the roving tab stop and focus, which is what a host shortcut needs after the bar has been mounted."
+          "description": "The controller's focusItem moves the roving tab stop and focus, which is what a host shortcut needs after the bar has been mounted."
         }
       ]
     },
@@ -3119,7 +3171,7 @@
         {
           "id": "slider-basic",
           "title": "Basic",
-          "description": "Arrows move by one step, PageUp/PageDown by ten, Home/End jump to the ends, and a drag sets the value under the pointer. The value is read after a gesture through the instance api."
+          "description": "Arrows move by one step, PageUp/PageDown by ten, Home/End jump to the ends, and a drag sets the value under the pointer. The host owns the value and writes each reported change back."
         },
         {
           "id": "slider-step",
@@ -3483,12 +3535,12 @@
         {
           "id": "tabs-controlled",
           "title": "Controlled",
-          "description": "The host owns the selected value: a press reports the next one, and the button below selects a tab without touching the tablist, which then renders the new selection."
+          "description": "The host owns the selected value: a press reports the next one, and the button above selects a tab without touching the tablist, which then renders the new selection."
         },
         {
           "id": "tabs-manual",
           "title": "Manual activation",
-          "description": "With activationMode=manual the arrows move focus without selecting, and Enter or Space is what selects. The fourth tab is disabled, so the arrows skip it and pressing it does nothing."
+          "description": "With activationMode=manual the arrows move focus without selecting, and Enter or Space is what selects."
         },
         {
           "id": "tabs-vertical",
@@ -4023,7 +4075,7 @@
         "The text is rendered even while closed, under hidden, so aria-describedby pointing at the panel's id keeps describing the anchor. Pass id when the anchor needs a stable aria-describedby; otherwise an id is generated per instance.",
         "A tooltip holds no interactive content and no tabindex: there is no focus trap and no initial focus. Use HoverCard or Popover when the panel must be reached with the keyboard.",
         "open makes the tooltip controlled: the component reports every open change through onOpenChange and a host that ignores it will leave the panel in the host's state, not the component's.",
-        "Tooltip is the compound API: TooltipTrigger clones the host's element and wires pointerenter, pointerleave, focus and Escape itself, so the host writes no show()/hide() calls. TooltipData is the equivalent the host drives through its instance api; both mount the same core tooltip."
+        "Tooltip is the compound API: TooltipTrigger clones the host's element and wires pointerenter, pointerleave, focus and Escape itself, so the host writes no show()/hide() calls. TooltipData is the equivalent the host drives through a controller; both mount the same core tooltip."
       ],
       "examples": [
         {
@@ -4311,7 +4363,7 @@
         "count is the size of the data set, not of the rendered window: it drives the spacer and the accessible count. A non-finite or negative count is normalised to zero, which also renders the empty slot.",
         "The scroller is the component root: role=list, tabindex=0, and data-visible holding the half-open window \"start-end\" (end exclusive).",
         "The rows are the list's own children and the spacer follows them, so role=list has listitem children as ARIA requires. Each row carries aria-setsize (the data count) and aria-posinset (its 1-based position), which is how a screen reader announces \"row 4 of 5000\" while four rows exist; the spacer is aria-hidden geometry.",
-        "The instance API exposes scrollToIndex(index, align) and visibleRange()."
+        "The controller exposes scrollToIndex(index, align) and visibleRange()."
       ],
       "examples": [
         {

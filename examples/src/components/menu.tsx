@@ -15,16 +15,8 @@ import {
   MenuSubTrigger,
   MenuTrigger,
 } from "@ui-kit/react";
+import { createMenuController } from "@ui-kit/react/menu";
 import type { ComponentDoc } from "../types";
-
-/** The instance the React wrapper hands to ref: its imperative api. */
-interface MenuHandle {
-  api: {
-    open(): void;
-    close(): void;
-    toggle(): void;
-  };
-}
 
 export const doc: ComponentDoc = {
   name: "menu",
@@ -207,7 +199,7 @@ export const doc: ComponentDoc = {
         "MenuData takes the same menu as an items array with an anchor callback. The behaviour, keyboard contract and layering are identical; only the way the host describes the commands changes.",
       render() {
         const trigger = useRef<HTMLButtonElement>(null);
-        const menu = useRef<MenuHandle | null>(null);
+        const [menu] = useState(createMenuController);
         const [open, setOpen] = useState(false);
         const [log, setLog] = useState("nothing chosen yet");
         return (
@@ -218,12 +210,12 @@ export const doc: ComponentDoc = {
                 type="button"
                 aria-haspopup="menu"
                 aria-expanded={open}
-                onClick={() => menu.current?.api.toggle()}
+                onClick={() => menu.toggle()}
               >
                 Actions
               </button>
               <MenuData
-                ref={menu}
+                controller={menu}
                 label="Actions"
                 anchor={() => trigger.current ?? undefined}
                 items={[

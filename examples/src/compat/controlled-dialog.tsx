@@ -12,21 +12,24 @@ export function ConfirmDialog() {
   const [open, setOpen] = useState(false);
   const [log, setLog] = useState("no request yet");
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next, reason) => {
-        setLog("asked to " + (next ? "open" : "close") + " because " + reason);
-        setOpen(next);
-      }}
-    >
-      <DialogTrigger>
-        <Button onClick={() => setLog("trigger pressed")}>Delete project</Button>
-      </DialogTrigger>
-      <DialogContent label="Delete project">
-        <DialogTitle>Delete project?</DialogTitle>
-        <p>This cannot be undone. Press Escape to keep the project.</p>
-      </DialogContent>
-    </Dialog>
+    <>
+      <Dialog
+        open={open}
+        onOpenChange={(next, reason) => {
+          setLog("asked to " + (next ? "open" : "close") + " because " + reason);
+          setOpen(next);
+        }}
+      >
+        <DialogTrigger>
+          <Button onClick={() => setLog("trigger pressed")}>Delete project</Button>
+        </DialogTrigger>
+        <DialogContent label="Delete project">
+          <DialogTitle>Delete project?</DialogTitle>
+          <p>This cannot be undone. Press Escape to keep the project.</p>
+        </DialogContent>
+      </Dialog>
+      <p data-log>{log}</p>
+    </>
   );
 }
 

@@ -11,48 +11,9 @@ Waterfall is a masonry layout — items flow into the shortest column, like a Pi
 
 `items` is the `WaterfallItem` list, `columns` the column count (default 2), `gap` the spacing in px, `height` an optional fixed height, `children` extra content, `label` names the region, and `onVisibleChange` reports the ids currently visible for lazy-loading.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<Waterfall
-  label="Gallery"
-  items={photos}
-  columns={3}
-  gap={12}
-  onVisibleChange={(ids) => preload(ids)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
 ```vue
 <Waterfall label="Gallery" :items="photos" :columns="3" :gap="12" :on-visible-change="visible" />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Waterfall label="Gallery" items={photos} columns={3} gap={12} onVisibleChange={visible} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Waterfall
-  label="Gallery"
-  items={photos}
-  columns={3}
-  gap={12}
-  onVisibleChange={(ids) => preload(ids)}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <Callout>
 Web components do not ship a waterfall element yet; the snippets cover React, Vue, Svelte and Solid.

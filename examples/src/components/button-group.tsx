@@ -96,15 +96,30 @@ export const doc: ComponentDoc = {
           <div className="stack">
             <div className="row">
               <ButtonGroup label="Text formatting">
-                <Button label="Bold" onClick={() => setLog("bold")}>
-                  <span aria-hidden="true">B</span> Bold
-                </Button>
-                <Button label="Italic" onClick={() => setLog("italic")}>
-                  <span aria-hidden="true">I</span> Italic
-                </Button>
-                <Button label="Underline" onClick={() => setLog("underline")}>
-                  <span aria-hidden="true">U</span> Underline
-                </Button>
+                <Button
+                  label="Bold"
+                  onClick={() => setLog("bold")}
+                  children={[
+                    { tag: "span", attrs: { "aria-hidden": "true" }, children: ["B"] },
+                    " Bold",
+                  ]}
+                />
+                <Button
+                  label="Italic"
+                  onClick={() => setLog("italic")}
+                  children={[
+                    { tag: "span", attrs: { "aria-hidden": "true" }, children: ["I"] },
+                    " Italic",
+                  ]}
+                />
+                <Button
+                  label="Underline"
+                  onClick={() => setLog("underline")}
+                  children={[
+                    { tag: "span", attrs: { "aria-hidden": "true" }, children: ["U"] },
+                    " Underline",
+                  ]}
+                />
               </ButtonGroup>
             </div>
             <p data-log className="muted">

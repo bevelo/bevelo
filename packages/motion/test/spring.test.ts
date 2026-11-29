@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { DEFAULT_SPRING, solveSpring, springEasing, type SpringConfig } from "../src/spring";
+import { DEFAULT_SPRING, solveSpring, springEasing, springFromDuration, type SpringConfig } from "../src/spring";
 import { linear } from "../src/easing";
 
 interface NumericConfig {
@@ -235,5 +235,27 @@ describe("spring validation", () => {
     expect(() => solution.duration(0)).toThrow(RangeError);
     expect(() => solution.duration(-1)).toThrow(RangeError);
     expect(() => solution.duration(Number.NaN)).toThrow(RangeError);
+  });
+});
+
+describe("springFromDuration", () => {
+  it("settles in the duration it was asked for", () => {
+    for (const [durationMs, bounce] of [[200, 0], [460, 0.38], [900, 0.6]] as const) {
+      const config = springFromDuration(durationMs, bounce);
+      const seconds = solveSpring({ ...config, from: 0, to: 1 }).duration();
+      expect(seconds * 1000).toBeGreaterThan(durationMs * 0.9);
+      expect(seconds * 1000).toBeLessThan(durationMs * 1.1);
+    }
+  });
+
+  it("overshoots more as bounce rises", () => {
+    const peak = (bounce: number): number => {
+      const solution = solveSpring({ ...springFromDuration(400, bounce), from: 0, to: 1 });
+      let highest = 0;
+      for (let ms = 0; ms <= 400; ms += 4) highest = Math.max(highest, solution.at(ms / 1000));
+      return highest;
+    };
+    expect(peak(0)).toBeLessThanOrEqual(1.001);
+    expect(peak(0.4)).toBeGreaterThan(peak(0.1));
   });
 });

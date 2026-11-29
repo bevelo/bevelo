@@ -172,5 +172,53 @@ export const doc: ComponentDoc = {
         );
       },
     },
+    {
+      id: "date-picker-read-only",
+      title: "Read-only",
+      description:
+        "A read-only picker keeps the field focusable and the panel openable, so a date can be read and compared, but neither typing nor a calendar press changes the value.",
+      render() {
+        return (
+          <DatePicker
+            label="Published date"
+            defaultValue={{ year: 2026, month: 4, day: 9 }}
+            readOnly
+          />
+        );
+      },
+    },
+    {
+      id: "date-picker-form",
+      title: "In a form",
+      description:
+        "name puts a hidden input in the form carrying the value as ISO text, and required is passed through so the browser's own validation reports an empty field. Submit the form to see what a server would receive.",
+      render() {
+        const [submitted, setSubmitted] = useState("");
+        return (
+          <form
+            className="stack"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const data = new FormData(event.currentTarget);
+              setSubmitted(String(data.get("start") ?? ""));
+            }}
+          >
+            <DatePicker
+              label="Start date"
+              name="start"
+              required
+              defaultValue={{ year: 2026, month: 5, day: 12 }}
+            />
+            <div className="row">
+              <button type="submit">Submit</button>
+              <button type="reset">Reset</button>
+              <p className="muted" data-log>
+                start: {submitted === "" ? "(nothing submitted yet)" : submitted}
+              </p>
+            </div>
+          </form>
+        );
+      },
+    },
   ],
 };

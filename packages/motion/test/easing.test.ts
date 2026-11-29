@@ -10,6 +10,7 @@ import {
   easeOutExpo,
   easeOutQuint,
   linear,
+  linearEasing,
   type Easing,
 } from "../src/easing";
 
@@ -142,5 +143,31 @@ describe("cubicBezier", () => {
     const easing = cubicBezier(0.25, 0.1, 0.25, 1);
     expect(() => easing(Number.NaN)).toThrow(RangeError);
     expect(() => easing(Number.POSITIVE_INFINITY)).toThrow(RangeError);
+  });
+});
+
+describe("linearEasing", () => {
+  it("interpolates evenly spaced stops and pins the endpoints", () => {
+    const easing = linearEasing(0, 1, 0.25, 1);
+    expect(easing(-1)).toBe(0);
+    expect(easing(0)).toBe(0);
+    expect(easing(0.25)).toBeCloseTo(0.75, 12);
+    expect(easing(0.5)).toBeCloseTo(0.625, 12);
+    expect(easing(0.75)).toBeCloseTo(0.4375, 12);
+    expect(easing(1)).toBe(1);
+    expect(easing(2)).toBe(1);
+  });
+
+  it("handles one stop as a constant curve", () => {
+    const easing = linearEasing(0.4);
+    expect(easing(0)).toBe(0.4);
+    expect(easing(0.5)).toBe(0.4);
+    expect(easing(1)).toBe(0.4);
+  });
+
+  it("rejects missing, non-finite stops and non-finite progress", () => {
+    expect(() => linearEasing()).toThrow(RangeError);
+    expect(() => linearEasing(0, Number.NaN)).toThrow(RangeError);
+    expect(() => linearEasing(0, 1)(Number.POSITIVE_INFINITY)).toThrow(RangeError);
   });
 });

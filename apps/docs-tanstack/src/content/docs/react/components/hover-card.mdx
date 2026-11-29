@@ -1,96 +1,111 @@
 ---
 title: "Hover card"
-description: "A rich preview that opens on hover or focus and closes when the pointer leaves — for user profiles, link previews and glanceable detail. Unlike tooltip, it holds interactive content; unlike popover, it is not anchored to a deliberate click."
+description: "A rich preview that opens next to an anchor after a hover or a focus, and closes when the pointer leaves — for profiles, link previews and glanceable detail. Unlike tooltip, it holds formatted content; unlike popover, it never takes focus and is not anchored to a deliberate click."
 ---
 
 <ComponentMeta component="hover-card" />
 
-HoverCard is a rich preview that opens on hover or focus and closes when the pointer leaves — for user profiles, link previews and glanceable detail. Unlike [tooltip](/docs/components/tooltip), it holds interactive content; unlike [popover](/docs/components/popover), it is not anchored to a deliberate click.
+HoverCard is a rich preview that opens next to an anchor after a hover or a focus, and closes when the pointer leaves — for profiles, link previews and glanceable detail. Unlike [tooltip](/docs/components/tooltip), it holds formatted content; unlike [popover](/docs/components/popover), it is not anchored to a deliberate click. It is a non-modal `dialog` for assistive technology, named by `label`, and it never moves focus into itself.
 
 ## Usage
 
-`children` is a `Child[]` description tree — `{ tag, children }` nodes that can hold links, buttons and formatted content. `anchor` returns the trigger element, `open`/`defaultOpen` control the state, `onOpenChange` reports changes. `openDelay` (default 300ms) and `closeDelay` (default 150ms) tune the intent window so a passing pointer does not flash the card, `placement` picks the side, and `label` names the card.
-
-<FrameworkTabs>
-<FrameworkTab value="react">
+`children` is the card's content: either a `Child[]` description tree (`{ tag, children }` nodes) or React nodes. `anchor` returns the element the card is positioned against, `open`/`defaultOpen` control the state, and `onOpenChange` reports changes. `openDelay` (300ms by default) and `closeDelay` (150ms by default) tune the intent window, and `placement` picks the preferred side.
 
 ```tsx
-<a ref={anchor} href="/users/milo">@milo</a>
-<HoverCard
-  open={open}
-  label="Milo"
-  anchor={() => anchor.current ?? undefined}
-  onOpenChange={setOpen}
-  children={[
-    { tag: "strong", children: ["Milo"] },
-    { tag: "p", children: ["Design engineer, Lisbon."] },
-  ]}
-/>
+import { useRef, useState } from "react";
+import { HoverCard, createHoverCardController } from "@ui-kit/react";
+
+function ProfileLink() {
+  const anchor = useRef<HTMLAnchorElement | null>(null);
+  const [card] = useState(createHoverCardController);
+
+  return (
+    <>
+      <a
+        ref={anchor}
+        href="/people/milo"
+        onPointerEnter={() => card.show()}
+        onPointerLeave={() => card.hide()}
+        onFocus={() => card.show()}
+        onBlur={() => card.hide()}
+      >
+        @milo
+      </a>
+      <HoverCard
+        controller={card}
+        anchor={() => anchor.current ?? undefined}
+        label="Milo"
+        children={[
+          { tag: "strong", children: ["Milo"] },
+          { tag: "p", children: ["Design engineer, Lisbon."] },
+        ]}
+      />
+    </>
+  );
+}
 ```
 
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<a ref="trigger" href="/users/milo">@milo</a>
-<HoverCard
-  :open="open"
-  label="Milo"
-  :anchor="anchor"
-  :on-open-change="changed"
-  :children="preview"
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<a bind:this={trigger} href="/users/milo">@milo</a>
-<HoverCard {open} label="Milo" anchor={() => trigger} onOpenChange={changed} children={preview} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<a ref={anchor} href="/users/milo">@milo</a>
-<HoverCard
-  open={open()}
-  label="Milo"
-  anchor={() => anchor.current ?? undefined}
-  onOpenChange={setOpen}
-  children={[
-    { tag: "strong", children: ["Milo"] },
-    { tag: "p", children: ["Design engineer, Lisbon."] },
-  ]}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
-<Callout>
-Web components do not ship a hover-card element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
-
-## Intent, Not Accident
-
-The delays are the contract: `openDelay` keeps a passing pointer from flashing the card, `closeDelay` gives the user time to move into the card itself — which is why the content can hold links and buttons. Focus opens the card too, so keyboard users get the same preview; Escape closes it.
-
-`open` makes it controlled, `defaultOpen` seeds the uncontrolled state, and `onOpenChange` reports every transition.
+The host owns the anchor and its pointer handlers: `show()` and `hide()` on the controller are the whole interaction surface. There is no built-in trigger element; connect the anchor yourself, as above. For a tip on a button use a [tooltip](/docs/components/tooltip); for content that opens with a press use a [popover](/docs/components/popover).
 
 <ComponentExample name="hover-card/basic"
   caption={"Pointer enter calls show(), pointer leave calls hide(). The 300ms open delay is what stops a card flashing up while the pointer crosses the trigger."} />
 
+## Intent, Not Accident
+
+The delays are the contract: `openDelay` keeps a passing pointer from flashing the card, `closeDelay` gives the user time to move into the card itself. A new call cancels the pending one, so crossing a trigger repeatedly never stacks timers.
+
+`open` makes the card controlled, `defaultOpen` seeds the uncontrolled state, and `onOpenChange` reports every transition. The content is only rendered while the card is showing — open or still fading out — so a closed card holds nothing and there is no stale state to clean up.
+
 <ComponentExample name="hover-card/controlled"
   caption={"A present open prop makes the card controlled: the pointer handlers still call show() and hide(), but the card only moves when the host writes the reported value back."} />
+
+## Focus and Keyboard
+
+The card never manages focus. `show()` can be called from focus as well as hover, so a keyboard user gets the same preview, but focus stays on the anchor throughout — the card never becomes a place to type, and nothing on the page becomes inert. Escape is the one dismissal the component owns and closes the card immediately.
+
+That also means the content is a preview, not a destination: because focus never enters the card, anything inside it is unreachable by keyboard. Anything the preview shows should also be available on the page the anchor leads to.
 
 <ComponentExample name="hover-card/focus"
   caption={"A host that also shows the card on focus makes the preview available without a pointer. Escape closes it, and focus stays on the trigger throughout — the card never becomes a place to type."} />
 
+## Placement
+
+`placement` is a preference, not a promise: the engine flips the card when the preferred side has no room. It accepts the usual sides and corners — `"top"`, `"bottom-start"`, `"right-end"` and so on — and `side` plus `align` are the same choice split in two. `sideOffset`/`offset` sets the gap, `alignOffset` shifts along the anchor, `collisionPadding` keeps the card off the viewport's edges, and `collisionBoundary` returns a rect to fit inside instead. `data-placement`, `data-side` and `data-align` report where it landed.
+
+Pass `arrow` returning the arrow element and the binding positions it along the anchor-facing edge, with `data-arrow-clamped` when it cannot point at the anchor's centre; `arrowPadding` keeps it away from the corners. `container` moves the portalled card into a host element.
+
 <ComponentExample name="hover-card/placement"
   caption={"placement is a preference, not a promise: the engine flips the card when the preferred side has no room. data-placement on the panel reports where it landed."} />
+
+There is no arrow part on this component; the card itself is the panel.
+
+## Animation
+
+The panel carries `data-starting-style` while it enters and `data-ending-style` while it exits, and stays mounted until the exit finishes, so a transition never animates an empty box. It is `hidden` while closed and `inert` while it exits.
+
+```css
+[data-slot="hover-card-content"] {
+  transition:
+    opacity 150ms,
+    scale 150ms;
+
+  &:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+```
+
+## Accessibility
+
+The semantic layer is a non-modal `dialog` named by `label`; the anchor stays an ordinary link or button and keeps its normal navigation or press behavior. There is no `aria-expanded` or `aria-haspopup` on the anchor, because the card is a preview beside it, not a dialog the anchor opens.
+
+| Key    | Does                                                                  |
+| ------ | --------------------------------------------------------------------- |
+| Escape | Closes the card immediately and leaves focus where it was             |
+| Tab    | Moves between the anchor and the rest of the page; never into the card |
+
+Touch screens have no hover, so a tap follows the anchor without opening the card. Anything in the card should be on the page the anchor goes to.
 
 ## Keyboard
 

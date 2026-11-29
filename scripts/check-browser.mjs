@@ -247,6 +247,24 @@ try {
         returnByValue: true,
       });
       if (result.value === true) {
+        // The selector is already present in the prerendered HTML, and that
+        // markup is deliberately inert. Wait for the example bundle to replace
+        // it before treating the page as interactive; otherwise this gate is a
+        // race against module loading rather than a test of the component.
+        const liveDeadline = Date.now() + 15_000;
+        for (;;) {
+          const { result: live } = await send("Runtime.evaluate", {
+            expression: `document.querySelector('[data-example] [data-example-content]:not([inert])') !== null`,
+            returnByValue: true,
+          });
+          if (live.value === true) {
+            break;
+          }
+          if (Date.now() >= liveDeadline) {
+            throw new Error(`an example never became live on ${path}`);
+          }
+          await new Promise((done) => setTimeout(done, 100));
+        }
         // One frame for the layout the examples do in their mount effects.
         await evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
         return;
@@ -310,6 +328,12 @@ try {
   // 2. A slider dragged with real pointer coordinates. This is the only check in
   //    the repo that proves the geometry works, because jsdom has no boxes.
   await open("/docs/components/slider", '[role="slider"]');
+  // CDP input uses viewport coordinates. The first example is below the docs
+  // hero on a 900px-high window, so bring the slider into the viewport before
+  // measuring it; a box can exist far below the fold and still be impossible to
+  // hit with a real pointer.
+  await evaluate(`document.querySelector('[role="slider"]').scrollIntoView({ block: "center", inline: "center" })`);
+  await evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
   const before = await evaluate(`
     (() => {
       const slider = document.querySelector('[role="slider"]');
@@ -321,9 +345,9 @@ try {
   const y = Math.round(before.y + before.height / 2);
   const startX = Math.round(before.x + before.width * 0.2);
   const endX = Math.round(before.x + before.width * 0.9);
-  await send("Input.dispatchMouseEvent", { type: "mousePressed", x: startX, y, button: "left", clickCount: 1 });
-  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: endX, y, button: "left" });
-  await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: endX, y, button: "left", clickCount: 1 });
+  await send("Input.dispatchMouseEvent", { type: "mousePressed", x: startX, y, button: "left", clickCount: 1, pointerType: "mouse" });
+  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: endX, y, button: "left", pointerType: "mouse" });
+  await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: endX, y, button: "left", clickCount: 1, pointerType: "mouse" });
   await evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
   const after = await evaluate(`
     Number(document.querySelector('[role="slider"]').getAttribute("aria-valuenow"))

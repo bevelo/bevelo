@@ -33,18 +33,18 @@ test.describe("docs-tanstack: a framework component page", () => {
     await expect(page).toHaveTitle("Button · ui-kit");
     await expect(page.locator("main article h1").first()).toContainText("Button");
 
-    // The registry's six variants, one figure each, in registry order. Each
+    // The six variants, one figure each, in the page's authored order. Each
     // figure opens on its Preview tab over the prerendered markup.
     const figures = await page.locator("main article [data-example]").evaluateAll((elements) =>
       elements.map((element) => element.getAttribute("data-example")),
     );
     expect(figures).toEqual([
       "button/basic",
-      "button/disabled",
-      "button/pending",
-      "button/children",
       "button/on-click",
+      "button/children",
       "button/icon",
+      "button/pending",
+      "button/disabled",
     ]);
 
     // The first figure's example is a real React tree: clicking the button runs
@@ -172,7 +172,7 @@ test.describe("docs-tanstack: the agent-facing files", () => {
     expect(body).toMatch(/- \[Button\]\(\/docs\/react\/components\/button\)/);
     expect(body).toMatch(/- \[Dialog\]\(\/docs\/react\/components\/dialog\)/);
     // The framework sections link their docs trees, not a gallery that is gone.
-    expect(body).toContain("](/docs/vue)");
+    expect(body).toContain("](/docs/vue/llms.txt)");
     expect(body).not.toContain("/for/");
   });
 
@@ -188,6 +188,49 @@ test.describe("docs-tanstack: the agent-facing files", () => {
     const webBody = await web.text();
     expect(webBody).toContain("@ui-kit/web/select");
     expect(webBody).toContain("```ts");
+  });
+
+  test("every framework has its own llms.txt briefing", async ({ request }) => {
+    for (const framework of ["react", "vue", "svelte", "solid", "web-components"]) {
+      const response = await request.get(`/docs/${framework}/llms.txt`);
+      expect(response.status()).toBe(200);
+      expect(response.headers()["content-type"]).toContain("text/markdown");
+      const body = await response.text();
+      expect(body).toContain("## Guides");
+      expect(body).toContain("## Components");
+      expect(body).toContain(`/docs/${framework}/components/button.md`);
+    }
+  });
+
+  test("component Markdown expands every example, not only the first", async ({ request }) => {
+    const react = await request.get("/docs/react/components/button.md");
+    const reactBody = await react.text();
+    expect((reactBody.match(/^### /gm) ?? []).length).toBe(6);
+    expect((reactBody.match(/```tsx/g) ?? []).length).toBe(6);
+    expect(reactBody).toContain("pressed via ");
+
+    const vue = await request.get("/docs/vue/components/button.md");
+    const vueBody = await vue.text();
+    expect((vueBody.match(/^### /gm) ?? []).length).toBe(5);
+    expect((vueBody.match(/```vue/g) ?? []).length).toBe(5);
+    expect(vueBody).toContain("@ui-kit/vue");
+  });
+
+  test("the section Markdown files are complete sections", async ({ request }) => {
+    const core = await request.get("/docs/core.md");
+    const coreBody = await core.text();
+    expect(coreBody).toContain("# Get Started");
+    expect(coreBody).toContain("# Build a Component");
+    expect(coreBody).toContain("# Reference");
+
+    const agents = await request.get("/docs/agents.md");
+    const agentsBody = await agents.text();
+    expect(agentsBody).toContain("# Build with an Agent");
+    expect(agentsBody).toContain("# History and undo");
+
+    const web = await request.get("/docs/web.md");
+    expect(web.status()).toBe(200);
+    expect(await web.text()).toContain("# Web components");
   });
 });
 

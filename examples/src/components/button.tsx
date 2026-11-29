@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Button, Icon } from "@ui-kit/react";
+import { icon } from "@ui-kit/icons";
+import { Button } from "@ui-kit/react";
 import type { ComponentDoc } from "../types";
 
 export const doc: ComponentDoc = {
@@ -37,7 +38,7 @@ export const doc: ComponentDoc = {
         return (
           <div className="stack">
             <div className="row">
-              <Button label="Save" onPress={(_event, details) => setLog("pressed via " + details.source)} />
+              <Button label="Save" onClick={(_event, details) => setLog("pressed via " + details.source)} />
             </div>
             <p data-log>{log}</p>
           </div>
@@ -62,7 +63,7 @@ export const doc: ComponentDoc = {
       id: "button-pending",
       title: "Pending action",
       description:
-        "A promise from onPress keeps the button busy for its duration; the log counts the saves, and every press meanwhile is ignored.",
+        "A promise from onClick keeps the button busy for its duration; the log counts the saves, and every press meanwhile is ignored.",
       render() {
         const [saved, setSaved] = useState(0);
         return (
@@ -70,7 +71,7 @@ export const doc: ComponentDoc = {
             <div className="row">
               <Button
                 label="Save"
-                onPress={async () => {
+                onClick={async () => {
                   await new Promise((resolve) => setTimeout(resolve, 1200));
                   setSaved((count) => count + 1);
                 }}
@@ -118,17 +119,13 @@ export const doc: ComponentDoc = {
       id: "button-icon",
       title: "With an icon",
       description:
-        "React content inside a kit component goes through the component's content slot, so <Icon> — or any React element — works as a child. Without a label an icon is aria-hidden, so the button keeps its own name, and the icon is the same description data @ui-kit/icons ships to every adapter.",
+        "The icon is a description child, the same data @ui-kit/icons ships to every adapter, so the button stays one node and the icon stays decorative.",
       render() {
         const [log, setLog] = useState("idle");
         return (
           <div className="row">
-            <Button onClick={() => setLog("downloaded")}>
-              <Icon name="download" /> Download
-            </Button>
-            <Button onClick={() => setLog("opened")}>
-              Open <Icon name="external-link" />
-            </Button>
+            <Button onClick={() => setLog("downloaded")} children={[icon("download"), " Download"]} />
+            <Button onClick={() => setLog("opened")} children={["Open ", icon("external-link")]} />
             <p data-log>last: {log}</p>
           </div>
         );

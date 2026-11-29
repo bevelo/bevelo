@@ -1,20 +1,14 @@
 import { useRef, useState } from "react";
 // `Tooltip`/TooltipTrigger/TooltipContent is the compound React API;
-// `TooltipData` is the data-driven wrapper the host drives through its api.
+// `TooltipData` is the data-driven wrapper the host drives through its controller.
 import {
   Tooltip as TooltipCompound,
   TooltipContent,
   TooltipData as Tooltip,
   TooltipTrigger,
 } from "@ui-kit/react";
+import { createTooltipController } from "@ui-kit/react/tooltip";
 import type { ComponentDoc } from "../types";
-
-/**
- * The part of the instance api these examples use. The component does not watch
- * the anchor, so the host calls show() and hide() from its own pointer and focus
- * handlers — that is the whole contract.
- */
-type TooltipHandle = { api: { show(): void; hide(): void } };
 
 export const doc: ComponentDoc = {
   name: "tooltip",
@@ -36,7 +30,7 @@ export const doc: ComponentDoc = {
     "The text is rendered even while closed, under hidden, so aria-describedby pointing at the panel's id keeps describing the anchor. Pass id when the anchor needs a stable aria-describedby; otherwise an id is generated per instance.",
     "A tooltip holds no interactive content and no tabindex: there is no focus trap and no initial focus. Use HoverCard or Popover when the panel must be reached with the keyboard.",
     "open makes the tooltip controlled: the component reports every open change through onOpenChange and a host that ignores it will leave the panel in the host's state, not the component's.",
-    "Tooltip is the compound API: TooltipTrigger clones the host's element and wires pointerenter, pointerleave, focus and Escape itself, so the host writes no show()/hide() calls. TooltipData is the equivalent the host drives through its instance api; both mount the same core tooltip.",
+    "Tooltip is the compound API: TooltipTrigger clones the host's element and wires pointerenter, pointerleave, focus and Escape itself, so the host writes no show()/hide() calls. TooltipData is the equivalent the host drives through a controller; both mount the same core tooltip.",
   ],
   examples: [
     {
@@ -45,7 +39,7 @@ export const doc: ComponentDoc = {
       description:
         "Hover or focus the button to open after 400ms; leaving or blurring closes after 100ms. The anchor points aria-describedby at the panel's id, so the text describes it even while the panel is hidden.",
       render() {
-        const tip = useRef<TooltipHandle | null>(null);
+        const [tip] = useState(createTooltipController);
         const anchor = useRef<HTMLButtonElement | null>(null);
         return (
           <div className="row">
@@ -53,15 +47,15 @@ export const doc: ComponentDoc = {
               ref={anchor}
               type="button"
               aria-describedby="tooltip-save"
-              onPointerEnter={() => tip.current?.api.show()}
-              onPointerLeave={() => tip.current?.api.hide()}
-              onFocus={() => tip.current?.api.show()}
-              onBlur={() => tip.current?.api.hide()}
+              onPointerEnter={() => tip.show()}
+              onPointerLeave={() => tip.hide()}
+              onFocus={() => tip.show()}
+              onBlur={() => tip.hide()}
             >
               Save
             </button>
             <Tooltip
-              ref={tip}
+              controller={tip}
               id="tooltip-save"
               label="Saves your changes to this document"
               anchor={() => anchor.current ?? undefined}
@@ -77,22 +71,22 @@ export const doc: ComponentDoc = {
       description:
         "delayDuration and closeDelay are props, not constants: setting both to zero opens and closes immediately. placement=\"right\" is a preference that flips when the viewport has no room.",
       render() {
-        const tip = useRef<TooltipHandle | null>(null);
+        const [tip] = useState(createTooltipController);
         const anchor = useRef<HTMLButtonElement | null>(null);
         return (
           <div className="row">
             <button
               ref={anchor}
               type="button"
-              onPointerEnter={() => tip.current?.api.show()}
-              onPointerLeave={() => tip.current?.api.hide()}
-              onFocus={() => tip.current?.api.show()}
-              onBlur={() => tip.current?.api.hide()}
+              onPointerEnter={() => tip.show()}
+              onPointerLeave={() => tip.hide()}
+              onFocus={() => tip.show()}
+              onBlur={() => tip.hide()}
             >
               Formatting help
             </button>
             <Tooltip
-              ref={tip}
+              controller={tip}
               label="F2 opens the formatting panel"
               placement="right"
               delayDuration={0}
@@ -109,7 +103,6 @@ export const doc: ComponentDoc = {
       description:
         "open puts the host in charge. The host button opens it without a pointer, and Escape reports a close through onOpenChange so the host can apply it.",
       render() {
-        const tip = useRef<TooltipHandle | null>(null);
         const anchor = useRef<HTMLButtonElement | null>(null);
         const [open, setOpen] = useState(false);
         return (
@@ -126,7 +119,6 @@ export const doc: ComponentDoc = {
               Autosave
             </button>
             <Tooltip
-              ref={tip}
               id="tooltip-controlled"
               label="Autosave keeps a copy every 30 seconds"
               open={open}

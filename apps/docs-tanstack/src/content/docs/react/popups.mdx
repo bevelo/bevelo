@@ -7,7 +7,7 @@ Overlay mechanics are kernel business: the layer stack decides what is on top, t
 
 ## The layer root
 
-Portalled overlays — dialog, popover, tooltip, menu panels, sheets — live in one `<div data-ui-kit-layer-root>` the platform appends as the last child of `body`, one per document. Panels stack in document order inside it, so no z-index arithmetic is needed and an ancestor's `overflow` cannot clip a panel. The root is created on first use; nothing configures it.
+Portalled overlays — dialog, popover, tooltip, menu panels, sheets — live in one `<div data-example>` the platform appends as the last child of `body`, one per document. Panels stack in document order inside it, so no z-index arithmetic is needed and an ancestor's `overflow` cannot clip a panel. The root is created on first use; nothing configures it.
 
 ## Compound overlays
 
@@ -15,7 +15,14 @@ Dialog, Popover, Tooltip and Menu each have a compound surface: a root that owns
 
 ```tsx
 import { Button } from "@ui-kit/react";
-import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogActions, DialogClose } from "@ui-kit/react";
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogTitle,
+  DialogActions,
+  DialogClose,
+} from "@ui-kit/react";
 
 <Dialog>
   <DialogTrigger>
@@ -29,7 +36,7 @@ import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogActions, Dialo
       <Button label="Delete" onClick={remove} />
     </DialogActions>
   </DialogContent>
-</Dialog>
+</Dialog>;
 ```
 
 The same four also keep their data-driven wrappers — props and items instead of marker children — which suits server output or a command list built from state.
@@ -40,7 +47,9 @@ Every overlay is uncontrolled by default (`defaultOpen`) or controlled (`open` +
 
 ```tsx
 const [open, setOpen] = useState(false);
-<Dialog open={open} onOpenChange={setOpen}>…</Dialog>
+<Dialog open={open} onOpenChange={setOpen}>
+  …
+</Dialog>;
 ```
 
 For custom overlay markup, the generated parts surface projects each part's attributes and listeners onto your own elements — `DialogRoot` is the barrel's export for this component; the compound `DialogTitle` above is a marker, not a projecting part. Other components ship their full `XxxRoot`/`XxxPart` sets — see [State and events](/docs/react/state-and-events).

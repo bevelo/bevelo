@@ -1,27 +1,29 @@
 ---
 title: Server rendering
-description: The described pass that puts real markup in the HTML, what hydration replaces, and why form carriers work before any JavaScript runs.
+description: Headless React components render real inline markup on the server, while portal parts wait for the client layer root.
 ---
 
-React is the adapter that server-renders. On the server there is no instance and no DOM, so the wrapper runs a **described pass** instead: `describe` executes the component's setup and `view` once against the props, and the resulting description — plain data — is rendered to React elements. That is real markup in the response, and it is the same markup React hydrates against.
+React server-renders the headless path. The primitive is DOM-free, so it can be created during the server render; the wrapper returns ordinary React elements, and React writes those elements into the HTML. There is no described stand-in and no later replacement of the root markup.
 
 ```tsx
-// server: renderToString(<Button label="Save" />)
-// -> the button's own element, attributes and hidden carriers, as HTML
+// renderToString(<Button label="Save" />)
+// -> the button element, its text and its initial state attributes
 ```
 
-On hydration the layout effect replaces the described stand-in with the live element — one commit, invisible to the reader. A component whose root is portalled (a dialog's panel, a menu) keeps its portal home under the layer root on the client exactly as the description placed it.
+Hydration reuses that markup. Effects then attach the browser-only pieces: listeners that need native events, measurements, observers and portal moves.
 
 ## What the markup contains
 
-Everything the description declares: roles, `aria-*`, `data-*` state attributes, the visible control — and the **form carriers**. A `NumberInput`'s hidden input is part of the description, so it is in the HTML before hydration: a form that submits during the first paint submits the component's value, not an empty string. That is the reason carriers exist rather than an adapter-managed sync.
+Everything an inline part owns: the element, text, roles, `aria-*`, `data-*` state attributes and form elements the wrapper renders. A control whose value is represented by a real input is therefore present before hydration, rather than being synchronized later by adapter code.
+
+Generated ids are stable across the boundary because the adapter feeds React's `useId()` seed into primitives that declare an `idSeed` option.
 
 ## What it does not contain
 
-- **Host React children in slots.** The described pass renders the component's own tree; React content destined for a content slot has no instance to portal into on the server, so it is silently omitted from the described output — only description children (`{ tag, attrs, children }`) survive the pass. Server-render the shell; let the client fill interactive children.
-- **Open overlays.** A portal'd panel renders where the layer root puts it; an `open` overlay's markup is in the HTML only if the description says so, and dismissal state is client truth.
-- **Event handlers.** Markup carries no listeners; hydration attaches them.
+- **Browser measurements.** Resize observers, positioning reads, pointer capture and scroll measurements do not run on the server; the first client pass computes them.
+- **Event handlers.** HTML carries no listeners. Hydration attaches the primitive's listeners through the part props.
+- **A client portal destination.** A portal part is rendered inline on the server so the first client render can match it, then it is moved into the layer root when client rendering takes over. Open overlay content should therefore be treated as client-owned even when the trigger is server-rendered.
 
 ## The rule of thumb
 
-If the component's value matters to a form post or a crawler, it is already correct in the HTML. If it matters to a pointer, it exists after hydration — which is the same trade every React SSR app makes.
+Inline controls are real HTML for crawlers, forms and the first paint. Interactive geometry and overlay placement are client concerns, as they are in every React SSR application.

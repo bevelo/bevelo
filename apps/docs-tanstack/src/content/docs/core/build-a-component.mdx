@@ -1,16 +1,16 @@
 ---
 title: Build a Component
-description: Define a toggle button once in @ui-kit/core, then render the same definition in React, Vue, Svelte, Solid or a web component.
+description: Define a toggle once as a primitive in @ui-kit/core, then render the same definition in React or Solid through the headless layer.
 ---
 
 Let's build a mute button. Press **Mute** to turn it on; press it again to turn it off, and `aria-pressed` follows.
 
 <ComponentExample
   name="toggle/basic"
-  caption="The shipped toggle is this tutorial's bigger sibling: same machine, more props."
+  caption="The shipped toggle is this tutorial's bigger sibling: same shape, more props."
 />
 
-A component here is three things: a **prop schema**, a **setup** that owns state and returns an api, and a **view** — a pure function that returns a description tree. Define it once in `@ui-kit/core` and every framework renders the same definition.
+A component here is a **primitive**: options with their defaults, a derived state, an api of verbs, and slots that are pure functions from state to attributes. Define it once in `@ui-kit/core` and every adapter renders the same definition — the primitive never touches a node, so it cannot drift between frameworks.
 
 ## Install
 
@@ -18,169 +18,125 @@ A component here is three things: a **prop schema**, a **setup** that owns state
 npm add @ui-kit/core
 ```
 
-## Define the component
+## Define the primitive
 
 ```ts title="lib/mute-button.ts"
-import { defineComponent, machine, prop } from "@ui-kit/core";
+import { definePrimitive } from "@ui-kit/core";
+import type { AttrValue } from "@ui-kit/core";
 
-export const muteButton = defineComponent({
+export type MuteButtonOptions = {
+  /** A present value makes the button controlled. */
+  pressed?: boolean;
+  /** What is pressed when the host does not control it. */
+  defaultPressed?: boolean;
+  /** The button's visible text, and its accessible name. */
+  label?: string;
+  /** Reports the next value; the host owns what follows. */
+  onChange?: (pressed: boolean) => void;
+};
+
+export type MuteButtonState = {
+  pressed: boolean;
+};
+
+export type MuteButtonApi = {
+  readonly pressed: boolean;
+  press: () => void;
+};
+
+export const muteButton = definePrimitive<MuteButtonOptions, MuteButtonState, MuteButtonApi>({
   name: "mute-button",
-  props: {
-    // A present value makes the button controlled; absent, the machine owns it.
-    pressed: prop.data<boolean>(),
-    defaultPressed: prop.boolean(false),
-    label: prop.text("Mute"),
-    onChange: prop.fn<(pressed: boolean) => void>(),
-  },
-  setup({ props, scope }) {
-    const m = machine<"off" | "on", Record<never, never>, {
-      press: undefined;
-      set: { pressed: boolean };
-    }>({
-      initial: props.peek().defaultPressed ? "on" : "off",
-      create: () => ({}),
-      states: {
-        off: {
-          on: {
-            press: {
-              to: "on",
-              effect: () => props.peek().onChange?.(true),
-            },
-            set: { guard: (_c, e) => e.pressed, to: "on" },
-          },
-        },
-        on: {
-          on: {
-            press: {
-              to: "off",
-              effect: () => props.peek().onChange?.(false),
-            },
-            set: { guard: (_c, e) => !e.pressed, to: "off" },
-          },
-        },
-      },
-    });
-
-    // The crossing from the controlled prop into the graph. Guards make a
-    // same-value props change a refused transition, so this cannot loop.
-    scope.effect(() => {
-      const controlled = props().pressed;
-      if (controlled !== undefined) {
-        m.send("set", { pressed: controlled });
-      }
-    });
-
-    return {
-      api: {
-        get pressed() {
-          return props.peek().pressed ?? m.state() === "on";
-        },
-        press() {
-          m.send("press", undefined);
-        },
-      },
-      view() {
-        const current = props();
-        const pressed = current.pressed ?? m.state() === "on";
-        return {
-          tag: "button",
-          attrs: {
-            type: "button",
-            "data-slot": "mute-button",
-            "aria-pressed": pressed ? "true" : "false",
-            "data-state": pressed ? "on" : "off",
-          },
-          on: { click: () => m.send("press", undefined) },
-          children: [current.label],
-        };
-      },
-    };
-  },
+  defaults: { defaultPressed: false, label: "Mute" },
+  optionNames: ["pressed", "defaultPressed", "label", "onChange"],
+  controlled: ["pressed"],
+  state: (options) => ({
+    pressed: options.pressed ?? options.defaultPressed === true,
+  }),
+  sync: () => ({}),
+  api: ({ get, set, options, emit }) => ({
+    get pressed() {
+      return get().pressed;
+    },
+    press() {
+      const next = !get().pressed;
+      set({ pressed: next });
+      emit("onChange", next);
+    },
+  }),
+  slots: (_state, options) => ({
+    root: {
+      tag: "button",
+      attrs: (current): Record<string, AttrValue> => ({
+        type: "button",
+        "data-slot": "mute-button",
+        "aria-pressed": current.pressed ? "true" : "false",
+        "data-state": current.pressed ? "on" : "off",
+      }),
+      on: (_current, _options, ctx) => ({
+        click: () => ctx.api.press(),
+      }),
+    },
+  }),
 });
 ```
 
 Four rules the definition keeps:
 
-- **`view()` is pure.** It reads `props()` and `m.state()` and returns data — a tag, attributes, listeners and children. It never touches `document`.
+- **Slots are pure.** `attrs` reads the current state and returns data — attributes, listeners, a tag. It never touches `document`; that is what makes the same definition render on a server, in jsdom and in every framework.
 - **The attributes are the API.** `aria-pressed`, `data-state` and `data-slot` are what a stylesheet, a test and an agent all read; there are no class names.
-- **`pressed` is controlled if present.** Pass it and the prop is the truth; leave it out and the machine owns the value. `defaultPressed` seeds the uncontrolled case.
-- **The machine owns the transitions.** `press` swaps `off`/`on`; `set` is the host's channel in, and its guards refuse no-op writes so the two sources cannot fight.
+- **`pressed` is controlled if present.** Declared in `controlled`, so the kernel applies one rule everywhere: pass it and the prop is the truth; leave it out and the primitive owns the value. `defaultPressed` seeds the uncontrolled case.
+- **The api owns the verbs.** `press` is the one path a click, a keyboard activation and a host's imperative call all share, so the change report cannot diverge from the gesture.
 
 ## Render it in your framework
 
-The same definition mounts through each adapter's factory:
+React and Solid expose the headless layer publicly: `usePrimitive` creates the instance and keeps its options in sync, `usePart` renders one slot as the framework's own element.
 
 <FrameworkTabs>
 <FrameworkTab value="react">
 
 ```tsx
-import { createReactComponent } from "@ui-kit/react";
+import { usePrimitive, usePart } from "@ui-kit/react";
 import { muteButton } from "./lib/mute-button";
 
-const MuteButton = createReactComponent(muteButton);
+export function MuteButton(props: {
+  pressed?: boolean;
+  defaultPressed?: boolean;
+  label?: string;
+  onChange?: (pressed: boolean) => void;
+}) {
+  const handle = usePrimitive(muteButton, props);
+  return usePart(handle, "root", { children: props.label ?? "Mute" }) as JSX.Element;
+}
 
 <MuteButton label="Mute" onChange={(pressed) => console.log(pressed)} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```ts
-import { createVueComponent } from "@ui-kit/vue";
-import { muteButton } from "./lib/mute-button";
-
-export const MuteButton = createVueComponent(muteButton);
-```
-
-```vue
-<MuteButton label="Mute" @change="(pressed) => console.log(pressed)" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<script lang="ts">
-  import Adapter from "@ui-kit/svelte/adapter";
-  import { muteButton } from "./lib/mute-button";
-</script>
-
-<Adapter factory={muteButton} label="Mute" />
 ```
 
 </FrameworkTab>
 <FrameworkTab value="solid">
 
 ```tsx
-import { createSolidComponent } from "@ui-kit/solid";
+import { usePrimitive, usePart } from "@ui-kit/solid/headless";
 import { muteButton } from "./lib/mute-button";
 
-const MuteButton = createSolidComponent(muteButton);
+export function MuteButton(props: {
+  pressed?: boolean;
+  defaultPressed?: boolean;
+  label?: string;
+  onChange?: (pressed: boolean) => void;
+}) {
+  const handle = usePrimitive(muteButton, props);
+  return usePart(handle, "root", { children: props.label ?? "Mute" });
+}
 
 <MuteButton label="Mute" onChange={(pressed) => console.log(pressed)} />
 ```
 
 </FrameworkTab>
-<FrameworkTab value="web-components">
-
-```ts
-import { defineElement } from "@ui-kit/web";
-import { muteButton } from "./lib/mute-button";
-
-customElements.define(
-  "ui-mute-button",
-  defineElement(muteButton, { tag: "ui-mute-button" }),
-);
-```
-
-```html
-<ui-mute-button label="Mute"></ui-mute-button>
-```
-
-</FrameworkTab>
 </FrameworkTabs>
 
-Every adapter runs the same `setup` and `view`: the machine, the props contract and the accessibility attributes cannot drift between frameworks, because there is only one definition.
+Every adapter runs the same definition: the options contract, the controlled rule and the accessibility attributes cannot drift between frameworks, because there is only one primitive.
+
+Vue, Svelte and web components ship the kit's own components today; their headless layer is not yet a public authoring surface. The honest path to those frameworks for a component of your own is the behaviour layer — [bindings](/docs/core/compose-behaviors) like `bindControl` and `bindToggleGroup` onto your own markup, which is framework-agnostic because the host owns the nodes.
 
 ## Style it
 
@@ -197,4 +153,16 @@ There is no stylesheet to write for behavior — the attributes carry it:
 
 ## Test it
 
-The definition is data all the way down, so a test drives it without a DOM: `muteButton.describe(props)` returns the same tree `view()` builds, and `@ui-kit/testing` checks it against the component's contract — role, name, state — in every framework.
+The definition is data all the way down, so a test drives it without a browser: create the instance, send the verbs a user would, and read the slot attributes back. `@ui-kit/testing` checks the result against the component's contract — role, name, state — in jsdom and against the server render.
+
+```ts
+import { expect, it } from "vite-plus/test";
+import { muteButton } from "./lib/mute-button";
+
+it("toggles and reports", () => {
+  const instance = muteButton({ defaultPressed: false });
+  instance.api.press();
+  expect(instance.api.pressed).toBe(true);
+  expect(instance.part("root")?.attrs["aria-pressed"]).toBe("true");
+});
+```

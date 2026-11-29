@@ -7,7 +7,7 @@ Overlay mechanics are kernel business: the layer stack decides what is on top, t
 
 ## The layer root
 
-Portalled overlays — dialog, popover, tooltip, menu panels, sheets — live in one `<div data-ui-kit-layer-root>` the platform appends as the last child of `body`, one per document. Panels stack in document order inside it, so no z-index arithmetic is needed and an ancestor's `overflow` cannot clip a panel. The panel's DOM is light DOM inside that root, so page CSS reaches it without `::part` plumbing.
+Portalled overlays — dialog, popover, tooltip, menu panels, sheets — live in one `<div data-example>` the platform appends as the last child of `body`, one per document. Panels stack in document order inside it, so no z-index arithmetic is needed and an ancestor's `overflow` cannot clip a panel. The panel's DOM is light DOM inside that root, so page CSS reaches it without `::part` plumbing.
 
 ## Open and close
 
@@ -29,6 +29,6 @@ Portalled overlays — dialog, popover, tooltip, menu panels, sheets — live in
 
 `event.detail` follows the callback's arguments: a single `open` boolean arrives as-is; a callback that takes `(open, reason)` arrives as an array. The event does not bubble — listen on the element.
 
-For markup the props cannot express — a custom panel body — the element adopts light-DOM children into the component's content slot on connect, and `data-part` children are claimed into the part tree first. Custom elements beyond the pre-defined set come from `defineElement`; see [State and events](/docs/web-components/state-and-events).
+For markup the props cannot express — a custom panel body — the element adopts light-DOM children into the component's content slot on connect, and `data-part` children are claimed into the part tree first. The preset set is the whole distribution for now — the compiler that turns a primitive into an element is internal; see [State and events](/docs/web-components/state-and-events).
 
 SSR note: `renderElementMarkup` + the `hydrate` attribute cover portalled overlays the same way as any component — see [Server rendering](/docs/web-components/server-rendering).

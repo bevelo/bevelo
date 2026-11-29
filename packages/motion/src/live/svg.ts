@@ -173,6 +173,8 @@ export function composeSvgTransform(
   // rotateZ and rotate are one lane, as in the writer: two names for one axis must not double the
   // travel.
   const rotate = channels["rotateZ"] ?? channels["rotate"];
+  const pathRotation = channels["pathRotation"];
+  if (pathRotation) parts.push("rotate(" + units(pathRotation, 0) + ")");
   if (rotate !== undefined) parts.push("rotate(" + units(rotate, 0) + ")");
 
   const skewX = channels["skewX"];
@@ -684,7 +686,9 @@ export function createSvgStage(element: Element, options: SvgStageOptions): SvgS
       else style[name] = formatCssValue(value);
     };
 
-    for (const entry of tracks) add(entry.spec.name, entry.spec.intent());
+    for (const entry of tracks) {
+      if (entry.spec.write !== false) add(entry.spec.name, entry.spec.intent());
+    }
     for (const entry of valueTracks) add(entry.spec.name, entry.spec.intent());
     for (const entry of derived) add(entry.name, entry.compute(intentValues(entry.inputs)));
 
@@ -709,7 +713,7 @@ export function createSvgStage(element: Element, options: SvgStageOptions): SvgS
     // until the driver hands it back, and the writer keeps its last value for it so a composed
     // transform is not rewritten without a channel the compositor is still animating.
     for (const entry of tracks) {
-      if (lanes.claimed(entry.spec.name)) continue;
+      if (entry.spec.write === false || lanes.claimed(entry.spec.name)) continue;
       writer.set(entry.spec.name, entry.track.value());
     }
     for (const entry of valueTracks) {
@@ -915,6 +919,17 @@ export function createSvgStage(element: Element, options: SvgStageOptions): SvgS
 
     adopt(name: string, value: number): void {
       lanes.adopt(name, value);
+    },
+
+    jump(name: string, value: number | string): void {
+      const numeric = Number.parseFloat(String(value));
+      if (Number.isFinite(numeric)) trackByName.get(name)?.track.jump(numeric);
+      valueTrackByName.get(name)?.track.jump(formatCssValue(value));
+      flushNow();
+    },
+
+    value(name: string): number | string | undefined {
+      return trackByName.get(name)?.track.value() ?? valueTrackByName.get(name)?.track.value() ?? derivedByName.get(name)?.value;
     },
 
     flush(): void {

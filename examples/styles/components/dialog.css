@@ -1,20 +1,17 @@
 /* adapted: [data-slot="row"] -> :is([data-slot="row"], .row) (3); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (4). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
+
   /* Stacks and forms take the dialog's width, not the 20rem a stack with a field gets elsewhere. */
-  :scope [data-slot="dialog-content"] > :is(:is([data-slot="stack"], .stack), form) {
+  :scope [data-slot="dialog-content"]> :is(:is([data-slot="stack"], .stack), form) {
     width: auto;
     max-width: none;
   }
 
   /* Fields, inputs and text areas take the dialog's width, in a popup or a sheet. */
-  :scope
-    [data-slot="dialog-content"]
-    :is(
-      [data-slot="field"],
-      [data-slot="field-control"],
-      textarea,
-      input:not([type="checkbox"], [type="radio"], [type="hidden"])
-    ) {
+  :scope [data-slot="dialog-content"] :is([data-slot="field"],
+    [data-slot="field-control"],
+    textarea,
+    input:not([type="checkbox"], [type="radio"], [type="hidden"])) {
     box-sizing: border-box;
     width: 100%;
     max-width: none;
@@ -56,21 +53,21 @@
       padding-bottom: max(18px, env(safe-area-inset-bottom));
     }
 
-    & > :is(:is([data-slot="stack"], .stack), form) {
+    &> :is(:is([data-slot="stack"], .stack), form) {
       align-items: stretch;
     }
 
     /* The title and description sit close together; a form spaces its fields. */
-    & > :is([data-slot="stack"], .stack):has(> [data-slot="dialog-title"]) {
+    &> :is([data-slot="stack"], .stack):has(> [data-slot="dialog-title"]) {
       gap: var(--space-1);
     }
 
-    & > :is([data-slot="row"], .row) {
+    &> :is([data-slot="row"], .row) {
       justify-content: flex-end;
     }
 
     /* A long middle section scrolls between a fixed header and actions. */
-    & > [data-slot="scroll"] {
+    &>[data-slot="scroll"] {
       display: flex;
       flex-direction: column;
       gap: var(--space-3);
@@ -93,19 +90,19 @@
       resize: vertical;
     }
 
-    & > form {
+    &>form {
       display: flex;
       flex-direction: column;
       gap: var(--space-3);
 
-      & > :is([data-slot="row"], .row) {
+      &> :is([data-slot="row"], .row) {
         justify-content: flex-end;
         margin-top: var(--space-1);
       }
     }
 
     /* A question inside the dialog, with its answers at the end. */
-    & > :is([data-slot="row"], .row)[role="alert"] {
+    &> :is([data-slot="row"], .row)[role="alert"] {
       justify-content: space-between;
       padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
       border-radius: var(--radius-control);
@@ -114,13 +111,13 @@
     }
 
     /* A setting with its action, like a row in an account page. */
-    & > [data-slot="card"] {
+    &>[data-slot="card"] {
       align-items: center;
       justify-content: space-between;
       box-shadow: inset 0 0 0 1px var(--line-faint);
     }
 
-    & > :is([data-slot="stack"], .stack) > [data-slot="dialog-close"] {
+    &> :is([data-slot="stack"], .stack)>[data-slot="dialog-close"] {
       justify-content: flex-start;
       height: 32px;
       padding-inline: 10px;
@@ -142,7 +139,7 @@
         outline-offset: 0;
       }
 
-      & > svg {
+      &>svg {
         width: 14px;
         height: 14px;
         color: var(--muted);

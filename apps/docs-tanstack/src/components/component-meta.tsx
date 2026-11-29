@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import { registryComponent } from "@/lib/registry";
 
 /**
@@ -75,6 +76,51 @@ const linkClass =
  * instead of DocsTitle/DocsDescription so the chip can sit beside the title, as
  * on the reference's pages.
  */
+/**
+ * The component page's title block.
+ *
+ * Split in two because the reference's header rows them differently: the h1 and the package
+ * chip sit in a flex row beside the prev/next buttons (docs-page owns that row), and the
+ * description hangs under both. Passing one opaque node made the whole block — description
+ * included — a flex item against those buttons, so the title column lost 80px to them on
+ * every page.
+ */
+export function ComponentTitle({
+  component,
+  framework,
+}: {
+  component: string;
+  framework?: string | undefined;
+}): ReactElement | null {
+  const doc = registryComponent(component);
+  if (doc === undefined) return null;
+  // A fragment, not a flex wrapper: docs-page owns the title row and puts this beside the
+  // prev/next pair. Wrapping here produced `div.flex > div.flex > h1`, which measured 240px
+  // tall on pages with a long description against the reference's 71 — a flex box inside a
+  // flex box splits the row twice.
+  return (
+    <>
+      <h1 className="min-w-0 text-[28px]! leading-tight! font-medium! tracking-[-0.02em]! text-foreground! text-balance">
+        {doc.title}
+      </h1>
+      <code className="shrink-0 rounded-md border border-border bg-muted/50 px-2 py-[3px] font-mono text-xs text-muted-foreground">
+        {packagePath(component, framework)}
+      </code>
+    </>
+  );
+}
+
+/** The description under the title row, at the reference's measure. */
+export function ComponentDescription({ component }: { component: string }): ReactElement | null {
+  const doc = registryComponent(component);
+  if (doc === undefined) return null;
+  return (
+    <p className="mt-3 text-[17px] leading-relaxed text-pretty text-subtle sm:text-[15px]">
+      {doc.description}
+    </p>
+  );
+}
+
 export function ComponentHeader({
   component,
   framework,
@@ -88,17 +134,8 @@ export function ComponentHeader({
   }
   return (
     <header data-component-header={component} className="not-prose mb-6">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h1 className="text-[28px]! leading-tight! font-medium! tracking-[-0.02em]! text-foreground! text-balance">
-          {doc.title}
-        </h1>
-        <code className="shrink-0 rounded-md border border-border bg-muted/50 px-2 py-[3px] font-mono text-xs text-muted-foreground">
-          {packagePath(component, framework)}
-        </code>
-      </div>
-      <p className="mt-3 text-[17px] leading-relaxed text-pretty text-subtle sm:text-[15px]">
-        {doc.description}
-      </p>
+      <ComponentTitle component={component} framework={framework} />
+      <ComponentDescription component={component} />
     </header>
   );
 }

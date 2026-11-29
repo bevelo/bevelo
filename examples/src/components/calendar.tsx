@@ -65,8 +65,10 @@ export const doc: ComponentDoc = {
     },
   ],
   notes: [
-    "The calendar reads no clock. month defaults to the month of today, and today defaults to 1970-01-01, which makes a missing today obvious in the rendered grid.",
-    "month, selected and today are props; onSelect reports a choice without storing it. A calendar that kept its own month would hold a second copy that disagrees with the host.",
+    "The calendar reads no clock. month wins, then defaultMonth, then today, and today defaults to 1970-01-01, which makes a missing today obvious in the rendered grid.",
+    "month, selected and today are props; onSelect reports a choice without storing it. A calendar that kept its own month would hold a second copy that disagrees with the host. defaultMonth is the uncontrolled starting point and is read once, at setup.",
+    "fixedWeeks pads every month to six rows by continuing the date sequence into the next month, so paging does not change the calendar's height. The padding days are marked as outside days and cannot be selected unless showOutsideDays allows it.",
+    "disabled removes every tab stop and marks the grid aria-disabled; readOnly keeps the roving tab stop so the grid can still be read with the keyboard, and refuses only the selection.",
     "PageUp and PageDown move focus inside the rendered grid and stop at its edge; only the host changes month. With showOutsideDays false the edge is the month itself.",
     "Days marked by isDateDisabled still receive arrow focus and can become the tab stop; they only refuse to be chosen. Pointer clicks and Enter/Space on them report nothing.",
     "Arrow keys ignore writing direction: ArrowLeft is always the previous day, so a right-to-left layout is not mirrored.",
@@ -156,6 +158,83 @@ export const doc: ComponentDoc = {
               month={month}
               today={{ year: 2024, month: 3, day: 20 }}
               label="Booking month"
+            />
+          </div>
+        );
+      },
+    },
+    {
+      id: "calendar-default-month",
+      title: "Opens on a chosen month",
+      description:
+        "defaultMonth is the month an uncontrolled calendar starts on. The host does not steer it, so it can be any month without a second piece of state.",
+      render() {
+        return (
+          <div className="stack">
+            <Calendar defaultMonth={{ year: 2024, month: 9, day: 1 }} today={{ year: 2024, month: 1, day: 5 }} header />
+            <p className="muted" data-log>
+              no host month state: the calendar opened itself
+            </p>
+          </div>
+        );
+      },
+    },
+    {
+      id: "calendar-fixed-weeks",
+      title: "Six rows, always",
+      description:
+        "fixedWeeks pads a five-week month to six rows, so paging from one month to the next does not change the calendar's height and the content under it stops jumping.",
+      render() {
+        const [month, setMonth] = useState<Day>({ year: 2024, month: 2, day: 1 });
+        return (
+          <div className="stack">
+            <div className="row">
+              <button type="button" onClick={() => setMonth((current) => shiftMonth(current, -1))}>
+                Previous month
+              </button>
+              <button type="button" onClick={() => setMonth((current) => shiftMonth(current, 1))}>
+                Next month
+              </button>
+              <p data-log>{iso(month).slice(0, 7)}</p>
+            </div>
+            <Calendar month={month} today={{ year: 2024, month: 1, day: 5 }} fixedWeeks label="Pinned grid" />
+          </div>
+        );
+      },
+    },
+    {
+      id: "calendar-read-only",
+      title: "Read-only",
+      description:
+        "A read-only calendar keeps its roving tab stop, so a keyboard user can still walk the grid and read the dates, but no selection is reported.",
+      render() {
+        return (
+          <div className="stack">
+            <Calendar
+              month={{ year: 2024, month: 3, day: 1 }}
+              selected={{ year: 2024, month: 3, day: 14 }}
+              today={{ year: 2024, month: 3, day: 20 }}
+              readOnly
+              label="Published schedule"
+            />
+            <p className="muted">arrow keys move, Enter and click report nothing</p>
+          </div>
+        );
+      },
+    },
+    {
+      id: "calendar-disabled",
+      title: "Disabled",
+      description:
+        "A disabled calendar takes no tab stop at all, so it is skipped by the keyboard and announced as unavailable. The grid is still drawn rather than collapsing its space.",
+      render() {
+        return (
+          <div className="stack">
+            <Calendar
+              month={{ year: 2024, month: 3, day: 1 }}
+              today={{ year: 2024, month: 3, day: 20 }}
+              disabled
+              label="Unavailable month"
             />
           </div>
         );

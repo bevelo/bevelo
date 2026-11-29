@@ -133,7 +133,7 @@ export interface GridFocus {
    * a movement key, or the grid is empty (nothing to handle, so the browser's
    * default is the honest result).
    */
-  key(key: string, modifiers?: GridKeyModifiers): boolean;
+  key(key: string, modifiers?: GridMoveOptions): boolean;
   /** A copy of the active cell, or undefined when there is no tab stop. */
   active(): GridCell | undefined;
 }

@@ -11,51 +11,6 @@ Slider is one thumb over a numeric range. It handles pointer drags directly and 
 
 `min`, `max` and `step` bound the range; `defaultValue` seeds an uncontrolled slider, `value` makes it controlled, and `onValueChange` reports each step the thumb lands on. `orientation` picks the axis, `label`/`labelledBy` name it, `name` puts it in a form through a hidden input, and `readOnly`/`invalid`/`disabled` cover the states.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<Slider
-  label="Volume"
-  min={0}
-  max={100}
-  step={5}
-  defaultValue={40}
-  onValueChange={(value) => console.log(value)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<Slider label="Volume" :min="0" :max="100" :step="5" default-value="40" :on-value-change="changed" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Slider label="Volume" min={0} max={100} step={5} defaultValue={40} onValueChange={changed} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Slider
-  label="Volume"
-  min={0}
-  max={100}
-  step={5}
-  defaultValue={40}
-  onValueChange={(value) => console.log(value)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="web">
-
 ```ts
 import { UiSliderElement } from "@ui-kit/web/elements/slider";
 
@@ -70,9 +25,6 @@ slider.addEventListener("ui-change", (event) => {
 });
 root.append(slider);
 ```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 ## The Value Contract
 

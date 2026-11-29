@@ -138,14 +138,14 @@ describe("keyframe sequences in the animate prop", () => {
     expect(translateXOf(el)).toBe(80);
   });
 
-  it("refuses a non-numeric stop loudly", () => {
+  it("accepts CSS text stops but refuses an object stop loudly", () => {
     expect(() =>
       mount(
         createElement(motion.div, {
-          animate: { x: [0, "50%", 50] as never },
+          animate: { x: [0, { nested: true }, 50] as never },
         }),
       ),
-    ).toThrow(/non-numeric stop/);
+    ).toThrow(/neither a finite number, CSS text, nor null/);
   });
 
   it("refuses an empty sequence loudly", () => {

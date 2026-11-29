@@ -1,43 +1,107 @@
 /**
  * @stable
  */
-import { Fragment, createElement, isValidElement, useRef } from "react";
-import type { ReactElement, ReactNode } from "react";
-import { slider } from "@ui-kit/core";
-import { createReactComponent } from "./component";
-import type { PropsOfComponent } from "./component";
-import { useIsomorphicLayoutEffect } from "./use-component";
-import { presentIn, readIn, usePart, usePrimitive } from "./primitive";
-import type { PartHostProps, PrimitiveHandle, PrimitiveState } from "./primitive";
+import { Fragment, createContext, createElement, isValidElement, useContext } from "react";
+import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
+import { sliderPrimitive } from "@ui-kit/core/primitives/slider";
+import type {
+  PrimitiveSliderApi,
+  PrimitiveSliderOptions,
+  PrimitiveSliderState,
+} from "@ui-kit/core/primitives/slider";
+import { usePart, usePrimitive } from "./headless";
+import type { HeadlessHandle } from "./headless";
+import { mergeRefs } from "./primitive";
+import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
+import { useSliderBinding } from "./slider-binding";
 
 /**
- * `onChange` is the canonical schema name; the kit's older `onValueChange` still works as an alias.
+ * `onChange` is the canonical schema name; the kit's older `onValueChange` still
+ * works as an alias.
  *
- * The schema names the event once (@ui-kit/core's ./event-names) and core folds
- * the alias onto it, so the wrapper needs no event map: a host writes either
- * name and gets one call per gesture.
+ * The schema names the event once (@ui-kit/core's ./event-names) and the
+ * primitive kernel folds the alias onto it, so the wrapper needs no event map: a
+ * host writes either name and gets one call per gesture.
+ *
+ * `SliderProps` deliberately has no `children`: the whole component renders its
+ * own track, fill and thumb, and passing JSX does not silently turn it into a
+ * composition root. A host that wants to place the parts writes
+ * `ComposedSliderProps` (or simply passes them — `Slider` accepts them and
+ * switches paths).
  */
-const WholeSlider = createReactComponent(slider);
-
-/** Props for `Slider`, including the alias prop. */
-export type SliderProps = PropsOfComponent<typeof WholeSlider>;
+export type SliderProps = {
+  min?: number;
+  max?: number;
+  step?: number;
+  /** The host's value. A present value makes the slider controlled. */
+  value?: number | undefined;
+  /** Starting value when the host does not control it. */
+  defaultValue?: number;
+  disabled?: boolean;
+  /** Keeps the thumb focusable and announced but refuses every value change. */
+  readOnly?: boolean;
+  /** Marks the slider invalid for stylesheets and assistive technology. */
+  invalid?: boolean;
+  orientation?: "horizontal" | "vertical";
+  /** Accessible name for the thumb; becomes aria-label. */
+  label?: string;
+  /** Id of the host element that names the thumb; becomes aria-labelledby. */
+  labelledBy?: string;
+  /** Form field name; when present a hidden input submits the value. */
+  name?: string;
+  /** Reports every settled value; the host owns what follows while controlled. */
+  onChange?: ((value: number) => void) | undefined;
+  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
+  onValueChange?: ((value: number) => void) | undefined;
+  /** Replace the root's element. It receives the part's props and state. */
+  render?: RenderProp<PartElementProps<PrimitiveState>, PrimitiveState> | undefined;
+  /** The root element (role="slider"). */
+  ref?: Ref<HTMLElement> | { current: HTMLElement | null } | null;
+  id?: string;
+  className?: string;
+  style?: CSSProperties;
+  readonly [key: `data-${string}`]: string | number | boolean | undefined;
+  readonly [key: `aria-${string}`]: string | number | boolean | undefined;
+};
 
 /**
  * The props a composed slider takes: the whole component's props, plus the parts
  * it places itself.
- *
- * The schema renders its own content (the track, the fill and the thumb), so the
- * generated wrapper has no children prop and the type above keeps it that way.
- * Parts are the additive case: passing children switches `Slider` to the
- * composition root, which places nothing of its own and lets the parts below it
- * own the elements.
  */
 export interface ComposedSliderProps extends SliderProps {
   children?: ReactNode;
 }
 
+/** The props one slider part accepts. */
+export type SliderPartProps = PartHostProps<PrimitiveState>;
+
+type SliderHandle = HeadlessHandle<
+  PrimitiveSliderOptions,
+  PrimitiveSliderState,
+  PrimitiveSliderApi
+>;
+
+/** The primitive options for a props object, controlled names only when given. */
+function sliderOptions(props: SliderProps): Partial<PrimitiveSliderOptions> {
+  return {
+    min: props.min ?? 0,
+    max: props.max ?? 100,
+    step: props.step ?? 1,
+    defaultValue: props.defaultValue ?? 0,
+    disabled: props.disabled === true,
+    readOnly: props.readOnly === true,
+    invalid: props.invalid === true,
+    orientation: props.orientation ?? "horizontal",
+    label: props.label ?? "",
+    labelledBy: props.labelledBy ?? "",
+    name: props.name ?? "",
+    ...(props.value === undefined ? {} : { value: props.value }),
+    ...(props.onChange === undefined ? {} : { onChange: props.onChange }),
+    ...(props.onValueChange === undefined ? {} : { onValueChange: props.onValueChange }),
+  };
+}
+
 /** The name of the context a slider's parts read their handle from. */
-const SLIDER = "slider";
 
 /** Whether a node tree holds one of this family's parts. */
 function hasSliderParts(node: ReactNode): boolean {
@@ -57,7 +121,7 @@ function hasSliderParts(node: ReactNode): boolean {
  * The parts this family owns.
  *
  * Composition is switched on by a part in the children, not by children in
- * general: a component whose schema renders its own content has never taken
+ * general: a component whose primitive renders its own content has never taken
  * children, and a host that passed one anyway must not silently get a different
  * component. The set is compared by identity, so another family's part (or a
  * clashing import) cannot switch this one.
@@ -71,50 +135,80 @@ const SLIDER_PARTS: ReadonlySet<unknown> = new Set<unknown>([
   SliderValue,
 ]);
 
-/**
- * The props one slider part accepts.
- *
- * `className`, `style`, `children` and `render` are the host's channels; every
- * other prop (aria-*, data-*) is written on the element the part renders, and the
- * kit's own attributes and listeners are merged underneath.
- */
-export type SliderPartProps = PartHostProps<PrimitiveState>;
+const SliderContext = createContext<SliderHandle | null>(null);
 
 /**
  * A slider, composed out of the parts the host places.
  *
- * Without children this is the generated whole component, unchanged: one element
- * with the kit's track, fill and thumb inside it. With children it is only the
- * composition root - it creates the instance, publishes it to the parts below,
- * and renders nothing of its own - so `<SliderControl>` decides where the
+ * Without parts among the children this is the whole component, unchanged: one
+ * element with the track, fill and thumb inside it. With a part it is only the
+ * composition root — it creates the instance and publishes it to the parts below,
+ * and renders nothing of its own — so `<SliderControl>` decides where the
  * role=slider element goes and `<SliderTrack>`/`<SliderThumb>` decide what is
  * inside it. The two paths never overlap in one tree, so the switch is a branch
  * on the props, not conditional hooks.
  */
 export function Slider(props: ComposedSliderProps): ReactElement {
   if (!hasSliderParts(props.children)) {
-    // No part among the children: the whole component, unchanged. A children
-    // value that is not a part is not a composition request either, and is left
-    // alone exactly as it was before the parts existed.
-    return createElement(WholeSlider, props as SliderProps);
+    return createElement(SliderWhole, props as SliderProps);
   }
   return createElement(SliderComposition, props);
 }
 
 Slider.displayName = "Slider";
 
+/** The whole component: the primitive's root with its own track, thumb and form. */
+function SliderWhole(props: SliderProps): ReactElement {
+  const {
+    min: _min,
+    max: _max,
+    step: _step,
+    value: _value,
+    defaultValue: _defaultValue,
+    disabled: _disabled,
+    readOnly: _readOnly,
+    invalid: _invalid,
+    orientation: _orientation,
+    label: _label,
+    labelledBy: _labelledBy,
+    name: _name,
+    onChange: _onChange,
+    onValueChange: _onValueChange,
+    render,
+    ref: hostRef,
+    ...element
+  } = props as SliderProps & { children?: ReactNode };
+  const handle = usePrimitive(sliderPrimitive, sliderOptions(props));
+  const binding = useSliderBinding(handle);
+
+  const fill = usePart(handle, "fill");
+  const track = usePart(handle, "track", { children: fill });
+  const thumb = usePart(handle, "thumb");
+  const input = usePart(handle, "input");
+
+  return usePart(
+    handle,
+    "root",
+    {
+      ...element,
+      ref: mergeRefs(binding.ref, hostRef),
+      children: createElement(Fragment, null, track, thumb, input),
+    },
+    render as never,
+  ) as ReactElement;
+}
+
 /**
  * The parts' root: an instance with no element of its own.
  *
  * `render` is accepted for prop compatibility with the whole component but has
- * nothing to replace here - the host owns every element through the parts - so it
+ * nothing to replace here — the host owns every element through the parts — so it
  * is dropped rather than silently changing what the parts render.
  */
 function SliderComposition(props: ComposedSliderProps): ReactElement {
   const { children, render: _render, ...options } = props;
-  const handle = usePrimitive(slider, options as never);
-  const Provider = presentIn(handle, SLIDER);
-  return createElement(Provider, null, children);
+  const handle = usePrimitive(sliderPrimitive, sliderOptions(options as SliderProps));
+  return createElement(SliderContext.Provider, { value: handle as SliderHandle }, children);
 }
 
 /**
@@ -123,8 +217,8 @@ function SliderComposition(props: ComposedSliderProps): ReactElement {
  * A part outside its slider is a wiring mistake, not a state to render around;
  * the error names the part and the two ways to fix it.
  */
-function useSliderHandle(part: string): PrimitiveHandle {
-  const handle = readIn<PrimitiveHandle>(SLIDER, { optional: true, part });
+function useSliderHandle(part: string): SliderHandle {
+  const handle = useContext(SliderContext);
   if (handle === null) {
     throw new Error(
       "<" +
@@ -136,98 +230,28 @@ function useSliderHandle(part: string): PrimitiveHandle {
 }
 
 /**
- * Points the instance's element at the element the host rendered.
- *
- * A part is a takeover: the instance's own element is never inserted, so every
- * question core asks of "its" element - how wide is it, is the page RTL, where
- * does focus go, which node captures the pointer - would be answered by a
- * detached div. The root a host renders is the element on screen, and this is the
- * one place that fact is bridged: geometry, direction, focus and pointer capture
- * are forwarded to it for the lifetime of the part. Attributes and listeners are
- * not forwarded - they travel as props, which is what makes the host's element
- * carry the kit's ARIA and behaviour.
- */
-function useBridgeInstanceElement(
-  handle: PrimitiveHandle,
-  node: { readonly current: HTMLElement | null },
-): void {
-  const instanceElement = handle.instance?.element;
-  useIsomorphicLayoutEffect(() => {
-    const host = node.current;
-    if (host === null || instanceElement === undefined || host === instanceElement) {
-      return;
-    }
-    const element = instanceElement;
-    const own = {
-      getBoundingClientRect: Object.prototype.hasOwnProperty.call(element, "getBoundingClientRect"),
-      matches: Object.prototype.hasOwnProperty.call(element, "matches"),
-      focus: Object.prototype.hasOwnProperty.call(element, "focus"),
-      setPointerCapture: Object.prototype.hasOwnProperty.call(element, "setPointerCapture"),
-      releasePointerCapture: Object.prototype.hasOwnProperty.call(element, "releasePointerCapture"),
-    };
-    const original = {
-      getBoundingClientRect: element.getBoundingClientRect,
-      matches: element.matches,
-      focus: element.focus,
-      setPointerCapture: element.setPointerCapture,
-      releasePointerCapture: element.releasePointerCapture,
-    };
-    element.getBoundingClientRect = () => host.getBoundingClientRect();
-    element.matches = (selector: string) =>
-      selector === ":dir(rtl)" ? host.matches(selector) : original.matches.call(element, selector);
-    element.focus = (options?: FocusOptions) => host.focus(options);
-    element.setPointerCapture = (pointerId: number) => {
-      // The host's node is the one on screen; a pointer that never touched the
-      // detached element has no capture to give.
-      try {
-        host.setPointerCapture(pointerId);
-      } catch {
-        original.setPointerCapture.call(element, pointerId);
-      }
-    };
-    element.releasePointerCapture = (pointerId: number) => {
-      try {
-        host.releasePointerCapture(pointerId);
-      } catch {
-        original.releasePointerCapture.call(element, pointerId);
-      }
-    };
-    return () => {
-      const restore = <Name extends keyof typeof original>(name: Name): void => {
-        // An own property this module added is removed; one the element already
-        // had is put back, so the element is left exactly as it was found.
-        if (own[name]) {
-          (element as unknown as Record<string, unknown>)[name] = original[name];
-          return;
-        }
-        delete (element as unknown as Record<string, unknown>)[name];
-      };
-      restore("getBoundingClientRect");
-      restore("matches");
-      restore("focus");
-      restore("setPointerCapture");
-      restore("releasePointerCapture");
-    };
-  });
-}
-
-/**
  * The slider itself: the element the pointer and the keyboard act on.
  *
- * It is the root part, so it carries role=slider, aria-valuenow`, the tab stop
- * and the drag listeners; the track, the fill and the thumb are placed inside it
- * by the parts the host writes.
+ * It is the root part, so it carries role=slider, the aria-value* attributes, the
+ * tab stop and the binding's input listeners. The binding measures this element
+ * and turns the measurement into plain facts before the primitive sees input.
  */
 export function SliderControl(props: SliderPartProps): ReactNode {
+  const { render, ref: hostRef, ...element } = props;
   const handle = useSliderHandle("SliderControl");
-  const node = useRef<HTMLElement | null>(null);
-  useBridgeInstanceElement(handle, node);
-  return usePart("root", handle, { ...props, ref: node });
+  const binding = useSliderBinding(handle);
+  return usePart(
+    handle,
+    "root",
+    { ...element, ref: mergeRefs(binding.ref, hostRef as Ref<unknown>) } as Record<string, unknown>,
+    render,
+  );
 }
 
 /** The rail the thumb moves along. */
 export function SliderTrack(props: SliderPartProps): ReactNode {
-  return usePart("track", useSliderHandle("SliderTrack"), props);
+  const { render, ...element } = props;
+  return usePart(useSliderHandle("SliderTrack"), "track", element as Record<string, unknown>, render);
 }
 
 /**
@@ -238,12 +262,14 @@ export function SliderTrack(props: SliderPartProps): ReactNode {
  * from either side keeps its import.
  */
 export function SliderIndicator(props: SliderPartProps): ReactNode {
-  return usePart("fill", useSliderHandle("SliderIndicator"), props);
+  const { render, ...element } = props;
+  return usePart(useSliderHandle("SliderIndicator"), "fill", element as Record<string, unknown>, render);
 }
 
 /** The kit's own name for the filled part; see {@link SliderIndicator}. */
 export function SliderFill(props: SliderPartProps): ReactNode {
-  return usePart("fill", useSliderHandle("SliderFill"), props);
+  const { render, ...element } = props;
+  return usePart(useSliderHandle("SliderFill"), "fill", element as Record<string, unknown>, render);
 }
 
 /**
@@ -255,25 +281,28 @@ export function SliderFill(props: SliderPartProps): ReactNode {
  * host that replaces the element keeps the geometry without recomputing it.
  */
 export function SliderThumb(props: SliderPartProps): ReactNode {
-  return usePart("thumb", useSliderHandle("SliderThumb"), props);
+  const { render, ...element } = props;
+  return usePart(useSliderHandle("SliderThumb"), "thumb", element as Record<string, unknown>, render);
 }
 
 /**
  * The value, as text.
  *
- * The kit has no `value` part on a slider (unlike progress and meter), so this
- * one is the host-side element: it subscribes through the root part's render
- * channel and writes the number the control currently reports, which keeps it in
- * step with a drag and a key alike.
+ * The primitive's `value` part carries the number the control reports and
+ * subscribes to it, so this stays in step with a drag and a key alike.
  */
 export function SliderValue(props: SliderPartProps): ReactNode {
   const handle = useSliderHandle("SliderValue");
   const { className, style } = props;
-  return usePart("root", handle, undefined, (_partProps, state) =>
-    createElement(
-      "span",
-      { className, style, "data-slot": "slider-value", "data-value": state.value },
-      state.value,
-    ),
+  return usePart<{ value: number }>(
+    handle,
+    "value",
+    {},
+    (_partProps, state) =>
+      createElement(
+        "span",
+        { className, style, "data-slot": "slider-value", "data-value": state.value },
+        state.value,
+      ),
   );
 }

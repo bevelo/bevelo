@@ -14,6 +14,11 @@ afterEach(() => {
 
 /** The kit's element inside Vue's container, or a failure that names the test. */
 function control(wrapper: { readonly element: HTMLElement }, selector: string): HTMLElement {
+  // The headless adapter owns no container: the component's root is the element
+  // itself, so a selector matches the wrapper root first and its subtree second.
+  if (wrapper.element.matches(selector)) {
+    return wrapper.element;
+  }
   const element = wrapper.element.querySelector<HTMLElement>(selector);
   if (element === null) {
     throw new Error(`expected to find \`${selector}\` inside the container`);
@@ -24,7 +29,9 @@ function control(wrapper: { readonly element: HTMLElement }, selector: string): 
 describe("Button", () => {
   it("renders the component's element inside Vue's container", () => {
     const wrapper = mount(Button, { props: { label: "Save" } });
-    expect(wrapper.element.tagName).toBe("DIV");
+    // The host owns the element now: there is no container div, the root is the
+    // button itself — the same shift the React and Solid adapters made.
+    expect(wrapper.element.tagName).toBe("BUTTON");
     expect(control(wrapper, "button").textContent).toBe("Save");
     expect(control(wrapper, "button").getAttribute("data-state")).toBe("idle");
     wrapper.unmount();

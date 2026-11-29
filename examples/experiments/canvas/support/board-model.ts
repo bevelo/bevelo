@@ -4,7 +4,7 @@
 //
 // Nothing here paints. board-paint.ts reads these fields, and the engine never reads them at all.
 
-import { encodeStroke, strokeBounds } from "@ui-kit/canvas";
+import { encodeStroke } from "@ui-kit/canvas";
 import type {
   CanvasConnectorFields,
   ConnectorAnchor,

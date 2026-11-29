@@ -1,24 +1,96 @@
 ---
 title: "Separator"
-description: "A layout line between two areas, either decorative or meaningful. The two cases are separate props rather than one flag: a decorative line is removed from the accessibility tree, while a semantic separator is exposed with a role, an orientation and, when context does not explain it, a name."
+description: "A layout line between two areas, either decorative or meaningful. A decorative line is removed from the accessibility tree, while a semantic separator is exposed with a role, an orientation and, when context does not explain it, a name."
 ---
 
 <ComponentMeta component="separator" />
 
-Separator is a layout line between two areas, either decorative or meaningful. The two cases are separate props rather than one flag: `decorative` removes the line from the accessibility tree entirely, while a semantic separator is exposed with `role="separator"`, an `orientation` and — when context does not explain it — a `label` name.
+Separator is a layout line between two areas, either decorative or meaningful. `decorative` is a separate mode rather than a styling flag: it removes the line from the accessibility tree entirely, while the default semantic form is exposed with `role="separator"`, an `orientation` and — when context does not explain it — a `label` name.
 
 ## Usage
 
 `orientation` is `horizontal` (the default) or `vertical`; `label` names a semantic separator for assistive technology. Default to `decorative` for pure layout rules — most separators on a page are chrome, not structure — and reach for the semantic form only when the line itself carries meaning, like dividing toolbar groups or panes.
 
+```tsx
+<Separator />
+```
+
+```tsx
+<div className="row">
+  <span>Left area</span>
+  <Separator orientation="vertical" label="Between left and right" />
+  <span>Right area</span>
+</div>
+```
+
+The element is a `div`. It has no `tabindex`: a separator is never focusable and carries no keyboard interaction, so Tab always moves past it.
+
 <ComponentExample name="separator/horizontal"
   caption={"Two blocks with a labelled separator between them. The label is announced for the separator and is not drawn."} />
+
+## Vertical
+
+`orientation="vertical"` draws a line between two items in a row. It takes the row's height, so the row must give it one — a vertical line sized by content collapses to zero.
 
 <ComponentExample name="separator/vertical"
   caption={"orientation=vertical draws a line between two inline areas; the same element is announced with a vertical orientation."} />
 
+A vertical separator stretches to the tallest item in its row, so one line can span a number and its label.
+
+## Decorative
+
+`decorative` is for a line that adds no information: the surrounding content already says the areas are separate, and the line is only visual grouping. It renders `role="none"` and no `aria-orientation`, so a screen reader never reaches it. The line keeps `data-orientation` for styling.
+
 <ComponentExample name="separator/decorative"
   caption={"A toolbar needs visual grouping but nothing to announce. decorative gives the line no role, no orientation and no name, so assistive technology walks straight past it."} />
+
+`label` is only used by a semantic separator; a decorative one ignores it.
+
+## Rows
+
+A separator between each pair of rows divides a list of details. Render one per gap, keyed by the row, and keep the line decorative when the row structure already says what it separates.
+
+```tsx
+{details.map((detail, index) => (
+  <div key={detail.label}>
+    {index > 0 ? <Separator decorative /> : null}
+    <strong>{detail.label}</strong> {detail.value}
+  </div>
+))}
+```
+
+## Custom Rendering
+
+`render` replaces the root element. It is a function of the part's props and state, so the role, orientation and name are merged onto the element you return.
+
+```tsx
+<Separator render={(props) => <hr {...props} />} />
+```
+
+## Styling
+
+The separator is unstyled. Give it a background, a height when it is horizontal and a width when it is vertical, and use `data-orientation` to tell them apart. A vertical line takes its row's height with `align-self: stretch`.
+
+```css
+[data-slot="separator"][data-orientation="horizontal"] {
+  height: 1px;
+  background: var(--border);
+}
+
+[data-slot="separator"][data-orientation="vertical"] {
+  width: 1px;
+  align-self: stretch;
+  background: var(--border);
+}
+```
+
+A decorative line has no role for a stylesheet to key on, so a host that needs to single it out passes its own `className` or `data-*` attribute.
+
+## Accessibility
+
+The semantic form follows the [WAI-ARIA separator role](https://www.w3.org/TR/wai-aria-1.2/#separator): it is announced with `role="separator"` and its `aria-orientation`. The decorative form is skipped entirely. Either way a separator never takes focus, so Tab moves past it.
+
+A separator divides content a reader should hear as separate — a profile's header and its bio, the groups of a toolbar — but the element is only the line. The host's headings and landmarks do the work of making the two areas meaningful.
 
 ## Keyboard
 

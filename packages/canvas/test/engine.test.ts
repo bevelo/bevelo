@@ -9,7 +9,7 @@
 // The browser gate (`check:examples`) is where real pixels get checked, because jsdom cannot
 // rasterise and a test that pretended to would pass on a blank canvas.
 
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { createCanvasEngine } from "../src/engine";
 import type { CanvasEngine } from "../src/engine";
 import { memoryDocument } from "../src/memory";

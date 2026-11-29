@@ -1,4 +1,5 @@
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
+
   /* Nothing here yet: a quiet centred column — mark, heading, line, action —
      sized to the frame rather than the page. error-state.css shares this
      shape under its own slot names. */
@@ -20,7 +21,7 @@
     margin-block-end: var(--space-2);
     color: var(--line-disabled);
 
-    & > svg {
+    &>svg {
       width: calc(var(--size-icon) * 2);
       height: calc(var(--size-icon) * 2);
     }

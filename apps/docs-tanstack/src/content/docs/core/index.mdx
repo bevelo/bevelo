@@ -7,14 +7,14 @@ description: The layer under every adapter — the kernel, the engines, the beha
 
 ## The two ways behaviour reaches a page
 
-- **A component owns its DOM.** `defineComponent` takes a prop schema, a setup and a `view` that returns a description tree; the instance patches real elements and writes state to `aria-*`, `data-*` and `data-part`. This is what the component pages document.
-- **The host owns the DOM.** `attach()` supplies the same roles, ids, state attributes and listeners to markup that already exists, without creating, moving or removing a node.
+- **A primitive owns the contract.** `definePrimitive` takes options, state, slots and an api; the instance computes each part's tag, attributes and listeners, and writes state to `aria-*`, `data-*` and `data-part`. The adapter renders those parts in your framework. This is what the component pages document.
+- **The host owns the DOM.** Bindings (`bindTabs`, `bindRovingFocus`, `bindSelection`, …) supply the same roles, ids, state attributes and listeners to markup that already exists, without creating, moving or removing a node.
 
 Both compose the same engines underneath — there is no second behaviour vocabulary for the second path.
 
 ## What is inside
 
-- **Kernel** — `defineComponent`, the description trees `view()` returns, `parts`, signals, machines, and the platform layer (DOM, viewport, input modality). [Define a component](./kernel/define-a-primitive) walks one definition end to end.
+- **Kernel** — `definePrimitive`, the parts its slots describe, signals, machines, and the platform layer (DOM, viewport, input modality). [Define a primitive](./kernel/define-a-primitive) walks one definition end to end.
 - **Engines** — roving and grid focus, dismissal, positioning: the pieces components are built from.
 - **Behaviours** — `{ state, api, bind, dispose }` factories a host can drive directly: swipe, area selection, repeat, move, lasso, undo stacks and the rest. [Behaviours](./behaviors) groups them by what they do.
 - **Domain packages** — motion, drag and drop, virtualisation, dates and shortcuts ship as packages of their own on top of core.
@@ -22,4 +22,4 @@ Both compose the same engines underneath — there is no second behaviour vocabu
 
 ## Reading order
 
-Start with [Define a component](./kernel/define-a-primitive), then [Render a component](./kernel/render-a-primitive) and [Style a component](./kernel/style-a-component). [Compose behaviors](./compose-behaviors) shows the two contracts side by side, and [Reference](./reference) is the generated map of every package when you need a name.
+Start with [Define a primitive](./kernel/define-a-primitive), then [Render a primitive](./kernel/render-a-primitive) and [Style a component](./kernel/style-a-component). [Compose behaviors](./compose-behaviors) shows the two contracts side by side, and [Reference](./reference) is the generated map of every package when you need a name.

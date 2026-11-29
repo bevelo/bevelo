@@ -9,65 +9,50 @@ Meter is a value over a range, measured against `low`, `high` and `optimum` thre
 
 ## Usage
 
-`value` sits in `min`..`max` (0–100 by default). `low`, `high` and `optimum` are the thresholds: below `low` or above `high` reads suboptimal, the side of `optimum` decides which, and a value outside the range is clamped. `label` names the meter, `valueText` overrides the spoken value, `showLabel` renders the name visibly.
+`value` sits in `min`..`max` (0–100 by default), and a value outside the range is clamped before it is announced. `low`, `high` and `optimum` are the thresholds that decide whether the reading is optimal, suboptimal or critical. `label` names the meter, `valueText` overrides the spoken value, and `showLabel` renders the name visibly.
 
 A meter is a measurement, not progress: nothing is "loading" — the value simply is what it is. For work in flight use [Progress](/docs/components/progress).
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
 ```tsx
 <Meter label="Storage" value={72} max={100} low={50} high={90} optimum={30} />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<Meter label="Storage" :value="72" :max="100" :low="50" :high="90" :optimum="30" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Meter label="Storage" value={72} max={100} low={50} high={90} optimum={30} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Meter label="Storage" value={72} max={100} low={50} high={90} optimum={30} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="web">
-
-```ts
-import { UiMeterElement } from "@ui-kit/web/elements/meter";
-
-const meter = new UiMeterElement();
-meter.label = "Storage";
-meter.value = 72;
-meter.max = 100;
-meter.low = 50;
-meter.high = 90;
-meter.optimum = 30;
-root.append(meter);
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <ComponentExample name="meter/basic"
   caption={"One value in the default 0 to 100 range. With no thresholds every value is optimal, and aria-valuenow carries the number."} />
 
+## Thresholds
+
+`low`, `high` and `optimum` describe a range, not three independent limits. When `optimum` sits below `low`, values under `low` are optimal, values over `high` critical, and the middle suboptimal; when it sits above `high` those outer regions are the other way round; when it sits between them, values below `low` or above `high` are critical and the middle is optimal. Swapping `low` and `high` is corrected rather than treated as a broken range.
+
 <ComponentExample name="meter/thresholds"
   caption={"These three meters share min 0, max 100, low 20 and high 80, but put the optimum in the low region, the middle and the high region. The same value therefore reports a different state for each."} />
 
+## Bounds
+
+`min` and `max` set the range and default to 0 and 100. A value outside the range is clamped for the fill, the percentage and `aria-valuenow`, so the announced value never contradicts the painted bar.
+
+```tsx
+<Meter label="Score" value={720} min={300} max={850} low={400} high={700} optimum={850} />
+```
+
 <ComponentExample name="meter/out-of-range"
   caption={"A value beyond max is clamped before it is announced: aria-valuenow and data-value show the edge, not the raw number the host passed. Swapping low and high is also corrected, not treated as a broken range."} />
+
+## Value Text
+
+`valueText` is the human-readable value for assistive technology. ARIA gives it precedence over the number, so a screen reader hears the phrase while `aria-valuenow` still carries the number for tooling.
+
+```tsx
+<Meter label="API requests" value={750} max={1000} valueText="750 of 1000 requests, 75%" />
+```
+
+## Updating the Value
+
+Pass a new `value` when the reading changes. Meter follows the host's state and has no change callback — the reading is not a control. `showLabel` renders `label` as visible text as well as the accessible name.
+
+## Styling
+
+The root exposes the resolved reading as data attributes — `data-value`, `data-percent`, `data-state`, `data-min`, `data-max`, `data-low`, `data-high`, `data-optimum` — and the indicator repeats `data-percent`, so a stylesheet can size the fill from the reading. The label, track and indicator are decorative (`aria-hidden`), and the root carries the `meter` role. Use logical properties such as `inline-size` and `margin-inline-start` so the layout follows the surrounding direction.
 
 ## Keyboard
 

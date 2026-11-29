@@ -1,19 +1,8 @@
-// The public surface of @ui-kit/web: the custom-element adapter only.
-//
-// \`defineElement\` is the whole contract; its types describe the element it
-// returns so a consumer does not have to cast to reach \`.instance\`/\`.api\` or
-// the prop properties the adapter installs from the schema.
+// The public surface of @ui-kit/web: the preset strict elements plus the
+// runtime pieces around them. Each element class wraps one primitive, exposes
+// the instance and api on a connected host, and carries a static render() for
+// server markup.
 
-export { defineElement } from "./element";
-export { adoptParts, restoreParts } from "./parts";
-export type { AdoptedPart } from "./parts";
-export type {
-  ComponentFactory,
-  DefineElementOptions,
-  ElementProps,
-  UIElement,
-  UIElementConstructor,
-} from "./element";
 
 // The distribution: one class per component plus the runtime that makes them elements.
 export {
@@ -45,7 +34,7 @@ export {
   attributeNameFor,
   coercionForKind,
   codecFor,
-  createChangeQueue,
+  elementBase,
   hasElementRegistry,
   registerElement,
   createReporter,
@@ -58,7 +47,9 @@ export {
 export type {
   Codec,
   Coercion,
-  ChangeQueue,
   HydrationStatus,
   RenderElementOptions,
 } from "./runtime/index";
+
+export { StrictVirtualListElement } from "./virtual-list-strict";
+export { StrictSortableBoardElement } from "./sortable-board-strict";

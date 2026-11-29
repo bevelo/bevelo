@@ -1,4 +1,5 @@
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
+
   /* One row of a list: leading mark, content, trailing hint. The swipe form
      keeps the same row inside item-frame and parks action trays on both
      edges; the gesture writes data-swipe-x / data-swipe-open. */

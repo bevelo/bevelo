@@ -1,90 +1,55 @@
 ---
 title: Handle changes
-description: A prop that is present is controlled and a prop that is absent is seeded; update() replaces props, signals drive re-renders, and old event names are aliases of the schema's names.
+description: The kernel owns controlled and uncontrolled state, update() replaces options, the api is the imperative channel, and old event names fold onto canonical ones.
 ---
 
-State in a component comes from one of two places, and both are visible in the prop schema, so you never have to guess which one a component uses:
+State in a primitive comes from one of two places, and the definition declares which:
 
-- **controlled** — the host passes a value prop; the view reads the prop and the host owns what happens next;
-- **uncontrolled** — the host passes nothing (or a `default*` seed); the component keeps the value itself, in a machine or a signal.
+- **controlled** — the host passes the value option; the kernel treats the matching state field as the host's, and the host owns what happens next;
+- **uncontrolled** — the host passes nothing (or a `default*` seed); the instance keeps the value itself.
 
 The convention across the kit is `value`/`defaultValue`, `checked`/`defaultChecked`, `open`/`defaultOpen`, `pressed`/`defaultPressed`, `files`/`defaultFiles`, named after the domain rather than one generic pair.
 
-## Controlled by presence
+## Controlled by declaration
 
-The switch is the smallest example. Its state is an instance signal, and the controlled prop simply wins when it exists:
+A primitive does not hand-roll the fallback logic. It names the controlled options, and the kernel applies the rules:
 
-```ts title="packages/core/src/components/switch.ts"
-const internal = signal(props.peek().checked ?? props.peek().defaultChecked);
-const readChecked = (): boolean => props.peek().checked ?? internal.peek();
-
-const toggle = (): void => {
-  const p = props.peek();
-  if (p.disabled || p.readOnly) {
-    return;
-  }
-  const next = !readChecked();
-  internal.set(next);
-  p.onChange?.(next);
-};
-```
-
-Read that as three rules:
-
-1. **The internal value is a fallback, not a second truth.** `readChecked()` reads the prop first; the signal is only consulted when the host did not pass one.
-2. **The component still notifies.** Even when `checked` is controlled, `onChange(next)` reports the request; the host decides whether to pass the new prop back.
-3. **The write is local.** `internal.set()` updates the fallback before reporting, which is what makes a switch that is *not* controlled move immediately.
-
-The toggle does the same thing with a machine instead of a signal: a present `pressed` prop enters the graph through one effect that sends `set`, and guarded transitions make a repeated prop a no-op.
-
-```ts
-scope.effect(() => {
-  const controlled = props().pressed;
-  if (controlled !== undefined) {
-    m.send("set", { pressed: controlled });
-  }
+```ts title="packages/core/src/primitives/toggle.ts (abridged)"
+export const togglePrimitive = definePrimitive({
+  name: "toggle",
+  optionNames: ["pressed", "defaultPressed", "disabled", "onChange", "onPressedChange", /* … */],
+  controlled: ["pressed"],
+  // …
 });
 ```
 
-<ComponentExample name="switch/controlled" />
+Three rules fall out of that one declaration:
 
-A React host writes the controlled loop like any other React control:
+1. **The internal value is a fallback, not a second truth.** A present `pressed` option is the state; the instance's own tracking only exists while the host stays silent.
+2. **The primitive still reports.** Interaction calls the host's callback through `emit`; the host decides whether to pass the new value back. A controlled host that ignores the report freezes the component, which is the correct expression of control.
+3. **An uncontrolled write is immediate.** With no `pressed` present, the same interaction updates the instance state first and reports after — the component moves before the host hears about it.
 
 ```tsx
+// controlled: the host decides
 const [checked, setChecked] = useState(false);
 return <Switch checked={checked} onChange={setChecked} label="Notifications" />;
 ```
 
 Omit `checked` and the switch keeps its own value; pass `defaultChecked` to seed it.
 
-## update() versus a signal
+## update() versus the api
 
-Two mechanisms look similar and do different jobs.
+Two channels look similar and do different jobs.
 
-**`instance.update(next)` is the host's channel.** It replaces the resolved props (defaults refill anything the host left out) and writes the props signal. An adapter calls it whenever its host's props or attributes changed — React in a layout effect after every render, the custom element from `attributeChangedCallback` / property setters. It is not a way to change the component's internal state: a component that ignores a prop will ignore it here too.
+**`instance.update(next)` is the host's channel.** It replaces the resolved options — an option passed as `undefined` is not a value and does not override a default — and re-folds state through the definition's `sync`. Adapters call it whenever their host's props or attributes change. It is not a way to reach into the instance's internal state: state the options do not name is not yours to write.
 
-**`instance.api` is the imperative channel.** It is the object `setup` returned: `open()`, `close()`, `toggle()`, `focus()`, `select(value)`. An api method is what a host calls when the *component* should act, exactly as if the user had. Whether it reports through `onChange` is the component's decision — the switch's api `toggle()` reports, while `setChecked`-style host setters (where a component has one) go through the machine without re-reporting a value the host just supplied.
+**`instance.api` is the imperative channel.** It is the object the definition's `api` returned: `open()`, `close()`, `toggle()`, `focus()`, `select(value)`. An api method is what a host calls when the *component* should act, exactly as if the user had. Whether it reports through `onChange` is the primitive's decision, the same one it makes for a user gesture.
 
-**Signals are internal.** `props()` is a readonly signal; `view()` reads it and is subscribed. A handler that answers one event should use `props.peek()`, which reads without subscribing, so an event callback does not become a render dependency. Instance signals created with `signal()` follow the same rule.
+**State change reaches the screen through `subscribe`.** The instance exposes `subscribe(listener)` and `version()`; adapters wire them to the framework's external-store mechanism, and a state write that changes nothing notifies nothing.
 
-```ts
-setup({ props, signal, machine, scope }) {
-  // re-renders when the host changes a prop
-  view() {
-    return { tag: "div", children: [props().label] };
-  }
+## Event names: one canonical name, old names as aliases
 
-  // answers one press without subscribing
-  const onClick = () => props.peek().onChange?.(true);
-
-  // owned by the instance, disposed with its scope
-  const internal = signal(0);
-}
-```
-
-## Event names: one schema name, old names as aliases
-
-The schema names events the way the DOM does, and the names the kit used before remain accepted as aliases. The whole table lives in `packages/core/src/event-names.ts`:
+The kit names events the way the DOM does, and the names used before remain accepted as aliases. The whole table lives in `packages/core/src/event-names.ts`:
 
 | Canonical | Aliases it also answers to |
 | --- | --- |
@@ -92,11 +57,7 @@ The schema names events the way the DOM does, and the names the kit used before 
 | `onChange` | `onValueChange`, `onCheckedChange`, `onPressedChange`, `onTokensChange`, `onFilesChange`, `onCropChange`, `onPageChange`, `onIndexChange`, `onSelectionChange`, `onExpandedChange` |
 | `onInput` | `onInputChange`, `onQueryChange`, `onInputValueChange` |
 
-Three things follow from that one table:
-
-- a component declares the canonical prop and lists the alias it had (`prop.fn().aliasedAs("onPress")`), so a props table lists only the names that work for that component;
-- props resolution folds the pair onto one callback with the **canonical name winning** when a host passes both, so a gesture is reported once;
-- each adapter derives its host-name mapping with `eventMapFor(factory.props)` rather than keeping a second copy, so adding an alias never needs an adapter change.
+A definition declares its aliases once in `aliasedAs`, and the kernel folds them: an alias resolves to the canonical callback, so one gesture reports once even when the host passed both names. `options()` exposes the folded view — the canonical name and every alias hold the same callback — so a part never has to know which name the host chose.
 
 ```tsx
 // both work; passing both calls one of them once
@@ -106,11 +67,7 @@ Three things follow from that one table:
 
 Names that describe this kit's model rather than a DOM event — `onComplete`, `onReject`, `onSortChange`, `onOpenChange` — are left alone. Renaming those would be a rename, not a translation.
 
-## Where this differs from the reference
-
-The reference has a dedicated `createChange` helper that a primitive calls to report a value, and a `sync` mechanism for controlled state; both are concepts a component has to opt into. Here there is no helper to call: a present prop is the control, and reporting is just calling the host's callback. The alias table is also the one source for both "old name still works" and "the adapter knows what to translate", which the reference splits between the primitive and its adapters.
-
 ## Read next
 
-- [Define a component](/docs/core/kernel/define-a-primitive) — the schema and `setup`.
+- [Define a primitive](/docs/core/kernel/define-a-primitive) — the definition contract.
 - [Using it from React](/docs/react/state-and-events) — the adapter's prop translation in full.

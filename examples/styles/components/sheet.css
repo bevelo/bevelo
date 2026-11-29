@@ -1,4 +1,5 @@
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
+
   /* The dialog family's third panel: the portalled panel itself, so edge
      anchoring lives here. The drag writes the extent inline; data-detent
      names the resting place, not a size. Backdrop: shared rule in base.css. */

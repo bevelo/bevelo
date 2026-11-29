@@ -1,31 +1,30 @@
 ---
 title: Server rendering
-description: renderElementMarkup puts real markup in the HTML without a DOM, and the hydrate attribute tells the element to adopt it on upgrade.
+description: The element class renders its own markup to a string with no DOM, and the hydrate attribute tells the element to adopt it on upgrade.
 ---
 
-Web components are the adapter with a real server path outside React: `renderElementMarkup` renders a component's description to an HTML string **without a DOM** — the same `describe`-only pass React's SSR uses — so a server can write the component's markup into the page.
+Every strict element class carries a static `render`:
 
 ```ts
-import { renderElementMarkup } from "@ui-kit/web";
-import { button } from "@ui-kit/core";
+import { UiToggleElement } from "@ui-kit/web";
 
-const html = renderElementMarkup(button, {
-  tag: "ui-button",
-  hydrate: true,
-  bindings: { label: "text", disabled: "boolean" },
-}, { label: "Save" });
-// -> <ui-button label="Save" hydrate>...the button's own markup, carriers included...</ui-button>
+const html = UiToggleElement.render(
+  { label: "Mute", pressed: true },
+  { hydrate: true },
+);
+// <ui-toggle label="Mute" pressed hydrate>...the composition inside...</ui-toggle>
 ```
 
-Write that string into your template. When the element upgrades in the browser, the `hydrate` attribute (or the definition's own `hydrate: true` option) tells the connect path to try **adoption**. The check is deliberately cheap: only the server root's tag has to agree with the live element's. On a match the server tree is removed and the live tree takes its place — adoption reuses the position, not the nodes — and focus inside the old tree is restored by index path. On a tag mismatch the server output is discarded; empty markup mounts fresh directly. Either way the outcome matches no SSR at all. The element's `.hydrated` property reports which path ran.
+Write that string into your template. The props become attributes through the same binding table the element reads on the client; inside the tag is the serialized composition — the parts' real markup, with roles, `aria-*` and `data-*` state already in place.
+
+When the element upgrades in the browser, the `hydrate` attribute tells the connect path to adopt the server markup instead of rendering cold. After the instance takes over it removes the attribute, and the element's `.hydrated` property reports which path ran.
 
 ## What the markup contains
 
-Everything the description declares: roles, `aria-*`, `data-*` state, the visible control — and the **form carriers**. A `ui-slider`'s hidden input is in the HTML before upgrade, so a form posted early submits the component's value. Attributes are written for the props that have a string form through the same `bindings` the element reads.
+Everything the parts declare: roles, `aria-*`, `data-*` state, the visible control — and the form carriers. A `ui-select`'s hidden input is in the HTML before upgrade, so a form posted early submits the component's value.
 
 ## The limits
 
-- **Light DOM only.** Adoption compares child positions; an element defined with `shadow: true` has no server markup to adopt — its shadow tree is built on connect regardless.
-- **No listeners.** Server markup carries none; the live tree attaches them on adoption or mount.
-- **`describe` or nothing.** A factory without `describe()` throws — the component's markup cannot be produced without a DOM, and the error says so rather than emitting an empty tag.
-- **Mismatch is silent recovery, not an error.** Orphaned markup, a props version that renders a different shape, or a client-side mount after SSR all land on "discarded" and a fresh mount.
+- **No listeners.** Server markup carries none; the live instance attaches them on adoption or mount.
+- **No interactivity state.** The render is the primitive's initial state for the props you passed. Anything that needs measurement, layout or an event — a popover's position, a virtual list's window — is in its pre-interaction state, which is the same first paint a browser gets.
+- **Callbacks are not props.** `render` drops event-callback props, because a function has no attribute form; wire them on the client after upgrade.

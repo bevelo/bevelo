@@ -31,7 +31,7 @@ import {
   zoomPercent,
 } from "@ui-kit/core";
 import type { Camera } from "@ui-kit/core";
-import { canvasTools, createCanvasSession, createTextEditor, followConnectors, memoryDocument } from "@ui-kit/canvas";
+import { createCanvasSession, createTextEditor, followConnectors, memoryDocument } from "@ui-kit/canvas";
 import type {
   CanvasChange,
   CanvasConnectorFields,

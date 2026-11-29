@@ -6,21 +6,26 @@
 // into per-property frame lists and tweens them on the compat frame loop,
 // writing style directly. Stage tracks are for declarative motion.* props;
 // this is for code that already holds an element.
+//
+// @stable — follows semver.
 
-import { useCallback, useRef } from "react";
+import { useRef } from "react";
 import {
   DEFAULT_TWEEN_MS,
-  animate,
+  animate as animateNumber,
   cubicBezier,
   easeOut,
   easeOutCubic,
+  easeIn,
+  easeInOut,
+  linear,
   keyframesSegment,
   mixValue,
   parseValue,
 } from "@ui-kit/motion";
-import type { Animation, Driver, Easing } from "@ui-kit/motion";
-import type { FrameLoop } from "@ui-kit/runtime";
-import { compatFrame, createBrowserDriver, refuse } from "./compat-internal";
+import type { AnimateOptions, Animation, Easing } from "@ui-kit/motion";
+import type { MotionValueFacade } from "./compat-facades";
+import { createBrowserDriver, refuse } from "./compat-internal";
 
 // ---------------------------------------------------------------------------
 // useAnimate: imperative animation with playback
@@ -46,6 +51,13 @@ export interface AnimatePlayback {
   finish(): void;
   /** Nothing travels: there is no queued work to resume, so this is a no-op that reads true. */
   readonly paused: boolean;
+  /** Current position and total duration in seconds. */
+  time: number;
+  readonly duration: number;
+  speed: number;
+  pause(): void;
+  play(): void;
+  reverse(): void;
 }
 
 /**
@@ -57,10 +69,25 @@ export interface AnimatePlayback {
  * which is the same rule the value tracks keep. A value that is neither number nor text
  * throws, because a silent no-op is the failure this whole module refuses.
  */
+export interface CompatAnimateOptions {
+  readonly duration?: number;
+  readonly ease?: Easing | readonly [number, number, number, number] | "linear" | "easeIn" | "easeOut" | "easeInOut";
+}
+
+function compatEase(ease: CompatAnimateOptions["ease"]): Easing {
+  if (typeof ease === "function") return ease;
+  if (ease === "linear") return linear;
+  if (ease === "easeIn") return easeIn;
+  if (ease === "easeInOut") return easeInOut;
+  if (ease === "easeOut") return easeOut;
+  if (ease === undefined) return easeOutCubic;
+  return cubicBezier(ease[0], ease[1], ease[2], ease[3]);
+}
+
 export type ScopedAnimate = (
   element: Element | null,
   keyframes: Readonly<Record<string, number | string | readonly (number | string)[]>>,
-  options?: { readonly duration?: number; readonly ease?: readonly [number, number, number, number] },
+  options?: CompatAnimateOptions,
 ) => AnimatePlayback;
 
 /**
@@ -70,17 +97,67 @@ export type ScopedAnimate = (
  * there is nothing to scope. `animate` returns a handle whose `then` resolves when the last
  * property lands, which is how a host sequences two calls.
  */
-export function useAnimate(): [React.RefObject<null>, ScopedAnimate] {
-  const scope = useRef<null>(null);
-  const animateFn = useCallback<ScopedAnimate>((element, keyframes, options) => {
-    const target = element;
+function noPlayback(): AnimatePlayback {
+  return {
+    then: (resolve) => resolve(),
+    stop: () => undefined,
+    finish: () => undefined,
+    paused: true,
+    time: 0,
+    duration: 0,
+    speed: 1,
+    pause: () => undefined,
+    play: () => undefined,
+    reverse: () => undefined,
+  };
+}
+
+function isFacadeAnimationTarget(value: unknown): value is MotionValueFacade<number | string> {
+  if (typeof value !== "object" || value === null) return false;
+  return "get" in value && typeof value.get === "function" && "set" in value && typeof value.set === "function" && "on" in value && typeof value.on === "function";
+}
+
+export function animate(options: AnimateOptions): Animation;
+export function animate(from: number | string, to: number | string, options?: CompatAnimateOptions): Animation;
+export function animate(value: MotionValueFacade<number>, to: number, options?: CompatAnimateOptions): Animation;
+export function animate(value: MotionValueFacade<string>, to: string, options?: CompatAnimateOptions): Animation;
+export function animate(
+  element: Element | null,
+  keyframes: Readonly<Record<string, number | string | readonly (number | string)[]>>,
+  options?: CompatAnimateOptions,
+): AnimatePlayback;
+export function animate(
+  first: Element | null | AnimateOptions | number | string | MotionValueFacade<number | string>,
+  second?: number | string | Readonly<Record<string, number | string | readonly (number | string)[]>>,
+  third?: CompatAnimateOptions,
+): Animation | AnimatePlayback {
+  if (second === undefined && first !== null && typeof first === "object" && "from" in first) return animateNumber(first as AnimateOptions);
+  const options = third;
+  if (typeof first === "number" || typeof first === "string" || isFacadeAnimationTarget(first)) {
+    if (typeof second !== "number" && typeof second !== "string") return refuse("animate needs a numeric or CSS-text target");
+    const from = isFacadeAnimationTarget(first) ? first.get() : first;
+    return animateNumber({
+      from,
+      to: second,
+      driver: createBrowserDriver(),
+      easing: compatEase(options?.ease),
+      durationMs: options?.duration === undefined ? DEFAULT_TWEEN_MS : options.duration * 1000,
+      onUpdate: (value) => {
+        if (isFacadeAnimationTarget(first)) first.set(value);
+      },
+    });
+  }
+  const target = first;
+  if (target === null) return noPlayback();
+  if (typeof second !== "object" || second === null) return refuse("animate(element, keyframes) needs a keyframe bag");
+  const keyframes = second;
     if (target === null) {
-      return { then: (resolve) => resolve(), stop: () => undefined, finish: () => undefined, paused: true };
+      return noPlayback();
     }
     const node = target as HTMLElement;
     const entries = Object.entries(keyframes);
     if (entries.length === 0) {
-      return { then: (resolve) => resolve(), stop: () => undefined, finish: () => undefined, paused: true };
+      return noPlayback();
     }
     const durationMs = options?.duration === undefined ? DEFAULT_TWEEN_MS : options.duration * 1000;
     const driver = createBrowserDriver();
@@ -124,10 +201,7 @@ export function useAnimate(): [React.RefObject<null>, ScopedAnimate] {
         from: frame.from,
         to: frame.to,
         driver,
-        easing:
-          options?.ease === undefined
-            ? easeOutCubic
-            : cubicBezier(options.ease[0], options.ease[1], options.ease[2], options.ease[3]),
+        easing: compatEase(options?.ease),
         durationMs,
         onUpdate: (value) => {
           if (!cancel.current) writeValue(node, frame.property, value);
@@ -137,6 +211,7 @@ export function useAnimate(): [React.RefObject<null>, ScopedAnimate] {
         },
       });
     });
+    let paused = false;
     const waiters: (() => void)[] = [];
     void Promise.all(running.map((animation) => animation.finished)).then(() => {
       done();
@@ -161,10 +236,39 @@ export function useAnimate(): [React.RefObject<null>, ScopedAnimate] {
         for (const frame of frames) writeValue(node, frame.property, frame.values[frame.values.length - 1] as number | string);
         done();
       },
-      paused: false,
+      get paused() {
+        return paused;
+      },
+      get time() {
+        return (running[0]?.time ?? 0) / 1000;
+      },
+      set time(value: number) {
+        for (const animation of running) animation.time = value * 1000;
+      },
+      duration: durationMs / 1000,
+      get speed() {
+        return running[0]?.speed ?? 1;
+      },
+      set speed(value: number) {
+        for (const animation of running) animation.speed = value;
+      },
+      pause: () => {
+        paused = true;
+        for (const animation of running) animation.pause();
+      },
+      play: () => {
+        paused = false;
+        for (const animation of running) animation.play();
+      },
+      reverse: () => {
+        for (const animation of running) animation.reverse();
+      },
     };
-  }, []);
-  return [scope, animateFn];
+}
+
+export function useAnimate(): [React.RefObject<null>, ScopedAnimate] {
+  const scope = useRef<null>(null);
+  return [scope, animate];
 }
 
 // createBrowserDriver moved to compat-internal.ts with refuse().
@@ -182,7 +286,7 @@ function animateKeyframes(
   property: string,
   values: readonly number[],
   durationMs: number,
-  ease: readonly [number, number, number, number] | undefined,
+  ease: CompatAnimateOptions["ease"],
 ): Animation {
   const driver = createBrowserDriver();
   const segment = keyframesSegment(
@@ -190,7 +294,7 @@ function animateKeyframes(
       type: "keyframes",
       values,
       durationMs,
-      ...(ease === undefined ? {} : { ease: cubicBezier(ease[0], ease[1], ease[2], ease[3]) }),
+      ...(ease === undefined ? {} : { ease: compatEase(ease) }),
     },
     { from: values[0] as number, to: values[values.length - 1] as number, velocity: 0 },
   );
@@ -307,11 +411,10 @@ function animateTextKeyframes(
   property: string,
   values: readonly (number | string)[],
   durationMs: number,
-  ease: readonly [number, number, number, number] | undefined,
+  ease: CompatAnimateOptions["ease"],
 ): Animation {
   const driver = createBrowserDriver();
-  const easing =
-    ease === undefined ? easeOutCubic : cubicBezier(ease[0], ease[1], ease[2], ease[3]);
+  const easing = compatEase(ease);
   const stops = values.map((value) => parseValue(value));
   const count = Math.max(1, stops.length - 1);
   const segmentMs = durationMs / count;

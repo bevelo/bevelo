@@ -1,5 +1,5 @@
 /* adapted: [data-slot="stack"] -> :is([data-slot="stack"], .stack) (2); [data-selected] -> [data-state="active"] (4). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; data-example^="tabs/" -> "tabs-". */
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
   [data-slot="tabs"] {
     display: flex;
     flex-direction: column;
@@ -15,7 +15,7 @@
   }
 
   /* A demo with controls above its tabs keeps the tabs' width and still fits a phone. */
-  :scope[data-example^="tabs-"] > * > :has(> [data-slot="tabs"]) {
+  :scope[data-example^="tabs-"]>*> :has(> [data-slot="tabs"]) {
     width: 24rem;
     max-width: 100%;
   }
@@ -87,13 +87,12 @@
       }
     }
 
-    [data-slot="tabs-list"]:has([data-slot="tabs-indicator"])
-      > &[data-state="active"] {
+    [data-slot="tabs-list"]:has([data-slot="tabs-indicator"])>&[data-state="active"] {
       background: transparent;
       box-shadow: none;
     }
 
-    & > [data-slot="badge"] {
+    &>[data-slot="badge"] {
       height: 18px;
       padding-inline: 6px;
       color: var(--muted);
@@ -105,7 +104,7 @@
     display: flex;
     color: var(--muted);
 
-    [data-state="active"] > & {
+    [data-state="active"]>& {
       color: inherit;
     }
   }
@@ -146,7 +145,7 @@
       display: none;
     }
 
-    & > [data-slot="field"],
+    &>[data-slot="field"],
     & [data-slot="field-control"] {
       width: 100%;
     }
@@ -163,7 +162,7 @@
     border-radius: var(--radius-surface);
     background: var(--surface-1);
 
-    & > [data-slot="tabs-panel"] {
+    &>[data-slot="tabs-panel"] {
       grid-area: 1 / 1;
       min-height: 0;
       border: 0;
@@ -190,7 +189,7 @@
   }
 
   :scope[data-example="tabs/animation"] {
-    & :is([data-slot="stack"], .stack) > [data-slot="tabs-panel"] {
+    & :is([data-slot="stack"], .stack)>[data-slot="tabs-panel"] {
       transition:
         opacity var(--duration),
         translate var(--duration);

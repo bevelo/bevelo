@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { createKeyboardSensor, createPointerSensor } from "../src/sensors";
+import { createDragInputSensor, createKeyboardSensor, createPointerSensor } from "../src/sensors";
 import type {
   DragEvent,
   KeyboardSensorEvent,
@@ -40,7 +40,7 @@ function pointerHarness(options: Omit<PointerSensorOptions, "clock"> = {}) {
   };
 }
 
-function keyboardHarness(options: { step?: number; stepLarge?: number } = {}) {
+function keyboardHarness(options: { step?: number | (() => number); stepLarge?: number | (() => number) } = {}) {
   let now = 0;
   const sensor = createKeyboardSensor({ clock: { now: () => now }, ...options });
   let state: KeyboardSensorState | undefined;
@@ -215,6 +215,16 @@ describe("keyboard sensor", () => {
     expect(harness.key("ArrowLeft")).toEqual([{ type: "move", by: { x: -20, y: 0 } }]);
   });
 
+  it("reads a measured step on every arrow", () => {
+    let pitch = 20;
+    const harness = keyboardHarness({ step: () => pitch, stepLarge: () => pitch * 2 });
+    harness.key(" ", { id: "card" });
+    expect(harness.key("ArrowDown")).toEqual([{ type: "move", by: { x: 0, y: 20 } }]);
+    pitch = 100;
+    expect(harness.key("ArrowDown")).toEqual([{ type: "move", by: { x: 0, y: 100 } }]);
+    expect(harness.key("ArrowDown", { shiftKey: true })).toEqual([{ type: "move", by: { x: 0, y: 200 } }]);
+  });
+
   it("uses the large step with Shift", () => {
     const harness = keyboardHarness({ step: 20, stepLarge: 40 });
     harness.key(" ", { id: "card" });
@@ -247,5 +257,60 @@ describe("keyboard sensor", () => {
     expect(harness.key("a")).toEqual([]);
     expect(harness.key("Tab")).toEqual([]);
     expect(harness.state()?.phase).toBe("active");
+  });
+});
+
+describe("createDragInputSensor", () => {
+  it("routes pointer and keyboard channels through one state envelope", () => {
+    const sensor = createDragInputSensor({
+      activation: () => ({ distance: 4, delayMs: 0 }),
+      keyboardStep: () => 10,
+    });
+    sensor.setTime(100);
+    let result = sensor.reducer(undefined, {
+      channel: "pointer",
+      event: { type: "pointerdown", id: "a", pointerId: 1, at: { x: 0, y: 0 } },
+    });
+    expect(result.state.pointer?.phase).toBe("pressed");
+    result = sensor.reducer(result.state, {
+      channel: "keyboard",
+      event: { type: "keydown", id: "a", key: " " },
+    });
+    expect(result.state.keyboard).toBeDefined();
+    expect(result.state.pointer?.phase).toBe("pressed");
+  });
+
+  it("re-reads activation options and uses the default large keyboard step", () => {
+    let distance = 100;
+    const sensor = createDragInputSensor({
+      activation: () => ({ distance, delayMs: 0 }),
+      keyboardStep: () => 7,
+    });
+    sensor.setTime(0);
+    let result = sensor.reducer(undefined, {
+      channel: "pointer",
+      event: { type: "pointerdown", id: "a", pointerId: 1, at: { x: 0, y: 0 } },
+    });
+    result = sensor.reducer(result.state, {
+      channel: "pointer",
+      event: { type: "pointermove", pointerId: 1, at: { x: 20, y: 0 } },
+    });
+    expect(result.state.pointer?.phase).toBe("pressed");
+    distance = 4;
+    result = sensor.reducer(result.state, {
+      channel: "pointer",
+      event: { type: "pointermove", pointerId: 1, at: { x: 21, y: 0 } },
+    });
+    expect(result.state.pointer?.phase).toBe("active");
+
+    result = sensor.reducer(result.state, {
+      channel: "keyboard",
+      event: { type: "keydown", id: "a", key: " " },
+    });
+    const moved = sensor.reducer(result.state, {
+      channel: "keyboard",
+      event: { type: "keydown", key: "ArrowRight", shiftKey: true },
+    });
+    expect(moved.emit).toEqual([{ type: "move", by: { x: 14, y: 0 } }]);
   });
 });

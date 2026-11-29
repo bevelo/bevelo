@@ -1,0 +1,11 @@
+{
+  "eventCoupled": [
+    "button-logic.ts",
+    "command-logic.ts"
+  ],
+  "elementCoupled": [
+    "dialog-logic.ts",
+    "direction-logic.ts",
+    "popover-logic.ts"
+  ]
+}

@@ -9,10 +9,7 @@ Combobox is a text field with a list of options the user can filter by typing �
 
 ## Usage
 
-`options` is the `ListboxOption` list (groups, disabled entries, icons). `value` is the committed choice, `inputValue` is the text being typed — they are separate on purpose. `defaultValue`/`defaultOpen` seed the uncontrolled state, `onValueChange` reports the committed option, `onInputChange` reports the text, `onOpenChange` reports the list. `clearable` adds a clear button, `create` allows a "create" entry for a new value through `onCreate`, `trigger` opens the list on focus, `loading`/`status` cover async sources, and `filter` replaces the default matching.
-
-<FrameworkTabs>
-<FrameworkTab value="react">
+`options` is the `ListboxOption` list — `{ value, label }` rows with optional `group`, `disabled` and `icon`. `value` is the committed choice, `inputValue` is the text being typed — they are separate on purpose. `defaultValue`/`defaultOpen` seed the uncontrolled state, `onValueChange` reports the committed value, `onInputChange` reports the text, and `onOpenChange` reports the list.
 
 ```tsx
 <Combobox
@@ -24,60 +21,150 @@ Combobox is a text field with a list of options the user can filter by typing �
 />
 ```
 
-</FrameworkTab>
-<FrameworkTab value="vue">
+`label` is the input's `aria-label`; `showLabel` additionally renders a visible `<label>`. `clearable` adds a clear button, `trigger` adds a chevron button, `indicator` marks the selected row, `valueIcon` copies the selected option's icon next to the field, `create`/`onCreate` offer a "create" row, `status` writes a polite live-region message, and `filter` replaces the default matching. `onChange` and `onInput` are the canonical callback names; `onValueChange` and `onInputChange` are aliases folded onto them, so write either and get one call per gesture.
 
-```vue
-<Combobox label="Assignee" :options="people" :on-value-change="chosen" :on-input-change="typed" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Combobox label="Assignee" options={people} onValueChange={chosen} onInputChange={typed} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Combobox
-  label="Assignee"
-  options={people}
-  defaultValue=""
-  onValueChange={(value) => console.log(value)}
-  onInputChange={(text) => console.log(text)}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
-<Callout>
-Web components do not ship a combobox element yet; the snippets cover React, Vue, Svelte and Solid.
-</Callout>
+<ComponentExample name="combobox/basic"
+  caption={"An uncontrolled combobox with a value selected by default, so the field opens showing its label. Click the field or start typing to open the panel; one option is disabled and cannot be chosen."} />
 
 ## Value vs Input
 
 `value` and `inputValue` are deliberately separate: typing filters but does not commit, and committing an option sets both. A controlled host that owns `value` but not `inputValue` gets a field that filters locally while the committed choice stays put — the two callbacks let each half be controlled independently.
 
-`create` adds a trailing "create" row when the query matches nothing; `onCreate` receives the typed text so the host can add it to the source and select it.
-
-<ComponentExample name="combobox/basic"
-  caption={"An uncontrolled combobox with a value selected by default, so the field opens showing its label. Click the field or start typing to open the panel; one option is disabled and cannot be chosen."} />
-
-<ComponentExample name="combobox/grouped"
-  caption={"Consecutive options with the same group share a role=group container named by that string. The grouping is a property of the option list, not another prop."} />
+After a selection the input shows the option's label, and the filter treats "text equals the selected label" as an empty query, so reopening the panel lists every option instead of only the selected one. Escape while the panel is open closes it and restores the selected label into the field.
 
 <ComponentExample name="combobox/controlled"
   caption={"Both value and inputValue are the host's. Selecting an option reports the value, and the host maps it back to a label; typing is reported separately and applied by the host."} />
 
+## Grouped Options
+
+`group` on an option puts it under a heading. Consecutive options with the same group share one `role="group"` container named by that string; the grouping is a property of the option list, not another prop, so reordering the array can split one heading into two. A group disappears when its last matching row is filtered out.
+
+<ComponentExample name="combobox/grouped"
+  caption={"Consecutive options with the same group share a role=group container named by that string. The grouping is a property of the option list, not another prop."} />
+
+## Custom Filter
+
+The default matching is a case- and accent-insensitive substring match on the option's label. `filter` replaces it with your own predicate over the option and the query.
+
 <ComponentExample name="combobox/filter"
   caption={"filter replaces the default case-insensitive substring match. Here only labels that start with the query match, so typing \"ap\" lists Apple and Apricot, and typing \"e\" lists nothing."} />
 
+```tsx
+<Combobox
+  label="Fruit"
+  options={fruits}
+  filter={(option, query) => option.label.toLowerCase().startsWith(query.toLowerCase())}
+  onValueChange={(value) => console.log(value)}
+/>
+```
+
+## Clear and Trigger
+
+`clearable` renders a clear button while there is a value or a query. Pressing it clears both, keeps focus in the field, and reports the empty string through both callbacks; a disabled combobox never shows it.
+
+`trigger` renders a chevron button beside the input. It stays out of the tab order and hands focus back to the field, so it never becomes a second stop in the keyboard path.
+
+```tsx
+<Combobox
+  label="Framework"
+  options={frameworks}
+  clearable
+  trigger
+  onValueChange={(value) => console.log(value)}
+/>
+```
+
+## Create a Value
+
+`create` adds a trailing `Create “…”` row when the query is non-empty and does not match an option's value or label. Choosing it reports the typed text through `onCreate` and then commits that text as the value, so a host that adds the option in `onCreate` already has it in the list by the time the selection lands.
+
+```tsx
+<Combobox
+  label="Tag"
+  options={tags}
+  create
+  onCreate={(value) => console.log("create:", value)}
+  onValueChange={(value) => console.log("choose:", value)}
+/>
+```
+
+## Icons
+
+An option's `icon` is a decorative `Child`, shown before the label and hidden from assistive technology, so it never joins the row's name or typeahead. `valueIcon` copies the selected option's icon next to the field. `indicator` renders a check inside the selected row.
+
+```tsx
+<Combobox
+  label="Status"
+  valueIcon
+  indicator
+  options={[
+    { value: "done", label: "Done", icon: { tag: "span", children: ["✓"] } },
+    { value: "open", label: "Open", icon: { tag: "span", children: ["○"] } },
+  ]}
+/>
+```
+
+## Disabled
+
+A disabled combobox shows its selected label, refuses typing and clicks, and never opens its panel. Its clear and trigger buttons, if rendered, are disabled too.
+
 <ComponentExample name="combobox/disabled"
   caption={"A disabled combobox shows its selected label, refuses typing and clicks, and never opens its panel."} />
+
+## Controlled
+
+The value, the text and the panel are three separate values: `value` with `onValueChange`, `inputValue` with `onInputChange`, and `open` with `onOpenChange`. Control only the ones you need; each uncontrolled half keeps its own copy.
+
+```tsx
+const [value, setValue] = useState("apple");
+const [text, setText] = useState("Apple");
+
+<Combobox
+  label="Fruit"
+  value={value}
+  inputValue={text}
+  options={fruits}
+  onValueChange={(next) => {
+    setValue(next);
+    setText(fruits.find((fruit) => fruit.value === next)?.label ?? "");
+  }}
+  onInputChange={setText}
+/>
+```
+
+## Controller
+
+Pass a controller from `createComboboxController()` to drive the field from outside. Its api has `focus()`, `open()`, `close()`, `toggle()`, `clear()`, `choose(value)`, `chooseActive()`, `createValue()`, `typeText(text)` and the read-only `value()`, `inputValue()`, `isOpen()` while the field is mounted.
+
+```tsx
+const field = createComboboxController();
+
+<>
+  <Combobox label="Assignee" options={people} controller={field} />
+  <button type="button" onClick={() => field.focus()}>
+    Focus the field
+  </button>
+</>
+```
+
+## Styling
+
+The root is `[data-slot="combobox"]` with `data-state` (`open`/`closed`). The input is `[data-slot="combobox-input"]`; the panel is `[data-slot="combobox-content"]` and holds `[data-slot="combobox-list"]` with `role="listbox"`. Each row is `[data-slot="combobox-item"]` with `data-value`, `data-selected`, `data-disabled`, and `data-highlighted`/`data-active` while it is the active row; the active row is what `aria-activedescendant` points at, so keyboard highlight moves without focus leaving the input. Groups are `[data-slot="combobox-group"]` with `[data-slot="combobox-group-label"]`.
+
+`[data-slot="combobox-clear"]` and `[data-slot="combobox-trigger"]` are buttons, `[data-slot="combobox-create"]` is the create row, and `[data-slot="combobox-empty"]`/`[data-slot="combobox-status"]` are `role="status"` regions.
+
+## Accessibility
+
+The component follows the [WAI-ARIA combobox pattern with list autocomplete](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/). The input is `role="combobox"` with `aria-expanded`, `aria-controls` (while open), `aria-autocomplete="list"` and `aria-activedescendant` naming the highlighted row. Focus never leaves the input; options carry no tab stop. A mouse press on an option selects it without moving the caret.
+
+| Key                 | Does                                                                  |
+| ------------------- | --------------------------------------------------------------------- |
+| Typing              | Filters the options and opens the panel                               |
+| ArrowDown / ArrowUp | Opens a closed panel; in an open one moves the highlight and stops at the ends |
+| Home / End          | While open, moves the highlight to the first or last enabled row      |
+| Enter               | Opens a closed panel; in an open panel chooses the highlighted option |
+| Escape              | Closes without choosing and restores the selected label               |
+| Tab                 | Closes the panel and lets focus move on normally                      |
 
 ## Keyboard
 

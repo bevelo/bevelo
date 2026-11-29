@@ -11,38 +11,6 @@ SegmentedControl is a single choice out of a short row, presented as one control
 
 `items` is the segment list — `{ value, label }` rows with optional `disabled`. `defaultValue` seeds an uncontrolled control, `value` makes it controlled, `onValueChange` reports the choice, `orientation` picks the arrow axis, and `label` names the group.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<SegmentedControl
-  label="View"
-  items={[
-    { value: "list", label: "List" },
-    { value: "grid", label: "Grid" },
-  ]}
-  defaultValue="list"
-  onValueChange={(value) => console.log(value)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<SegmentedControl label="View" default-value="list" :items="views" :on-value-change="changed" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<SegmentedControl label="View" defaultValue="list" items={views} onValueChange={changed} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
 ```tsx
 <SegmentedControl
   label="View"
@@ -51,9 +19,6 @@ SegmentedControl is a single choice out of a short row, presented as one control
   onValueChange={(value) => console.log(value)}
 />
 ```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <Callout>
 Web components do not ship a segmented-control element yet; the snippets cover React, Vue, Svelte and Solid.

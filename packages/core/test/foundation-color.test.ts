@@ -125,6 +125,14 @@ describe("formatColor", () => {
     expect(formatColor("#00ff0080", "hsl")).toBe("hsla(120, 100%, 50%, 0.5)");
   });
 
+  it("writes oklch, keeping the decimals its small channels need", () => {
+    // Three significant decimals by default: a whole number would collapse red
+    // to (1, 0, 29), which names a different colour, while more digits than this
+    // are noise a person cannot act on.
+    expect(formatColor("#ff0000", "oklch")).toBe("oklch(0.628 0.258 29.2)");
+    expect(formatColor("#ff000080", "oklch")).toBe("oklch(0.628 0.258 29.2 / 0.5)");
+  });
+
   it("normalises before formatting, and treats junk as black", () => {
     expect(formatColor("#ABC", "hex")).toBe("#aabbcc");
     expect(formatColor("rgb(1,2,3)", "hex")).toBe("#010203");
@@ -132,7 +140,7 @@ describe("formatColor", () => {
   });
 
   it("publishes the formats it can write", () => {
-    expect(COLOR_FORMATS).toEqual(["hex", "rgb", "hsl"]);
+    expect(COLOR_FORMATS).toEqual(["hex", "rgb", "hsl", "oklch"]);
   });
 });
 

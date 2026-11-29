@@ -1,14 +1,14 @@
 /* adapted: [data-filled] -> [data-state="filled"] (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
   [data-slot="input-group"] {
     color: var(--muted);
 
     /* Text before or after the input reads as part of the value, like https://hollisgrant.com. */
-    & > span:has(+ input) {
+    &>span:has(+ input) {
       margin-inline-end: calc(var(--space-2) * -1);
     }
 
-    & > input + span {
+    &>input+span {
       margin-inline-start: calc(var(--space-2) * -1);
     }
   }

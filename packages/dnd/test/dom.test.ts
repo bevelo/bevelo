@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { announceDrag, draggedPreview, measureRects, observeRects } from "../src/dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { announceDrag, draggedPreview, measureRects, observeRects, startAutoscroll } from "../src/dom";
 import type { MeasuredSource } from "../src/dom";
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -76,6 +76,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   document.body.innerHTML = "";
   globalThis.ResizeObserver = originalResizeObserver;
 });
@@ -168,6 +169,63 @@ describe("observeRects", () => {
     window.dispatchEvent(new Event("resize"));
     expect(calls).toBe(1);
     dispose();
+  });
+});
+
+
+describe("startAutoscroll", () => {
+  it("scrolls a scrollable ancestor on the interval and reports the write", () => {
+    vi.useFakeTimers();
+    const container = elementWithRect({ x: 0, y: 0, width: 200, height: 100 });
+    const row = elementWithRect({ x: 0, y: 0, width: 200, height: 30 });
+    container.append(row);
+    Object.defineProperty(container, "clientHeight", { configurable: true, value: 100 });
+    Object.defineProperty(container, "scrollHeight", { configurable: true, value: 400 });
+    container.scrollTop = 100;
+
+    let now = 0;
+    let reports = 0;
+    const stop = startAutoscroll({
+      element: row,
+      pointer: () => ({ x: 20, y: 5 }),
+      clock: { now: () => now },
+      onScroll: () => {
+        reports += 1;
+      },
+    });
+
+    now = 16;
+    vi.advanceTimersByTime(16);
+    expect(container.scrollTop).toBeLessThan(100);
+    expect(reports).toBe(1);
+
+    stop();
+    const stoppedAt = container.scrollTop;
+    now = 32;
+    vi.advanceTimersByTime(16);
+    expect(container.scrollTop).toBe(stoppedAt);
+    expect(reports).toBe(1);
+  });
+
+  it("does not start scrolling a container that has no extra extent", () => {
+    vi.useFakeTimers();
+    const container = elementWithRect({ x: 0, y: 0, width: 200, height: 100 });
+    const row = elementWithRect({ x: 0, y: 0, width: 200, height: 30 });
+    container.append(row);
+    Object.defineProperty(container, "clientHeight", { configurable: true, value: 100 });
+    Object.defineProperty(container, "scrollHeight", { configurable: true, value: 100 });
+    container.scrollTop = 0;
+
+    let now = 0;
+    const stop = startAutoscroll({
+      element: row,
+      pointer: () => ({ x: 20, y: 5 }),
+      clock: { now: () => now },
+    });
+    now = 16;
+    vi.advanceTimersByTime(16);
+    expect(container.scrollTop).toBe(0);
+    stop();
   });
 });
 

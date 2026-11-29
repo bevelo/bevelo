@@ -22,8 +22,10 @@
     log.value = describe(files);
   }
 
-  function rejected(file: File, reason: string): void {
-    log.value = file.name + " refused (" + formatFileSize(file.size) + "): " + reason;
+  function rejected(items: readonly { file: File; reasons: readonly string[] }[]): void {
+    log.value = items
+      .map((item) => item.file.name + " refused (" + formatFileSize(item.file.size) + "): " + item.reasons.join(", "))
+      .join("; ");
   }
 </script>
 

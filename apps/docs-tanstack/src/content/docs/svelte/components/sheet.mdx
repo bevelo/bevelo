@@ -11,44 +11,6 @@ Sheet is a bottom-anchored panel that snaps between detents — a mobile-first s
 
 `side` is `"bottom"` (default), `"top"`, `"left"` or `"right"`. `detents` lists the snap points — a number up to 1 is a fraction of the axis, above 1 is pixels, and `"content"` is the sheet's own measured size — `defaultDetent` picks the starting index, and `onDetentChange` reports `(index, detent)` as the panel settles. `dismissDistance` and `flickVelocity` tune the dismiss gesture, `expandOnScroll` lets scrolling content push the sheet taller, `handleLabel`/`closeLabel` name the controls, and `open`/`defaultOpen`/`onOpenChange` manage state.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<Sheet
-  open={open}
-  onOpenChange={setOpen}
-  side="bottom"
-  label="Filters"
-  detents={[0.5, 1]}
-  defaultDetent={0}
-  onDetentChange={(index, detent) => console.log(index, detent)}
->
-  <FilterForm />
-</Sheet>
-```
-
-</FrameworkTab>
-<FrameworkTab value="web-components">
-
-```ts
-import "@ui-kit/web/elements/sheet";
-import { UiSheetElement } from "@ui-kit/web/elements/sheet";
-
-const sheet = new UiSheetElement();
-sheet.label = "Filters";
-sheet.side = "bottom";
-sheet.innerHTML = '<div class="stack"><ui-button label="Apply"></ui-button></div>';
-sheet.addEventListener("ui-open-change", (event) => {
-  const [open, reason] = (event as CustomEvent).detail as [boolean, string];
-  console.log(open, reason);
-});
-openButton.addEventListener("click", () => sheet.api.open());
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
 <Callout>
 Sheet ships for React and web components only; Vue, Svelte and Solid do not have a sheet adapter yet.
 </Callout>

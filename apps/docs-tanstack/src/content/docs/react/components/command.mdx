@@ -9,10 +9,7 @@ Command is a command palette — a searchable list of actions inside a dialog la
 
 ## Usage
 
-`groups` is the `CommandGroup` list — each holds items with ids, labels, shortcuts and optional icons. `query` is the search text (controlled), `open`/`defaultOpen` manage the layer, `onQueryChange` reports typing, `onRun` fires with the chosen id, and `onOpenChange` reports `(open, reason)` so the host can tell Escape from a selection. `placeholder` and `label` name the field and panel, `filter` replaces the default matching, `openShortcut` registers a global key (e.g. `"Mod+K"`), and `shortcuts` is the registrar data prop for hosts that manage shortcuts themselves.
-
-<FrameworkTabs>
-<FrameworkTab value="react">
+`groups` is the `CommandGroup` list — each holds items with `id`, `label`, optional `keywords`, `shortcut`, `icon`, `disabled` and `run`. `open`/`defaultOpen` manage the layer, `query` makes the search text controlled, `onQueryChange` (or `onInput`) reports typing, `onRun` fires with the chosen id, and `onOpenChange` reports `(open, reason)` so the host can tell Escape from a selection. `placeholder` and `label` name the field and panel, `filter` replaces the default matching, `openShortcut` registers a global key (e.g. `"Mod+K"`), and `shortcuts` is the registrar data prop for hosts that manage shortcuts themselves.
 
 ```tsx
 <Command
@@ -25,58 +22,13 @@ Command is a command palette — a searchable list of actions inside a dialog la
 />
 ```
 
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<Command
-  :open="open"
-  :groups="groups"
-  open-shortcut="Mod+K"
-  :on-run="run"
-  :on-query-change="typed"
-  :on-open-change="changed"
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Command
-  {open}
-  {groups}
-  openShortcut="Mod+K"
-  onRun={run}
-  onQueryChange={typed}
-  onOpenChange={changed}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Command
-  open={open()}
-  onOpenChange={setOpen}
-  groups={groups}
-  openShortcut="Mod+K"
-  onRun={(id) => run(id)}
-  onQueryChange={(query) => setQuery(query)}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
 <Callout>
 Web components do not ship a command element yet; the snippets cover React, Vue, Svelte and Solid.
 </Callout>
 
 ## A Dialog That Searches
 
-Command is built on the dialog layer: while open it traps focus, makes the page inert and closes on Escape — `onOpenChange` reports the reason so the host can distinguish a dismissal from a run. The query filters the groups live; `filter` receives the query and groups and returns the visible set, so a host can rank results its own way.
+Command is built on the dialog layer: while open it traps focus, makes the page inert and closes on Escape — `onOpenChange` reports the reason so the host can distinguish a dismissal from a run. The query filters the groups live; `filter` receives an item and the query and returns whether the row is shown, so a host can rank results its own way. The default filter matches the label and every keyword.
 
 `openShortcut` registers a global keybinding — the palette is usually opened without a visible trigger, so the shortcut is the entry point.
 
@@ -91,6 +43,23 @@ Command is built on the dialog layer: while open it traps focus, makes the page 
 
 <ComponentExample name="command/custom-filter"
   caption={"filter replaces the default label-and-keyword match. Here the stable id is matched instead of the label, so a key such as \"billing\" still finds the row after the visible text changes."} />
+
+## Shortcuts and Icons
+
+An item's `shortcut` is a display-only hint — the palette renders the chord but does not bind it. `keywords` adds search terms that never appear in the row, for synonyms or names someone might type instead. `icon` is description content rendered before the label, kept out of the accessible name. `disabled` rows stay rendered and announced but can never become active or run.
+
+## Driving It from a Controller
+
+Create a `createCommandController()` and pass it as `controller`. While mounted it carries the palette's api: `open()`, `close()`, `toggle()`, `isOpen()`, `query()`/`setQuery()`, `run(id)` to run a command by id even when the filter hides it, `runActive()` for the highlighted row, and `move(step)` to drive the highlight.
+
+```tsx
+const palette = createCommandController();
+
+<button type="button" onClick={() => palette.open()}>
+  Open palette
+</button>
+<Command controller={palette} groups={groups} onRun={run} />
+```
 
 ## Keyboard
 

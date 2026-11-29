@@ -1,6 +1,6 @@
 /* The per-component example stylesheets: the reference kit's 54 ported
    files plus the ones ui-next-only components need, each @scope'd to
-   [data-example] and [data-ui-kit-layer-root] and keyed on [data-slot]
+   [data-example] and [data-example] and keyed on [data-slot]
    names, so it paints examples (the docs site, the playground) and
    nothing else. The layer is imported once, by examples/styles/index.css. */
 
@@ -78,4 +78,3 @@
 @import "./trigger-menu.css";
 @import "./virtual-list.css";
 @import "./waterfall.css";
-

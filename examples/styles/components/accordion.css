@@ -1,5 +1,5 @@
 /* adapted: [data-slot="hint"] -> :is([data-slot="hint"], .muted) (1); [data-open] -> [data-state="open"] (3). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook.; data-example^="accordion/" -> "accordion-". */
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
   [data-slot="accordion"] {
     width: 100%;
     max-width: 28rem;
@@ -13,7 +13,7 @@
   }
 
   /* Center the demo's top-level group around an accordion; its text stays start-aligned. */
-  :scope > * > :has([data-slot="accordion"]) {
+  :scope>*> :has([data-slot="accordion"]) {
     align-self: center;
     width: 100%;
     max-width: 28rem;
@@ -51,7 +51,7 @@
       outline-offset: 0;
     }
 
-    & > svg {
+    &>svg {
       flex: none;
       order: -1;
       color: color-mix(in oklab, var(--ink) 55%, var(--paper));
@@ -62,11 +62,11 @@
       }
     }
 
-    &[data-state="open"] > svg {
+    &[data-state="open"]>svg {
       rotate: 0deg;
     }
 
-    & > :is([data-slot="hint"], .muted):last-child {
+    &> :is([data-slot="hint"], .muted):last-child {
       margin-inline-start: auto;
     }
 
@@ -78,7 +78,7 @@
     &[data-disabled] {
       color: var(--line-disabled);
 
-      & > svg {
+      &>svg {
         color: var(--line-disabled);
       }
     }
@@ -114,7 +114,7 @@
 
   /* Only this demo animates; the height transition is what it shows. */
   :scope[data-example="accordion/animation"] {
-    & [data-slot="accordion-trigger"] > svg {
+    & [data-slot="accordion-trigger"]>svg {
       transition: rotate var(--duration);
     }
 

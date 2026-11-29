@@ -28,24 +28,31 @@
 
 import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
-import { composeOrigin, composeTransform, createStage, createSvgStage, formatChannelValue, isOriginChannel, isTransformChannel, processFrameLoop } from "@ui-kit/motion";
+import { composeOrigin, composeTransform, createStage, createSvgStage, formatCssValue, formatDOMValue, processFrameLoop, readDOMValue } from "@ui-kit/motion";
 import type { Ease, Policy, PropertyRole, ResolvedPolicy, Stage, StageOptions, TimingOverrides, Track, TrackSpec, ValueTrackSpec } from "@ui-kit/motion";
 import { createEnvironment } from "@ui-kit/runtime";
 import type { Environment, FrameLoop } from "@ui-kit/runtime";
-import { useIsClient, useIsomorphicLayoutEffect } from "./use-component";
+import { useIsClient, useIsomorphicLayoutEffect } from "./primitive";
+import type { MotionPath } from "./compat-motion-utils";
+
+export const MOTION_PATH_PROGRESS = "__motion_path";
+
+export interface StagePathDefinition {
+  readonly path?: MotionPath;
+  readonly to: { readonly x: number; readonly y: number };
+}
 
 /**
  * What a host animates: a property name to its target value.
  *
  * A number is the ordinary case; a string is CSS text ("50%", "#fff",
  * "0px 4px") and registers a value track, which decomposes it into numeric
- * lanes underneath. A readonly number array is a keyframe sequence: the
- * track plays the stops in order and rests on the last, with the duration
- * and easing the property's policy carries. With cssValueTracks, CSS and
- * transform properties accept both numeric and text targets throughout the
- * component's lifetime; otherwise a numeric track keeps its numeric contract.
+ * lanes underneath. Arrays are keyframe sequences; CSS text and null stops use
+ * the value-track timeline, with null resolved to the element's current value.
+ * With cssValueTracks, CSS and transform properties accept numeric and text targets
+ * throughout the component's lifetime; otherwise a numeric track keeps its contract.
  */
-export type StageIntent = Readonly<Record<string, number | string | readonly number[]>>;
+export type StageIntent = Readonly<Record<string, number | string | readonly (number | string | null)[]>>;
 
 /**
  * What a stage needs besides its element.
@@ -58,6 +65,9 @@ export type StageIntent = Readonly<Record<string, number | string | readonly num
 export interface StageEngineOptions {
   /** The loop decisions are taken on. Only a test or a custom scheduler names one. */
   readonly frame?: FrameLoop;
+  readonly path?: () => StagePathDefinition | undefined;
+  readonly sequenceKey?: () => string | number;
+  readonly settleInitialKeyframes?: boolean;
   /** The policy every track inherits unless the property's role says otherwise. */
   readonly policy?: Policy;
   /** Per-property policies, keyed by the intent's property names. */
@@ -151,6 +161,10 @@ function cssText(value: number): string {
   return String(rounded === 0 ? 0 : rounded);
 }
 
+function neutralStageValue(property: string): number {
+  return property === "opacity" || property === "scale" || property === "scaleX" || property === "scaleY" ? 1 : 0;
+}
+
 /**
  * The intent with every keyframe sequence collapsed to its resting stop:
  * what composeTransform and composeOrigin read, since they take numbers.
@@ -158,7 +172,7 @@ function cssText(value: number): string {
 function restingIntent(intent: StageIntent): Record<string, number | string> {
   const resting: Record<string, number | string> = {};
   for (const [name, value] of Object.entries(intent)) {
-    resting[name] = Array.isArray(value) ? (value[value.length - 1] ?? 0) : value;
+    resting[name] = (Array.isArray(value) ? value[value.length - 1] : value) ?? 0;
   }
   return resting;
 }
@@ -226,11 +240,10 @@ function bindTrack(name: string, initial: number, intent: () => StageIntent): Tr
  * bindTrack. Numbers stringify on the way in ("12" parses back to a number
  * lane), strings pass through as the value they name.
  */
-function bindValueTrack(name: string, initial: number | string, intent: () => StageIntent): ValueTrackSpec {
+function bindValueTrack(name: string, initial: number | string, intent: () => StageIntent, options: () => StageEngineOptions, unitless = false): ValueTrackSpec {
   const cssText = (value: number | string): string => {
     if (typeof value !== "number") return value;
-    if (isTransformChannel(name) || isOriginChannel(name)) return formatChannelValue(name, value);
-    return name === "width" || name === "height" ? `${value}px` : String(value);
+    return unitless ? formatCssValue(value) : formatDOMValue(name, value);
   };
   let held = cssText(initial);
   return {
@@ -239,8 +252,23 @@ function bindValueTrack(name: string, initial: number | string, intent: () => St
     intent: (): string => {
       const next = intent()[name];
       if (typeof next === "number" || typeof next === "string") held = cssText(next);
+      else if (Array.isArray(next)) {
+        const last = next[next.length - 1];
+        if (last !== null && last !== undefined) held = cssText(last);
+      }
       return held;
     },
+    keyframes: () => {
+      const next = intent()[name];
+      if (!Array.isArray(next)) return undefined;
+      return {
+        type: "keyframes",
+        values: next.map((value) => value === null ? held : cssText(value)),
+        ...keyframeTiming(options().policies?.[name] ?? options().policy),
+      };
+    },
+    keyframeRevision: () => options().sequenceKey?.() ?? "",
+    settleKeyframes: options().settleInitialKeyframes === true,
   };
 }
 
@@ -298,11 +326,13 @@ function bindKeyframesTrack(
   name: string,
   intent: () => StageIntent,
   timing: () => { readonly durationMs?: number; readonly ease?: Ease; readonly times?: readonly number[] },
+  options: () => StageEngineOptions,
 ): TrackSpec {
   let held = 0;
   const stopsOf = (): readonly number[] | undefined => {
     const next = intent()[name];
-    return Array.isArray(next) ? next : undefined;
+    if (!Array.isArray(next) || !next.every((stop) => typeof stop === "number")) return undefined;
+    return next as readonly number[];
   };
   return {
     name,
@@ -326,7 +356,55 @@ function bindKeyframesTrack(
         ...timing(),
       } as const;
     },
+    keyframeRevision: () => options().sequenceKey?.() ?? "",
+    settleKeyframes: options().settleInitialKeyframes === true,
   };
+}
+
+function registerMotionPath(stage: Stage, read: () => StagePathDefinition | undefined): void {
+  let previous: { readonly x: number; readonly y: number } | undefined;
+  let sample: ReturnType<MotionPath["getSample"]> = () => ({ x: 0, y: 0 });
+  let startedAt = 0;
+  let goal = 0;
+
+  const plan = (): ReturnType<MotionPath["getSample"]> => {
+    const next = read();
+    if (next === undefined) return sample;
+    const interpolate = next.path?.getSample ?? ((from: { x: number; y: number }, to: { x: number; y: number }) => (progress: number) => ({
+      x: from.x + (to.x - from.x) * progress,
+      y: from.y + (to.y - from.y) * progress,
+    }));
+    if (previous === undefined) {
+      previous = next.to;
+      sample = interpolate(next.to, next.to);
+    } else if (previous.x !== next.to.x || previous.y !== next.to.y) {
+      const progress = Number(stage.value(MOTION_PATH_PROGRESS) ?? goal);
+      startedAt = progress;
+      goal = progress + 1;
+      sample = interpolate({
+        x: Number(stage.value("x") ?? previous.x),
+        y: Number(stage.value("y") ?? previous.y),
+      }, next.to);
+      previous = next.to;
+    }
+    return sample;
+  };
+
+  stage.track({
+    name: MOTION_PATH_PROGRESS,
+    role: "transform",
+    write: false,
+    intent: () => {
+      plan();
+      return goal;
+    },
+  });
+  for (const channel of ["x", "y", "pathRotation"] as const) {
+    stage.derived(channel, [MOTION_PATH_PROGRESS], (values) => {
+      const progress = (values[MOTION_PATH_PROGRESS] ?? 0) - startedAt;
+      return plan()(progress)[channel === "pathRotation" ? "rotate" : channel] ?? 0;
+    });
+  }
 }
 
 /** One element's engine, plus the two facts its lifetime needs. */
@@ -473,6 +551,7 @@ export function useStage(intent: StageIntent, options: StageEngineOptions = {}):
         disposed: false,
       };
       entry.current = live;
+      if (options.path !== undefined) registerMotionPath(live.stage, () => optionsRef.current.path?.());
     }
     live.mounted = true;
     live.stage.update(engineOptions(options));
@@ -481,11 +560,18 @@ export function useStage(intent: StageIntent, options: StageEngineOptions = {}):
     // a frame the host never asked for.
     for (const [name, value] of Object.entries(intentRef.current)) {
       if (live.registered.has(name)) continue;
+      if (options.path !== undefined && (name === "x" || name === "y" || name === "pathRotation")) continue;
       // Text always goes to a value track. Compat also routes numeric values
       // through it so a later percentage/calc target can take over; the ordinary
       // Stage keeps the numeric path unless cssValueTracks is enabled.
-      if (typeof value === "string" || (options.cssValueTracks === true && typeof value === "number")) {
-        live.stage.valueTrack(bindValueTrack(name, value, () => intentRef.current));
+      const pathDrawing = live.stage.element.namespaceURI === "http://www.w3.org/2000/svg" && (name === "pathLength" || name === "pathSpacing" || name === "pathOffset");
+      const textSequence = Array.isArray(value) && value.some((stop) => typeof stop === "string" || stop === null);
+      if (typeof value === "string" || textSequence || (options.cssValueTracks === true && typeof value === "number" && !pathDrawing)) {
+        const first = Array.isArray(value) ? value[0] : value;
+        const initial = first === null || first === undefined
+          ? readDOMValue(element, name, formatDOMValue(name, neutralStageValue(name)))
+          : first;
+        live.stage.valueTrack(bindValueTrack(name, initial, () => intentRef.current, () => optionsRef.current, element.namespaceURI === "http://www.w3.org/2000/svg"));
       } else if (typeof value === "number") {
         live.stage.track(bindTrack(name, value, () => intentRef.current));
       } else {
@@ -493,7 +579,7 @@ export function useStage(intent: StageIntent, options: StageEngineOptions = {}):
         // resting target. Timing comes from the property's policy source —
         // the same place a scalar target's duration and easing live.
         const timing = () => keyframeTiming(optionsRef.current.policies?.[name] ?? optionsRef.current.policy);
-        live.stage.track(bindKeyframesTrack(name, () => intentRef.current, timing));
+        live.stage.track(bindKeyframesTrack(name, () => intentRef.current, timing, () => optionsRef.current));
       }
       live.registered.add(name);
       added = true;

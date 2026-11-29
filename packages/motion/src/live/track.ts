@@ -102,9 +102,10 @@ export function createTrack(spec: TrackSpec, deps?: TrackDeps): Track {
   // so a new array with the same last stop still counts as a change. The
   // policy's ease/duration are part of the signature too — a transition that
   // retimes the same stops should replay them.
-  let keyframesSignature: string | undefined;
   const signatureOf = (policy: { readonly values: readonly number[]; readonly times?: readonly number[]; readonly durationMs?: number; readonly ease?: unknown }): string =>
-    policy.values.join(",") + "|" + (policy.times ?? []).join(",") + "|" + String(policy.durationMs) + "|" + String(policy.ease);
+    policy.values.join(",") + "|" + (policy.times ?? []).join(",") + "|" + String(policy.durationMs) + "|" + String(policy.ease) + "|" + String(spec.keyframeRevision?.());
+  const initialKeyframes = spec.settleKeyframes === true ? spec.keyframes?.() : undefined;
+  let keyframesSignature = initialKeyframes === undefined ? undefined : signatureOf(initialKeyframes);
 
   const track: Track = {
     name: spec.name,

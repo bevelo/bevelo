@@ -1,4 +1,5 @@
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
+
   /* A list whose rows can be dragged into a new order. Rows are plain blocks
      the host draws; the list only marks the row being carried and the row it
      would land on. */
@@ -19,7 +20,7 @@
     }
   }
 
-  [role="list"][data-orientation] > [role="listitem"][data-id] {
+  [role="list"][data-orientation]>[role="listitem"][data-id] {
     box-sizing: border-box;
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius-row);

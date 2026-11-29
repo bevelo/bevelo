@@ -69,6 +69,43 @@ export function applySort(
   return order;
 }
 
+
+/**
+ * The order after moving a selected block onto the active item's target.
+ *
+ * The active item is the only collision participant; the rest of `ids` is cargo
+ * travelling with it. The block keeps the order it already had in the list,
+ * because a selection is a set and a reorder is a sequence. Direction is the
+ * same rule applySort uses for one item: moving down inserts after the target,
+ * moving up inserts before it. A target inside the cargo is not a target at
+ * all, because the row the group is carrying cannot also be the gap it enters.
+ */
+export function applyMultiSort(
+  order: readonly string[],
+  activeId: string,
+  overId: string,
+  ids: readonly string[],
+): string[] {
+  const activeIndex = order.indexOf(activeId);
+  const overIndex = order.indexOf(overId);
+  if (activeIndex < 0 || overIndex < 0 || activeIndex === overIndex) return [...order];
+
+  const known = new Set(order);
+  const cargo = new Set(ids.filter((id) => known.has(id)));
+  cargo.add(activeId);
+  if (cargo.has(overId)) return [...order];
+  const travelling = order.filter((id) => cargo.has(id));
+  const remaining = order.filter((id) => !cargo.has(id));
+  const target = remaining.indexOf(overId);
+  if (target < 0) return [...order];
+  const insertion = activeIndex < overIndex ? target + 1 : target;
+  return [
+    ...remaining.slice(0, insertion),
+    ...travelling,
+    ...remaining.slice(insertion),
+  ];
+}
+
 /** What a sorting strategy is asked: indices into the measured list, and the rects. */
 export interface SortingInput {
   /** The measured rects in item (document) order. */

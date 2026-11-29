@@ -273,6 +273,7 @@ describe("inlineEditStep", () => {
       initial: "Old",
       reason: "imperative",
       typed: false,
+      saving: null,
       rejected: false,
     });
     expect(start.intent).toBeUndefined();
@@ -315,23 +316,37 @@ describe("inlineEditStep", () => {
   it("asks the host to save a changed value and stays editing until it answers", () => {
     const changed = inlineEditStep(start.phase, { kind: "change", text: "New" });
     const saving = inlineEditStep(changed.phase, { kind: "save", reason: "enter-key" });
-    expect(saving.phase.kind).toBe("editing");
+    expect(saving.phase.kind === "editing" && saving.phase.saving).toBe("enter-key");
     expect(saving.intent).toEqual({ kind: "save", id: "row-1", text: "New", reason: "enter-key" });
+  });
+
+  it("freezes the draft and ignores another save while the first one is pending", () => {
+    const changed = inlineEditStep(start.phase, { kind: "change", text: "New" });
+    const saving = inlineEditStep(changed.phase, { kind: "save", reason: "enter-key" });
+    expect(inlineEditStep(saving.phase, { kind: "change", text: "Newer" }).phase).toBe(saving.phase);
+    const again = inlineEditStep(saving.phase, { kind: "save", reason: "enter-key" });
+    expect(again.phase).toBe(saving.phase);
+    expect(again.intent).toBeUndefined();
   });
 
   it("closes once the host accepts, and stays open with a mark when it refuses", () => {
     const changed = inlineEditStep(start.phase, { kind: "change", text: "New" });
-    const rejected = inlineEditStep(changed.phase, { kind: "settle", accepted: false });
+    expect(inlineEditStep(changed.phase, { kind: "settle", accepted: false }).phase).toBe(changed.phase);
+    const saving = inlineEditStep(changed.phase, { kind: "save", reason: "enter-key" });
+    const rejected = inlineEditStep(saving.phase, { kind: "settle", accepted: false });
     expect(rejected.phase.kind === "editing" && rejected.phase.rejected).toBe(true);
+    expect(rejected.phase.kind === "editing" && rejected.phase.saving).toBeNull();
     expect(rejected.intent).toBeUndefined();
-    const accepted = inlineEditStep(rejected.phase, { kind: "settle", accepted: true });
+    const retry = inlineEditStep(rejected.phase, { kind: "save", reason: "enter-key" });
+    const accepted = inlineEditStep(retry.phase, { kind: "settle", accepted: true });
     expect(accepted.phase).toBe(IDLE_INLINE_EDIT);
-    expect(accepted.intent).toEqual({ kind: "close", id: "row-1", reason: "imperative" });
+    expect(accepted.intent).toEqual({ kind: "close", id: "row-1", reason: "enter-key" });
   });
 
   it("clears the refusal mark when the reader types again", () => {
     const changed = inlineEditStep(start.phase, { kind: "change", text: "New" });
-    const rejected = inlineEditStep(changed.phase, { kind: "settle", accepted: false });
+    const saving = inlineEditStep(changed.phase, { kind: "save", reason: "enter-key" });
+    const rejected = inlineEditStep(saving.phase, { kind: "settle", accepted: false });
     const again = inlineEditStep(rejected.phase, { kind: "change", text: "Newer" });
     expect(again.phase.kind === "editing" && again.phase.rejected).toBe(false);
   });

@@ -11,9 +11,6 @@ ToggleGroup is a row of toggle buttons that are each pressed or not, with one ta
 
 `items` is the button list — `{ value, label }` rows with optional `disabled` and `icon`. `type` is `"single"` (the default — one pressed at a time, like a radio set but announced as toggles) or `"multiple"` (any combination stays pressed). `defaultValue` seeds the pressed list, `value` makes it controlled, `onValueChange` reports the next list, `orientation` picks the arrow axis, and `label` names the group.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
 ```tsx
 <ToggleGroup
   label="Text style"
@@ -26,35 +23,6 @@ ToggleGroup is a row of toggle buttons that are each pressed or not, with one ta
   onValueChange={(values) => console.log(values)}
 />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<ToggleGroup label="Text style" :default-value="['bold']" :items="styles" :on-value-change="changed" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<ToggleGroup label="Text style" defaultValue={["bold"]} items={styles} onValueChange={changed} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<ToggleGroup
-  label="Text style"
-  items={styles}
-  defaultValue={["bold"]}
-  onValueChange={(values) => console.log(values)}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <Callout>
 Web components do not ship a toggle-group element yet; the snippets cover React, Vue, Svelte and Solid.

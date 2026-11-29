@@ -1,9 +1,8 @@
 /* adapted: --shadow-1 -> --shadow-card (1); [data-slot="stack"] -> :is([data-slot="stack"], .stack) (1); [data-pressed] -> [data-state="on"] (1); [data-open] -> [data-state="open"] (1). Reference names stay in :is() lists so the rule still applies if an element gains the reference hook. */
-@scope ([data-example], [data-ui-kit-layer-root]) {
+@scope ([data-example], [data-example]) {
+
   /* The formatting toolbar spans the notes field below it, like an editor's. */
-  :scope[data-example="toolbar/controller"]
-    :is([data-slot="stack"], .stack)
-    > [data-slot="toolbar"] {
+  :scope[data-example="toolbar/controller"] :is([data-slot="stack"], .stack)>[data-slot="toolbar"] {
     width: 100%;
   }
 
@@ -36,14 +35,11 @@
       outline-offset: 0;
     }
 
-    &
-      :is(
-        [data-slot="toolbar-button"],
-        [data-slot="toolbar-link"],
-        [data-slot="toggle"],
-        [data-slot="menu-trigger"],
-        [data-slot="select-trigger"]
-      ):not(:is([data-slot="menu-content"], [data-slot="select-content"]) *) {
+    & :is([data-slot="toolbar-button"],
+      [data-slot="toolbar-link"],
+      [data-slot="toggle"],
+      [data-slot="menu-trigger"],
+      [data-slot="select-trigger"]):not(:is([data-slot="menu-content"], [data-slot="select-content"]) *) {
       display: inline-flex;
       flex-shrink: 0;
       align-items: center;
@@ -60,10 +56,8 @@
       font-weight: 500;
       text-decoration: none;
 
-      &:is([aria-label], [aria-labelledby]):has(
-          > svg:only-child,
-          > [data-slot="toggle-icon"]:only-child
-        ) {
+      &:is([aria-label], [aria-labelledby]):has(> svg:only-child,
+        > [data-slot="toggle-icon"]:only-child) {
         width: var(--size-sm);
         padding: 0;
       }
@@ -87,7 +81,7 @@
         color: var(--line-disabled);
       }
 
-      & > svg:last-child:not(:only-child) {
+      &>svg:last-child:not(:only-child) {
         color: var(--muted);
       }
     }
@@ -104,11 +98,8 @@
       font-variant-numeric: tabular-nums;
     }
 
-    &
-      :is([data-slot="toolbar-input"], [data-slot="number-input-group"]):not(
-        :focus-visible,
-        :has(:focus-visible)
-      ) {
+    & :is([data-slot="toolbar-input"], [data-slot="number-input-group"]):not( :focus-visible,
+      :has(:focus-visible)) {
       box-shadow: inset 0 0 0 1px var(--line-faint);
 
       &:hover:not(:disabled, [data-disabled]) {
@@ -133,11 +124,8 @@
         flex: none;
       }
 
-      &
-        :is(
-          [data-slot="number-input-decrement"],
-          [data-slot="number-input-increment"]
-        ) {
+      & :is([data-slot="number-input-decrement"],
+        [data-slot="number-input-increment"]) {
         min-width: 26px;
         height: 26px;
         border-radius: calc(var(--radius-row) - 2px);
@@ -145,10 +133,8 @@
     }
   }
 
-  :is(
-    [data-slot="toolbar-group"],
-    [data-slot="toolbar"] [data-slot="toggle-group"]
-  ) {
+  :is([data-slot="toolbar-group"],
+    [data-slot="toolbar"] [data-slot="toggle-group"]) {
     display: flex;
     align-items: center;
     gap: 2px;

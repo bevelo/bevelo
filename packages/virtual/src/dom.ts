@@ -5,6 +5,7 @@ import { DEFAULT_OVERSCAN, computeRange, type Range, type RangeIndex, type Range
 import { createSizeIndex } from "./measure";
 import type { SizeIndex } from "./measure";
 import { clampIndex, isSize, normalizeCount, normalizeLength, sanitizeSize } from "./sizes";
+import { observeViewport } from "./viewport";
 
 /**
  * Frame driver, structurally identical to `@ui-kit/motion`'s `Scheduler`.
@@ -239,7 +240,6 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
   const axis = createAxis(element, options.horizontal === true);
 
   let destroyed = false;
-  let pendingFrame: number | undefined;
   let lastRange: Range | undefined;
   // End-anchor bookkeeping: what the previous update saw, so this one can tell an
   // append (count grew) from a resize (total grew). "Was the viewport at the end"
@@ -501,21 +501,10 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
     lastTotal = ensureIndex(count).total();
   };
 
-  // Coalesce: while a frame is queued every further scroll event is dropped,
-  // because the frame will read the final scrollTop when it runs. The alternative
-  // (a range computation per event) is what makes older virtualisers stutter on
-  // momentum scrolling.
-  const onScroll = (): void => {
-    if (destroyed || pendingFrame !== undefined) return;
-    pendingFrame = scheduler.request(() => {
-      pendingFrame = undefined;
-      update();
-    });
-  };
-
-  element.addEventListener("scroll", onScroll, { passive: true });
-
-  const observer = observeViewport(element, update);
+  const stopObserving = observeViewport(element, {
+    scheduler,
+    onViewport: () => update(),
+  });
 
   /**
    * The scroll offset that puts an item where `align` asks.
@@ -604,17 +593,12 @@ export function createVirtualizer(element: HTMLElement, options: VirtualizerOpti
   const destroy = (): void => {
     if (destroyed) return;
     destroyed = true;
-    element.removeEventListener("scroll", onScroll);
-    observer?.disconnect();
+    stopObserving();
     // Every row observer this virtualizer installed goes with it; a host that keeps a
     // measured element mounted after the list is torn down must not keep paying for it.
     for (const entry of observers.values()) entry.stop();
     observers.clear();
     sizes.clear();
-    if (pendingFrame !== undefined) {
-      scheduler.cancel(pendingFrame);
-      pendingFrame = undefined;
-    }
   };
 
   /**
@@ -812,22 +796,6 @@ function constantSize(size: number): (index: number) => number {
 
 function constantCount(count: number): () => number {
   return () => count;
-}
-
-/**
- * Observes the element's own box. Without ResizeObserver (jsdom, older embedders)
- * the virtualizer still works; the consumer drives `update()` after its own
- * layout changes. Rejected alternative: a window `resize` listener, which misses
- * every container-driven resize (a sidebar collapsing, a split pane dragging).
- */
-function observeViewport(element: HTMLElement, onResize: () => void): ResizeObserver | undefined {
-  const Constructor = typeof ResizeObserver === "undefined" ? undefined : ResizeObserver;
-  if (Constructor === undefined) return undefined;
-  const observer = new Constructor(() => {
-    onResize();
-  });
-  observer.observe(element);
-  return observer;
 }
 
 function sameRange(previous: Range, next: Range): boolean {

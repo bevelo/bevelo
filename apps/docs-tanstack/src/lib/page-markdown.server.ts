@@ -1,7 +1,7 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { isDocsFramework } from "./example-data";
-import { frameworkExampleSource, reactExampleSource } from "./frameworks";
+import { frameworkVariantSource, reactVariantSource } from "./frameworks";
 import { referenceRows } from "./props";
 import { registryComponent, registryComponents, type RegistryComponent } from "./registry";
 
@@ -71,10 +71,43 @@ function statsMarkdown(): string {
   return String(registryComponents.length) + " components, " + String(examples) + " examples, every one generated from the registry.";
 }
 
+function attribute(source: string, name: string): string | undefined {
+  const match = new RegExp("\\b" + name + "=\\{?[\"']([^\"'}]+)[\"']\\}?").exec(source);
+  return match?.[1];
+}
+
+function exampleMarkdown(name: string, framework: string | undefined): string | undefined {
+  const slash = name.indexOf("/");
+  if (slash <= 0) {
+    return undefined;
+  }
+  const component = name.slice(0, slash);
+  const variant = name.slice(slash + 1);
+  const id = component + "-" + variant;
+  const source =
+    framework === undefined || framework === "react"
+      ? (() => {
+          const code = reactVariantSource(component, id);
+          return code === undefined ? undefined : { code, lang: "tsx" };
+        })()
+      : frameworkVariantSource(component, framework, id);
+  if (source === undefined) {
+    return undefined;
+  }
+  return "```" + source.lang + "\n" + source.code + "\n```";
+}
+
 function authoredMarkdown(page: AuthoredPage): string {
   const card = /<Card\s+title="([^"]*)"\s+href="([^"]*)"\s*>([\s\S]*?)<\/Card>/g;
+  const example = /<ComponentExample\s+([\s\S]*?)\/>/g;
   const body = outsideCode(page.body.replace(/\r\n?/g, "\n"), (prose) =>
     prose
+      .replace(example, (_match, attrs: string) => {
+        const name = attribute(attrs, "name");
+        const markdown = name === undefined ? undefined : exampleMarkdown(name, attribute(attrs, "framework"));
+        const caption = attribute(attrs, "caption");
+        return [markdown, caption].filter((part) => part !== undefined && part !== "").join("\n\n");
+      })
       .replace(/<Stats\s*\/>/g, () => statsMarkdown())
       .replace(/<ComponentIndex[^>]*\/>/g, () => componentIndexMarkdown())
       .replace(/<\/?Cards>/g, "")
@@ -84,6 +117,46 @@ function authoredMarkdown(page: AuthoredPage): string {
       }),
   );
   return heading(page) + body.replace(/^\s*\n/, "").replace(/\s*$/, "") + "\n";
+}
+
+function orderedMdxFiles(dir: string): string[] {
+  const entries = readdirSync(dir, { withFileTypes: true });
+  const names = entries.map((entry) => entry.name.replace(/\.mdx$/, ""));
+  let ordered: string[] = [];
+  const metaFile = path.join(/* turbopackIgnore: true */ dir, "meta.json");
+  if (existsSync(metaFile)) {
+    const meta = JSON.parse(readFileSync(metaFile, "utf8")) as { pages?: unknown };
+    if (Array.isArray(meta.pages)) {
+      ordered = meta.pages.filter((page): page is string => typeof page === "string" && !page.startsWith("---"));
+    }
+  }
+  for (const name of names) {
+    if (name !== "meta.json" && !ordered.includes(name)) {
+      ordered.push(name);
+    }
+  }
+  const files: string[] = [];
+  for (const name of ordered) {
+    const file = path.join(/* turbopackIgnore: true */ dir, name + ".mdx");
+    if (entries.some((entry) => entry.isFile() && entry.name === name + ".mdx") && existsSync(file)) {
+      files.push(file);
+      continue;
+    }
+    const child = path.join(/* turbopackIgnore: true */ dir, name);
+    if (entries.some((entry) => entry.isDirectory() && entry.name === name)) {
+      files.push(...orderedMdxFiles(child));
+    }
+  }
+  return files;
+}
+
+function sectionMarkdown(section: string): string | undefined {
+  const dir = path.join(/* turbopackIgnore: true */ contentDir, section);
+  if (!existsSync(dir)) {
+    return undefined;
+  }
+  const pages = orderedMdxFiles(dir).map((file) => authoredMarkdown(frontmatter(readFileSync(file, "utf8"))).trimEnd());
+  return pages.length === 0 ? undefined : pages.join("\n\n---\n\n") + "\n";
 }
 
 function tableCell(value: string): string {
@@ -107,41 +180,27 @@ function componentMarkdown(doc: RegistryComponent, framework?: string): string {
   if (doc.spec !== undefined) {
     facts.push(doc.spec);
   }
-  facts.push(String(doc.examples.length) + (doc.examples.length === 1 ? " example" : " examples"));
+  const examples = doc.examples.flatMap((example) => {
+    const source =
+      framework === undefined || framework === "react"
+        ? (() => {
+            const code = reactVariantSource(doc.name, example.id);
+            return code === undefined ? undefined : { code, lang: "tsx" };
+          })()
+        : frameworkVariantSource(doc.name, framework, example.id);
+    return source === undefined ? [] : [{ example, source }];
+  });
+  facts.push(String(examples.length) + (examples.length === 1 ? " example" : " examples"));
   if (doc.keyboard !== undefined && doc.keyboard.length > 0) {
     facts.push(String(doc.keyboard.length) + " keyboard interactions");
   }
   lines.push(facts.join(" · "), "");
 
-  const ids = doc.examples.map((example) => example.id);
-  const source =
-    framework === undefined || framework === "react"
-      ? (() => {
-          const code = reactExampleSource(doc.name, ids);
-          return code === undefined ? undefined : { code, lang: "tsx" };
-        })()
-      : frameworkExampleSource(doc.name, framework, ids);
-  const first = doc.examples[0];
-  if (first !== undefined) {
+  if (examples.length > 0) {
     lines.push("## Examples", "");
-    if (source === undefined) {
-      lines.push("The example source is not available as a single file; read the page for it.", "");
-    } else {
-      lines.push(
-        "### " + first.title,
-        "",
-        first.description,
-        "",
-        "```" + source.lang,
-        ...source.code.split("\n"),
-        "```",
-        "",
-      );
-      for (const example of doc.examples.slice(1)) {
-        lines.push("### " + example.title, "", example.description, "");
-      }
-      const home = "/docs/" + (framework ?? "react") + "/components/" + doc.name;
-      lines.push("The rest of the examples are on the page: [" + home + "](" + home + ").", "");
+    for (const { example, source } of examples) {
+      lines.push("### " + example.title, "", example.description, "");
+      lines.push("```" + source.lang, ...source.code.split("\n"), "```", "");
     }
   }
 
@@ -192,19 +251,28 @@ function componentMarkdown(doc: RegistryComponent, framework?: string): string {
  * the authored file for everything else.
  */
 export function pageMarkdown(slug: string[]): string | undefined {
-  const [section, name, componentName] = slug;
+  // The web adapter's short name appears in agent prompts and package docs as
+  // web.md; the site's section is web-components. Both names are the same page.
+  const normalized = slug[0] === "web" ? ["web-components", ...slug.slice(1)] : slug;
+  const [section, name, componentName] = normalized;
   // Both the shared /docs/components/<name> page and each framework's
   // /docs/<framework>/components/<name> page document the same component; the
   // registry's markdown is the component's, whichever section asked for it.
-  const frameworkSlug = slug.length === 3 && isDocsFramework(section) && name === "components" ? section : undefined;
+  const frameworkSlug = normalized.length === 3 && isDocsFramework(section) && name === "components" ? section : undefined;
   const componentNameSlug =
-    slug.length === 2 && section === "components" ? name : frameworkSlug === undefined ? undefined : componentName;
+    normalized.length === 2 && section === "components" ? name : frameworkSlug === undefined ? undefined : componentName;
   const component = componentNameSlug === undefined ? undefined : registryComponent(componentNameSlug);
   if (component !== undefined) {
     return componentMarkdown(component, frameworkSlug);
   }
+  if (
+    normalized.length === 1 &&
+    (section === "core" || section === "agents" || section === "guides")
+  ) {
+    return sectionMarkdown(section);
+  }
   // A folder's page is its index.mdx, like src/content/docs/react/components/index.mdx.
-  const base = path.join(/* turbopackIgnore: true */ contentDir, ...(slug.length === 0 ? ["index"] : slug));
+  const base = path.join(/* turbopackIgnore: true */ contentDir, ...(normalized.length === 0 ? ["index"] : normalized));
   const file = [base + ".mdx", path.join(/* turbopackIgnore: true */ base, "index.mdx")].find(
     (candidate) => existsSync(candidate),
   );

@@ -9,19 +9,18 @@ Dialog is one modal panel over the page, for a decision or a short form that mus
 
 ## Usage
 
-`open` is the controlled prop and `onOpenChange` reports every request as `(open, reason)`. `label` names the panel and `description` wires supporting text to `aria-describedby`; `children` is the panel's body.
-
-<FrameworkTabs>
-<FrameworkTab value="react">
+`open` is the controlled prop and `onOpenChange(open, details)` reports every request; `details.reason` names the cause, `details.event` the DOM event behind it, and `details.cancel()` keeps the current open when the dialog owns it. `label` names the panel and `description` wires supporting text to `aria-describedby`; `children` is the panel's body. The data-driven form is exported as `DialogData`; the compound `Dialog` below is the same machine with the chrome written as parts.
 
 ```tsx
+import { DialogData as Dialog } from "@ui-kit/react";
+
 const [open, setOpen] = useState(false);
 
 <button type="button" onClick={() => setOpen(true)}>Open settings</button>
 <Dialog
   open={open}
-  onOpenChange={(next, reason) => {
-    console.log(next, reason);
+  onOpenChange={(next, details) => {
+    console.log(next, details.reason);
     setOpen(next);
   }}
   label="Settings"
@@ -30,90 +29,6 @@ const [open, setOpen] = useState(false);
   <p>Theme, notifications and storage live here.</p>
 </Dialog>
 ```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<script setup>
-const open = ref(false);
-function changed(next, reason) {
-  console.log(next, reason);
-  open.value = next;
-}
-</script>
-
-<template>
-  <button type="button" @click="open = true">Open settings</button>
-  <Dialog
-    :open="open"
-    :on-open-change="changed"
-    label="Settings"
-    description="These changes apply to this document only."
-  >
-    <p>Theme, notifications and storage live here.</p>
-  </Dialog>
-</template>
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<script>
-  let open = $state(false);
-  function changed(next, reason) {
-    console.log(next, reason);
-    open = next;
-  }
-</script>
-
-<button type="button" onclick={() => (open = true)}>Open settings</button>
-<Dialog {open} onOpenChange={changed} label="Settings" description="These changes apply to this document only.">
-  <p>Theme, notifications and storage live here.</p>
-</Dialog>
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-const [open, setOpen] = createSignal(false);
-
-<button type="button" onClick={() => setOpen(true)}>Open settings</button>
-<Dialog
-  open={open()}
-  onOpenChange={(next, reason) => {
-    console.log(next, reason);
-    setOpen(next);
-  }}
-  label="Settings"
-  description="These changes apply to this document only."
->
-  <p>Theme, notifications and storage live here.</p>
-</Dialog>
-```
-
-</FrameworkTab>
-<FrameworkTab value="web">
-
-```ts
-import { UiDialogElement } from "@ui-kit/web/elements/dialog";
-
-const dialog = new UiDialogElement();
-dialog.label = "Settings";
-dialog.description = "These changes apply to this document only.";
-dialog.innerHTML = "<p>Theme, notifications and storage live here.</p>";
-dialog.addEventListener("ui-open-change", (event) => {
-  const [next, reason] = (event as CustomEvent).detail as [boolean, string];
-  console.log(next, reason);
-});
-root.append(dialog);
-dialog.api.open();
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <ComponentExample name="dialog/basic"
   caption={"The host owns the open value and the dialog reports each request with the reason it happened. The panel stays mounted while closed and is hidden with the hidden attribute."} />
@@ -122,7 +37,7 @@ A controlled host must write the prop back: `onOpenChange` reports the request, 
 
 ## Dismissal
 
-Every close arrives with a reason: `"escape-key"`, `"outside-press"`, `"close-press"` for a close control the host renders, and `"imperative"` for the api or a button calling `api.close()`. `dismissible={false}` defers rather than blocks: Escape is left unprevented and an outside press is not swallowed, so a page shortcut or the page beneath still sees the gesture — nothing closes and nothing is reported.
+Every close arrives with a reason: `"escape-key"`, `"outside-press"`, `"close-press"` for a close control the host renders, and `"imperative"` for an outside call. `dismissible={false}` defers rather than blocks: Escape is left unprevented and an outside press is not swallowed, so a page shortcut or the page beneath still sees the gesture — nothing closes and nothing is reported.
 
 <ComponentExample name="dialog/deferred-dismissal"
   caption={"With dismissible=false, Escape and outside presses are not handled at all: the layer leaves them to the page, nothing is reported, and only the host's own control closes the panel."} />
@@ -134,16 +49,33 @@ Every close arrives with a reason: `"escape-key"`, `"outside-press"`, `"close-pr
 <ComponentExample name="dialog/initial-focus"
   caption={"initialFocus decides what receives focus when the panel opens: the first tabbable inside, the panel itself, or nothing at all. A panel with no tabbable content still takes focus with tabindex=-1, so it is never a tab stop."} />
 
-## Uncontrolled and the Api
+## From Outside the Panel
 
-Without `open`, the machine keeps its own state and every adapter exposes the same imperative surface — `api.open()`, `api.close()`, `api.toggle()` and `api.isOpen()` — which reports through the same `onOpenChange` channel with reason `"imperative"`.
+A dialog's open value is not only a field's job: an outside button requests the same change a dismissal does, through the same `onOpenChange` channel, and the report carries `"imperative"` as the reason. A controlled host can therefore drive the panel from anywhere — a toolbar button, a menu item, a row in a table — while the machine still owns the trap, the inert page and the focus that goes back.
 
 <ComponentExample name="dialog/uncontrolled"
-  caption={"Without an open prop the dialog tracks itself. The ref gives the host the api, so a button outside can open it and Escape closes it without the host doing anything."} />
+  caption={"The host owns the open value and drives it from two controls. Escape closes the dialog through the same onOpenChange channel a button uses, and every request arrives with the reason it happened — here, \"imperative\" for the buttons."} />
 
 ## The Compound Parts
 
-`DialogTrigger`, `DialogContent`, `DialogTitle`, `DialogDescription` and `DialogClose` compose the same panel as ordinary content: the trigger clones the host's element and writes `aria-haspopup`/`aria-expanded` onto it, the title and description get ids the panel's `aria-labelledby`/`aria-describedby` point at, and a `DialogClose` closes with reason `"close-press"`. The panel portals into the shared layer root, so a kit `Button` can sit in the actions row.
+`Dialog` is also a compound root: `DialogTrigger`, `DialogContent`, `DialogTitle`, `DialogDescription`, `DialogActions` and `DialogClose` compose the same panel as ordinary content. The trigger clones the host's one element and writes `aria-haspopup`/`aria-expanded` onto it, the title and description get ids the panel's `aria-labelledby`/`aria-describedby` point at, the actions are a row at the end, and a `DialogClose` closes with reason `"close-press"`. The panel portals into the shared layer root, so a kit `Button` can sit in the actions row.
+
+```tsx
+<Dialog onOpenChange={(open, reason) => log(open, reason)}>
+  <DialogTrigger>
+    <button type="button">Open settings</button>
+  </DialogTrigger>
+  <DialogContent label="Settings">
+    <DialogTitle>Settings</DialogTitle>
+    <DialogDescription>These changes apply to this document only.</DialogDescription>
+    <p>Theme, notifications and storage live here.</p>
+    <DialogActions>
+      <DialogClose>Cancel</DialogClose>
+      <DialogClose>Save</DialogClose>
+    </DialogActions>
+  </DialogContent>
+</Dialog>
+```
 
 <ComponentExample name="dialog/compound"
   caption={"DialogTrigger is the host's own button. DialogTitle, DialogDescription and DialogActions are read into the panel, and the panel's aria-labelledby and aria-describedby point at the title and description; either DialogClose closes it."} />

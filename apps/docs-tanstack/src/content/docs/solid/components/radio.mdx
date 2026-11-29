@@ -15,39 +15,6 @@ Web components do not ship a radio element yet; the snippets below cover React, 
 
 `items` is the list — `{ value, label }` rows with optional `disabled`, `icon` and `description`. `label` names the group, `defaultValue` seeds it, and `onValueChange` reports the chosen value.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<Radio
-  label="Plan"
-  items={[
-    { value: "free", label: "Free" },
-    { value: "standard", label: "Standard" },
-    { value: "pro", label: "Pro" },
-  ]}
-  defaultValue="standard"
-  onValueChange={(value) => console.log(value)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<Radio label="Plan" default-value="standard" :items="plans" :on-value-change="changed" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<Radio label="Plan" defaultValue="standard" items={plans} onValueChange={changed} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
 ```tsx
 <Radio
   label="Plan"
@@ -56,9 +23,6 @@ Web components do not ship a radio element yet; the snippets below cover React, 
   onValueChange={(value) => console.log(value)}
 />
 ```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <ComponentExample name="radio/basic"
   caption={"An uncontrolled vertical group that starts on Standard. The log shows each change; ArrowUp and ArrowDown walk the list and wrap at the ends."} />
@@ -75,51 +39,11 @@ Tab enters the group at the checked radio, or at the first enabled one when noth
 
 A present `value` makes the group controlled: arrows still move focus and report through `onValueChange`, but the check mark only moves when the host writes `value` back. `defaultValue` seeds the uncontrolled case.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-const [value, setValue] = useState("standard");
-
-<Radio label="Plan" items={plans} value={value} onValueChange={setValue} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<script setup>
-const value = ref("standard");
-function changed(next) {
-  value.value = next;
-}
-</script>
-
-<Radio label="Plan" :items="plans" :value="value" :on-value-change="changed" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<script>
-  let value = $state("standard");
-</script>
-
-<Radio label="Plan" items={plans} value={value} onValueChange={(next) => (value = next)} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
 ```tsx
 const [value, setValue] = createSignal("standard");
 
 <Radio label="Plan" items={plans} value={value()} onValueChange={setValue} />
 ```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <ComponentExample name="radio/controlled"
   caption={"The host owns the selection, so it can also clear it from outside. Clearing leaves no radio checked, and the group still has exactly one tab stop on its first enabled radio."} />

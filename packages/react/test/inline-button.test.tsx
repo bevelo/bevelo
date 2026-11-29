@@ -48,10 +48,28 @@ describe("InlineButton", () => {
     const el = host.querySelector("button") as HTMLElement;
     expect(el.hasAttribute("disabled")).toBe(true);
     expect(el.getAttribute("aria-disabled")).toBe("true");
+    expect(el.getAttribute("data-disabled")).toBe("");
+    // The inline surface has no content slot; a JSX child is still rendered by
+    // React, it just has no [data-slot=content] element around it.
+    expect(el.querySelector("[data-slot=content]")).toBeNull();
   });
 
-  it("the wrapper Button still portals host JSX into its slot", () => {
+  it("the wrapper Button portals host JSX into its content slot", () => {
     const host = mount(createElement(Button, { label: "x" }, createElement("b", null, "Bold")));
+    const slot = host.querySelector("button [data-slot=content]");
+    expect(slot).not.toBeNull();
+    expect(slot?.querySelector("b")?.textContent).toBe("Bold");
+  });
+
+  it("Button is the same single node, with description children", () => {
+    const host = mount(
+      createElement(Button, {
+        label: "x",
+        children: [{ tag: "b", children: ["Bold"] }],
+      }),
+    );
+    expect(host.children.length).toBe(1);
+    expect(host.querySelector("button")?.getAttribute("data-slot")).toBe("button");
     expect(host.querySelector("b")?.textContent).toBe("Bold");
   });
 });

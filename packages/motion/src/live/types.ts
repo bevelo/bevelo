@@ -16,6 +16,8 @@ import type { ValueTrack, ValueTrackSpec } from "./bundle";
 export interface TrackSpec {
   /** The property it drives: a transform channel (x, scale), or a CSS property (opacity). */
   readonly name: string;
+  /** Internal input tracks can feed derived values without becoming a CSS property. */
+  readonly write?: boolean;
   /** The desired value right now. Read once per frame; a change re-segments from continuity. */
   readonly intent: () => number;
   /**
@@ -27,6 +29,10 @@ export interface TrackSpec {
    * on the next render replays the path without re-registering the track.
    */
   readonly keyframes?: () => KeyframesPolicy | undefined;
+  /** Distinguishes an intentional replay from an equal array on a new render. */
+  readonly keyframeRevision?: () => string | number;
+  /** On initial=false, mount at the resting stop instead of playing the mount sequence. */
+  readonly settleKeyframes?: boolean;
   /** How to travel. Defaults to the policy of the stage, then to the role's default. */
   readonly policy?: Policy | ResolvedPolicy;
   /** Which family the property belongs to; decides the default policy. */
@@ -220,8 +226,12 @@ export interface Stage {
    * called from teardown and demotion paths that must not throw.
    */
   adopt(name: string, value: number): void;
+  /** Move a live channel to a gesture's value without starting a new segment. */
+  jump(name: string, value: number | string): void;
   /** Registers a derived value. Inputs must already exist; a cycle throws. */
   derived(name: string, inputs: readonly string[], compute: (values: Readonly<Record<string, number>>) => number | string): DerivedTrack;
+  /** The last sampled value of a track, or undefined when the stage does not own that name. */
+  value(name: string): number | string | undefined;
   /** Writes the current values to the DOM. Runs in the write beat. */
   flush(): void;
   /** The static style for the current intent, with no animation: the server render, reduced motion, a test. */

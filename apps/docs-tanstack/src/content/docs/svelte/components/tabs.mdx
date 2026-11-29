@@ -11,67 +11,9 @@ Tabs is a `tablist` with one panel per tab and a single tab stop — the APG tab
 
 `items` is the tab list — `{ value, label }` rows with optional `disabled`, `icon` and `content`. `value`/`defaultValue` pick the selected tab and `onValueChange` reports the next one. `label` names the tablist.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<Tabs
-  label="Account"
-  items={[
-    { value: "profile", label: "Profile", content: [{ tag: "p", children: ["Profile settings"] }] },
-    { value: "security", label: "Security", content: [{ tag: "p", children: ["Password and sessions"] }] },
-  ]}
-  defaultValue="profile"
-  onValueChange={(value) => console.log(value)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<Tabs label="Account" default-value="profile" :items="tabs" :on-value-change="changed" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
 ```svelte
 <Tabs label="Account" defaultValue="profile" items={tabs} onValueChange={changed} />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Tabs
-  label="Account"
-  items={tabs}
-  defaultValue="profile"
-  onValueChange={(value) => console.log(value)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="web">
-
-```ts
-import { UiTabsElement } from "@ui-kit/web/elements/tabs";
-
-const tabs = new UiTabsElement();
-tabs.label = "Account";
-tabs.items = [
-  { value: "profile", label: "Profile" },
-  { value: "security", label: "Security" },
-];
-tabs.addEventListener("ui-change", (event) => {
-  console.log((event as CustomEvent).detail);
-});
-root.append(tabs);
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <ComponentExample name="tabs/basic"
   caption={"Uncontrolled tabs with defaultValue. Arrows move and select, Home and End jump to the ends, and the panels follow the selection."} />
@@ -92,32 +34,6 @@ Arrows move focus between enabled tabs — Left/Right on a horizontal tablist, U
 
 With `value` passed, the tabs render the host's value and every gesture reports the next one through `onValueChange`. A controlled value that names no enabled tab leaves **nothing** selected rather than quietly falling back; uncontrolled tabs do fall back to the first enabled tab. `defaultValue` seeds the uncontrolled case.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-const [value, setValue] = useState("profile");
-
-<Tabs label="Account" items={tabs} value={value} onValueChange={setValue} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<script setup>
-const value = ref("profile");
-function changed(next) {
-  value.value = next;
-}
-</script>
-
-<Tabs label="Account" :items="tabs" :value="value" :on-value-change="changed" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
 ```svelte
 <script>
   let value = $state("profile");
@@ -125,28 +41,6 @@ function changed(next) {
 
 <Tabs label="Account" items={tabs} value={value} onValueChange={(next) => (value = next)} />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-const [value, setValue] = createSignal("profile");
-
-<Tabs label="Account" items={tabs} value={value()} onValueChange={setValue} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="web">
-
-```ts
-tabs.value = "profile";
-tabs.addEventListener("ui-change", (event) => {
-  tabs.value = (event as CustomEvent).detail as string;
-});
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <ComponentExample name="tabs/controlled"
   caption={"The host owns the selected value: a press reports the next one, and the button below selects a tab without touching the tablist, which then renders the new selection."} />

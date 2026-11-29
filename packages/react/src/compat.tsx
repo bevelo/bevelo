@@ -99,8 +99,9 @@
 //     are facades: a value and a listener set. set() notifies synchronously. What a
 //     facade gained is `animate(to, {duration, ease})`: an ordinary tween over the value
 //     that calls set() per frame, with the same stop/finish handle useAnimate returns.
-//     What it still cannot do is drive a *track* — a stage's track reads host state, not
-//     a facade — so an animated facade moves whatever reads it and nothing else.
+//     A facade can also be the readout for an animated style channel: the stage's
+//     sampled value mirrors into it each frame, and the shared transform composer
+//     keeps one writer. It is still a facade, not Motion's full value graph.
 //     useTrack (re-exported here) is the real per-frame escape hatch.
 //
 //     useAnimate IS IMPLEMENTED: `[scopeRef, animate(element, keyframes, options)]`,
@@ -110,10 +111,10 @@
 //     numeric stops on the numeric driver, CSS text stops through per-segment
 //     mixValue.
 //
-//     The animate PROP also takes keyframe sequences: `animate={{ x: [0, 100, 50] }}`
-//     registers a keyframes track (TrackSpec.keyframes) that plays the stops and
-//     rests on the last. Numeric stops only — a text stop refuses, because a
-//     CSS-text keyframe needs per-segment mixValue the numeric track lacks.
+//     The animate PROP also takes keyframe sequences. Numeric stops use TrackSpec.keyframes;
+//     text stops use a value-track timeline with per-segment mixValue. A null stop reads
+//     the current CSS value, including measured width/height, and times/ease lists apply
+//     to both kinds.
 //
 //  2. TRANSITION UPDATES AT COMMIT. The stage keeps the element and current
 //     value, but each commit updates the policy used by the next retarget.
@@ -121,37 +122,35 @@
 //
 //  3. TRANSITION FIELDS THAT DO NOT EXIST HERE: elasticity, bounceStiffness,
 //     bounceDamping. when/times/ease lists are implemented, including real
-//     before/after-children schedules, delay/repeat and stagger direction.
+//     before/after-children schedules, delay/repeat and stagger direction. transition.path
+//     maps arc() onto a shared progress track and derived x/y/pathRotation channels.
 //
-//  4. EASE NAMES are the engine's own closed forms, a four-number bezier or a
-//     function. circIn/circOut/backIn/backOut/anticipate/spring are refused by name:
-//     there is no exact closed form here and a near neighbour would change the curve
-//     silently.
+//  4. EASE NAMES include the engine's closed forms and Motion's circ/back/anticipate
+//     aliases, a four-number bezier or a function. Unknown names still refuse.
 //
 //  5. TEXT TARGETS RUN ON VALUE TRACKS. x: "100%", color: "#fff", boxShadow:
 //     "0px 4px rgba(0,0,0,.2)" animate: the intent's string registers a value
 //     track (live/bundle.ts), which decomposes the value into numeric lanes and
-//     formats them back each frame. What remains refused: values that are not
-//     CSS text (objects, booleans) and keyframe sequences with non-numeric
-//     stops. Numeric and text targets may replace each other across commits;
+//     formats them back each frame. Text keyframes share the same track and mix each
+//     segment on one timeline; only values no lane can carry (objects, booleans) refuse.
+//     Numeric and text targets may replace each other across commits;
 //     incompatible CSS length units are measured at the DOM stage boundary.
 //
-//  6. DYNAMIC (function) VARIANTS throw: a variant whose value is a function of
-//     custom data has no name to resolve against the stage's one-policy-per-track
-//     model. Per-variant `transition` IS implemented — splitVariantBag lifts it
+//  6. DYNAMIC (function) VARIANTS receive custom data and resolve to a target before
+//     track registration. Per-variant `transition` IS implemented — splitVariantBag lifts it
 //     out of the target and the named variant's transition overrides the prop's.
 //
 //  7. VARIANT PROPAGATION IS IMPLEMENTED, narrowly. A parent whose `animate` is a
 //     *name* provides that name to its descendants (a context); a child with no
-//     `animate` of its own adopts it when its own bag defines it. What is not
-//     implemented is propagation of a target *object* and the custom/propagate
-//     props. String initial/exit labels propagate through the same context.
+//     `animate` of its own adopts it when its own bag defines it. Target objects do not
+//     propagate, as in the reference. custom and presence propagate feed the same context.
+//     String initial/exit labels propagate through the same context.
 //
 //  8. initial IS ONE TARGET, NOT PER-KEY HISTORY. It fires on mount only; a later
 //     animate change re-segments from continuity, never from a per-key from-value.
 //
-//  9. THE REMAINING PROP REFUSALS: dragListener, custom, inherit,
-//     transformTemplate, transitionEnd, onUpdate. whileFocus, onViewportEnter and
+//  9. THE REMAINING PROP REFUSALS: dragListener and inherit.
+//     transformTemplate and transitionEnd are implemented. whileFocus, onViewportEnter and
 //     onViewportLeave are IMPLEMENTED: focus reads the gesture state's
 //     :focus-visible answer, and the two viewport callbacks share whileInView's
 //     one observation — the entry argument is the observer's own where the
@@ -231,11 +230,9 @@
 //     for the exit, and a host that changes shared state mid-exit sees the frozen
 //     props until it settles.
 //
-// 13. useIsPresent IS EXPORTED: true outside AnimatePresence and through
-//     entering/present inside it, false once the key exits. usePresence is not:
-//     its safeToRemove seam needs a manual-completion path in the presence
-//     machine (a stageless exit settles on its own frame today), and exporting
-//     the tuple without it would promise a call that cannot work.
+// 13. useIsPresent and usePresence ARE EXPORTED. safeToRemove explicitly settles
+//     a manual exit through the presence machine; a stageless exit also settles
+//     on its own frame.
 //
 // 14. SENSORS: THE POINTER FAMILY AND THE KEYBOARD ONE, AS A LIST. sensors accepts
 //     PointerSensor, MouseSensor, TouchSensor and KeyboardSensor, bare or inside
@@ -429,15 +426,12 @@
 //
 // @stable — follows semver.
 import {
-  Children,
-  Fragment,
   cloneElement,
   createContext,
   createElement,
   isValidElement,
   useCallback,
   useContext,
-  useId,
   useMemo,
   useRef,
   useState,
@@ -447,17 +441,14 @@ import type {
   ComponentPropsWithRef,
   CSSProperties,
   JSX,
-  Key,
   ReactElement,
   ReactNode,
   Ref,
 } from "react";
-import { createPortal } from "react-dom";
-import { createFrameLoop } from "@ui-kit/runtime";
-import type { ActivationConstraints, ActivationOptions, FrameLoop, Rect } from "@ui-kit/runtime";
-import { DEFAULT_TWEEN_MS, animate, composeOrigin, composeTransform, createGestureState, createInView, createPresenceList, createScheduler, createScrollSource, cubicBezier, easeOut, easeOutCubic, inertiaSegment, isOriginChannel, isTransformChannel, keyframesSegment, mixValue, parseValue, resolvePolicy, springFromDuration, springSegment } from "@ui-kit/motion";
-import type { Animation, GestureEvent, GesturePoint, PanGestureInfo } from "@ui-kit/motion";
-import type { Driver, Easing } from "@ui-kit/motion";
+import type { FrameLoop } from "@ui-kit/runtime";
+import { composeOrigin, composeTransform, createGestureState, createInView, createScrollSource, cubicBezier, isOriginChannel, isTransformChannel, resolvePolicy, springFromDuration } from "@ui-kit/motion";
+import type { GestureEvent, GesturePoint, PanGestureInfo } from "@ui-kit/motion";
+import type { Easing } from "@ui-kit/motion";
 import type {
   Ease,
   EaseName,
@@ -465,62 +456,25 @@ import type {
   GestureState,
   Policy,
   PresenceEntryPhase,
-  PresenceList,
-  PresenceMode,
   Stage,
   StageIntent,
 } from "@ui-kit/motion";
-import {
-  announceDrag,
-  closestCenter,
-  closestCorners,
-  createDragController,
-  createDragSpace,
-  createKeyboardSensor,
-  moveWithin,
-  pointerWithin,
-  rectIntersection,
-  reorder,
-  spatialMove,
-  systemClock,
-} from "@ui-kit/dnd";
-import type {
-  Collision,
-  CollisionInput,
-  DragController,
-  DragLifecycleEvent,
-  DragSnapshot,
-  DragSpace,
-  DraggableNode,
-  KeyboardSensorEvent,
-  KeyboardSensorState,
-  Modifier,
-  Plan,
-  PlanEntry,
-  Point,
-  SensorReducer,
-  SpatialCandidate,
-  Strategy,
-} from "@ui-kit/dnd";
 import { mergeRefs } from "./primitive";
-import {
-  applyTransform,
-  flipTransform,
-  measure,
-  type LayoutSnapshot,
-} from "@ui-kit/motion";
-import { keyframeTiming, roleOf, useStage } from "./stage-hooks";
+import { keyframeTiming, MOTION_PATH_PROGRESS, roleOf, useStage } from "./stage-hooks";
 import type { StageEngineOptions } from "./stage-hooks";
+import { isMotionPath } from "./compat-motion-utils";
+import type { MotionPath } from "./compat-motion-utils";
 import type { StageTag } from "./stage";
-import { useIsClient, useIsomorphicLayoutEffect } from "./use-component";
+import { useIsClient, useIsomorphicLayoutEffect } from "./primitive";
 import { useLayoutFlip } from "./compat-layout";
 import { createFacade, useMotionValue } from "./compat-facades";
 import type { MotionValueFacade } from "./compat-facades";
-import { compatFrame, createBrowserDriver, NOOP, refuse } from "./compat-internal";
-import { DragContext } from "./compat-dnd";
+import { compatFrame, refuse } from "./compat-internal";
 import { useDragProp } from "./compat-drag";
-import type { DragTransitionOptions } from "./compat-drag";
-import { MotionPresenceContext, useContextMotionPresence } from "./compat-presence";
+import { usePinchProp } from "./compat-pinch";
+import type { PinchChannels, PinchOptions } from "./compat-pinch";
+import type { DragPosition, DragTransitionOptions } from "./compat-drag";
+import { useContextMotionPresence } from "./compat-presence";
 
 // AnimatePresence lives in compat-presence.tsx; re-exported so "./compat"
 // keeps the public name. The context is imported above for useCompatMotion
@@ -537,8 +491,13 @@ export * from "./compat-dnd";
 // The layout surface lives in compat-layout.tsx and the MotionValue facades in
 // compat-facades.tsx; both are re-exported here so the package's public path
 // (@ui-kit/react/compat consumers via index.ts) is unchanged by the split.
-export { LayoutGroup, addLayoutCorrector } from "./compat-layout";
+export { LayoutGroup, addLayoutCorrector, addLayoutCorrector as addScaleCorrector } from "./compat-layout";
+export { arc, spring, frame, frameData, domAnimation, domMax, pinchFeatures, transformViewBoxPoint } from "./compat-motion-utils";
+export type { CSSProperties } from "react";
+export type Transition = MotionTransition;
+export type Box = MeasuredBox;
 import { LayoutScrollContext } from "./compat-layout";
+import type { MeasuredBox } from "./compat-layout";
 export type { LayoutCorrector } from "./compat-layout";
 export {
   createFacade,
@@ -549,11 +508,13 @@ export {
   useTransform,
   useVelocity,
   useCycle,
+  useDeprecatedAnimatedState,
 } from "./compat-facades";
 export type { MotionValueFacade } from "./compat-facades";
+export type { PinchInfo, PinchLimits, PinchOptions } from "./compat-pinch";
 
 // The imperative animation scope lives in compat-animate.tsx.
-export { useAnimate } from "./compat-animate";
+export { animate, useAnimate } from "./compat-animate";
 export type { AnimatePlayback, ScopedAnimate } from "./compat-animate";
 
 // The reference's answer to "what is the user's motion preference", re-exported rather
@@ -570,10 +531,14 @@ export type { StageTag } from "./stage";
 // ---------------------------------------------------------------------------
 
 /** A framer-motion target: property name to value. Strings are CSS text and animate through a value track. */
-export type MotionTarget = Readonly<Record<string, number | string | readonly number[] | MotionValueFacade<number | string>>>;
+export interface MotionTarget {
+  readonly [property: string]: number | string | readonly (number | string | null)[] | MotionValueFacade<number | string> | MotionTransitionProp | Readonly<Record<string, number | string>> | undefined;
+  readonly transition?: MotionTransitionProp;
+  readonly transitionEnd?: Readonly<Record<string, number | string>>;
+}
 
-/** A resolved target: numbers and CSS text, the engine's intent value shape. */
-export type MotionResolvedTarget = Readonly<Record<string, number | string | readonly number[]>>;
+/** A resolved target: numbers, CSS text, or a sequence whose null stops read the current value. */
+export type MotionResolvedTarget = Readonly<Record<string, number | string | readonly (number | string | null)[]>>;
 
 /**
  * A variant's target bag: scalar properties, plus an optional `transition`.
@@ -583,7 +548,8 @@ export type MotionResolvedTarget = Readonly<Record<string, number | string | rea
 export type MotionVariantTarget = Readonly<Record<string, unknown>>;
 
 /** A named bag of intents: the framer-motion variants prop. */
-export type MotionVariants = Readonly<Record<string, MotionVariantTarget>>;
+export type MotionVariants = Readonly<Record<string, MotionVariantTarget | ((custom: unknown) => MotionVariantTarget)>>;
+type ResolvedMotionVariants = Readonly<Record<string, MotionVariantTarget>>;
 
 /**
  * A transition, as far as this bridge maps it.
@@ -597,6 +563,9 @@ export interface MotionTransition {
   readonly type?: "spring" | "tween";
   /** Seconds, the reference's unit. */
   readonly duration?: number;
+  readonly dampingRatio?: number;
+  readonly easings?: Ease | string;
+  readonly easing?: Ease | string;
   /** The engine's named closed forms, a bezier tuple, or an easing function. */
   readonly ease?: Ease | string;
   readonly stiffness?: number;
@@ -624,6 +593,7 @@ export interface MotionTransition {
   /** Spring-from-duration: settle within this many seconds, with this much bounce (0..1). */
   readonly visualDuration?: number;
   readonly bounce?: number;
+  readonly path?: MotionPath;
   /**
    * Orchestration, not policy: seconds each variant-propagated child waits beyond
    * delayChildren, indexed by adoption order. Consumed through the variant
@@ -652,6 +622,10 @@ const TWEEN_KEYS: ReadonlySet<string> = new Set([
   "repeat",
   "repeatType",
   "repeatDelay",
+  "dampingRatio",
+  "easing",
+  "easings",
+  "path",
   "staggerChildren",
   "staggerDirection",
   "delayChildren",
@@ -661,6 +635,8 @@ const TWEEN_KEYS: ReadonlySet<string> = new Set([
 /** The transition keys a spring policy can carry. */
 const SPRING_KEYS: ReadonlySet<string> = new Set([
   "type",
+  "duration",
+  "dampingRatio",
   "times",
   "stiffness",
   "damping",
@@ -674,6 +650,7 @@ const SPRING_KEYS: ReadonlySet<string> = new Set([
   "repeatDelay",
   "visualDuration",
   "bounce",
+  "path",
   "staggerChildren",
   "staggerDirection",
   "delayChildren",
@@ -682,10 +659,9 @@ const SPRING_KEYS: ReadonlySet<string> = new Set([
 
 /**
  * Every key a single transition may carry — the union of what the two policy
- * kinds accept plus the orchestration fields and `when` (which is refused, but
- * still a transition field for bag detection).
+ * kinds accept plus orchestration and path fields (used for transition-bag detection).
  */
-const TRANSITION_FIELDS: ReadonlySet<string> = new Set([...TWEEN_KEYS, ...SPRING_KEYS, "when"]);
+const TRANSITION_FIELDS: ReadonlySet<string> = new Set([...TWEEN_KEYS, ...SPRING_KEYS, "when", "path"]);
 
 /**
  * A transition prop: one bag applied to every property, or a per-property map
@@ -723,16 +699,28 @@ function splitTransition(transition: MotionTransitionProp): {
 }
 
 /**
- * The easings this engine has a closed form for.
- *
- * Deliberately the engine's list, not the reference's: circOut and backOut have no exact
- * counterpart here, and a near neighbour would change the curve without saying so
- * (GAPS.4).
+ * Motion's named easings, translated to the engine's Ease representation.
  */
-const MOTION_EASES: Readonly<Record<string, readonly [number, number, number, number]>> = {
+const circIn: Easing = (progress) => 1 - Math.sin(Math.acos(progress));
+const reverseEase = (ease: Easing): Easing => (progress) => 1 - ease(1 - progress);
+const mirrorEase = (ease: Easing): Easing => (progress) => progress < 0.5 ? ease(2 * progress) / 2 : 1 - ease(2 * (1 - progress)) / 2;
+const backOut = cubicBezier(0.33, 1.53, 0.69, 0.99);
+const backIn = reverseEase(backOut);
+const MOTION_EASES: Readonly<Record<string, Ease>> = {
   easeIn: [0.42, 0, 1, 1],
   easeOut: [0, 0, 0.58, 1],
   easeInOut: [0.42, 0, 0.58, 1],
+  circIn,
+  circOut: reverseEase(circIn),
+  circInOut: mirrorEase(circIn),
+  backIn,
+  backOut,
+  backInOut: mirrorEase(backIn),
+  anticipate: (progress) => {
+    if (progress >= 1) return 1;
+    const doubled = progress * 2;
+    return doubled < 1 ? backIn(doubled) / 2 : (2 - 2 ** (-10 * (doubled - 1))) / 2;
+  },
 };
 const MOTION_DEFAULT_EASE = [0.42, 0, 0.58, 1] as const;
 
@@ -793,7 +781,7 @@ function resolveEaseList(ease: readonly unknown[]): Ease {
   for (const entry of ease) {
     const single = entry as Ease | string;
     if (typeof single === "function") continue;
-    if (typeof single === "string" && EASE_NAMES.has(single as EaseName)) continue;
+    if (typeof single === "string" && (EASE_NAMES.has(single as EaseName) || MOTION_EASES[single] !== undefined)) continue;
     if (
       Array.isArray(entry) &&
       entry.length === 4 &&
@@ -803,7 +791,7 @@ function resolveEaseList(ease: readonly unknown[]): Ease {
     }
     refuse("transition.ease entries must each be a named easing, a bezier or a function");
   }
-  return ease as Ease;
+  return ease.map((entry) => typeof entry === "string" ? MOTION_EASES[entry] ?? entry : entry) as Ease;
 }
 
 /** Refuses every key of a transition that the chosen policy kind cannot carry. */
@@ -836,6 +824,7 @@ function assertTransitionKeys(
  */
 function policyFromTransition(transition: MotionTransition | undefined): Policy | undefined {
   if (transition === undefined) return undefined;
+  if (transition.path !== undefined && !isMotionPath(transition.path)) refuse("transition.path must be created by arc()");
   const duration = transition.duration;
   const springField =
     transition.stiffness !== undefined ||
@@ -845,17 +834,19 @@ function policyFromTransition(transition: MotionTransition | undefined): Policy 
     transition.restDelta !== undefined ||
     transition.restSpeed !== undefined ||
     transition.visualDuration !== undefined ||
-    transition.bounce !== undefined;
+    transition.bounce !== undefined ||
+    transition.dampingRatio !== undefined;
   const kind =
-    transition.type ?? (duration !== undefined ? "tween" : springField ? "spring" : undefined);
+    transition.type ?? (springField ? "spring" : duration !== undefined ? "tween" : undefined);
 
   if (kind === "tween") {
     assertTransitionKeys(transition, TWEEN_KEYS, "tween");
     if (duration !== undefined && (!Number.isFinite(duration) || duration < 0)) {
       refuse("transition.duration must be a finite, non-negative number of seconds");
     }
-    const easeIsList = isEaseList(transition.ease);
-    const ease = easeIsList ? undefined : resolveEase(transition.ease);
+    const requestedEase = transition.ease ?? transition.easings ?? transition.easing;
+    const easeIsList = isEaseList(requestedEase);
+    const ease = easeIsList ? undefined : resolveEase(requestedEase);
     return {
       type: "tween",
       // Seconds in, milliseconds out: the engine's unit is the one a frame carries.
@@ -865,7 +856,7 @@ function policyFromTransition(transition: MotionTransition | undefined): Policy 
       // times and ease lists ride along as extra fields: scalar tracks never
       // read them, and the keyframes path picks them up through keyframeTiming.
       ...(transition.times === undefined ? {} : { times: transition.times }),
-      ...(easeIsList ? { keyframeEase: resolveEaseList(transition.ease as readonly unknown[]) } : {}),
+      ...(easeIsList ? { keyframeEase: resolveEaseList(requestedEase as readonly unknown[]) } : {}),
     } as Policy;
   }
 
@@ -873,10 +864,12 @@ function policyFromTransition(transition: MotionTransition | undefined): Policy 
     assertTransitionKeys(transition, SPRING_KEYS, "spring");
     // visualDuration + bounce is the duration-shaped way to ask for a spring:
     // converted to stiffness/damping here, explicit fields win per-field.
+    const springDuration = transition.visualDuration ?? transition.duration;
+    const bounce = transition.bounce ?? (transition.dampingRatio === undefined ? 0.25 : 1 - transition.dampingRatio);
     const converted: { stiffness?: number; damping?: number } =
-      transition.visualDuration === undefined
+      springDuration === undefined
         ? {}
-        : springFromDuration(transition.visualDuration * 1000, transition.bounce ?? 0.25);
+        : springFromDuration(springDuration * 1000, bounce);
     // Explicit fields win per-field; the conversion only fills what was not said.
     const stiffness = transition.stiffness ?? converted.stiffness;
     const damping = transition.damping ?? converted.damping;
@@ -994,8 +987,9 @@ function resolveTargetMap(
   value: Readonly<Record<string, unknown>>,
   variantName: string | undefined,
 ): MotionResolvedTarget {
-  const resolved: Record<string, number | string | readonly number[]> = {};
+  const resolved: Record<string, number | string | readonly (number | string | null)[]> = {};
   for (const [property, entry] of Object.entries(value)) {
+    if (property === "transition" || property === "transitionEnd") continue;
     if (typeof entry === "string") {
       // CSS text: "50%", "#fff", "0px 4px". The value track decomposes it into
       // numeric lanes; anything unparseable lands as an opaque jump, which is
@@ -1004,19 +998,12 @@ function resolveTargetMap(
       continue;
     }
     if (Array.isArray(entry)) {
-      // A keyframe sequence: every stop must be a finite number — the stage's
-      // keyframes track plays them in order and rests on the last. Text stops
-      // are refused rather than silently flattened, because a CSS-text
-      // keyframe needs per-segment mixValue the numeric track does not have.
-      if (entry.length === 0) {
-        refuse("the target names " + property + " as an empty keyframe sequence");
-      }
-      for (const stop of entry) {
-        if (typeof stop !== "number" || !Number.isFinite(stop)) {
-          refuse("the target names " + property + " as a keyframe sequence with a non-numeric stop");
-        }
-      }
-      resolved[property] = entry as readonly number[];
+      if (entry.length === 0) refuse("the target names " + property + " as an empty keyframe sequence");
+      resolved[property] = entry.map((stop) => {
+        if (stop === null || typeof stop === "string") return stop;
+        if (typeof stop === "number" && Number.isFinite(stop)) return stop;
+        return refuse("the target names " + property + " as a keyframe sequence with a stop that is neither a finite number, CSS text, nor null");
+      });
       continue;
     }
     if (isFacadeTarget(entry)) {
@@ -1052,10 +1039,10 @@ function resolveTargetMap(
   return resolved;
 }
 
-/** A variant bag, validated once per render: a function (a dynamic variant) is refused. */
+/** A variant bag, with each dynamic variant resolved against the current custom value. */
 interface SplitVariants {
   /** The targets with each variant's `transition` key lifted out. */
-  readonly targets: MotionVariants;
+  readonly targets: ResolvedMotionVariants;
   /** The transition each named variant carries, if it carries one. */
   readonly transitions: Readonly<Record<string, MotionTransitionProp>>;
 }
@@ -1068,17 +1055,14 @@ interface SplitVariants {
  * up by name when that variant drives an animation. Rejected alternative —
  * leaving it in the target — animates a property literally named "transition".
  */
-function splitVariantBag(variants: MotionVariants | undefined): SplitVariants | undefined {
+function splitVariantBag(variants: MotionVariants | undefined, custom?: unknown): SplitVariants | undefined {
   if (variants === undefined) return undefined;
   const targets: Record<string, MotionTarget> = {};
   const transitions: Record<string, MotionTransitionProp> = {};
-  for (const [name, target] of Object.entries(variants)) {
+  for (const [name, definition] of Object.entries(variants)) {
+    const target = typeof definition === "function" ? definition(custom) : definition;
     if (target === null || typeof target !== "object" || Array.isArray(target)) {
-      refuse(
-        'variant "' +
-          name +
-          '" is not a target object; a dynamic variant (a function of custom) is not expressible (GAPS.6)',
-      );
+      refuse('variant "' + name + '" is not a target object');
     }
     const { transition, duration, ...rest } = target;
     targets[name] = rest as MotionTarget;
@@ -1102,32 +1086,43 @@ function splitVariantBag(variants: MotionVariants | undefined): SplitVariants | 
  * One reference-shaped target as the engine's numeric intent.
  *
  * A string names a variant; an object is the target; false and undefined mean "no
- * statement". An unknown variant name is refused: a typo'd name silently doing nothing is
- * exactly the failure mode this bridge exists to remove.
+ * statement". A label missing from this element's bag contributes no target, so an
+ * orchestration-only parent can still propagate that label to descendants that define it.
  */
+function isTargetRecord(value: MotionTarget | readonly (MotionTarget | string)[]): value is MotionTarget {
+  return !Array.isArray(value);
+}
+
+function isTransitionRecord(value: unknown): value is MotionTransitionProp {
+  return typeof value === "object" && value !== null && !Array.isArray(value) && !isFacadeTarget(value);
+}
+
+function isStyleValues(value: unknown): value is Readonly<Record<string, number | string>> {
+  return typeof value === "object" && value !== null && !Array.isArray(value) && Object.values(value).every((entry) => typeof entry === "number" || typeof entry === "string");
+}
+
 function resolveTarget(
-  value: MotionTarget | string | false | undefined,
-  variants: MotionVariants | undefined,
+  value: MotionTarget | string | readonly (MotionTarget | string)[] | false | undefined,
+  variants: ResolvedMotionVariants | undefined,
   label: string,
 ): MotionResolvedTarget | undefined {
   if (value === undefined || value === false) return undefined;
   if (Array.isArray(value)) {
-    refuse(label + " as an array of variants is not expressible; pass one target or one name (GAPS.8)");
+    let target: MotionResolvedTarget = {};
+    for (const entry of value) {
+      const resolved = resolveTarget(entry, variants, label);
+      if (resolved !== undefined) target = { ...target, ...resolved };
+    }
+    return target;
   }
   if (typeof value === "string") {
-    const variant = variants?.[value];
-    if (variant === undefined) {
-      refuse(
-        label +
-          ' names variant "' +
-          value +
-          '" but the variants bag does not define it' +
-          (variants === undefined ? " (the variants prop is missing)" : ""),
-      );
-    }
+    if (variants === undefined) return undefined;
+    const variant = variants[value];
+    if (variant === undefined) return undefined;
     return resolveTargetMap(variant, value);
   }
-  return resolveTargetMap(value, undefined);
+  if (isTargetRecord(value)) return resolveTargetMap(value, undefined);
+  return refuse(label + " must be a target or a variant name");
 }
 
 /**
@@ -1151,13 +1146,18 @@ function neutralValue(property: string): number {
 export interface MotionSharedProps {
   /** Where the element starts on mount. false means "start at animate". */
   readonly initial?: MotionTarget | string | false;
-  readonly animate?: MotionTarget | string | AnimationControls;
+  readonly animate?: MotionTarget | string | readonly (MotionTarget | string)[] | AnimationControls;
+  readonly custom?: unknown;
+  readonly transformTemplate?: (latest: Readonly<Record<string, number | string>>, generated: string) => string;
+  readonly transitionEnd?: Readonly<Record<string, number | string>>;
   /** The target while AnimatePresence lists this key as exiting. */
   readonly exit?: MotionTarget | string;
   readonly variants?: MotionVariants;
   readonly transition?: MotionTransitionProp;
   readonly whileHover?: MotionTarget | string;
   readonly whileTap?: MotionTarget | string;
+  readonly pinch?: boolean | PinchOptions;
+  readonly whilePinch?: MotionTarget | string;
   /**
    * The target while the element has keyboard focus.
    *
@@ -1194,9 +1194,8 @@ export interface MotionSharedProps {
    * Animate the element's box when a render changes where or how big it is.
    *
    * `true` animates position and size, `"position"` only movement, `"size"` only growth
-   * and shrinkage. It is a single-element FLIP measured against the previous commit; a
-   * `layoutId` that matches a leaving element to an arriving one is the engine's scene and
-   * is not implemented here (GAPS.9).
+   * and shrinkage. It is a single-element FLIP measured against the previous commit;
+   * layoutId additionally hands the predecessor's measured box to an arriving element.
    */
   readonly layout?: boolean | "position" | "size";
   /**
@@ -1221,7 +1220,7 @@ export interface MotionSharedProps {
    * including commits whose animation the dependency check skips. The snapshot
    * is plain data ({rect: {x, y, width, height}}); it never reads the DOM.
    */
-  readonly onLayoutMeasure?: (snapshot: LayoutSnapshot) => void;
+  readonly onLayoutMeasure?: (snapshot: Box) => void;
   /**
    * This element is a scroll container whose `layout` descendants measure in
    * content space: scroll offsets are added back into their boxes, so a pure
@@ -1346,8 +1345,10 @@ export interface MotionSharedProps {
   readonly frame?: FrameLoop;
   readonly reducedMotion?: () => boolean;
   readonly style?: MotionStyle;
-  readonly children?: ReactNode;
+  readonly children?: MotionChild;
 }
+
+export type MotionChild = ReactNode | MotionValueFacade<number | string> | readonly MotionChild[];
 
 /** A motion component's props: the element's own props plus the motion surface. */
 export type MotionProps<Tag extends StageTag = "div"> = Omit<
@@ -1367,10 +1368,7 @@ export type MotionProps<Tag extends StageTag = "div"> = Omit<
  */
 const UNSUPPORTED_MOTION_PROPS: readonly string[] = [
   "dragListener",
-  "custom",
   "inherit",
-  "transformTemplate",
-  "transitionEnd",
 ];
 
 /** The presence scope a motion component sits in, when AnimatePresence is its parent. */
@@ -1398,12 +1396,18 @@ interface OrchestrationPlan {
 }
 
 interface InheritedVariant {
-  readonly name: string;
-  readonly variants: MotionVariants | undefined;
+  readonly name?: string;
+  readonly variants?: ResolvedMotionVariants;
   /** The propagating bag's per-variant transitions, already lifted out of targets. */
   readonly variantTransitions?: Readonly<Record<string, MotionTransitionProp>>;
   readonly transition: MotionTransitionProp | undefined;
   readonly initial?: string;
+  readonly custom?: unknown;
+  readonly tap?: string;
+  readonly hover?: string;
+  readonly focus?: string;
+  readonly drag?: string;
+  readonly inView?: string;
   /** One render's complete child schedule, populated before layout effects run. */
   readonly plan: OrchestrationPlan;
 }
@@ -1481,11 +1485,16 @@ interface MotionLive {
   inView: MotionResolvedTarget | undefined;
   /** The target while a drag is live; see the whileDrag prop. */
   drag: MotionResolvedTarget | undefined;
+  pinch: MotionResolvedTarget | undefined;
+  pinchValues: { current: PinchChannels } | undefined;
+  pinchingNow: { readonly current: boolean } | undefined;
+  dragPosition: { current: DragPosition } | undefined;
   /** Whether a drag is live right now, read by the intent's getters. */
   draggingNow: { readonly current: boolean } | undefined;
   /** Whether the element is in view right now, read by the intent's getters. */
   inViewNow: { readonly current: boolean } | undefined;
   readonly gesture: GestureState;
+  base: Readonly<Record<string, number | string>>;
   keys: readonly string[];
   phase: PresenceEntryPhase | "detached";
   entered: boolean;
@@ -1502,11 +1511,24 @@ interface MotionLive {
  * in view reads as hovered. Initial sits under every live state because it is the
  * mount's own answer, not a state.
  */
-function valueFor(live: MotionLive, property: string): number | string | readonly number[] {
+function valueFor(live: MotionLive, property: string): number | string | readonly (number | string | null)[] {
   const gesture: GestureSnapshot = live.gesture.state;
   if (live.phase === "exiting" && live.leave !== undefined) {
     const leaving = live.leave[property];
     if (leaving !== undefined) return leaving;
+  }
+  if (live.pinchingNow?.current === true && live.pinch !== undefined) {
+    const pinching = live.pinch[property];
+    if (pinching !== undefined) return pinching;
+  }
+  const pinchValue = live.pinchValues?.current[property as keyof PinchChannels];
+  if (pinchValue !== undefined) return pinchValue;
+  const dragPosition = live.dragPosition?.current;
+  if (property === "translateX" && dragPosition !== undefined) return dragPosition.x;
+  if (property === "translateY" && dragPosition !== undefined) return dragPosition.y;
+  if ((property === "x" || property === "y") && dragPosition?.translateX === undefined) {
+    const position = dragPosition?.[property];
+    if (position !== undefined) return position;
   }
   if (live.draggingNow?.current === true && live.drag !== undefined) {
     const dragging = live.drag[property];
@@ -1536,12 +1558,12 @@ function valueFor(live: MotionLive, property: string): number | string | readonl
   if (resting !== undefined) return resting;
   const initial = live.start?.[property];
   if (initial !== undefined) return initial;
-  return neutralValue(property);
+  return live.base[property] ?? neutralValue(property);
 }
 
 /** The whole effective target, for the callbacks' argument. */
 function effectiveTarget(live: MotionLive): MotionResolvedTarget {
-  const target: Record<string, number | string | readonly number[]> = {};
+  const target: Record<string, number | string | readonly (number | string | null)[]> = {};
   for (const property of live.keys) target[property] = valueFor(live, property);
   return target;
 }
@@ -1641,6 +1663,8 @@ interface SplitStyle {
   /** The style minus facade values: what React keeps rendering. */
   readonly staticStyle: CSSProperties | undefined;
   readonly facades: readonly StyleFacade[];
+  readonly transforms: Readonly<Record<string, number | string>>;
+  readonly origins: Readonly<Record<string, number | string>>;
 }
 
 /**
@@ -1649,9 +1673,29 @@ interface SplitStyle {
  * `style={{ x: mv }}` — and it works here the same way it works there: the
  * value notifies, the element's style updates, no React render is involved.
  */
+function FacadeChild({ facade }: { readonly facade: MotionValueFacade<number | string> }): ReactNode {
+  const subscribe = useCallback((notify: () => void) => facade.on(notify), [facade]);
+  return useSyncExternalStore(subscribe, facade.get, facade.get);
+}
+
+function isMotionChildList(children: MotionChild): children is readonly MotionChild[] {
+  return Array.isArray(children);
+}
+
+function motionChildren(children: MotionChild): ReactNode {
+  if (isFacadeValue(children)) return createElement(FacadeChild, { facade: children });
+  if (isMotionChildList(children)) return children.map((child, index) => {
+    const transformed = motionChildren(child);
+    return isValidElement(transformed) && transformed.key === null ? cloneElement(transformed, { key: index }) : transformed;
+  });
+  return children;
+}
+
 function splitStyleFacades(style: MotionStyle | CSSProperties | undefined): SplitStyle {
-  if (style === undefined) return { staticStyle: undefined, facades: [] };
+  if (style === undefined) return { staticStyle: undefined, facades: [], transforms: {}, origins: {} };
   const statics: Record<string, unknown> = {};
+  const transforms: Record<string, number | string> = {};
+  const origins: Record<string, number | string> = {};
   const facades: StyleFacade[] = [];
   let hasStatics = false;
   for (const [name, value] of Object.entries(style)) {
@@ -1661,6 +1705,10 @@ function splitStyleFacades(style: MotionStyle | CSSProperties | undefined): Spli
         facade: value,
         channel: isTransformChannel(name) ? "transform" : isOriginChannel(name) ? "origin" : "property",
       });
+    } else if ((typeof value === "number" || typeof value === "string") && isTransformChannel(name)) {
+      transforms[name] = value;
+    } else if ((typeof value === "number" || typeof value === "string") && isOriginChannel(name)) {
+      origins[name] = value;
     } else {
       statics[name] = value;
       hasStatics = true;
@@ -1669,6 +1717,8 @@ function splitStyleFacades(style: MotionStyle | CSSProperties | undefined): Spli
   return {
     staticStyle: hasStatics ? (statics as CSSProperties) : undefined,
     facades,
+    transforms,
+    origins,
   };
 }
 
@@ -1709,6 +1759,7 @@ interface MotionRender<Tag extends StageTag> {
   readonly children: ReactNode;
   readonly orchestration: OrchestrationPlan;
   readonly transition: MotionTransitionProp | undefined;
+  readonly variantName: string | undefined;
 }
 
 /** A pending start/complete pair: the target a change is travelling to. */
@@ -1746,6 +1797,9 @@ function useCompatMotion<Tag extends StageTag>(
   const {
     initial,
     animate,
+    custom,
+    transformTemplate,
+    transitionEnd: transitionEndProp,
     exit,
     variants,
     transition,
@@ -1762,6 +1816,8 @@ function useCompatMotion<Tag extends StageTag>(
     dragControls,
     whileInView,
     whileDrag,
+    pinch,
+    whilePinch,
     viewport,
     onDragStart,
     onDrag,
@@ -1808,10 +1864,10 @@ function useCompatMotion<Tag extends StageTag>(
   const controls = isAnimationControls(animate) ? animate : undefined;
   const controlsStore = controls === undefined ? undefined : storeFor(controls);
   const [controlTarget, setControlTarget] = useState<string | MotionTarget | undefined>(undefined);
-  const animateValue: MotionTarget | string | undefined =
-    controls === undefined ? (animate as MotionTarget | string | undefined) : controlTarget;
+  const animateValue: MotionTarget | string | readonly (MotionTarget | string)[] | undefined =
+    controls === undefined ? (animate as MotionTarget | string | readonly (MotionTarget | string)[] | undefined) : controlTarget;
 
-  const variantSplit = splitVariantBag(variants);
+  const variantSplit = splitVariantBag(variants, custom ?? inherited?.custom ?? presence?.custom);
   const resolvedVariants = variantSplit?.targets;
   const ownVariantTransitions = variantSplit?.transitions;
   // Inheritance, in the shape the reference uses: an `animate` of the component's own wins,
@@ -1831,51 +1887,43 @@ function useCompatMotion<Tag extends StageTag>(
     resolveTarget(animateValue, effectiveVariants, "animate") ??
     (adopted === undefined ? undefined : resolveTarget(adopted, effectiveVariants, "animate")) ??
     {};
-  const resolvedStart = resolveTarget(initial ?? inherited?.initial, resolvedVariants, "initial");
+  const resolveInheritedTarget = (
+    own: MotionTarget | string | false | undefined,
+    inheritedName: string | undefined,
+    label: string,
+  ): MotionResolvedTarget | undefined => {
+    const requested = own ?? inheritedName;
+    if (requested === undefined) return undefined;
+    if (own === undefined && typeof requested === "string" && (effectiveVariants === undefined || !(requested in effectiveVariants))) return undefined;
+    return resolveTarget(requested, effectiveVariants, label);
+  };
+  const resolvedStart = initial === undefined
+    ? resolveInheritedTarget(undefined, inherited?.initial, "initial")
+    : resolveTarget(initial, effectiveVariants, "initial");
   // AnimatePresence initial={false}: a child the first commit mounted starts at
   // its animate values whatever its own initial said — the reference's
   // isInitialAnimationBlocked picks animate over initial outright (GAPS.10).
   const start = presence?.skipEnter === true ? undefined : resolvedStart;
-  const leave = resolveTarget(exit, resolvedVariants, "exit");
-  const hover = resolveTarget(whileHover, resolvedVariants, "whileHover");
-  const tap = resolveTarget(whileTap, resolvedVariants, "whileTap");
-  const focus = resolveTarget(whileFocus, resolvedVariants, "whileFocus");
-  const inViewTarget = resolveTarget(whileInView, resolvedVariants, "whileInView");
-  const dragTarget = resolveTarget(whileDrag, resolvedVariants, "whileDrag");
-  const keys = targetKeys([rest, start, leave, hover, tap, focus, inViewTarget, dragTarget]);
+  const leave = resolveTarget(exit, effectiveVariants, "exit");
+  const hover = resolveInheritedTarget(whileHover, inherited?.hover, "whileHover");
+  const tap = resolveInheritedTarget(whileTap, inherited?.tap, "whileTap");
+  const focus = resolveInheritedTarget(whileFocus, inherited?.focus, "whileFocus");
+  const inViewTarget = resolveInheritedTarget(whileInView, inherited?.inView, "whileInView");
+  const dragTarget = resolveInheritedTarget(whileDrag, inherited?.drag, "whileDrag");
+  const pinchTarget = resolveTarget(whilePinch, effectiveVariants, "whilePinch");
+  const styleSplit = splitStyleFacades(style);
+  const keys: string[] = [...targetKeys([rest, start, leave, hover, tap, focus, inViewTarget, dragTarget, pinchTarget, styleSplit.transforms, styleSplit.origins])];
+  if (pinch !== undefined && pinch !== false) {
+    for (const name of ["scale", "rotate", "x", "y"]) if (!keys.includes(name)) keys.push(name);
+  }
+  if (drag !== undefined && drag !== false) {
+    for (const name of ["x", "y", "translateX", "translateY"]) if (!keys.includes(name)) keys.push(name);
+  }
 
   // MotionValues in style: facades leave the React style and write the element
   // directly on notify. The conflicts are real — a track and a facade would be
   // two writers on one channel, and transform channels share ONE string — so
   // they refuse rather than race (GAPS.1).
-  const styleSplit = splitStyleFacades(style);
-  if (styleSplit.facades.length > 0) {
-    const keySet = new Set(keys);
-    const animatedTransform = keys.some((name) => isTransformChannel(name) || isOriginChannel(name));
-    const facadeTransform = styleSplit.facades.some((entry) => entry.channel !== "property");
-    const staticTransform =
-      styleSplit.staticStyle?.transform !== undefined ||
-      styleSplit.staticStyle?.transformOrigin !== undefined;
-    for (const entry of styleSplit.facades) {
-      if (keySet.has(entry.name)) {
-        refuse(
-          'style."' +
-            entry.name +
-            '" is a MotionValue but animate/while* already drives that property; one channel has one writer (GAPS.1)',
-        );
-      }
-    }
-    if (facadeTransform && animatedTransform) {
-      refuse(
-        "transform MotionValues in style cannot share the element with animated transform channels; the stage writes one transform string and a facade would write another (GAPS.1)",
-      );
-    }
-    if (facadeTransform && staticTransform) {
-      refuse(
-        "style.transform alongside transform MotionValues is two writers on one channel; compose them into the facades or the static string, not both (GAPS.1)",
-      );
-    }
-  }
   const mvFacades = styleSplit.facades;
   const mvNodeRef = useRef<Element | null>(null);
   const mvAttach = useCallback((node: Element | null) => {
@@ -1888,6 +1936,12 @@ function useCompatMotion<Tag extends StageTag>(
   // intent function reads it live, so a viewport entry re-segments a track with no render.
   const inViewRef = useRef(false);
   const draggingRef = useRef(false);
+  const pinchingRef = useRef(false);
+  const pinchValues = useRef<PinchChannels>({});
+  const dragPosition = useRef({
+    x: Number.parseFloat(String(styleSplit.transforms["x"] ?? styleSplit.transforms["translateX"] ?? 0)) || 0,
+    y: Number.parseFloat(String(styleSplit.transforms["y"] ?? styleSplit.transforms["translateY"] ?? 0)) || 0,
+  });
   // The options object is stable and mutated per render: globalTapTarget is
   // read live at release time, so flipping the prop needs no re-attach.
   const gestureOptionsRef = useRef<{ globalTapTarget?: boolean }>({});
@@ -1905,10 +1959,15 @@ function useCompatMotion<Tag extends StageTag>(
     tap,
     focus: undefined,
     gesture,
+    base: {},
     keys,
     inView: undefined,
     inViewNow: undefined,
     drag: undefined,
+    pinch: undefined,
+    pinchValues: undefined,
+    pinchingNow: undefined,
+    dragPosition: undefined,
     draggingNow: undefined,
     phase: "detached",
     entered: false,
@@ -1926,15 +1985,18 @@ function useCompatMotion<Tag extends StageTag>(
   live.inView = inViewTarget;
   live.inViewNow = inViewRef;
   live.drag = dragTarget;
+  live.pinch = pinchTarget;
+  live.pinchingNow = pinchingRef;
+  live.pinchValues = pinchValues;
+  live.dragPosition = drag === undefined || drag === false ? undefined : dragPosition;
   live.draggingNow = draggingRef;
+  live.base = {
+    ...Object.fromEntries(mvFacades.filter((entry) => keys.includes(entry.name)).map((entry) => [entry.name, entry.facade.get()])),
+    ...styleSplit.transforms,
+    ...styleSplit.origins,
+  };
   live.keys = keys;
   live.phase = presence === null ? "detached" : presence.phase;
-
-  // The intent's identity has to change when the key set changes (a new track is
-  // registered from the object's own keys at commit), and only then: a new object per
-  // render would make useStage's present() cache miss for no reason.
-  const keySignature = keys.join("|");
-  const intent = useMemo(() => createIntent(live), [keySignature]);
 
   // The tree's default transition applies where this component names none: MotionConfig's
   // whole purpose is that a host writes `transition` once.
@@ -1951,7 +2013,24 @@ function useCompatMotion<Tag extends StageTag>(
     variantName === undefined
       ? undefined
       : (ownVariantTransitions?.[variantName] ?? inherited?.variantTransitions?.[variantName]);
-  const effectiveTransition = variantTransition ?? transition ?? config?.transition;
+  const embeddedTransition = (() => {
+    const target = presence?.phase === "exiting" ? exit : animateValue;
+    if (typeof target !== "object" || target === null || !("transition" in target)) return undefined;
+    const value = target.transition;
+    if (value === undefined) return undefined;
+    if (!isTransitionRecord(value)) refuse("target.transition must be a transition bag");
+    return value;
+  })();
+  const embeddedEnd = (() => {
+    const target = presence?.phase === "exiting" ? exit : animateValue;
+    if (typeof target !== "object" || target === null || !("transitionEnd" in target)) return undefined;
+    const value = target.transitionEnd;
+    if (value === undefined) return undefined;
+    if (!isStyleValues(value)) return refuse("target.transitionEnd must contain CSS text or numbers");
+    return value;
+  })();
+  const transitionEndValues = transitionEndProp ?? embeddedEnd;
+  const effectiveTransition = embeddedTransition ?? variantTransition ?? transition ?? config?.transition;
   // reducedMotion resolves to the engine's predicate: the component's own
   // function wins, then MotionConfig's policy word, then isStatic's blanket
   // instant. "user" is the browser's media query — the same answer the
@@ -1979,6 +2058,16 @@ function useCompatMotion<Tag extends StageTag>(
     effectiveTransition === undefined
       ? { fallback: undefined, perProperty: undefined }
       : splitTransition(effectiveTransition);
+  const pathRef = useRef<MotionPath | undefined>(fallbackTransition?.path);
+  pathRef.current = fallbackTransition?.path;
+  const routedPathRef = useRef<MotionPath | undefined>(pathRef.current);
+  if (pathRef.current !== undefined) routedPathRef.current = pathRef.current;
+  const routedPath = routedPathRef.current;
+  if (routedPath !== undefined) {
+    for (const name of ["x", "y", "pathRotation"]) if (!keys.includes(name)) keys.push(name);
+  }
+  const keySignature = keys.join("|");
+  const intent = useMemo(() => createIntent(live), [keySignature]);
   const policy = policyFromTransition(fallbackTransition);
   let policies: Record<string, Policy> | undefined;
   if (perProperty !== undefined) {
@@ -1988,6 +2077,10 @@ function useCompatMotion<Tag extends StageTag>(
       if (resolved !== undefined) policies[name] = resolved;
     }
     if (Object.keys(policies).length === 0) policies = undefined;
+  }
+  const pathPolicy = policies?.x ?? policy;
+  if (routedPath !== undefined && pathPolicy !== undefined) {
+    policies = { ...policies, [MOTION_PATH_PROGRESS]: pathPolicy };
   }
   const planRef = useRef<OrchestrationPlan | null>(null);
   const plan = planRef.current ?? { count: 0, children: [], parentDuration: () => 0 };
@@ -2003,7 +2096,7 @@ function useCompatMotion<Tag extends StageTag>(
     const propertyPolicy = policies?.[property] ?? policy;
     if (Array.isArray(target)) {
       return resolvePolicy(
-        { type: "keyframes", values: target, ...keyframeTiming(propertyPolicy) },
+        { type: "keyframes", values: target.map((_, index) => index), ...keyframeTiming(propertyPolicy) },
         role,
         timing,
       ).build({ from: 0, to: 1, velocity: 0 }).durationMs;
@@ -2020,9 +2113,20 @@ function useCompatMotion<Tag extends StageTag>(
       ? { delayMs: () => Math.max(0, ...plan.children.map((duration) => duration())) }
       : undefined;
   const stageTiming = sumTiming(inheritedTiming, afterChildrenTiming);
+  const pathTarget = (property: "x" | "y"): number => {
+    const value = valueFor(live, property);
+    if (typeof value !== "number" || !Number.isFinite(value)) refuse("transition.path requires numeric " + property + " targets");
+    return value;
+  };
   const engineOptions: StageEngineOptions = {
     frame: loop,
     cssValueTracks: true,
+    sequenceKey: () => variantName ?? "",
+    settleInitialKeyframes: initial === false && !live.entered,
+    ...(routedPath === undefined ? {} : { path: () => ({
+      ...(pathRef.current === undefined ? {} : { path: pathRef.current }),
+      to: { x: pathTarget("x"), y: pathTarget("y") },
+    }) }),
     ...(policy === undefined ? {} : { policy }),
     ...(policies === undefined ? {} : { policies }),
     ...(stageTiming === undefined ? {} : { timing: stageTiming }),
@@ -2038,6 +2142,8 @@ function useCompatMotion<Tag extends StageTag>(
   const pendingRef = useRef<PendingAnimation | null>(null);
   const callbacksRef = useRef({ start: onAnimationStart, complete: onAnimationComplete });
   callbacksRef.current = { start: onAnimationStart, complete: onAnimationComplete };
+  const transitionEndRef = useRef<Readonly<Record<string, number | string>> | undefined>(transitionEndValues);
+  transitionEndRef.current = transitionEndValues;
 
   // The element the engine owns, plus the gesture state's attachment. Both are ref
   // callbacks, so a tag change (a different element) re-attaches instead of leaking.
@@ -2048,9 +2154,8 @@ function useCompatMotion<Tag extends StageTag>(
     if (node === null) return;
     gestureDetach.current = gesture.attach(node);
   }, [gesture]);
-  // The layout prop is a single-element FLIP against the previous commit. `layoutId` is
-  // refused because matching two elements needs both boxes in one commit, which React
-  // never shows; the scene does that, and this surface does not pretend to.
+  // The layout prop is a single-element FLIP against the previous commit; layoutId
+  // carries the predecessor's measured box into an arriving element.
   const layoutMode =
     layout === true ? "both" : layout === "position" || layout === "size" ? layout : "both";
   const layoutNode = useRef<HTMLElement | null>(null);
@@ -2132,6 +2237,9 @@ function useCompatMotion<Tag extends StageTag>(
       dragX: _dragX,
       dragY: _dragY,
       transformPoint: config?.transformPagePoint,
+      stage: stageRef,
+      position: dragPosition,
+      blocked: pinchingRef,
       controls: dragControls,
       onStart: onDragStart,
       onDrag,
@@ -2141,6 +2249,11 @@ function useCompatMotion<Tag extends StageTag>(
     draggingRef,
     () => stageRef.current?.request(),
   );
+
+  usePinchProp(dragNode, pinch, frame, pinchingRef, pinchValues, stageRef, () => {
+    if (pinchingRef.current) draggingRef.current = false;
+    stageRef.current?.request();
+  });
 
   const mergedRef = useMemo(
     () =>
@@ -2337,6 +2450,14 @@ function useCompatMotion<Tag extends StageTag>(
   // settled, at the engine's commit beat - after every stage sampled, the same slot
   // presence uses, for the same reason.
   useIsomorphicLayoutEffect(() => {
+    const complete = (target: MotionResolvedTarget): void => {
+      const values = transitionEndRef.current;
+      const node = mvNodeRef.current;
+      if (values !== undefined && (node instanceof HTMLElement || node instanceof SVGElement)) {
+        for (const [name, value] of Object.entries(values)) node.style.setProperty(cssName(name), String(value));
+      }
+      callbacksRef.current.complete?.(target);
+    };
     const stop = loop.job({
       kind: "compute",
       beat: "commit",
@@ -2356,7 +2477,7 @@ function useCompatMotion<Tag extends StageTag>(
             // A change that needs no travel (the value is already there) completes
             // without a start: there was never an animation to start.
             pendingRef.current = null;
-            callbacksRef.current.complete?.(pending.target);
+            complete(pending.target);
             return;
           }
           pending.started = true;
@@ -2365,7 +2486,7 @@ function useCompatMotion<Tag extends StageTag>(
         }
         if (!stage.settled) return;
         pendingRef.current = null;
-        callbacksRef.current.complete?.(pending.target);
+        complete(pending.target);
       },
     });
     return stop;
@@ -2378,22 +2499,48 @@ function useCompatMotion<Tag extends StageTag>(
   // channel is the conflict the checks above already refused.
   useIsomorphicLayoutEffect(() => {
     const node = mvNodeRef.current;
-    if (node === null || !(node instanceof HTMLElement) || mvFacades.length === 0) return;
+    if (node === null || !(node instanceof HTMLElement || node instanceof SVGElement) || (mvFacades.length === 0 && Object.keys(styleSplit.transforms).length === 0 && Object.keys(styleSplit.origins).length === 0)) return;
     const element = node;
-    const hasTransform = mvFacades.some((entry) => entry.channel === "transform");
-    const hasOrigin = mvFacades.some((entry) => entry.channel === "origin");
+    const hasTransform = keys.some(isTransformChannel) || mvFacades.some((entry) => entry.channel === "transform") || Object.keys(styleSplit.transforms).length > 0;
+    const hasOrigin = keys.some(isOriginChannel) || mvFacades.some((entry) => entry.channel === "origin") || Object.keys(styleSplit.origins).length > 0;
+    let painting = false;
     const paint = (): void => {
+      if (painting) return;
+      painting = true;
+      try {
+      const stage = stageRef.current;
+      if (stage !== undefined) {
+        for (const entry of mvFacades) {
+          if (!keys.includes(entry.name)) continue;
+          const value = stage.value(entry.name);
+          if (value === undefined) continue;
+          const current = entry.facade.get();
+          entry.facade.set(typeof current === "number" && typeof value === "string" && Number.isFinite(Number.parseFloat(value)) ? Number.parseFloat(value) : value);
+        }
+      }
       if (hasTransform) {
-        const channels: Record<string, number | string> = {};
+        const channels: Record<string, number | string> = { ...styleSplit.transforms };
+        for (const name of keys) {
+          if (!isTransformChannel(name)) continue;
+          const value = stage?.value(name);
+          if (value !== undefined) channels[name] = value;
+        }
         for (const entry of mvFacades) {
           if (entry.channel === "transform") channels[entry.name] = entry.facade.get();
         }
-        const text = composeTransform(channels);
+        const generated = composeTransform(channels);
+        const base = styleSplit.staticStyle?.transform ?? "";
+        const text = base === "" ? generated : base + (generated === "" ? "" : " " + generated);
         if (text.length === 0) element.style.removeProperty("transform");
         else element.style.transform = text;
       }
       if (hasOrigin) {
-        const channels: Record<string, number | string> = {};
+        const channels: Record<string, number | string> = { ...styleSplit.origins };
+        for (const name of keys) {
+          if (!isOriginChannel(name)) continue;
+          const value = stage?.value(name);
+          if (value !== undefined) channels[name] = value;
+        }
         for (const entry of mvFacades) {
           if (entry.channel === "origin") channels[entry.name] = entry.facade.get();
         }
@@ -2401,17 +2548,59 @@ function useCompatMotion<Tag extends StageTag>(
         if (text.length === 0) element.style.removeProperty("transform-origin");
         else element.style.transformOrigin = text;
       }
+      const drawing = mvFacades.find((entry) => entry.name === "pathLength");
+      if (drawing !== undefined && element instanceof SVGElement) {
+        const spacing = mvFacades.find((entry) => entry.name === "pathSpacing");
+        const offset = mvFacades.find((entry) => entry.name === "pathOffset");
+        const length = Number(drawing.facade.get());
+        // A pathLength facade means "how much of this path is drawn", 0 to 1. The pair that
+        // expresses that in normalised coordinates is a growing dash and a gap of the WHOLE
+        // path: 0.3 drawn is "0.3 1", one dash covering a third of the outline and a gap long
+        // enough that the pattern never repeats. Writing the pathLength into the gap as well
+        // (the old `length * gap`) keeps them equal while both grow, which paints the outline
+        // as a ring of evenly spaced dots instead of one stroke travelling from A to B.
+        //
+        // pathSpacing stays "the gap as a fraction of the whole path", defaulting to 1 so the
+        // pattern never repeats; a host that wants dashes asks for a smaller number.
+        const gap = Number(spacing?.facade.get() ?? 1);
+        element.setAttribute("pathLength", "1");
+        element.style.strokeDasharray = String(length) + " " + String(gap);
+        element.style.strokeDashoffset = String(-Number(offset?.facade.get() ?? 0));
+      }
       for (const entry of mvFacades) {
-        if (entry.channel !== "property") continue;
+        if (entry.channel !== "property" || entry.name === "pathLength" || entry.name === "pathSpacing" || entry.name === "pathOffset") continue;
         element.style.setProperty(cssName(entry.name), String(entry.facade.get()));
+      }
+      } finally {
+        painting = false;
       }
     };
     paint();
+    const stopFrame = loop.job({ kind: "compute", beat: "commit", name: "compat:facades:" + tag, run: paint });
     const stops = mvFacades.map((entry) => entry.facade.on(paint));
     return () => {
+      stopFrame();
       for (const stop of stops) stop();
     };
-  }, [mvFacades]);
+  }, [loop, tag, keySignature, mvFacades, styleSplit]);
+
+  useIsomorphicLayoutEffect(() => {
+    if (transformTemplate === undefined) return;
+    const apply = (): void => {
+      const node = mvNodeRef.current;
+      if (!(node instanceof HTMLElement || node instanceof SVGElement)) return;
+      const latest: Record<string, number | string> = { ...styleSplit.transforms };
+      for (const name of keys) {
+        const value = stageRef.current?.value(name);
+        if (value !== undefined) latest[name] = value;
+      }
+      for (const entry of mvFacades) latest[entry.name] = entry.facade.get();
+      node.style.transform = transformTemplate(latest, node.style.transform);
+    };
+    const stop = loop.job({ kind: "compute", beat: "commit", name: "compat:transform-template:" + tag, run: apply });
+    apply();
+    return stop;
+  }, [loop, tag, transformTemplate, keySignature, mvFacades, styleSplit]);
 
   // The stage-hooks rule, kept here because AnimatePresence needs the stage handle that
   // <Stage> does not expose: on the client the engine owns the properties the intent
@@ -2431,10 +2620,11 @@ function useCompatMotion<Tag extends StageTag>(
     // not a layout change. The ref object is stable, so the provider never
     // re-renders on scroll — only the read at measure time matters.
     children: layoutScroll === true
-      ? createElement(LayoutScrollContext.Provider, { value: layoutNode }, children)
-      : children,
+      ? createElement(LayoutScrollContext.Provider, { value: layoutNode }, motionChildren(children))
+      : motionChildren(children),
     orchestration: plan,
     transition: effectiveTransition,
+    variantName,
   };
 }
 
@@ -2443,7 +2633,7 @@ export type MotionComponent<Tag extends StageTag> = (props: MotionProps<Tag>) =>
 
 function makeMotion<Tag extends StageTag>(tag: Tag): MotionComponent<Tag> {
   const Component = (props: MotionProps<Tag>): ReactElement => {
-    const presence = useContextMotionPresence();
+    const parent = useContext(InheritedVariantContext);
     const render = useCompatMotion(tag, props);
     const element = createElement(tag, {
       ...render.domProps,
@@ -2454,23 +2644,31 @@ function makeMotion<Tag extends StageTag>(tag: Tag): MotionComponent<Tag> {
     // A string `animate` is a variant name, and a variant propagates: the child below reads
     // this context when it has no `animate` of its own. A target object propagates nothing,
     // because there is no name for a child to adopt.
-    const name = presence?.phase === "exiting" && typeof props.exit === "string"
-      ? props.exit
-      : typeof props.animate === "string"
-        ? props.animate
-        : undefined;
-    if (name === undefined) {
-      return element;
-    }
+    const name = render.variantName;
+    const tap = typeof props.whileTap === "string" ? props.whileTap : parent?.tap;
+    const hover = typeof props.whileHover === "string" ? props.whileHover : parent?.hover;
+    const focus = typeof props.whileFocus === "string" ? props.whileFocus : parent?.focus;
+    const drag = typeof props.whileDrag === "string" ? props.whileDrag : parent?.drag;
+    const inView = typeof props.whileInView === "string" ? props.whileInView : parent?.inView;
+    // The provider must not appear only when a label arrives: that would replace the
+    // host element and reset the running animation. Its value may change; its place cannot.
     // Children receive the stripped targets: a variant's `transition` key is
     // metadata for the child's own transition lookup, never an animatable prop.
-    const split = splitVariantBag(props.variants);
+    const split = splitVariantBag(props.variants, props.custom ?? parent?.custom);
+    const inheritedTargets = split?.targets ?? parent?.variants;
+    const inheritedTransitions = split?.transitions ?? parent?.variantTransitions;
     const inherited: InheritedVariant = {
-      name,
-      variants: split?.targets,
-      ...(split?.transitions === undefined ? {} : { variantTransitions: split.transitions }),
+      ...(name === undefined ? {} : { name }),
+      ...(inheritedTargets === undefined ? {} : { variants: inheritedTargets }),
+      ...(inheritedTransitions === undefined ? {} : { variantTransitions: inheritedTransitions }),
       transition: render.transition,
-      ...(typeof props.initial === "string" ? { initial: props.initial } : {}),
+      ...(typeof props.initial === "string" ? { initial: props.initial } : parent?.initial === undefined ? {} : { initial: parent.initial }),
+      ...(props.custom === undefined && parent?.custom === undefined ? {} : { custom: props.custom ?? parent?.custom }),
+      ...(tap === undefined ? {} : { tap }),
+      ...(hover === undefined ? {} : { hover }),
+      ...(focus === undefined ? {} : { focus }),
+      ...(drag === undefined ? {} : { drag }),
+      ...(inView === undefined ? {} : { inView }),
       plan: render.orchestration,
     };
     return createElement(InheritedVariantContext.Provider, { value: inherited }, element);
@@ -2675,6 +2873,10 @@ export function useViewportScroll(): ReturnType<typeof useScroll> {
   return useScroll();
 }
 
+export function useElementScroll(ref: { readonly current: HTMLElement | null }): ReturnType<typeof useScroll> {
+  return useScroll({ container: ref });
+}
+
 /**
  * Whether an element is inside the viewport, as a hook.
  *
@@ -2803,12 +3005,13 @@ export function useScroll(options: {
   readonly axis?: "x" | "y" | "both";
 } = {}): ScrollFacade {
   const loop = compatFrame(options.frame);
-  const rawTarget =
+  const containerRef =
     options.container !== undefined && options.container !== null && "current" in options.container
-      ? (options.container as { readonly current: Element | null }).current
-      : (options.container as Element | null | undefined);
-  // null is "not mounted yet"; the source takes undefined for "the viewport".
-  const target: Element | undefined = rawTarget ?? undefined;
+      ? (options.container as { readonly current: Element | null })
+      : undefined;
+  const target: Element | undefined = containerRef === undefined
+    ? ((options.container as Element | null | undefined) ?? undefined)
+    : (containerRef.current ?? undefined);
   const y = useMotionValue(0);
   const x = useMotionValue(0);
   const progress = useMotionValue(0);
@@ -2816,13 +3019,14 @@ export function useScroll(options: {
 
   useIsomorphicLayoutEffect(() => {
     if (typeof window === "undefined") return;
+    const attachedTarget = containerRef?.current ?? target;
     const source = createScrollSource({
       frame: loop,
-      ...(target === undefined ? {} : { container: target }),
+      ...(attachedTarget === undefined ? {} : { container: attachedTarget }),
       ...(options.axis === undefined ? {} : { axis: options.axis }),
       name: "useScroll",
     });
-    sourceRef.current = { source, target };
+    sourceRef.current = { source, target: attachedTarget };
     const stop = source.subscribe((state) => {
       y.set(state.y);
       x.set(state.x);
@@ -2836,7 +3040,7 @@ export function useScroll(options: {
       source.dispose();
       sourceRef.current = null;
     };
-  }, [loop, target, options.axis, y, x, progress]);
+  }, [loop, containerRef, target, options.axis, y, x, progress]);
 
   return {
     scrollY: y,

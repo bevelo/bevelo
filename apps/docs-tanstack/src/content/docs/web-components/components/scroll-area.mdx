@@ -11,41 +11,6 @@ ScrollArea is a scrollable region with styled scrollbars — vertical, horizonta
 
 `orientation` is `"vertical"` (default), `"horizontal"` or `"both"`, `scrollbarSize` sets the bar thickness, `children` is the scrollable content as a `Child[]` description tree, `label` names the region, `id` sets the root id, and `onScroll` reports `(position)` as the user scrolls.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<ScrollArea label="Log" orientation="vertical">
-  {[{ tag: "pre", children: [logText] }]}
-</ScrollArea>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<ScrollArea label="Log" orientation="vertical" :children="body" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<ScrollArea label="Log" orientation="vertical" children={body} />
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<ScrollArea label="Log" orientation="vertical">
-  {[{ tag: "pre", children: [logText] }]}
-</ScrollArea>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
-
 <Callout>
 Web components do not ship a scroll-area element yet; the snippets cover React, Vue, Svelte and Solid.
 </Callout>

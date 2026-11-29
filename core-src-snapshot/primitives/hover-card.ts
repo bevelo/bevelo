@@ -1,0 +1,238 @@
+// A hover card, on the headless kernel: the delay policy and the panel's markup
+// contract, with no element of its own.
+//
+// It sits between the other two panels of this batch, and the differences are
+// the whole design:
+//
+// - Versus the tooltip: it holds content (a description tree, or host nodes),
+//   not a sentence, and it is a dialog rather than a role="tooltip", because a
+//   preview with a heading, an avatar and a link needs a landmark a screen reader
+//   can announce. The delays are longer for the same reason the content is
+//   richer: a card that appeared in 400ms would cover the page while the pointer
+//   was only passing.
+// - Versus the popover: it never manages focus. A hover card is opened by a
+//   pointer that cannot press anything and closed by that pointer leaving, so
+//   moving focus into it would steal the user's place in the page; nothing is
+//   inert for the same reason. Its only dismissal that is not the host's is
+//   Escape, which returns the page to a known state without a gesture.
+//
+// The clock is ./tooltip's frozen schedule export, imported rather than copied,
+// so a host implements one clock for both overlays.
+//
+// What it does not own, for the same reason the tooltip does not: the portal,
+// the position binding, the presence observer and the Escape listener. The
+// adapter does those on the element it renders and reports the phase back
+// through api.setPhase().
+//
+// The card keeps its content while it fades: an exiting layer that emptied
+// itself would animate an empty box. `state.showing` is that answer (open or
+// exiting) for the adapter's children, and it is also what `hidden` reads.
+//
+// @experimental — new block; the shape may change in any minor release; it
+// becomes @stable when a component ships on it.
+
+import { definePrimitive } from "../primitive";
+import type { AttrValue } from "../description";
+import { delayOf, hoverAvailable, resolveSchedule } from "./tooltip";
+import type { PrimitiveTooltipPhase, Schedule, ScheduleHandle } from "./tooltip";
+
+export type PrimitiveHoverCardOptions = {
+  /** The host's value. A present value makes the card controlled. */
+  open?: boolean;
+  /** What is shown when the host does not control it. */
+  defaultOpen?: boolean;
+  /** How long show() waits before opening, in milliseconds. */
+  openDelay?: number;
+  /** How long hide() waits before closing, in milliseconds. */
+  closeDelay?: number;
+  /** Accessible name for the card. */
+  label?: string;
+  /**
+   * Host content, reserved so a composition root does not write it onto the
+   * element. The kernel renders no children; the adapter places the host's nodes
+   * inside the card while `showing` is true.
+   */
+  children?: unknown;
+  /** Reported whenever the open value changes, whoever changed it. */
+  onOpenChange?: (open: boolean) => void;
+  /** The clock the delays run on. Defaults to setTimeout. */
+  schedule?: Schedule;
+  /** Platform fact supplied by the adapter: whether this device can hover. */
+  canHover?: () => boolean;
+};
+
+export type PrimitiveHoverCardState = {
+  open: boolean;
+  phase: PrimitiveTooltipPhase;
+};
+
+/** The card's part state: `showing` is open-or-closing, derived on read. */
+export type PrimitiveHoverCardPartState = {
+  open: boolean;
+  phase: PrimitiveTooltipPhase;
+  /** Open, or closing: the card keeps its content while it fades. */
+  showing: boolean;
+  state: "open" | "closed";
+};
+
+export type PrimitiveHoverCardApi = {
+  /** Opens after openDelay; a pending close is cancelled. */
+  show(): void;
+  /** Closes after closeDelay; a pending open is cancelled. */
+  hide(): void;
+  /** Closes now, without a delay: the Escape dismissal the adapter binds. */
+  close(): void;
+  /** Whether the card is showing now, host value first. */
+  isOpen(): boolean;
+  /** Records the entry/exit phase the adapter's presence observer reports. */
+  setPhase(phase: PrimitiveTooltipPhase): void;
+  /** Calls off a pending delay. The adapter calls this when it unmounts. */
+  cancel(): void;
+};
+
+/** The default delays, kept in step with ./components/hover-card. */
+export const HOVER_CARD_OPEN_DELAY = 300;
+export const HOVER_CARD_CLOSE_DELAY = 150;
+
+export const hoverCardPrimitive = definePrimitive<
+  PrimitiveHoverCardOptions,
+  PrimitiveHoverCardState,
+  PrimitiveHoverCardApi
+>({
+  name: "hover-card",
+  defaults: {
+    defaultOpen: false,
+    openDelay: HOVER_CARD_OPEN_DELAY,
+    closeDelay: HOVER_CARD_CLOSE_DELAY,
+    label: "",
+    children: [],
+  },
+  optionNames: [
+    "open",
+    "defaultOpen",
+    "openDelay",
+    "closeDelay",
+    "label",
+    "children",
+    "onOpenChange",
+    "schedule",
+    "canHover",
+  ],
+  controlled: ["open"],
+  state: (options) => ({
+    open: options.open ?? options.defaultOpen === true,
+    phase: "idle",
+  }),
+  api: ({ get, set, options, emit }) => {
+    // One pending delay at a time, exactly like the tooltip: show() replaces a
+    // pending close and hide() replaces a pending open.
+    let timer: ScheduleHandle | undefined;
+    // A cancelled delay must not act even if a host clock runs it anyway.
+    let generation = 0;
+
+    const cancel = (): void => {
+      generation += 1;
+      timer?.cancel();
+      timer = undefined;
+    };
+
+    const later = (run: () => void, delayMs: number | undefined): ScheduleHandle => {
+      const mine = ++generation;
+      return resolveSchedule(options().schedule)(() => {
+        if (mine !== generation) {
+          return;
+        }
+        run();
+      }, delayOf(delayMs));
+    };
+
+    const isOpen = (): boolean => options().open ?? get().open;
+
+    const open = (): void => {
+      if (isOpen()) {
+        return;
+      }
+      set({ open: true });
+      emit("onOpenChange", true);
+    };
+
+    const shut = (): void => {
+      if (!isOpen()) {
+        return;
+      }
+      set({ open: false });
+      emit("onOpenChange", false);
+    };
+
+    return {
+      show() {
+        // A card opened by a hover needs a hover to leave by; on a coarse
+        // pointer with no trackpad there is none, so show() schedules nothing.
+        if (!hoverAvailable(options().canHover)) {
+          return;
+        }
+        cancel();
+        if (isOpen()) {
+          return;
+        }
+        timer = later(() => {
+          timer = undefined;
+          open();
+        }, options().openDelay);
+      },
+      hide() {
+        cancel();
+        if (!isOpen()) {
+          return;
+        }
+        timer = later(() => {
+          timer = undefined;
+          shut();
+        }, options().closeDelay);
+      },
+      close() {
+        cancel();
+        shut();
+      },
+      isOpen,
+      setPhase(phase) {
+        set({ phase });
+      },
+      cancel,
+    };
+  },
+  slots: (state, options) => {
+    const open = state.open;
+    const phase = state.phase;
+    const exiting = phase === "exiting";
+    // Open or closing: the card keeps its content while it fades, because an
+    // exiting layer that emptied itself would animate an empty box.
+    const showing = open || exiting;
+    const label = options.label ?? "";
+    return {
+      // The card is the panel and the panel is the root, so it keeps no
+      // data-part marker: "panel" would also hand it the command palette's
+      // [role=dialog][data-part=panel] layout rules. Its content is the host's
+      // own nodes rather than a part the component names.
+      root: {
+        tag: "div",
+        state: (): PrimitiveHoverCardPartState => ({
+          open,
+          phase,
+          showing,
+          state: open ? "open" : "closed",
+        }),
+        attrs: (): Record<string, AttrValue> => ({
+          role: "dialog",
+          "data-slot": "hover-card-content",
+          "aria-label": label === "" ? undefined : label,
+          "data-state": open ? "open" : "closed",
+          "data-starting-style": phase === "entering" ? "" : undefined,
+          "data-ending-style": exiting ? "" : undefined,
+          inert: exiting ? "" : undefined,
+          hidden: showing ? undefined : true,
+        }),
+      },
+    };
+  },
+});

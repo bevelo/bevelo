@@ -8,6 +8,8 @@
     "./styles.css": "./src/styles.css",
     "./styles/index.css": "./styles/index.css",
     "./experiments": "./experiments/index.ts",
+    "./experiments/official": "./experiments/compat/official.ts",
+    "./experiments/official-boundary": "./experiments/compat/official-boundary.tsx",
     "./experiments.css": "./experiments/experiments.css"
   },
   "scripts": {
@@ -15,6 +17,9 @@
     "test": "vp test run",
     "typecheck:framework": "tsc -p tsconfig.frameworks.json",
     "split": "node scripts/split.mjs",
+    "sync:motion": "node scripts/sync-motion-official.mjs",
+    "check:motion": "node scripts/check-motion-behaviors.mjs",
+    "check:motion:mounts": "node scripts/check-motion-official.mjs",
     "frameworks": "node scripts/generate-framework-examples.mjs",
     "registry": "node scripts/registry.mjs"
   },

@@ -250,6 +250,9 @@ const MODULES: Record<string, Record<string, unknown>> = {
 
 describe("generated composition surfaces", () => {
   const entries = Object.entries(MODULES);
+  // `ToggleSurface` is an alias of the button `ToggleRoot` already renders, not
+  // a child of it. Nesting the two produced a button inside a button.
+  const aliases = new Set(["toggle:ToggleSurface"]);
 
   it("there is a surface for every component that has parts", () => {
     expect(entries.length).toBeGreaterThan(50);
@@ -268,7 +271,11 @@ describe("generated composition surfaces", () => {
       // that reads no handle (or names a marker the component does not render) is a part a
       // host would reach for and find broken.
       const partNames = names.filter(
-        (key) => !key.endsWith("Root") && !key.endsWith("Props") && typeof module[key] === "function",
+        (key) =>
+          !key.endsWith("Root") &&
+          !key.endsWith("Props") &&
+          !aliases.has(name + ":" + key) &&
+          typeof module[key] === "function",
       );
       expect(() =>
         mount(

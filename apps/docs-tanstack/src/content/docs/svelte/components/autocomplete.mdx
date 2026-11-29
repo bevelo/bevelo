@@ -11,48 +11,9 @@ Autocomplete is a text field with a suggestion list, for a value the host alread
 
 `options` is the candidate string list and `query`/`value` are the controlled halves: `query` is what the user typed, `value` is the committed choice. `defaultValue` seeds an uncontrolled field, `onValueChange` reports the committed value and `onQueryChange` reports the text as it changes. `showLabel` controls whether `label` renders visibly, `trigger` opens the list on focus even before typing, `loading` shows a pending state, and `filter` replaces the default substring match.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<Autocomplete
-  label="Framework"
-  options={["React", "Vue", "Svelte", "Solid"]}
-  defaultValue=""
-  onValueChange={(value) => console.log(value)}
-  onQueryChange={(query) => console.log(query)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<Autocomplete label="Framework" :options="frameworks" :on-value-change="chosen" :on-query-change="typed" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
 ```svelte
 <Autocomplete label="Framework" options={frameworks} onValueChange={chosen} onQueryChange={typed} />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<Autocomplete
-  label="Framework"
-  options={["React", "Vue", "Svelte", "Solid"]}
-  defaultValue=""
-  onValueChange={(value) => console.log(value)}
-  onQueryChange={(query) => console.log(query)}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <Callout>
 Web components do not ship an autocomplete element yet; the snippets cover React, Vue, Svelte and Solid.

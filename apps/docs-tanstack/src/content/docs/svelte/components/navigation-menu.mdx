@@ -11,46 +11,9 @@ NavigationMenu is a site navigation bar with dropdown panels — disclosure navi
 
 `items` is the `NavigationMenuItem` tree — each node can be a link or hold children that form a panel. `orientation` is `"horizontal"` or `"vertical"`, `openId`/`onOpenChange` control which panel is open (by item id), `hoverDelay` sets the hover intent (default 120ms), `label` names the nav, and `id` sets the root id.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<NavigationMenu
-  label="Main"
-  items={nav}
-  openId={openId}
-  onOpenChange={setOpenId}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<NavigationMenu label="Main" :items="nav" :open-id="openId" :on-open-change="opened" />
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
 ```svelte
 <NavigationMenu label="Main" items={nav} {openId} onOpenChange={opened} />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
-```tsx
-<NavigationMenu
-  label="Main"
-  items={nav}
-  openId={openId()}
-  onOpenChange={setOpenId}
-/>
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <Callout>
 Web components do not ship a navigation-menu element yet; the snippets cover React, Vue, Svelte and Solid.

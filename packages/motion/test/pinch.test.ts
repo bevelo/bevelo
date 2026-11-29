@@ -127,7 +127,7 @@ describe("createPinchGesture", () => {
   });
 
   it("a third pointer joins the measurement via the farthest pair", () => {
-    const { element, document: doc } = setup();
+    const { element, document: _doc } = setup();
     const pinch = createPinchGesture({ element });
 
     down(element, { pointerId: 1, clientX: 0, clientY: 0 });
@@ -196,7 +196,7 @@ describe("createPinchGesture", () => {
   });
 
   it("only publishes when a measured value changed", () => {
-    const { element, document: doc } = setup();
+    const { element, document: _doc } = setup();
     const pinch = createPinchGesture({ element });
     let notifications = 0;
     pinch.onChange(() => {

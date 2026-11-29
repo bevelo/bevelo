@@ -11,43 +11,6 @@ VirtualList is a long list rendered as a window — only the visible rows plus o
 
 `count` is the total item count, `itemSize` the row height in px, `height` the viewport height, `overscan` how many extra rows render beyond the edges (default 3). `label` names the list. The component does not know your data — it reports which indexes are visible through its render prop / scoped slot so the host renders only those.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-<VirtualList
-  label="Messages"
-  count={messages.length}
-  itemSize={48}
-  height={400}
->
-  {(index) => <MessageRow message={messages[index]} />}
-</VirtualList>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<VirtualList label="Messages" :count="messages.length" :item-size="48" :height="400">
-  <template #item="{ index }">
-    <MessageRow :message="messages[index]" />
-  </template>
-</VirtualList>
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<VirtualList label="Messages" count={messages.length} itemSize={48} height={400} let:index>
-  <MessageRow message={messages[index]} />
-</VirtualList>
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
 ```tsx
 <VirtualList
   label="Messages"
@@ -58,9 +21,6 @@ VirtualList is a long list rendered as a window — only the visible rows plus o
   {(index) => <MessageRow message={messages[index()]} />}
 </VirtualList>
 ```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 <Callout>
 Web components do not ship a virtual-list element yet; the snippets cover React, Vue, Svelte and Solid.
@@ -80,7 +40,7 @@ VirtualList owns the scroll math — which indexes are visible, the spacer heigh
   caption={"overscan is how many extra rows exist above and below the viewport. Zero keeps the window tight; three buys a little scrolling room at the cost of more nodes."} />
 
 <ComponentExample name="virtual-list/render-row"
-  caption={"renderRow is a function of the data index: the React adapter converts the JSX it returns, so the row reads as a formatted invoice with a data-invoice attribute and still no per-row component state. Scroll it and the window line follows."} />
+  caption={"renderRow is a function of the data index: the Solid adapter converts the JSX it returns, so the row reads as a formatted invoice with a data-invoice attribute and still no per-row component state. Scroll it and the window line follows."} />
 
 ## Keyboard
 

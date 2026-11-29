@@ -8,7 +8,7 @@ import data from "@/generated/registry.json";
  * module graph asks; the generated file carries the metadata only, and the
  * live examples arrive as prebuilt bundles under public/examples.
  *
- * scripts/generate-content.mjs writes src/generated/registry.json from the same
+ * scripts/generate-registry.mjs writes src/generated/registry.json from the same
  * registry, so the metadata is still the component's own.
  */
 

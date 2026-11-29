@@ -12,51 +12,27 @@
 // either name type-checks. Every type is also importable from the component's
 // own subpath (`@ui-kit/react/button`), which imports less than this barrel.
 
-export { createReactComponent } from "./component";
-export type {
-  EventMap,
-  PropsOfComponent,
-  ReactComponent,
-  ReactComponentOptions,
-  SlotValue,
-} from "./component";
 export { hasUnsupportedContent, toChildren } from "./children";
 export { Icon } from "./icon";
 export type { IconProps } from "./icon";
-export { useComponent } from "./use-component";
-export type { ComponentFactory } from "./use-component";
 // The primitive layer: a host that wants to own the DOM builds its element from
 // the component's own behaviour instead of letting the wrapper place it.
 export {
-  createParts,
-  extendHandle,
   mergeProps,
   mergeRefs,
-  presentIn,
-  readIn,
   renderElement,
-  usePart,
-  usePrimitive,
 } from "./primitive";
+export { useIsClient, useIsomorphicLayoutEffect } from "./primitive";
+export { createParts, usePart, usePrimitive } from "./headless";
 export type {
   MergedProps,
-  PartComponent,
-  PartContext,
   PartElementProps,
   PartHostProps,
   PartProps,
-  PartRenderer,
-  Parts,
-  PrimitiveHandle,
-  PrimitivePart,
   PrimitiveState,
   RenderProp,
-  PartOptions,
 } from "./primitive";
-// The hook createReactComponent's render path shares with usePrimitive. Exported
-// so the subpath module is reachable from the barrel (the package's rule); it is
-// an implementation detail of the adapter, not a host-facing hook.
-export { usePrimitivePart } from "./primitive";
+export type { PartOptions } from "./headless";
 export { Stage, presentStyle, useReducedMotion, useStage, useTrack } from "./stage";
 export type { StageEngineOptions, StageHandle, StageIntent, StageProps, StageTag } from "./stage";
 
@@ -85,10 +61,12 @@ export { Collapsible } from "./collapsible";
 export type { CollapsibleProps } from "./collapsible";
 export {
   ColorPicker,
+  ColorPickerAlphaThumb,
   ColorPickerArea,
   ColorPickerAreaCanvas,
   ColorPickerAreaThumb,
   ColorPickerChannelInput,
+  ColorPickerEyeDropper,
   ColorPickerInput,
   ColorPickerSlider,
   ColorPickerSliderThumb,
@@ -245,6 +223,41 @@ export {
 export type { ComposedSliderProps, SliderPartProps, SliderProps } from "./slider";
 export { Sortable } from "./sortable";
 export type { SortableProps } from "./sortable";
+export { SortableEngine } from "./sortable-engine";
+export type { SortableEngineApi, SortableEngineOrientation, SortableEngineProps } from "./sortable-engine";
+export {
+  SortableStrictAnnouncer,
+  SortableStrictHandle,
+  SortableStrictInstructions,
+  SortableStrictItem,
+  SortableStrictRoot,
+  useStrictSortableHandle,} from "./sortable-strict";
+
+export {
+  SortableBoardStrictAnnouncer,
+  SortableBoardStrictContainer,
+  SortableBoardStrictEmpty,
+  SortableBoardStrictHandle,
+  SortableBoardStrictInstructions,
+  SortableBoardStrictItem,
+  SortableBoardStrictRoot,
+} from "./sortable-board-strict";
+export type {
+  SortableBoardStrictAnnouncerProps,
+  SortableBoardStrictContainerProps,
+  SortableBoardStrictEmptyProps,
+  SortableBoardStrictHandleProps,
+  SortableBoardStrictInstructionsProps,
+  SortableBoardStrictItemProps,
+  SortableBoardStrictRootProps,
+} from "./sortable-board-strict";
+export type {
+  SortableStrictAnnouncerProps,
+  SortableStrictHandleProps,
+  SortableStrictInstructionsProps,
+  SortableStrictItemProps,
+  SortableStrictRootProps,
+} from "./sortable-strict";
 export { Switch } from "./switch";
 export type { SwitchProps } from "./switch";
 export { Table } from "./table";
@@ -283,7 +296,7 @@ export { VirtualList } from "./virtual-list";
 export { useVirtualizer, useWindowVirtualizer } from "./virtual";
 export { useInputHistory } from "./use-input-history";
 export type { InputHistoryHandle, UseInputHistoryOptions } from "./use-input-history";
-export type { VirtualListProps } from "./virtual-list";
+export type { VirtualListApi, VirtualListProps } from "./virtual-list";
 export type { ReactVirtualizer, UseVirtualizerOptions, VirtualItem } from "./virtual";
 export { Waterfall } from "./waterfall";
 export type { WaterfallProps } from "./waterfall";
@@ -576,6 +589,38 @@ export type {
   UseDroppableOptions,
 } from "./compat";
 
+// The rest of the "./compat" surface: the motion-utils layer (paths, springs,
+// feature bundles, viewBox mapping), the pinch facade's types, the imperative
+// animate scope and its helpers, and the two names the bridge exposes under an
+// alias (addScaleCorrector for addLayoutCorrector) or a deprecated spelling
+// (useDeprecatedAnimatedState). "./compat" is a published subpath, so every name
+// it exports is reachable from the root too.
+export {
+  addScaleCorrector,
+  arc,
+  spring,
+  frame,
+  frameData,
+  domAnimation,
+  domMax,
+  pinchFeatures,
+  transformViewBoxPoint,
+  useDeprecatedAnimatedState,
+  animate,
+  stagger,
+  motionCreate,
+  useElementScroll,
+} from "./compat";
+export type {
+  CSSProperties,
+  Transition,
+  Box,
+  PinchInfo,
+  PinchLimits,
+  PinchOptions,
+  MotionChild,
+} from "./compat";
+
 // The dnd-kit parity surface: the symbols a host imports that the bridge now answers.
 export {
   closestCenter,
@@ -642,7 +687,7 @@ export { AutocompleteRoot, AutocompleteLoading, AutocompleteEmpty, AutocompleteO
 export type { AutocompleteRootProps } from "./autocomplete-parts";
 export { BreadcrumbRoot, BreadcrumbEllipsis, BreadcrumbLink, BreadcrumbItem, BreadcrumbSeparator } from "./breadcrumb-parts";
 export type { BreadcrumbRootProps } from "./breadcrumb-parts";
-export { CalendarRoot, CalendarHeading, CalendarMonth, CalendarYear } from "./calendar-parts";
+export { CalendarRoot, CalendarHeading, CalendarMonth, CalendarYear, CalendarDay, CalendarGrid } from "./calendar-parts";
 export type { CalendarRootProps } from "./calendar-parts";
 export { CardRoot, CardAction, CardTitle, CardDescription, CardFooter, CardContent } from "./card-parts";
 export type { CardRootProps } from "./card-parts";
@@ -724,7 +769,7 @@ export { ScrollAreaRoot, ScrollAreaContent, ScrollAreaCorner } from "./scroll-ar
 export type { ScrollAreaRootProps } from "./scroll-area-parts";
 export { SegmentedControlRoot, SegmentedControlControlItem, SegmentedControlControl } from "./segmented-control-parts";
 export type { SegmentedControlRootProps } from "./segmented-control-parts";
-export { SelectRoot, SelectOption, SelectIcon, SelectLabel, SelectIndicator, SelectAll, SelectInput, SelectStatus, SelectListbox, SelectButton } from "./select-parts";
+export { SelectRoot, SelectOption, SelectIcon, SelectLabel, SelectIndicator, SelectAll, SelectInput, SelectStatus, SelectListbox, SelectButton, SelectValue, SelectGroup, SelectContent, SelectClear } from "./select-parts";
 export type { SelectRootProps } from "./select-parts";
 export { SeparatorRoot, SeparatorSurface } from "./separator-parts";
 export type { SeparatorRootProps } from "./separator-parts";
@@ -764,9 +809,74 @@ export { TreeGridRoot, TreeGridCaption, TreeGridHead, TreeGridBody } from "./tre
 export type { TreeGridRootProps } from "./tree-grid-parts";
 export { TreeRoot, TreeIndicator, TreeLabel } from "./tree-parts";
 export type { TreeRootProps } from "./tree-parts";
-export { VirtualListRoot, VirtualListSpacer } from "./virtual-list-parts";
-export type { VirtualListRootProps } from "./virtual-list-parts";
+export { VirtualListRoot, VirtualListRows, VirtualListSpacer } from "./virtual-list-parts";
+export type { VirtualListRootProps, VirtualListRowsProps } from "./virtual-list-parts";
 export { WaterfallChartRoot, WaterfallChartMark, WaterfallChartAxis, WaterfallChartTick, WaterfallChartHeaderRow, WaterfallChartColumnHeader, WaterfallChartRow, WaterfallChartRowHeader, WaterfallChartIndicator, WaterfallChartLabel, WaterfallChartCell, WaterfallChartBar, WaterfallChartEmpty, WaterfallChartSurface } from "./waterfall-chart-parts";
 export type { WaterfallChartRootProps } from "./waterfall-chart-parts";
 export { WaterfallRoot, WaterfallItem, WaterfallSpacer, WaterfallContainer } from "./waterfall-parts";
 export type { WaterfallRootProps } from "./waterfall-parts";
+
+// Part-state and api types of the headless wrappers, re-exported so the subpath
+// entry points and the root entry name the same types.
+export type { AutocompletePartState } from "./autocomplete";
+export type { ComboboxApi, ComboboxPartState } from "./combobox";
+export type { CommandPartState } from "./command";
+export type { ContextMenuPartState } from "./context-menu";
+export type { FileInputPartState, FileInputApi } from "./file-input";
+export type { InputApi } from "./input";
+export type { DateInputApi } from "./date-input";
+export type { DatePickerApi } from "./date-picker";
+export type { ListboxApi, ListboxPartState } from "./listbox";
+export type { MenuPartState } from "./menu";
+export type { PasswordInputApi } from "./password-input";
+export type { SelectApi, SelectPartState } from "./select";
+export type { TablePartState } from "./table";
+export type { TextareaApi } from "./textarea";
+export type { TreePartState } from "./tree";
+export type { TreeGridPartState } from "./tree-grid";
+export type { TriggerMenuApi, TriggerMenuPartState } from "./trigger-menu";
+export type {
+  HeadlessHandle,
+  HeadlessPartDefinition,
+  HeadlessRootBinding,
+  HeadlessRootProps,
+  HeadlessRootPropsOf,
+  HeadlessPartProps,
+  HeadlessParts,
+  HeadlessPartsOptions,
+} from "./headless";
+
+// Controller factories: the imperative half of a wrapper, held by the host and
+// attached while the component is mounted.
+export { createAutocompleteController } from "./autocomplete";
+export { createCalendarController } from "./calendar";
+export { createColorPickerController } from "./color-picker";
+export { createComboboxController } from "./combobox";
+export { createCommandController } from "./command";
+export { createContextMenuController } from "./context-menu";
+export { createDateInputController } from "./date-input";
+export { createDatePickerController } from "./date-picker";
+export { createFieldController } from "./field";
+export { createFileInputController } from "./file-input";
+export { createHoverCardController } from "./hover-card";
+export { createInputController } from "./input";
+export { createItemController } from "./item";
+export { createListboxController } from "./listbox";
+export { createMenuController } from "./menu";
+export { createMenubarController } from "./menubar";
+export { createMentionMenuController } from "./mention-menu";
+export { createNavigationMenuController } from "./navigation-menu";
+export { createPaginationController } from "./pagination";
+export { createPasswordInputController } from "./password-input";
+export { createScrollAreaController } from "./scroll-area";
+export { createSelectController } from "./select";
+export { createSidebarController } from "./sidebar";
+export { createSortableEngineController } from "./sortable-engine";
+export { createTextareaController } from "./textarea";
+export { createToastController } from "./toast";
+export { createToolbarController } from "./toolbar";
+export { createTooltipController } from "./tooltip";
+export { createTriggerMenuController } from "./trigger-menu";
+export { createVirtualListController } from "./virtual-list";
+export { createWaterfallChartController } from "./waterfall-chart";
+export { createWaterfallController } from "./waterfall";

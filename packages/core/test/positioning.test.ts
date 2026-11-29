@@ -340,7 +340,54 @@ describe("positionElement binding", () => {
     const binding = positionElement(anchor, floating, { placement });
     expect(floating.style.transform).toBe("translate(140px, 128px)");
     expect(floating.getAttribute("data-placement")).toBe("bottom");
+    // The split vocabulary is published too, so a stylesheet can select on the
+    // side and alignment the solver actually used rather than parse placement.
+    expect(floating.getAttribute("data-side")).toBe("bottom");
+    expect(floating.getAttribute("data-align")).toBe("center");
     expect(binding.placement()).toBe("bottom");
+    binding.destroy();
+  });
+
+  it("shifts along the anchor for alignOffset", () => {
+    const { anchor, floating } = setup();
+    const binding = positionElement(anchor, floating, {
+      placement: "bottom-start",
+      alignOffset: 12,
+    });
+    // Start alignment puts the box at the anchor's left edge (150), then the
+    // inset moves it inward.
+    expect(floating.style.transform).toBe("translate(162px, 128px)");
+    binding.destroy();
+  });
+
+  it("positions the arrow along the anchor-facing edge and clears its clamp flag", () => {
+    const { anchor, floating } = setup();
+    const arrow = document.createElement("div");
+    document.body.append(arrow);
+    arrow.getBoundingClientRect = () => rect(0, 0, 8, 8);
+    const binding = positionElement(anchor, floating, {
+      placement: "bottom",
+      arrow: () => arrow,
+      arrowPadding: 6,
+    });
+    // Anchor centre 190 minus the box's left edge 140 minus half the arrow.
+    expect(arrow.style.transform).toBe("translate(46px, 0px)");
+    expect(arrow.getAttribute("data-side")).toBe("bottom");
+    expect(arrow.getAttribute("data-align")).toBe("center");
+    expect(arrow.hasAttribute("data-arrow-clamped")).toBe(false);
+    binding.destroy();
+  });
+
+  it("uses a host collision boundary instead of the viewport", () => {
+    const { anchor, floating } = setup();
+    const binding = positionElement(anchor, floating, {
+      placement: "bottom",
+      boundary: () => ({ x: 0, y: 0, width: 300, height: 200 }),
+    });
+    // 200 - 8 - (100 + 20 + 8) leaves 64px below the anchor, and the cross axis
+    // is the boundary's padded width rather than the viewport's.
+    expect(floating.style.getPropertyValue("--available-width")).toBe(`${300 - 16}px`);
+    expect(floating.style.getPropertyValue("--available-height")).toBe("64px");
     binding.destroy();
   });
 

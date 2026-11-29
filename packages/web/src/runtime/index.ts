@@ -15,13 +15,9 @@
 //
 // @experimental — the web distribution's shape may change in any minor release.
 
-export { defineElement } from "../element";
-export type { DefineElementOptions, ElementProps, UIElement, UIElementConstructor } from "../element";
 export { attributeNameFor, coercionForKind, codecFor } from "./coercion";
 export type { Codec, Coercion } from "./coercion";
-export { createChangeQueue } from "./change-queue";
-export type { ChangeQueue } from "./change-queue";
-export { hasElementRegistry, registerElement } from "./element-registry";
+export { elementBase, hasElementRegistry, registerElement } from "./element-registry";
 export { createReporter, detailOf, eventNameFor, reportEvent } from "./events";
 export { adoptServerMarkup, renderElementMarkup } from "./hydration";
 export type { HydrationStatus, RenderElementOptions } from "./hydration";

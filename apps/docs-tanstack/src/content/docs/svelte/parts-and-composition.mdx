@@ -3,31 +3,31 @@ title: Parts and composition
 description: Assemble a component's parts and choose what each one renders.
 ---
 
-Svelte does not generate one component per part — it ships two generic ones. `PartsRoot` creates the instance from a component factory and provides it through context; `PartsPart` names the part to render. The factory comes from `@ui-kit/core`, the same object every adapter mounts:
+Svelte does not generate one component per part — it ships two generic ones. `PartsRoot` creates the instance from a primitive factory and provides it through context; `PartsPart` names the part to render. The factory is a primitive from `@ui-kit/core`, the same object every adapter mounts:
 
 ```svelte
 <script lang="ts">
-  import { card } from "@ui-kit/core";
+  import { cardPrimitive } from "@ui-kit/core";
   import { Button, PartsPart, PartsRoot } from "@ui-kit/svelte";
 </script>
 
-<PartsRoot factory={card} title="Project details" description="Last updated today." action={["Share"]}>
-  <PartsPart factory={card} name="title">Project details</PartsPart>
-  <PartsPart factory={card} name="description">Last updated today.</PartsPart>
-  <PartsPart factory={card} name="content">
+<PartsRoot factory={cardPrimitive} title="Project details" description="Last updated today." action={["Share"]}>
+  <PartsPart factory={cardPrimitive} name="title">Project details</PartsPart>
+  <PartsPart factory={cardPrimitive} name="description">Last updated today.</PartsPart>
+  <PartsPart factory={cardPrimitive} name="content">
     <p>Milestone two is on track.</p>
   </PartsPart>
-  <PartsPart factory={card} name="action">
+  <PartsPart factory={cardPrimitive} name="action">
     <Button label="Share" />
   </PartsPart>
 </PartsRoot>
 ```
 
-Schema props — `label`, `options`, `open`, everything the single component would take — go on `PartsRoot` as ordinary props; `children` stays out because the parts are the children. `PartsPart` takes `name` (the `data-part` name, kebab-case) and optional `as` to override the tag the component chose. Conditional parts need their prop set to exist at all — `card` renders `title`, `description` and `action` only when the matching prop is non-empty, which is why the root above carries them even though the parts supply the markup.
+Schema props — `label`, `options`, `open`, everything the single component would take — go on `PartsRoot` as ordinary props; `children` stays out because the parts are the children. `PartsPart` takes `name` (the `data-part` name, kebab-case) and optional `as` to override the tag the component chose. Conditional parts need their prop set to exist at all — `cardPrimitive` renders `title`, `description` and `action` only when the matching prop is non-empty, which is why the root above carries them even though the parts supply the markup.
 
 ## Your element, their contract
 
-The host element borrows the part's contract — attributes and listeners projected by `bindPartProjection`, kept current by `watchParts` — while you keep ownership of the element, its attributes and its snippet children. The instance's own element never enters the document; it stays the detached description the parts resolve against.
+`partProps(part, host)` merges the part's attributes and listeners onto your element — host listeners chain after the primitive's — while you keep ownership of the element, its attributes and its snippet children. There is no detached description layer: the parts render as real elements in your tree, and `usePrimitive`'s revision tracking re-reads them when state changes.
 
 Three limits to know:
 

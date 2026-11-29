@@ -27,7 +27,7 @@ function manual(): Scheduler & { flush(): void } {
 }
 
 /** A scroller whose rows are real elements with settable heights. */
-function scroller(count: number): {
+function scroller(_count: number): {
   root: HTMLElement;
   row(index: number, height: number): HTMLElement;
 } {

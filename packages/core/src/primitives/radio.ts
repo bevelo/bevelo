@@ -1,0 +1,592 @@
+// A radio group on the headless kernel: one selection out of a list, with a
+// roving tab stop.
+//
+// The kernel owns the two pieces of bookkeeping the legacy component owned —
+// which value is chosen (when the host does not control it) and which radio
+// carries the tabindex — plus the movement model:
+//
+// - arrows move *and* select, skipping disabled radios;
+// - Home/End move focus only (the APG radio pattern says so);
+// - Space selects the radio that carries the tab stop.
+//
+// Horizontal arrows follow the reading direction; the listener reads
+// `:dir(rtl)` from the element the event currentTarget points at, which is the
+// one DOM fact the kernel takes from a live event. Vertical groups never flip.
+//
+// Focus is the adapter's job: the kernel has no elements, so `step`, `jump` and
+// `select` record the value whose element should be focused (`state.focus`) and
+// the adapter focuses `[role=radio][data-value=…]` after the listener returns.
+// The tabindex itself is written by the primitive on every control, so the
+// roving engine and the renderer cannot disagree about it.
+//
+// Parts are addressed by item index (`part("radio", { index })`): an items array
+// already has an order and the kernel has no child registry.
+//
+// Markup is the legacy component's: every item is a `label[data-slot="label"]`
+// row holding the dot (`span[role=radio][data-slot="radio"]`, with the mark
+// inside) and the visible text beside it, because the reference stylesheet sizes
+// `[data-slot="radio"]` to the 16px circle. The row keeps the click listener (a
+// label's activation only reaches a labelable descendant, and a span is not
+// one). The hidden form carriers are siblings of the rows, one per item, exactly
+// as `formValueCarrier` rendered them.
+//
+// @experimental — the shape may change in any minor release; it becomes @stable
+// when a component ships on it.
+
+import { bindRovingGroup, readDirectionForKey } from "../bindings/roving-dom";
+import { definePrimitive } from "../primitive";
+import type { ReadingDirectionProbe } from "../kernel/input";
+import type { AttrValue } from "../description";
+import { formValueCarrier } from "../foundation/forms";
+import type { RadioItem } from "./radio-logic";
+
+/** One radio in the group: the legacy component's item, structurally. */
+export type PrimitiveRadioItem = RadioItem;
+
+/** Which arrow pair moves between radios. */
+export type PrimitiveRadioOrientation = "horizontal" | "vertical";
+
+/** The keyboard facts a radio-group key needs. */
+interface RadioKeyInput {
+  readonly key?: string;
+  preventDefault(): void;
+}
+
+export type PrimitiveRadioOptions = {
+  /** Controlled selection. Left out, the group keeps its own. */
+  value?: string;
+  /** The selection an uncontrolled group starts with. */
+  defaultValue?: string;
+  disabled?: boolean;
+  /** Refuses every selection change while leaving focus movement intact. */
+  readOnly?: boolean;
+  /** Marks the group invalid for stylesheets and assistive technology. */
+  invalid?: boolean;
+  orientation?: PrimitiveRadioOrientation;
+  /** Whether the arrows wrap at the ends or stop there. */
+  loop?: boolean;
+  /** Accessible name of the group. */
+  label?: string;
+  /**
+   * The host supplies custom content for the drawn mark. A flag, not the
+   * content: the kernel has no children, so the adapter puts the host's nodes
+   * inside the `indicator` part and the only thing core needs to know is whether
+   * that part exists.
+   */
+  indicator?: boolean;
+  /** The radios, in order. */
+  items?: readonly PrimitiveRadioItem[];
+  /** Form field name; when present each radio renders a hidden radio input. */
+  name?: string;
+  /** Adapter-owned probe for the reading direction of one keyboard input. */
+  directionForKey?: ReadingDirectionProbe;
+  /** Reports the next selection. */
+  onChange?: (value: string) => void;
+  /** Older name for `onChange`; folded by the kernel, one call per gesture. */
+  onValueChange?: (value: string) => void;
+};
+
+export type PrimitiveRadioState = {
+  /** The selection in effect: the host's when controlled, ours otherwise. */
+  value: string;
+  /** The radio the user moved to, when it is still a usable item. */
+  focus: string | undefined;
+  /** Monotonic counter bumped when keyboard or click moves radio focus. */
+  focusRequest: number;
+  disabled: boolean;
+  readOnly: boolean;
+  invalid: boolean;
+  orientation: PrimitiveRadioOrientation;
+  loop: boolean;
+};
+
+export type PrimitiveRadioApi = {
+  /** The chosen value, or "" when nothing is chosen. */
+  value(): string;
+  /** The value whose radio currently carries the tabindex. */
+  focused(): string | undefined;
+  /** Chooses a value, reports it and records where focus belongs. */
+  select(value: string): void;
+  /** Moves the tab stop one enabled radio forward or back. */
+  step(direction: 1 | -1): void;
+  /** Moves the tab stop to the first or last enabled radio, without selecting. */
+  jump(to: "first" | "last"): void;
+};
+
+/** The radios that can still be chosen, in render order. */
+function usableItems(items: readonly PrimitiveRadioItem[]): PrimitiveRadioItem[] {
+  return items.filter((item) => item.disabled !== true);
+}
+
+/**
+ * Which radio carries the tabindex.
+ *
+ * Priority: the radio the user moved to (if it is still there), then the
+ * host's selection, then the first enabled radio. The first fallback is what
+ * keeps one tab stop when nothing is selected; the other two keep Home/End from
+ * leaving the tab stop on an item that was just removed or disabled.
+ */
+function resolveRoving(
+  items: readonly PrimitiveRadioItem[],
+  focus: string | undefined,
+  selected: string,
+): string | undefined {
+  const usable = usableItems(items);
+  if (usable.length === 0) {
+    return undefined;
+  }
+  if (focus !== undefined && usable.some((item) => item.value === focus)) {
+    return focus;
+  }
+  if (usable.some((item) => item.value === selected)) {
+    return selected;
+  }
+  return usable[0]?.value;
+}
+
+function itemAt(
+  items: readonly PrimitiveRadioItem[],
+  index: number | undefined,
+): PrimitiveRadioItem | undefined {
+  return index === undefined ? undefined : items[index];
+}
+
+export const radioPrimitive = definePrimitive<
+  PrimitiveRadioOptions,
+  PrimitiveRadioState,
+  PrimitiveRadioApi
+>({
+  name: "radio",
+  defaults: {
+    defaultValue: "",
+    disabled: false,
+    readOnly: false,
+    invalid: false,
+    orientation: "vertical",
+    loop: true,
+    label: "",
+    indicator: false,
+    items: [],
+    name: "",
+    directionForKey: readDirectionForKey,
+  },
+  options: {
+    value: "string",
+    defaultValue: "string",
+    disabled: "boolean",
+    readOnly: "boolean",
+    invalid: "boolean",
+    orientation: "string",
+    loop: "boolean",
+    label: "string",
+    indicator: "boolean",
+    items: "value",
+    name: "string",
+    directionForKey: "callback",
+    onChange: "callback",
+    onValueChange: "callback",
+  },
+  controlled: ["value"],
+  aliasedAs: { onChange: ["onValueChange"] },
+  state: (options) => ({
+    value: options.value ?? options.defaultValue ?? "",
+    focus: undefined,
+    focusRequest: 0,
+    disabled: options.disabled === true,
+    readOnly: options.readOnly === true,
+    invalid: options.invalid === true,
+    orientation: options.orientation ?? "vertical",
+    loop: options.loop !== false,
+  }),
+  // `value` is controlled-folded by the kernel; `sync` only carries the flags.
+  sync: (options) => ({
+    disabled: options.disabled === true,
+    readOnly: options.readOnly === true,
+    invalid: options.invalid === true,
+    orientation: options.orientation ?? "vertical",
+    loop: options.loop !== false,
+  }),
+  api: ({ get, set, options, emit }) => {
+    const items = (): readonly PrimitiveRadioItem[] => options().items ?? [];
+
+    const focus = (value: string | undefined, request = false): void => {
+      const current = get();
+      if (current.focus !== value || request) {
+        set({
+          focus: value,
+          ...(request ? { focusRequest: current.focusRequest + 1 } : {}),
+        });
+      }
+    };
+
+    const select = (value: string): void => {
+      const current = options();
+      if (current.disabled === true) {
+        return;
+      }
+      const item = items().find((entry) => entry.value === value);
+      if (item === undefined || item.disabled === true) {
+        return;
+      }
+      if (current.readOnly === true) {
+        // Readonly refuses the value but not the roving tab stop: arrows still
+        // move focus (and the announcement), they just change nothing.
+        focus(value, true);
+        return;
+      }
+      if (get().value !== value) {
+        set({ value });
+        emit("onChange", value);
+      }
+      focus(value, true);
+    };
+
+    const step = (direction: 1 | -1): void => {
+      const current = options();
+      if (current.disabled === true) {
+        return;
+      }
+      const usable = usableItems(items());
+      if (usable.length === 0) {
+        return;
+      }
+      const roving = resolveRoving(items(), get().focus, get().value);
+      const index = usable.findIndex((item) => item.value === roving);
+      let nextIndex: number;
+      if (index === -1) {
+        nextIndex = direction === 1 ? 0 : usable.length - 1;
+      } else {
+        nextIndex = index + direction;
+        if (nextIndex < 0) {
+          nextIndex = current.loop ? usable.length - 1 : 0;
+        } else if (nextIndex >= usable.length) {
+          nextIndex = current.loop ? 0 : usable.length - 1;
+        }
+      }
+      const target = usable[nextIndex];
+      if (target !== undefined) {
+        select(target.value);
+      }
+    };
+
+    const jump = (to: "first" | "last"): void => {
+      if (options().disabled === true) {
+        return;
+      }
+      const usable = usableItems(items());
+      const target = to === "first" ? usable[0] : usable[usable.length - 1];
+      if (target !== undefined) {
+        focus(target.value, true);
+      }
+    };
+
+    return {
+      value() {
+        return get().value;
+      },
+      focused() {
+        return resolveRoving(items(), get().focus, get().value);
+      },
+      select,
+      step,
+      jump,
+    };
+  },
+  slots: (_state, options) => {
+    const items = options.items ?? [];
+    const orientation = options.orientation ?? "vertical";
+    const horizontal = orientation === "horizontal";
+
+    const checkedOf = (
+      current: PrimitiveRadioState,
+      item: PrimitiveRadioItem,
+    ): boolean => item.value === current.value;
+
+    const disabledOf = (
+      current: PrimitiveRadioState,
+      item: PrimitiveRadioItem,
+    ): boolean => current.disabled || item.disabled === true;
+
+    const tabIndexOf = (
+      current: PrimitiveRadioState,
+      item: PrimitiveRadioItem,
+    ): number => {
+      if (disabledOf(current, item)) {
+        return -1;
+      }
+      const roving = resolveRoving(items, current.focus, current.value);
+      return item.value === roving ? 0 : -1;
+    };
+
+    return {
+      // The group element: the role, the name and the keyboard path.
+      root: {
+        tag: "div",
+        role: "radiogroup",
+        state: (current) => ({
+          value: current.value,
+          focused: resolveRoving(items, current.focus, current.value),
+          disabled: current.disabled,
+          readOnly: current.readOnly,
+          invalid: current.invalid,
+          orientation,
+          loop: current.loop,
+        }),
+        attrs: (current): Record<string, AttrValue> => ({
+          role: "radiogroup",
+          "data-slot": "radio-group",
+          "data-part": "group",
+          "aria-label": options.label || undefined,
+          "aria-disabled": current.disabled ? "true" : undefined,
+          "data-orientation": orientation,
+          "data-disabled": current.disabled ? "" : undefined,
+          "data-readonly": current.readOnly ? "" : undefined,
+          "data-invalid": current.invalid ? "" : undefined,
+          "aria-readonly": current.readOnly ? "true" : undefined,
+          "aria-invalid": current.invalid ? "true" : undefined,
+        }),
+        bind: (el, ctx) =>
+          bindRovingGroup(el, ctx, {
+            role: "radio",
+            targetValue: (_s, api) => api.focused(),
+            focusRequest: (s) => s.focusRequest,
+          }),
+        on: (_current, _options, ctx) => ({
+          keydown: (event: unknown) => {
+            const input = event as RadioKeyInput;
+            const key = input.key;
+            if (typeof key !== "string") {
+              return;
+            }
+            const direction = options.directionForKey?.(event) ?? "ltr";
+            const rtl = direction === "rtl";
+            let handled = true;
+            switch (key) {
+              case "ArrowRight":
+                if (horizontal) {
+                  ctx.api.step(rtl ? -1 : 1);
+                } else {
+                  handled = false;
+                }
+                break;
+              case "ArrowLeft":
+                if (horizontal) {
+                  ctx.api.step(rtl ? 1 : -1);
+                } else {
+                  handled = false;
+                }
+                break;
+              case "ArrowDown":
+                if (horizontal) {
+                  handled = false;
+                } else {
+                  ctx.api.step(1);
+                }
+                break;
+              case "ArrowUp":
+                if (horizontal) {
+                  handled = false;
+                } else {
+                  ctx.api.step(-1);
+                }
+                break;
+              case "Home":
+                ctx.api.jump("first");
+                break;
+              case "End":
+                ctx.api.jump("last");
+                break;
+              case " ":
+              case "Spacebar": {
+                const value = ctx.api.focused();
+                if (value !== undefined) {
+                  ctx.api.select(value);
+                }
+                break;
+              }
+              default:
+                handled = false;
+            }
+            if (handled) {
+              input.preventDefault();
+            }
+          },
+        }),
+      },
+      // The row: the host's label slot. A click anywhere on it selects the
+      // radio, because the dot is a span and has no native activation.
+      label: {
+        tag: "label",
+        when: (_current, _options, at) => itemAt(items, at.index) !== undefined,
+        state: (current, _options, at) => {
+          const item = itemAt(items, at.index);
+          const checked = item !== undefined && checkedOf(current, item);
+          return {
+            value: item?.value ?? "",
+            label: item?.label ?? "",
+            checked,
+            disabled: item !== undefined && disabledOf(current, item),
+            state: checked ? "checked" : "unchecked",
+          };
+        },
+        attrs: (current, _options, at): Record<string, AttrValue> => {
+          const item = itemAt(items, at.index);
+          if (item === undefined) {
+            return {};
+          }
+          const checked = checkedOf(current, item);
+          return {
+            "data-slot": "label",
+            "data-part": "label",
+            "data-state": checked ? "checked" : "unchecked",
+            "data-disabled": disabledOf(current, item) ? "" : undefined,
+          };
+        },
+        on: (_current, _options, ctx, at) => {
+          const item = itemAt(items, at.index);
+          if (item === undefined) {
+            return {};
+          }
+          return { click: () => ctx.api.select(item.value) };
+        },
+      },
+      // The control: the dot alone. `[data-slot="radio"]` is what the stylesheet
+      // sizes, so the words cannot live inside it.
+      radio: {
+        tag: "span",
+        role: "radio",
+        when: (_current, _options, at) => itemAt(items, at.index) !== undefined,
+        state: (current, _options, at) => {
+          const item = itemAt(items, at.index);
+          const checked = item !== undefined && checkedOf(current, item);
+          return {
+            value: item?.value ?? "",
+            label: item?.label ?? "",
+            checked,
+            disabled: item !== undefined && disabledOf(current, item),
+            readOnly: current.readOnly,
+            invalid: current.invalid,
+            tabbable: item !== undefined && tabIndexOf(current, item) === 0,
+            state: checked ? "checked" : "unchecked",
+          };
+        },
+        attrs: (current, _options, at): Record<string, AttrValue> => {
+          const item = itemAt(items, at.index);
+          if (item === undefined) {
+            return {};
+          }
+          const checked = checkedOf(current, item);
+          const disabled = disabledOf(current, item);
+          return {
+            role: "radio",
+            "data-slot": "radio",
+            "data-part": "radio",
+            "aria-checked": checked ? "true" : "false",
+            // The name comes from the label prop, so the icon and description
+            // slots beside it never change what the radio is called.
+            "aria-label": item.label,
+            "aria-disabled": disabled ? "true" : undefined,
+            "data-state": checked ? "checked" : "unchecked",
+            "data-value": item.value,
+            "data-disabled": disabled ? "" : undefined,
+            "data-readonly": current.readOnly ? "" : undefined,
+            "data-invalid": current.invalid ? "" : undefined,
+            "data-checked": checked ? "" : undefined,
+            "data-unchecked": checked ? undefined : "",
+            "aria-readonly": current.readOnly ? "true" : undefined,
+            "aria-invalid": current.invalid ? "true" : undefined,
+            tabindex: disabled ? -1 : item.value === resolveRoving(items, current.focus, current.value) ? 0 : -1,
+          };
+        },
+      },
+      // The drawn mark. A custom indicator replaces it for every radio in the
+      // group: the mark is the group's chrome, not a value per item.
+      indicator: {
+        tag: "span",
+        when: (_current, _options, at) =>
+          options.indicator === true && itemAt(items, at.index) !== undefined,
+        state: (current, _options, at) => {
+          const item = itemAt(items, at.index);
+          const checked = item !== undefined && checkedOf(current, item);
+          return { checked, state: checked ? "checked" : "unchecked" };
+        },
+        attrs: (current, _options, at): Record<string, AttrValue> => {
+          const item = itemAt(items, at.index);
+          const checked = item !== undefined && checkedOf(current, item);
+          return {
+            "aria-hidden": "true",
+            "data-indicator": "",
+            "data-slot": "radio-indicator",
+            "data-part": "indicator",
+            "data-state": checked ? "checked" : "unchecked",
+          };
+        },
+      },
+      // The icon wrapper: aria-hidden, so the label stays the accessible name.
+      icon: {
+        tag: "span",
+        when: (_current, _options, at) => {
+          const item = itemAt(items, at.index);
+          return item?.icon !== undefined && item.icon.length > 0;
+        },
+        state: (current, _options, at) => {
+          const item = itemAt(items, at.index);
+          return {
+            value: item?.value ?? "",
+            checked: item !== undefined && checkedOf(current, item),
+          };
+        },
+        attrs: (): Record<string, AttrValue> => ({ "data-icon": "", "aria-hidden": "true" }),
+      },
+      // The words. Their own part so a host can place them around the control.
+      "label-text": {
+        tag: "span",
+        when: (_current, _options, at) => itemAt(items, at.index) !== undefined,
+        state: (_current, _options, at) => ({ label: itemAt(items, at.index)?.label ?? "" }),
+        attrs: (): Record<string, AttrValue> => ({ "data-label": "" }),
+      },
+      // Secondary text: presentational, so the name stays `label`.
+      description: {
+        tag: "span",
+        when: (_current, _options, at) => {
+          const item = itemAt(items, at.index);
+          return item?.description !== undefined && item.description !== "";
+        },
+        state: (_current, _options, at) => ({
+          description: itemAt(items, at.index)?.description ?? "",
+        }),
+        attrs: (): Record<string, AttrValue> => ({ "data-description": "" }),
+      },
+      // The form value carrier: one hidden radio per item, rendered beside the
+      // rows so native radio-group semantics submit the chosen value.
+      input: {
+        tag: "input",
+        when: (_current, _options, at) =>
+          (options.name ?? "") !== "" && itemAt(items, at.index) !== undefined,
+        state: (current, _options, at) => {
+          const item = itemAt(items, at.index);
+          return {
+            value: item?.value ?? "",
+            checked: item !== undefined && checkedOf(current, item),
+            disabled: item !== undefined && disabledOf(current, item),
+          };
+        },
+        attrs: (current, _options, at): Record<string, AttrValue> => {
+          const item = itemAt(items, at.index);
+          if (item === undefined) {
+            return {};
+          }
+          const carrier = formValueCarrier({
+            name: options.name ?? "",
+            type: "radio",
+            value: item.value,
+            checked: checkedOf(current, item),
+            disabled: disabledOf(current, item),
+            slot: "radio-input",
+          });
+          return { ...(carrier ?? {}), "data-part": "input" };
+        },
+      },
+    };
+  },
+});

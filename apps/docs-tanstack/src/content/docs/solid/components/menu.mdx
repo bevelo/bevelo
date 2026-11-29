@@ -11,62 +11,6 @@ Menu is a panel of commands anchored to a trigger the host owns. The host render
 
 `items` is the command list — groups, separators, checkable and radio items are all `MenuItem` shapes. `anchor` returns the trigger element the panel positions against, `open`/`defaultOpen` control the state, `onOpenChange` reports open and close with a reason, and `onSelect` reports the chosen item's id. `closeOnSelect` keeps the panel open for checkbox and radio items, `placement` picks the side, `hoverDelay` tunes submenu hover intent, and `label` names the panel.
 
-<FrameworkTabs>
-<FrameworkTab value="react">
-
-```tsx
-const items: MenuItem[] = [
-  { id: "rename", label: "Rename", shortcut: "F2" },
-  { id: "duplicate", label: "Duplicate", shortcut: "Ctrl+D" },
-  { id: "delete", label: "Delete", disabled: true },
-];
-
-<button ref={trigger} type="button" onClick={() => setOpen((v) => !v)}>
-  Actions
-</button>
-<MenuData
-  open={open}
-  label="Actions"
-  anchor={() => trigger.current ?? undefined}
-  items={items}
-  onOpenChange={setOpen}
-  onSelect={(id) => console.log(id)}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="vue">
-
-```vue
-<button ref="trigger" type="button" @click="open = !open">Actions</button>
-<Menu
-  :open="open"
-  label="Actions"
-  :anchor="anchor"
-  :items="items"
-  :on-open-change="changed"
-  :on-select="chosen"
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="svelte">
-
-```svelte
-<button bind:this={trigger} type="button" onclick={() => (open = !open)}>Actions</button>
-<Menu
-  {open}
-  label="Actions"
-  anchor={() => trigger}
-  {items}
-  onOpenChange={changed}
-  onSelect={chosen}
-/>
-```
-
-</FrameworkTab>
-<FrameworkTab value="solid">
-
 ```tsx
 <button ref={trigger} type="button" onClick={() => setOpen((v) => !v)}>
   Actions
@@ -80,29 +24,6 @@ const items: MenuItem[] = [
   onSelect={(id) => console.log(id)}
 />
 ```
-
-</FrameworkTab>
-<FrameworkTab value="web-components">
-
-```ts
-import "@ui-kit/web/elements/menu";
-import { UiMenuElement } from "@ui-kit/web/elements/menu";
-
-const menu = new UiMenuElement();
-menu.label = "Actions";
-menu.anchor = () => trigger;
-menu.items = [
-  { id: "rename", label: "Rename", shortcut: "F2" },
-  { id: "delete", label: "Delete", disabled: true },
-];
-trigger.addEventListener("click", () => menu.api.toggle());
-menu.addEventListener("ui-select", (event) => {
-  console.log((event as CustomEvent).detail);
-});
-```
-
-</FrameworkTab>
-</FrameworkTabs>
 
 ## One Boolean, Two Readers
 

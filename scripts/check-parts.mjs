@@ -77,10 +77,10 @@ if (process.argv.includes("--dom")) {
   const browser = await chromium.launch({ channel: "chrome" });
   const page = await browser.newPage();
   const seen = new Set();
-  // The content files are the routes: scripts/generate-content.mjs writes them
-  // before every build, so this list cannot disagree with the site.
-  const components = readdirSync(join(root, "apps/docs-tanstack/src/content/docs/components"))
-    .filter((file) => file.endsWith(".mdx"))
+  // The React tree is the DOM reference: every component page exists there,
+  // hand-written, and the shared /docs/components URLs redirect to it.
+  const components = readdirSync(join(root, "apps/docs-tanstack/src/content/docs/react/components"))
+    .filter((file) => file.endsWith(".mdx") && file !== "index.mdx")
     .map((file) => file.replace(/\.mdx$/, ""));
   for (const component of components) {
     await page.goto(base + "/docs/components/" + component, { waitUntil: "networkidle", timeout: 45000 });

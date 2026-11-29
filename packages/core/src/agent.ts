@@ -376,7 +376,6 @@ const DESCRIBED_ROLES = new Set([
 /** Elements that never describe anything, whatever their role says. */
 const SKIPPED_TAGS = new Set(["script", "style", "template", "noscript", "head"]);
 
-const FIELD_ROLES = new Set(["combobox", "searchbox", "spinbutton", "textbox"]);
 
 /** Roles whose descendants a snapshot flattens into `items`. */
 const ITEM_ROLES = new Set([
@@ -592,9 +591,6 @@ function valueOf(element: Element, role: string, states: AgentStates | undefined
   return states?.valueNow === undefined ? undefined : String(states.valueNow);
 }
 
-interface Walk {
-  readonly node: AgentNode;
-}
 
 /**
  * Describes one element and its exposed subtree.
@@ -1050,6 +1046,10 @@ export function query(options: AgentQuery = {}): AgentNode[] {
 /** Resolves a ref or words to one described node, preferring an exact name. */
 function findNode(tree: AgentNode, target: string): AgentNode | undefined {
   const all = nodesIn(tree);
+  const byRef = all.filter((node) => node.ref === target.trim());
+  if (byRef.length === 1) {
+    return byRef[0];
+  }
   const exact = all.filter(
     (node) => node.name.toLowerCase() === target.trim().toLowerCase(),
   );

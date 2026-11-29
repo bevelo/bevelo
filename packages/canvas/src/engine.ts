@@ -86,7 +86,7 @@ export interface CanvasFrame {
 }
 
 /** The handle a host keeps. */
-export interface CanvasEngine<T extends CanvasElement> {
+export interface CanvasEngine<_T extends CanvasElement> {
   /** The camera as it stands. Replaced by {@link setCamera}. */
   camera(): Camera;
   /** Moves the camera and marks the whole surface dirty. */

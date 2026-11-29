@@ -14,6 +14,6 @@ The Svelte adapter creates each component's instance inside the wrapper and does
 
 ## The one exception
 
-`PartsRoot` creates the `ComponentInstance` and provides it through Svelte context keyed by the factory — the same channel `PartsPart` uses. A component you write inside the root can `getContext(factory)` and reach `instance.api`, the same per-component api React exposes (`select`'s `values()`/`open()`, `dialog`'s `isOpen`/`toggle()`). That is [custom parts](/docs/svelte/custom-parts) territory: you opted into the composition layer, so the instance is yours to drive.
+`PartsRoot` creates the primitive instance and provides its handle through Svelte context keyed by the factory — the same channel `PartsPart` uses. A component you write inside the root can `getContext(factory)` and reach `handle.instance.api`, the same per-primitive api every framework sees. That is [custom parts](/docs/svelte/custom-parts) territory: you opted into the composition layer, so the instance is yours to drive.
 
 Reach for it only when props and events genuinely cannot say what you need. Everything else belongs in props.

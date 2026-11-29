@@ -5,7 +5,7 @@
 // cancels it, the sidebar makes a collapsed offcanvas nav inert, and the icon
 // button hosts the real button and hands it the host's content.
 
-import { act, createRef } from "react";
+import { act } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -13,7 +13,7 @@ import type { Schedule } from "@ui-kit/core";
 import { ContextMenu } from "../src/context-menu";
 import { IconButton } from "../src/icon-button";
 import { Loader } from "../src/loader";
-import { Sidebar } from "../src/sidebar";
+import { Sidebar, createSidebarController } from "../src/sidebar";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -97,7 +97,10 @@ describe("context menu", () => {
     );
     click(element('[role="menuitem"]'));
     expect(onSelect).toHaveBeenCalledWith("copy");
-    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onOpenChange).toHaveBeenCalledWith(
+      false,
+      expect.objectContaining({ reason: "select" }),
+    );
     view.unmount();
   });
 });
@@ -159,9 +162,9 @@ describe("loader", () => {
 
 describe("sidebar", () => {
   it("makes a collapsed offcanvas nav inert rather than moving it off screen", () => {
-    const ref = createRef<{ api: { open(): void; close(): void; isOpen(): boolean } }>();
+    const shell = createSidebarController();
     const view = render(
-      <Sidebar ref={ref} defaultOpen={false}>
+      <Sidebar controller={shell} defaultOpen={false}>
         <a href="#inbox">Inbox</a>
       </Sidebar>,
     );
@@ -171,7 +174,7 @@ describe("sidebar", () => {
     expect(nav.hasAttribute("hidden")).toBe(true);
     expect(nav.hasAttribute("inert")).toBe(true);
     act(() => {
-      ref.current?.api.open();
+      shell.open();
     });
     expect(root.getAttribute("data-state")).toBe("expanded");
     expect(nav.hasAttribute("hidden")).toBe(false);

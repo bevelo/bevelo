@@ -1,34 +1,18 @@
 ---
 title: Rendering
-description: How a component's description becomes DOM inside a custom element.
+description: How a primitive becomes DOM inside a custom element.
 ---
 
-Every component is authored once in `@ui-kit/core` as a factory: props in, a description tree plus an `api` out. `defineElement(factory, options)` turns that factory into a custom element — the whole adapter contract.
+Every element in `@ui-kit/web` wraps a primitive instance from `@ui-kit/core`. The element owns the host node and its attribute contract; the primitive owns state, attributes, listeners and ARIA for the parts inside.
 
 ## The pipeline
 
-On `connectedCallback` the element creates the `ComponentInstance`; the instance builds and patches its own DOM, and the element's DOM becomes the component's element — as a light-DOM child of the host by default, or inside a shadow root with `shadow: true`. Attribute changes map back to props through the schema-derived bindings and call `instance.update(...)`; `disconnectedCallback` disposes. The custom element owns the host node; the kernel owns everything inside it, so the platform never diffs the internals.
-
-```ts
-import { button } from "@ui-kit/core";
-import { defineElement } from "@ui-kit/web";
-
-defineElement(button, { tag: "save-button" }); // registers <save-button> itself
-```
-
-```html
-<save-button label="Save"></save-button>
-```
-
-`label` arrives as an attribute because the schema says `text`; `list`/`fn` kinds stay property-only unless `bindings`/`events` say otherwise — see [custom parts](/docs/web-components/custom-parts) for the full options.
+On `connectedCallback` the element creates the primitive instance from its current attributes and properties, composes the parts into its internal tree, and subscribes: when the primitive notifies a state change, the element re-reads the parts and patches the DOM. Attribute changes map back to options through the binding table and call `instance.update(...)`; property writes do the same without string coercion. `disconnectedCallback` disposes the instance.
 
 ## Where the DOM lives
 
-- **Light DOM by default** — the component's element is a child of your element, reachable by your stylesheets and `querySelector` like any other node.
-- **`shadow: true`** moves it into an open shadow root; the `data-*` contract still applies inside.
-- **Content** — light-DOM children move into the component's content slot on connect and back on disconnect, same nodes throughout; `data-part`-marked direct children join the part tree first (see [parts and composition](/docs/web-components/parts-and-composition)).
-- **Popup panels** mount into a layer root the platform owns.
+The composition renders inside the host element. Your stylesheets reach it through the same `data-*` contract every adapter publishes: `data-state`, `data-disabled`, `data-part`, and the per-component attributes the primitive declares.
 
 ## Server rendering
 
-`renderElementMarkup(factory, { tag, bindings, hydrate }, props)` produces the element's HTML on the server, and the `hydrate` attribute or definition flag makes the connect path adopt it — see [server rendering](/docs/web-components/server-rendering).
+Each element class carries a static `render(props, { hydrate })` that produces the element's HTML without a DOM — see [server rendering](/docs/web-components/server-rendering).
