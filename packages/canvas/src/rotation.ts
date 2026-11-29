@@ -27,11 +27,19 @@ export interface CanvasRotation<T extends CanvasElement> {
   bounds(element: T, angle: number): Rect;
   /** Whether an element can be turned. Defaults to every element; connectors and containers never are. */
   rotates?(element: T): boolean;
+  /**
+   * Other authored fields the host keeps with the angle, written in the same gesture: typically the
+   * element's unturned size, which the turned box alone no longer determines. Called with the element
+   * as the press found it.
+   */
+  fields?(element: T, angle: number): Readonly<Record<string, unknown>>;
 }
 
 /** Rotation as tools and overlays read it. */
 export interface RotationView<T extends CanvasElement> {
   angleOf(element: T): number;
+  /** The host's extra fields for an angle (see {@link CanvasRotation.fields}). */
+  fieldsAt(element: T, angle: number): Readonly<Record<string, unknown>>;
   /** Whether the rotate handle is offered for this element. */
   canRotate(element: T): boolean;
   boundsAt(element: T, angle: number): Rect;
@@ -58,6 +66,7 @@ export function rotationView<T extends CanvasElement>(
       return typeof value === "number" && Number.isFinite(value) ? value : 0;
     },
     boundsAt: (element, angle) => policy.bounds(element, angle),
+    fieldsAt: (element, angle) => policy.fields?.(element, angle) ?? {},
   };
 }
 

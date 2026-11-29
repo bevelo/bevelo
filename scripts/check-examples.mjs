@@ -1107,6 +1107,181 @@ try {
     );
   }
 
+  // Frames, groups, rotation, snapping, z-order and the keyboard: the session's collaboration-era
+  // features on one board. The page writes the document as JSON under the board, so most checks read
+  // what a gesture wrote; rotation and the guide are also measured in pixels.
+  const featuresPage = await openBoard("canvas-features");
+  if (featuresPage.boardBox === null) {
+    check("the features board is rendered", false);
+  } else {
+    const { boardBox: fb, opaqueIn, tool, within } = featuresPage;
+    const state = async () => {
+      await page.waitForTimeout(80);
+      return JSON.parse((await within('[data-example="features-state"]').textContent()) ?? "{}");
+    };
+    const element = (facts, id) => facts.elements.find((entry) => entry.id === id);
+    const at = (x, y) => [fb.x + x, fb.y + y];
+    const press = async (x, y, modifiers = []) => {
+      for (const key of modifiers) await page.keyboard.down(key);
+      await page.mouse.move(...at(x, y));
+      await page.mouse.down();
+      await page.mouse.up();
+      for (const key of modifiers) await page.keyboard.up(key);
+    };
+    const dragOn = async (from, to, modifiers = []) => {
+      for (const key of modifiers) await page.keyboard.down(key);
+      await page.mouse.move(...at(...from));
+      await page.mouse.down();
+      await page.mouse.move(...at(...to), { steps: 8 });
+      await page.mouse.up();
+      for (const key of modifiers) await page.keyboard.up(key);
+    };
+    const announced = async () => (await within('[data-example="features-announce"]').textContent()) ?? "";
+
+    // A press on a member of the pair selects the group; Ctrl+press selects the member itself.
+    await press(400, 90);
+    let facts = await state();
+    check("a press on a group member selects the group", JSON.stringify(facts.selected) === '["group"]', JSON.stringify(facts.selected));
+    check("the live region names the selection", (await announced()) === "Selected Group group", await announced());
+    await press(510, 130, ["Control"]);
+    facts = await state();
+    check("Ctrl+press selects the member", JSON.stringify(facts.selected) === '["pair-b"]', JSON.stringify(facts.selected));
+
+    // Empty space inside the group's box is empty space: the group itself is never hit.
+    await press(520, 70);
+    facts = await state();
+    check("empty space inside a group's box selects nothing", facts.selected.length === 0, JSON.stringify(facts.selected));
+
+    // Dragging the group moves both members by the same offset (Alt: no snapping, so the offset is exact).
+    const pairBefore = [element(facts, "pair-a").bounds, element(facts, "pair-b").bounds];
+    await dragOn([400, 90], [430, 140], ["Alt"]);
+    facts = await state();
+    const pairAfter = [element(facts, "pair-a").bounds, element(facts, "pair-b").bounds];
+    check(
+      "dragging a group moves every member by the drag",
+      pairAfter.every((box, index) => box.x - pairBefore[index].x === 30 && box.y - pairBefore[index].y === 50),
+      JSON.stringify(pairAfter),
+    );
+
+    // Dragging a frame by its empty area moves the frame and its cards together.
+    const frameBefore = element(facts, "frame").bounds;
+    const cardBefore = element(facts, "card-a").bounds;
+    await dragOn([280, 60], [310, 80], ["Alt"]);
+    facts = await state();
+    const frameAfter = element(facts, "frame").bounds;
+    const cardAfter = element(facts, "card-a").bounds;
+    check(
+      "dragging a frame moves its members with it",
+      frameAfter.x - frameBefore.x === 30 && cardAfter.x - cardBefore.x === 30 && cardAfter.y - cardBefore.y === 20,
+      JSON.stringify({ frameAfter, cardAfter }),
+    );
+
+    // A card dragged out of the frame leaves it; dragged back in, it joins again.
+    const cardCentre = [cardAfter.x + cardAfter.width / 2, cardAfter.y + cardAfter.height / 2];
+    await dragOn(cardCentre, [cardCentre[0], 420], ["Alt"]);
+    facts = await state();
+    check("a card dragged out of its frame leaves it", element(facts, "card-a").parentId === undefined, JSON.stringify(element(facts, "card-a")));
+    await dragOn([cardCentre[0], 420], cardCentre, ["Alt"]);
+    facts = await state();
+    check("a card dropped into a frame joins it", element(facts, "card-a").parentId === "frame", JSON.stringify(element(facts, "card-a")));
+
+    // Rotation: select the shape on the right, then drag its round handle a quarter turn clockwise.
+    await press(610, 270);
+    const spinBefore = await opaqueIn(562, 250, 10, 40);
+    await dragOn([610, 215], [700, 270]);
+    facts = await state();
+    const spin = element(facts, "spin");
+    check(
+      "the rotate handle turns the shape a quarter turn",
+      Math.abs((spin.angle ?? 0) - Math.PI / 2) < 0.02 && Math.abs(spin.bounds.width - 62) < 1 && Math.abs(spin.bounds.height - 102) < 1,
+      JSON.stringify(spin),
+    );
+    const spinLeftAfter = await opaqueIn(562, 250, 10, 40);
+    const spinTopAfter = await opaqueIn(600, 222, 20, 10);
+    check(
+      "the turned shape is painted turned, measured in pixels",
+      spinBefore > 0 && spinLeftAfter === 0 && spinTopAfter > 0,
+      "left strip " + String(spinBefore) + " → " + String(spinLeftAfter) + ", top strip " + String(spinTopAfter),
+    );
+
+    // Snapping: drag the loose shape so its left edge lands 3 px from the turned shape's left edge.
+    facts = await state();
+    const looseBefore = element(facts, "loose").bounds;
+    const target = element(facts, "spin").bounds.x;
+    const startLoose = [looseBefore.x + looseBefore.width / 2, looseBefore.y + looseBefore.height / 2];
+    const endLoose = [startLoose[0] + (target - looseBefore.x) - 3, startLoose[1] + 120];
+    await page.mouse.move(...at(...startLoose));
+    await page.mouse.down();
+    await page.mouse.move(...at(...endLoose), { steps: 8 });
+    await page.waitForTimeout(80);
+    const guidePixels = await page.evaluate(
+      ({ x }) => {
+        const canvas = document.querySelector('[data-example="canvas-features"] .board-canvas');
+        if (!(canvas instanceof HTMLCanvasElement)) return -1;
+        const ctx = canvas.getContext("2d");
+        const rect = canvas.getBoundingClientRect();
+        const ratio = canvas.width / rect.width;
+        const data = ctx.getImageData(Math.round((x - 2) * ratio), 0, Math.round(4 * ratio), canvas.height).data;
+        let count = 0;
+        for (let index = 0; index < data.length; index += 4) {
+          if (data[index] > 200 && data[index + 1] < 140 && data[index + 2] > 120) count += 1;
+        }
+        return count;
+      },
+      { x: target },
+    );
+    await page.mouse.up();
+    facts = await state();
+    check("a drag snaps an edge to a nearby edge", Math.abs(element(facts, "loose").bounds.x - target) < 1e-6, JSON.stringify(element(facts, "loose").bounds) + " vs " + String(target));
+    check("a guide is drawn along the snapped edge while dragging", guidePixels > 20, String(guidePixels));
+
+    // Z-order: the loose shape to the back by the toolbar.
+    await tool("To back").click();
+    facts = await state();
+    const orders = [...facts.elements].sort((left, right) => (left.order < right.order ? -1 : 1)).map((entry) => entry.id);
+    check("To back puts the selection at the bottom of the stack", orders[0] === "loose", orders.join(","));
+
+    // Group by keyboard: the loose shape and the turned one, then Ctrl+G.
+    await press(610, 270, ["Shift"]);
+    await page.keyboard.press("Control+g");
+    facts = await state();
+    const made = facts.selected[0];
+    check(
+      "Ctrl+G groups the selection",
+      made !== undefined && element(facts, "loose").parentId === made && element(facts, "spin").parentId === made,
+      JSON.stringify(facts.selected),
+    );
+    check("the live region reports the group", (await announced()) === "Grouped 2 items", await announced());
+
+    // Arrow keys nudge; Tab moves the selection in reading order.
+    await press(510 + 30, 130 + 50, ["Control"]);
+    facts = await state();
+    const nudgeBefore = element(facts, "pair-b").bounds.x;
+    await page.keyboard.press("ArrowRight");
+    facts = await state();
+    check("an arrow key nudges the selection by one unit", element(facts, "pair-b").bounds.x === nudgeBefore + 1, String(element(facts, "pair-b").bounds.x));
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Tab");
+    facts = await state();
+    check("Tab selects the first element in reading order", facts.selected.length === 1, JSON.stringify(facts.selected) + " " + (await announced()));
+
+    // The outline lists the frame with its cards nested under it.
+    const outline = await page.evaluate(() => {
+      const root = document.querySelector('[data-example="features-outline"]');
+      const frame = root?.querySelector('li[data-id="frame"]');
+      return {
+        items: root?.querySelectorAll("li").length ?? 0,
+        frameChildren: [...(frame?.querySelectorAll(":scope > ul > li") ?? [])].map((node) => node.getAttribute("data-id")),
+      };
+    });
+    check(
+      "the outline nests a frame's members under it",
+      outline.frameChildren.includes("card-a") && outline.frameChildren.includes("card-b"),
+      JSON.stringify(outline),
+    );
+    await page.screenshot({ path: join(out, "canvas-features.png") });
+  }
+
   // Composable behavior probes: the bindings themselves in real layout and with real focus,
   // not behind a primitive. jsdom proves the event contracts; this page proves the facts only
   // Chrome can supply: pointer coordinates, focus traversal and text layout.
@@ -1275,5 +1450,5 @@ if (failures.length > 0) {
   for (const failure of failures) console.error("  - " + failure);
   process.exit(1);
 }
-console.log("examples: the gallery, a kanban drag between columns, a handle-only drag, a layout morph, a sortable reorder, a launch throw, a cancelled layout pass, the canvas camera and its scrollbars, the two-axis sheet, the canvas board, and its connectors (anchors and curves), text, export and picture pages (crop, mask, filter), and the composable behavior probes all work in Chrome");
+console.log("examples: the gallery, a kanban drag between columns, a handle-only drag, a layout morph, a sortable reorder, a launch throw, a cancelled layout pass, the canvas camera and its scrollbars, the two-axis sheet, the canvas board, and its connectors (anchors and curves), text, export and picture pages (crop, mask, filter), the features board (frames, groups, rotation, snapping, z-order, keyboard), and the composable behavior probes all work in Chrome");
 console.log("screenshots: test-results/engine-examples/");

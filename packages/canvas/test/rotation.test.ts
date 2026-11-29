@@ -102,3 +102,31 @@ describe("canvas: rotation", () => {
     expect(normalizeAngle(ROTATE_SNAP * 2 + 0.01, true)).toBe(ROTATE_SNAP * 2);
   });
 });
+
+describe("canvas: rotation, extra fields", () => {
+  it("writes the host's extra fields with the angle, and none on cancel", () => {
+    const withSize: CanvasRotation<MemoryElement> = {
+      field: "angle",
+      bounds: (element, angle) => {
+        const b = element.bounds;
+        return turnedBox({ x: b.x + b.width / 2, y: b.y + b.height / 2 }, b.width, b.height, angle);
+      },
+      fields: (element) => ({ w: element.bounds.width, h: element.bounds.height }),
+    };
+    const { session, document } = sessionHarness({
+      elements: [{ id: "a", order: "1", bounds: box(100, 100, 60, 40) }],
+      more: { rotation: withSize },
+    });
+    session.tools.use("select");
+    drag(session, [130, 120], [130, 120]);
+    const set = vi.spyOn(document, "set");
+    session.pointer("down", pointer(130, 76), SURFACE);
+    session.pointer("move", pointer(200, 120), SURFACE);
+    session.keyDown({ key: "Escape", shiftKey: false, altKey: false, ctrlKey: false, metaKey: false });
+    session.pointer("up", pointer(200, 120), SURFACE);
+    expect(set).not.toHaveBeenCalled();
+    drag(session, [130, 76], [200, 120]);
+    expect(document.get("a")?.w).toBe(60);
+    expect(document.get("a")?.h).toBe(40);
+  });
+});

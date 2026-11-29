@@ -308,6 +308,7 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
         const pointer = Math.atan2(event.world.y - turn.centre.y, event.world.x - turn.centre.x);
         const angle = normalizeAngle(turn.angleStart + pointer - turn.pointerStart, event.shiftKey);
         ctx.document.set(turn.id, rotation.field, angle);
+        for (const [field, value] of Object.entries(rotation.fieldsAt(turn.origin, angle))) ctx.document.set(turn.id, field, value);
         writeFields(ctx, turn.id, rotation.boundsAt(turn.origin, angle), ALL_FIELDS);
         return;
       }
@@ -391,6 +392,10 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
       if (turn !== undefined) {
         if (ctx.rotation !== undefined) {
           ctx.document.set(turn.id, ctx.rotation.field, turn.angleStart);
+          const origin = turn.origin as unknown as Record<string, unknown>;
+          for (const field of Object.keys(ctx.rotation.fieldsAt(turn.origin, turn.angleStart))) {
+            ctx.document.set(turn.id, field, origin[field]);
+          }
           writeFields(ctx, turn.id, turn.origin.bounds, ALL_FIELDS);
         }
         turn = undefined;

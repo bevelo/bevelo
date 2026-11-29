@@ -4,7 +4,7 @@
 // need a `type` field on the element. The selection outline is not here: the session paints it.
 
 import { connectorRoute, decodeStroke, drawConnector, drawEllipse, drawLine, drawRect, drawStroke, drawText, drawTextBlock, placedGeometry } from "@ui-kit/canvas";
-import type { CanvasDocument, CanvasRenderer, InkPoint } from "@ui-kit/canvas";
+import type { CanvasCamera, CanvasDocument, CanvasRenderer, InkPoint } from "@ui-kit/canvas";
 import type { Point, Rect } from "@ui-kit/core";
 import type { BoardHost } from "./use-board-session";
 import { BOARD_SHADOW, inset, isConnectorElement, SHADOW_SPILL, type BoardElement } from "./board-model";
@@ -82,8 +82,7 @@ export function drawLabel(ctx: CanvasRenderingContext2D, rect: Rect, text: strin
  * renderer to skip the element a textarea is painting.
  */
 export function boardRenderer(host: BoardHost<BoardElement>): CanvasRenderer<BoardElement> {
-  return {
-    draw(ctx, element, camera) {
+  const paintOne = (ctx: CanvasRenderingContext2D, element: BoardElement, camera: CanvasCamera): void => {
       // The element under edit is painted by the textarea, not here: the editor owns its pixels until the edit ends.
       if (host.editing() === element.id) return;
       const width = element.strokeWidth ?? 2;
@@ -177,6 +176,30 @@ export function boardRenderer(host: BoardHost<BoardElement>): CanvasRenderer<Boa
       if (element.kind !== "text" && element.text !== undefined) {
         drawLabel(ctx, element.bounds, element.text, camera.scale, element.opacity);
       }
+  };
+  return {
+    draw(ctx, element, camera) {
+      // A turned shape is drawn at its unturned size about the centre of its bounds, in a turned frame.
+      // `bounds` is the box the turned shape paints in (the session's rotation policy writes it).
+      const angle = element.angle ?? 0;
+      if (angle === 0 || !TURNABLE.has(element.kind)) {
+        paintOne(ctx, element, camera);
+        return;
+      }
+      const { x, y, width, height } = element.bounds;
+      const w = element.w ?? width;
+      const h = element.h ?? height;
+      ctx.save();
+      try {
+        ctx.translate(x + width / 2, y + height / 2);
+        ctx.rotate(angle);
+        paintOne(ctx, { ...element, bounds: { x: -w / 2, y: -h / 2, width: w, height: h } }, camera);
+      } finally {
+        ctx.restore();
+      }
     },
   };
 }
+
+/** The kinds a board lets turn: the boxed shapes. */
+export const TURNABLE: ReadonlySet<BoardElement["kind"]> = new Set(["rect", "ellipse", "sticky"]);

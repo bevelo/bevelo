@@ -33,6 +33,7 @@ import {
 import type { Camera } from "@ui-kit/core";
 import { createCanvasSession, createTextEditor, memoryDocument } from "@ui-kit/canvas";
 import type {
+  CanvasSessionOptions,
   CanvasChange,
   CanvasDocument,
   CanvasElement,
@@ -73,7 +74,7 @@ export interface UseBoardSessionOptions<E extends CanvasElement> {
   readonly shape: (intent: ToolIntent, id: string, order: string) => E;
   /** Host policy: the traits of an element. */
   readonly traits?: (element: E) => ElementTraits;
-  /** Host policy: which elements are connectors. The same predicate goes to the follower. */
+  /** Host policy: which elements are connectors. The session derives their bounds from it. */
   readonly isConnector?: ConnectorPredicate<E>;
   /** The tools to register. Defaults to the ten in `canvasTools`. */
   readonly tools?: readonly ToolRegistration<E>[];
@@ -87,6 +88,10 @@ export interface UseBoardSessionOptions<E extends CanvasElement> {
   readonly onChange?: (change: CanvasChange, document: MemoryDocument<E>) => void;
   /** Called after a pointer event has reached the session, so it can read what the session did. */
   readonly onForward?: (phase: Phase, session: BoardSession<E>) => void;
+  /** Session features this board turns on: containment, rotation, snapping and accessibility. */
+  readonly features?: Partial<
+    Pick<CanvasSessionOptions<E>, "parentField" | "rotation" | "hitTest" | "snap" | "describe" | "announce" | "onPending">
+  >;
 }
 
 /** The pointer phases the session takes. */
@@ -116,6 +121,8 @@ export interface BoardSession<E extends CanvasElement> {
   /** Counts the batched repaints. A host reads it to know the document has changed. */
   readonly version: number;
   /** The id of the element under edit, or `undefined`. */
+  /** The live canvas session, once the canvas has mounted: for group, arrange and the outline. */
+  live(): CanvasSession<E> | undefined;
   editing(): string | undefined;
   setLog(message: string): void;
   pickTool(id: string): void;
@@ -290,6 +297,7 @@ export function useBoardSession<E extends CanvasElement>(options: UseBoardSessio
       ...(options.traits === undefined ? {} : { traits: options.traits }),
       ...(options.isConnector === undefined ? {} : { isConnector: options.isConnector }),
       ...(options.tools === undefined ? {} : { tools: options.tools }),
+      ...options.features,
       editor,
     });
     sessionRef.current = session;
@@ -442,6 +450,7 @@ export function useBoardSession<E extends CanvasElement>(options: UseBoardSessio
     log,
     version,
     view: () => core.handle.session?.document ?? core.document,
+    live: () => core.handle.session,
     editing: () => core.handle.editor?.editing(),
     setLog,
     pickTool: (id) => {

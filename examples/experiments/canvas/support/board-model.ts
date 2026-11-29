@@ -52,7 +52,13 @@ export interface BoardElement extends MemoryElement {
    * survives a resize of either shape.
    */
   readonly fromAnchor?: ConnectorAnchor | undefined;
-  readonly toAnchor?: ConnectorAnchor | undefined;
+  readonly toAnchor?: ConnectorAnchor | undefined;  /** The container this element sits in (a frame or a group), by id. */
+  readonly parentId?: string | undefined;
+  /** The turn in radians, clockwise. `bounds` is then the box the turned shape paints in. */
+  readonly angle?: number;
+  /** The unturned size, written with the angle: a turned box alone does not determine it. */
+  readonly w?: number;
+  readonly h?: number;
 }
 
 /** The hue a new element of each kind gets: fixed, so a new shape reads as the tool that made it. */
