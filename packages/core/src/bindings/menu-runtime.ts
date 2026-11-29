@@ -1,0 +1,390 @@
+// The menu's element coordination, bound through the slots instead of wired in
+// every adapter: item and panel element registration, the panels' positioning
+// and dismissal runtime, the root's presence observer, the kernel's pending
+// focus requests, the submenu exit watches, and the context area's gestures
+// and attributes.
+//
+// One runtime per menu instance, keyed on the api every slot of the instance
+// shares. Elements name themselves: an item carries `data-menu-key`, a submenu
+// panel carries `data-menu-panel`, so the binds need no part address.
+
+import { bindLayerPresence, whenSettled } from "@ui-kit/dom";
+import type { LayerPresence } from "@ui-kit/dom";
+import type { PrimitiveBoundContext } from "../primitive";
+import {
+  MENU_ITEM_SELECTOR,
+  MENU_ROOT_KEY,
+  MENU_SUBMENU_PLACEMENT,
+} from "../primitives/menu";
+import type {
+  PrimitiveMenuApi,
+  PrimitiveMenuFocusTarget,
+  PrimitiveMenuOptions,
+  PrimitiveMenuState,
+} from "../primitives/menu";
+import type { DismissReason } from "@ui-kit/runtime";
+import type { Placement } from "../engines/positioning";
+import {
+  POINT_ANCHOR_ATTRIBUTE,
+  bindSurface,
+  createMenuPanel,
+  createPanelHandlers,
+  enabledIndex,
+  isInsideMenu,
+  pointAnchor,
+  writeSurface,
+} from "./menu-panel";
+import type { KeyboardContext, MenuRuntimeStore, PanelPosition } from "./menu-panel";
+
+type Ctx = PrimitiveBoundContext<PrimitiveMenuOptions, PrimitiveMenuState, PrimitiveMenuApi>;
+
+interface MenuRuntime {
+  readonly store: MenuRuntimeStore;
+  /** The anchor a context gesture synthesized, or null while the host's own applies. */
+  contextAnchor: Element | null;
+  /** The context area the gestures are bound to, with its teardown. */
+  surfaceElement: HTMLElement | null;
+  surfaceWritten: Map<string, string | null>;
+  surfaceRelease: (() => void) | null;
+  /** Whether the panel was open at the last sync, for the marker's lifecycle. */
+  wasOpen: boolean;
+  /** The root panel's position resync, while its binding is alive. */
+  resyncPanel: (() => void) | null;
+}
+
+const runtimes = new WeakMap<object, MenuRuntime>();
+
+/** The one runtime every slot of a menu instance coordinates through. */
+export function menuRuntime(api: object): MenuRuntime {
+  let runtime = runtimes.get(api);
+  if (runtime === undefined) {
+    runtime = {
+      store: { items: new Map(), panels: new Map(), engines: new Map() },
+      contextAnchor: null,
+      surfaceElement: null,
+      surfaceWritten: new Map(),
+      surfaceRelease: null,
+      wasOpen: false,
+      resyncPanel: null,
+    };
+    runtimes.set(api, runtime);
+  }
+  return runtime;
+}
+
+/** Drops the point marker a context open synthesized, if it is still around. */
+function dropMarker(runtime: MenuRuntime): void {
+  const marker = runtime.contextAnchor;
+  if (marker !== null && marker.hasAttribute(POINT_ANCHOR_ATTRIBUTE)) {
+    marker.remove();
+  }
+  runtime.contextAnchor = null;
+}
+
+/** Registers the item element under its key so panels can position beside it. */
+export function bindMenuItem(el: HTMLElement, ctx: Ctx): () => void {
+  const key = el.getAttribute("data-menu-key");
+  if (key === null) return () => {};
+  const { store } = menuRuntime(ctx.api);
+  store.items.set(key, el);
+  return () => {
+    store.items.delete(key);
+  };
+}
+
+/** Reads the position props the host reserved in the options. */
+function positionOf(options: PrimitiveMenuOptions): PanelPosition | undefined {
+  // The host passes a thunk: object identities change every render, and the
+  // kernel's payload diff exempts functions precisely so configuration like
+  // this can flow without resynchronizing state.
+  const position = (options as { position?: PanelPosition | (() => PanelPosition) }).position;
+  if (typeof position === "function") return position();
+  return position;
+}
+
+/** Reads the host's anchor option once, for one sync. */
+function hostAnchor(ctx: Ctx): Element | undefined {
+  const read = ctx.options().anchor;
+  return typeof read === "function" ? (read as () => Element | undefined)() : undefined;
+}
+
+/** The focus the kernel asked for: a panel's first enabled row, or the row that
+ * opened the submenu that just closed. Runs on the root panel's commit. */
+function applyPendingFocus(el: HTMLElement, ctx: Ctx, runtime: MenuRuntime): void {
+  const api = ctx.api;
+  const target: PrimitiveMenuFocusTarget | undefined = ctx.get().pendingFocus;
+  if (target === undefined) return;
+  const { store } = runtime;
+  if (target.kind === "item") {
+    const item = store.items.get(target.key);
+    if (item === undefined) {
+      if (!api.isOpen()) api.clearPendingFocus(target);
+      return;
+    }
+    item.focus();
+    api.clearPendingFocus(target);
+    return;
+  }
+  const panel = target.key === MENU_ROOT_KEY ? el : store.panels.get(target.key) ?? null;
+  if (panel === null) {
+    if (!api.isOpen()) api.clearPendingFocus(target);
+    return;
+  }
+  const engine = store.engines.get(target.key);
+  const index = enabledIndex(panel);
+  if (index < 0) {
+    // The request and the rows can land in different commits: a controlled
+    // `open` arrives after the render that first asked for focus, so the panel
+    // is empty here and its rows only exist on the next pass. The request
+    // stays pending until there is something to focus, or until the menu
+    // closes (which clears it).
+    if (!api.isOpen()) api.clearPendingFocus(target);
+    return;
+  }
+  if (engine !== undefined) {
+    engine.focus(index);
+  } else {
+    panel.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR)[index]?.focus();
+  }
+  api.clearPendingFocus(target);
+}
+
+/** The context area: gestures on the host's element, and its part hook written
+ * with the open state, restored when the host points the prop elsewhere. */
+function syncContextSurface(
+  api: PrimitiveMenuApi,
+  options: () => PrimitiveMenuOptions,
+  runtime: MenuRuntime,
+): void {
+  const read = options().contextTrigger;
+  const next = typeof read === "function" ? (read() as HTMLElement | null) : null;
+  if (next !== runtime.surfaceElement) {
+    runtime.surfaceRelease?.();
+    runtime.surfaceRelease = null;
+    runtime.surfaceElement = next;
+    runtime.surfaceWritten = new Map();
+    if (next !== null) {
+      const action = {
+        current: {
+          openFromContext(anchor: Element): void {
+            api.cancel();
+            const previous = runtime.contextAnchor;
+            if (previous !== null && previous !== anchor && previous.hasAttribute(POINT_ANCHOR_ATTRIBUTE)) {
+              previous.remove();
+            }
+            runtime.contextAnchor = anchor;
+            if (api.isOpen()) {
+              runtime.resyncPanel?.();
+              return;
+            }
+            api.open("context-menu");
+          },
+        },
+      };
+      runtime.surfaceRelease = bindSurface(
+        next,
+        action,
+        () => pointAnchor(next.ownerDocument, runtime.contextAnchor as HTMLElement | null),
+        runtime.surfaceWritten,
+      );
+    }
+  }
+  const current = runtime.surfaceElement;
+  if (current !== null) {
+    writeSurface(current, runtime.surfaceWritten, {
+      // The reference's part hook and the state its stylesheet paints.
+      "data-slot": "menu-context-trigger",
+      "data-state": api.isOpen() && runtime.contextAnchor !== null ? "open" : "closed",
+    });
+  }
+}
+
+/**
+ * The context area's whole life, bound to the instance rather than a slot: a
+ * plain menu renders nothing while closed, so no element exists to carry this.
+ * The gestures are how the menu opens at all, and the part hook has to be on
+ * the host's element before the first one lands.
+ */
+export function bindMenuContextSurface(args: {
+  api: PrimitiveMenuApi;
+  get: () => PrimitiveMenuState;
+  options: () => PrimitiveMenuOptions;
+  subscribe: (listener: () => void) => () => void;
+}): () => void {
+  const { api, get, options, subscribe } = args;
+  const runtime = menuRuntime(api);
+
+  const sync = (): void => {
+    // A closed menu has nothing left to position, and the point a context open
+    // was anchored to belongs to that open: the marker goes with it.
+    const now = api.isOpen();
+    if (runtime.wasOpen && !now) {
+      dropMarker(runtime);
+    }
+    runtime.wasOpen = now;
+    if (now && !get().contextOpen && runtime.contextAnchor !== null) {
+      // A host-driven open replaces whatever surface asked before: the panel
+      // belongs to the host's anchor again.
+      dropMarker(runtime);
+    }
+    syncContextSurface(api, options, runtime);
+  };
+  sync();
+  const unsubscribe = subscribe(sync);
+  return () => {
+    unsubscribe();
+    runtime.surfaceRelease?.();
+    runtime.surfaceRelease = null;
+    runtime.surfaceElement = null;
+    dropMarker(runtime);
+  };
+}
+
+/**
+ * The root panel's whole DOM life: registration, the positioning and dismissal
+ * runtime, the presence observer, the kernel's focus requests, the context
+ * anchor's lifecycle and the context area itself.
+ */
+export function bindMenuRootPanel(el: HTMLElement, ctx: Ctx): () => void {
+  const api = ctx.api;
+  const runtime = menuRuntime(api);
+  const { store } = runtime;
+  store.panels.set(MENU_ROOT_KEY, el);
+
+  const keyboard: KeyboardContext = {
+    api,
+    store,
+    panelKey: MENU_ROOT_KEY,
+    isRoot: true,
+    panel: () => el,
+  };
+  const handlers = createPanelHandlers(() => keyboard);
+
+  const panel = createMenuPanel(MENU_ROOT_KEY, store);
+  const onDismiss = (reason: DismissReason, event: Event): boolean => {
+    if (reason === "escape-key") {
+      api.close();
+      return true;
+    }
+    if (isInsideMenu(event.target, store, hostAnchor(ctx), runtime.surfaceElement)) {
+      // The trigger's press is the host's; closing here would make the same
+      // click toggle the panel back open. The context area is the same deal
+      // for a context open: a right-click there moves the panel.
+      return false;
+    }
+    api.close();
+    return true;
+  };
+
+  const sync = (): void => {
+    panel.sync({
+      element: el,
+      active: ctx.get().open,
+      anchor: runtime.contextAnchor ?? hostAnchor(ctx),
+      placement: (ctx.options().placement ?? "bottom-start") as Placement,
+      position: positionOf(ctx.options()),
+      onDismiss,
+      handlers,
+    });
+  };
+  sync();
+  runtime.resyncPanel = sync;
+  const offCommit = ctx.onCommit?.(() => {
+    sync();
+    applyPendingFocus(el, ctx, runtime);
+    syncContextSurface(api, ctx.options, runtime);
+  });
+
+  const presence: LayerPresence = bindLayerPresence(el, {
+    isOpen: () => api.isOpen(),
+    phase: (next) => api.setPhase(next),
+  });
+
+  return () => {
+    offCommit?.();
+    presence.stop();
+    panel.dispose();
+    store.panels.delete(MENU_ROOT_KEY);
+    if (runtime.resyncPanel === sync) {
+      runtime.resyncPanel = null;
+    }
+    api.cancel();
+  };
+}
+
+/**
+ * One submenu panel's DOM life: registration, positioning beside its row, its
+ * own dismissal layer, and the exit watch that reports the animation settled.
+ */
+export function bindMenuSubmenuPanel(el: HTMLElement, ctx: Ctx): () => void {
+  const api = ctx.api;
+  const key = el.getAttribute("data-menu-panel") ?? "";
+  const runtime = menuRuntime(api);
+  const { store } = runtime;
+  store.panels.set(key, el);
+
+  const keyboard: KeyboardContext = {
+    api,
+    store,
+    panelKey: key,
+    isRoot: false,
+    panel: () => el,
+  };
+  const handlers = createPanelHandlers(() => keyboard);
+
+  const panel = createMenuPanel(key, store);
+  const onDismiss = (reason: DismissReason, event: Event): boolean => {
+    if (reason === "escape-key") {
+      api.closeSubmenu();
+      return true;
+    }
+    if (isInsideMenu(event.target, store, hostAnchor(ctx), runtime.surfaceElement)) {
+      api.closeSubmenu();
+      return false;
+    }
+    api.close();
+    return true;
+  };
+
+  let wait: (() => void) | null = null;
+  const sync = (): void => {
+    const exiting = ctx.get().closing.includes(key);
+    panel.sync({
+      element: el,
+      active: !exiting,
+      anchor: store.items.get(key) ?? undefined,
+      placement: MENU_SUBMENU_PLACEMENT,
+      position: undefined,
+      onDismiss,
+      handlers,
+    });
+    // The exit is reported back rather than owned: the kernel records that the
+    // panel left the chain, whenSettled decides when its animation is over,
+    // and endSubmenuExit drops it from the tree.
+    if (!exiting) {
+      wait?.();
+      wait = null;
+      return;
+    }
+    if (!el.isConnected) {
+      api.endSubmenuExit(key);
+      return;
+    }
+    if (wait === null) {
+      wait = whenSettled(el, () => {
+        wait = null;
+        api.endSubmenuExit(key);
+      });
+    }
+  };
+  sync();
+  const offCommit = ctx.onCommit?.(sync);
+
+  return () => {
+    offCommit?.();
+    wait?.();
+    wait = null;
+    panel.dispose();
+    store.panels.delete(key);
+  };
+}

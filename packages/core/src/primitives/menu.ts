@@ -61,6 +61,7 @@ import type { Placement } from "../engines/positioning";
 import { createDetails } from "../kernel/details";
 import type { ChangeDetails } from "../kernel/details";
 import { delayOf, resolveSchedule } from "./tooltip";
+import { bindMenuContextSurface, bindMenuItem, bindMenuRootPanel, bindMenuSubmenuPanel } from "../bindings/menu-runtime";
 import type { Schedule, ScheduleHandle } from "./tooltip";
 
 // ---------------------------------------------------------------------------
@@ -322,6 +323,9 @@ export type PrimitiveMenuOptions = {
   /** The clock hover intent and the typeahead expiry run on. Defaults to
    * setTimeout. */
   schedule?: Schedule;
+  /** Positioning props for the root panel, resolved by the adapter. Reserved:
+   * the panel binding reads them, the kernel never does. */
+  position?: unknown;
   /** Host children, reserved so a composition root does not write them onto the
    * element. The kernel renders none. */
   children?: unknown;
@@ -564,6 +568,7 @@ export const menuPrimitive = definePrimitive<
     closeOnSelect: "boolean",
     hoverDelay: "number",
     schedule: "value",
+    position: "value",
     children: "value",
   },
   controlled: ["open"],
@@ -604,7 +609,8 @@ export const menuPrimitive = definePrimitive<
       pendingFocus: undefined,
     };
   },
-  api: ({ get, set, options, emit }) => {
+  api: ({ get, set, options, emit, subscribe, whenKept }) => {
+    let self: PrimitiveMenuApi;
     let hoverTimer: ScheduleHandle | undefined;
     let hoverKey: string | undefined;
     let typeaheadPrefix = "";
@@ -857,7 +863,7 @@ export const menuPrimitive = definePrimitive<
       return undefined;
     };
 
-    return {
+    const apiObject: PrimitiveMenuApi = {
       open: openMenu,
       close(reason?: PrimitiveMenuCloseReason, event?: unknown): void {
         if (!isOpen()) {
@@ -988,6 +994,11 @@ export const menuPrimitive = definePrimitive<
         clearTypeahead();
       },
     };
+    // The context area answers to no element of the menu's own: a plain menu
+    // renders nothing while closed, so this binding belongs to the instance.
+    whenKept(() => bindMenuContextSurface({ api: self, get, options, subscribe }));
+    self = apiObject;
+    return apiObject;
   },
   slots: (state, options) => {
     const tree = menuNodes(state, options);
@@ -1101,6 +1112,7 @@ export const menuPrimitive = definePrimitive<
             hidden: painted ? undefined : true,
           };
         },
+        bind: bindMenuRootPanel,
       },
       item: {
         tag: "div",
@@ -1113,6 +1125,7 @@ export const menuPrimitive = definePrimitive<
           const node = commandAt(address);
           return node === undefined ? {} : commandAttrs(node);
         },
+        bind: bindMenuItem,
         on: (_current, _options, ctx, address) => {
           const node = commandAt(address);
           if (node === undefined) {
@@ -1249,6 +1262,7 @@ export const menuPrimitive = definePrimitive<
           }
           return panelAttrs(panel);
         },
+        bind: bindMenuSubmenuPanel,
       },
     } satisfies Record<string, SlotDefinition<PrimitiveMenuOptions, PrimitiveMenuState, PrimitiveMenuApi>>;
   },

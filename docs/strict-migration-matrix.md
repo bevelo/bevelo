@@ -17,9 +17,9 @@ check; paying debt down also fails it until the smaller allowlist is generated w
 
 | scope | total | strict-dom-free | event-coupled | element/platform-coupled |
 |---|---:|---:|---:|---:|
-| all primitive modules | 167 | 162 | 2 | 3 |
+| all primitive modules | 167 | 167 | 0 | 0 |
 | primitive factories | 85 | 85 | 0 | 0 |
-| primitive support modules | 82 | 77 | 2 | 3 |
+| primitive support modules | 82 | 82 | 0 | 0 |
 
 Legacy component layer: **0** component files still use `defineComponent`; **0** of them do not yet have a primitive factory export.
 
@@ -54,7 +54,7 @@ Legacy component layer: **0** component files still use `defineComponent`; **0**
 | `breadcrumb.ts` | factory | strict-dom-free | — | yes | yes | vue | — |
 | `button-core.ts` | support | strict-dom-free | — | — | — | — | — |
 | `button-group.ts` | factory | strict-dom-free | — | yes | — | — | — |
-| `button-logic.ts` | support | event-coupled | — | — | — | — | `Event` |
+| `button-logic.ts` | support | strict-dom-free | — | — | — | — | — |
 | `button.ts` | factory | strict-dom-free | — | yes | yes | web | — |
 | `calendar-logic.ts` | support | strict-dom-free | — | — | — | — | — |
 | `calendar.ts` | factory | strict-dom-free | — | yes | yes | vue | — |
@@ -72,16 +72,16 @@ Legacy component layer: **0** component files still use `defineComponent`; **0**
 | `color-picker.ts` | factory | strict-dom-free | — | yes | yes | — | — |
 | `combobox-logic.ts` | support | strict-dom-free | — | — | — | — | — |
 | `combobox.ts` | factory | strict-dom-free | — | yes | yes | vue | — |
-| `command-logic.ts` | support | event-coupled | — | — | — | — | `KeyboardEvent` |
+| `command-logic.ts` | support | strict-dom-free | — | — | — | — | — |
 | `command.ts` | factory | strict-dom-free | — | yes | yes | vue | — |
 | `context-menu.ts` | factory | strict-dom-free | — | yes | yes | vue | — |
 | `date-input-logic.ts` | support | strict-dom-free | — | — | — | — | — |
 | `date-input.ts` | factory | strict-dom-free | — | yes | yes | vue | — |
 | `date-picker.ts` | factory | strict-dom-free | — | yes | yes | vue | — |
 | `dialog-family.ts` | support | strict-dom-free | — | — | — | — | — |
-| `dialog-logic.ts` | support | element/platform-coupled | — | — | — | — | `../platform` |
+| `dialog-logic.ts` | support | strict-dom-free | — | — | — | — | — |
 | `dialog.ts` | factory | strict-dom-free | yes | yes | yes | vue, svelte, web | — |
-| `direction-logic.ts` | support | element/platform-coupled | — | — | — | — | `Element` |
+| `direction-logic.ts` | support | strict-dom-free | — | — | — | — | — |
 | `direction.ts` | factory | strict-dom-free | — | yes | yes | vue | — |
 | `drawer-logic.ts` | support | strict-dom-free | — | — | — | — | — |
 | `drawer.ts` | factory | strict-dom-free | — | yes | yes | vue | — |
@@ -133,7 +133,7 @@ Legacy component layer: **0** component files still use `defineComponent`; **0**
 | `pagination.ts` | factory | strict-dom-free | — | yes | yes | vue | — |
 | `password-input-logic.ts` | support | strict-dom-free | — | — | — | — | — |
 | `password-input.ts` | factory | strict-dom-free | — | yes | yes | vue | — |
-| `popover-logic.ts` | support | element/platform-coupled | — | — | — | — | `../platform` |
+| `popover-logic.ts` | support | strict-dom-free | — | — | — | — | — |
 | `popover.ts` | factory | strict-dom-free | — | yes | yes | web | — |
 | `progress-logic.ts` | support | strict-dom-free | — | — | — | — | — |
 | `progress.ts` | factory | strict-dom-free | — | yes | yes | vue, web | — |

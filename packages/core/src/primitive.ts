@@ -224,6 +224,8 @@ export interface PrimitiveApiContext<Options extends PrimitiveOptions, State> {
   readonly notify: () => void;
   /** Calls a host callback option with its payload, alias-aware. */
   readonly emit: PrimitiveEmit<Options>;
+  /** React to render-state transitions; the listener runs after each notify. */
+  readonly subscribe: (listener: () => void) => () => void;
   /** Register work that runs while the instance is kept and awake in a browser. */
   readonly whenKept: (start: () => (() => void) | void) => void;
   /** Register cleanup to run once when the instance is permanently disposed. */
@@ -506,6 +508,12 @@ export function definePrimitive<
             options: optionsOf,
             notify,
             emit,
+            subscribe(listener) {
+              listeners.add(listener);
+              return () => {
+                listeners.delete(listener);
+              };
+            },
             whenKept: registerKept,
             onDestroy: onLifecycleDestroy,
           });
