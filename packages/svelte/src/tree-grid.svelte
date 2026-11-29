@@ -22,7 +22,7 @@
 
   let {
     columns = EMPTY_COLUMNS, items = EMPTY_ITEMS,
-    expanded = undefined, defaultExpanded = undefined, selected = undefined,
+    expanded = undefined, defaultExpanded = undefined, selection = undefined, selected = undefined,
     disabled = undefined, label = undefined, caption = undefined,
     stickyHeader = undefined, emptyLabel = undefined, indent = undefined,
     onexpandedchange = undefined, onchange = undefined, onselectionchange = undefined,
@@ -31,7 +31,7 @@
   }: Record<string, unknown> = $props();
 
   const handle = usePrimitive(treeGridPrimitive, () => ({
-    columns, items, expanded, defaultExpanded, selected, disabled, label, caption,
+    columns, items, expanded, defaultExpanded, selection, selected, disabled, label, caption,
     stickyHeader, emptyLabel, indent,
     pressBelongsToRow: treeGridPressBelongsToRow,
     onExpandedChange: onExpandedChange ?? onexpandedchange,

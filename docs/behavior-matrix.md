@@ -171,8 +171,8 @@ presence in the adapter and whether any test file names it:
 | toolbar-item |  |  |  | o |  |
 | toolbar-parts | x | x | o |  |  |
 | tooltip | x | x | o | o | x |
-| tree | x | x | o | o |  |
-| tree-grid | x | x | x | o |  |
+| tree | x | x | o | x |  |
+| tree-grid | x | x | x | x |  |
 | tree-grid-parts | x | x | x |  |  |
 | tree-parts | x | x | o |  |  |
 | trigger-menu | x | x | x | o |  |
@@ -184,4 +184,4 @@ presence in the adapter and whether any test file names it:
 | waterfall-chart-parts | x | x | o |  |  |
 | waterfall-parts | x | x | o |  |  |
 
-Coverage: 396/558 component-adapter cells have test evidence; 162 gaps.
+Coverage: 398/558 component-adapter cells have test evidence; 160 gaps.
