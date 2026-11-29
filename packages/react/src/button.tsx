@@ -29,7 +29,9 @@ function primitivePressHandler(handler: ButtonPressHandler) {
     // The adapter owns the DOM reading of the opaque transport: the host in
     // DOM land sees the native event in both positions.
     const native = event instanceof Event ? event : undefined;
-    handler(native, { ...(details as PressDetails), event: native });
+    // The return is the press machine's pending signal: swallow it and no
+    // promise ever keeps the button busy.
+    return handler(native, { ...(details as PressDetails), event: native });
   };
 }
 
