@@ -3,21 +3,27 @@
   // owns the expansion machine, the bar math and the axis ticks; the dom probe
   // roves focus over the rows; Svelte owns the grid.
   import { waterfallChartPrimitive } from "@ui-kit/core";
+  import { createWaterfallChartRoving, inputTargetWithin } from "@ui-kit/dom";
   import type { Child } from "@ui-kit/core";
   import { usePrimitive, partProps } from "./headless.svelte";
   import Describe from "./describe.svelte";
 
-  const NO_ITEMS: readonly never[] = [];
+  const NO_SPANS: readonly never[] = [];
 
   let {
-    items = NO_ITEMS, expanded = undefined, defaultExpanded = undefined,
-    selected = undefined, disabled = undefined, label = undefined,
+    spans = NO_SPANS, expanded = undefined, defaultExpanded = undefined,
+    selectedId = undefined, defaultSelectedId = undefined, disabled = undefined,
+    label = undefined, emptyLabel = undefined, maxTicks = undefined, format = undefined,
     onselect = undefined, onexpandedchange = undefined,
     onSelect = undefined, onExpandedChange = undefined, ...rest
   }: Record<string, unknown> = $props();
 
+  const roving = createWaterfallChartRoving();
   const handle = usePrimitive(waterfallChartPrimitive, () => ({
-    items, expanded, defaultExpanded, selected, disabled, label,
+    spans, expanded, defaultExpanded, selectedId, defaultSelectedId, label,
+    emptyLabel, maxTicks, format,
+    roving,
+    inputFromToggle: (input: unknown) => inputTargetWithin(input, "[data-toggle]"),
     onSelect: onSelect ?? onselect,
     onExpandedChange: onExpandedChange ?? onexpandedchange,
   } as never));
@@ -31,9 +37,21 @@
     return (handle.part(name, address)?.state ?? {}) as Record<string, unknown>;
   }
 
-  function attach(node: HTMLElement | null): void {
+  function attach(node: HTMLElement): { destroy(): void } {
     api.attach(node);
+    return {
+      destroy() {
+        api.attach(null);
+      },
+    };
   }
+
+  // Rows can move after every expansion or selection change; the roving engine
+  // re-scans them and re-establishes exactly one tab stop.
+  $effect(() => {
+    handle.revision;
+    api.sync();
+  });
 
   const root = $derived(handle.part("root"));
   const headerRow = $derived(handle.part("header-row"));

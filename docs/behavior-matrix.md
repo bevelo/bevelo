@@ -179,9 +179,9 @@ presence in the adapter and whether any test file names it:
 | virtual | x |  |  |  |  |
 | virtual-list | x | x | x | x |  |
 | virtual-list-parts | x | x | x |  |  |
-| waterfall | x | x | o | o |  |
-| waterfall-chart | x | x | o | o |  |
+| waterfall | x | x | o | x |  |
+| waterfall-chart | x | x | o | x |  |
 | waterfall-chart-parts | x | x | o |  |  |
 | waterfall-parts | x | x | o |  |  |
 
-Coverage: 411/558 component-adapter cells have test evidence; 147 gaps.
+Coverage: 413/558 component-adapter cells have test evidence; 145 gaps.

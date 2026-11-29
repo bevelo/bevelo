@@ -142,10 +142,8 @@
     "tree:vue",
     "trigger-menu:svelte",
     "waterfall-chart-parts:vue",
-    "waterfall-chart:svelte",
     "waterfall-chart:vue",
     "waterfall-parts:vue",
-    "waterfall:svelte",
     "waterfall:vue"
   ]
 }
