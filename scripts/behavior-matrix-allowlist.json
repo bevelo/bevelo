@@ -152,7 +152,6 @@
     "token-input:vue",
     "toolbar-item:svelte",
     "toolbar-parts:vue",
-    "toolbar:svelte",
     "toolbar:vue",
     "tooltip:svelte",
     "tooltip:vue",
