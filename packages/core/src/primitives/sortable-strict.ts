@@ -452,7 +452,6 @@ export const sortableStrictPrimitive = definePrimitive<
     handleOnly: false,
     animateGaps: true,
     gapDurationMs: 120,
-    reducedMotion: false,
     disabled: false,
     label: "",
     id: "",
@@ -922,7 +921,7 @@ export const sortableStrictPrimitive = definePrimitive<
     return {
       root: {
         tag: "div",
-        bind: (el, ctx) => bindSortableList(el as HTMLElement, ctx),
+        bind: (el, ctx) => bindSortableList(el, ctx),
         state: (current, opts) => ({
           phase: current.phase,
           activeId: current.activeId,

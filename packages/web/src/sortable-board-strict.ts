@@ -77,7 +77,7 @@ export class StrictSortableBoardElement extends elementBase() {
     this.ensureUtilityParts();
     this.projection = syncSortableBoardParts(this, this.instance);
     this.projection.sync();
-    this.unbind = bindSortableBoard(this, this.instance, () => ({}));
+    this.unbind = bindSortableBoard(this, this.instance);
   }
 
   disconnectedCallback(): void {

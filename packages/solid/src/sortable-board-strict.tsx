@@ -1,11 +1,11 @@
 // The strict multi-container sortable composition surface on Solid. The host
 // composes containers and rows; Solid renders the parts. Every DOM effect
 // (measurement, input, the drag copy, autoscroll, focus, timers) is
-// `bindSortableBoard` from core, bound once to the root element.
+// the root slot's own binding, wired by the kernel.
 //
 // @experimental — the shape may change in any minor release.
 
-import { createContext, onCleanup, onMount, splitProps, useContext } from "solid-js";
+import { createContext, splitProps, useContext } from "solid-js";
 import type { JSX } from "solid-js";
 import { sortableBoardStrictPrimitive } from "@ui-kit/core/primitives/sortable-board-strict";
 import type {
@@ -13,8 +13,7 @@ import type {
   PrimitiveSortableBoardOptions,
   PrimitiveSortableBoardState,
 } from "@ui-kit/core/primitives/sortable-board-strict";
-import { bindSortableBoard, sortableBoardMotionOptions } from "@ui-kit/core/bindings/sortable-board";
-import type { SortableBoardBindingProps } from "@ui-kit/core/bindings/sortable-board";
+import { sortableBoardMotionOptions } from "@ui-kit/core/bindings/sortable-board";
 import type { DragOverlayMotion } from "@ui-kit/dom";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, HeadlessPropsSource, PartOptions } from "./headless";
@@ -28,6 +27,9 @@ type BoardHandle = HeadlessHandle<
 const BoardContext = createContext<BoardHandle | undefined>();
 
 const OPTION_KEYS = [
+  "autoScroll",
+  "motion",
+  "onRevealItem",
   "containers",
   "defaultContainers",
   "onBoardChange",
@@ -61,26 +63,12 @@ function useBoard(part: string): BoardHandle {
   return handle;
 }
 
-function chainRefs(refs: readonly unknown[]): (value: unknown) => void {
-  return (value) => {
-    for (const ref of refs) {
-      if (ref === null || ref === undefined) continue;
-      if (typeof ref === "function") {
-        (ref as (node: unknown) => void)(value);
-        continue;
-      }
-      if (typeof ref === "object") {
-        (ref as { current?: unknown }).current = value;
-      }
-    }
-  };
-}
 
 export type SortableBoardStrictRootProps = Omit<PrimitiveSortableBoardOptions, "onBoardChange" | "onSelectionChange"> & {
   readonly onBoardChange?: ((containers: readonly { readonly id: string; readonly items: readonly string[] }[]) => void) | undefined;
   readonly onSelectionChange?: ((ids: string[]) => void) | undefined;
   /** Edge scrolling while a pointer drag is active. */
-  readonly autoScroll?: SortableBoardBindingProps["autoScroll"];
+  readonly autoScroll?: PrimitiveSortableBoardOptions["autoScroll"];
   /**
    * Motion for the drag copy and the rows that move aside, such as
    * `createDragMotion()` from `@ui-kit/motion`. Without it the copy follows the
@@ -92,7 +80,7 @@ export type SortableBoardStrictRootProps = Omit<PrimitiveSortableBoardOptions, "
    * `scrollToIndex` here, since the rows around that slot may not be rendered;
    * without it the nearest rendered row is scrolled into view.
    */
-  readonly onRevealItem?: SortableBoardBindingProps["onRevealItem"];
+  readonly onRevealItem?: PrimitiveSortableBoardOptions["onRevealItem"];
   /** Markup, or a function of the root state whose `value` is the committed board. */
   readonly children?: JSX.Element | ((state: Record<string, unknown>) => JSX.Element);
   readonly render?: HeadlessPartRender<Record<string, unknown>>;
@@ -107,27 +95,10 @@ export function SortableBoardStrictRoot(props: SortableBoardStrictRootProps): JS
     ...options,
     ...sortableBoardMotionOptions(options as PrimitiveSortableBoardOptions, props.motion),
   })) as BoardHandle;
-  let root: HTMLElement | undefined;
-  const binding = (): SortableBoardBindingProps => ({
-    ...(props.autoScroll === undefined ? {} : { autoScroll: props.autoScroll }),
-    ...(props.motion === undefined ? {} : { motion: props.motion }),
-    ...(props.onRevealItem === undefined ? {} : { onRevealItem: props.onRevealItem }),
-    ...(options.reducedMotion === undefined ? {} : { reducedMotion: options.reducedMotion }),
-  });
-  onMount(() => {
-    if (root === undefined) return;
-    onCleanup(bindSortableBoard(root, handle.instance, binding));
-  });
-
   const elementProps = (() => {
     const next = { ...(host as Record<string, unknown>) };
-    for (const key of ["render", "tag", "ref", "autoScroll", "motion", "onRevealItem"]) delete next[key];
-    next["ref"] = chainRefs([
-      (value: unknown) => {
-        root = value instanceof HTMLElement ? value : undefined;
-      },
-      props.ref,
-    ]);
+    for (const key of ["render", "tag", "ref"]) delete next[key];
+    next["ref"] = props.ref;
     next["children"] = props.children;
     return next;
   }) as HeadlessPropsSource;

@@ -72,9 +72,7 @@
     if (root === undefined) return;
     const projection = syncSortableBoardParts(root, instance);
     projection.sync();
-    const unbind = bindSortableBoard(root, instance, () => ({
-      ...(reducedMotion === undefined ? {} : { reducedMotion }),
-    }));
+    const unbind = bindSortableBoard(root, instance);
     return () => {
       unbind();
       projection.dispose();

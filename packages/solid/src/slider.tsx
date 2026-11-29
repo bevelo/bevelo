@@ -147,22 +147,6 @@ function sliderOptions(props: SliderProps): Partial<PrimitiveSliderOptions> {
 const SliderContext = createContext<SliderHandle | undefined>(undefined);
 
 /** One callback ref for several: functions are called, boxes are written. */
-function chainRefs(refs: readonly unknown[]): (value: unknown) => void {
-  return (value) => {
-    for (const ref of refs) {
-      if (ref === null || ref === undefined) {
-        continue;
-      }
-      if (typeof ref === "function") {
-        (ref as (node: unknown) => void)(value);
-        continue;
-      }
-      if (typeof ref === "object") {
-        (ref as { current?: unknown }).current = value;
-      }
-    }
-  };
-}
 
 /**
  * The whole component: one element, its own track, fill, thumb and form carrier.

@@ -25,6 +25,7 @@ import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 import { createIdSequence, createInstanceId } from "../id";
 import { projectBoardLayout } from "./sortable-board-layout";
+import { bindSortableBoard } from "../bindings/sortable-board";
 
 export interface PrimitiveSortableBoardContainerInput {
   readonly id: string;
@@ -86,6 +87,12 @@ export type PrimitiveSortableBoardOptions = {
   gapEasing?: string;
   /** Adapter-supplied reduced-motion fact; true makes gap/glide motion instant. */
   reducedMotion?: boolean;
+  /** Edge scrolling while a pointer drag is active; the root binding performs it. */
+  autoScroll?: boolean | { readonly threshold?: number; readonly maxSpeed?: number };
+  /** Motion for the drag copy, such as `createDragMotion()` from `@ui-kit/motion`; the root binding performs it. */
+  motion?: unknown;
+  /** Scrolls a keyboard-moved row's slot into view when the rows around it are not rendered. */
+  onRevealItem?: (target: { readonly containerId: string; readonly index: number; readonly id: string }) => void;
   activationDistance?: number;
   /** How long the adapter waits before settling a drop; the primitive owns no timer. */
   settleDurationMs?: number;
@@ -671,7 +678,6 @@ export const sortableBoardStrictPrimitive = definePrimitive<
     animateGaps: true,
     gapDurationMs: 120,
     gapEasing: "ease-out",
-    reducedMotion: false,
     disabled: false,
     label: "",
     id: "",
@@ -696,6 +702,9 @@ export const sortableBoardStrictPrimitive = definePrimitive<
     "gapDurationMs",
     "gapEasing",
     "reducedMotion",
+    "autoScroll",
+    "motion",
+    "onRevealItem",
     "disabled",
     "label",
     "id",
@@ -1194,6 +1203,7 @@ export const sortableBoardStrictPrimitive = definePrimitive<
     return {
       root: {
         tag: "div",
+        bind: (el, ctx) => bindSortableBoard(el, ctx),
         state: (current) => ({
           phase: current.phase,
           activeId: current.activeId,

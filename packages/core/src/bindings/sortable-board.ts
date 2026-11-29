@@ -200,14 +200,22 @@ export function syncSortableBoardParts(
  * Binds a rendered strict board to its primitive instance. Returns the cleanup;
  * a cleanup during a drag cancels it, and binding again afterwards is safe.
  */
+/** Exactly what the binding reads: a kernel bound context and a bare instance both satisfy it. */
+export interface SortableBoardBindingContext {
+  readonly api: PrimitiveSortableBoardApi;
+  readonly get: () => PrimitiveSortableBoardState;
+  readonly options: () => PrimitiveSortableBoardOptions;
+  readonly update: (next: Partial<PrimitiveSortableBoardOptions>) => void;
+  readonly subscribe: (listener: () => void) => () => void;
+}
+
 export function bindSortableBoard(
   root: HTMLElement,
-  instance: SortableBoardInstance,
-  props: () => SortableBoardBindingProps,
+  ctx: SortableBoardBindingContext,
 ): () => void {
   const document = root.ownerDocument;
   const view = document.defaultView;
-  const api = instance.api;
+  const api = ctx.api;
   let disposed = false;
 
   let pointer = { x: 0, y: 0 };
@@ -215,7 +223,7 @@ export function bindSortableBoard(
   let gesture: (() => void) | undefined;
   let pendingFocus: string | undefined;
   let revealed: string | undefined;
-  let lastToken = instance.get().announcementToken;
+  let lastToken = ctx.get().announcementToken;
   let overlay: { readonly id: string; readonly layer: DragOverlay; readonly animator: DragOverlayAnimator | undefined } | undefined;
   let stopAutoscroll: (() => void) | undefined;
   let stopLiveObservers: (() => void) | undefined;
@@ -246,15 +254,27 @@ export function bindSortableBoard(
     if (view !== null) api.setViewport({ width: view.innerWidth, height: view.innerHeight });
   };
 
+  let followerOwned = false;
   const stopReducedMotion = followReducedMotion(
     view,
-    () => instance.options().reducedMotion,
-    () => props().reducedMotion,
-    (reduced) => instance.update({ reducedMotion: reduced }),
+    () => ctx.options().reducedMotion,
+    () => {
+      if (followerOwned) return undefined;
+      return ctx.options().reducedMotion;
+    },
+    (reduced) => {
+      followerOwned = true;
+      ctx.update({ reducedMotion: reduced });
+    },
   );
 
+  // The primitive carries motion opaquely to stay strict-dom-free; the binding
+  // is the DOM layer, so the narrowing is its job.
+  const motionOption = (): DragOverlayMotion | undefined =>
+    ctx.options().motion as DragOverlayMotion | undefined;
+
   const syncEasing = (): void => {
-    const easing = props().motion?.gapEasing;
+    const easing = motionOption()?.gapEasing;
     if (easing !== undefined) {
       root.style.setProperty(GAP_EASING, easing);
       easingWritten = true;
@@ -278,7 +298,7 @@ export function bindSortableBoard(
     stopFocusWatch = focusWhenRendered(
       root,
       () => (pendingFocus === undefined ? undefined : rowFor(root, pendingFocus)),
-      () => pendingFocus !== undefined && instance.get().phase === "idle",
+      () => pendingFocus !== undefined && ctx.get().phase === "idle",
       () => {
         pendingFocus = undefined;
         stopFocusWatch = undefined;
@@ -293,7 +313,7 @@ export function bindSortableBoard(
       measure();
       // A host that re-renders the held row mid-drag drops its focus on the
       // body, and every key after that would miss the board.
-      const state = instance.get();
+      const state = ctx.get();
       const focused = document.activeElement;
       if (state.input === "keyboard" && state.phase === "dragging" && (focused === null || focused === document.body)) {
         focusRow(state.activeId);
@@ -312,7 +332,7 @@ export function bindSortableBoard(
   };
 
   const overlayTransition = (state: PrimitiveSortableBoardState): string | undefined => {
-    const options = instance.options();
+    const options = ctx.options();
     const duration = options.settleDurationMs ?? 0;
     if (options.reducedMotion === true || !(duration > 0)) return undefined;
     if (state.phase !== "settling" && state.input !== "keyboard") return undefined;
@@ -320,7 +340,7 @@ export function bindSortableBoard(
   };
 
   const syncOverlay = (state: PrimitiveSortableBoardState): void => {
-    const live = instance.options().dragOverlay !== false && state.activeId !== undefined &&
+    const live = ctx.options().dragOverlay !== false && state.activeId !== undefined &&
       (state.phase === "dragging" || state.phase === "settling");
     if (!live || state.activeId === undefined) {
       removeOverlay();
@@ -349,14 +369,14 @@ export function bindSortableBoard(
         : createDragOverlay(activeSource.element, activeSource.origin);
       // The copy is taken before the host renders the drag state onto the row.
       layer.element.setAttribute("data-dragging", "");
-      const motion = props().motion;
+      const motion = motionOption();
       const origin = layer.origin;
       const grab = state.input === "pointer"
         ? { x: press.x - origin.x, y: press.y - origin.y }
         : { x: origin.width / 2, y: origin.height / 2 };
       const animator = motion?.attach(layer.element, {
         grab,
-        reducedMotion: () => instance.options().reducedMotion === true,
+        reducedMotion: () => ctx.options().reducedMotion === true,
         onLanded: () => {
           clearSettle();
           api.settle();
@@ -370,7 +390,7 @@ export function bindSortableBoard(
   };
 
   const syncAutoscroll = (state: PrimitiveSortableBoardState): void => {
-    const option = props().autoScroll;
+    const option = ctx.options().autoScroll;
     const settings = typeof option === "object" ? option : undefined;
     const wanted = (option === true || settings !== undefined) && state.phase === "dragging" &&
       state.input === "pointer" && state.activeId !== undefined;
@@ -386,7 +406,7 @@ export function bindSortableBoard(
       element: active,
       pointer: () => pointer,
       targets: () => {
-        const over = instance.get().overContainerId;
+        const over = ctx.get().overContainerId;
         const element = over === undefined ? undefined : containerFor(root, over);
         return element === undefined ? [] : [element];
       },
@@ -414,7 +434,7 @@ export function bindSortableBoard(
     revealed = key;
     const neighbourId = target.items[index + 1] ?? target.items[index - 1];
     const neighbour = neighbourId === undefined ? undefined : rowFor(root, neighbourId);
-    const reveal = props().onRevealItem;
+    const reveal = ctx.options().onRevealItem;
     if (neighbour !== undefined) neighbour.scrollIntoView?.({ block: "nearest", inline: "nearest" });
     else if (reveal !== undefined) reveal({ containerId: target.id, index, id: activeId });
     else containerFor(root, target.id)?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
@@ -429,7 +449,7 @@ export function bindSortableBoard(
 
   const react = (): void => {
     if (disposed) return;
-    const state = instance.get();
+    const state = ctx.get();
     syncEasing();
     syncOverlay(state);
     syncAutoscroll(state);
@@ -439,7 +459,7 @@ export function bindSortableBoard(
     else stopLiveObservers?.();
     if (state.phase === "idle" && pendingFocus !== undefined && stopFocusWatch === undefined) watchFocus();
   };
-  const unsubscribe = instance.subscribe(react);
+  const unsubscribe = ctx.subscribe(react);
 
   const applyOutcome = (effects: PrimitiveSortableBoardEffects): void => {
     focusRow(effects.focusItem);
@@ -449,7 +469,7 @@ export function bindSortableBoard(
   const beginGesture = (row: HTMLElement, facts: PrimitiveSortableBoardPointerInput): void => {
     gesture?.();
     clearSettle();
-    const stop = beginPointerGesture(row, facts as ReturnType<typeof pointerFacts>, instance.options().activationDelayMs ?? 0, {
+    const stop = beginPointerGesture(row, facts as ReturnType<typeof pointerFacts>, ctx.options().activationDelayMs ?? 0, {
       move(next) {
         pointer = { x: next.clientX, y: next.clientY };
         overlay?.animator?.pointer(next.clientX, next.clientY, next.atTime);
@@ -457,7 +477,7 @@ export function bindSortableBoard(
       },
       up(next) {
         gesture = undefined;
-        const held = instance.get().activeId;
+        const held = ctx.get().activeId;
         const focused = document.activeElement;
         if (held !== undefined && (focused === null || focused === document.body || focused.getAttribute("data-id") === held)) {
           pendingFocus = held;
@@ -484,7 +504,7 @@ export function bindSortableBoard(
     pendingFocus = undefined;
     // Content around the board may have moved it since the last measure without
     // resizing anything an observer watches.
-    if (instance.get().phase === "idle") measure();
+    if (ctx.get().phase === "idle") measure();
     const handle = event.target instanceof Element ? event.target.closest('[data-part="handle"]') : null;
     const id = row.getAttribute("data-id") ?? undefined;
     const input = { ...pointerFacts(event), ...(id === undefined ? {} : { id }), handle: handle !== null && row.contains(handle) };
@@ -496,7 +516,7 @@ export function bindSortableBoard(
 
   /** The held row while a keyboard drag runs and focus has fallen to the page, between a re-render and the refocus. */
   const heldRow = (target: EventTarget | null): HTMLElement | undefined => {
-    const state = instance.get();
+    const state = ctx.get();
     if (state.input !== "keyboard" || state.phase !== "dragging" || state.activeId === undefined) return undefined;
     return target === document.body || target === document.documentElement ? rowFor(root, state.activeId) : undefined;
   };
@@ -505,9 +525,9 @@ export function bindSortableBoard(
     if (event.defaultPrevented) return;
     const row = rowOf(root, event.target) ?? heldRow(event.target);
     if (row === undefined) return;
-    if (instance.get().phase === "idle") measure();
+    if (ctx.get().phase === "idle") measure();
     const id = row.getAttribute("data-id") ?? undefined;
-    const heldBefore = instance.get().activeId;
+    const heldBefore = ctx.get().activeId;
     const effects = api.keyDown({
       key: event.key,
       ...(id === undefined ? {} : { id }),
@@ -521,7 +541,7 @@ export function bindSortableBoard(
     const dropped = isDropKey(event.key) ? effects.focusItem ?? heldBefore : undefined;
     pendingFocus = dropped;
     if (effects.settleAfterMs !== undefined) scheduleSettle(effects.settleAfterMs);
-    if (pendingFocus !== undefined && instance.get().phase === "idle") watchFocus();
+    if (pendingFocus !== undefined && ctx.get().phase === "idle") watchFocus();
   };
 
   const onFocusIn = (event: FocusEvent): void => {
@@ -538,7 +558,7 @@ export function bindSortableBoard(
   return () => {
     if (disposed) return;
     gesture?.();
-    if (instance.get().phase !== "idle") api.cancel();
+    if (ctx.get().phase !== "idle") api.cancel();
     disposed = true;
     document.removeEventListener("pointerdown", onPointerDown);
     document.removeEventListener("keydown", onKeyDown);

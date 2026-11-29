@@ -100,7 +100,7 @@ export function bindSortableList(
     () => ctx.options().reducedMotion,
     () => {
       if (followerOwned) return undefined;
-      return ctx.options().reducedMotion === true ? true : undefined;
+      return ctx.options().reducedMotion;
     },
     (reduced) => {
       followerOwned = true;

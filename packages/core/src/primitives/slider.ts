@@ -341,7 +341,7 @@ export const sliderPrimitive = definePrimitive<
     return {
       root: {
         tag: "div",
-        bind: (el, ctx) => bindSlider(el as HTMLElement, ctx.api),
+        bind: (el, ctx) => bindSlider(el, ctx.api),
         state: (current) => ({
           value: effective(current),
           percent: share(current),

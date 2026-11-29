@@ -11,7 +11,6 @@ import type {
 } from "@ui-kit/core/primitives/slider";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import { mergeRefs } from "./primitive";
 import type { PartElementProps, PartHostProps, PrimitiveState, RenderProp } from "./primitive";
 
 /**

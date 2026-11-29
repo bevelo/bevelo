@@ -37,6 +37,7 @@ function mount(board = [{ id: "left", items: ["a", "b"] }, { id: "right", items:
   return { instance, root, row: (id: string) => root.querySelector<HTMLElement>(`[data-id="${id}"]`)! };
 }
 
+
 afterEach(() => {
   document.body.replaceChildren();
 });
@@ -44,7 +45,7 @@ afterEach(() => {
 describe("bindSortableBoard", () => {
   it("cancels a drag and removes the copy when disposed mid-drag, and binds again cleanly", () => {
     const { instance, root, row } = mount();
-    const dispose = bindSortableBoard(root, instance, () => ({}));
+    const dispose = bindSortableBoard(root, instance);
     pointer(row("a"), "pointerdown", 10, 10);
     pointer(row("a"), "pointermove", 60, 10);
     expect(instance.get().phase).toBe("dragging");
@@ -58,7 +59,7 @@ describe("bindSortableBoard", () => {
     pointer(row("b"), "pointerdown", 10, 50);
     expect(instance.get().activeId).toBeUndefined();
 
-    const again = bindSortableBoard(root, instance, () => ({}));
+    const again = bindSortableBoard(root, instance);
     pointer(row("b"), "pointerdown", 10, 50);
     expect(instance.get().activeId).toBe("b");
     pointer(row("b"), "pointerup", 10, 50);
@@ -68,7 +69,7 @@ describe("bindSortableBoard", () => {
 
   it("lets a host veto a press with preventDefault", () => {
     const { instance, root, row } = mount();
-    const dispose = bindSortableBoard(root, instance, () => ({}));
+    const dispose = bindSortableBoard(root, instance);
     row("a").addEventListener("pointerdown", (event) => event.preventDefault());
     pointer(row("a"), "pointerdown", 10, 10);
     expect(instance.get().activeId).toBeUndefined();
@@ -79,8 +80,8 @@ describe("bindSortableBoard", () => {
     const outer = mount();
     const inner = mount([{ id: "inner", items: ["x"] }]);
     outer.row("a").append(inner.root);
-    const stopOuter = bindSortableBoard(outer.root, outer.instance, () => ({}));
-    const stopInner = bindSortableBoard(inner.root, inner.instance, () => ({}));
+    const stopOuter = bindSortableBoard(outer.root, outer.instance);
+    const stopInner = bindSortableBoard(inner.root, inner.instance);
     pointer(inner.row("x"), "pointerdown", 10, 10);
     expect(inner.instance.get().activeId).toBe("x");
     expect(outer.instance.get().activeId).toBeUndefined();
@@ -93,12 +94,12 @@ describe("bindSortableBoard", () => {
     const matchMedia = vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
     vi.stubGlobal("matchMedia", matchMedia);
     const { instance, root } = mount();
-    const dispose = bindSortableBoard(root, instance, () => ({}));
+    const dispose = bindSortableBoard(root, instance);
     expect(instance.options().reducedMotion).toBe(true);
     dispose();
     const host = mount();
     host.instance.update({ reducedMotion: false });
-    const stop = bindSortableBoard(host.root, host.instance, () => ({ reducedMotion: false }));
+    const stop = bindSortableBoard(host.root, host.instance);
     expect(host.instance.options().reducedMotion).toBe(false);
     stop();
     vi.unstubAllGlobals();

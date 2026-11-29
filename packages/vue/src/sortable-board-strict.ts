@@ -11,9 +11,8 @@ import {
   sortableBoardMotionOptions,
   syncSortableBoardParts,
 } from "@ui-kit/core/bindings/sortable-board";
-import type { SortableBoardBindingProps } from "@ui-kit/core/bindings/sortable-board";
 import { sortableBoardStrictPrimitive } from "@ui-kit/core/primitives/sortable-board-strict";
-import type { PrimitiveSortableBoardContainerInput } from "@ui-kit/core/primitives/sortable-board-strict";
+import type { PrimitiveSortableBoardContainerInput, PrimitiveSortableBoardOptions } from "@ui-kit/core/primitives/sortable-board-strict";
 import type { DragOverlayMotion } from "@ui-kit/dom";
 
 /** Host-composed strict board. Rows and containers are light Vue markup inside the default slot. */
@@ -34,8 +33,9 @@ export const StrictSortableBoard = defineComponent({
     label: { type: String, default: "" },
     id: { type: String, default: "" },
     keyboardInstructions: { type: String, required: false },
-    autoScroll: { type: [Boolean, Object] as PropType<SortableBoardBindingProps["autoScroll"]>, default: false },
+    autoScroll: { type: [Boolean, Object] as PropType<PrimitiveSortableBoardOptions["autoScroll"]>, default: false },
     motion: { type: Object as PropType<DragOverlayMotion>, required: false },
+    onRevealItem: { type: Function as PropType<PrimitiveSortableBoardOptions["onRevealItem"]>, required: false },
     reducedMotion: { type: Boolean as PropType<boolean | undefined>, default: undefined },
     onBoardChange: { type: Function as PropType<(containers: readonly PrimitiveSortableBoardContainerInput[]) => void>, required: false },
     onSelectionChange: { type: Function as PropType<(ids: string[]) => void>, required: false },
@@ -67,6 +67,9 @@ export const StrictSortableBoard = defineComponent({
       id: props.id,
       ...(props.keyboardInstructions === undefined ? {} : { keyboardInstructions: props.keyboardInstructions }),
       ...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion }),
+      autoScroll: props.autoScroll,
+      ...(props.motion === undefined ? {} : { motion: props.motion }),
+      ...(props.onRevealItem === undefined ? {} : { onRevealItem: props.onRevealItem }),
     });
     const instance = sortableBoardStrictPrimitive({
       ...primitiveOptions(),
@@ -92,11 +95,7 @@ export const StrictSortableBoard = defineComponent({
       if (rootElement === undefined) return;
       projection = syncSortableBoardParts(rootElement, instance);
       projection.sync();
-      unbind = bindSortableBoard(rootElement, instance, () => ({
-        autoScroll: props.autoScroll,
-        ...(props.motion === undefined ? {} : { motion: props.motion }),
-        ...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion }),
-      }));
+      unbind = bindSortableBoard(rootElement, instance);
     });
     onUpdated(() => projection?.sync());
     onBeforeUnmount(() => {

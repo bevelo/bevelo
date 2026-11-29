@@ -1,26 +1,22 @@
 // The strict multi-container sortable composition surface on React. The host
 // composes containers and rows; React renders the parts. Every DOM effect
 // (measurement, input, the drag copy, autoscroll, focus, timers) is
-// `bindSortableBoard` from core, bound once to the root element.
+// the root slot's own binding, wired by the kernel.
 //
 // @experimental — the shape may change in any minor release.
 
-import { createContext, useContext, useMemo, useRef } from "react";
+import {createContext, useContext, useMemo} from "react";
 import type { ReactNode, Ref } from "react";
 import { sortableBoardStrictPrimitive } from "@ui-kit/core/primitives/sortable-board-strict";
 import type {
   PrimitiveSortableBoardApi,
   PrimitiveSortableBoardOptions,
-  PrimitiveSortableBoardState,
-} from "@ui-kit/core/primitives/sortable-board-strict";
-import { bindSortableBoard, sortableBoardMotionOptions } from "@ui-kit/core/bindings/sortable-board";
-import type { SortableBoardBindingProps } from "@ui-kit/core/bindings/sortable-board";
+  PrimitiveSortableBoardState } from "@ui-kit/core/primitives/sortable-board-strict";
+import { sortableBoardMotionOptions } from "@ui-kit/core/bindings/sortable-board";
 import type { DragOverlayMotion } from "@ui-kit/dom";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import { mergeRefs } from "./primitive";
 import type { RenderProp } from "./primitive";
-import { useIsomorphicLayoutEffect } from "./primitive";
 
 type BoardHandle = HeadlessHandle<
   PrimitiveSortableBoardOptions,
@@ -31,6 +27,9 @@ type BoardHandle = HeadlessHandle<
 const BoardContext = createContext<BoardHandle | null>(null);
 
 const OPTION_NAMES = new Set([
+  "autoScroll",
+  "motion",
+  "onRevealItem",
   "containers",
   "defaultContainers",
   "onBoardChange",
@@ -56,7 +55,6 @@ const OPTION_NAMES = new Set([
   "keyboardInstructions",
 ]);
 
-const BINDING_NAMES = new Set(["autoScroll", "motion", "onRevealItem"]);
 
 function useBoard(part: string): BoardHandle {
   const handle = useContext(BoardContext);
@@ -71,7 +69,7 @@ function splitRootProps(props: SortableBoardStrictRootProps): {
   const options: Record<string, unknown> = {};
   const host: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(props)) {
-    if (key === "children" || key === "render" || key === "tag" || key === "ref" || BINDING_NAMES.has(key)) continue;
+    if (key === "children" || key === "render" || key === "tag" || key === "ref") continue;
     if (OPTION_NAMES.has(key)) options[key] = value;
     else host[key] = value;
   }
@@ -82,7 +80,7 @@ export type SortableBoardStrictRootProps = Omit<PrimitiveSortableBoardOptions, "
   readonly onBoardChange?: ((containers: readonly { readonly id: string; readonly items: readonly string[] }[]) => void) | undefined;
   readonly onSelectionChange?: ((ids: string[]) => void) | undefined;
   /** Edge scrolling while a pointer drag is active. */
-  readonly autoScroll?: SortableBoardBindingProps["autoScroll"];
+  readonly autoScroll?: PrimitiveSortableBoardOptions["autoScroll"];
   /**
    * Motion for the drag copy and the rows that move aside, such as
    * `createDragMotion()` from `@ui-kit/motion`. Without it the copy follows the
@@ -94,7 +92,7 @@ export type SortableBoardStrictRootProps = Omit<PrimitiveSortableBoardOptions, "
    * `scrollToIndex` here, since the rows around that slot may not be rendered;
    * without it the nearest rendered row is scrolled into view.
    */
-  readonly onRevealItem?: SortableBoardBindingProps["onRevealItem"];
+  readonly onRevealItem?: PrimitiveSortableBoardOptions["onRevealItem"];
   /** Markup, or a function of the root state whose `value` is the committed board. */
   readonly children?: ReactNode | ((state: Record<string, unknown>) => ReactNode);
   readonly render?: RenderProp<Record<string, unknown>, Record<string, unknown>>;
@@ -109,28 +107,12 @@ export function SortableBoardStrictRoot(props: SortableBoardStrictRootProps): Re
     ...options,
     ...sortableBoardMotionOptions(options, props.motion),
   }) as BoardHandle;
-  const root = useRef<HTMLElement | null>(null);
-  const binding = useRef<SortableBoardBindingProps>({});
-  binding.current = {
-    ...(props.autoScroll === undefined ? {} : { autoScroll: props.autoScroll }),
-    ...(props.motion === undefined ? {} : { motion: props.motion }),
-    ...(props.onRevealItem === undefined ? {} : { onRevealItem: props.onRevealItem }),
-    ...(options.reducedMotion === undefined ? {} : { reducedMotion: options.reducedMotion }),
-  };
-  useIsomorphicLayoutEffect(() => {
-    const node = root.current;
-    if (node === null) return;
-    return bindSortableBoard(node, handle.instance, () => binding.current);
-  }, [handle.instance]);
-
   const rootNode = usePart(
     handle,
     "root",
     {
       ...host,
-      ref: mergeRefs((element: HTMLElement | null) => {
-        root.current = element;
-      }, props.ref),
+      ref: props.ref,
       children: props.children,
     },
     props.render,
