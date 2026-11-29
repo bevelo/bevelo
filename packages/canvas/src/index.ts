@@ -77,6 +77,9 @@ export type {
 export { normalizeAngle, rotateHandlePoint, rotationView, turnedBox, ROTATE_HANDLE_RADIUS_PX, ROTATE_OFFSET_PX, ROTATE_SNAP } from "./rotation";
 export type { CanvasRotation, RotationView } from "./rotation";
 
+export { snapOffset, SNAP_THRESHOLD_PX } from "./snap";
+export type { SnapGuide, SnapResult } from "./snap";
+
 export { createStructure, NO_STRUCTURE } from "./structure";
 export type { CanvasStructure, ContainerKind, StructureOptions, StructureView } from "./structure";
 
@@ -104,6 +107,7 @@ export type {
   CanvasToolCore,
   ElementTraits,
   SelectionView,
+  SnapView,
   ToolContext,
   ToolEngine,
   ToolFactory,

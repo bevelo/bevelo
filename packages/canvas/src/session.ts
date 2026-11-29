@@ -50,6 +50,8 @@ import { createStructure } from "./structure";
 import type { CanvasStructure } from "./structure";
 import { rotationView } from "./rotation";
 import type { CanvasRotation } from "./rotation";
+import { SNAP_THRESHOLD_PX } from "./snap";
+import type { SnapView } from "./tool";
 
 /** The DOM pointer fields a session reads. Structural, so a test can pass a plain object. */
 export interface PointerLike {
@@ -133,6 +135,12 @@ export interface CanvasSessionOptions<T extends CanvasElement = CanvasElement> {
    * by the session and never reach it.
    */
   readonly hitTest?: (element: T, world: Point) => boolean;
+  /**
+   * Alignment snapping while dragging: the dragged box lines up with the edges and centres of the
+   * other elements, and guides are drawn. Off by default; `true` uses a 6 px threshold. Alt held
+   * during a drag turns it off for that move.
+   */
+  readonly snap?: boolean | { readonly thresholdPx?: number };
 }
 
 /** A session: the engine and tool registry a host drives, and the event entry points. */
@@ -228,6 +236,22 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
           (element) => options.isConnector?.(element) === true || structure.containerOf(element.id) !== undefined,
         );
   const document: CanvasEditableDocument<T> = structured.document;
+  const snap: SnapView | undefined =
+    options.snap === undefined || options.snap === false
+      ? undefined
+      : {
+          thresholdPx: options.snap === true ? SNAP_THRESHOLD_PX : (options.snap.thresholdPx ?? SNAP_THRESHOLD_PX),
+          targets: (excluded) =>
+            document
+              .list(WORLD)
+              .filter(
+                (element) =>
+                  !excluded.has(element.id) &&
+                  options.isConnector?.(element) !== true &&
+                  structure.containerOf(element.id) !== "group",
+              )
+              .map((element) => element.bounds),
+        };
   let destroyed = false;
   // The selected ids in selection order. Stale ids are filtered when read, and pruned on removes.
   let selected: string[] = [];
@@ -267,7 +291,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
   // time, through closures that reach `engine` and `registry` once both exist.
   const overlay = composeRenderer<T>(
     options.renderer,
-    (): ToolView<T> => ({ document, camera: engine.camera(), selection, traits: traitsOf, structure, rotation }),
+    (): ToolView<T> => ({ document, camera: engine.camera(), selection, traits: traitsOf, structure, rotation, snap }),
     () => registry.activeTool(),
   );
 
@@ -431,6 +455,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     traits: traitsOf,
     structure,
     rotation,
+    snap,
     engine: toolEngine,
     create,
     select,

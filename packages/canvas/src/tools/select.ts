@@ -39,6 +39,8 @@ import { NO_AREA, boxBetween, outset } from "../geometry";
 import type { GeometryField } from "../fields";
 import { orderBetween } from "../order";
 import { normalizeAngle, rotateHandlePoint } from "../rotation";
+import { snapOffset } from "../snap";
+import type { SnapGuide } from "../snap";
 import type { CanvasKeyEvent, CanvasTool, CanvasPointerEvent, ToolContext, ToolView } from "../tool";
 import type { CanvasElement } from "../types";
 
@@ -75,6 +77,29 @@ const DRAG_FIELDS: readonly GeometryField[] = ["x", "y"];
 /** Writes the given components of `box` to one element, one field per write. */
 function writeFields<T extends CanvasElement>(ctx: ToolContext<T>, id: string, box: Rect, fields: readonly GeometryField[]): void {
   for (const field of fields) ctx.document.set(id, field, box[field]);
+}
+
+/** The colour alignment guides are drawn in. */
+const GUIDE_COLOUR = "#ff4fa3";
+
+/** The union of boxes, or `undefined` for none. */
+function unionOf(boxes: Iterable<Rect>): Rect | undefined {
+  let out: Rect | undefined;
+  for (const box of boxes) {
+    if (out === undefined) {
+      out = box;
+      continue;
+    }
+    const left = Math.min(out.x, box.x);
+    const top = Math.min(out.y, box.y);
+    out = {
+      x: left,
+      y: top,
+      width: Math.max(out.x + out.width, box.x + box.width) - left,
+      height: Math.max(out.y + out.height, box.y + box.height) - top,
+    };
+  }
+  return out;
 }
 
 /** A box covering every element a document can hold. */
@@ -170,7 +195,18 @@ function resizedBounds(handle: HandleCorner, origin: Rect, pointer: Point, min: 
 /** Creates a select tool. Each session gets its own, so two sessions never share a gesture. */
 export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
   // The world point the drag started at, and each dragged element's bounds at that point.
-  let drag: { readonly start: Point; readonly origins: ReadonlyMap<string, Rect>; readonly roots: readonly string[] } | undefined;
+  let drag:
+    | {
+        readonly start: Point;
+        readonly origins: ReadonlyMap<string, Rect>;
+        readonly roots: readonly string[];
+        /** The union of the moving boxes at the press, and what they can snap to. */
+        readonly box: Rect | undefined;
+        readonly targets: readonly Rect[];
+      }
+    | undefined;
+  // The alignment guides of the last drag move, in world units.
+  let guides: readonly SnapGuide[] = [];
   let marquee: { readonly start: Point; end: Point } | undefined;
   // Where the marquee painted last frame — the claim has to include it or a shrinking sweep
   // leaves its old outline outside the new claim (the same trail the shape tool had).
@@ -248,7 +284,13 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
           }
         }
         if (origins.size === 0) return;
-        drag = { start: event.world, origins, roots };
+        drag = {
+          start: event.world,
+          origins,
+          roots,
+          box: unionOf(origins.values()),
+          targets: ctx.snap === undefined ? [] : ctx.snap.targets(new Set(origins.keys())),
+        };
         return;
       }
       // ③ Empty space: clear the selection and sweep a marquee.
@@ -282,8 +324,16 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
         return;
       }
       if (drag !== undefined) {
-        const dx = event.world.x - drag.start.x;
-        const dy = event.world.y - drag.start.y;
+        let dx = event.world.x - drag.start.x;
+        let dy = event.world.y - drag.start.y;
+        guides = [];
+        // Alt turns snapping off for this move.
+        if (ctx.snap !== undefined && drag.box !== undefined && !event.altKey) {
+          const snapped = snapOffset(drag.box, dx, dy, drag.targets, ctx.snap.thresholdPx / ctx.camera.scale);
+          dx = snapped.dx;
+          dy = snapped.dy;
+          guides = snapped.guides;
+        }
         // `x` and `y` only: a concurrent resize of the same element keeps its width and height.
         for (const [id, origin] of drag.origins) {
           writeFields(ctx, id, { x: origin.x + dx, y: origin.y + dy, width: origin.width, height: origin.height }, DRAG_FIELDS);
@@ -307,6 +357,7 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
       if (drag !== undefined) {
         const roots = drag.roots;
         drag = undefined;
+        guides = [];
         settleFrames(ctx, roots);
         return;
       }
@@ -354,6 +405,7 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
       if (drag !== undefined) {
         // A cancelled drag puts every element back where the press found it.
         for (const [id, origin] of drag.origins) writeFields(ctx, id, origin, DRAG_FIELDS);
+        guides = [];
         drag = undefined;
         return true;
       }
@@ -371,10 +423,27 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
       resize = undefined;
       turn = undefined;
       drag = undefined;
+      guides = [];
       marquee = undefined;
     },
 
     drawOverlay(ctx: CanvasRenderingContext2D, _camera, view: ToolView<T>): void {
+      if (guides.length > 0) {
+        ctx.strokeStyle = GUIDE_COLOUR;
+        ctx.lineWidth = 1 / view.camera.scale;
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        for (const line of guides) {
+          if (line.axis === "x") {
+            ctx.moveTo(line.at, line.from);
+            ctx.lineTo(line.at, line.to);
+          } else {
+            ctx.moveTo(line.from, line.at);
+            ctx.lineTo(line.to, line.at);
+          }
+        }
+        ctx.stroke();
+      }
       if (marquee === undefined) return;
       const box = boxBetween(marquee.start, marquee.end);
       const scale = view.camera.scale;
@@ -385,6 +454,15 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
     },
 
     overlayBounds(view: ToolView<T>): Rect | undefined {
+      if (guides.length > 0) {
+        const reach = 1 / view.camera.scale;
+        const boxes = guides.map((line) =>
+          line.axis === "x"
+            ? { x: line.at - reach, y: line.from - reach, width: reach * 2, height: line.to - line.from + reach * 2 }
+            : { x: line.from - reach, y: line.at - reach, width: line.to - line.from + reach * 2, height: reach * 2 },
+        );
+        return unionOf(boxes) ?? NO_AREA;
+      }
       if (marquee === undefined) return NO_AREA;
       // Where it painted last frame is the composer's job: its overlayBounds unions the painted
       // area across every layer, in one place.

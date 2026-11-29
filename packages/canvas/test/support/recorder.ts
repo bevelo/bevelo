@@ -40,6 +40,7 @@ const CALLS = [
   "moveTo",
   "lineTo",
   "ellipse",
+  "arc",
   "setLineDash",
 ] as const;
 

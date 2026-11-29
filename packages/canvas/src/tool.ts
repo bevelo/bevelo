@@ -123,6 +123,16 @@ export interface ToolView<T extends CanvasElement = CanvasElement> {
   readonly structure: CanvasStructure;
   /** The host's rotation policy, or `undefined` when elements do not rotate. */
   readonly rotation?: RotationView<T> | undefined;
+  /** Alignment snapping for drags, or `undefined` when it is off. */
+  readonly snap?: SnapView | undefined;
+}
+
+/** What a dragging tool needs for alignment snapping. */
+export interface SnapView {
+  /** The snapping distance in screen pixels. */
+  readonly thresholdPx: number;
+  /** The boxes a drag can align to: every element except the excluded ids, connectors and groups. */
+  targets(excluded: ReadonlySet<string>): readonly Rect[];
 }
 
 /** Narrowed engine handle: tools can hit-test and move the camera, but cannot paint or destroy. */
