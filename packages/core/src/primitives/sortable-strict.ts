@@ -26,6 +26,7 @@ import type { DragItem } from "@ui-kit/dnd/sortable";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 import { createIdSequence, createInstanceId } from "../id";
+import { bindSortableList } from "../bindings/sortable-list";
 
 export type PrimitiveSortableStrictOrientation = "vertical" | "horizontal";
 
@@ -76,6 +77,8 @@ export type PrimitiveSortableStrictOptions = {
   gapDurationMs?: number;
   /** Adapter-supplied reduced-motion fact; true makes gap/glide motion instant. */
   reducedMotion?: boolean;
+  /** Edge scrolling while a pointer drag is active; the root binding performs it. */
+  autoScroll?: boolean | { readonly threshold?: number; readonly maxSpeed?: number };
   orientation?: PrimitiveSortableStrictOrientation;
   activationDistance?: number;
   /** How long the adapter waits before settling a drop; the primitive owns no timer. */
@@ -473,6 +476,7 @@ export const sortableStrictPrimitive = definePrimitive<
     "animateGaps",
     "gapDurationMs",
     "reducedMotion",
+    "autoScroll",
     "disabled",
     "label",
     "id",
@@ -918,6 +922,7 @@ export const sortableStrictPrimitive = definePrimitive<
     return {
       root: {
         tag: "div",
+        bind: (el, ctx) => bindSortableList(el as HTMLElement, ctx),
         state: (current, opts) => ({
           phase: current.phase,
           activeId: current.activeId,

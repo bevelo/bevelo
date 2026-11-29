@@ -1,15 +1,14 @@
 // The Vue adapter for `Sortable` on the headless path: the strict primitive
-// owns the drag machine; `bindSortableList` owns measurement, DOM effects,
+// owns the drag machine; the root slot's binding owns measurement, DOM effects,
 // focus and timers; Vue owns the rows. A facade over the strict composition:
 // flat `items`/`onReorder` in, strict parts out — the legacy public API shape
 // on the strict implementation.
 //
 // @stable — follows semver.
 
-import { defineComponent, h, Fragment, watchPostEffect, onBeforeUnmount, ref } from "vue";
+import { defineComponent, h, Fragment } from "vue";
 import type { SortableItem } from "@ui-kit/core";
 import { sortableStrictPrimitive } from "@ui-kit/core/primitives/sortable-strict";
-import { bindSortableList } from "@ui-kit/core/bindings/sortable-list";
 import { usePrimitive, renderPart } from "./headless";
 
 export const Sortable = defineComponent({
@@ -42,23 +41,8 @@ export const Sortable = defineComponent({
       animateGaps: props.animateGaps,
       gapDurationMs: props.gapDurationMs,
       reducedMotion: props.reducedMotion,
+      autoScroll: props.autoScroll,
     }));
-
-    const rootNode = ref<HTMLElement | null>(null);
-    let unbind: (() => void) | null = null;
-    watchPostEffect(() => {
-      const node = rootNode.value;
-      if (node !== null && unbind === null) {
-        unbind = bindSortableList(node, handle.instance as never, () => ({
-          ...(props.autoScroll === undefined || props.autoScroll === false ? {} : { autoScroll: props.autoScroll }),
-          ...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion }),
-        })) as unknown as () => void;
-      }
-    });
-    onBeforeUnmount(() => {
-      unbind?.();
-      unbind = null;
-    });
 
     return () => {
       void handle.revision.value;
@@ -70,9 +54,6 @@ export const Sortable = defineComponent({
       const announcer = renderPart(handle as never, "announcer", { key: "announcer" });
 
       const host: Record<string, unknown> = {
-        ref: (node: unknown) => {
-          rootNode.value = node instanceof HTMLElement ? node : null;
-        },
       };
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onReorder" || key === "ref") continue;

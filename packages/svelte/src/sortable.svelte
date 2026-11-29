@@ -4,8 +4,6 @@
   // geometry; Svelte owns the rows. The facade is flat props over the strict
   // single-list composition.
   import { sortableStrictPrimitive } from "@ui-kit/core";
-  import { bindSortableList } from "@ui-kit/core";
-  import { onDestroy } from "svelte";
   import { usePrimitive, partProps } from "./headless.svelte";
 
   let {
@@ -22,25 +20,8 @@
     items: itemList.map((item) => item.id),
     onSortChange: onReorder ?? onreorder,
     orientation, activationDistance, disabled, label, id,
-    keyboardInstructions, animateGaps, gapDurationMs, reducedMotion,
+    keyboardInstructions, animateGaps, gapDurationMs, reducedMotion, autoScroll,
   } as never));
-
-  let rootNode = $state<HTMLElement | null>(null);
-  let unbind: (() => void) | null = null;
-
-  $effect(() => {
-    if (rootNode !== null && unbind === null) {
-      unbind = bindSortableList(rootNode, handle.instance as never, () => ({
-        ...(autoScroll === undefined || autoScroll === false ? {} : { autoScroll }),
-        ...(reducedMotion === undefined ? {} : { reducedMotion }),
-      })) as unknown as () => void;
-    }
-  });
-
-  onDestroy(() => {
-    unbind?.();
-    unbind = null;
-  });
 
   const root = $derived(handle.part("root"));
   const instructions = $derived(handle.part("instructions"));
@@ -48,7 +29,7 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} bind:this={rootNode} {...partProps(root, rest)}>
+  <svelte:element this={root.tag} {...partProps(root, rest)}>
     {#if instructions}<svelte:element this={instructions.tag} {...partProps(instructions)}></svelte:element>{/if}
     {#if announcer}<svelte:element this={announcer.tag} {...partProps(announcer)}></svelte:element>{/if}
     {#each itemList as item, index (item.id)}

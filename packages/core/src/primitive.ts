@@ -116,6 +116,8 @@ export interface PrimitiveBoundContext<Options extends PrimitiveOptions, State, 
   readonly address: () => PartAddress;
   readonly subscribe: (listener: () => void) => () => void;
   readonly subscribeLive: (listener: () => void) => () => void;
+  /** Folds input into the instance's options; a binding's channel for platform facts. */
+  readonly update: (next: PrimitiveInput<Options>) => void;
   /** Runs after an adapter commits updated part attributes to DOM (`bound.sync()`). */
   readonly onCommit?: (listener: () => void) => () => void;
 }

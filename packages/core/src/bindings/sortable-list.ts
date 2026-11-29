@@ -11,7 +11,7 @@
 // @experimental — the shape may change in any minor release.
 
 import { announceDrag, measureLayoutRects, startAutoscroll } from "@ui-kit/dnd";
-import type { PrimitiveInstance } from "../primitive";
+import type { PrimitiveBoundContext } from "../primitive";
 import type {
   PrimitiveSortableStrictApi,
   PrimitiveSortableStrictEffects,
@@ -30,39 +30,32 @@ import {
   pointerFacts,
 } from "./drag-shared";
 
-export type SortableListInstance = PrimitiveInstance<
+/** The bound context this binding reads every fact through. */
+export type SortableListBindingContext = PrimitiveBoundContext<
   PrimitiveSortableStrictOptions,
   PrimitiveSortableStrictState,
   PrimitiveSortableStrictApi
 >;
-
-/** What the binding reads from the host on every use, so a changed prop needs no rebind. */
-export interface SortableListBindingProps {
-  /** Edge scrolling while a pointer drag is active. */
-  readonly autoScroll?: boolean | { readonly threshold?: number; readonly maxSpeed?: number };
-  /** The host's own reduced-motion answer; omitted, the binding follows the platform. */
-  readonly reducedMotion?: boolean;
-}
 
 const LIST = "[data-sortable-list]";
 
 /**
  * Binds a rendered strict list to its primitive instance. Returns the cleanup;
  * a cleanup during a drag cancels it, and binding again afterwards is safe.
+ * Wired as the root slot's `bind` in the primitive; adapters render and go.
  */
 export function bindSortableList(
   root: HTMLElement,
-  instance: SortableListInstance,
-  props: () => SortableListBindingProps,
+  ctx: SortableListBindingContext,
 ): () => void {
   const document = root.ownerDocument;
   const view = document.defaultView;
-  const api = instance.api;
+  const api = ctx.api;
   let disposed = false;
   let pointer = { x: 0, y: 0 };
   let gesture: (() => void) | undefined;
   let pendingFocus: string | undefined;
-  let lastToken = instance.get().announcementToken;
+  let lastToken = ctx.get().announcementToken;
   let stopAutoscroll: (() => void) | undefined;
   let stopLive: (() => void) | undefined;
   let stopFocusWatch: (() => void) | undefined;
@@ -97,11 +90,22 @@ export function bindSortableList(
     if (row !== undefined && document.activeElement !== row) row.focus();
   };
 
+  // reducedMotion is the primitive's fact channel. A host pins it by passing
+  // true itself; absent that, the platform answer is followed and written back.
+  // The follower's own writes must not read as a pin, or following stops after
+  // the first write.
+  let followerOwned = false;
   const stopReducedMotion = followReducedMotion(
     view,
-    () => instance.options().reducedMotion,
-    () => props().reducedMotion,
-    (reduced) => instance.update({ reducedMotion: reduced }),
+    () => ctx.options().reducedMotion,
+    () => {
+      if (followerOwned) return undefined;
+      return ctx.options().reducedMotion === true ? true : undefined;
+    },
+    (reduced) => {
+      followerOwned = true;
+      ctx.update({ reducedMotion: reduced });
+    },
   );
 
   const watchFocus = (): void => {
@@ -111,7 +115,7 @@ export function bindSortableList(
     stopFocusWatch = focusWhenRendered(
       root,
       () => (pendingFocus === undefined ? undefined : rowFor(pendingFocus)),
-      () => pendingFocus !== undefined && instance.get().phase === "idle",
+      () => pendingFocus !== undefined && ctx.get().phase === "idle",
       () => {
         pendingFocus = undefined;
         stopFocusWatch = undefined;
@@ -120,7 +124,7 @@ export function bindSortableList(
   };
 
   const syncAutoscroll = (state: PrimitiveSortableStrictState): void => {
-    const option = props().autoScroll;
+    const option = ctx.options().autoScroll;
     const settings = typeof option === "object" ? option : undefined;
     const wanted = (option === true || settings !== undefined) && state.phase === "dragging" &&
       state.input === "pointer" && state.activeId !== undefined;
@@ -143,7 +147,7 @@ export function bindSortableList(
 
   const react = (): void => {
     if (disposed) return;
-    const state = instance.get();
+    const state = ctx.get();
     syncAutoscroll(state);
     if (state.announcementToken !== lastToken) {
       lastToken = state.announcementToken;
@@ -153,7 +157,7 @@ export function bindSortableList(
     if (state.phase === "dragging" || state.phase === "settling") {
       stopLive ??= observeLiveDrag(root, () => {
         measure();
-        const current = instance.get();
+        const current = ctx.get();
         const focused = document.activeElement;
         if (current.input === "keyboard" && current.phase === "dragging" && (focused === null || focused === document.body)) {
           focusRow(current.activeId);
@@ -165,7 +169,7 @@ export function bindSortableList(
     }
     if (state.phase === "idle" && pendingFocus !== undefined && stopFocusWatch === undefined) watchFocus();
   };
-  const unsubscribe = instance.subscribe(react);
+  const unsubscribe = ctx.subscribe(react);
 
   const applyOutcome = (effects: PrimitiveSortableStrictEffects): void => {
     focusRow(effects.focusItem);
@@ -178,7 +182,7 @@ export function bindSortableList(
     if (row === undefined) return;
     pointer = { x: event.clientX, y: event.clientY };
     pendingFocus = undefined;
-    if (instance.get().phase === "idle") measure();
+    if (ctx.get().phase === "idle") measure();
     const handle = event.target instanceof Element ? event.target.closest('[data-part="handle"]') : null;
     const id = row.getAttribute("data-id") ?? undefined;
     const input: PrimitiveSortableStrictPointerInput = {
@@ -191,14 +195,14 @@ export function bindSortableList(
     if (outcome.capturePointer) {
       gesture?.();
       settle.clear();
-      const stop = beginPointerGesture(row, pointerFacts(event), instance.options().activationDelayMs ?? 0, {
+      const stop = beginPointerGesture(row, pointerFacts(event), ctx.options().activationDelayMs ?? 0, {
         move(next) {
           pointer = { x: next.clientX, y: next.clientY };
           return api.pointerMove(next).preventDefault;
         },
         up(next) {
           gesture = undefined;
-          const held = instance.get().activeId;
+          const held = ctx.get().activeId;
           const focused = document.activeElement;
           if (held !== undefined && (focused === null || focused === document.body || focused.getAttribute("data-id") === held)) {
             pendingFocus = held;
@@ -220,7 +224,7 @@ export function bindSortableList(
 
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.defaultPrevented) return;
-    const state = instance.get();
+    const state = ctx.get();
     const held = state.input === "keyboard" && state.phase === "dragging" && state.activeId !== undefined &&
       (event.target === document.body || event.target === document.documentElement)
       ? rowFor(state.activeId)
@@ -229,7 +233,7 @@ export function bindSortableList(
     if (row === undefined) return;
     if (state.phase === "idle") measure();
     const id = row.getAttribute("data-id") ?? undefined;
-    const heldBefore = instance.get().activeId;
+    const heldBefore = ctx.get().activeId;
     const effects = api.keyDown({ key: event.key, ...(id === undefined ? {} : { id }), shiftKey: event.shiftKey, atTime: event.timeStamp });
     if (effects.preventDefault) event.preventDefault();
     focusRow(effects.focusItem);
@@ -237,7 +241,7 @@ export function bindSortableList(
     const dropped = isDropKey(event.key) ? effects.focusItem ?? heldBefore : undefined;
     pendingFocus = dropped;
     if (effects.settleAfterMs !== undefined) settle.schedule(effects.settleAfterMs);
-    if (pendingFocus !== undefined && instance.get().phase === "idle") watchFocus();
+    if (pendingFocus !== undefined && ctx.get().phase === "idle") watchFocus();
   };
 
   const onFocusIn = (event: FocusEvent): void => {
@@ -254,7 +258,7 @@ export function bindSortableList(
   return () => {
     if (disposed) return;
     gesture?.();
-    if (instance.get().phase !== "idle") api.cancel();
+    if (ctx.get().phase !== "idle") api.cancel();
     disposed = true;
     document.removeEventListener("pointerdown", onPointerDown);
     document.removeEventListener("keydown", onKeyDown);

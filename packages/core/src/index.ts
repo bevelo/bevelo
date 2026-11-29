@@ -2556,7 +2556,7 @@ export type {
 export { createNavigationSurface } from "./bindings/navigation-menu";
 export type { NavigationSurface, NavigationSurfaceElements } from "./bindings/navigation-menu";
 export type { AnchoredPanel, AnchoredPanelApi, AnchoredPanelOptions } from "./bindings/anchored-panel";
-export type { SortableListBindingProps, SortableListInstance } from "./bindings/sortable-list";
+export type { SortableListBindingContext } from "./bindings/sortable-list";
 export { createVirtualListBinding } from "./bindings/virtual-list";
 export type { VirtualListBinding } from "./bindings/virtual-list";
 export { createRovingFocusRegistry } from "./bindings/roving-focus";

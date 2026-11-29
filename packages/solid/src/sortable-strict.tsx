@@ -1,10 +1,10 @@
 // The strict sortable composition surface on Solid. The host composes rows;
 // Solid renders the parts. Every DOM effect (measurement, input, autoscroll,
-// focus, timers) is `bindSortableList` from core, bound once to the root.
+// focus, timers) is the root slot's own binding, wired by the kernel.
 //
 // @experimental — the shape may change in any minor release.
 
-import { createContext, onCleanup, onMount, splitProps, useContext } from "solid-js";
+import { createContext, splitProps, useContext } from "solid-js";
 import type { JSX } from "solid-js";
 import { sortableStrictPrimitive } from "@ui-kit/core/primitives/sortable-strict";
 import type {
@@ -12,8 +12,6 @@ import type {
   PrimitiveSortableStrictOptions,
   PrimitiveSortableStrictState,
 } from "@ui-kit/core/primitives/sortable-strict";
-import { bindSortableList } from "@ui-kit/core/bindings/sortable-list";
-import type { SortableListBindingProps } from "@ui-kit/core/bindings/sortable-list";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, HeadlessPropsSource, PartOptions } from "./headless";
 
@@ -26,6 +24,7 @@ type StrictHandle = HeadlessHandle<
 const StrictSortableContext = createContext<StrictHandle | undefined>();
 
 const OPTION_KEYS = [
+  "autoScroll",
   "items",
   "onSortChange",
   "multiSelect",
@@ -60,18 +59,6 @@ export function useStrictSortableHandle(): StrictHandle {
   return useStrictSortable("useStrictSortableHandle");
 }
 
-function chainRefs(refs: readonly unknown[]): (value: unknown) => void {
-  return (value) => {
-    for (const ref of refs) {
-      if (ref === null || ref === undefined) continue;
-      if (typeof ref === "function") {
-        (ref as (node: unknown) => void)(value);
-        continue;
-      }
-      if (typeof ref === "object") (ref as { current?: unknown }).current = value;
-    }
-  };
-}
 
 // Solid's idiom passes `props.x` straight through, and a host's maybe-value is
 // `T | undefined` at the type level even when the prop is absent at runtime; the
@@ -82,7 +69,6 @@ export type SortableStrictRootProps = MaybeOptions<Omit<PrimitiveSortableStrictO
   readonly onSortChange?: ((ids: string[]) => void) | undefined;
   readonly onSelectionChange?: ((ids: string[]) => void) | undefined;
   /** Edge scrolling while a pointer drag is active. */
-  readonly autoScroll?: SortableListBindingProps["autoScroll"];
   readonly children?: JSX.Element;
   readonly render?: HeadlessPartRender<Record<string, unknown>>;
   readonly tag?: string;
@@ -93,24 +79,10 @@ export type SortableStrictRootProps = MaybeOptions<Omit<PrimitiveSortableStrictO
 export function SortableStrictRoot(props: SortableStrictRootProps): JSX.Element {
   const [options, host] = splitProps(props, OPTION_KEYS);
   const handle = usePrimitive(sortableStrictPrimitive, () => ({ ...options })) as StrictHandle;
-  let root: HTMLElement | undefined;
-  onMount(() => {
-    if (root === undefined) return;
-    onCleanup(bindSortableList(root, handle.instance, () => ({
-      ...(props.autoScroll === undefined ? {} : { autoScroll: props.autoScroll }),
-      ...(options.reducedMotion === undefined ? {} : { reducedMotion: options.reducedMotion }),
-    })));
-  });
-
   const elementProps = (() => {
     const next = { ...(host as Record<string, unknown>) };
-    for (const key of ["render", "tag", "ref", "autoScroll"]) delete next[key];
-    next["ref"] = chainRefs([
-      (value: unknown) => {
-        root = value instanceof HTMLElement ? value : undefined;
-      },
-      props.ref,
-    ]);
+    for (const key of ["render", "tag", "ref"]) delete next[key];
+    next["ref"] = props.ref;
     next["children"] = props.children;
     return next;
   }) as HeadlessPropsSource;

@@ -1,10 +1,10 @@
 // The strict sortable composition surface on React. The host composes rows;
 // React renders the parts. Every DOM effect (measurement, input, autoscroll,
-// focus, timers) is `bindSortableList` from core, bound once to the root.
+// focus, timers) is the root slot's own binding, wired by the kernel.
 //
 // @experimental — the shape may change in any minor release.
 
-import { createContext, useContext, useMemo, useRef } from "react";
+import { createContext, useContext, useMemo } from "react";
 import type { ReactNode, Ref } from "react";
 import { sortableStrictPrimitive } from "@ui-kit/core/primitives/sortable-strict";
 import type {
@@ -12,13 +12,9 @@ import type {
   PrimitiveSortableStrictOptions,
   PrimitiveSortableStrictState,
 } from "@ui-kit/core/primitives/sortable-strict";
-import { bindSortableList } from "@ui-kit/core/bindings/sortable-list";
-import type { SortableListBindingProps } from "@ui-kit/core/bindings/sortable-list";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import { mergeRefs } from "./primitive";
 import type { RenderProp } from "./primitive";
-import { useIsomorphicLayoutEffect } from "./primitive";
 
 type StrictHandle = HeadlessHandle<
   PrimitiveSortableStrictOptions,
@@ -29,6 +25,7 @@ type StrictHandle = HeadlessHandle<
 const StrictSortableContext = createContext<StrictHandle | null>(null);
 
 const OPTION_NAMES = new Set([
+  "autoScroll",
   "items",
   "onSortChange",
   "multiSelect",
@@ -66,8 +63,6 @@ export function useStrictSortableHandle(): StrictHandle {
 export type SortableStrictRootProps = Omit<PrimitiveSortableStrictOptions, "onSortChange" | "onSelectionChange"> & {
   readonly onSortChange?: ((ids: string[]) => void) | undefined;
   readonly onSelectionChange?: ((ids: string[]) => void) | undefined;
-  /** Edge scrolling while a pointer drag is active. */
-  readonly autoScroll?: SortableListBindingProps["autoScroll"];
   readonly children?: ReactNode;
   readonly render?: RenderProp<Record<string, unknown>, Record<string, unknown>>;
   readonly tag?: string;
@@ -79,31 +74,18 @@ export function SortableStrictRoot(props: SortableStrictRootProps): ReactNode {
   const options: Record<string, unknown> = {};
   const host: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(props)) {
-    if (key === "children" || key === "render" || key === "tag" || key === "ref" || key === "autoScroll") continue;
+    if (key === "children" || key === "render" || key === "tag" || key === "ref") continue;
     if (OPTION_NAMES.has(key)) options[key] = value;
     else host[key] = value;
   }
   const handle = usePrimitive(sortableStrictPrimitive, options as PrimitiveSortableStrictOptions) as StrictHandle;
-  const root = useRef<HTMLElement | null>(null);
-  const binding = useRef<SortableListBindingProps>({});
-  binding.current = {
-    ...(props.autoScroll === undefined ? {} : { autoScroll: props.autoScroll }),
-    ...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion }),
-  };
-  useIsomorphicLayoutEffect(() => {
-    const node = root.current;
-    if (node === null) return;
-    return bindSortableList(node, handle.instance, () => binding.current);
-  }, [handle.instance]);
 
   const rootNode = usePart(
     handle,
     "root",
     {
       ...host,
-      ref: mergeRefs((element: HTMLElement | null) => {
-        root.current = element;
-      }, props.ref),
+      ref: props.ref,
       children: props.children,
     },
     props.render,
