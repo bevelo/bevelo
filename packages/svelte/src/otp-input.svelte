@@ -11,7 +11,7 @@
   let {
     value = undefined, defaultValue = undefined, length = 6, groupSize = 0,
     disabled = undefined, readOnly = undefined, label = undefined, name = undefined,
-    mask = undefined, autocomplete = undefined, inputMode = undefined,
+    type = undefined, id = undefined, mask = undefined, autocomplete = undefined, inputMode = undefined,
     oncomplete = undefined, onchange = undefined, onvaluechange = undefined,
     onComplete = undefined, onChange = undefined, onValueChange = undefined,
     ...rest
@@ -19,7 +19,7 @@
 
   const handle = usePrimitive(otpInputPrimitive, () => ({
     value, defaultValue, length, groupSize, disabled, readOnly, label, name,
-    mask, autocomplete, inputMode,
+    type, id,
     onComplete: onComplete ?? oncomplete,
     onChange: onChange ?? onchange,
     onValueChange: onValueChange ?? onvaluechange,
