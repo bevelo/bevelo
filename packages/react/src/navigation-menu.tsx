@@ -1,7 +1,7 @@
 /**
  * @stable
  */
-import { Fragment, createElement, useCallback, useMemo, useRef } from "react";
+import { Fragment, createElement } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { resolvePlacement } from "@ui-kit/core";
 import type {
@@ -22,19 +22,15 @@ import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { PortalTargetProvider } from "./portal-context";
-import { mergeRefs } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
-import { useIsomorphicLayoutEffect } from "./primitive";
-import { createNavigationSurface } from "@ui-kit/core/bindings/navigation-menu";
-import type { NavigationSurface } from "@ui-kit/core/bindings/navigation-menu";
 
 // The headless path for the navigation menu.
 //
 // `navigationMenuPrimitive` owns the open value, the hover intent, the roving tab
-// stop, the keyboard contract and every attribute. This file owns the elements
-// and the four things the kernel cannot do without a node (plan W1-11): moving
-// focus, positioning the shared viewport, measuring the open panel into it and
-// the indicator under the open trigger, and observing a resize.
+// stop, the keyboard contract and every attribute. Core's slot bindings own the
+// elements' behavior: focus movement, the shared viewport's positioning and
+// measurement, the indicator, the resize observation. This file owns the
+// elements' content.
 //
 // Two structural choices are worth naming:
 //
@@ -120,17 +116,16 @@ interface TriggerProps {
   readonly handle: HeadlessHandle<Record<string, unknown>, unknown, unknown>;
   readonly index: number;
   readonly item: NavigationMenuItem;
-  readonly onButton: (id: string, node: Element | null) => void;
 }
 
 /** One section: its row and its trigger. */
 function NavigationTrigger(props: TriggerProps): ReactNode {
-  const { handle, index, item, onButton } = props;
+  const { handle, index, item } = props;
   const address = { index };
   const trigger = usePart(
     handle,
     "trigger",
-    { ref: (node: Element | null) => onButton(item.id, node), children: item.label },
+    { children: item.label },
     undefined,
     address,
   );
@@ -142,18 +137,16 @@ interface PanelProps {
   readonly index: number;
   readonly item: NavigationMenuItem;
   readonly open: boolean;
-  readonly onPanel: (id: string, node: Element | null) => void;
 }
 
 /** One panel. Closed panels stay mounted (and hidden) so aria-controls resolves;
  * their content is only rendered while open. */
 function NavigationPanel(props: PanelProps): ReactNode {
-  const { handle, index, item, open, onPanel } = props;
+  const { handle, index, item, open } = props;
   return usePart(
     handle,
     "panel",
     {
-      ref: (node: Element | null) => onPanel(item.id, node),
       children: open ? descriptionNodes(item.content as readonly Child[] | undefined) : undefined,
     },
     undefined,
@@ -217,58 +210,22 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
     ...(hoverDelay === undefined ? {} : { hoverDelay }),
     ...(schedule === undefined ? {} : { schedule }),
     ...(id === undefined ? {} : { id }),
+    // The thunk matters, not laziness: the kernel's payload diff exempts
+    // function identities, and a plain object here would read as a fresh
+    // change every render.
+    position: () => ({
+      placement,
+      offset,
+      alignOffset,
+      padding: resolved.padding,
+      boundary: resolved.boundary,
+      arrow,
+      arrowPadding,
+    }),
   });
   const api = handle.api;
   useControllerAttach(controller, api);
-  const instance = handle.instance;
   const loose = handle as unknown as HeadlessHandle<Record<string, unknown>, unknown, unknown>;
-
-  const navNode = useRef<HTMLElement | null>(null);
-  const viewportNode = useRef<HTMLElement | null>(null);
-  const indicatorNode = useRef<HTMLElement | null>(null);
-  const surfaceRef = useRef<NavigationSurface | null>(null);
-  surfaceRef.current ??= createNavigationSurface(api, () => instance.get());
-  const surface = surfaceRef.current;
-
-  const onButton = useCallback((id: string, node: Element | null) => surface.button(id, node), [surface]);
-  const onPanel = useCallback((id: string, node: Element | null) => surface.panel(id, node), [surface]);
-
-  const navRef = useCallback((node: Element | null) => {
-    navNode.current = node instanceof HTMLElement ? node : null;
-  }, []);
-  const rootRef = useMemo(() => mergeRefs<HTMLElement>(navRef, ref), [navRef, ref]);
-
-  const viewportRef = useCallback((node: Element | null) => {
-    viewportNode.current = node instanceof HTMLElement ? node : null;
-  }, []);
-
-  const indicatorRef = useCallback((node: Element | null) => {
-    indicatorNode.current = node instanceof HTMLElement ? node : null;
-  }, []);
-
-  // Focus requests: a keyboard open moves into the panel, Escape returns to the
-  // trigger, an arrow move follows the roving stop.
-  useIsomorphicLayoutEffect(() => {
-    surface.syncFocus();
-  });
-
-  // The measured half: the viewport sized from the open panel and positioned
-  // against its trigger, and the indicator on the open trigger. It runs after
-  // every commit because any of them may have changed.
-  useIsomorphicLayoutEffect(() => {
-    surface.sync(
-      { nav: navNode.current, viewport: viewportNode.current, indicator: indicatorNode.current },
-      { placement, offset, alignOffset, padding: resolved.padding, boundary: resolved.boundary, arrow, arrowPadding },
-    );
-  });
-
-  // Unmount: the pending hover clock, the observer and the layer entry all go.
-  useIsomorphicLayoutEffect(() => {
-    return () => {
-      api.cancel();
-      surface.dispose();
-    };
-  }, [api, surface]);
 
   const rows = items.map((item, index) =>
     createElement(NavigationTrigger, {
@@ -276,7 +233,6 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
       handle: loose,
       index,
       item,
-      onButton,
     }),
   );
 
@@ -288,14 +244,12 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
       index,
       item,
       open: item.id === open,
-      onPanel,
     }),
   );
 
   const list = usePart(loose, "list", { children: rows });
-  const indicator = usePart(loose, "indicator", { ref: indicatorRef });
+  const indicator = usePart(loose, "indicator", {});
   const viewport = usePart(loose, "viewport", {
-    ref: viewportRef,
     children: createElement(Fragment, null, ...panelNodes),
   });
 
@@ -312,7 +266,7 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
         ...element,
         className,
         style,
-        ref: rootRef,
+        ref,
         children: createElement(Fragment, null, list, indicator, viewport),
       },
       render as never,

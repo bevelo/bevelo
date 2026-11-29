@@ -47,6 +47,13 @@ import { definePrimitive } from "../primitive";
 import type { SlotDefinition } from "../primitive";
 import type { AttrValue } from "../description";
 import { createInstanceId } from "../id";
+import {
+  bindNavigationIndicator,
+  bindNavigationPanel,
+  bindNavigationRoot,
+  bindNavigationTrigger,
+  bindNavigationViewport,
+} from "../bindings/navigation-menu";
 import { inputDefaultPrevented, inputKeyStroke, preventInputDefault } from "../kernel/input";
 import { createDetails } from "../kernel/details";
 import type { ChangeDetails } from "../kernel/details";
@@ -90,6 +97,9 @@ export type PrimitiveNavigationMenuOptions = {
   schedule?: Schedule;
   /** Id prefix for the bar's buttons and panels. */
   id?: string;
+  /** Host positioning, reserved for the slot bindings: the viewport's placement
+   * and measurements. Opaque to the primitive itself. */
+  position?: unknown;
   /**
    * A stable seed for the generated id, supplied by an adapter that can make one
    * that agrees across a server render and hydration. Never written to the DOM.
@@ -224,6 +234,7 @@ export const navigationMenuPrimitive = definePrimitive<
     schedule: "value",
     id: "string",
     idSeed: "value",
+    position: "value",
   },
   controlled: ["openId"],
   state: (options) => ({
@@ -473,6 +484,7 @@ export const navigationMenuPrimitive = definePrimitive<
           "data-state": openId === undefined ? "closed" : "open",
           "data-slot": "navigation-menu",
         }),
+        bind: bindNavigationRoot,
       },
       list: {
         tag: "ul",
@@ -539,6 +551,7 @@ export const navigationMenuPrimitive = definePrimitive<
             tabindex: item.id === tabStop ? "0" : "-1",
           };
         },
+        bind: bindNavigationTrigger,
         on: (_current, _options, ctx, address) => {
           const item = itemAt(address.index);
           if (item === undefined) {
@@ -589,6 +602,7 @@ export const navigationMenuPrimitive = definePrimitive<
             hidden: open ? undefined : true,
           };
         },
+        bind: bindNavigationPanel,
       },
       viewport: {
         tag: "div",
@@ -602,6 +616,7 @@ export const navigationMenuPrimitive = definePrimitive<
           // adapter renders inside it.
           hidden: visibleOpen === undefined ? true : undefined,
         }),
+        bind: bindNavigationViewport,
       },
       indicator: {
         tag: "div",
@@ -613,6 +628,7 @@ export const navigationMenuPrimitive = definePrimitive<
           "data-orientation": orientation,
           "data-state": visibleOpen === undefined ? "closed" : "open",
         }),
+        bind: bindNavigationIndicator,
       },
     };
   },

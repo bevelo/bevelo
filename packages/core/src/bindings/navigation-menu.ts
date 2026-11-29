@@ -192,3 +192,118 @@ export function createNavigationSurface(
     },
   };
 }
+
+
+// ---------------------------------------------------------------------------
+// The slot-bound half: one runtime per instance, keyed on the api the slots
+// share. Elements name themselves: a trigger carries `data-value`, a panel
+// carries `data-menu-panel`, so the binds need no part address.
+// ---------------------------------------------------------------------------
+
+import type { PrimitiveBoundContext } from "../primitive";
+import type { PrimitiveNavigationMenuOptions } from "../primitives/navigation-menu";
+
+type Ctx = PrimitiveBoundContext<
+  PrimitiveNavigationMenuOptions,
+  PrimitiveNavigationMenuState,
+  PrimitiveNavigationMenuApi
+>;
+
+interface NavigationRuntime {
+  readonly surface: NavigationSurface;
+  readonly elements: { nav: HTMLElement | null; viewport: HTMLElement | null; indicator: HTMLElement | null };
+}
+
+const runtimes = new WeakMap<object, NavigationRuntime>();
+
+function navigationRuntime(api: PrimitiveNavigationMenuApi, state: () => PrimitiveNavigationMenuState): NavigationRuntime {
+  let runtime = runtimes.get(api);
+  if (runtime === undefined) {
+    runtime = {
+      surface: createNavigationSurface(api, state),
+      elements: { nav: null, viewport: null, indicator: null },
+    };
+    runtimes.set(api, runtime);
+  }
+  return runtime;
+}
+
+/** Reads the position props the host reserved in the options. */
+function positionOf(options: PrimitiveNavigationMenuOptions): PositionElementOptions {
+  // The host passes a thunk: object identities change every render, and the
+  // kernel's payload diff exempts functions precisely so configuration like
+  // this can flow without resynchronizing state.
+  const position = (options as { position?: PositionElementOptions | (() => PositionElementOptions) }).position;
+  if (typeof position === "function") return position();
+  return position ?? {};
+}
+
+/** One commit of the whole surface: focus requests, then measurement. */
+function syncRuntime(ctx: Ctx, runtime: NavigationRuntime): void {
+  runtime.surface.syncFocus();
+  runtime.surface.sync(runtime.elements, positionOf(ctx.options()));
+}
+
+/** A trigger registers under its item id so the surface can position and focus it. */
+export function bindNavigationTrigger(el: HTMLElement, ctx: Ctx): () => void {
+  const id = el.getAttribute("data-value");
+  if (id === null) return () => {};
+  const runtime = navigationRuntime(ctx.api, ctx.get);
+  runtime.surface.button(id, el);
+  return () => {
+    runtime.surface.button(id, null);
+  };
+}
+
+/** A panel registers under its item id so the viewport can size itself from it. */
+export function bindNavigationPanel(el: HTMLElement, ctx: Ctx): () => void {
+  const id = el.getAttribute("data-menu-panel");
+  if (id === null) return () => {};
+  const runtime = navigationRuntime(ctx.api, ctx.get);
+  runtime.surface.panel(id, el);
+  return () => {
+    runtime.surface.panel(id, null);
+  };
+}
+
+/** The bar: the surface's frame of reference, and the sync driver for everything. */
+export function bindNavigationRoot(el: HTMLElement, ctx: Ctx): () => void {
+  const runtime = navigationRuntime(ctx.api, ctx.get);
+  runtime.elements.nav = el;
+  const sync = (): void => syncRuntime(ctx, runtime);
+  sync();
+  const offCommit = ctx.onCommit?.(sync);
+  return () => {
+    offCommit?.();
+    if (runtime.elements.nav === el) runtime.elements.nav = null;
+    runtime.surface.dispose();
+    runtimes.delete(ctx.api);
+    ctx.api.cancel();
+  };
+}
+
+/** The viewport registers and drives the sync; its own measurement is the point. */
+export function bindNavigationViewport(el: HTMLElement, ctx: Ctx): () => void {
+  const runtime = navigationRuntime(ctx.api, ctx.get);
+  runtime.elements.viewport = el;
+  const sync = (): void => syncRuntime(ctx, runtime);
+  sync();
+  const offCommit = ctx.onCommit?.(sync);
+  return () => {
+    offCommit?.();
+    if (runtime.elements.viewport === el) runtime.elements.viewport = null;
+  };
+}
+
+/** The indicator registers and drives the sync; the open trigger is its anchor. */
+export function bindNavigationIndicator(el: HTMLElement, ctx: Ctx): () => void {
+  const runtime = navigationRuntime(ctx.api, ctx.get);
+  runtime.elements.indicator = el;
+  const sync = (): void => syncRuntime(ctx, runtime);
+  sync();
+  const offCommit = ctx.onCommit?.(sync);
+  return () => {
+    offCommit?.();
+    if (runtime.elements.indicator === el) runtime.elements.indicator = null;
+  };
+}
