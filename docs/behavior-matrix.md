@@ -39,7 +39,7 @@ presence in the adapter and whether any test file names it:
 | collapsible | x | x | x | o |  |
 | collapsible-parts | x | x | x |  |  |
 | color-picker | x | x | o | x |  |
-| combobox | x | x | o | o |  |
+| combobox | x | x | o | x |  |
 | combobox-parts | x | x | o |  |  |
 | command | x | x | o | o |  |
 | command-parts | x | x | o |  |  |
@@ -184,4 +184,4 @@ presence in the adapter and whether any test file names it:
 | waterfall-chart-parts | x | x | o |  |  |
 | waterfall-parts | x | x | o |  |  |
 
-Coverage: 398/558 component-adapter cells have test evidence; 160 gaps.
+Coverage: 399/558 component-adapter cells have test evidence; 159 gaps.

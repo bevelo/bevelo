@@ -26,7 +26,6 @@
     "collapsible:svelte",
     "color-picker:vue",
     "combobox-parts:vue",
-    "combobox:svelte",
     "combobox:vue",
     "command-parts:vue",
     "command:svelte",
