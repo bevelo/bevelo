@@ -25,6 +25,7 @@ import type { Point, Rect } from "@ui-kit/core";
 import type { CanvasCamera, CanvasElement, CanvasRenderer } from "./types";
 import type { CanvasTool, ToolView } from "./tool";
 import { NO_AREA } from "./geometry";
+import { rotateHandlePoint, ROTATE_HANDLE_RADIUS_PX } from "./rotation";
 
 /** The colour selection outlines are drawn in. The same blue canvas-board used. */
 export const SELECTION_COLOUR = "#93b4ff";
@@ -133,6 +134,13 @@ export function composeRenderer<T extends CanvasElement>(
     for (const id of current.selection.ids()) {
       const element = current.document.get(id);
       if (element !== undefined) boxes.push(element.bounds);
+    }
+    // A lone selection's rotate handle sits above the box, outside the outline's reach.
+    const ids = current.selection.ids();
+    if (ids.length === 1 && current.rotation !== undefined && boxes[0] !== undefined) {
+      const handle = rotateHandlePoint(boxes[0], current.camera.scale);
+      const radius = (ROTATE_HANDLE_RADIUS_PX + HANDLE_BORDER_PX) / current.camera.scale;
+      boxes.push({ x: handle.x - radius, y: handle.y - radius, width: radius * 2, height: radius * 2 });
     }
     const union = unionPainted(boxes);
     if (union.width === 0) return EMPTY;
@@ -263,9 +271,32 @@ function drawSelection<T extends CanvasElement>(ctx: CanvasRenderingContext2D, c
   const first = ids[0];
   const only = first === undefined ? undefined : view.document.get(first);
   if (only === undefined) return;
-  // A locked element is outlined but has no handles: its box is not the tool's to change.
-  if (view.traits(only).locked) return;
-  drawHandles(ctx, scale, only.bounds);
+  // A locked element is outlined but has no handles: its box is not the tool's to change. A group
+  // has no box of its own to resize or turn.
+  const traits = view.traits(only);
+  if (traits.locked || traits.container === "group") return;
+  // A turned element has no corner handles: resizing it would need handles on its own axes.
+  const angle = view.rotation?.angleOf(only) ?? 0;
+  if (angle === 0) drawHandles(ctx, scale, only.bounds);
+  if (view.rotation?.canRotate(only) === true) drawRotateHandle(ctx, scale, only.bounds);
+}
+
+/** A stem from the top edge's midpoint and a white circle at its end: the rotate handle. */
+function drawRotateHandle(ctx: CanvasRenderingContext2D, scale: number, bounds: Rect): void {
+  const handle = rotateHandlePoint(bounds, scale);
+  const radius = ROTATE_HANDLE_RADIUS_PX / scale;
+  ctx.setLineDash([]);
+  ctx.strokeStyle = SELECTION_COLOUR;
+  ctx.lineWidth = (HANDLE_BORDER_PX * 2) / scale;
+  ctx.beginPath();
+  ctx.moveTo(handle.x, bounds.y);
+  ctx.lineTo(handle.x, handle.y + radius);
+  ctx.stroke();
+  ctx.fillStyle = HANDLE_FILL;
+  ctx.beginPath();
+  ctx.arc(handle.x, handle.y, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
 }
 
 /**

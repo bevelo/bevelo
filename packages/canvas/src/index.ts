@@ -74,6 +74,9 @@ export type {
   ConnectorRouting,
 } from "./connector";
 
+export { normalizeAngle, rotateHandlePoint, rotationView, turnedBox, ROTATE_HANDLE_RADIUS_PX, ROTATE_OFFSET_PX, ROTATE_SNAP } from "./rotation";
+export type { CanvasRotation, RotationView } from "./rotation";
+
 export { createStructure, NO_STRUCTURE } from "./structure";
 export type { CanvasStructure, ContainerKind, StructureOptions, StructureView } from "./structure";
 

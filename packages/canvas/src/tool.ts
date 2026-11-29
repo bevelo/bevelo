@@ -24,6 +24,7 @@ import type { CanvasEngine } from "./engine";
 import type { InkPoint } from "./draw";
 import type { ConnectorArrow, ConnectorRouting } from "./connector";
 import type { CanvasStructure, ContainerKind } from "./structure";
+import type { RotationView } from "./rotation";
 
 /**
  * Pointer input. `world` is derived by the session from the camera at the moment of the event.
@@ -120,6 +121,8 @@ export interface ToolView<T extends CanvasElement = CanvasElement> {
   traits(element: T): ElementTraits;
   /** Groups and frames. Every query answers "no parent" when the host gave no parent field. */
   readonly structure: CanvasStructure;
+  /** The host's rotation policy, or `undefined` when elements do not rotate. */
+  readonly rotation?: RotationView<T> | undefined;
 }
 
 /** Narrowed engine handle: tools can hit-test and move the camera, but cannot paint or destroy. */

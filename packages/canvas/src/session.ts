@@ -48,6 +48,8 @@ import { arrangeOrders } from "./arrange";
 import type { ArrangeMode } from "./arrange";
 import { createStructure } from "./structure";
 import type { CanvasStructure } from "./structure";
+import { rotationView } from "./rotation";
+import type { CanvasRotation } from "./rotation";
 
 /** The DOM pointer fields a session reads. Structural, so a test can pass a plain object. */
 export interface PointerLike {
@@ -120,6 +122,17 @@ export interface CanvasSessionOptions<T extends CanvasElement = CanvasElement> {
    * `group`, `ungroup` and the frame tool can write membership. Without it nothing is contained.
    */
   readonly parentField?: string;
+  /**
+   * The host's rotation policy (rotation.ts). With it, a lone selection that can turn gets a rotate
+   * handle, and the gesture writes the angle and the turned box. Without it nothing rotates.
+   */
+  readonly rotation?: CanvasRotation<T>;
+  /**
+   * A finer hit test inside an element's box, for shapes that do not fill it: a turned rectangle,
+   * an ellipse. Called only for points already inside `bounds`. Connectors and groups are decided
+   * by the session and never reach it.
+   */
+  readonly hitTest?: (element: T, world: Point) => boolean;
 }
 
 /** A session: the engine and tool registry a host drives, and the event entry points. */
@@ -207,6 +220,13 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     containerOf: (element) => options.traits?.(element)?.container,
   });
   const structure = structured.structure;
+  const rotation =
+    options.rotation === undefined
+      ? undefined
+      : rotationView<T>(
+          options.rotation,
+          (element) => options.isConnector?.(element) === true || structure.containerOf(element.id) !== undefined,
+        );
   const document: CanvasEditableDocument<T> = structured.document;
   let destroyed = false;
   // The selected ids in selection order. Stale ids are filtered when read, and pruned on removes.
@@ -247,7 +267,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
   // time, through closures that reach `engine` and `registry` once both exist.
   const overlay = composeRenderer<T>(
     options.renderer,
-    (): ToolView<T> => ({ document, camera: engine.camera(), selection, traits: traitsOf, structure }),
+    (): ToolView<T> => ({ document, camera: engine.camera(), selection, traits: traitsOf, structure, rotation }),
     () => registry.activeTool(),
   );
 
@@ -258,7 +278,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     // A group has no area of its own: a press inside its box but on none of its members is empty space.
     if (structure.containerOf(element.id) === "group") return false;
     const isConnector = options.isConnector;
-    if (isConnector === undefined || !isConnector(element)) return true;
+    if (isConnector === undefined || !isConnector(element)) return options.hitTest?.(element, point) ?? true;
     const from = document.get(element.fromId);
     const to = document.get(element.toId);
     if (from === undefined || to === undefined) return false;
@@ -410,6 +430,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     selection,
     traits: traitsOf,
     structure,
+    rotation,
     engine: toolEngine,
     create,
     select,

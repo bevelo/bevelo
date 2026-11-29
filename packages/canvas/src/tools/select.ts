@@ -38,6 +38,7 @@ import type { HandleCorner } from "../compose";
 import { NO_AREA, boxBetween, outset } from "../geometry";
 import type { GeometryField } from "../fields";
 import { orderBetween } from "../order";
+import { normalizeAngle, rotateHandlePoint } from "../rotation";
 import type { CanvasKeyEvent, CanvasTool, CanvasPointerEvent, ToolContext, ToolView } from "../tool";
 import type { CanvasElement } from "../types";
 
@@ -64,6 +65,9 @@ const HANDLE_FIELDS: Readonly<Record<HandleCorner, readonly GeometryField[]>> = 
   sw: ["x", "width", "height"],
   se: ["width", "height"],
 };
+
+/** Every geometry component: a rotation rewrites the whole turned box. */
+const ALL_FIELDS: readonly GeometryField[] = ["x", "y", "width", "height"];
 
 /** The components a drag moves. */
 const DRAG_FIELDS: readonly GeometryField[] = ["x", "y"];
@@ -171,6 +175,11 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
   // Where the marquee painted last frame — the claim has to include it or a shrinking sweep
   // leaves its old outline outside the new claim (the same trail the shape tool had).
   let resize: ResizeGesture | undefined;
+  // A rotation: the element as the press found it, the centre it turns about, and the pointer's
+  // starting angle about that centre.
+  let turn:
+    | { readonly id: string; readonly origin: T; readonly centre: Point; readonly pointerStart: number; readonly angleStart: number }
+    | undefined;
 
   return {
     id: "select",
@@ -187,8 +196,25 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
         const first = ids[0];
         const selected = first === undefined ? undefined : ctx.document.get(first);
         // A locked element has no handles, so a press on its corner is a press on the element beneath.
-        // A group has no box of its own to resize: its bounds are its members'.
-        if (selected !== undefined && !ctx.traits(selected).locked && ctx.traits(selected).container !== "group") {
+        // The rotate handle sits above the box and takes the press before anything else.
+        if (selected !== undefined && !ctx.traits(selected).locked && ctx.rotation?.canRotate(selected) === true) {
+          const handle = rotateHandlePoint(selected.bounds, ctx.camera.scale);
+          if (Math.hypot(event.world.x - handle.x, event.world.y - handle.y) <= HANDLE_HIT_PX / ctx.camera.scale) {
+            const centre = { x: selected.bounds.x + selected.bounds.width / 2, y: selected.bounds.y + selected.bounds.height / 2 };
+            turn = {
+              id: selected.id,
+              origin: selected,
+              centre,
+              pointerStart: Math.atan2(event.world.y - centre.y, event.world.x - centre.x),
+              angleStart: ctx.rotation.angleOf(selected),
+            };
+            return;
+          }
+        }
+        // A group has no box of its own to resize: its bounds are its members'. A turned element has
+        // no corner handles.
+        const turned = selected !== undefined && (ctx.rotation?.angleOf(selected) ?? 0) !== 0;
+        if (selected !== undefined && !turned && !ctx.traits(selected).locked && ctx.traits(selected).container !== "group") {
           const corner = handleAt(selected.bounds, event.world, HANDLE_HIT_PX / ctx.camera.scale);
           if (corner !== undefined) {
             resize = { handle: corner, origin: selected.bounds, id: selected.id };
@@ -231,6 +257,18 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
     },
 
     onPointerMove(ctx, event: CanvasPointerEvent): void {
+      if (turn !== undefined) {
+        const rotation = ctx.rotation;
+        if (rotation === undefined || ctx.document.get(turn.id) === undefined) {
+          turn = undefined;
+          return;
+        }
+        const pointer = Math.atan2(event.world.y - turn.centre.y, event.world.x - turn.centre.x);
+        const angle = normalizeAngle(turn.angleStart + pointer - turn.pointerStart, event.shiftKey);
+        ctx.document.set(turn.id, rotation.field, angle);
+        writeFields(ctx, turn.id, rotation.boundsAt(turn.origin, angle), ALL_FIELDS);
+        return;
+      }
       if (resize !== undefined) {
         // One write per move, like a drag. An element deleted mid-gesture is dropped silently:
         // there is nothing left worth writing, and no origin to restore to a document that no
@@ -256,6 +294,10 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
     },
 
     onPointerUp(ctx, event: CanvasPointerEvent): void {
+      if (turn !== undefined) {
+        turn = undefined;
+        return;
+      }
       if (resize !== undefined) {
         // The release ends the gesture. The last move already wrote the final bounds, so an up
         // is never a second write.
@@ -295,6 +337,14 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
     },
 
     cancel(ctx: ToolContext<T>): boolean {
+      if (turn !== undefined) {
+        if (ctx.rotation !== undefined) {
+          ctx.document.set(turn.id, ctx.rotation.field, turn.angleStart);
+          writeFields(ctx, turn.id, turn.origin.bounds, ALL_FIELDS);
+        }
+        turn = undefined;
+        return true;
+      }
       if (resize !== undefined) {
         // A cancelled resize puts the element back at the bounds the press found it with.
         writeFields(ctx, resize.id, resize.origin, HANDLE_FIELDS[resize.handle]);
@@ -319,6 +369,7 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
       // origins of a resize or drag that was in progress. By the time deactivate runs the state is settled, so
       // dropping the gesture records is all that is left.
       resize = undefined;
+      turn = undefined;
       drag = undefined;
       marquee = undefined;
     },
