@@ -150,7 +150,7 @@ presence in the adapter and whether any test file names it:
 | steps-parts | x | x | o |  |  |
 | switch | x | x | x | o | x |
 | switch-parts | x | x | x |  |  |
-| table | x | x | x | o |  |
+| table | x | x | x | x |  |
 | table-parts | x | x | x |  |  |
 | tabs | x | x | o | x | x |
 | textarea | x | o | o | o | o |
@@ -184,4 +184,4 @@ presence in the adapter and whether any test file names it:
 | waterfall-chart-parts | x | x | o |  |  |
 | waterfall-parts | x | x | o |  |  |
 
-Coverage: 395/558 component-adapter cells have test evidence; 163 gaps.
+Coverage: 396/558 component-adapter cells have test evidence; 162 gaps.
