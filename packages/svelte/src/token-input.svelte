@@ -30,37 +30,7 @@
 
   const api = handle.api as {
     visibleOptions(): readonly string[];
-    focusId(): string;
   };
-
-  let editorNode = $state<HTMLInputElement | null>(null);
-
-  function focusEditor(): void {
-    editorNode?.focus();
-  }
-
-  function focusChip(container: Element, id: string): void {
-    if (id === "") {
-      return;
-    }
-    for (const candidate of container.querySelectorAll<HTMLElement>('[data-part="input-token"]')) {
-      if (candidate.getAttribute("data-token-id") === id) {
-        candidate.focus();
-        return;
-      }
-    }
-  }
-
-  function chipsKeydown(event: KeyboardEvent & { currentTarget: Element }): void {
-    if (!event.defaultPrevented) {
-      return;
-    }
-    if (event.key === "Delete" || event.key === "Backspace") {
-      focusEditor();
-      return;
-    }
-    focusChip(event.currentTarget, api.focusId());
-  }
 
   const root = $derived(handle.part("root"));
   const chips = $derived(handle.part("chips"));
@@ -77,17 +47,17 @@
 {#if root}
   <svelte:element this={root.tag} {...partProps(root, rest)}>
     {#if chips}
-      <svelte:element this={chips.tag} use:bindPartAction={{ handle: handle as never, name: "chips", revision: handle.revision }} {...partProps(chips, { onkeydown: chipsKeydown })}>
+      <svelte:element this={chips.tag} use:bindPartAction={{ handle: handle as never, name: "chips", revision: handle.revision }} {...partProps(chips)}>
         {#each tokenList as token, index (token.id)}
           {@const chip = handle.part("input-token", { index })}
           {@const remove = handle.part("input-token-remove", { index })}
           {#if chip}
-            <svelte:element this={chip.tag} {...partProps(chip)}><span data-token-label="">{token.label}</span>{#if remove}<svelte:element this={remove.tag} {...partProps(remove, { onclick: focusEditor })}>×</svelte:element>{/if}</svelte:element>
+            <svelte:element this={chip.tag} {...partProps(chip)}><span data-token-label="">{token.label}</span>{#if remove}<svelte:element this={remove.tag} {...partProps(remove)}>×</svelte:element>{/if}</svelte:element>
           {/if}
         {/each}
       </svelte:element>
     {/if}
-    {#if editor}<svelte:element this={editor.tag} bind:this={editorNode} use:bindPartAction={{ handle: handle as never, name: "input-editor", revision: handle.revision }} {...partProps(editor)}></svelte:element>{/if}
+    {#if editor}<svelte:element this={editor.tag} use:bindPartAction={{ handle: handle as never, name: "input-editor", revision: handle.revision }} {...partProps(editor)}></svelte:element>{/if}
     {#if listbox}
       <svelte:element this={listbox.tag} {...partProps(listbox)}>
         {#each visible as option, index (index)}

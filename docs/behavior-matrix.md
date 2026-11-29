@@ -165,7 +165,7 @@ presence in the adapter and whether any test file names it:
 | toggle-group | o | o | o | o |  |
 | toggle-group-parts | o | o | o |  |  |
 | toggle-parts | x | x | x |  |  |
-| token-input | x | o | o | o |  |
+| token-input | x | o | o | x |  |
 | token-input-parts | x | o | o |  |  |
 | toolbar | x | x | o | x |  |
 | toolbar-item |  |  |  | o |  |
@@ -184,4 +184,4 @@ presence in the adapter and whether any test file names it:
 | waterfall-chart-parts | x | x | o |  |  |
 | waterfall-parts | x | x | o |  |  |
 
-Coverage: 407/558 component-adapter cells have test evidence; 151 gaps.
+Coverage: 408/558 component-adapter cells have test evidence; 150 gaps.

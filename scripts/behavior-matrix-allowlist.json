@@ -135,7 +135,6 @@
     "token-input-parts:solid",
     "token-input-parts:vue",
     "token-input:solid",
-    "token-input:svelte",
     "token-input:vue",
     "toolbar-item:svelte",
     "toolbar-parts:vue",
