@@ -81,7 +81,6 @@
     "password-input-parts:solid",
     "password-input-parts:vue",
     "password-input:solid",
-    "password-input:svelte",
     "password-input:vue",
     "preferences:solid",
     "preferences:vue",

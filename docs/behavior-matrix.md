@@ -112,7 +112,7 @@ presence in the adapter and whether any test file names it:
 | pagination | x | x | x | x |  |
 | pagination-parts | x | x | x |  |  |
 | parts |  |  | x |  |  |
-| password-input | x | o | o | o |  |
+| password-input | x | o | o | x |  |
 | password-input-parts | x | o | o |  |  |
 | popover | x | x | x | x | x |
 | preferences | x | o | o |  |  |
@@ -184,4 +184,4 @@ presence in the adapter and whether any test file names it:
 | waterfall-chart-parts | x | x | o |  |  |
 | waterfall-parts | x | x | o |  |  |
 
-Coverage: 405/558 component-adapter cells have test evidence; 153 gaps.
+Coverage: 406/558 component-adapter cells have test evidence; 152 gaps.
