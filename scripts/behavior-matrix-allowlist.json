@@ -122,7 +122,6 @@
     "steps-parts:vue",
     "switch:svelte",
     "table:svelte",
-    "tabs:svelte",
     "tabs:vue",
     "textarea-parts:solid",
     "textarea-parts:vue",
