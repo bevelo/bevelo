@@ -1826,8 +1826,10 @@ export type {
 
 export {
   DIRECTIONS,
-  readDirection,
 } from "./primitives/direction-logic";
+export {
+  readDirection,
+} from "./bindings/roving-dom";
 export type {
   Direction,
 } from "./primitives/direction-logic";

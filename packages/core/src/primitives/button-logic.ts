@@ -6,14 +6,14 @@
 
 /** How a press was made, and the event behind it. */
 export interface PressDetails {
-  readonly event: Event | undefined;
+  readonly event: unknown;
   readonly source: "mouse" | "keyboard" | "programmatic";
 }
 
 export type ButtonStates = "idle" | "pending";
 
 export interface ButtonEvents {
-  press: { event: Event | undefined; source: PressDetails["source"] };
+  press: { event: unknown; source: PressDetails["source"] };
   settle: { ok: boolean; error?: unknown };
 }
 

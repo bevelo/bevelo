@@ -3,7 +3,7 @@
 // logic is theirs — DOM-free, testable without a render. Nothing here imports
 // the legacy component machinery.
 
-import type { DismissReason } from "../platform";
+import type { DismissReason } from "@ui-kit/runtime";
 
 // A popover: a panel that appears next to an anchor element the host owns.
 //

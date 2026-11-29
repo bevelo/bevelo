@@ -21,14 +21,23 @@ import { childNodes, isDescriptionList } from "./description";
 import { usePart, usePrimitive } from "./headless";
 
 /** The press handler both names take: the native event, then how it arrived. */
-export type ButtonPressHandler = (
+export interface HostPressDetails {
+  readonly event: Event | undefined;
+  readonly source: PressDetails["source"];
+}
+
+type ButtonPressHandler = (
   event: Event | undefined,
-  details: PressDetails,
+  details: HostPressDetails,
 ) => unknown;
 
 function primitivePressHandler(handler: ButtonPressHandler) {
-  return (event: unknown, details: unknown) =>
-    handler(event instanceof Event ? event : undefined, details as PressDetails);
+  return (event: unknown, details: unknown) => {
+    // The adapter owns the DOM reading of the opaque transport: the host in
+    // DOM land sees the native event in both positions.
+    const native = event instanceof Event ? event : undefined;
+    handler(native, { ...(details as PressDetails), event: native });
+  };
 }
 
 export type ButtonProps = {

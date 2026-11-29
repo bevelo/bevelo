@@ -81,7 +81,7 @@ export interface CommandGroup {
 export interface ShortcutRegistrar {
   register(
     keys: string,
-    handler: (event: KeyboardEvent) => void,
+    handler: (event: unknown) => void,
     options?: { id?: string; description?: string; scope?: string },
   ): () => void;
 }

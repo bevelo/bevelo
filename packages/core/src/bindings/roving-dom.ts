@@ -5,10 +5,28 @@
 // @experimental — internal DOM binding helpers for roving primitives.
 
 import { directionOfKeyEvent } from "@ui-kit/dom";
+import type { Direction } from "../primitives/direction-logic";
 import type { ReadingDirectionProbe } from "../kernel/input";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 
 /** Default reading-direction probe resolved from the DOM target's computed direction. */
+
+/**
+ * The writing direction an element is in: its own dir, the nearest ancestor's,
+ * or ltr when the tree says nothing.
+ *
+ * "auto" answers ltr. A dir=auto subtree resolves per paragraph from its
+ * content, and a component that guessed rtl for it would flip the arrow keys of
+ * an English paragraph to suit a Hebrew one. Unknown is not a third direction:
+ * the caller asked which way the writing goes, and the honest answer for a
+ * document that never said is left-to-right.
+ */
+export function readDirection(element: Element | null): Direction {
+  const nearest = element?.closest("[dir]");
+  const declared = nearest?.getAttribute("dir")?.toLowerCase();
+  return declared === "rtl" ? "rtl" : "ltr";
+}
+
 export const readDirectionForKey: ReadingDirectionProbe = (event) =>
   directionOfKeyEvent(event);
 
