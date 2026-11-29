@@ -6,6 +6,7 @@
   import { ratingPrimitive } from "@ui-kit/core";
   import { ratingStarIndexForInput, ratingStarFractionForPress } from "@ui-kit/dom";
   import { usePrimitive, partProps } from "./headless.svelte";
+  import HiddenInput from "./hidden-input.svelte";
 
   const STAR = "★";
 
@@ -32,9 +33,10 @@
 
   const root = $derived(handle.part("root"));
   const state = $derived(handle.state as { max?: number; readOnly?: boolean });
+  const input = $derived(handle.part("input") as never);
   const indexes = $derived(Array.from({ length: state.max ?? 5 }, (_, index) => index));
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, rest)}>{#each indexes as index (index)}{@const star = handle.part("star", { index })}{#if star}<svelte:element this={state.readOnly === true ? "span" : star.tag} {...partProps(star)}>{STAR}</svelte:element>{/if}{/each}</svelte:element>
+  <svelte:element this={root.tag} {...partProps(root, rest)}>{#each indexes as index (index)}{@const star = handle.part("star", { index })}{#if star}<svelte:element this={state.readOnly === true ? "span" : star.tag} {...partProps(star)}>{STAR}</svelte:element>{/if}{/each}<HiddenInput part={input} handle={handle as never} /></svelte:element>
 {/if}

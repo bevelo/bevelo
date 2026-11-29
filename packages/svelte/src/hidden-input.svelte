@@ -32,7 +32,9 @@
     if (part === undefined) return {};
     const merged = partProps(part, { onchange: reassert });
     delete merged["defaultChecked"];
-    merged["checked"] = part.state?.checked === true;
+    if (part.state !== undefined && "checked" in part.state) {
+      merged["checked"] = part.state.checked === true;
+    }
     return merged;
   });
 </script>
