@@ -97,7 +97,7 @@ presence in the adapter and whether any test file names it:
 | mention-menu-parts | x | x | o |  |  |
 | menu | x | x | x | x | x |
 | menu-parts | x | x | x |  |  |
-| menubar | x | x | x | o |  |
+| menubar | x | x | x | x |  |
 | menubar-parts | x | x | x |  |  |
 | meter | x | x | o | x | x |
 | meter-parts | x | x | o |  |  |
@@ -184,4 +184,4 @@ presence in the adapter and whether any test file names it:
 | waterfall-chart-parts | x | x | o |  |  |
 | waterfall-parts | x | x | o |  |  |
 
-Coverage: 393/558 component-adapter cells have test evidence; 165 gaps.
+Coverage: 394/558 component-adapter cells have test evidence; 164 gaps.

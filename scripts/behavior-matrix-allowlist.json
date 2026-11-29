@@ -72,7 +72,6 @@
     "mention-menu-parts:vue",
     "mention-menu:svelte",
     "mention-menu:vue",
-    "menubar:svelte",
     "meter-parts:vue",
     "meter:vue",
     "native-select-parts:vue",
