@@ -20,13 +20,13 @@ presence in the adapter and whether any test file names it:
 | autocomplete | x | x | o | o |  |
 | autocomplete-parts | x | x | o |  |  |
 | avatar | x | x | o | o | x |
-| badge | x | x | o | o |  |
+| badge | x | x | o | x |  |
 | breadcrumb | x | x |  |  |  |
 | breadcrumb-parts | x | x | o |  |  |
 | button | x | x | x | x | x |
 | button-group | x |  |  |  |  |
-| calendar | x | x | o | o |  |
-| calendar-parts | x | x | o |  |  |
+| calendar | x | x | x | x |  |
+| calendar-parts | x | x | x |  |  |
 | card | x | x |  |  |  |
 | card-parts | x | x | o |  |  |
 | carousel | x | x | o | o |  |
@@ -54,8 +54,8 @@ presence in the adapter and whether any test file names it:
 | context-menu-parts | x | x | o |  |  |
 | date-input | x | x | o | o |  |
 | date-input-parts | x | x | o |  |  |
-| date-picker | x | x | o | o |  |
-| date-picker-parts | x | x | o |  |  |
+| date-picker | x | x | x | x |  |
+| date-picker-parts | x | x | x |  |  |
 | description |  | o |  |  |  |
 | dialog | x | x | x | x | x |
 | dialog-parts | x | x | x |  |  |
@@ -73,22 +73,22 @@ presence in the adapter and whether any test file names it:
 | file-input-parts | x | o | o |  |  |
 | form |  |  | o |  |  |
 | headless-props |  | o |  |  |  |
-| hover-card | x | x | o | o |  |
+| hover-card | x | x | x | x |  |
 | icon | x | x | x | x |  |
 | icon-button | x | x |  |  |  |
 | image | x | x |  |  |  |
 | image-cropper | x | x | o | o |  |
 | image-cropper-parts | x | x | o |  |  |
 | image-parts | x | x | o |  |  |
-| input | x | x | x | o | o |
+| input | x | x | x | x | o |
 | input-group | x | x |  |  |  |
 | input-group-parts | x | x | o |  |  |
 | input-parts | x | x | x |  |  |
 | item | x | x |  |  |  |
 | item-parts | x | x | o |  |  |
-| kbd | x | x | o | o |  |
+| kbd | x | x | o | x |  |
 | kbd-parts | x | x | o |  |  |
-| label | x | x | o | o |  |
+| label | x | x | o | x |  |
 | listbox | x | x | o | o |  |
 | listbox-parts | x | x | o |  |  |
 | loader | x | x |  |  |  |
@@ -99,46 +99,46 @@ presence in the adapter and whether any test file names it:
 | menu-parts | x | x | x |  |  |
 | menubar | x | x | x | o |  |
 | menubar-parts | x | x | x |  |  |
-| meter | x | x | o | o | x |
+| meter | x | x | o | x | x |
 | meter-parts | x | x | o |  |  |
 | native-select | x | x |  |  |  |
 | native-select-parts | x | x | o |  |  |
-| navigation-menu | x | x | o | o |  |
+| navigation-menu | x | x | o | x |  |
 | navigation-menu-parts | x | x | o |  |  |
 | number-input | x | x | o | o |  |
 | number-input-parts | x | x | o |  |  |
-| otp-input | x | x | o | o |  |
+| otp-input | x | x | o | x |  |
 | otp-input-parts | x | x | o |  |  |
-| pagination | x | x | o | o |  |
-| pagination-parts | x | x | o |  |  |
+| pagination | x | x | x | x |  |
+| pagination-parts | x | x | x |  |  |
 | parts |  |  | x |  |  |
 | password-input | x | o | o | o |  |
 | password-input-parts | x | o | o |  |  |
 | popover | x | x | x | x | x |
 | preferences | x | o | o |  |  |
-| progress | x | x | o | o | x |
+| progress | x | x | o | x | x |
 | progress-parts | x | x | o |  |  |
 | radio | x | x | o | o |  |
 | radio-parts | x | x | o |  |  |
-| rating | x | x | o | o |  |
-| rating-parts | x | x | o |  |  |
+| rating | x | x | x | x |  |
+| rating-parts | x | x | x |  |  |
 | resizable | x | x | o | o |  |
 | resizable-parts | x | x | o |  |  |
 | scroll-area | x | x | o | o |  |
 | scroll-area-parts | x | x | o |  |  |
 | segmented-control | o | o | o | o |  |
 | segmented-control-parts | o | o | o |  |  |
-| select | x | x | o | o | x |
-| select-parts | x | x | o |  |  |
+| select | x | x | x | x | x |
+| select-parts | x | x | x |  |  |
 | separator | x | x | o | o | o |
 | separator-parts | x | x | o |  |  |
 | sheet | x | x |  |  | x |
 | sheet-parts | x | x | o |  |  |
 | sidebar | x | x |  |  |  |
 | sidebar-parts | x | x | o |  |  |
-| skeleton | x | x | o | o |  |
+| skeleton | x | x | o | x |  |
 | skeleton-parts | x | x | o |  |  |
-| slider | x | x | o | o | x |
+| slider | x | x | o | x | x |
 | slot | x |  |  |  |  |
 | sortable | x | x | x | x |  |
 | sortable-engine | x | x |  |  |  |
@@ -155,12 +155,12 @@ presence in the adapter and whether any test file names it:
 | tabs | x | x | o | o | x |
 | textarea | x | o | o | o | o |
 | textarea-parts | x | o | o |  |  |
-| time-input | x | x | o | o |  |
+| time-input | x | x | o | x |  |
 | time-input-parts | x | x | o |  |  |
 | timeline | x | x | o | o |  |
 | timeline-parts | x | x | o |  |  |
-| toast | x | x | o | o | x |
-| toast-parts | x | x | o |  |  |
+| toast | x | x | x | x | x |
+| toast-parts | x | x | x |  |  |
 | toggle | x | x | x | o | x |
 | toggle-group | o | o | o | o |  |
 | toggle-group-parts | o | o | o |  |  |
@@ -184,4 +184,4 @@ presence in the adapter and whether any test file names it:
 | waterfall-chart-parts | x | x | o |  |  |
 | waterfall-parts | x | x | o |  |  |
 
-Coverage: 360/558 component-adapter cells have test evidence; 198 gaps.
+Coverage: 391/558 component-adapter cells have test evidence; 167 gaps.
