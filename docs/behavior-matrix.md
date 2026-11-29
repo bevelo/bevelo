@@ -118,7 +118,7 @@ presence in the adapter and whether any test file names it:
 | preferences | x | o | o |  |  |
 | progress | x | x | o | x | x |
 | progress-parts | x | x | o |  |  |
-| radio | x | x | o | o |  |
+| radio | x | x | o | x |  |
 | radio-parts | x | x | o |  |  |
 | rating | x | x | x | x |  |
 | rating-parts | x | x | x |  |  |
@@ -184,4 +184,4 @@ presence in the adapter and whether any test file names it:
 | waterfall-chart-parts | x | x | o |  |  |
 | waterfall-parts | x | x | o |  |  |
 
-Coverage: 401/558 component-adapter cells have test evidence; 157 gaps.
+Coverage: 402/558 component-adapter cells have test evidence; 156 gaps.

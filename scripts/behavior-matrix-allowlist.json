@@ -90,7 +90,6 @@
     "progress-parts:vue",
     "progress:vue",
     "radio-parts:vue",
-    "radio:svelte",
     "radio:vue",
     "resizable-parts:vue",
     "resizable:svelte",
