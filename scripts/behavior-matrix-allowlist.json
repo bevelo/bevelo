@@ -31,7 +31,6 @@
     "compat-facades:react",
     "context-menu-parts:vue",
     "date-input-parts:vue",
-    "date-input:svelte",
     "date-input:vue",
     "description:solid",
     "dialog-view:react",

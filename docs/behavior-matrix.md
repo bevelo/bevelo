@@ -52,7 +52,7 @@ presence in the adapter and whether any test file names it:
 | compat-presence | x |  |  |  |  |
 | context-menu | x | x |  |  |  |
 | context-menu-parts | x | x | o |  |  |
-| date-input | x | x | o | o |  |
+| date-input | x | x | o | x |  |
 | date-input-parts | x | x | o |  |  |
 | date-picker | x | x | x | x |  |
 | date-picker-parts | x | x | x |  |  |
@@ -184,4 +184,4 @@ presence in the adapter and whether any test file names it:
 | waterfall-chart-parts | x | x | o |  |  |
 | waterfall-parts | x | x | o |  |  |
 
-Coverage: 409/558 component-adapter cells have test evidence; 149 gaps.
+Coverage: 410/558 component-adapter cells have test evidence; 148 gaps.
