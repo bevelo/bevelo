@@ -27,7 +27,21 @@
 
 
   const root = $derived(handle.part("root"));
-  const entries = $derived(paginationRange(state.page, state.pageCount, state.siblingCount));
+  // The folded list reads the root part's state, not the machine's: the part
+  // state carries the clamped page plus the resolved pageCount/siblingCount
+  // copies, and the machine state has none of them.
+  const rootState = $derived(root?.state as {
+    page?: number;
+    pageCount?: number;
+    siblingCount?: number;
+  } | undefined);
+  const entries = $derived(
+    paginationRange(
+      rootState?.page ?? 1,
+      rootState?.pageCount ?? 1,
+      rootState?.siblingCount ?? 1,
+    ),
+  );
 </script>
 
 
