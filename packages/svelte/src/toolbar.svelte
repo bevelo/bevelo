@@ -3,7 +3,7 @@
   // the roving tab stop and the arrow-key machine; the registry (core's roving
   // focus binding) turns the tab stop into real focus; Svelte owns the row.
   import { toolbarPrimitive } from "@ui-kit/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
   import ToolbarItemNode from "./toolbar-item.svelte";
 
   let {
@@ -30,5 +30,5 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, rest)}>{#each rows as item (item.value)}<ToolbarItemNode {item} {partOf} />{/each}</svelte:element>
+  <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, rest)}>{#each rows as item (item.value)}<ToolbarItemNode {item} {partOf} />{/each}</svelte:element>
 {/if}

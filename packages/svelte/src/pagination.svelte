@@ -2,7 +2,7 @@
   // The Svelte adapter for `Pagination` on the headless path: the primitive
   // owns the page machine; `paginationRange` computes the folded page list;
   import { paginationPrimitive, paginationRange } from "@ui-kit/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
 
   let {
     page = undefined, defaultPage = undefined, pageCount = undefined,
@@ -32,7 +32,7 @@
 
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, rest)}>
+  <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, rest)}>
     <ul data-slot="pagination-list">
       {#each ["first", "previous"] as direction}
         {@const part = handle.part(direction)}

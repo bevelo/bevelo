@@ -5,7 +5,7 @@
   import { sliderPrimitive } from "@ui-kit/core";
   import type { PrimitiveSliderApi } from "@ui-kit/core";
   import { onDestroy } from "svelte";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
   import HiddenInput from "./hidden-input.svelte";
 
   let {
@@ -32,5 +32,5 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, rest)}>{#if track}<svelte:element this={track.tag} {...partProps(track)}>{#if fill}<svelte:element this={fill.tag} {...partProps(fill)}></svelte:element>{/if}</svelte:element>{/if}{#if thumb}<svelte:element this={thumb.tag} {...partProps(thumb)}></svelte:element>{/if}<HiddenInput part={input} /></svelte:element>
+  <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, rest)}>{#if track}<svelte:element this={track.tag} {...partProps(track)}>{#if fill}<svelte:element this={fill.tag} {...partProps(fill)}></svelte:element>{/if}</svelte:element>{/if}{#if thumb}<svelte:element this={thumb.tag} {...partProps(thumb)}></svelte:element>{/if}<HiddenInput part={input} /></svelte:element>
 {/if}

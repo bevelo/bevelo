@@ -6,7 +6,7 @@
   import { colorPickerPrimitive } from "@ui-kit/core";
   import { startPadSession } from "@ui-kit/dom";
   import type { Snippet } from "svelte";
-  import { usePrimitive, partProps, portal } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps, portal } from "./headless.svelte";
 
   let {
     value = undefined, defaultValue = undefined, format = undefined,
@@ -50,7 +50,7 @@
     {#if row}
       <svelte:element this={row.tag} {...partProps(row)}>
         {#if trigger}
-          <svelte:element this={trigger.tag} {...partProps(trigger)}>
+          <svelte:element this={trigger.tag} use:bindPartAction={{ handle: handle as never, name: "trigger", revision: handle.revision }} {...partProps(trigger)}>
             {#if triggerSwatch}<svelte:element this={triggerSwatch.tag} {...partProps(triggerSwatch)}></svelte:element>{/if}
           </svelte:element>
         {/if}
@@ -58,7 +58,7 @@
       </svelte:element>
     {/if}
     {#if panel}
-      <svelte:element this={panel.tag} use:portal {...partProps(panel, { style: "position:absolute;margin:0;" })}>
+      <svelte:element this={panel.tag} use:portal use:bindPartAction={{ handle: handle as never, name: "panel", revision: handle.revision }} {...partProps(panel, { style: "position:absolute;margin:0;" })}>
         {#if open}
           <div>
             {#if area}

@@ -6,7 +6,7 @@
   import { virtualListPrimitive } from "@ui-kit/core";
   import type { Child } from "@ui-kit/core";
   import { onDestroy } from "svelte";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
   import Describe from "./describe.svelte";
 
   let {
@@ -37,7 +37,7 @@
 {/snippet}
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, rest)}>
+  <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, rest)}>
     {#each indices as index ("row:" + index)}
       {@const row = handle.part("row", { index })}
       {#if row}

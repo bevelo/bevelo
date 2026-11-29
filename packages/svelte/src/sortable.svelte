@@ -4,7 +4,7 @@
   // geometry; Svelte owns the rows. The facade is flat props over the strict
   // single-list composition.
   import { sortableStrictPrimitive } from "@ui-kit/core";
-  import { usePrimitive, partProps } from "./headless.svelte";
+  import { bindPartAction, usePrimitive, partProps } from "./headless.svelte";
 
   let {
     items = [], orientation = undefined, activationDistance = undefined,
@@ -29,7 +29,7 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, rest)}>
+  <svelte:element this={root.tag} use:bindPartAction={{ handle: handle as never, name: "root", revision: handle.revision }} {...partProps(root, rest)}>
     {#if instructions}<svelte:element this={instructions.tag} {...partProps(instructions)}></svelte:element>{/if}
     {#if announcer}<svelte:element this={announcer.tag} {...partProps(announcer)}></svelte:element>{/if}
     {#each itemList as item, index (item.id)}
