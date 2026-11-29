@@ -1,14 +1,13 @@
 // The Vue adapter for `NavigationMenu` on the headless path: the primitive
-// owns the open machine and hover intent; the surface binding owns the
-// viewport geometry and indicator; Vue owns the triggers, panels and focus.
+// owns the open machine and hover intent; core's slot bindings own the surface
+// (viewport geometry, the indicator, focus); Vue owns the tree's rendering.
 // Closed panels stay mounted (and hidden) so aria-controls resolves.
 //
 // @stable — follows semver.
 
-import { defineComponent, ref, h, Fragment, watchPostEffect, onBeforeUnmount, computed } from "vue";
+import { defineComponent, h, Fragment, computed } from "vue";
 import { navigationMenuPrimitive, resolvePlacement } from "@ui-kit/core";
 import type { NavigationMenuItem } from "@ui-kit/core";
-import { createNavigationSurface } from "@ui-kit/core/bindings/navigation-menu";
 import { usePrimitive, renderPart } from "./headless";
 import { providePortalTarget } from "./portal";
 import { descriptionNodes } from "./describe";
@@ -64,33 +63,19 @@ export const NavigationMenu = defineComponent({
       hoverDelay: props.hoverDelay,
       schedule: props.schedule,
       id: props.id,
+      // A thunk, not the object: the kernel's payload diff exempts function
+      // identities, and a fresh object would resynchronize state every pass.
+      position: () => ({
+        placement: resolved.value.placement,
+        offset: resolved.value.offset ?? 8,
+        alignOffset: props.alignOffset,
+        padding: resolved.value.padding,
+        boundary: resolved.value.boundary,
+        arrow: props.arrow,
+        arrowPadding: props.arrowPadding,
+      }),
     }));
     const api = handle.api as { visibleOpenId(): string | undefined };
-
-    const surface = createNavigationSurface(api as never, () => (handle.instance as unknown as { get(): Record<string, unknown> }).get() as never);
-    const navNode = ref<HTMLElement | null>(null);
-    const viewportNode = ref<HTMLElement | null>(null);
-    const indicatorNode = ref<HTMLElement | null>(null);
-
-    watchPostEffect(() => {
-      void handle.revision.value;
-      surface.syncFocus();
-      surface.sync(
-        { nav: navNode.value, viewport: viewportNode.value, indicator: indicatorNode.value },
-        {
-          placement: resolved.value.placement,
-          offset: resolved.value.offset ?? 8,
-          alignOffset: props.alignOffset,
-          padding: resolved.value.padding,
-          boundary: resolved.value.boundary,
-          arrow: props.arrow as never,
-          arrowPadding: props.arrowPadding,
-        } as never,
-      );
-    });
-    onBeforeUnmount(() => {
-      (surface as { dispose?: () => void }).dispose?.();
-    });
 
     const containerElement =
       typeof props.container === "function" ? (props.container as () => HTMLElement)() : (props.container as HTMLElement | undefined);
@@ -106,7 +91,6 @@ export const NavigationMenu = defineComponent({
       const rows = items.map((item, index) => {
         const trigger = renderPart(handle as never, "trigger", {
           key: `${item.id}-trigger`,
-          ref: (node: unknown) => surface.button(item.id, node as Element | null),
         }, item.label, { index });
         return renderPart(handle as never, "item", { key: "item:" + item.id }, [trigger], { index });
       });
@@ -114,31 +98,20 @@ export const NavigationMenu = defineComponent({
       const panelNodes = items.map((item, index) =>
         renderPart(handle as never, "panel", {
           key: "panel:" + item.id,
-          ref: (node: unknown) => surface.panel(item.id, node as Element | null),
         }, item.id === open ? (descriptionNodes(item.content as readonly Child[]) as never) : undefined, { index }),
       );
 
       const list = renderPart(handle as never, "list", { key: "list" }, rows as never);
       const indicator = renderPart(handle as never, "indicator", {
         key: "indicator",
-        ref: (node: unknown) => {
-          indicatorNode.value = node instanceof HTMLElement ? node : null;
-        },
       });
       const viewport = renderPart(handle as never, "viewport", {
         key: "viewport",
-        ref: (node: unknown) => {
-          viewportNode.value = node instanceof HTMLElement ? node : null;
-        },
       }, [h(Fragment, null, panelNodes as never)]);
 
-      const host: Record<string, unknown> = {
-        ref: (node: unknown) => {
-          navNode.value = node instanceof HTMLElement ? node : null;
-        },
-      };
+      const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
-        if (key === "onOpenChange" || key === "ref") continue;
+        if (key === "onOpenChange") continue;
         host[key] = value;
       }
       return renderPart(handle as never, "root", host, [

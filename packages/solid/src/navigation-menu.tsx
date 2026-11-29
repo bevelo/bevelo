@@ -17,7 +17,6 @@
 import { Index, createEffect, createSignal, onCleanup } from "solid-js";
 import type { Accessor, JSX } from "solid-js";
 import type { Child } from "@ui-kit/core";
-import { createNavigationSurface } from "@ui-kit/core/bindings/navigation-menu";
 import {
   navigationMenuPrimitive,
   type NavigationMenuItem,
@@ -95,7 +94,6 @@ interface TriggerProps {
   readonly handle: HeadlessHandle<Record<string, unknown>, unknown, unknown>;
   readonly index: number;
   readonly item: Accessor<NavigationMenuItem>;
-  readonly onButton: (id: string, node: Element | null) => void;
 }
 
 /** One section: its row and its trigger. */
@@ -105,7 +103,6 @@ function NavigationTrigger(props: TriggerProps): JSX.Element {
     props.handle,
     "trigger",
     () => ({
-      ref: (node: Element | null) => props.onButton(props.item().id, node),
       children: props.item().label,
     }),
     undefined,
@@ -120,7 +117,6 @@ interface PanelProps {
   readonly item: Accessor<NavigationMenuItem>;
   /** Read inside the part's factory, so a change re-renders the panel's content. */
   readonly open: Accessor<boolean>;
-  readonly onPanel: (id: string, node: Element | null) => void;
 }
 
 /** One panel. Closed panels stay mounted (and hidden) so aria-controls resolves;
@@ -130,7 +126,6 @@ function NavigationPanel(props: PanelProps): JSX.Element {
     props.handle,
     "panel",
     () => ({
-      ref: (node: Element | null) => props.onPanel(props.item().id, node),
       children: props.open()
         ? descriptionNodes(props.item().content as readonly Child[] | undefined)
         : undefined,
@@ -153,33 +148,15 @@ export function NavigationMenu(props: NavigationMenuProps): JSX.Element {
     ...(props.hoverDelay === undefined ? {} : { hoverDelay: props.hoverDelay }),
     ...(props.schedule === undefined ? {} : { schedule: props.schedule }),
     ...(props.id === undefined ? {} : { id: props.id }),
+    position: () => ({ placement: "bottom-start" }),
   }));
   const api = handle.api;
-  const instance = handle.instance;
   const loose = handle as unknown as HeadlessHandle<Record<string, unknown>, unknown, unknown>;
 
-  const [navNode, setNavNode] = createSignal<HTMLElement | null>(null);
-  const [viewportNode, setViewportNode] = createSignal<HTMLElement | null>(null);
-  const [indicatorNode, setIndicatorNode] = createSignal<HTMLElement | null>(null);
+  // The root node feeds the host's handle; every other element concern
+  // (positioning, measurement, the indicator, focus) is the core surface's,
+  // bound through the slots.
   const [rootNode, setRootNode] = createSignal<HTMLElement | null>(null);
-  const surface = createNavigationSurface(api, () => instance.get());
-  const onButton = (id: string, node: Element | null): void => surface.button(id, node);
-  const onPanel = (id: string, node: Element | null): void => surface.panel(id, node);
-
-  // Focus requests: a keyboard open moves into the panel, Escape returns to the
-  // trigger, an arrow move follows the roving stop.
-  createEffect(() => {
-    handle.revision();
-    surface.syncFocus();
-  });
-
-  // The measured half: the viewport sized from the open panel and positioned
-  // against its trigger, and the indicator on the open trigger.
-  createEffect(() => {
-    handle.revision();
-    surface.sync({ nav: navNode(), viewport: viewportNode(), indicator: indicatorNode() }, { placement: "bottom-start" });
-  });
-
   createEffect(() => {
     const element = rootNode();
     const callback = props.ref;
@@ -188,11 +165,6 @@ export function NavigationMenu(props: NavigationMenuProps): JSX.Element {
     }
     callback({ api, element });
     onCleanup(() => callback(null));
-  });
-
-  onCleanup(() => {
-    api.cancel();
-    surface.dispose();
   });
 
   const items = (): readonly NavigationMenuItem[] => props.items ?? EMPTY_ITEMS;
@@ -209,7 +181,7 @@ export function NavigationMenu(props: NavigationMenuProps): JSX.Element {
   const rowNodes = [
     <Index each={items()}>
       {(item, index) => (
-        <NavigationTrigger handle={loose} index={index} item={item} onButton={onButton} />
+        <NavigationTrigger handle={loose} index={index} item={item} />
       )}
     </Index>,
   ];
@@ -222,22 +194,14 @@ export function NavigationMenu(props: NavigationMenuProps): JSX.Element {
           index={index}
           item={item}
           open={() => visibleOpen() === item().id}
-          onPanel={onPanel}
         />
       )}
     </Index>,
   ];
 
   const list = usePart(loose, "list", () => ({ children: rowNodes }));
-  const indicator = usePart(loose, "indicator", () => ({
-    ref: (node: Element | null) => {
-      setIndicatorNode(node instanceof HTMLElement ? node : null);
-    },
-  }));
+  const indicator = usePart(loose, "indicator", () => ({}));
   const viewport = usePart(loose, "viewport", () => ({
-    ref: (node: Element | null) => {
-      setViewportNode(node instanceof HTMLElement ? node : null);
-    },
     children: panelNodeList,
   }));
 
@@ -250,7 +214,6 @@ export function NavigationMenu(props: NavigationMenuProps): JSX.Element {
       className: props.className,
       style: props.style,
       ref: (node: Element | null) => {
-        setNavNode(node instanceof HTMLElement ? node : null);
         setRootNode(node instanceof HTMLElement ? node : null);
       },
       children: [list, indicator, viewport],

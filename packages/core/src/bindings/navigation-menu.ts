@@ -244,25 +244,51 @@ function syncRuntime(ctx: Ctx, runtime: NavigationRuntime): void {
   runtime.surface.sync(runtime.elements, positionOf(ctx.options()));
 }
 
-/** A trigger registers under its item id so the surface can position and focus it. */
+/** A trigger registers under its item id so the surface can position and focus it.
+ * Registration is a commit-time act rather than a bind-time one: some adapters
+ * run refs before the kernel writes the part's attributes, and the id lives in
+ * `data-value`, so the bind retries until the attribute lands. */
 export function bindNavigationTrigger(el: HTMLElement, ctx: Ctx): () => void {
-  const id = el.getAttribute("data-value");
-  if (id === null) return () => {};
   const runtime = navigationRuntime(ctx.api, ctx.get);
-  runtime.surface.button(id, el);
+  let registered: string | null = null;
+  const sync = (): void => {
+    if (registered === null) {
+      const id = el.getAttribute("data-value");
+      if (id !== null) {
+        registered = id;
+        runtime.surface.button(id, el);
+      }
+    }
+    syncRuntime(ctx, runtime);
+  };
+  sync();
+  const offCommit = ctx.onCommit?.(sync);
   return () => {
-    runtime.surface.button(id, null);
+    offCommit?.();
+    if (registered !== null) runtime.surface.button(registered, null);
   };
 }
 
-/** A panel registers under its item id so the viewport can size itself from it. */
+/** A panel registers under its item id so the viewport can size itself from it.
+ * Commit-time registration for the same reason as the trigger's. */
 export function bindNavigationPanel(el: HTMLElement, ctx: Ctx): () => void {
-  const id = el.getAttribute("data-menu-panel");
-  if (id === null) return () => {};
   const runtime = navigationRuntime(ctx.api, ctx.get);
-  runtime.surface.panel(id, el);
+  let registered: string | null = null;
+  const sync = (): void => {
+    if (registered === null) {
+      const id = el.getAttribute("data-menu-panel");
+      if (id !== null) {
+        registered = id;
+        runtime.surface.panel(id, el);
+      }
+    }
+    syncRuntime(ctx, runtime);
+  };
+  sync();
+  const offCommit = ctx.onCommit?.(sync);
   return () => {
-    runtime.surface.panel(id, null);
+    offCommit?.();
+    if (registered !== null) runtime.surface.panel(registered, null);
   };
 }
 
