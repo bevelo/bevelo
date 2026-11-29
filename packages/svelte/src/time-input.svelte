@@ -13,11 +13,38 @@
     onChange = undefined, onValueChange = undefined, ...rest
   }: Record<string, unknown> = $props();
 
-  const handle = usePrimitive(timeInputPrimitive, () => ({
+  const optionsOf = () => ({
     value, defaultValue, minuteStep, disabled, readOnly, label, hour12, singleField,
     onChange: onChange ?? onchange,
     onValueChange: onValueChange ?? onvaluechange,
-  } as never));
+  } as never);
+  const handle = usePrimitive(timeInputPrimitive, optionsOf);
+
+  // A controlled time the host refused must show the host's value again. The
+  // primitive keeps the typed text so invalid intermediate edits can exist, so
+  // the adapter re-syncs the controlled options after input/blur gestures. The
+  // chained listener must run after the primitive's own listener, not through
+  // partProps' host-first merge.
+  function restoreControlled(): void {
+    if (value === undefined) return;
+    handle.instance.update(optionsOf());
+  }
+
+  function afterPrimitive(part: Parameters<typeof partProps>[0]): Record<string, unknown> {
+    const props = partProps(part);
+    for (const key of ["oninput", "onblur"] as const) {
+      const primitiveListener = props[key];
+      props[key] = (event: Event) => {
+        if (typeof primitiveListener === "function") primitiveListener(event);
+        restoreControlled();
+        if (value !== undefined && event.currentTarget instanceof HTMLInputElement) {
+          const text = (part?.state as { text?: unknown } | undefined)?.text;
+          if (typeof text === "string") event.currentTarget.value = text;
+        }
+      };
+    }
+    return props;
+  }
 
   const root = $derived(handle.part("root"));
   const state = $derived(handle.state as { singleField?: boolean });
@@ -29,8 +56,8 @@
 
 {#if root}
   {#if state.singleField === true}
-    <svelte:element this={root.tag} {...partProps(root, rest)}>{#if input}<svelte:element this={input.tag} {...partProps(input)}></svelte:element>{/if}</svelte:element>
+    <svelte:element this={root.tag} {...partProps(root, rest)}>{#if input}<svelte:element this={input.tag} {...afterPrimitive(input)}></svelte:element>{/if}</svelte:element>
   {:else}
-    <svelte:element this={root.tag} {...partProps(root, rest)}>{#if hour}<svelte:element this={hour.tag} {...partProps(hour)}></svelte:element>{/if}{#if separator}<svelte:element this={separator.tag} {...partProps(separator)}>:</svelte:element>{/if}{#if minute}<svelte:element this={minute.tag} {...partProps(minute)}></svelte:element>{/if}</svelte:element>
+    <svelte:element this={root.tag} {...partProps(root, rest)}>{#if hour}<svelte:element this={hour.tag} {...afterPrimitive(hour)}></svelte:element>{/if}{#if separator}<svelte:element this={separator.tag} {...partProps(separator)}>:</svelte:element>{/if}{#if minute}<svelte:element this={minute.tag} {...afterPrimitive(minute)}></svelte:element>{/if}</svelte:element>
   {/if}
 {/if}
