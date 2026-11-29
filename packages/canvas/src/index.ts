@@ -102,6 +102,9 @@ export type {
 export { normalizeAngle, rotateHandlePoint, rotationView, turnedBox, ROTATE_HANDLE_RADIUS_PX, ROTATE_OFFSET_PX, ROTATE_SNAP } from "./rotation";
 export type { CanvasRotation, RotationView } from "./rotation";
 
+export { CANVAS_CLIPBOARD_TYPE, collectClipboard, parseClipboard, preparePaste, serializeClipboard } from "./clipboard";
+export type { CanvasClipboard, ClipboardReferences } from "./clipboard";
+
 export { accessibleOutline, readingOrder } from "./a11y";
 export type { AccessibleNode } from "./a11y";
 

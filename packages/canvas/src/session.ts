@@ -52,6 +52,8 @@ import { rotationView } from "./rotation";
 import type { CanvasRotation } from "./rotation";
 import { SNAP_THRESHOLD_PX } from "./snap";
 import { accessibleOutline, readingOrder } from "./a11y";
+import { collectClipboard, preparePaste } from "./clipboard";
+import type { CanvasClipboard } from "./clipboard";
 import type { AccessibleNode } from "./a11y";
 import type { SnapView } from "./tool";
 
@@ -154,6 +156,11 @@ export interface CanvasSessionOptions<T extends CanvasElement = CanvasElement> {
    * or a group change. A host puts it in an `aria-live` region.
    */
   readonly announce?: (message: string) => void;
+  /**
+   * Rewrites references between elements on paste, beyond the parent field and connector endpoints
+   * the session already rewrites. Receives the old-to-new id map.
+   */
+  readonly remap?: (element: T, ids: ReadonlyMap<string, string>) => T;
 }
 
 /** A session: the engine and tool registry a host drives, and the event entry points. */
@@ -215,6 +222,18 @@ export interface CanvasSession<T extends CanvasElement = CanvasElement> {
    * hidden list or tree beside the canvas.
    */
   outline(): AccessibleNode[];
+  /** The selection as a clipboard payload (clipboard.ts), or `undefined` with nothing selected. */
+  copy(): CanvasClipboard<T> | undefined;
+  /** Copies the selection, then deletes it. */
+  cut(): CanvasClipboard<T> | undefined;
+  /**
+   * Inserts a payload with fresh ids above everything and selects it. Placed at `at` (the copied
+   * box's centre goes there) or, by default, offset from where it was copied: each paste of the same
+   * payload steps a little further. Returns the new root ids.
+   */
+  paste(payload: CanvasClipboard<T>, options?: { readonly at?: Point }): readonly string[];
+  /** Copies and pastes the selection in one step. Key: Ctrl/Cmd+D. */
+  duplicate(): readonly string[];
   /** Releases the engine. Terminal. The session attaches no listeners of its own, so there are none to remove. */
   destroy(): void;
 }
@@ -627,6 +646,71 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     return true;
   };
 
+  const references = {
+    parentField: options.parentField,
+    isConnector: options.isConnector === undefined ? undefined : (element: T) => options.isConnector!(element),
+    remap: options.remap,
+  };
+  // How many times each payload has been pasted, so repeated pastes do not stack on one spot.
+  const pastes = new WeakMap<object, number>();
+  const PASTE_STEP = 16;
+
+  const copy = (): CanvasClipboard<T> | undefined => {
+    if (destroyed) return undefined;
+    return collectClipboard(liveSelection(), document.list(WORLD), (id) => structure.descendantsOf(id), references);
+  };
+
+  const remove = (ids: readonly string[]): void => {
+    for (const id of withDescendants(ids).reverse()) document.delete(id);
+  };
+
+  const cut = (): CanvasClipboard<T> | undefined => {
+    const payload = copy();
+    if (payload === undefined) return undefined;
+    const ids = liveSelection();
+    selected = [];
+    remove(ids);
+    say(`Cut ${plural(payload.roots.length)}`);
+    return payload;
+  };
+
+  const paste = (payload: CanvasClipboard<T>, pasteOptions: { readonly at?: Point } = {}): readonly string[] => {
+    if (destroyed || payload.elements.length === 0) return [];
+    let dx: number;
+    let dy: number;
+    if (pasteOptions.at !== undefined) {
+      dx = pasteOptions.at.x - (payload.bounds.x + payload.bounds.width / 2);
+      dy = pasteOptions.at.y - (payload.bounds.y + payload.bounds.height / 2);
+    } else {
+      const count = (pastes.get(payload) ?? 0) + 1;
+      pastes.set(payload, count);
+      dx = PASTE_STEP * count;
+      dy = PASTE_STEP * count;
+    }
+    const stack = document.list(WORLD);
+    let last = stack[stack.length - 1]?.order;
+    const { elements, roots } = preparePaste(payload, {
+      newId,
+      orders: (count) =>
+        Array.from({ length: count }, () => {
+          last = orderAfter(last);
+          return last;
+        }),
+      dx,
+      dy,
+      references,
+    });
+    for (const element of elements) document.insert(element);
+    selected = roots.filter((id) => document.has(id));
+    say(`Pasted ${plural(selected.length)}`);
+    return selected;
+  };
+
+  const duplicate = (): readonly string[] => {
+    const payload = copy();
+    return payload === undefined ? [] : paste(payload);
+  };
+
   const arrange = (mode: ArrangeMode): boolean => {
     if (destroyed) return false;
     const chosen = new Set(
@@ -672,6 +756,9 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
       if (registry.activeTool().onKeyDown?.(contextFor(), event)) return true;
       const mode = arrangeKey(event);
       if (mode !== undefined) return arrange(mode);
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && (event.key === "d" || event.key === "D")) {
+        return duplicate().length > 0;
+      }
       if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.key === "g" || event.key === "G")) {
         return event.shiftKey ? ungroup() : group();
       }
@@ -740,6 +827,10 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     ungroup,
     structure,
     connectorGeometry: (id: string) => (destroyed ? undefined : derived?.geometry(id)),
+    copy,
+    cut,
+    paste,
+    duplicate,
     outline: () => accessibleOutline(document, structure, (element) => options.describe?.(element) ?? "element"),
     destroy,
   };
