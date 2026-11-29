@@ -105,7 +105,7 @@ presence in the adapter and whether any test file names it:
 | native-select-parts | x | x | o |  |  |
 | navigation-menu | x | x | o | x |  |
 | navigation-menu-parts | x | x | o |  |  |
-| number-input | x | x | o | o |  |
+| number-input | x | x | o | x |  |
 | number-input-parts | x | x | o |  |  |
 | otp-input | x | x | o | x |  |
 | otp-input-parts | x | x | o |  |  |
@@ -184,4 +184,4 @@ presence in the adapter and whether any test file names it:
 | waterfall-chart-parts | x | x | o |  |  |
 | waterfall-parts | x | x | o |  |  |
 
-Coverage: 406/558 component-adapter cells have test evidence; 152 gaps.
+Coverage: 407/558 component-adapter cells have test evidence; 151 gaps.
