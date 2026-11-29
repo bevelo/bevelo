@@ -58,8 +58,8 @@ export interface HeadlessHandle<Options extends PrimitiveOptions, State, Api> {
   part(name: string, address?: number | { index?: number; scope?: string; portal?: boolean }): ReturnType<PrimitiveInstance<Options, State, Api>["part"]>;
   /** The instance's revision, for a reader that needs the raw signal. */
   readonly revision: Ref<number>;
-  /** Reads the revision, then the state: calling inside a render tracks it. */
-  readonly state: State;
+  /** Reads the revision, then the root part's state: calling inside a render tracks it. */
+  readonly state: Record<string, unknown>;
 }
 
 type OptionsSource<_Options> = (() => Record<string, unknown>) | Record<string, unknown>;
@@ -184,7 +184,7 @@ export function usePrimitive<Options extends PrimitiveOptions, State, Api>(
     revision,
     get state() {
       void revision.value;
-      return instance.get();
+      return (instance.part("root")?.state ?? instance.get()) as Record<string, unknown>;
     },
     part(name, address) {
       const normalized = typeof address === "number" ? { index: address } : address;

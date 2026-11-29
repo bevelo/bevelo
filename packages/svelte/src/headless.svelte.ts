@@ -57,7 +57,7 @@ export interface PrimitiveHandle<Api = unknown> {
   readonly api: Api;
   /** Reactive revision: read it in derived state or a template to track the machine. */
   readonly revision: number;
-  /** Instance state, revision-tracked at the read site. */
+  /** The root part's state, or the machine state when there is no root. */
   readonly state: unknown;
   part(name: string, address?: number | PartAddress): PrimitivePart | undefined;
 }
@@ -135,7 +135,7 @@ export function usePrimitive<Api = unknown>(
     },
     get state() {
       revision;
-      return instance.get();
+      return instance.part("root")?.state ?? instance.get();
     },
     part(name, address) {
       revision;
