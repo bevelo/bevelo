@@ -47,7 +47,7 @@ describe("popover headless interaction", () => {
     expect(root.querySelector("[data-slot='content']")).toBeNull();
     const panel = document.body.querySelector("[data-slot='content']")?.parentElement;
     expect(panel).not.toBeNull();
-    expect(panel?.getAttribute("style")).toContain("position");
+    expect(panel?.style.position).toBe("fixed");
   });
 
   it("reports Escape dismissal through onOpenChange", () => {

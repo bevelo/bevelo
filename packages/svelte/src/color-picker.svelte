@@ -58,7 +58,7 @@
       </svelte:element>
     {/if}
     {#if panel}
-      <svelte:element this={panel.tag} use:portal use:bindPartAction={{ handle: handle as never, name: "panel", revision: handle.revision }} {...partProps(panel, { style: "position:absolute;margin:0;" })}>
+      <svelte:element this={panel.tag} use:portal use:bindPartAction={{ handle: handle as never, name: "panel", revision: handle.revision }} {...partProps(panel, { style: "position:fixed;left:0;top:0;margin:0;" })}>
         {#if open}
           <div>
             {#if area}

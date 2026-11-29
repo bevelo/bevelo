@@ -12,7 +12,7 @@ import { providePortalTarget } from "./portal";
 import { descriptionNodes, isDescriptionList } from "./describe";
 import type { Child } from "@ui-kit/core";
 
-const BASE_STYLE = { position: "absolute", margin: "0" } as const;
+const BASE_STYLE = { position: "fixed", left: "0", top: "0", margin: "0" } as const;
 
 export const HoverCard = defineComponent({
   name: "HoverCard",

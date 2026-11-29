@@ -25,7 +25,7 @@ describe("Popover", () => {
     const wrapper = mount(host, { attachTo: document.body });
     await wrapper.vm.$nextTick();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    const anyPanel = [...document.body.querySelectorAll("div")].find((node) => node.textContent?.includes("panel words") && (node as HTMLElement).style.position === "absolute");
+    const anyPanel = [...document.body.querySelectorAll("div")].find((node) => node.textContent?.includes("panel words") && (node as HTMLElement).style.position === "fixed");
     expect(anyPanel).not.toBeUndefined();
     expect(wrapper.element.contains(anyPanel as Node)).toBe(false);
     trigger.remove();

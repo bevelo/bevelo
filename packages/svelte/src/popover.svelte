@@ -38,7 +38,7 @@
   const root = $derived(handle.part("root"));
   const state = $derived(handle.state as { showing?: boolean });
   const mergedStyle = $derived(
-    `position:absolute;margin:0;${typeof hostStyle === "string" ? hostStyle : ""}`,
+    `position:fixed;left:0;top:0;margin:0;${typeof hostStyle === "string" ? hostStyle : ""}`,
   );
 </script>
 
