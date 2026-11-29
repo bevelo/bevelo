@@ -19,6 +19,7 @@ import type { Child } from "@ui-kit/core";
 import Badge from "../src/badge.svelte";
 import Kbd from "../src/kbd.svelte";
 import Skeleton from "../src/skeleton.svelte";
+import Spinner from "../src/spinner.svelte";
 
 const apps: Array<Record<string, never>> = [];
 
@@ -205,6 +206,16 @@ describe("svelte root-state projection", () => {
     apps.push(mount(Skeleton, { target: root, props: { shape: "text", lines: 3 } }) as never);
     flushSync();
     expect(root.querySelectorAll('[data-part="line"]')).toHaveLength(3);
+  });
+
+
+  it("spinner keeps its machine-backed label and announcement", () => {
+    const root = host();
+    apps.push(mount(Spinner, { target: root, props: { label: "Saving" } }) as never);
+    flushSync();
+    const spinner = root.querySelector('[data-slot="spinner"]');
+    expect(spinner?.getAttribute("role")).toBe("status");
+    expect(spinner?.getAttribute("aria-label")).toBe("Saving");
   });
 
 });

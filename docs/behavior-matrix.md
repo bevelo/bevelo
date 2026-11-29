@@ -143,7 +143,7 @@ presence in the adapter and whether any test file names it:
 | sortable | x | x | x | x |  |
 | sortable-engine | x | x |  |  |  |
 | sortable-parts | x | x | x |  |  |
-| spinner | x | x | o | o |  |
+| spinner | x | x | o | x |  |
 | spinner-parts | x | x | o |  |  |
 | stage | x |  |  |  |  |
 | steps | x | x |  |  |  |
@@ -184,4 +184,4 @@ presence in the adapter and whether any test file names it:
 | waterfall-chart-parts | x | x | o |  |  |
 | waterfall-parts | x | x | o |  |  |
 
-Coverage: 400/558 component-adapter cells have test evidence; 158 gaps.
+Coverage: 401/558 component-adapter cells have test evidence; 157 gaps.

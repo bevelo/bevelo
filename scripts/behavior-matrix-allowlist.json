@@ -115,7 +115,6 @@
     "skeleton:vue",
     "slider:vue",
     "spinner-parts:vue",
-    "spinner:svelte",
     "spinner:vue",
     "steps-parts:vue",
     "switch:svelte",
