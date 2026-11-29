@@ -44,6 +44,8 @@ import type { CanvasTextEditor } from "./text-edit";
 import { createDraftDocument } from "./draft";
 import type { DraftFields } from "./draft";
 import { deriveConnectors } from "./connector-derive";
+import { arrangeOrders } from "./arrange";
+import type { ArrangeMode } from "./arrange";
 
 /** The DOM pointer fields a session reads. Structural, so a test can pass a plain object. */
 export interface PointerLike {
@@ -138,6 +140,14 @@ export interface CanvasSession<T extends CanvasElement = CanvasElement> {
    * "Consumed" means the key changed something: a cancelled gesture, a cleared selection, a tool that took the key, a tool that switched, or a deletion. A key that did nothing returns false, so the host can still handle it.
    */
   keyDown(event: CanvasKeyEvent): boolean;
+  /**
+   * Moves the selection in z-order: to the front or back, or one place forward or backward past the
+   * nearest unselected element. Writes one `order` per element whose place changed. Locked elements
+   * stay where they are. Returns whether anything moved.
+   *
+   * Keys: Ctrl/Cmd+] forward, Ctrl/Cmd+[ backward, with Shift to the front or back.
+   */
+  arrange(mode: ArrangeMode): boolean;
   /** Releases the engine. Terminal. The session attaches no listeners of its own, so there are none to remove. */
   destroy(): void;
 }
@@ -394,6 +404,29 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     }
   };
 
+  const arrange = (mode: ArrangeMode): boolean => {
+    if (destroyed) return false;
+    const chosen = new Set(
+      liveSelection().filter((id) => {
+        const element = document.get(id);
+        return element !== undefined && !traitsOf(element).locked;
+      }),
+    );
+    if (chosen.size === 0) return false;
+    const stack = document.list(WORLD).map((element) => ({ id: element.id, order: element.order }));
+    const writes = arrangeOrders(stack, chosen, mode);
+    for (const [id, key] of writes) document.set(id, "order", key);
+    return writes.size > 0;
+  };
+
+  /** The z-order move a key asks for, or `undefined`. */
+  const arrangeKey = (event: CanvasKeyEvent): ArrangeMode | undefined => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) return undefined;
+    if (event.key === "]" || event.key === "}") return event.shiftKey ? "front" : "forward";
+    if (event.key === "[" || event.key === "{") return event.shiftKey ? "back" : "backward";
+    return undefined;
+  };
+
   const keyDown = (event: CanvasKeyEvent): boolean => {
     if (destroyed) return false;
     try {
@@ -409,6 +442,8 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
         return true;
       }
       if (registry.activeTool().onKeyDown?.(contextFor(), event)) return true;
+      const mode = arrangeKey(event);
+      if (mode !== undefined) return arrange(mode);
       if (!event.ctrlKey && !event.metaKey && !event.altKey) {
         const shortcut = registry.bound(event.key);
         if (shortcut !== undefined) {
@@ -455,6 +490,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     beginEdit,
     pointer,
     keyDown,
+    arrange,
     destroy,
   };
 }

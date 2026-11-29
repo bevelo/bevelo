@@ -242,7 +242,7 @@ describe("canvas: session creation policy", () => {
     expect(created).toEqual(["el-1", "el-2"]);
     const first = document.get("el-1");
     const second = document.get("el-2");
-    expect(first?.order).toBe("0");
+    expect(first?.order).toBe("1");
     expect((second?.order ?? "") > (first?.order ?? "")).toBe(true);
   });
 

@@ -28,7 +28,7 @@ export type {
   CanvasRenderer,
 } from "./types";
 
-export { orderAfter } from "./order";
+export { orderAfter, orderBefore, orderBetween } from "./order";
 
 export { createCanvasSession } from "./session";
 export type {
@@ -72,6 +72,9 @@ export type {
   ConnectorPredicate,
   ConnectorRouting,
 } from "./connector";
+
+export { arrangeOrders } from "./arrange";
+export type { ArrangeMode, StackEntry } from "./arrange";
 
 export { deriveConnectors } from "./connector-derive";
 export type { DeriveConnectorsOptions, DerivedConnectors } from "./connector-derive";
