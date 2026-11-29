@@ -46,6 +46,10 @@ import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 
 /** The root part's state, as a render function sees it. */
+// Shared with every omitting render: the kernel diffs payloads by identity,
+// so a fresh fallback array would resynchronize state every pass.
+const EMPTY_ITEMS: readonly never[] = [];
+
 export interface MenuPartState {
   readonly open: boolean;
   readonly phase: LayerPhase;
@@ -314,7 +318,7 @@ export function Menu(props: MenuProps): JSX.Element {
   // A function, not an object: the adapter reads it inside its update effect, so
   // every prop read here is tracked.
   const options = (): Partial<PrimitiveMenuOptions> => {
-    const out: Record<string, unknown> = { items: local.items ?? [] };
+    const out: Record<string, unknown> = { items: local.items ?? EMPTY_ITEMS };
     if (local.open !== undefined) out["open"] = local.open;
     if (local.defaultOpen !== undefined) out["defaultOpen"] = local.defaultOpen;
     if (local.anchor !== undefined) out["anchor"] = local.anchor;

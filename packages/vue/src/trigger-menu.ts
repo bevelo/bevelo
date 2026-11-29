@@ -12,6 +12,10 @@ import type { PrimitiveMenuApi } from "@ui-kit/core";
 import { usePrimitive, renderPart } from "./headless";
 import { Menu } from "./menu";
 
+// Shared with every omitting render: the kernel diffs payloads by identity,
+// so a fresh fallback array would resynchronize state every pass.
+const EMPTY_ITEMS: readonly never[] = [];
+
 export const TriggerMenu = defineComponent({
   name: "TriggerMenu",
   inheritAttrs: false,
@@ -36,7 +40,7 @@ export const TriggerMenu = defineComponent({
     const handle = usePrimitive(triggerMenuPrimitive, () => {
       const options: Record<string, unknown> = {
         triggerLabel: props.triggerLabel,
-        items: props.items ?? [],
+        items: props.items ?? EMPTY_ITEMS,
         requestToggle: (request: string) => {
           if (request === "open") {
             menuController.api?.open();

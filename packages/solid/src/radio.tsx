@@ -28,6 +28,10 @@ import type { HeadlessHandle, HeadlessPartRender } from "./headless";
  * works as an alias. The kernel folds the alias, so a host writes either name and
  * gets one call per gesture.
  */
+// Shared with every omitting render: the kernel diffs payloads by identity,
+// so a fresh fallback array would resynchronize state every pass.
+const EMPTY_ITEMS: readonly never[] = [];
+
 export type RadioProps = {
   /** Controlled selection. Left out, the group keeps its own. */
   value?: string | undefined;
@@ -208,7 +212,7 @@ export function Radio(props: RadioProps): JSX.Element {
     loop: local.loop !== false,
     label: local.label ?? "",
     indicator: local.indicator !== undefined && local.indicator.length > 0,
-    items: local.items ?? [],
+    items: local.items ?? EMPTY_ITEMS,
     name: local.name ?? "",
     ...(local.value === undefined ? {} : { value: local.value }),
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),

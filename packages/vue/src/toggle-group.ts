@@ -12,6 +12,10 @@ import type { PrimitiveToggleGroupItem } from "@ui-kit/core";
 import { usePrimitive, renderPart } from "./headless";
 import { descriptionNodes } from "./describe";
 
+// Shared with every omitting render: the kernel diffs payloads by identity,
+// so a fresh fallback array would resynchronize state every pass.
+const EMPTY_DEFAULT: readonly never[] = [];
+
 export const ToggleGroup = defineComponent({
   name: "ToggleGroup",
   inheritAttrs: false,
@@ -28,7 +32,7 @@ export const ToggleGroup = defineComponent({
   setup(props, { attrs }) {
     const handle = usePrimitive(toggleGroupPrimitive, () => ({
       value: props.value,
-      defaultValue: props.defaultValue ?? [],
+      defaultValue: props.defaultValue ?? EMPTY_DEFAULT,
       type: props.type,
       orientation: props.orientation,
       disabled: props.disabled,

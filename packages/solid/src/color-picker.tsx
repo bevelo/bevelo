@@ -52,6 +52,10 @@ interface ColorPickerRootState {
 }
 
 /** What the whole component's `ref` receives. */
+// Shared with every omitting render: the kernel diffs payloads by identity,
+// so a fresh fallback array would resynchronize state every pass.
+const EMPTY_PRESETS: readonly never[] = [];
+
 export interface ColorPickerHandle {
   readonly api: PrimitiveColorPickerApi;
   readonly element: HTMLElement | null;
@@ -150,7 +154,7 @@ function ColorPickerWhole(props: ColorPickerProps): JSX.Element {
       ...(props.format === undefined ? {} : { format: props.format }),
       disabled: props.disabled === true,
       label: props.label ?? "",
-      presets: props.presets ?? [],
+      presets: props.presets ?? EMPTY_PRESETS,
       ...(props.onChange === undefined ? {} : { onChange: props.onChange }),
       ...(props.onValueChange === undefined ? {} : { onValueChange: props.onValueChange }),
       startPadSession,

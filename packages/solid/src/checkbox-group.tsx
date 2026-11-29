@@ -25,6 +25,10 @@ interface CheckboxGroupControlState {
   readonly state: "checked" | "unchecked";
 }
 
+// Shared with every omitting render: the kernel diffs payloads by identity,
+// so a fresh fallback array would resynchronize state every pass.
+const EMPTY_ITEMS: readonly never[] = [];
+
 export type CheckboxGroupProps = {
   /** The host's chosen ids. A present value makes the group controlled. */
   value?: readonly string[];
@@ -108,7 +112,7 @@ export function CheckboxGroup(props: CheckboxGroupProps): JSX.Element {
     ...(local.value === undefined ? {} : { value: local.value }),
     ...(local.defaultValue === undefined ? {} : { defaultValue: local.defaultValue }),
     label: local.label ?? "",
-    items: local.items ?? [],
+    items: local.items ?? EMPTY_ITEMS,
     orientation: local.orientation ?? "vertical",
     disabled: local.disabled === true,
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),

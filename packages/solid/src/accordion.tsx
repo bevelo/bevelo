@@ -51,6 +51,10 @@ const OPTION_KEYS = [
   "ref",
 ] as const;
 
+// Shared with every omitting render: the kernel diffs payloads by identity,
+// so a fresh fallback array would resynchronize state every pass.
+const EMPTY_ITEMS: readonly never[] = [];
+
 export type AccordionProps = {
   /** The host's open set. A present value makes the accordion controlled. */
   value?: readonly string[];
@@ -140,7 +144,7 @@ export function Accordion(props: AccordionProps): JSX.Element {
     disabled: local.disabled === true,
     headingLevel: local.headingLevel ?? 3,
     keepMounted: local.keepMounted === true,
-    items: local.items ?? [],
+    items: local.items ?? EMPTY_ITEMS,
     ...(local.id === undefined ? {} : { id: local.id }),
     ...(local.onChange === undefined ? {} : { onChange: local.onChange }),
     ...(local.onValueChange === undefined ? {} : { onValueChange: local.onValueChange }),

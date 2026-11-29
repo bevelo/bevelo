@@ -29,6 +29,10 @@ import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 import { descriptionNodes } from "./headless-props";
 
+// Shared with every omitting render: the kernel diffs payloads by identity,
+// so a fresh fallback array would resynchronize state every pass.
+const EMPTY_SPANS: readonly never[] = [];
+
 export type WaterfallChartProps = {
   /** The spans, in the order the rows render: a pre-order trace. */
   spans?: readonly WaterfallSpan[];
@@ -172,7 +176,7 @@ export function WaterfallChart(props: WaterfallChartProps): JSX.Element {
 
   const roving = createWaterfallChartRoving();
   const handle = usePrimitive(waterfallChartPrimitive, () => ({
-    spans: local.spans ?? [],
+    spans: local.spans ?? EMPTY_SPANS,
     ...(local.selectedId === undefined ? {} : { selectedId: local.selectedId }),
     ...(local.defaultSelectedId === undefined
       ? {}

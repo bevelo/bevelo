@@ -45,6 +45,10 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 
 /** The root part's state, as a render function sees it. */
+// Shared with every omitting render: the kernel diffs payloads by identity,
+// so a fresh fallback array would resynchronize state every pass.
+const EMPTY_ITEMS: readonly never[] = [];
+
 export interface TriggerMenuPartState {
   readonly open: boolean;
   readonly disabled: boolean;
@@ -149,7 +153,7 @@ export function TriggerMenu(props: TriggerMenuProps): ReactElement {
 
   const options: Record<string, unknown> = {
     triggerLabel,
-    items: items ?? [],
+    items: items ?? EMPTY_ITEMS,
     requestToggle,
   };
   if (placement !== undefined) options["placement"] = placement;

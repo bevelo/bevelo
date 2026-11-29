@@ -37,6 +37,10 @@ import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
  * works as an alias. The kernel folds the alias, so a host writes either name and
  * gets one call per gesture.
  */
+// Shared with every omitting render: the kernel diffs payloads by identity,
+// so a fresh fallback array would resynchronize state every pass.
+const EMPTY_ITEMS: readonly never[] = [];
+
 export type RadioProps = {
   /** Controlled selection. Left out, the group keeps its own. */
   value?: string | undefined;
@@ -91,7 +95,7 @@ function radioOptions(props: RadioProps, indicator: boolean): Partial<PrimitiveR
     loop: props.loop !== false,
     label: props.label ?? "",
     indicator,
-    items: props.items ?? [],
+    items: props.items ?? EMPTY_ITEMS,
     name: props.name ?? "",
     ...(props.value === undefined ? {} : { value: props.value }),
     ...(props.onChange === undefined ? {} : { onChange: props.onChange }),

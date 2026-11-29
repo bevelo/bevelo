@@ -24,6 +24,10 @@ import type { VNode } from "vue";
 
 const BASE_STYLE = { position: "fixed", left: "0", top: "0" } as const;
 
+// Shared with every omitting render: the kernel diffs payloads by identity,
+// so a fresh fallback array would resynchronize state every pass.
+const EMPTY_ITEMS: readonly never[] = [];
+
 export const Menu = defineComponent({
   name: "Menu",
   inheritAttrs: false,
@@ -74,7 +78,7 @@ export const Menu = defineComponent({
     } as PanelPosition));
 
     const handle = usePrimitive(menuPrimitive, () => {
-      const options: Record<string, unknown> = { items: props.items ?? [] };
+      const options: Record<string, unknown> = { items: props.items ?? EMPTY_ITEMS };
       if (props.open !== undefined) options["open"] = props.open;
       if (props.defaultOpen !== undefined) options["defaultOpen"] = props.defaultOpen;
       if (props.anchor !== undefined) options["anchor"] = props.anchor;

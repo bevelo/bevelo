@@ -49,6 +49,10 @@ function once<Value>(create: () => Value): () => Value {
 }
 
 /** The root part's state, as a render function sees it. */
+// Shared with every omitting render: the kernel diffs payloads by identity,
+// so a fresh fallback array would resynchronize state every pass.
+const EMPTY_ITEMS: readonly never[] = [];
+
 export interface TriggerMenuPartState {
   readonly open: boolean;
   readonly disabled: boolean;
@@ -133,7 +137,7 @@ export function TriggerMenu(props: TriggerMenuProps): JSX.Element {
   const options = (): Partial<PrimitiveTriggerMenuOptions> => {
     const out: Record<string, unknown> = {
       triggerLabel: local.triggerLabel ?? "Menu",
-      items: local.items ?? [],
+      items: local.items ?? EMPTY_ITEMS,
       requestToggle,
     };
     if (local.placement !== undefined) out["placement"] = local.placement;

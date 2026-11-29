@@ -48,6 +48,10 @@ interface ToastRegionState {
 }
 
 /** What the `ref` receives: the primitive's api plus the region element. */
+// Shared with every omitting render: the kernel diffs payloads by identity,
+// so a fresh fallback array would resynchronize state every pass.
+const EMPTY_MESSAGES: readonly never[] = [];
+
 export interface ToastHandle {
   readonly api: PrimitiveToastApi;
   readonly element: HTMLElement | null;
@@ -100,7 +104,7 @@ export function Toast(props: ToastProps): JSX.Element {
   const handle = usePrimitive(
     toastPrimitive,
     () => ({
-      messages: props.messages ?? [],
+      messages: props.messages ?? EMPTY_MESSAGES,
       label: props.label ?? "Notifications",
       dismissLabel: props.dismissLabel ?? "Dismiss",
       position: props.position ?? "bottom-right",

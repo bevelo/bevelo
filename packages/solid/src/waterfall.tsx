@@ -29,6 +29,10 @@ import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 import { descriptionNodes } from "./headless-props";
 
+// Shared with every omitting render: the kernel diffs payloads by identity,
+// so a fresh fallback array would resynchronize state every pass.
+const EMPTY_ITEMS: readonly never[] = [];
+
 export type WaterfallProps = {
   /** The items to place; each carries the height the host wants it rendered at. */
   items?: readonly WaterfallItem[];
@@ -141,7 +145,7 @@ export function Waterfall(props: WaterfallProps): JSX.Element {
   const [local, element] = splitProps(props, OPTION_KEYS);
 
   const handle = usePrimitive(waterfallPrimitive, () => ({
-    items: local.items ?? [],
+    items: local.items ?? EMPTY_ITEMS,
     columns: local.columns ?? 2,
     gap: local.gap ?? 8,
     height: local.height ?? 0,
