@@ -3,9 +3,9 @@
   // owns the color machine and the pad math (through `startPadSession`); the
   // anchored-panel binding owns positioning and dismissal; Svelte owns the
   // elements. A press on the trigger is not an outside press.
-  import { colorPickerPrimitive, createAnchoredPanel } from "@ui-kit/core";
+  import { colorPickerPrimitive } from "@ui-kit/core";
   import { startPadSession } from "@ui-kit/dom";
-  import { onDestroy, type Snippet } from "svelte";
+  import type { Snippet } from "svelte";
   import { usePrimitive, partProps, portal } from "./headless.svelte";
 
   let {
@@ -22,44 +22,6 @@
     onChange: onChange ?? onchange,
     onValueChange: onValueChange ?? onvaluechange,
   } as never));
-
-  const api = handle.api as unknown as {
-    isOpen(): boolean;
-    close(): void;
-  };
-
-  let panelNode = $state<HTMLElement | null>(null);
-  let triggerNode = $state<HTMLElement | null>(null);
-
-  const panelBinding = createAnchoredPanel({
-    isOpen: () => api.isOpen(),
-    dismiss: (reason: string, event: Event) => {
-      if (
-        reason === "outside-press" &&
-        triggerNode !== null &&
-        event.target instanceof Node &&
-        triggerNode.contains(event.target)
-      ) {
-        return false;
-      }
-      api.close();
-      return true;
-    },
-  });
-
-  $effect(() => {
-    handle.revision;
-    panelBinding.sync(panelNode, {
-      anchor: triggerNode ?? undefined,
-      placement: "bottom-start",
-      focusOnOpen: true,
-    } as never);
-  });
-
-  onDestroy(() => {
-    panelBinding.dispose();
-    panelNode?.remove();
-  });
 
   const root = $derived(handle.part("root"));
   const row = $derived(handle.part("row"));
@@ -88,7 +50,7 @@
     {#if row}
       <svelte:element this={row.tag} {...partProps(row)}>
         {#if trigger}
-          <svelte:element this={trigger.tag} bind:this={triggerNode} {...partProps(trigger)}>
+          <svelte:element this={trigger.tag} {...partProps(trigger)}>
             {#if triggerSwatch}<svelte:element this={triggerSwatch.tag} {...partProps(triggerSwatch)}></svelte:element>{/if}
           </svelte:element>
         {/if}
@@ -96,7 +58,7 @@
       </svelte:element>
     {/if}
     {#if panel}
-      <svelte:element this={panel.tag} bind:this={panelNode} use:portal {...partProps(panel, { style: "position:absolute;margin:0;" })}>
+      <svelte:element this={panel.tag} use:portal {...partProps(panel, { style: "position:absolute;margin:0;" })}>
         {#if open}
           <div>
             {#if area}

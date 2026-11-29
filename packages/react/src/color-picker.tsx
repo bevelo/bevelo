@@ -1,19 +1,9 @@
 /**
  * @stable
  */
-import {
-  createContext,
-  createElement,
-  Fragment,
-  isValidElement,
-  useContext,
-  useMemo,
-  useRef,
-} from "react";
+import { createContext, createElement, Fragment, isValidElement, useContext, useMemo,  } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import type { ColorFormat } from "@ui-kit/core";
-import { createAnchoredPanel } from "@ui-kit/core/bindings/anchored-panel";
-import type { AnchoredPanel } from "@ui-kit/core/bindings/anchored-panel";
 import { colorPickerPrimitive } from "@ui-kit/core/primitives/color-picker";
 import type {
   PrimitiveColorPickerApi,
@@ -270,38 +260,6 @@ function ColorPickerWhole(props: ColorPickerProps & { children?: ReactNode }): R
   const state = handle.state as unknown as ColorPickerRootState;
   const open = state.open === true;
   const colors = presets ?? [];
-  const panelNode = useRef<HTMLElement | null>(null);
-  const triggerNode = useRef<HTMLElement | null>(null);
-  const anchoredPanel = useRef<AnchoredPanel | null>(null);
-  anchoredPanel.current ??= createAnchoredPanel({
-    isOpen: () => api.isOpen(),
-    // A press on the trigger is the host's own toggle; closing here would make
-    // the same click reopen the panel from its handler.
-    dismiss: (reason, event) => {
-      const trigger = triggerNode.current;
-      if (reason === "outside-press" && trigger !== null && event.target instanceof Node && trigger.contains(event.target)) {
-        return false;
-      }
-      api.close();
-      return true;
-    },
-  });
-  const panelBinding = anchoredPanel.current;
-
-  useIsomorphicLayoutEffect(() => {
-    panelBinding.sync(panelNode.current, {
-      anchor: triggerNode.current ?? undefined,
-      placement: "bottom-start",
-      focusOnOpen: true,
-    });
-  });
-
-  useIsomorphicLayoutEffect(() => {
-    return () => {
-      panelBinding.dispose();
-    };
-  }, [api, panelBinding]);
-
   // Every part is read unconditionally: the hooks inside usePart cannot be
   // called conditionally, and a part the shape excludes simply renders null.
   const triggerSwatch = usePart(handle as never, "trigger-swatch");
@@ -309,9 +267,6 @@ function ColorPickerWhole(props: ColorPickerProps & { children?: ReactNode }): R
     children: (partState: unknown) => (partState as { text: string }).text,
   });
   const trigger = usePart(handle as never, "trigger", {
-    ref: (node: HTMLElement | null) => {
-      triggerNode.current = node;
-    },
     children: triggerSwatch,
   });
   // The marks live inside their tracks, as the reference renders them; the
@@ -336,9 +291,6 @@ function ColorPickerWhole(props: ColorPickerProps & { children?: ReactNode }): R
     handle as never,
     "panel",
     {
-      ref: (node: HTMLElement | null) => {
-        panelNode.current = node;
-      },
       style: BASE_STYLE,
       children: createElement(
         Fragment,

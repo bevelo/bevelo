@@ -25,20 +25,10 @@
 //
 // @stable — follows semver.
 
-import {
-  For,
-  Show,
-  createContext,
-  createEffect,
-  createMemo,
-  createSignal,
-  onCleanup,
-  useContext,
-} from "solid-js";
+import { For, Show, createContext, createMemo, onCleanup, useContext,  } from "solid-js";
 import type { JSX } from "solid-js";
 import { formatColor } from "@ui-kit/core";
 import type { ColorFormat } from "@ui-kit/core";
-import { createAnchoredPanel } from "@ui-kit/core/bindings/anchored-panel";
 import { colorPickerPrimitive } from "@ui-kit/core/primitives/color-picker";
 import type {
   PrimitiveColorPickerApi,
@@ -172,38 +162,10 @@ function ColorPickerWhole(props: ColorPickerProps): JSX.Element {
   const open = (): boolean => state().open === true;
   const colors = (): readonly string[] => props.presets ?? [];
 
-  const [panel, setPanel] = createSignal<HTMLElement | null>(null);
-  const [trigger, setTrigger] = createSignal<HTMLElement | null>(null);
-  const panelBinding = createAnchoredPanel({
-    isOpen: () => api.isOpen(),
-    // A press on the trigger is the host's own toggle; closing here would make
-    // the same click reopen the panel from its handler.
-    dismiss: (reason, event) => {
-      const button = trigger();
-      if (reason === "outside-press" && button !== null && event.target instanceof Node && button.contains(event.target)) {
-        return false;
-      }
-      api.close();
-      return true;
-    },
-  });
-
-  createEffect(() => {
-    handle.revision();
-    panelBinding.sync(panel(), { anchor: trigger() ?? undefined, placement: "bottom-start", focusOnOpen: true });
-  });
-
-  onCleanup(() => {
-    panelBinding.dispose();
-  });
-
   // Every part is read unconditionally: they are the shape's elements, and the
   // panel's body is the only thing `Show` decides.
   const triggerSwatch = usePart(handle, "trigger-swatch");
   const triggerNode = usePart(handle, "trigger", () => ({
-    ref: (node: HTMLElement | null) => {
-      setTrigger(node);
-    },
     children: triggerSwatch,
   }));
   const valueNode = usePart(handle, "value", () => ({
@@ -234,9 +196,6 @@ function ColorPickerWhole(props: ColorPickerProps): JSX.Element {
     handle,
     "panel",
     () => ({
-      ref: (node: HTMLElement | null) => {
-        setPanel(node);
-      },
       style: BASE_STYLE,
       children: [
         <Show when={open()}>{[area, slider, input, swatches, preview]}</Show>,

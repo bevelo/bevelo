@@ -17,6 +17,7 @@
 import { bindDismissals, bindLayerPresence, focusFirst, lockScroll, rememberFocus, setInertOuter, trapFocus } from "@ui-kit/dom";
 import type { DismissReason, LayerPhase, LayerPresence } from "@ui-kit/dom";
 import { positionElement } from "../engines/positioning";
+import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 import type { Placement, PositionBinding, PositionElementOptions } from "../engines/positioning";
 
 /** What the panel's primitive offers. Both members are optional: a panel may own neither. */
@@ -179,5 +180,82 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
       unposition();
       element = null;
     },
+  };
+}
+
+// The slot-binding surface: the same controller, driven by the kernel's mount
+// and commit rhythm instead of an adapter's refs and effects. The trigger slot
+// registers its element so the panel can position against it and can tell a
+// press on the trigger apart from an outside press; neither side knows the
+// other's element, the registry keys both on the one api they share.
+
+const anchorRegistry = new WeakMap<object, HTMLElement>();
+
+/** Registers the trigger element the sibling panel positions against. */
+export function bindAnchoredTrigger<Options extends PrimitiveOptions, State, Api>(
+  el: HTMLElement,
+  ctx: PrimitiveBoundContext<Options, State, Api>,
+): () => void {
+  anchorRegistry.set(ctx.api as object, el);
+  return () => {
+    if (anchorRegistry.get(ctx.api as object) === el) {
+      anchorRegistry.delete(ctx.api as object);
+    }
+  };
+}
+
+export interface AnchoredPanelSlotConfig {
+  readonly placement?: Placement;
+  readonly focusOnOpen?: boolean;
+  readonly modal?: boolean;
+  /** Handles Escape and outside presses while open; answer false to decline. */
+  readonly dismiss?: (reason: DismissReason, event: Event) => boolean | void;
+  readonly reducedMotion?: () => boolean;
+}
+
+/**
+ * Binds one panel element to its anchored lifecycle: positioning against the
+ * registered trigger while open, dismissals, and the modal focus and scroll
+ * choreography. The first sync runs at mount; every later commit re-syncs.
+ */
+export function bindAnchoredPanel<Options extends PrimitiveOptions, State, Api extends AnchoredPanelApi>(
+  el: HTMLElement,
+  ctx: PrimitiveBoundContext<Options, State, Api>,
+  config: AnchoredPanelSlotConfig,
+): () => void {
+  const api = ctx.api;
+  const dismiss = (reason: DismissReason, event: Event): boolean | void => {
+    if (reason === "outside-press") {
+      const anchor = anchorRegistry.get(api as object);
+      const target = event.target;
+      // A press on the trigger is the host's own toggle; closing here would
+      // make the same click reopen the panel from its handler.
+      if (anchor !== undefined && target instanceof Node && anchor.contains(target)) {
+        return false;
+      }
+    }
+    return config.dismiss?.(reason, event);
+  };
+  const panel = createAnchoredPanel({
+    isOpen: () => api.isOpen(),
+    ...(api.setPhase === undefined
+      ? {}
+      : { setPhase: (phase: LayerPhase) => api.setPhase?.(phase) }),
+    dismiss,
+  });
+  const sync = (): void => {
+    panel.sync(el, {
+      anchor: anchorRegistry.get(api as object),
+      ...(config.placement === undefined ? {} : { placement: config.placement }),
+      ...(config.focusOnOpen === undefined ? {} : { focusOnOpen: config.focusOnOpen }),
+      ...(config.modal === undefined ? {} : { modal: config.modal }),
+      ...(config.reducedMotion === undefined ? {} : { reducedMotion: config.reducedMotion }),
+    });
+  };
+  sync();
+  const offCommit = ctx.onCommit?.(sync);
+  return () => {
+    offCommit?.();
+    panel.dispose();
   };
 }

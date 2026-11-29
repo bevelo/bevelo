@@ -5,9 +5,8 @@
 //
 // @stable — follows semver.
 
-import { defineComponent, h, Fragment, ref, watchPostEffect, onBeforeUnmount } from "vue";
-import { colorPickerPrimitive, createAnchoredPanel } from "@ui-kit/core";
-import type { AnchoredPanel } from "@ui-kit/core";
+import { defineComponent, h, Fragment } from "vue";
+import { colorPickerPrimitive } from "@ui-kit/core";
 import { startPadSession } from "@ui-kit/dom";
 import { usePrimitive, renderPart } from "./headless";
 import type { VNodeChild } from "vue";
@@ -38,43 +37,6 @@ export const ColorPicker = defineComponent({
       onChange: attrs["onChange"],
       onValueChange: attrs["onValueChange"],
     }));
-    const api = handle.api as unknown as {
-      isOpen(): boolean;
-      close(): void;
-    };
-
-    const panelNode = ref<HTMLElement | null>(null);
-    const triggerNode = ref<HTMLElement | null>(null);
-    const panelBinding: AnchoredPanel = createAnchoredPanel({
-      isOpen: () => api.isOpen(),
-      dismiss: (reason, event) => {
-        const trigger = triggerNode.value;
-        // A press on the trigger is the trigger's own toggle, not an outside
-        // press: swallowing it here keeps the panel from closing twice.
-        if (
-          reason === "outside-press" &&
-          trigger !== null &&
-          event.target instanceof Node &&
-          trigger.contains(event.target)
-        ) {
-          return false;
-        }
-        api.close();
-        return true;
-      },
-    });
-    watchPostEffect(() => {
-      void handle.revision.value;
-      panelBinding.sync(panelNode.value, {
-        anchor: triggerNode.value ?? undefined,
-        placement: "bottom-start",
-        focusOnOpen: true,
-      });
-    });
-    onBeforeUnmount(() => {
-      panelBinding.dispose();
-    });
-
     return () => {
       void handle.revision.value;
       const state = handle.state as unknown as { open?: boolean };
@@ -86,9 +48,6 @@ export const ColorPicker = defineComponent({
       const valueNode = renderPart(handle as never, "value", { key: "value" }, partState?.text ?? "");
       const trigger = renderPart(handle as never, "trigger", {
         key: "trigger",
-        ref: (node: unknown) => {
-          triggerNode.value = node instanceof HTMLElement ? node : null;
-        },
       }, [triggerSwatch as never]);
       const areaThumb = renderPart(handle as never, "area-thumb", { key: "area-thumb" });
       const area = renderPart(handle as never, "area", { key: "area" }, [areaThumb as never]);
@@ -108,9 +67,6 @@ export const ColorPicker = defineComponent({
         : null;
       const panel = renderPart(handle as never, "panel", {
         key: "panel",
-        ref: (node: unknown) => {
-          panelNode.value = node instanceof HTMLElement ? node : null;
-        },
         style: { ...BASE_STYLE },
       }, [h(Fragment, null, [body, panelContent] as never)], { portal: true });
 

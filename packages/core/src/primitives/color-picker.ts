@@ -44,6 +44,7 @@ import {
 } from "../foundation/color";
 import type { ColorFormat, Hsv, Rgba } from "../foundation/color";
 import { inputKeyStroke, inputPointer, inputValue, preventInputDefault } from "../kernel/input";
+import { bindAnchoredPanel, bindAnchoredTrigger } from "../bindings/anchored-panel";
 
 /** The two states of the panel. */
 export type PrimitiveColorPickerStateName = "closed" | "open";
@@ -451,6 +452,7 @@ export const colorPickerPrimitive = definePrimitive<
           disabled: disabled ? true : undefined,
           "data-disabled": disabled ? "" : undefined,
         }),
+        bind: bindAnchoredTrigger,
         on: (_state, _options, ctx) => ({
           click: () => {
             ctx.api.toggle();
@@ -501,6 +503,15 @@ export const colorPickerPrimitive = definePrimitive<
           hidden: open ? undefined : true,
           tabindex: -1,
         }),
+        bind: (el, ctx) =>
+          bindAnchoredPanel(el, ctx, {
+            placement: "bottom-start",
+            focusOnOpen: true,
+            dismiss: () => {
+              ctx.api.close();
+              return true;
+            },
+          }),
       },
       // The panel's closing slot: it renders in both states, and it is where a
       // composed host's parts go when the whole component's panel is used.
