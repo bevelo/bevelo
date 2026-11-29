@@ -30,6 +30,7 @@ import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 import { listWindow, scrollToIndex as windowScrollToIndex } from "../foundation/lists";
 import type { ListWindow } from "../foundation/lists";
+import { bindVirtualListViewport, scrollVirtualListToIndex } from "../bindings/virtual-list";
 
 /** Where a scrollToIndex call puts an item in the viewport. */
 export type VirtualListAlign = "start" | "center" | "end";
@@ -83,6 +84,8 @@ export type PrimitiveVirtualListApi = {
   setViewportMetrics(metrics: VirtualListViewportMetrics): void;
   /** The pure scroll position that would put `index` at the requested alignment. */
   scrollTargetForIndex(index: number, align?: VirtualListAlign): number;
+  /** Performs the scroll on the bound scroller; false when none is mounted. */
+  scrollToIndex(index: number, align?: VirtualListAlign): boolean;
   /** The window on screen right now. */
   visibleRange(): VirtualListVisibleRange;
 };
@@ -162,7 +165,9 @@ export const virtualListPrimitive = definePrimitive<
       state.viewportMeasured ? state.viewportHeight : options.height ?? DEFAULT_HEIGHT,
       state.viewportMeasured,
     ),
-  api: ({ get, set, options }) => ({
+  api: ({ get, set, options }) => {
+    let self: PrimitiveVirtualListApi | undefined;
+    const api: PrimitiveVirtualListApi = {
     setViewportMetrics(metrics) {
       const scrollTop = pixels(metrics.scrollTop);
       const viewportHeight = pixels(metrics.viewportHeight);
@@ -183,11 +188,17 @@ export const virtualListPrimitive = definePrimitive<
         align,
       );
     },
+    scrollToIndex(index, align = "start") {
+      return self !== undefined && scrollVirtualListToIndex(self, index, align);
+    },
     visibleRange() {
       const current = get();
       return { start: current.start, end: current.end };
     },
-  }),
+    };
+    self = api;
+    return api;
+  },
   slots: (_state, options) => {
     const count = wholeRows(options.count ?? 0);
     const itemSize = options.itemSize ?? DEFAULT_ITEM_SIZE;
@@ -242,6 +253,7 @@ export const virtualListPrimitive = definePrimitive<
     return {
       root: {
         tag: "div",
+        bind: (el, ctx) => bindVirtualListViewport(el, ctx),
         state: rootState,
         attrs: rootAttrs,
       },

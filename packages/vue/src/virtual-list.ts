@@ -5,10 +5,8 @@
 //
 // @stable — follows semver.
 
-import { defineComponent, h, Fragment, watchPostEffect, onBeforeUnmount } from "vue";
-import type { PrimitiveVirtualListOptions } from "@ui-kit/core/primitives/virtual-list";
+import { defineComponent, h, Fragment } from "vue";
 import { virtualListPrimitive } from "@ui-kit/core/primitives/virtual-list";
-import { createVirtualListBinding } from "@ui-kit/core/bindings/virtual-list";
 import { usePrimitive, renderPart } from "./headless";
 
 export const VirtualList = defineComponent({
@@ -31,17 +29,6 @@ export const VirtualList = defineComponent({
       label: props.label,
       onScroll: attrs["onScroll"],
     }));
-    const binding = createVirtualListBinding(
-      handle.api as never,
-      () => (handle.instance as unknown as { options(): PrimitiveVirtualListOptions }).options(),
-    );
-    watchPostEffect(() => {
-      binding.measure();
-    });
-    onBeforeUnmount(() => {
-      binding.dispose();
-    });
-
     return () => {
       void handle.revision.value;
       const state = handle.state as unknown as Record<string, unknown>;
@@ -62,11 +49,7 @@ export const VirtualList = defineComponent({
         );
       }
 
-      const host: Record<string, unknown> = {
-        ref: (node: unknown) => {
-          binding.attach(node);
-        },
-      };
+      const host: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(attrs)) {
         if (key === "onScroll" || key === "ref") continue;
         host[key] = value;

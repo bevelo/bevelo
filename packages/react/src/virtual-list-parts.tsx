@@ -22,7 +22,6 @@ import type { ReactNode } from "react";
 import type { PrimitiveOptions } from "@ui-kit/core";
 import { createParts, usePart } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import { useVirtualListBinding } from "./virtual-list-binding";
 
 /** Props for the composition root: the whole component's props, plus children. */
 export interface VirtualListRootProps {
@@ -30,22 +29,9 @@ export interface VirtualListRootProps {
   readonly children?: ReactNode;
 }
 
-function useRootBinding(
-  handle: HeadlessHandle<
-    PrimitiveVirtualListOptions,
-    PrimitiveVirtualListState,
-    PrimitiveVirtualListApi
-  >,
-): unknown {
-  const binding = useVirtualListBinding(handle);
-  return binding.ref;
-}
-
 const parts = createParts(virtualListPrimitive, {
   root: "div",
   spacer: "div",
-}, {
-  useRootBinding,
 });
 
 /**

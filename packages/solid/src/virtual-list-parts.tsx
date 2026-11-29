@@ -23,7 +23,6 @@ import type { JSX } from "solid-js";
 import type { PrimitiveOptions } from "@ui-kit/core";
 import { createParts, usePart } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import { createVirtualListBinding } from "./virtual-list-binding";
 
 /** Props for the composition root: the whole component's props, plus children. */
 export interface VirtualListRootProps {
@@ -31,21 +30,9 @@ export interface VirtualListRootProps {
   readonly children?: JSX.Element;
 }
 
-function useRootBinding(
-  handle: HeadlessHandle<
-    PrimitiveVirtualListOptions,
-    PrimitiveVirtualListState,
-    PrimitiveVirtualListApi
-  >,
-): unknown {
-  return createVirtualListBinding(handle).ref;
-}
-
 const parts = createParts(virtualListPrimitive, {
   root: "div",
   spacer: "div",
-}, {
-  useRootBinding,
 });
 
 /**

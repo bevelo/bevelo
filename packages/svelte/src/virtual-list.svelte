@@ -4,7 +4,6 @@
   // Svelte owns the rows. Row content is the host's `renderRow`, rendered
   // through the description channel when it describes elements.
   import { virtualListPrimitive } from "@ui-kit/core";
-  import { createVirtualListBinding } from "@ui-kit/core";
   import type { Child } from "@ui-kit/core";
   import { onDestroy } from "svelte";
   import { usePrimitive, partProps } from "./headless.svelte";
@@ -23,29 +22,6 @@
     onScroll: onScroll ?? onscroll,
   } as never));
 
-  const binding = createVirtualListBinding(
-    handle.api as never,
-    () => (handle.instance as unknown as { options(): unknown }).options() as never,
-  );
-
-  $effect(() => {
-    handle.revision;
-    binding.measure();
-  });
-
-  onDestroy(() => {
-    binding.dispose();
-  });
-
-  function attach(node: HTMLElement): { destroy(): void } {
-    binding.attach(node);
-    return {
-      destroy() {
-        binding.attach(null);
-      },
-    };
-  }
-
   const root = $derived(handle.part("root"));
   const spacer = $derived(handle.part("spacer"));
   const empty = $derived(handle.part("empty"));
@@ -61,7 +37,7 @@
 {/snippet}
 
 {#if root}
-  <svelte:element this={root.tag} use:attach {...partProps(root, rest)}>
+  <svelte:element this={root.tag} {...partProps(root, rest)}>
     {#each indices as index ("row:" + index)}
       {@const row = handle.part("row", { index })}
       {#if row}

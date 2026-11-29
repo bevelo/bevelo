@@ -11,9 +11,7 @@ import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import { contentOf } from "./slot-content";
-import { mergeRefs } from "./primitive";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
-import { useVirtualListBinding } from "./virtual-list-binding";
 
 // The virtual list on the headless path.
 //
@@ -123,14 +121,15 @@ export function VirtualList(props: VirtualListProps): ReactNode {
     label: props.label ?? "",
   });
   const api = handle.api;
-  const binding = useVirtualListBinding(handle);
 
   const componentApi = useMemo<VirtualListApi>(
     () => ({
-      scrollToIndex: binding.scrollToIndex,
+      scrollToIndex: (index, align) => {
+        api.scrollToIndex(index, align);
+      },
       visibleRange: () => api.visibleRange(),
     }),
-    [api, binding.scrollToIndex],
+    [api],
   );
   useControllerAttach(controller, componentApi);
 
@@ -162,7 +161,7 @@ export function VirtualList(props: VirtualListProps): ReactNode {
     "root",
     {
       ...element,
-      ref: mergeRefs(binding.ref, capture),
+      ref: capture,
       children: createElement(Fragment, null, ...rows, spacer, empty),
     },
     render as never,

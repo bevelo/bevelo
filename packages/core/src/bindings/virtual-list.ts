@@ -24,6 +24,68 @@ export interface VirtualListBinding {
   readonly dispose: () => void;
 }
 
+
+interface VirtualListController {
+  node: HTMLElement | null;
+  measure: () => void;
+}
+
+/** Live scrollers by primitive api, so the api can perform what it calculates. */
+const virtualListControllers = new WeakMap<PrimitiveVirtualListApi, VirtualListController>();
+
+/**
+ * Performs the scroll the primitive calculates, when the scroller is bound.
+ * Returns whether a scroller received it.
+ */
+export function scrollVirtualListToIndex(
+  api: PrimitiveVirtualListApi,
+  index: number,
+  align?: VirtualListAlign,
+): boolean {
+  const controller = virtualListControllers.get(api);
+  if (controller?.node == null) return false;
+  controller.node.scrollTop = api.scrollTargetForIndex(index, align);
+  controller.measure();
+  return true;
+}
+
+/**
+ * The viewport slot's binding: observes the scroller, reports plain facts and
+ * re-measures after every commit, because a count, row height or host style
+ * change can alter the window without a scroll event.
+ */
+export function bindVirtualListViewport(
+  element: HTMLElement,
+  ctx: {
+    readonly api: PrimitiveVirtualListApi;
+    readonly options: () => PrimitiveVirtualListOptions;
+    readonly onCommit?: (listener: () => void) => () => void;
+  },
+): () => void {
+  const scheduler = createScheduler();
+  const publish = (facts: ViewportFacts): void => {
+    const fallback = ctx.options().height ?? 300;
+    ctx.api.setViewportMetrics({
+      scrollTop: facts.scrollTop,
+      viewportHeight: facts.viewportHeight > 0 ? facts.viewportHeight : fallback,
+    });
+  };
+  const measure = (): void => {
+    publish({ scrollTop: element.scrollTop, viewportHeight: element.clientHeight });
+  };
+  const stopObserving = observeViewport(element, { scheduler, onViewport: publish });
+  virtualListControllers.set(ctx.api, { node: element, measure });
+  const offCommit = ctx.onCommit?.(measure);
+  measure();
+  return () => {
+    stopObserving();
+    offCommit?.();
+    if (virtualListControllers.get(ctx.api)?.node === element) {
+      virtualListControllers.delete(ctx.api);
+    }
+  };
+}
+
 /** Creates the controller that binds one host-owned scroller to the primitive. */
 export function createVirtualListBinding(
   api: PrimitiveVirtualListApi,

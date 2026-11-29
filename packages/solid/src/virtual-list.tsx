@@ -28,7 +28,6 @@ import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
 import { descriptionNodes } from "./headless-props";
-import { createVirtualListBinding } from "./virtual-list-binding";
 
 /**
  * Props for `VirtualList`.
@@ -86,22 +85,6 @@ const OPTION_KEYS = [
 ] as const;
 
 /** One callback ref for several: functions are called, boxes are written. */
-function chainRefs(refs: readonly unknown[]): (value: unknown) => void {
-  return (value) => {
-    for (const ref of refs) {
-      if (ref === null || ref === undefined) {
-        continue;
-      }
-      if (typeof ref === "function") {
-        (ref as (node: unknown) => void)(value);
-        continue;
-      }
-      if (typeof ref === "object") {
-        (ref as { current?: unknown }).current = value;
-      }
-    }
-  };
-}
 
 /** A row's content: a description list converted, anything else as it is. */
 function rowContent(
@@ -149,15 +132,16 @@ export function VirtualList(props: VirtualListProps): JSX.Element {
     label: local.label ?? "",
   }));
   const api = handle.api;
-  const binding = createVirtualListBinding(handle);
 
   const componentApi: VirtualListApi = {
-    scrollToIndex: binding.scrollToIndex,
+    scrollToIndex: (index, align) => {
+      api.scrollToIndex(index, align);
+    },
     visibleRange: () => api.visibleRange(),
   };
   useControllerAttach(local.controller, componentApi);
 
-  const rootRef = chainRefs([binding.ref, local.ref]);
+  const rootRef = local.ref;
 
   const indexes = createMemo(() => {
     handle.revision();
