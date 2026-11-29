@@ -12,7 +12,7 @@ presence in the adapter and whether any test file names it:
 | accordion | x | x | o | x | x |
 | accordion-parts | x | x | o |  |  |
 | alert | x | x |  |  |  |
-| alert-dialog | x | x | o | o |  |
+| alert-dialog | x | x | o | x |  |
 | alert-dialog-parts | x | x | o |  |  |
 | alert-parts | x | x | o |  |  |
 | aspect-ratio | x | x |  |  |  |
@@ -184,4 +184,4 @@ presence in the adapter and whether any test file names it:
 | waterfall-chart-parts | x | x | o |  |  |
 | waterfall-parts | x | x | o |  |  |
 
-Coverage: 413/558 component-adapter cells have test evidence; 145 gaps.
+Coverage: 414/558 component-adapter cells have test evidence; 144 gaps.
