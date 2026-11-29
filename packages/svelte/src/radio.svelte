@@ -50,7 +50,7 @@
       {@const descriptionPart = handle.part("description", address)}
       {@const input = handle.part("input", address)}
       {#if labelPart}<svelte:element this={labelPart.tag} {...partProps(labelPart)}>{#if control}<svelte:element this={control.tag} {...partProps(control)}>{#if mark}<svelte:element this={mark.tag} {...partProps(mark)}>{#if indicatorContent}{#each indicatorContent as child}<Describe node={child} />{/each}{/if}</svelte:element>{/if}</svelte:element>{/if}{#if iconPart && item.icon !== undefined && item.icon.length > 0}<svelte:element this={iconPart.tag} {...partProps(iconPart)}>{#each item.icon as child}<Describe node={child} />{/each}</svelte:element>{/if}{#if text}<svelte:element this={text.tag} {...partProps(text)}>{item.label}</svelte:element>{/if}{#if descriptionPart && (item.description ?? "") !== ""}<svelte:element this={descriptionPart.tag} {...partProps(descriptionPart)}>{item.description}</svelte:element>{/if}</svelte:element>{/if}
-      <HiddenInput part={input as never} />
+      <HiddenInput part={input as never} handle={handle as never} address={address} />
     {/each}
   </svelte:element>
 {/if}

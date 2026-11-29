@@ -110,6 +110,15 @@ for (const file of readdirSync(svelteDir)) {
   }
 }
 
+// HiddenInput is the shared carrier boundary the variable scan cannot type:
+// its `part` is whichever primitive input slot the caller passes. Every such
+// slot must still cross the binding channel here, so this file has an explicit
+// rule rather than a slot inference.
+const hiddenInput = readFileSync(join(svelteDir, "hidden-input.svelte"), "utf8");
+if (hiddenInput.includes("<svelte:element this={part.tag}") && !hiddenInput.includes("use:bindPartAction")) {
+  violations.push("hidden-input.svelte: carrier parts render without use:bindPartAction");
+}
+
 if (violations.length > 0) {
   console.error("svelte binding coverage: " + violations.length + " violation(s)");
   for (const violation of violations) console.error("  " + violation);

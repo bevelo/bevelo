@@ -85,6 +85,6 @@
         {@render cell(index)}
       {/each}
     {/if}
-    <HiddenInput part={input} />
+    <HiddenInput part={input} handle={handle as never} />
   </svelte:element>
 {/if}

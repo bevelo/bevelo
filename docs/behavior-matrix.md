@@ -31,7 +31,7 @@ presence in the adapter and whether any test file names it:
 | card-parts | x | x | o |  |  |
 | carousel | x | x | o | o |  |
 | carousel-parts | x | x | o |  |  |
-| checkbox | x | x | x | o | x |
+| checkbox | x | x | x | x | x |
 | checkbox-group | x | x | o | o |  |
 | checkbox-group-parts | x | x | o |  |  |
 | checkbox-parts | x | x | x |  |  |
@@ -184,4 +184,4 @@ presence in the adapter and whether any test file names it:
 | waterfall-chart-parts | x | x | o |  |  |
 | waterfall-parts | x | x | o |  |  |
 
-Coverage: 402/558 component-adapter cells have test evidence; 156 gaps.
+Coverage: 403/558 component-adapter cells have test evidence; 155 gaps.

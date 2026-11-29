@@ -41,7 +41,7 @@
 </script>
 
 {#snippet controlBody()}
-  {#if !asButton}<HiddenInput part={input} />{/if}{#if indicatorPart}<svelte:element this={indicatorPart.tag} {...partProps(indicatorPart)}>{#if markDescription}{#each markDescription as child}<Describe node={child} />{/each}{:else if typeof mark === "function"}{@render (mark as never)()}{/if}</svelte:element>{/if}
+  {#if !asButton}<HiddenInput part={input} handle={handle as never} />{/if}{#if indicatorPart}<svelte:element this={indicatorPart.tag} {...partProps(indicatorPart)}>{#if markDescription}{#each markDescription as child}<Describe node={child} />{/each}{:else if typeof mark === "function"}{@render (mark as never)()}{/if}</svelte:element>{/if}
 {/snippet}
 
 {#if root}

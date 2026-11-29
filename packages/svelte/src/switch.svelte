@@ -40,8 +40,8 @@
 {#if root}
   {@const control = root}
   {#if state.labelled === true && labelPart}
-    <svelte:element this={labelPart.tag} {...partProps(labelPart, rest)}>{#if labelText}<svelte:element this={labelText.tag} {...partProps(labelText)}>{label as string}</svelte:element>{/if}<svelte:element this={control.tag} {...partProps(control)}>{#if thumb}<svelte:element this={thumb.tag} {...partProps(thumb)}>{#if markDescription}{#each markDescription as child}<Describe node={child} />{/each}{:else if typeof mark === "function"}{@render (mark as never)()}{/if}</svelte:element>{/if}<HiddenInput part={input} /></svelte:element></svelte:element>
+    <svelte:element this={labelPart.tag} {...partProps(labelPart, rest)}>{#if labelText}<svelte:element this={labelText.tag} {...partProps(labelText)}>{label as string}</svelte:element>{/if}<svelte:element this={control.tag} {...partProps(control)}>{#if thumb}<svelte:element this={thumb.tag} {...partProps(thumb)}>{#if markDescription}{#each markDescription as child}<Describe node={child} />{/each}{:else if typeof mark === "function"}{@render (mark as never)()}{/if}</svelte:element>{/if}<HiddenInput part={input} handle={handle as never} /></svelte:element></svelte:element>
   {:else}
-    <svelte:element this={control.tag} {...partProps(control, rest)}>{#if thumb}<svelte:element this={thumb.tag} {...partProps(thumb)}>{#if markDescription}{#each markDescription as child}<Describe node={child} />{/each}{:else if typeof mark === "function"}{@render (mark as never)()}{/if}</svelte:element>{/if}<HiddenInput part={input} /></svelte:element>
+    <svelte:element this={control.tag} {...partProps(control, rest)}>{#if thumb}<svelte:element this={thumb.tag} {...partProps(thumb)}>{#if markDescription}{#each markDescription as child}<Describe node={child} />{/each}{:else if typeof mark === "function"}{@render (mark as never)()}{/if}</svelte:element>{/if}<HiddenInput part={input} handle={handle as never} /></svelte:element>
   {/if}
 {/if}
