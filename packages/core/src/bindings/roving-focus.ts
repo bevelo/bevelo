@@ -27,8 +27,16 @@ export function createRovingFocusRegistry(initialRequest: number): RovingFocusRe
       let callback = callbacks.get(value);
       if (callback === undefined) {
         callback = (node) => {
-          if (node === null) nodes.delete(value);
-          else nodes.set(value, node);
+          if (node === null) {
+            nodes.delete(value);
+            // The element is gone, so nothing outside this map can reach the
+            // callback any more. Dropping it keeps a long-lived registry from
+            // accumulating one closure per value a list has ever rendered; a
+            // remount of the same value creates a fresh one.
+            if (callbacks.get(value) === callback) callbacks.delete(value);
+          } else {
+            nodes.set(value, node);
+          }
         };
         callbacks.set(value, callback);
       }

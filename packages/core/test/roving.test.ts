@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { createRovingFocusRegistry } from "../src/bindings/roving-focus";
 import { createRovingFocus } from "../src/engines/roving";
 import type { RovingFocusOptions } from "../src/engines/roving";
 
@@ -350,5 +351,38 @@ describe("roving focus lifecycle", () => {
     // Idempotent: a second destroy changes nothing.
     roving.destroy();
     expect(items(root).every((item) => !item.hasAttribute("tabindex"))).toBe(true);
+  });
+});
+
+describe("createRovingFocusRegistry", () => {
+  it("focuses the active value only when the request changed", () => {
+    const registry = createRovingFocusRegistry(0);
+    const node = document.createElement("button");
+    document.body.appendChild(node);
+    registry.refFor("a")(node);
+    registry.sync(0, "a");
+    expect(document.activeElement).not.toBe(node);
+    registry.sync(1, "a");
+    expect(document.activeElement).toBe(node);
+    node.remove();
+  });
+
+  it("evicts an item's callback when its element unmounts", () => {
+    const registry = createRovingFocusRegistry(0);
+    const first = registry.refFor("a");
+    const node = document.createElement("button");
+    first(node);
+    first(null);
+    // After the unmount the registry holds nothing for the value: asking for
+    // the ref again creates a fresh callback instead of accumulating the old
+    // one forever in a long-lived list.
+    expect(registry.refFor("a")).not.toBe(first);
+  });
+
+  it("keeps the callback stable while the element is mounted", () => {
+    const registry = createRovingFocusRegistry(0);
+    const first = registry.refFor("a");
+    first(document.createElement("button"));
+    expect(registry.refFor("a")).toBe(first);
   });
 });
