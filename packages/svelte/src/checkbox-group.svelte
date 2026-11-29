@@ -30,7 +30,8 @@
       {@const control = handle.part("checkbox", address)}
       {@const mark = handle.part("indicator", address)}
       {@const text = handle.part("label", address)}
-      {#if itemPart}<svelte:element this={itemPart.tag} {...partProps(itemPart)}>{#if control}<svelte:element this={control.tag} {...partProps(control)}>{#if mark}<svelte:element this={mark.tag} {...partProps(mark)}></svelte:element>{/if}</svelte:element>{/if}{#if text}<svelte:element this={text.tag} {...partProps(text)}>{item.label}</svelte:element>{/if}</svelte:element>{/if}
+      {@const description = handle.part("description", address)}
+      {#if itemPart}<svelte:element this={itemPart.tag} {...partProps(itemPart)}>{#if control}<svelte:element this={control.tag} {...partProps(control)}>{#if mark}<svelte:element this={mark.tag} {...partProps(mark)}></svelte:element>{/if}</svelte:element>{/if}{#if text}<svelte:element this={text.tag} {...partProps(text)}>{item.label}</svelte:element>{/if}{#if description}<svelte:element this={description.tag} {...partProps(description)}>{item.description}</svelte:element>{/if}</svelte:element>{/if}
     {/each}
   </svelte:element>
 {/if}
