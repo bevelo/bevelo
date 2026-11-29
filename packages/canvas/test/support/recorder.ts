@@ -11,7 +11,7 @@
 
 import type { Camera, Rect } from "@ui-kit/core";
 import { createCanvasSession } from "../../src/session";
-import type { CanvasSession, PointerLike, SurfaceBox, ToolRegistration } from "../../src/session";
+import type { CanvasSession, CanvasSessionOptions, PointerLike, SurfaceBox, ToolRegistration } from "../../src/session";
 import { memoryDocument } from "../../src/memory";
 import type { MemoryDocument, MemoryElement } from "../../src/memory";
 import type { CanvasDocument, CanvasEditableDocument, CanvasRenderer } from "../../src/types";
@@ -135,6 +135,8 @@ export interface SessionHarnessOptions {
   readonly nextOrder?: (document: CanvasDocument<MemoryElement>) => string;
   readonly shape?: (intent: ToolIntent, id: string, order: string) => MemoryElement;
   readonly renderer?: CanvasRenderer<MemoryElement>;
+  /** Any other session options (traits, parentField, rotation, snap, describe, announce…). */
+  readonly more?: Partial<CanvasSessionOptions<MemoryElement>>;
 }
 
 /**
@@ -166,6 +168,7 @@ export function sessionHarness(options: SessionHarnessOptions = {}): SessionHarn
     shape: options.shape ?? shapeOf,
     ...(options.nextOrder === undefined ? {} : { nextOrder: options.nextOrder }),
     ...(options.tools === undefined ? {} : { tools: options.tools }),
+    ...options.more,
   });
   return { session, document: document as MemoryDocument<MemoryElement>, canvas, calls, created, drawn };
 }

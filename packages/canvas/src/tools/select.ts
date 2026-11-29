@@ -37,6 +37,7 @@ import {
 import type { HandleCorner } from "../compose";
 import { NO_AREA, boxBetween, outset } from "../geometry";
 import type { GeometryField } from "../fields";
+import { orderBetween } from "../order";
 import type { CanvasKeyEvent, CanvasTool, CanvasPointerEvent, ToolContext, ToolView } from "../tool";
 import type { CanvasElement } from "../types";
 
@@ -70,6 +71,42 @@ const DRAG_FIELDS: readonly GeometryField[] = ["x", "y"];
 /** Writes the given components of `box` to one element, one field per write. */
 function writeFields<T extends CanvasElement>(ctx: ToolContext<T>, id: string, box: Rect, fields: readonly GeometryField[]): void {
   for (const field of fields) ctx.document.set(id, field, box[field]);
+}
+
+/** A box covering every element a document can hold. */
+const WHOLE: Rect = { x: -Number.MAX_VALUE, y: -Number.MAX_VALUE, width: Number.POSITIVE_INFINITY, height: Number.POSITIVE_INFINITY };
+
+/**
+ * After a drag, each moved element that is not inside a group joins the topmost frame under its
+ * centre, or leaves the frame it was in. A joining element is raised above the frame if it was
+ * below it, so the frame's fill never hides it.
+ */
+function settleFrames<T extends CanvasElement>(ctx: ToolContext<T>, ids: readonly string[]): void {
+  const field = ctx.structure.parentField;
+  if (field === undefined) return;
+  for (const id of ids) {
+    const current = ctx.structure.parentOf(id);
+    if (current !== undefined && ctx.structure.containerOf(current) === "group") continue;
+    const element = ctx.document.get(id);
+    if (element === undefined) continue;
+    const centre = { x: element.bounds.x + element.bounds.width / 2, y: element.bounds.y + element.bounds.height / 2 };
+    const own = new Set([id, ...ctx.structure.descendantsOf(id)]);
+    const inside = (box: Rect): boolean =>
+      centre.x >= box.x && centre.x < box.x + box.width && centre.y >= box.y && centre.y < box.y + box.height;
+    const frames = ctx.document
+      .list({ x: centre.x - 0.5, y: centre.y - 0.5, width: 1, height: 1 })
+      .filter((candidate) => !own.has(candidate.id) && ctx.structure.containerOf(candidate.id) === "frame")
+      .filter((candidate) => inside(candidate.bounds));
+    const frame = frames[frames.length - 1];
+    const next = frame?.id;
+    if (next === current) continue;
+    ctx.document.set(id, field, next);
+    if (frame !== undefined && element.order < frame.order) {
+      const stack = ctx.document.list(WHOLE);
+      const above = stack[stack.findIndex((candidate) => candidate.id === frame.id) + 1];
+      ctx.document.set(id, "order", orderBetween(frame.order, above?.id === id ? undefined : above?.order));
+    }
+  }
 }
 
 /** The corner whose handle a press lands on, or `undefined`. The closest corner wins a tie. */
@@ -129,7 +166,7 @@ function resizedBounds(handle: HandleCorner, origin: Rect, pointer: Point, min: 
 /** Creates a select tool. Each session gets its own, so two sessions never share a gesture. */
 export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
   // The world point the drag started at, and each dragged element's bounds at that point.
-  let drag: { readonly start: Point; readonly origins: ReadonlyMap<string, Rect> } | undefined;
+  let drag: { readonly start: Point; readonly origins: ReadonlyMap<string, Rect>; readonly roots: readonly string[] } | undefined;
   let marquee: { readonly start: Point; end: Point } | undefined;
   // Where the marquee painted last frame — the claim has to include it or a shrinking sweep
   // leaves its old outline outside the new claim (the same trail the shape tool had).
@@ -150,7 +187,8 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
         const first = ids[0];
         const selected = first === undefined ? undefined : ctx.document.get(first);
         // A locked element has no handles, so a press on its corner is a press on the element beneath.
-        if (selected !== undefined && !ctx.traits(selected).locked) {
+        // A group has no box of its own to resize: its bounds are its members'.
+        if (selected !== undefined && !ctx.traits(selected).locked && ctx.traits(selected).container !== "group") {
           const corner = handleAt(selected.bounds, event.world, HANDLE_HIT_PX / ctx.camera.scale);
           if (corner !== undefined) {
             resize = { handle: corner, origin: selected.bounds, id: selected.id };
@@ -159,7 +197,9 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
         }
       }
       // ② The element beneath the press: select, then drag the whole selection.
-      const hit = ctx.engine.hitAt(event.screen);
+      const pressed = ctx.engine.hitAt(event.screen);
+      // A press on a member of a group selects the outermost group; Ctrl/Cmd reaches the member.
+      const hit = pressed === undefined || event.ctrlKey || event.metaKey ? pressed : ctx.structure.selectionRoot(pressed);
       if (hit !== undefined) {
         // Shift toggles the element in the selection. Without shift, a press on an element that is
         // already selected keeps the group, so a marquee-selected group drags together; a press on
@@ -169,13 +209,20 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
         // A shift-press that removed the element leaves nothing to drag.
         if (!ctx.selection.has(hit)) return;
         // A locked element is selected but does not move: it stays out of the drag's origins.
+        // A container moves with its members. Locked members stay where they are.
         const origins = new Map<string, Rect>();
+        const roots: string[] = [];
         for (const id of ctx.selection.ids()) {
           const element = ctx.document.get(id);
-          if (element !== undefined && !ctx.traits(element).locked) origins.set(id, element.bounds);
+          if (element === undefined || ctx.traits(element).locked) continue;
+          roots.push(id);
+          for (const member of [id, ...ctx.structure.descendantsOf(id)]) {
+            const moving = member === id ? element : ctx.document.get(member);
+            if (moving !== undefined && !ctx.traits(moving).locked) origins.set(member, moving.bounds);
+          }
         }
         if (origins.size === 0) return;
-        drag = { start: event.world, origins };
+        drag = { start: event.world, origins, roots };
         return;
       }
       // ③ Empty space: clear the selection and sweep a marquee.
@@ -216,7 +263,9 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
         return;
       }
       if (drag !== undefined) {
+        const roots = drag.roots;
         drag = undefined;
+        settleFrames(ctx, roots);
         return;
       }
       if (marquee === undefined) return;
@@ -227,8 +276,9 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
       const found = ctx.document
         .list(box)
         .filter((element) => intersectRects(element.bounds, box) !== undefined)
-        .map((element) => element.id);
-      ctx.select(found, "replace");
+        .filter((element) => ctx.structure.containerOf(element.id) !== "group")
+        .map((element) => (event.ctrlKey || event.metaKey ? element.id : ctx.structure.selectionRoot(element.id)));
+      ctx.select([...new Set(found)], "replace");
     },
 
     onKeyDown(ctx: ToolContext<T>, event: CanvasKeyEvent): boolean {

@@ -43,6 +43,7 @@ export { canvasTools } from "./tools";
 export type { DefaultToolRegistration } from "./tools";
 
 export { connectorTool } from "./tools/connector";
+export { frameTool, FRAME_THRESHOLD_PX } from "./tools/frame";
 
 export {
   ARROW_HALF_WIDTH_FACTOR,
@@ -72,6 +73,9 @@ export type {
   ConnectorPredicate,
   ConnectorRouting,
 } from "./connector";
+
+export { createStructure, NO_STRUCTURE } from "./structure";
+export type { CanvasStructure, ContainerKind, StructureOptions, StructureView } from "./structure";
 
 export { arrangeOrders } from "./arrange";
 export type { ArrangeMode, StackEntry } from "./arrange";

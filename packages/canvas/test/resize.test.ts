@@ -10,6 +10,7 @@
 // keeps "a handle press" and "an element press" distinct. select.test.ts's shift-deselect case
 // depends on the same numbers from the other side; that file says so in a comment.
 
+import { NO_STRUCTURE } from "../src/structure";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { memoryDocument } from "../src/memory";
 import type { MemoryDocument, MemoryElement } from "../src/memory";
@@ -74,6 +75,7 @@ function unitHarness(options: {
     invalidateRect: vi.fn(),
   };
   const ctx: ToolContext<MemoryElement> = {
+    structure: NO_STRUCTURE,
     document,
     camera,
     selection,
@@ -373,6 +375,7 @@ describe("canvas: resize, a sticky selection the tool built", () => {
     const created: MemoryElement[] = [];
     const selected = { ids: [] as string[] };
     const ctx: ToolContext<MemoryElement> = {
+      structure: NO_STRUCTURE,
       document,
       camera: { scale: 1, offset: { x: 0, y: 0 } },
       selection: { ids: () => [...selected.ids], has: (id) => selected.ids.includes(id) },

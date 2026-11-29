@@ -46,6 +46,8 @@ import type { DraftFields } from "./draft";
 import { deriveConnectors } from "./connector-derive";
 import { arrangeOrders } from "./arrange";
 import type { ArrangeMode } from "./arrange";
+import { createStructure } from "./structure";
+import type { CanvasStructure } from "./structure";
 
 /** The DOM pointer fields a session reads. Structural, so a test can pass a plain object. */
 export interface PointerLike {
@@ -112,6 +114,12 @@ export interface CanvasSessionOptions<T extends CanvasElement = CanvasElement> {
    * people see the gesture before it is written.
    */
   readonly onPending?: (pending: ReadonlyMap<string, DraftFields>) => void;
+  /**
+   * The element field that holds an element's parent id. With it, elements whose traits say
+   * `container: "group"` or `"frame"` contain the elements that name them (structure.ts), and
+   * `group`, `ungroup` and the frame tool can write membership. Without it nothing is contained.
+   */
+  readonly parentField?: string;
 }
 
 /** A session: the engine and tool registry a host drives, and the event entry points. */
@@ -148,6 +156,20 @@ export interface CanvasSession<T extends CanvasElement = CanvasElement> {
    * Keys: Ctrl/Cmd+] forward, Ctrl/Cmd+[ backward, with Shift to the front or back.
    */
   arrange(mode: ArrangeMode): boolean;
+  /**
+   * Groups the selected elements, which must share one parent: creates a group through the host's
+   * `shape` (a `group` intent) and writes each member's parent field. Selects the group. Returns
+   * false when there is no parent field, fewer than two elements, or the parents differ.
+   * Key: Ctrl/Cmd+G.
+   */
+  group(): boolean;
+  /**
+   * Dissolves every selected group: its members move to the group's parent and the group is
+   * deleted. Selects the former members. Key: Ctrl/Cmd+Shift+G.
+   */
+  ungroup(): boolean;
+  /** Groups and frames, as the session reads them. */
+  readonly structure: CanvasStructure;
   /** Releases the engine. Terminal. The session attaches no listeners of its own, so there are none to remove. */
   destroy(): void;
 }
@@ -179,7 +201,13 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     options.isConnector === undefined
       ? undefined
       : deriveConnectors<T>({ document: draft.document, isConnector: options.isConnector });
-  const document: CanvasEditableDocument<T> = derived?.document ?? draft.document;
+  const structured = createStructure<T>({
+    document: derived?.document ?? draft.document,
+    parentField: options.parentField,
+    containerOf: (element) => options.traits?.(element)?.container,
+  });
+  const structure = structured.structure;
+  const document: CanvasEditableDocument<T> = structured.document;
   let destroyed = false;
   // The selected ids in selection order. Stale ids are filtered when read, and pruned on removes.
   let selected: string[] = [];
@@ -211,6 +239,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
       locked: host.locked || editing() === element.id,
       editable: host.editable,
       linkable: host.linkable && !connector,
+      container: host.container,
     };
   };
 
@@ -218,7 +247,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
   // time, through closures that reach `engine` and `registry` once both exist.
   const overlay = composeRenderer<T>(
     options.renderer,
-    (): ToolView<T> => ({ document, camera: engine.camera(), selection, traits: traitsOf }),
+    (): ToolView<T> => ({ document, camera: engine.camera(), selection, traits: traitsOf, structure }),
     () => registry.activeTool(),
   );
 
@@ -226,6 +255,8 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
   // the line does not cover, and an element behind the margin has to stay reachable. A connector whose
   // endpoints give it no route paints nothing, so it is never hit. Anything else is hit by its box.
   const hitsElement = (element: T, point: Point): boolean => {
+    // A group has no area of its own: a press inside its box but on none of its members is empty space.
+    if (structure.containerOf(element.id) === "group") return false;
     const isConnector = options.isConnector;
     if (isConnector === undefined || !isConnector(element)) return true;
     const from = document.get(element.fromId);
@@ -296,8 +327,55 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
         throw new Error("createCanvasSession: shape returned connector fields that differ from the connector intent's");
       }
     }
+    if ((intent.kind === "group" || intent.kind === "frame") && traitsOf(element).container !== intent.kind) {
+      throw new Error(`createCanvasSession: a ${intent.kind} intent must return an element whose traits say container: "${intent.kind}"`);
+    }
     document.insert(element);
     return id;
+  };
+
+  /** The selection plus every member of a selected container, parents first, without repeats. */
+  const withDescendants = (ids: readonly string[]): string[] => {
+    const out = new Set<string>();
+    for (const id of ids) {
+      out.add(id);
+      for (const member of structure.descendantsOf(id)) out.add(member);
+    }
+    return [...out];
+  };
+
+  const group = (): boolean => {
+    if (destroyed || options.parentField === undefined) return false;
+    const members = liveSelection();
+    if (members.length < 2) return false;
+    const parent = structure.parentOf(members[0]!);
+    if (members.some((id) => structure.parentOf(id) !== parent)) return false;
+    const boxes = members.map((id) => document.get(id)?.bounds).filter((box): box is Rect => box !== undefined);
+    const bounds = unionPainted(boxes);
+    const id = create({ kind: "group", memberIds: members, bounds });
+    const field = options.parentField;
+    if (parent !== undefined) document.set(id, field, parent);
+    for (const member of members) document.set(member, field, id);
+    selected = [id];
+    return true;
+  };
+
+  const ungroup = (): boolean => {
+    if (destroyed || options.parentField === undefined) return false;
+    const field = options.parentField;
+    const groups = liveSelection().filter((id) => structure.containerOf(id) === "group");
+    if (groups.length === 0) return false;
+    const released: string[] = [];
+    for (const id of groups) {
+      const parent = structure.parentOf(id);
+      for (const member of [...structure.childrenOf(id)]) {
+        document.set(member, field, parent);
+        released.push(member);
+      }
+      document.delete(id);
+    }
+    selected = released.filter((id) => document.has(id));
+    return true;
   };
 
   const select = (ids: readonly string[], mode: "replace" | "toggle"): void => {
@@ -331,6 +409,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     camera: engine.camera(),
     selection,
     traits: traitsOf,
+    structure,
     engine: toolEngine,
     create,
     select,
@@ -444,6 +523,9 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
       if (registry.activeTool().onKeyDown?.(contextFor(), event)) return true;
       const mode = arrangeKey(event);
       if (mode !== undefined) return arrange(mode);
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.key === "g" || event.key === "G")) {
+        return event.shiftKey ? ungroup() : group();
+      }
       if (!event.ctrlKey && !event.metaKey && !event.altKey) {
         const shortcut = registry.bound(event.key);
         if (shortcut !== undefined) {
@@ -455,7 +537,9 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
         const ids = liveSelection();
         if (ids.length === 0) return false;
         selected = [];
-        for (const id of ids) document.delete(id);
+        // A container takes its members with it. Members go first, so no member is ever left
+        // naming a parent that is gone.
+        for (const id of withDescendants(ids).reverse()) document.delete(id);
         return true;
       }
       return false;
@@ -470,6 +554,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     unsubscribe();
     engine.destroy();
     draft.discard();
+    structured.destroy();
     derived?.destroy();
     draft.destroy();
     selected = [];
@@ -491,6 +576,9 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     pointer,
     keyDown,
     arrange,
+    group,
+    ungroup,
+    structure,
     destroy,
   };
 }

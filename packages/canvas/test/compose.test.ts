@@ -5,6 +5,7 @@
 // repaints exactly that area, so a claim that is too small leaves a trail and one that reaches the
 // origin repaints clean pixels for nothing. Each case pins one way the claim is built.
 
+import { NO_STRUCTURE } from "../src/structure";
 import { describe, expect, it } from "vite-plus/test";
 import { composeRenderer, unionPainted, SELECTION_COLOUR, HANDLE_SIZE_PX } from "../src/compose";
 import { memoryDocument } from "../src/memory";
@@ -39,7 +40,7 @@ const host: CanvasRenderer<MemoryElement> = { draw() {} };
 const ALL_TRAITS = (): ElementTraits => ({ locked: false, editable: false, linkable: true });
 
 function viewOf(elements: readonly MemoryElement[], ids: readonly string[]): ToolView<MemoryElement> {
-  return { document: memoryDocument<MemoryElement>({ elements }), camera: CAMERA, selection: selectionOf(ids), traits: ALL_TRAITS };
+  return { document: memoryDocument<MemoryElement>({ elements }), camera: CAMERA, selection: selectionOf(ids), traits: ALL_TRAITS, structure: NO_STRUCTURE };
 }
 
 const zeroAt = (x: number, y: number): Rect => ({ x, y, width: 0, height: 0 });

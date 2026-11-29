@@ -23,6 +23,7 @@ import type { CanvasCamera, CanvasDocument, CanvasEditableDocument, CanvasElemen
 import type { CanvasEngine } from "./engine";
 import type { InkPoint } from "./draw";
 import type { ConnectorArrow, ConnectorRouting } from "./connector";
+import type { CanvasStructure, ContainerKind } from "./structure";
 
 /**
  * Pointer input. `world` is derived by the session from the camera at the moment of the event.
@@ -65,6 +66,13 @@ export type ToolIntent =
   | { readonly kind: "ink"; readonly points: readonly InkPoint[]; readonly strokeWidth: number; readonly bounds: Rect }
   | { readonly kind: "text"; readonly at: Point; readonly bounds: Rect }
   | { readonly kind: "sticky"; readonly at: Point; readonly bounds: Rect }
+  /** A frame: a container with its own box, drawn by the frame tool. */
+  | { readonly kind: "frame"; readonly bounds: Rect }
+  /**
+   * A group around existing elements, made by `session.group()`. `bounds` is the members' union;
+   * the session derives a group's bounds from its members, so the stored value is a placeholder.
+   */
+  | { readonly kind: "group"; readonly memberIds: readonly string[]; readonly bounds: Rect }
   /**
    * A connector between two existing elements. The endpoints, routing, arrow and stroke width are
    * the connector's authored fields; `bounds` is the box of the straight route, the value
@@ -99,6 +107,8 @@ export interface ElementTraits {
   readonly locked: boolean;
   readonly editable: boolean;
   readonly linkable: boolean;
+  /** Whether the element is a group or a frame (structure.ts). Absent for ordinary elements. */
+  readonly container?: ContainerKind | undefined;
 }
 
 /** What overlays and tools may read. The document is read-only here. */
@@ -108,6 +118,8 @@ export interface ToolView<T extends CanvasElement = CanvasElement> {
   readonly selection: SelectionView;
   /** The traits of an element, as the session resolves them: the host's answer, with `linkable` false for connectors. */
   traits(element: T): ElementTraits;
+  /** Groups and frames. Every query answers "no parent" when the host gave no parent field. */
+  readonly structure: CanvasStructure;
 }
 
 /** Narrowed engine handle: tools can hit-test and move the camera, but cannot paint or destroy. */
