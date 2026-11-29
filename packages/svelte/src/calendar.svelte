@@ -13,14 +13,14 @@
     weekStartsOn = undefined, showOutsideDays = undefined, fixedWeeks = undefined,
     selected = undefined, isDateDisabled = undefined, disabled = undefined,
     readOnly = undefined, locale = undefined, header = undefined,
-    min = undefined, max = undefined, id = undefined,
+    min = undefined, max = undefined, label = undefined, id = undefined,
     onmonthchange = undefined, onselect = undefined,
     onMonthChange = undefined, onSelect = undefined, ...rest
   }: Record<string, unknown> = $props();
 
   const handle = usePrimitive(calendarPrimitive, () => ({
     month, defaultMonth, today, weekStartsOn, showOutsideDays, fixedWeeks,
-    selected, isDateDisabled, disabled, readOnly, locale, header, min, max,
+    selected, isDateDisabled, disabled, readOnly, locale, header, min, max, label,
     onMonthChange: onMonthChange ?? onmonthchange,
     onSelect: onSelect ?? onselect,
   } as never));
