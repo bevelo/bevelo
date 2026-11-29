@@ -30,7 +30,7 @@
 // @experimental — the shape may change in any minor release; it becomes @stable
 // when a component ships on it.
 
-import { readDirectionForKey } from "../bindings/roving-dom";
+import { bindRovingGroup, readDirectionForKey } from "../bindings/roving-dom";
 import { inputKey, preventInputDefault } from "../kernel/input";
 import type { ReadingDirectionProbe } from "../kernel/input";
 import { definePrimitive } from "../primitive";
@@ -476,6 +476,13 @@ export const paginationPrimitive = definePrimitive<
           "data-page-count": pageCountOf(options.pageCount),
           "data-disabled": rootDisabled ? "" : undefined,
         }),
+        bind: (el, ctx) =>
+          bindRovingGroup(el, ctx, {
+            selector: "[data-page]",
+            valueAttr: "data-page",
+            targetValue: (s) => String(s.activePage),
+            focusRequest: (s) => s.focusRequest,
+          }),
       },
       page: pageSlot,
       ellipsis: {

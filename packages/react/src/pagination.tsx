@@ -14,7 +14,6 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import { useRovingFocus } from "./roving-focus";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 
 // The headless path for a pagination.
@@ -87,12 +86,11 @@ interface PaginationRootState {
 function PaginationPageNode(props: {
   readonly handle: PaginationPrimitiveHandle;
   readonly page: number;
-  readonly refFor: (value: string) => (node: HTMLElement | null) => void;
 }): ReactNode {
   return usePart(
     props.handle as never,
     "page",
-    { ref: props.refFor(String(props.page)), children: String(props.page) },
+    { children: String(props.page) },
     undefined,
     { scope: String(props.page) },
   );
@@ -164,7 +162,6 @@ export function Pagination(props: PaginationProps): ReactElement | null {
   const state = handle.state as unknown as PaginationRootState;
   const api = handle.api;
   useControllerAttach(controller, api);
-  const roving = useRovingFocus(state.focusRequest, String(state.activePage));
 
   const step = (
     direction: "first" | "previous" | "next" | "last",
@@ -188,7 +185,6 @@ export function Pagination(props: PaginationProps): ReactElement | null {
           createElement(PaginationPageNode, {
             page: entry.page,
             handle: handle as never,
-            refFor: roving.refFor,
           }),
         ),
       );

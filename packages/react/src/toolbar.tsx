@@ -15,7 +15,6 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import { useRovingFocus } from "./roving-focus";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 
 // The headless path for a toolbar.
@@ -95,12 +94,9 @@ function partNameOf(item: ToolbarItem): string {
 function ToolbarNode(props: {
   readonly handle: ToolbarPrimitiveHandle;
   readonly item: ToolbarItem;
-  readonly refFor: (value: string) => (node: HTMLElement | null) => void;
 }): ReactNode {
   const { item } = props;
   const kind = partNameOf(item);
-  const roving = kind === "button" || kind === "link" || kind === "input";
-
   let children: ReactNode;
   if (item.kind === "group") {
     children = item.items.map((child) =>
@@ -108,7 +104,6 @@ function ToolbarNode(props: {
         key: child.value,
         handle: props.handle,
         item: child,
-        refFor: props.refFor,
       }),
     );
   } else if (item.kind === "separator" || item.kind === "input") {
@@ -124,7 +119,6 @@ function ToolbarNode(props: {
     props.handle as never,
     kind,
     {
-      ...(roving ? { ref: props.refFor(item.value) } : {}),
       children,
     },
     undefined,
@@ -157,17 +151,13 @@ export function Toolbar(props: ToolbarProps): ReactElement | null {
     ...(onAction === undefined ? {} : { onAction }),
   });
 
-  const state = handle.state as unknown as PrimitiveToolbarState;
   const api = handle.api;
   useControllerAttach(controller, api);
-  const roving = useRovingFocus(state.focusRequest, state.activeValue);
-
   const entries: ReactNode[] = (items ?? []).map((item) =>
     createElement(ToolbarNode, {
       key: item.value,
       handle: handle as never,
       item,
-      refFor: roving.refFor,
     }),
   );
 

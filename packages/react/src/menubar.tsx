@@ -12,7 +12,6 @@ import type {
 } from "@ui-kit/core/primitives/menubar";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
-import { useRovingFocus } from "./roving-focus";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
@@ -86,12 +85,11 @@ function MenubarItemNode(props: {
   readonly handle: MenubarPrimitiveHandle;
   readonly index: number;
   readonly item: MenubarItem;
-  readonly refFor: (value: string) => (node: HTMLElement | null) => void;
 }): ReactNode {
   return usePart<MenubarItemState>(
     props.handle as never,
     "menu-trigger",
-    { ref: props.refFor(props.item.value), children: props.item.label },
+    { children: props.item.label },
     undefined,
     { index: props.index },
   );
@@ -123,8 +121,6 @@ export function Menubar(props: MenubarProps): ReactElement | null {
   });
 
   useControllerAttach(controller, handle.api);
-  const state = handle.state as unknown as PrimitiveMenubarState;
-  const roving = useRovingFocus(state.focusRequest, state.activeValue);
 
   const buttons: ReactNode[] = (items ?? []).map((item, index) =>
     createElement(MenubarItemNode, {
@@ -132,7 +128,6 @@ export function Menubar(props: MenubarProps): ReactElement | null {
       handle: handle as never,
       index,
       item,
-      refFor: roving.refFor,
     }),
   );
 

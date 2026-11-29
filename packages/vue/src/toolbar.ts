@@ -8,7 +8,6 @@ import { defineComponent } from "vue";
 import { toolbarPrimitive } from "@ui-kit/core";
 import type { ToolbarItem } from "@ui-kit/core";
 import { usePrimitive, renderPart } from "./headless";
-import { useRovingFocus } from "./roving-focus";
 import { descriptionNodes } from "./describe";
 import type { VNodeChild } from "vue";
 
@@ -35,14 +34,8 @@ export const Toolbar = defineComponent({
       onClick: attrs["onClick"],
       onAction: attrs["onAction"],
     }));
-    const roving = useRovingFocus(
-      () => (handle.state as { focusRequest?: number }).focusRequest ?? 0,
-      () => (handle.state as { activeValue?: string }).activeValue ?? "",
-    );
-
     const renderItem = (item: ToolbarItem): VNodeChild => {
       const kind = partNameOf(item);
-      const rovingItem = kind === "button" || kind === "link" || kind === "input";
       let children: VNodeChild;
       if (item.kind === "group") {
         children = item.items.map((child) => renderItem(child)) as never;
@@ -52,9 +45,6 @@ export const Toolbar = defineComponent({
         children = descriptionNodes([...(item.icon ?? []), item.label] as never) as never;
       }
       const host: Record<string, unknown> = { key: item.value };
-      if (rovingItem) {
-        host["ref"] = roving.refFor(item.value);
-      }
       return renderPart(handle as never, kind, host, children, { scope: item.value });
     };
 

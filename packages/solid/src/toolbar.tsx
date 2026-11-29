@@ -30,7 +30,6 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
-import { useRovingFocus } from "./roving-focus";
 
 export type ToolbarProps = {
   /** Which arrow pair moves; also announced to assistive technology. */
@@ -92,9 +91,6 @@ function partNameOf(item: ToolbarItem): string {
 }
 
 /** The entry kinds that take focus and address a roving item. */
-function isRoving(item: ToolbarItem): boolean {
-  return item.kind !== "separator" && item.kind !== "group";
-}
 
 /**
  * A description list as DOM nodes, built by core's renderer — the same renderer
@@ -119,19 +115,18 @@ function descriptionNodes(children: readonly Child[]): Node[] {
  * The children of one entry, built once. A group's nested entries are a `For`
  * built here, not inside the part's factory: the factory is read on every
  * reactive pass, and a tree built there is a fresh, not-yet-inserted tree each
- * time, with its ref callbacks overwriting the live elements in the focus map.
+ * time.
  * A `For` is wrapped in an array so usePart passes it through reactively rather
  * than caching it as a function child.
  */
 function entryChildren(
   handle: ToolbarPrimitiveHandle,
   item: ToolbarItem,
-  refFor: (value: string) => (node: HTMLElement | null) => void,
 ): JSX.Element | undefined {
   if (item.kind === "group") {
     return [
       <For each={item.items}>
-        {(child) => <ToolbarNode handle={handle} item={child} refFor={refFor} />}
+        {(child) => <ToolbarNode handle={handle} item={child} />}
       </For>,
     ] as unknown as JSX.Element;
   }
@@ -153,15 +148,13 @@ function entryChildren(
 function ToolbarNode(props: {
   readonly handle: ToolbarPrimitiveHandle;
   readonly item: ToolbarItem;
-  readonly refFor: (value: string) => (node: HTMLElement | null) => void;
 }): JSX.Element {
-  const children = entryChildren(props.handle, props.item, props.refFor);
+  const children = entryChildren(props.handle, props.item);
 
   return usePart(
     props.handle,
     partNameOf(props.item),
     () => ({
-      ...(isRoving(props.item) ? { ref: props.refFor(props.item.value) } : {}),
       children,
     }),
     undefined,
@@ -182,14 +175,12 @@ export function Toolbar(props: ToolbarProps): JSX.Element {
   });
 
   const handle = usePrimitive(toolbarPrimitive, options);
-  const state = (): PrimitiveToolbarState => handle.state() as unknown as PrimitiveToolbarState;
   useControllerAttach(local.controller, handle.api);
-  const roving = useRovingFocus(() => state().focusRequest, () => state().activeValue);
 
   // Built once, for the same reason as the entries: see entryChildren.
   const rows = [
     <For each={local.items ?? []}>
-      {(item) => <ToolbarNode handle={handle} item={item} refFor={roving.refFor} />}
+      {(item) => <ToolbarNode handle={handle} item={item} />}
     </For>,
   ];
 

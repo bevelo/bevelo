@@ -26,7 +26,6 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
-import { useRovingFocus } from "./roving-focus";
 
 export type PaginationProps = {
   /**
@@ -94,13 +93,11 @@ interface PaginationRootState {
 function PaginationPageNode(props: {
   readonly handle: PaginationPrimitiveHandle;
   readonly page: number;
-  readonly refFor: (value: string) => (node: HTMLElement | null) => void;
 }): JSX.Element {
   return usePart(
     props.handle,
     "page",
     () => ({
-      ref: props.refFor(String(props.page)),
       children: String(props.page),
     }),
     undefined,
@@ -154,7 +151,6 @@ export function Pagination(props: PaginationProps): JSX.Element {
   const handle = usePrimitive(paginationPrimitive, options);
   const state = (): PaginationRootState => handle.state() as unknown as PaginationRootState;
   useControllerAttach(local.controller, handle.api);
-  const roving = useRovingFocus(() => state().focusRequest, () => String(state().activePage));
 
   // `<For>` keys its rows by reference, and `paginationRange` returns fresh
   // objects on every call. Without a cache, a state change that does not change
@@ -198,7 +194,7 @@ export function Pagination(props: PaginationProps): JSX.Element {
         {(entry) =>
           entry.type === "page" ? (
             <li data-slot="pagination-item">
-              <PaginationPageNode handle={handle} page={entry.page} refFor={roving.refFor} />
+              <PaginationPageNode handle={handle} page={entry.page} />
             </li>
           ) : (
             <PaginationEllipsisNode handle={handle} side={entry.side} />
@@ -215,7 +211,7 @@ export function Pagination(props: PaginationProps): JSX.Element {
   );
 
   // Built once so reading root element props never rebuilds the list in memory
-  // and overwrites roving-focus element refs with detached clones.
+  // and swaps the inserted tree for detached clones.
   const listChildren = list();
 
   return usePart(

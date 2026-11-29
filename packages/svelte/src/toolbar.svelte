@@ -4,7 +4,6 @@
   // focus binding) turns the tab stop into real focus; Svelte owns the row.
   import { toolbarPrimitive } from "@ui-kit/core";
   import { usePrimitive, partProps } from "./headless.svelte";
-  import { createRoving } from "./roving.svelte";
   import ToolbarItemNode from "./toolbar-item.svelte";
 
   let {
@@ -19,12 +18,8 @@
     onAction: onAction ?? onaction,
   } as never));
 
-  const roving = createRoving();
   const state = $derived(handle.state as { focusRequest?: number; activeValue?: string });
 
-  $effect(() => {
-    roving.sync(state.focusRequest ?? 0, state.activeValue ?? "");
-  });
 
   function partOf(name: string, scope: string): ReturnType<typeof handle.part> {
     return handle.part(name, { scope });
@@ -35,5 +30,5 @@
 </script>
 
 {#if root}
-  <svelte:element this={root.tag} {...partProps(root, rest)}>{#each rows as item (item.value)}<ToolbarItemNode {item} {partOf} {roving} />{/each}</svelte:element>
+  <svelte:element this={root.tag} {...partProps(root, rest)}>{#each rows as item (item.value)}<ToolbarItemNode {item} {partOf} />{/each}</svelte:element>
 {/if}

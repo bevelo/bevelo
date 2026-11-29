@@ -7,7 +7,6 @@
 import { defineComponent, h, Fragment } from "vue";
 import { menubarPrimitive } from "@ui-kit/core";
 import { usePrimitive, renderPart } from "./headless";
-import { useRovingFocus } from "./roving-focus";
 
 interface MenubarItemModel {
   readonly value: string;
@@ -32,11 +31,6 @@ export const Menubar = defineComponent({
       onMenuClose: attrs["onMenuClose"],
     }));
 
-    const state = () => handle.state as unknown as { focusRequest: number; activeValue: string };
-    const roving = useRovingFocus(
-      () => state().focusRequest,
-      () => state().activeValue,
-    );
 
     return () => {
       void handle.revision.value;
@@ -45,7 +39,7 @@ export const Menubar = defineComponent({
         renderPart(
           handle as never,
           "menu-trigger",
-          { key: item.value, ref: roving.refFor(item.value) },
+          { key: item.value },
           item.label,
           { index },
         ),

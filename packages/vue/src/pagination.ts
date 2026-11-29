@@ -7,7 +7,6 @@
 import { defineComponent, h } from "vue";
 import { paginationPrimitive, paginationRange } from "@ui-kit/core";
 import { usePrimitive, renderPart } from "./headless";
-import { useRovingFocus } from "./roving-focus";
 
 /** One `li[data-slot=pagination-item]` row. */
 function row(key: string, child: unknown): ReturnType<typeof h> {
@@ -44,10 +43,6 @@ export const Pagination = defineComponent({
       pageCount: number;
       siblingCount: number;
     };
-    const roving = useRovingFocus(
-      () => state().focusRequest,
-      () => String(state().activePage),
-    );
 
     return () => {
       const now = state();
@@ -66,7 +61,7 @@ export const Pagination = defineComponent({
               renderPart(
                 handle as never,
                 "page",
-                { ref: roving.refFor(String(entry.page)) },
+                {},
                 String(entry.page),
                 { scope: String(entry.page) },
               ),

@@ -29,7 +29,6 @@ import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender } from "./headless";
-import { useRovingFocus } from "./roving-focus";
 
 export type MenubarProps = {
   /** Accessible name of the bar. */
@@ -78,13 +77,11 @@ type MenubarPrimitiveHandle = HeadlessHandle<
 function MenubarItemNode(props: {
   readonly handle: MenubarPrimitiveHandle;
   readonly item: MenubarItem;
-  readonly refFor: (value: string) => (node: HTMLElement | null) => void;
 }): JSX.Element {
   return usePart(
     props.handle,
     "menu-trigger",
     () => ({
-      ref: props.refFor(props.item.value),
       children: props.item.label,
     }),
     undefined,
@@ -106,9 +103,7 @@ export function Menubar(props: MenubarProps): JSX.Element {
   });
 
   const handle = usePrimitive(menubarPrimitive, options);
-  const state = (): PrimitiveMenubarState => handle.state() as unknown as PrimitiveMenubarState;
   useControllerAttach(local.controller, handle.api);
-  const roving = useRovingFocus(() => state().focusRequest, () => state().activeValue);
 
   // Built once: the factory below is read on every reactive pass, and a row tree
   // built inside it would be a fresh, not-yet-inserted tree on each read, with its
@@ -117,7 +112,7 @@ export function Menubar(props: MenubarProps): JSX.Element {
   // the same For through reactively, so a changed item list still re-renders.
   const rows = [
     <For each={local.items ?? []}>
-      {(item) => <MenubarItemNode handle={handle} item={item} refFor={roving.refFor} />}
+      {(item) => <MenubarItemNode handle={handle} item={item} />}
     </For>,
   ];
 

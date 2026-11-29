@@ -25,7 +25,7 @@
 
 import { inputKey, preventInputDefault } from "../kernel/input";
 import type { ReadingDirectionProbe } from "../kernel/input";
-import { readDirectionForKey } from "../bindings/roving-dom";
+import { bindRovingGroup, readDirectionForKey } from "../bindings/roving-dom";
 import { definePrimitive } from "../primitive";
 import type { PartAddress, PrimitivePartContext } from "../primitive";
 import type { AttrValue } from "../description";
@@ -215,6 +215,12 @@ export const menubarPrimitive = definePrimitive<
           "data-orientation": "horizontal",
           "data-count": menubarItems(options).length,
         }),
+        bind: (el, ctx) =>
+          bindRovingGroup(el, ctx, {
+            selector: '[data-part="menu-trigger"]',
+            targetValue: (s) => s.activeValue,
+            focusRequest: (s) => s.focusRequest,
+          }),
         on: (_current, _options, ctx) => ({
           keydown: (event) => {
             if (inputKey(event) !== "Escape") {

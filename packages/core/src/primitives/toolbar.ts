@@ -31,7 +31,7 @@
 // @experimental — the shape may change in any minor release; it becomes @stable
 // when a component ships on it.
 
-import { readDirectionForKey } from "../bindings/roving-dom";
+import { bindRovingGroup, readDirectionForKey } from "../bindings/roving-dom";
 import { inputKey, preventInputDefault } from "../kernel/input";
 import type { ReadingDirectionProbe } from "../kernel/input";
 import { definePrimitive } from "../primitive";
@@ -305,6 +305,12 @@ export const toolbarPrimitive = definePrimitive<
           "data-disabled": rootDisabled ? "" : undefined,
           "data-count": toolbarCount(options),
         }),
+        bind: (el, ctx) =>
+          bindRovingGroup(el, ctx, {
+            selector: "[data-toolbar-item]",
+            targetValue: (s) => s.activeValue,
+            focusRequest: (s) => s.focusRequest,
+          }),
       },
       separator: {
         tag: "div",
