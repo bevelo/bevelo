@@ -1293,8 +1293,11 @@ try {
       return JSON.parse((await within('[data-example="features-state"]').textContent()) ?? "{}");
     };
     const element = (facts, id) => facts.elements.find((entry) => entry.id === id);
-    const at = (x, y) => [fb.x + x, fb.y + y];
+    // The board's page position is measured before every press: a toolbar click can scroll the page.
+    let origin = fb;
+    const at = (x, y) => [origin.x + x, origin.y + y];
     const press = async (x, y, modifiers = []) => {
+      origin = (await featuresPage.board.boundingBox()) ?? origin;
       for (const key of modifiers) await page.keyboard.down(key);
       await page.mouse.move(...at(x, y));
       await page.mouse.down();
@@ -1302,6 +1305,7 @@ try {
       for (const key of modifiers) await page.keyboard.up(key);
     };
     const dragOn = async (from, to, modifiers = []) => {
+      origin = (await featuresPage.board.boundingBox()) ?? origin;
       for (const key of modifiers) await page.keyboard.down(key);
       await page.mouse.move(...at(...from));
       await page.mouse.down();
@@ -1562,8 +1566,10 @@ try {
     let facts = await read();
     const camera = facts.camera;
     // World point → page point through the board's camera.
-    const toPage = (x, y) => [eb.x + x * camera.scale + camera.offset.x, eb.y + y * camera.scale + camera.offset.y];
+    let origin = eb;
+    const toPage = (x, y) => [origin.x + x * camera.scale + camera.offset.x, origin.y + y * camera.scale + camera.offset.y];
     const pressAt = async (x, y, modifiers = []) => {
+      origin = (await editPage.board.boundingBox()) ?? origin;
       for (const key of modifiers) await page.keyboard.down(key);
       await page.mouse.move(...toPage(x, y));
       await page.mouse.down();
@@ -1571,6 +1577,7 @@ try {
       for (const key of modifiers) await page.keyboard.up(key);
     };
     const dragWorld = async (from, to, modifiers = []) => {
+      origin = (await editPage.board.boundingBox()) ?? origin;
       for (const key of modifiers) await page.keyboard.down(key);
       await page.mouse.move(...toPage(...from));
       await page.mouse.down();
@@ -1653,20 +1660,22 @@ try {
     const top = Math.min(loose.y, spin.y) - 10;
     const right = Math.max(loose.x + loose.width, spin.x + spin.width) + 10;
     const bottom = Math.max(loose.y + loose.height, spin.y + spin.height) + 10;
+    origin = (await editPage.board.boundingBox()) ?? origin;
     await page.mouse.move(...toPage(left, top));
     await page.mouse.down();
     for (const [x, y] of [[right, top], [right, bottom], [left, bottom], [left, top + 5]]) await page.mouse.move(...toPage(x, y), { steps: 6 });
     await page.mouse.up();
     facts = await read();
     check("the lasso selects the elements whose centre it encloses", JSON.stringify([...facts.selected].sort()) === '["loose","spin"]', JSON.stringify(facts.selected));
-    await tool("Select").click();
+    await within(".board-tool").filter({ hasText: /^Select$/ }).click();
 
     // Turn the shape a quarter, then pull its own "e" handle, which now points down. A press on
     // empty space first, so the press on the shape makes it the lone selection.
     await pressAt(330, 380);
     await pressAt(spin.x + spin.width / 2, spin.y + spin.height / 2);
     const centre = [spin.x + spin.width / 2, spin.y + spin.height / 2];
-    await dragWorld([centre[0], spin.y - 24 / camera.scale], [centre[0] + 90, centre[1]]);
+    // Shift snaps the turn to 15° steps, so the quarter turn is exact.
+    await dragWorld([centre[0], spin.y - 24 / camera.scale], [centre[0] + 90, centre[1]], ["Shift"]);
     facts = await read();
     const turned = find(facts, "spin");
     const w = turned.w;
