@@ -13,6 +13,17 @@
 // Bézier between the two ends, sampled into a polyline; its bounds are the box of its control polygon,
 // which contains the curve, so culling and dirty rects stay exact.
 //
+// A fourth routing, "elbow-avoid", is the elbow that steps around other elements. It is opt-in per
+// connector because its answer depends on more than the two endpoint boxes: the caller passes the
+// boxes to avoid. It keeps the plain elbow whenever that route already clears them, searches an
+// orthogonal route (connector-avoid.ts) only when it does not, and falls back to the plain elbow when
+// the search finds nothing or runs past its budget. The search never leaves the endpoints' region
+// ({@link avoidRegion}), so the boxes that can matter are exactly those that touch it.
+//
+// A connector may carry a label: one line of text centred on the route's midpoint by length. Its box
+// is estimated from the character count at a fixed size in world units, never measured, so the box is
+// the same on every replica and in plain Node. The paint clips the text to that box.
+//
 // An end may name where it attaches on its box (an anchor). Anchors are stored as normalised data, so
 // they follow a resized box; they never move the box that bounds the connector.
 //
@@ -24,10 +35,15 @@
 
 import { intersectRects } from "@ui-kit/core";
 import type { Point, Rect } from "@ui-kit/core";
+import { orthogonalRoute, polylineCrosses, stubFor } from "./connector-avoid";
+import type { Heading, RoutePort } from "./connector-avoid";
 import type { CanvasElement } from "./types";
 
-/** How a connector runs between its two boxes. */
-export type ConnectorRouting = "straight" | "elbow" | "curved";
+/**
+ * How a connector runs between its two boxes. `elbow-avoid` is an elbow that steps around the
+ * obstacle boxes its caller passes; with none it is the plain elbow.
+ */
+export type ConnectorRouting = "straight" | "elbow" | "curved" | "elbow-avoid";
 
 /** Which ends of a connector carry an arrowhead. `end` is the one at `toId`. */
 export type ConnectorArrow = "none" | "end" | "start" | "both";
@@ -77,6 +93,8 @@ export interface CanvasConnectorFields {
   readonly fromAnchor?: ConnectorAnchor | undefined;
   /** Where the connector attaches to `toId`. Unset leaves that end to the routing. */
   readonly toAnchor?: ConnectorAnchor | undefined;
+  /** One line of text drawn on the route's midpoint. Unset, empty or blank draws no label. */
+  readonly label?: string | undefined;
 }
 
 /**
@@ -501,6 +519,7 @@ export function connectorRoute(
   from: Rect,
   to: Rect,
   anchors?: ConnectorAnchors,
+  obstacles?: readonly Rect[],
 ): readonly Point[] | undefined {
   if (!isUsableBox(from) || !isUsableBox(to)) return undefined;
   switch (routing) {
@@ -508,6 +527,8 @@ export function connectorRoute(
       return straightRoute(from, to, anchors);
     case "elbow":
       return elbowRoute(from, to, anchors);
+    case "elbow-avoid":
+      return elbowAvoidRoute(from, to, obstacles ?? [], anchors);
     case "curved": {
       const controls = curvedControls(from, to, anchors);
       return controls === undefined ? undefined : curvedRoute(controls);
@@ -532,10 +553,11 @@ export function connectorExtent(
   from: Rect,
   to: Rect,
   anchors?: ConnectorAnchors,
+  obstacles?: readonly Rect[],
 ): readonly Point[] | undefined {
   if (!isUsableBox(from) || !isUsableBox(to)) return undefined;
   const points: readonly Point[] | undefined =
-    routing === "curved" ? curvedControls(from, to, anchors) : connectorRoute(routing, from, to, anchors);
+    routing === "curved" ? curvedControls(from, to, anchors) : connectorRoute(routing, from, to, anchors, obstacles);
   if (points === undefined || !allFinite(points) || !spanIsFinite(points)) return undefined;
   return points;
 }
@@ -669,4 +691,306 @@ export function arrowTriangles(
     if (start !== undefined) triangles.push(start);
   }
   return triangles;
+}
+
+/**
+ * How far the region an avoiding elbow searches reaches past its two endpoint boxes, in world units.
+ *
+ * The route never leaves the region, so this is also how far around an obstacle it may detour.
+ */
+export const ELBOW_AVOID_MARGIN = 80;
+
+/** The gap an avoiding elbow keeps from every box it passes, its own two included, in world units. */
+export const ELBOW_AVOID_CLEARANCE = 12;
+
+/**
+ * The cost of one bend, in world units of length.
+ *
+ * A route takes an extra bend only to save more length than this, so short detours stay as simple
+ * as the obstacles allow.
+ */
+export const ELBOW_AVOID_BEND_COST = 40;
+
+/** The most obstacles an avoiding elbow routes around. Past it the plain elbow is drawn. */
+export const ELBOW_AVOID_MAX_OBSTACLES = 32;
+
+/**
+ * The most search states an avoiding elbow expands. Past it the plain elbow is drawn.
+ *
+ * With {@link ELBOW_AVOID_MAX_OBSTACLES} boxes the grid has at most about 140 lines on each axis, so
+ * this bounds a search to a fraction of its states while leaving ordinary layouts far inside it.
+ */
+export const ELBOW_AVOID_MAX_EXPANSIONS = 20_000;
+
+/** The budgets an avoiding elbow runs under. Each defaults to its exported constant. */
+export interface ElbowAvoidBudget {
+  readonly maxObstacles?: number;
+  readonly maxExpansions?: number;
+}
+
+/** A box grown by the same amount on every side. */
+function grown(box: Rect, amount: number): Rect {
+  return { x: box.x - amount, y: box.y - amount, width: box.width + amount * 2, height: box.height + amount * 2 };
+}
+
+/**
+ * The region an avoiding elbow between two boxes searches: their union grown by {@link ELBOW_AVOID_MARGIN}.
+ *
+ * Every box that touches this region is an obstacle the route must consider, and no other box can be
+ * crossed, because the route stays inside it. A caller that lists obstacles lists them over this box.
+ */
+export function avoidRegion(from: Rect, to: Rect): Rect {
+  const left = Math.min(from.x, to.x);
+  const top = Math.min(from.y, to.y);
+  const right = Math.max(from.x + from.width, to.x + to.width);
+  const bottom = Math.max(from.y + from.height, to.y + to.height);
+  return grown({ x: left, y: top, width: right - left, height: bottom - top }, ELBOW_AVOID_MARGIN);
+}
+
+/**
+ * The obstacles an avoiding elbow between two boxes routes around, from any list of boxes.
+ *
+ * A box counts when it is usable, has area inside the region, and shares no area with either endpoint
+ * box. A box that overlaps an endpoint (a frame around it, a shape stacked on it) cannot be avoided by
+ * a route that starts inside it, so it is ignored rather than making every route fail.
+ */
+export function avoidObstacles(from: Rect, to: Rect, boxes: readonly Rect[]): Rect[] {
+  const region = avoidRegion(from, to);
+  return boxes.filter(
+    (box) => isUsableBox(box) && intersectRects(box, region) !== undefined && !overlaps(box, from) && !overlaps(box, to),
+  );
+}
+
+/** The headings an end may leave its box along: an edge's own, a corner's two, or the sides nearest an inner point. */
+function portHeadings(box: Rect, anchor: ConnectorAnchor): Heading[] {
+  if (typeof anchor === "string") {
+    switch (anchor) {
+      case "n":
+      case "e":
+      case "s":
+      case "w":
+        return [anchor];
+      case "ne":
+        return ["n", "e"];
+      case "nw":
+        return ["n", "w"];
+      case "se":
+        return ["s", "e"];
+      case "sw":
+        return ["s", "w"];
+      default:
+        return ["e", "s", "w", "n"];
+    }
+  }
+  const u = box.width > 0 ? clamp01(anchor.x) : 0.5;
+  const v = box.height > 0 ? clamp01(anchor.y) : 0.5;
+  const distance: Record<Heading, number> = { e: 1 - u, s: 1 - v, w: u, n: v };
+  const nearest = Math.min(distance.e, distance.s, distance.w, distance.n);
+  return (["e", "s", "w", "n"] as const).filter((heading) => distance[heading] === nearest);
+}
+
+/** The ports an end can use: its anchor's, or every edge midpoint when it is unset. */
+function portsOf(box: Rect, anchor: ConnectorAnchor | undefined, own: number): RoutePort[] {
+  const attached = validAnchor(anchor);
+  const choices: [Point, Heading][] =
+    attached === undefined
+      ? (["e", "s", "w", "n"] as const).map((side) => [anchorPoint(box, side), side])
+      : portHeadings(box, attached).map((heading) => [anchorPoint(box, attached), heading]);
+  return choices.map(([point, heading]) => ({ point, heading, stub: stubFor(box, point, heading, ELBOW_AVOID_CLEARANCE), own }));
+}
+
+/**
+ * The elbow route between two boxes that steps around `obstacles`.
+ *
+ * The obstacles are first narrowed by {@link avoidObstacles}. When the plain {@link elbowRoute} crosses
+ * none of them, it is the answer, unchanged. Otherwise an orthogonal route is searched inside
+ * {@link avoidRegion}, keeping {@link ELBOW_AVOID_CLEARANCE} from every box and paying
+ * {@link ELBOW_AVOID_BEND_COST} per bend; an unset end may leave through any edge midpoint, an anchored
+ * end leaves from its anchor. The plain elbow comes back when there are more obstacles than the
+ * budget allows, when the search runs out of budget, or when no route exists. `undefined` exactly when
+ * {@link elbowRoute} is.
+ */
+export function elbowAvoidRoute(
+  from: Rect,
+  to: Rect,
+  obstacles: readonly Rect[],
+  anchors?: ConnectorAnchors,
+  budget?: ElbowAvoidBudget,
+): readonly Point[] | undefined {
+  const plain = elbowRoute(from, to, anchors);
+  if (plain === undefined) return undefined;
+  const relevant = avoidObstacles(from, to, obstacles);
+  if (!relevant.some((box) => polylineCrosses(plain, box))) return plain;
+  if (relevant.length > (budget?.maxObstacles ?? ELBOW_AVOID_MAX_OBSTACLES)) return plain;
+  const blocked = [from, to, ...relevant].map((box) => grown(box, ELBOW_AVOID_CLEARANCE));
+  const found = orthogonalRoute({
+    area: avoidRegion(from, to),
+    blocked,
+    starts: portsOf(from, anchors?.from, 0),
+    ends: portsOf(to, anchors?.to, 1),
+    bendCost: ELBOW_AVOID_BEND_COST,
+    maxExpansions: budget?.maxExpansions ?? ELBOW_AVOID_MAX_EXPANSIONS,
+  });
+  if (found === undefined || !allFinite(found)) return plain;
+  return found;
+}
+
+/** A label's font size, in world units. The label scales with the camera like the line it sits on. */
+export const CONNECTOR_LABEL_FONT_SIZE = 12;
+
+/**
+ * The width a label's box allows per character, in multiples of the font size.
+ *
+ * The box is estimated, not measured, so every replica derives the same bounds without a text
+ * engine. 0.62 em covers the average glyph of a proportional sans-serif face; a run of wide glyphs
+ * can exceed it, and the paint clips the text to the box rather than spilling past the bounds.
+ */
+export const CONNECTOR_LABEL_CHAR_WIDTH = 0.62;
+
+/** The space between a label's text and the edge of its background, in world units. */
+export const CONNECTOR_LABEL_PADDING_X = 6;
+export const CONNECTOR_LABEL_PADDING_Y = 3;
+
+/** The longest label the box is sized for, in characters. Longer text is clipped. */
+export const CONNECTOR_LABEL_MAX_CHARS = 120;
+
+/**
+ * The point halfway along a route, measured by length.
+ *
+ * A zero-length route answers its first point; an empty one answers `undefined`.
+ */
+export function routeMidpoint(route: readonly Point[]): Point | undefined {
+  const first = route[0];
+  if (first === undefined) return undefined;
+  let total = 0;
+  for (let index = 0; index + 1 < route.length; index += 1) {
+    const a = route[index]!;
+    const b = route[index + 1]!;
+    total += Math.hypot(b.x - a.x, b.y - a.y);
+  }
+  if (!(total > 0) || !Number.isFinite(total)) return first;
+  let remaining = total / 2;
+  for (let index = 0; index + 1 < route.length; index += 1) {
+    const a = route[index]!;
+    const b = route[index + 1]!;
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    if (length > 0 && remaining <= length) {
+      const t = remaining / length;
+      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+    }
+    remaining -= length;
+  }
+  return route[route.length - 1];
+}
+
+/** The text a label draws: the stored value when it is a string with something to show, else `undefined`. */
+export function labelText(label: unknown): string | undefined {
+  if (typeof label !== "string" || label.trim() === "") return undefined;
+  return label;
+}
+
+/**
+ * The box a connector's label paints in, background included, centred on the route's midpoint.
+ *
+ * `undefined` when there is no label to draw or no route to put it on. The size depends only on the
+ * label's character count (code points, up to {@link CONNECTOR_LABEL_MAX_CHARS}), so it is the same
+ * on every replica.
+ */
+export function connectorLabelBox(route: readonly Point[] | undefined, label: unknown): Rect | undefined {
+  const text = labelText(label);
+  if (text === undefined || route === undefined) return undefined;
+  const centre = routeMidpoint(route);
+  if (centre === undefined || !Number.isFinite(centre.x) || !Number.isFinite(centre.y)) return undefined;
+  const characters = Math.min([...text].length, CONNECTOR_LABEL_MAX_CHARS);
+  const width = characters * CONNECTOR_LABEL_CHAR_WIDTH * CONNECTOR_LABEL_FONT_SIZE + CONNECTOR_LABEL_PADDING_X * 2;
+  const height = CONNECTOR_LABEL_FONT_SIZE * 1.3 + CONNECTOR_LABEL_PADDING_Y * 2;
+  return { x: centre.x - width / 2, y: centre.y - height / 2, width, height };
+}
+
+/** Whether a world point lies on a label's box, edges included. */
+export function labelHit(box: Rect | undefined, point: Point): boolean {
+  return (
+    box !== undefined &&
+    point.x >= box.x &&
+    point.x <= box.x + box.width &&
+    point.y >= box.y &&
+    point.y <= box.y + box.height
+  );
+}
+
+/** Everything a connector paints, solved from its fields and the boxes around it. */
+export interface ConnectorGeometry {
+  /** The polyline the line is drawn, hit and arrowed along. */
+  readonly route: readonly Point[];
+  /** The label's box, or `undefined` with no label. */
+  readonly labelBox: Rect | undefined;
+  /** The box the connector paints in: the route's reach, the arrowheads and the label. */
+  readonly bounds: Rect;
+}
+
+/**
+ * A connector's route, label box and painted bounds, from its authored fields and its endpoint boxes.
+ *
+ * `obstacles` matters only to `elbow-avoid`. `undefined` when the routing has no route for these
+ * boxes, the stroke is unusable, or a point is not finite; the caller then draws nothing.
+ */
+export function connectorGeometry(
+  connector: Pick<CanvasConnectorFields, "routing" | "strokeWidth" | "fromAnchor" | "toAnchor" | "label">,
+  from: Rect,
+  to: Rect,
+  obstacles?: readonly Rect[],
+): ConnectorGeometry | undefined {
+  if (!isUsableStroke(connector.strokeWidth)) return undefined;
+  const anchors = { from: connector.fromAnchor, to: connector.toAnchor };
+  const route = connectorRoute(connector.routing, from, to, anchors, obstacles);
+  if (route === undefined || !spanIsFinite(route)) return undefined;
+  const extent = connector.routing === "curved" ? connectorExtent("curved", from, to, anchors) : route;
+  if (extent === undefined) return undefined;
+  const lineBox = connectorBounds(extent, connector.strokeWidth);
+  const labelBox = connectorLabelBox(route, connector.label);
+  const bounds = labelBox === undefined ? lineBox : unionOf(lineBox, labelBox);
+  return { route, labelBox, bounds };
+}
+
+/** The smallest box that holds both. */
+function unionOf(a: Rect, b: Rect): Rect {
+  const left = Math.min(a.x, b.x);
+  const top = Math.min(a.y, b.y);
+  const right = Math.max(a.x + a.width, b.x + b.width);
+  const bottom = Math.max(a.y + a.height, b.y + b.height);
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+/** The anchors a connector end snaps to while it is drawn: the four corners and four edge midpoints. */
+export const CONNECTOR_PORTS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"] as const;
+
+/** One of {@link CONNECTOR_PORTS}. */
+export type ConnectorPort = (typeof CONNECTOR_PORTS)[number];
+
+/** A port a point snapped to: the anchor, its world point, and how far the point was from it. */
+export interface PortSnap {
+  readonly anchor: ConnectorPort;
+  readonly point: Point;
+  readonly distance: number;
+}
+
+/**
+ * The port of a box nearest a point, when it is within `threshold` world units.
+ *
+ * Ties go to the earlier port in {@link CONNECTOR_PORTS}. The centre is not a port, and a point at
+ * least as near the centre as to every port snaps to none: a release in the middle of a shape, even a
+ * small one, keeps the end unset, so the routing still places it.
+ */
+export function nearestPort(box: Rect, point: Point, threshold: number): PortSnap | undefined {
+  if (!isUsableBox(box) || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return undefined;
+  const centre = centreOf(box);
+  const toCentre = Math.hypot(centre.x - point.x, centre.y - point.y);
+  let best: PortSnap | undefined;
+  for (const anchor of CONNECTOR_PORTS) {
+    const at = anchorPoint(box, anchor);
+    const distance = Math.hypot(at.x - point.x, at.y - point.y);
+    if (distance > threshold || distance >= toCentre) continue;
+    if (best === undefined || distance < best.distance) best = { anchor, point: at, distance };
+  }
+  return best;
 }
