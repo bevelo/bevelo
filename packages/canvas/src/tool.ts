@@ -22,7 +22,7 @@ import type { Point, Rect } from "@ui-kit/core";
 import type { CanvasCamera, CanvasDocument, CanvasEditableDocument, CanvasElement } from "./types";
 import type { CanvasEngine } from "./engine";
 import type { InkPoint } from "./draw";
-import type { ConnectorArrow, ConnectorRouting } from "./connector";
+import type { ConnectorAnchor, ConnectorArrow, ConnectorRouting } from "./connector";
 import type { CanvasStructure, ContainerKind } from "./structure";
 import type { RotationView } from "./rotation";
 
@@ -96,6 +96,8 @@ export type ToolIntent =
       readonly arrow: ConnectorArrow;
       readonly strokeWidth: number;
       readonly bounds: Rect;
+      /** The port the end snapped to while it was drawn. Absent when it snapped to none. */
+      readonly toAnchor?: ConnectorAnchor | undefined;
     };
 
 /** The selection as readers see it. Ids that no longer resolve are never returned. */

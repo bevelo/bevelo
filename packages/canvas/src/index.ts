@@ -43,7 +43,7 @@ export type {
 export { canvasTools } from "./tools";
 export type { DefaultToolRegistration } from "./tools";
 
-export { connectorTool } from "./tools/connector";
+export { connectorTool, CONNECTOR_PORT_SNAP_PX, CONNECTOR_STROKE_WIDTH } from "./tools/connector";
 export { frameTool, FRAME_THRESHOLD_PX } from "./tools/frame";
 
 export {
@@ -54,7 +54,27 @@ export {
   CURVE_MAX_SEGMENTS,
   CURVE_MIN_SEGMENTS,
   CURVE_STEP_WORLD,
+  CONNECTOR_LABEL_CHAR_WIDTH,
+  CONNECTOR_LABEL_FONT_SIZE,
+  CONNECTOR_LABEL_MAX_CHARS,
+  CONNECTOR_LABEL_PADDING_X,
+  CONNECTOR_LABEL_PADDING_Y,
+  CONNECTOR_PORTS,
+  ELBOW_AVOID_BEND_COST,
+  ELBOW_AVOID_CLEARANCE,
+  ELBOW_AVOID_MARGIN,
+  ELBOW_AVOID_MAX_EXPANSIONS,
+  ELBOW_AVOID_MAX_OBSTACLES,
   anchorPoint,
+  avoidObstacles,
+  avoidRegion,
+  connectorGeometry,
+  connectorLabelBox,
+  elbowAvoidRoute,
+  labelHit,
+  labelText,
+  nearestPort,
+  routeMidpoint,
   arrowTriangles,
   connectorBounds,
   connectorExtent,
@@ -71,8 +91,12 @@ export type {
   ConnectorAnchor,
   ConnectorAnchors,
   ConnectorArrow,
+  ConnectorGeometry,
+  ConnectorPort,
   ConnectorPredicate,
   ConnectorRouting,
+  ElbowAvoidBudget,
+  PortSnap,
 } from "./connector";
 
 export { normalizeAngle, rotateHandlePoint, rotationView, turnedBox, ROTATE_HANDLE_RADIUS_PX, ROTATE_OFFSET_PX, ROTATE_SNAP } from "./rotation";
@@ -134,6 +158,7 @@ export type { SvgCanvas, SvgContextOptions } from "./svg";
 export {
   decodeStroke,
   drawConnector,
+  drawConnectorLabel,
   drawEllipse,
   drawImage,
   drawTextBlock,
