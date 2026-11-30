@@ -22,12 +22,23 @@
 //
 // The stored `bounds` of a connector is therefore only a placeholder for adapters that list by it.
 //
+// An `elbow-avoid` connector also depends on the elements around it. Its route is solved against the
+// obstacles listed over its search region (`avoidRegion`), which comes from its endpoints alone. The
+// view remembers, per such connector, that region and the ids it routed around. A change to an element
+// that was one of those ids, or whose box now touches the region, is reported as a change to the
+// connector. Every other change leaves it cached. The cost of that check is one box test per avoiding
+// connector per changed element.
+//
+// A connector's label is part of its bounds: the box is the union of the line's reach and the label's
+// box (`connectorGeometry`). `geometry(id)` hands out the route and label box the bounds came from, so
+// paint and hit testing read the same solve instead of routing again.
+//
 // @experimental — the connector model is new; the shape may change in any minor release.
 
 import { intersectRects } from "@ui-kit/core";
 import type { Rect } from "@ui-kit/core";
-import { connectorBounds, connectorExtent, centreOf, isUsableBox, isUsableStroke } from "./connector";
-import type { CanvasConnectorFields, ConnectorPredicate } from "./connector";
+import { avoidObstacles, avoidRegion, connectorBounds, connectorGeometry, centreOf, isUsableBox, isUsableStroke } from "./connector";
+import type { CanvasConnectorFields, ConnectorGeometry, ConnectorPredicate } from "./connector";
 import { isGeometryField } from "./fields";
 import type { CanvasChange, CanvasEditableDocument, CanvasElement } from "./types";
 
@@ -37,11 +48,21 @@ export interface DeriveConnectorsOptions<T extends CanvasElement> {
   readonly document: CanvasEditableDocument<T>;
   /** The host's connector predicate. Pass the same instance given to `createCanvasSession`. */
   readonly isConnector: ConnectorPredicate<T>;
+  /**
+   * Which elements an `elbow-avoid` connector routes around. Connectors and the connector's own two
+   * endpoints never are. Defaults to every other element.
+   */
+  readonly isObstacle?: (element: T) => boolean;
 }
 
 /** A document view with derived connector bounds. */
 export interface DerivedConnectors<T extends CanvasElement> {
   readonly document: CanvasEditableDocument<T>;
+  /**
+   * The route, label box and bounds a connector is drawn and hit by, from the same solve as its
+   * derived bounds. `undefined` for an id that is not a connector, or one with no route.
+   */
+  geometry(id: string): ConnectorGeometry | undefined;
   /** Stops listening to the underlying document. Terminal. */
   destroy(): void;
 }
@@ -65,6 +86,7 @@ function sameRect(a: Rect, b: Rect): boolean {
 /** Creates a view over a document in which connectors' bounds are derived from their endpoints. */
 export function deriveConnectors<T extends CanvasElement>(options: DeriveConnectorsOptions<T>): DerivedConnectors<T> {
   const { document: inner, isConnector } = options;
+  const isObstacle = options.isObstacle ?? (() => true);
   const listeners = new Set<(change: CanvasChange) => void>();
   // Each connector's endpoint ids as last indexed, and each endpoint id to the connectors naming it.
   const ends = new Map<string, { readonly fromId: string; readonly toId: string }>();
@@ -73,6 +95,10 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
   const solved = new Map<string, T>();
   // The stored element each solved entry was computed from: a new stored object invalidates it.
   const cachedFrom = new Map<string, T>();
+  // The geometry each solved entry came from, `undefined` when it had no route.
+  const shapes = new Map<string, ConnectorGeometry | undefined>();
+  // Per avoiding connector, as of its last solve: the region it searched and the ids it routed around.
+  const surroundings = new Map<string, { readonly region: Rect; readonly ids: ReadonlySet<string> }>();
   let destroyed = false;
 
   const link = (connectorId: string, fromId: string, toId: string): void => {
@@ -100,21 +126,37 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
     }
   };
 
-  /** The box a connector has now, or `undefined` when it keeps its stored one. */
-  const solve = (connector: T & CanvasConnectorFields): Rect | undefined => {
-    if (!isUsableStroke(connector.strokeWidth)) return undefined;
+  /** The obstacles an avoiding connector routes around, recorded so a change to one re-solves it. */
+  const obstaclesFor = (connector: T & CanvasConnectorFields, from: Rect, to: Rect): Rect[] => {
+    const region = avoidRegion(from, to);
+    const ids = new Set<string>();
+    const boxes: Rect[] = [];
+    if (isFiniteRect(region)) {
+      for (const element of inner.list(region)) {
+        if (element.id === connector.fromId || element.id === connector.toId) continue;
+        if (isConnector(element) || !isObstacle(element)) continue;
+        ids.add(element.id);
+        boxes.push(element.bounds);
+      }
+    }
+    surroundings.set(connector.id, { region, ids });
+    return avoidObstacles(from, to, boxes);
+  };
+
+  /** The box a connector has now and the geometry it came from; no box when it keeps its stored one. */
+  const solve = (connector: T & CanvasConnectorFields): { box: Rect | undefined; shape: ConnectorGeometry | undefined } => {
+    const none = { box: undefined, shape: undefined };
+    if (connector.routing !== "elbow-avoid") surroundings.delete(connector.id);
+    if (!isUsableStroke(connector.strokeWidth)) return none;
     const from = inner.get(connector.fromId);
     const to = inner.get(connector.toId);
-    if (from === undefined || to === undefined) return undefined;
-    if (isConnector(from) || isConnector(to)) return undefined;
-    if (!isUsableBox(from.bounds) || !isUsableBox(to.bounds)) return undefined;
-    const anchors = { from: connector.fromAnchor, to: connector.toAnchor };
-    const extent = connectorExtent(connector.routing, from.bounds, to.bounds, anchors);
-    const next =
-      extent !== undefined
-        ? connectorBounds(extent, connector.strokeWidth)
-        : connectorBounds([centreOf(from.bounds), centreOf(to.bounds)], connector.strokeWidth);
-    return isFiniteRect(next) ? next : undefined;
+    if (from === undefined || to === undefined) return none;
+    if (isConnector(from) || isConnector(to)) return none;
+    if (!isUsableBox(from.bounds) || !isUsableBox(to.bounds)) return none;
+    const obstacles = connector.routing === "elbow-avoid" ? obstaclesFor(connector, from.bounds, to.bounds) : undefined;
+    const shape = connectorGeometry(connector, from.bounds, to.bounds, obstacles);
+    const next = shape?.bounds ?? connectorBounds([centreOf(from.bounds), centreOf(to.bounds)], connector.strokeWidth);
+    return isFiniteRect(next) ? { box: next, shape } : { box: undefined, shape };
   };
 
   /** An element as this view returns it: connectors carry their derived box. */
@@ -122,15 +164,17 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
     if (!isConnector(element)) return element;
     const cached = solved.get(element.id);
     if (cached !== undefined && cachedFrom.get(element.id) === element) return cached;
-    const box = solve(element);
+    const { box, shape } = solve(element);
     const next = box === undefined || sameRect(box, element.bounds) ? element : ({ ...element, bounds: box } as T);
     solved.set(element.id, next);
     cachedFrom.set(element.id, element);
+    shapes.set(element.id, shape);
     return next;
   };
   const forget = (id: string): void => {
     solved.delete(id);
     cachedFrom.delete(id);
+    shapes.delete(id);
   };
 
   const emit = (change: CanvasChange): void => {
@@ -144,8 +188,19 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
     for (const id of change.ids) {
       forget(id);
       for (const connectorId of dependents.get(id) ?? []) affected.add(connectorId);
+      // An avoiding connector re-solves when an element it routed around changes, or when an element
+      // now reaches into its region.
+      const stored = change.kind === "remove" ? undefined : inner.get(id);
+      const now = stored === undefined || isConnector(stored) ? undefined : stored;
+      for (const [connectorId, around] of surroundings) {
+        if (connectorId === id) continue;
+        if (around.ids.has(id) || (now !== undefined && intersectRects(now.bounds, around.region) !== undefined)) {
+          affected.add(connectorId);
+        }
+      }
       if (change.kind === "remove") {
         unlink(id);
+        surroundings.delete(id);
         continue;
       }
       const element = inner.get(id);
@@ -214,6 +269,12 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
 
   return {
     document,
+    geometry(id: string): ConnectorGeometry | undefined {
+      const element = inner.get(id);
+      if (element === undefined || !isConnector(element)) return undefined;
+      view(element);
+      return shapes.get(id);
+    },
     destroy(): void {
       if (destroyed) return;
       destroyed = true;
@@ -223,6 +284,8 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
       dependents.clear();
       solved.clear();
       cachedFrom.clear();
+      shapes.clear();
+      surroundings.clear();
     },
   };
 }

@@ -22,7 +22,7 @@
 // @experimental — follows the engine it draws for.
 
 import type { Point, Rect } from "@ui-kit/core";
-import { arrowTriangles } from "./connector";
+import { arrowTriangles, CONNECTOR_LABEL_FONT_SIZE } from "./connector";
 import type { ConnectorArrow } from "./connector";
 import { polygonBounds, pressureOf, strokeOutline } from "./ink-outline";
 import type { InkOutline, StrokeOutlineOptions } from "./ink-outline";
@@ -341,6 +341,45 @@ export function drawConnector(
     ctx.lineTo(right.x, right.y);
     ctx.closePath();
     ctx.fill();
+  }
+}
+
+/** The colours of a connector label: its background, its text and the background's outline. */
+export interface ConnectorLabelStyle {
+  readonly background: string;
+  readonly text: string;
+  readonly border?: string | undefined;
+  readonly opacity?: number | undefined;
+}
+
+/**
+ * Draws a connector's label: a filled background over `box`, then the text centred in it, clipped to it.
+ *
+ * `box` is what {@link connectorLabelBox} returned for the same route and text, so the paint stays
+ * inside the connector's bounds. The text is drawn at {@link CONNECTOR_LABEL_FONT_SIZE} world units.
+ */
+export function drawConnectorLabel(ctx: CanvasRenderingContext2D, box: Rect, text: string, style: ConnectorLabelStyle): void {
+  ctx.save();
+  try {
+    if (style.opacity !== undefined) ctx.globalAlpha = Math.min(1, Math.max(0, style.opacity));
+    ctx.beginPath();
+    ctx.rect(box.x, box.y, box.width, box.height);
+    ctx.fillStyle = style.background;
+    ctx.fill();
+    ctx.clip();
+    if (style.border !== undefined) {
+      // Inset by half the line, so the outline stays inside the box.
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = style.border;
+      ctx.strokeRect(box.x + 0.5, box.y + 0.5, Math.max(0, box.width - 1), Math.max(0, box.height - 1));
+    }
+    ctx.fillStyle = style.text;
+    ctx.font = `${CONNECTOR_LABEL_FONT_SIZE}px ${TEXT_FONT_FAMILY}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, box.x + box.width / 2, box.y + box.height / 2);
+  } finally {
+    ctx.restore();
   }
 }
 

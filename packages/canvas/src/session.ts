@@ -38,8 +38,8 @@ import { canvasTools } from "./tools";
 import type { CanvasKeyEvent, CanvasPointerEvent, ElementTraits, ToolContext, ToolEngine, ToolFactory, ToolIntent, ToolView } from "./tool";
 import type { SelectionView } from "./tool";
 import type { CanvasDocument, CanvasEditableDocument, CanvasElement, CanvasRenderer } from "./types";
-import { connectorHit, connectorRoute } from "./connector";
-import type { ConnectorPredicate } from "./connector";
+import { connectorHit, labelHit } from "./connector";
+import type { ConnectorGeometry, ConnectorPredicate } from "./connector";
 import type { CanvasTextEditor } from "./text-edit";
 import { createDraftDocument } from "./draft";
 import type { DraftFields } from "./draft";
@@ -205,6 +205,12 @@ export interface CanvasSession<T extends CanvasElement = CanvasElement> {
   /** Groups and frames, as the session reads them. */
   readonly structure: CanvasStructure;
   /**
+   * The route, label box and bounds a connector is drawn and hit by, as the derived view solved them.
+   * A renderer draws from this so its pixels and the engine's box come from one solve. `undefined`
+   * without `isConnector`, for a non-connector, or for a connector with no route.
+   */
+  connectorGeometry(id: string): ConnectorGeometry | undefined;
+  /**
    * The document as a labelled tree in reading order (a11y.ts), for a host to render as a visually
    * hidden list or tree beside the canvas.
    */
@@ -239,7 +245,12 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
   const derived =
     options.isConnector === undefined
       ? undefined
-      : deriveConnectors<T>({ document: draft.document, isConnector: options.isConnector });
+      : deriveConnectors<T>({
+          document: draft.document,
+          isConnector: options.isConnector,
+          // A group or a frame is not in the way: the elements inside it are.
+          isObstacle: (element) => options.traits?.(element)?.container === undefined,
+        });
   const structured = createStructure<T>({
     document: derived?.document ?? draft.document,
     parentField: options.parentField,
@@ -321,11 +332,9 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     if (structure.containerOf(element.id) === "group") return false;
     const isConnector = options.isConnector;
     if (isConnector === undefined || !isConnector(element)) return options.hitTest?.(element, point) ?? true;
-    const from = document.get(element.fromId);
-    const to = document.get(element.toId);
-    if (from === undefined || to === undefined) return false;
-    const route = connectorRoute(element.routing, from.bounds, to.bounds, { from: element.fromAnchor, to: element.toAnchor });
-    return route !== undefined && connectorHit(route, element.strokeWidth, point);
+    const shape = derived?.geometry(element.id);
+    if (shape === undefined) return false;
+    return connectorHit(shape.route, element.strokeWidth, point) || labelHit(shape.labelBox, point);
   };
 
   const engine = createCanvasEngine<T>({
@@ -384,7 +393,8 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
         element.toId !== intent.toId ||
         element.routing !== intent.routing ||
         element.arrow !== intent.arrow ||
-        element.strokeWidth !== intent.strokeWidth
+        element.strokeWidth !== intent.strokeWidth ||
+        element.toAnchor !== intent.toAnchor
       ) {
         throw new Error("createCanvasSession: shape returned connector fields that differ from the connector intent's");
       }
@@ -729,6 +739,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     group,
     ungroup,
     structure,
+    connectorGeometry: (id: string) => (destroyed ? undefined : derived?.geometry(id)),
     outline: () => accessibleOutline(document, structure, (element) => options.describe?.(element) ?? "element"),
     destroy,
   };
