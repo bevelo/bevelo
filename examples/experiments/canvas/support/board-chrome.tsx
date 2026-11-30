@@ -20,6 +20,7 @@ export const TOOL_LABELS: Readonly<Record<string, string>> = {
   sticky: "Sticky",
   connector: "Connector",
   frame: "Frame",
+  lasso: "Lasso",
 };
 
 /** The toolbar: one button per registered tool, pressed on the active one, then the example's own controls. */

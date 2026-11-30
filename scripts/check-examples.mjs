@@ -1547,6 +1547,140 @@ try {
     await page.screenshot({ path: join(out, "canvas-features.png") });
   }
 
+  // The editing batch on a fresh features board: duplicate and undo/redo, the system clipboard,
+  // scaling a group by its union box, align, the lasso, and resizing a turned shape on its own axes.
+  const editPage = await openBoard("canvas-features");
+  if (editPage.boardBox === null) {
+    check("the features board reopens for the editing checks", false);
+  } else {
+    const { boardBox: eb, tool, within } = editPage;
+    const read = async () => {
+      await page.waitForTimeout(80);
+      return JSON.parse((await within('[data-example="features-state"]').textContent()) ?? "{}");
+    };
+    const find = (facts, id) => facts.elements.find((entry) => entry.id === id);
+    let facts = await read();
+    const camera = facts.camera;
+    // World point → page point through the board's camera.
+    const toPage = (x, y) => [eb.x + x * camera.scale + camera.offset.x, eb.y + y * camera.scale + camera.offset.y];
+    const pressAt = async (x, y, modifiers = []) => {
+      for (const key of modifiers) await page.keyboard.down(key);
+      await page.mouse.move(...toPage(x, y));
+      await page.mouse.down();
+      await page.mouse.up();
+      for (const key of modifiers) await page.keyboard.up(key);
+    };
+    const dragWorld = async (from, to, modifiers = []) => {
+      for (const key of modifiers) await page.keyboard.down(key);
+      await page.mouse.move(...toPage(...from));
+      await page.mouse.down();
+      await page.mouse.move(...toPage(...to), { steps: 8 });
+      await page.mouse.up();
+      for (const key of modifiers) await page.keyboard.up(key);
+    };
+    const count = (state) => state.elements.length;
+    const start = count(facts);
+
+    // Duplicate the loose shape, then undo and redo the duplicate by keyboard.
+    await pressAt(430, 295);
+    await tool("Duplicate").click();
+    facts = await read();
+    const copyId = facts.selected[0];
+    check(
+      "Duplicate adds an offset copy and selects it",
+      count(facts) === start + 1 && copyId !== "loose" && find(facts, copyId)?.bounds.x === find(facts, "loose").bounds.x + 16,
+      JSON.stringify(facts.selected),
+    );
+    // Focus without scrolling, so the board's page position stays the one measured above.
+    await editPage.board.evaluate((node) => node.focus({ preventScroll: true }));
+    await page.keyboard.press("Control+z");
+    facts = await read();
+    check("Ctrl+Z undoes the duplicate", count(facts) === start, String(count(facts)));
+    await page.keyboard.press("Control+Shift+z");
+    facts = await read();
+    check("Ctrl+Shift+Z redoes it", count(facts) === start + 1, String(count(facts)));
+    await page.keyboard.press("Control+z");
+
+    // The system clipboard: a copy event carries the payload, a paste event inserts it.
+    await pressAt(430, 295);
+    // Focus without scrolling, so the board's page position stays the one measured above.
+    await editPage.board.evaluate((node) => node.focus({ preventScroll: true }));
+    const pasted = await page.evaluate((type) => {
+      const data = new DataTransfer();
+      document.dispatchEvent(new ClipboardEvent("copy", { clipboardData: data, bubbles: true, cancelable: true }));
+      const text = data.getData(type);
+      document.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+      return text.length;
+    }, "application/x-ui-kit-canvas+json");
+    facts = await read();
+    check("a copy event writes the payload and a paste event inserts it", pasted > 0 && count(facts) === start + 1, String(pasted) + " / " + String(count(facts)));
+    await page.keyboard.press("Control+z");
+
+    // Scale the pair by its group's union box: both members grow by the same factor.
+    facts = await read();
+    const pairA = find(facts, "pair-a").bounds;
+    const pairB = find(facts, "pair-b").bounds;
+    const union = { x: pairA.x, y: pairA.y, right: pairB.x + pairB.width, bottom: pairB.y + pairB.height };
+    await pressAt(pairA.x + 20, pairA.y + 20);
+    await dragWorld([union.right, union.bottom], [union.right + (union.right - union.x) / 2, union.bottom + 10]);
+    facts = await read();
+    const grownA = find(facts, "pair-a").bounds;
+    const grownB = find(facts, "pair-b").bounds;
+    check(
+      "a group's handle scales its members with the union box",
+      Math.abs(grownA.width / pairA.width - 1.5) < 0.02 && Math.abs(grownB.width / pairB.width - 1.5) < 0.02 && Math.abs(grownA.x - pairA.x) < 1e-6,
+      JSON.stringify({ grownA, grownB }),
+    );
+
+    // Align left: the loose shape and the turned one share a left edge afterwards.
+    await pressAt(430, 295);
+    await pressAt(610, 270, ["Shift"]);
+    await tool("Align left").click();
+    facts = await read();
+    check("Align left lines the selection up on its leftmost edge", find(facts, "loose").bounds.x === find(facts, "spin").bounds.x, JSON.stringify([find(facts, "loose").bounds, find(facts, "spin").bounds]));
+    // The button took focus; the undo key goes to the board.
+    await editPage.board.evaluate((node) => node.focus({ preventScroll: true }));
+    await page.keyboard.press("Control+z");
+    facts = await read();
+    check("Ctrl+Z undoes the alignment as one step", find(facts, "spin").bounds.x === 559 && find(facts, "loose").bounds.x === 379, JSON.stringify(find(facts, "spin").bounds));
+
+    // The lasso: a path round the loose shape and the turned one selects exactly those two.
+    await tool("Lasso").click();
+    facts = await read();
+    const loose = find(facts, "loose").bounds;
+    const spin = find(facts, "spin").bounds;
+    const left = Math.min(loose.x, spin.x) - 10;
+    const top = Math.min(loose.y, spin.y) - 10;
+    const right = Math.max(loose.x + loose.width, spin.x + spin.width) + 10;
+    const bottom = Math.max(loose.y + loose.height, spin.y + spin.height) + 10;
+    await page.mouse.move(...toPage(left, top));
+    await page.mouse.down();
+    for (const [x, y] of [[right, top], [right, bottom], [left, bottom], [left, top + 5]]) await page.mouse.move(...toPage(x, y), { steps: 6 });
+    await page.mouse.up();
+    facts = await read();
+    check("the lasso selects the elements whose centre it encloses", JSON.stringify([...facts.selected].sort()) === '["loose","spin"]', JSON.stringify(facts.selected));
+    await tool("Select").click();
+
+    // Turn the shape a quarter, then pull its own "e" handle, which now points down. A press on
+    // empty space first, so the press on the shape makes it the lone selection.
+    await pressAt(330, 380);
+    await pressAt(spin.x + spin.width / 2, spin.y + spin.height / 2);
+    const centre = [spin.x + spin.width / 2, spin.y + spin.height / 2];
+    await dragWorld([centre[0], spin.y - 24 / camera.scale], [centre[0] + 90, centre[1]]);
+    facts = await read();
+    const turned = find(facts, "spin");
+    const w = turned.w;
+    check("the rotate handle turned the shape before the resize", typeof w === "number", JSON.stringify(turned));
+    if (typeof w === "number") await dragWorld([centre[0], centre[1] + w / 2], [centre[0], centre[1] + w / 2 + 50]);
+    facts = await read();
+    const resized = find(facts, "spin");
+    check(
+      "a turned shape resizes along its own axis",
+      Math.abs((resized.angle ?? 0) - Math.PI / 2) < 0.02 && Math.abs(resized.w - (w + 50)) < 1 && Math.abs(resized.bounds.height - (w + 50)) < 1,
+      JSON.stringify({ before: turned, after: resized }),
+    );
+  }
+
   // Composable behavior probes: the bindings themselves in real layout and with real focus,
   // not behind a primitive. jsdom proves the event contracts; this page proves the facts only
   // Chrome can supply: pointer coordinates, focus traversal and text layout.
@@ -1715,5 +1849,5 @@ if (failures.length > 0) {
   for (const failure of failures) console.error("  - " + failure);
   process.exit(1);
 }
-console.log("examples: the gallery, a kanban drag between columns, a handle-only drag, a layout morph, a sortable reorder, a launch throw, a cancelled layout pass, the canvas camera and its scrollbars, the two-axis sheet, the canvas board, and its connectors (anchors, curves, obstacle avoidance, labels and port snapping), text, export and picture pages (crop, mask, filter), the features board (frames, groups, rotation, snapping, z-order, keyboard, presence, zoom to fit), and the composable behavior probes all work in Chrome");
+console.log("examples: the gallery, a kanban drag between columns, a handle-only drag, a layout morph, a sortable reorder, a launch throw, a cancelled layout pass, the canvas camera and its scrollbars, the two-axis sheet, the canvas board, and its connectors (anchors, curves, obstacle avoidance, labels and port snapping), text, export and picture pages (crop, mask, filter), the features board (frames, groups, rotation, snapping, z-order, keyboard, presence, zoom to fit, clipboard, undo, align, lasso, scaling and turned resize), and the composable behavior probes all work in Chrome");
 console.log("screenshots: test-results/engine-examples/");

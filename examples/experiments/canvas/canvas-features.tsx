@@ -1,6 +1,16 @@
-import { useEffect, useState, type JSX } from "react";
-import { canvasTools, createPresenceLayer, frameTool, turnedBox, withPresence } from "@ui-kit/canvas";
-import type { AccessibleNode, CanvasRotation, ElementTraits, PresenceLayer, PresencePeer } from "@ui-kit/canvas";
+import { useEffect, useRef, useState, type JSX } from "react";
+import {
+  CANVAS_CLIPBOARD_TYPE,
+  canvasTools,
+  createPresenceLayer,
+  frameTool,
+  lassoTool,
+  parseClipboard,
+  serializeClipboard,
+  turnedBox,
+  withPresence,
+} from "@ui-kit/canvas";
+import type { AccessibleNode, CanvasClipboard, CanvasRotation, ElementTraits, PresenceLayer, PresencePeer } from "@ui-kit/canvas";
 import type { Point, Rect } from "@ui-kit/core";
 import type { Experiment } from "../types";
 import { BoardReadout, BoardStage, ToolBar } from "./support/board-chrome";
@@ -72,7 +82,17 @@ const rotation: CanvasRotation<BoardElement> = {
     return turnedBox(centreOf(element.bounds), w, h, angle);
   },
   fields: (element) => natural(element),
+  frame: (element) => ({ centre: centreOf(element.bounds), ...sizeOf(element) }),
+  resize: (element, frame) => ({
+    bounds: turnedBox(frame.centre, frame.width, frame.height, element.angle ?? 0),
+    fields: { w: frame.width, h: frame.height },
+  }),
 };
+
+function sizeOf(element: BoardElement): { readonly width: number; readonly height: number } {
+  const { w, h } = natural(element);
+  return { width: w, height: h };
+}
 
 /** A turned shape is hit inside its turned box, not anywhere in its bounds. */
 function hitTest(element: BoardElement, world: Point): boolean {
@@ -149,7 +169,12 @@ export function FeaturesExperiment(): JSX.Element {
     shape: shapeFor,
     traits,
     isConnector: isConnectorElement,
-    tools: [...canvasTools<BoardElement>(), { factory: () => frameTool<BoardElement>(), keys: ["f"] }],
+    tools: [
+      ...canvasTools<BoardElement>(),
+      { factory: () => frameTool<BoardElement>(), keys: ["f"] },
+      { factory: () => lassoTool<BoardElement>(), keys: ["q"] },
+    ],
+    history: true,
     idPrefix: "el",
     initialLog: "drag a group or a frame, turn the shape on the right, or press Tab",
     noContextLog: "no 2d context here: the board needs a browser",
@@ -181,6 +206,44 @@ export function FeaturesExperiment(): JSX.Element {
     const timer = window.setTimeout(() => setPeers(presence.layer?.live() ?? []), Math.max(0, next - Date.now()) + 1);
     return () => window.clearTimeout(timer);
   });
+  // The last copied payload, for the Paste button; the keyboard goes through the system clipboard.
+  const copied = useRef<CanvasClipboard<BoardElement> | undefined>(undefined);
+  const liveRef = useRef(live);
+  liveRef.current = live;
+
+  useEffect(() => {
+    const canvas = session.canvasRef.current;
+    if (canvas === null) return undefined;
+    const onCopy = (event: ClipboardEvent, cut: boolean): void => {
+      if (window.document.activeElement !== canvas) return;
+      const current = liveRef.current;
+      const payload = cut ? current?.cut() : current?.copy();
+      if (payload === undefined || event.clipboardData === null) return;
+      copied.current = payload;
+      const text = serializeClipboard(payload);
+      event.clipboardData.setData(CANVAS_CLIPBOARD_TYPE, text);
+      event.clipboardData.setData("text/plain", text);
+      event.preventDefault();
+    };
+    const onPaste = (event: ClipboardEvent): void => {
+      if (window.document.activeElement !== canvas || event.clipboardData === null) return;
+      const text = event.clipboardData.getData(CANVAS_CLIPBOARD_TYPE) || event.clipboardData.getData("text/plain");
+      const payload = parseClipboard<BoardElement>(text);
+      if (payload === undefined) return;
+      liveRef.current?.paste(payload);
+      event.preventDefault();
+    };
+    const copy = (event: ClipboardEvent) => onCopy(event, false);
+    const cut = (event: ClipboardEvent) => onCopy(event, true);
+    window.document.addEventListener("copy", copy);
+    window.document.addEventListener("cut", cut);
+    window.document.addEventListener("paste", onPaste);
+    return () => {
+      window.document.removeEventListener("copy", copy);
+      window.document.removeEventListener("cut", cut);
+      window.document.removeEventListener("paste", onPaste);
+    };
+  }, [session.canvasRef]);
   const act = (run: () => boolean, word: string): void => {
     session.setLog(run() ? word : word + ": nothing to do");
     session.invalidate();
@@ -196,6 +259,7 @@ export function FeaturesExperiment(): JSX.Element {
       bounds: element.bounds,
       ...(element.parentId === undefined ? {} : { parentId: element.parentId }),
       ...(element.angle === undefined ? {} : { angle: element.angle }),
+      ...(element.w === undefined ? {} : { w: element.w, h: element.h }),
     };
   });
 
@@ -214,6 +278,31 @@ export function FeaturesExperiment(): JSX.Element {
           </button>
           <button type="button" className="board-tool" onClick={() => act(() => live?.arrange("back") ?? false, "to back")}>
             To back
+          </button>
+          <button type="button" className="board-tool" onClick={() => act(() => (copied.current = live?.copy()) !== undefined, "copied")}>
+            Copy
+          </button>
+          <button
+            type="button"
+            className="board-tool"
+            onClick={() => act(() => copied.current !== undefined && (live?.paste(copied.current).length ?? 0) > 0, "pasted")}
+          >
+            Paste
+          </button>
+          <button type="button" className="board-tool" onClick={() => act(() => (live?.duplicate().length ?? 0) > 0, "duplicated")}>
+            Duplicate
+          </button>
+          <button type="button" className="board-tool" onClick={() => act(() => live?.align("left") ?? false, "aligned left")}>
+            Align left
+          </button>
+          <button type="button" className="board-tool" onClick={() => act(() => live?.distribute("x") ?? false, "distributed")}>
+            Distribute
+          </button>
+          <button type="button" className="board-tool" onClick={() => act(session.undo, "undone")}>
+            Undo
+          </button>
+          <button type="button" className="board-tool" onClick={() => act(session.redo, "redone")}>
+            Redo
           </button>
           <button type="button" className="board-tool" onClick={session.reset}>
             Reset
@@ -276,6 +365,17 @@ export const experiment: Experiment = {
     "Click the board and press Tab: the selection walks the board in reading order, and the live region says where it is.",
     "Press Simulate peer: an orange cursor appears with a ghost of the shape they are dragging. Zoom to fit frames everything.",
   ],
-  uses: ["canvasTools", "frameTool", "turnedBox", "createPresenceLayer", "withPresence", "fitCamera", "useBoardSession"],
+  uses: [
+    "canvasTools",
+    "frameTool",
+    "lassoTool",
+    "turnedBox",
+    "createPresenceLayer",
+    "withPresence",
+    "fitCamera",
+    "serializeClipboard",
+    "parseClipboard",
+    "useBoardSession",
+  ],
   Component: FeaturesExperiment,
 };
