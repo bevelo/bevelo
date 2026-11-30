@@ -224,15 +224,19 @@ describe("canvas: the selection handles", () => {
     expect(strokes.slice(1)).toEqual(fills);
   });
 
-  it("several selected elements get the outline but no handles", () => {
+  it("several selected elements get their outlines, a box round the union, and handles on it", () => {
     const other: MemoryElement = { id: "b", order: "b", bounds: { x: 100, y: 100, width: 20, height: 20 } };
     const { ctx, calls } = recordingContext();
     const composed = composeRenderer(host, () => viewOf([element, other], ["a", "b"]), () => undefined);
     composed.renderer.drawOverlay?.(ctx, CAMERA);
-    // Two dashed outlines and nothing else: a group resize needs a group anchor policy that is
-    // not decided, so a group never grows handles.
-    expect(calls.filter((entry) => entry.call === "fillRect")).toHaveLength(0);
-    expect(calls.filter((entry) => entry.call === "strokeRect")).toHaveLength(2);
+    // The union is (10,10)-(120,120): 110 px a side at scale 1, long enough for edge handles too.
+    const fills = calls.filter((entry) => entry.call === "fillRect").map((entry) => entry.args);
+    expect(fills).toHaveLength(8);
+    expect(fills[0]).toEqual([6, 6, 8, 8]);
+    const strokes = calls.filter((entry) => entry.call === "strokeRect").map((entry) => entry.args);
+    // Two element outlines, the union box, then one stroke per handle.
+    expect(strokes).toHaveLength(11);
+    expect(strokes[2]).toEqual([10, 10, 110, 110]);
   });
 
   it("a selected id that no longer resolves paints nothing, handles included", () => {

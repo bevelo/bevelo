@@ -121,6 +121,8 @@ export interface ElementTraits {
   readonly linkable: boolean;
   /** Whether the element is a group or a frame (structure.ts). Absent for ordinary elements. */
   readonly container?: ContainerKind | undefined;
+  /** Whether resize handles are offered. The session sets it false for connectors, whose box is derived. */
+  readonly resizable?: boolean | undefined;
 }
 
 /** What overlays and tools may read. The document is read-only here. */

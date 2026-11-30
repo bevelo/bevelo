@@ -26,6 +26,7 @@ import type { CanvasCamera, CanvasElement, CanvasRenderer } from "./types";
 import type { CanvasTool, ToolView } from "./tool";
 import { NO_AREA } from "./geometry";
 import { rotateHandlePoint, ROTATE_HANDLE_RADIUS_PX } from "./rotation";
+import { handlePoints, handleTarget } from "./handles";
 
 /** The colour selection outlines are drawn in. The same blue canvas-board used. */
 export const SELECTION_COLOUR = "#93b4ff";
@@ -265,19 +266,18 @@ function drawSelection<T extends CanvasElement>(ctx: CanvasRenderingContext2D, c
     const { x, y, width, height } = element.bounds;
     ctx.strokeRect(x - inset, y - inset, width + inset * 2, height + inset * 2);
   }
-  // Handles belong to a lone selection only: multi-select resize needs a group anchor policy
-  // that is deliberately not decided yet, so a group gets an outline and no handles.
+  // The handles are the ones the select tool hit-tests (handles.ts): a lone box, a turned frame, or
+  // the union box of a selection whose members scale with it.
+  const target = handleTarget(view);
+  if (target?.kind === "selection") {
+    ctx.setLineDash([]);
+    ctx.strokeRect(target.box.x, target.box.y, target.box.width, target.box.height);
+  }
+  if (target !== undefined) drawHandles(ctx, scale, handlePoints(target, scale).map(([, point]) => point));
   if (ids.length !== 1) return;
   const first = ids[0];
   const only = first === undefined ? undefined : view.document.get(first);
-  if (only === undefined) return;
-  // A locked element is outlined but has no handles: its box is not the tool's to change. A group
-  // has no box of its own to resize or turn.
-  const traits = view.traits(only);
-  if (traits.locked || traits.container === "group") return;
-  // A turned element has no corner handles: resizing it would need handles on its own axes.
-  const angle = view.rotation?.angleOf(only) ?? 0;
-  if (angle === 0) drawHandles(ctx, scale, only.bounds);
+  if (only === undefined || view.traits(only).locked) return;
   if (view.rotation?.canRotate(only) === true) drawRotateHandle(ctx, scale, only.bounds);
 }
 
@@ -306,7 +306,7 @@ function drawRotateHandle(ctx: CanvasRenderingContext2D, scale: number, bounds: 
  * test and its resize gesture both anchor to the bounds corner, and a handle drawn anywhere
  * else would sit where the gesture does not act.
  */
-function drawHandles(ctx: CanvasRenderingContext2D, scale: number, bounds: Rect): void {
+function drawHandles(ctx: CanvasRenderingContext2D, scale: number, points: readonly Point[]): void {
   const size = HANDLE_SIZE_PX / scale;
   const half = size / 2;
   // The outline set a dash above; a handle is solid, and a dash would survive into the next
@@ -315,8 +315,7 @@ function drawHandles(ctx: CanvasRenderingContext2D, scale: number, bounds: Rect)
   ctx.fillStyle = HANDLE_FILL;
   ctx.strokeStyle = SELECTION_COLOUR;
   ctx.lineWidth = (HANDLE_BORDER_PX * 2) / scale;
-  for (const corner of HANDLE_CORNERS) {
-    const anchor = cornerPoint(bounds, corner);
+  for (const anchor of points) {
     const x = anchor.x - half;
     const y = anchor.y - half;
     ctx.fillRect(x, y, size, size);

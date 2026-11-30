@@ -102,6 +102,11 @@ export type {
 export { normalizeAngle, rotateHandlePoint, rotationView, turnedBox, ROTATE_HANDLE_RADIUS_PX, ROTATE_OFFSET_PX, ROTATE_SNAP } from "./rotation";
 export type { CanvasRotation, RotationView } from "./rotation";
 
+export { handlePoint, isCorner, moveCentreInto, resizeBox, resizeTurned, scaleInto, turnedHandlePoint, RESIZE_HANDLES } from "./resize";
+export type { ResizeHandle, ResizeOptions, TurnedFrame } from "./resize";
+export { handlePoints, handleTarget, handleUnder, EDGE_HANDLE_MIN_PX } from "./handles";
+export type { HandleTarget } from "./handles";
+
 export { CANVAS_CLIPBOARD_TYPE, collectClipboard, parseClipboard, preparePaste, serializeClipboard } from "./clipboard";
 export type { CanvasClipboard, ClipboardReferences } from "./clipboard";
 

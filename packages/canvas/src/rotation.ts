@@ -18,6 +18,7 @@
 
 import type { Point, Rect } from "@ui-kit/core";
 import type { CanvasElement } from "./types";
+import type { TurnedFrame } from "./resize";
 
 /** The host's rotation policy. */
 export interface CanvasRotation<T extends CanvasElement> {
@@ -33,6 +34,13 @@ export interface CanvasRotation<T extends CanvasElement> {
    * as the press found it.
    */
   fields?(element: T, angle: number): Readonly<Record<string, unknown>>;
+  /**
+   * The element's unturned frame: centre, width and height. With {@link CanvasRotation.resize}, a
+   * turned element gets handles on its own axes.
+   */
+  frame?(element: T): TurnedFrame;
+  /** The painted box and the authored fields of the element resized to `frame`, at its current angle. */
+  resize?(element: T, frame: TurnedFrame): { readonly bounds: Rect; readonly fields: Readonly<Record<string, unknown>> };
 }
 
 /** Rotation as tools and overlays read it. */
@@ -40,6 +48,10 @@ export interface RotationView<T extends CanvasElement> {
   angleOf(element: T): number;
   /** The host's extra fields for an angle (see {@link CanvasRotation.fields}). */
   fieldsAt(element: T, angle: number): Readonly<Record<string, unknown>>;
+  /** The unturned frame, when the host can resize a turned element; otherwise `undefined`. */
+  frameOf(element: T): TurnedFrame | undefined;
+  /** The box and fields for a resized frame (only when {@link RotationView.frameOf} answers). */
+  resizeTo(element: T, frame: TurnedFrame): { readonly bounds: Rect; readonly fields: Readonly<Record<string, unknown>> };
   /** Whether the rotate handle is offered for this element. */
   canRotate(element: T): boolean;
   boundsAt(element: T, angle: number): Rect;
@@ -67,6 +79,11 @@ export function rotationView<T extends CanvasElement>(
     },
     boundsAt: (element, angle) => policy.bounds(element, angle),
     fieldsAt: (element, angle) => policy.fields?.(element, angle) ?? {},
+    frameOf: (element) => (policy.frame !== undefined && policy.resize !== undefined ? policy.frame(element) : undefined),
+    resizeTo: (element, frame) => {
+      if (policy.resize === undefined) throw new Error("rotation: the host policy has no resize");
+      return policy.resize(element, frame);
+    },
   };
 }
 

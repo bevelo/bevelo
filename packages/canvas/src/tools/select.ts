@@ -1,4 +1,4 @@
-// The select tool: pick elements, drag them, resize a lone selection by its corner handles, or
+// The select tool: pick elements, drag them, resize the selection by its handles (handles.ts), or
 // sweep a marquee to select many.
 //
 // Pressing on an element outside the selection replaces it with that element; pressing on one
@@ -27,14 +27,10 @@
 
 import { intersectRects } from "@ui-kit/core";
 import type { Point, Rect } from "@ui-kit/core";
-import {
-  cornerPoint,
-  HANDLE_CORNERS,
-  HANDLE_HIT_PX,
-  MIN_SIZE_PX,
-  SELECTION_COLOUR,
-} from "../compose";
-import type { HandleCorner } from "../compose";
+import { HANDLE_HIT_PX, MIN_SIZE_PX, SELECTION_COLOUR } from "../compose";
+import { handleTarget, handleUnder } from "../handles";
+import { moveCentreInto, resizeBox, resizeTurned, scaleInto } from "../resize";
+import type { ResizeHandle, ResizeOptions, TurnedFrame } from "../resize";
 import { NO_AREA, boxBetween, outset } from "../geometry";
 import type { GeometryField } from "../fields";
 import { orderBetween } from "../order";
@@ -48,25 +44,45 @@ import type { CanvasElement } from "../types";
 const MARQUEE_HALF_WIDTH = 1;
 
 /**
- * A resize in progress: the corner being dragged, the element's bounds when the gesture began,
- * and the element's id.
+ * A resize in progress. The new geometry is computed from the pointer's current position against
+ * the state the press found, so the press position itself is not kept.
  *
- * No "start point" field: the move handler computes the new box from the pointer's current
- * world position against `origin`, so the press position would be written and never read.
+ * - `box`: one unturned element. `written` collects the components the gesture has changed, so a
+ *   concurrent edit of another component survives and a cancel restores exactly what was written.
+ * - `turned`: one turned element resized on its own axes through the host's rotation policy.
+ * - `selection`: several elements (or a group's members) scaled with their union box. A turned
+ *   member cannot scale on the selection's axes, so it keeps its size and its centre follows.
  */
-interface ResizeGesture {
-  readonly handle: HandleCorner;
-  readonly origin: Rect;
-  readonly id: string;
-}
+type ResizeGesture<T extends CanvasElement> =
+  | { readonly kind: "box"; readonly id: string; readonly handle: ResizeHandle; readonly origin: Rect; readonly written: Set<GeometryField> }
+  | {
+      readonly kind: "turned";
+      readonly id: string;
+      readonly handle: ResizeHandle;
+      readonly element: T;
+      readonly frame: TurnedFrame;
+      readonly angle: number;
+    }
+  | {
+      readonly kind: "selection";
+      readonly handle: ResizeHandle;
+      readonly box: Rect;
+      readonly members: ReadonlyMap<string, { readonly bounds: Rect; readonly scalable: boolean }>;
+    };
 
-/** The components of `bounds` a handle moves. The opposite corner stays where it is. */
-const HANDLE_FIELDS: Readonly<Record<HandleCorner, readonly GeometryField[]>> = {
-  nw: ["x", "y", "width", "height"],
-  ne: ["y", "width", "height"],
-  sw: ["x", "width", "height"],
-  se: ["width", "height"],
-};
+/** The components a box resize changes, for a handle and the modifiers held. */
+function resizeFields(handle: ResizeHandle, options: ResizeOptions): GeometryField[] {
+  const movesX = handle.includes("e") || handle.includes("w");
+  const movesY = handle.includes("n") || handle.includes("s");
+  const aspect = options.keepAspect === true;
+  const centre = options.fromCentre === true;
+  const fields: GeometryField[] = [];
+  if (handle.includes("w") || centre || (aspect && !movesX)) fields.push("x");
+  if (handle.includes("n") || centre || (aspect && !movesY)) fields.push("y");
+  if (movesX || aspect) fields.push("width");
+  if (movesY || aspect) fields.push("height");
+  return fields;
+}
 
 /** Every geometry component: a rotation rewrites the whole turned box. */
 const ALL_FIELDS: readonly GeometryField[] = ["x", "y", "width", "height"];
@@ -138,60 +154,6 @@ function settleFrames<T extends CanvasElement>(ctx: ToolContext<T>, ids: readonl
   }
 }
 
-/** The corner whose handle a press lands on, or `undefined`. The closest corner wins a tie. */
-function handleAt(bounds: Rect, point: Point, radius: number): HandleCorner | undefined {
-  let best: HandleCorner | undefined;
-  let bestDistance = radius;
-  for (const corner of HANDLE_CORNERS) {
-    const anchor = cornerPoint(bounds, corner);
-    const distance = Math.hypot(point.x - anchor.x, point.y - anchor.y);
-    if (distance <= radius && (best === undefined || distance < bestDistance)) {
-      best = corner;
-      bestDistance = distance;
-    }
-  }
-  return best;
-}
-
-/**
- * The bounds a resize gesture writes: the two fields of the fixed anchor corner stay put, and
- * each moving edge is `fixed ± max(min, directed pointer − fixed)`.
- *
- * The `max` is the whole clamp. Directed toward the fixed edge, a pointer that crosses it goes
- * negative, `max` picks the minimum, and the edge freezes there — no swap, no mirror. The
- * minimum is world units (MIN_SIZE_PX / scale), measured on screen like every other
- * screen-constant threshold, so the handle never ends up smaller than the square it is drawn
- * on, whatever the zoom.
- */
-function resizedBounds(handle: HandleCorner, origin: Rect, pointer: Point, min: number): Rect {
-  switch (handle) {
-    case "nw": {
-      const right = origin.x + origin.width;
-      const bottom = origin.y + origin.height;
-      const x = right - Math.max(min, right - pointer.x);
-      const y = bottom - Math.max(min, bottom - pointer.y);
-      return { x, y, width: right - x, height: bottom - y };
-    }
-    case "ne": {
-      const bottom = origin.y + origin.height;
-      const width = Math.max(min, pointer.x - origin.x);
-      const y = bottom - Math.max(min, bottom - pointer.y);
-      return { x: origin.x, y, width, height: bottom - y };
-    }
-    case "sw": {
-      const right = origin.x + origin.width;
-      const x = right - Math.max(min, right - pointer.x);
-      const height = Math.max(min, pointer.y - origin.y);
-      return { x, y: origin.y, width: right - x, height };
-    }
-    case "se": {
-      const width = Math.max(min, pointer.x - origin.x);
-      const height = Math.max(min, pointer.y - origin.y);
-      return { x: origin.x, y: origin.y, width, height };
-    }
-  }
-}
-
 /** Creates a select tool. Each session gets its own, so two sessions never share a gesture. */
 export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
   // The world point the drag started at, and each dragged element's bounds at that point.
@@ -210,7 +172,7 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
   let marquee: { readonly start: Point; end: Point } | undefined;
   // Where the marquee painted last frame — the claim has to include it or a shrinking sweep
   // leaves its old outline outside the new claim (the same trail the shape tool had).
-  let resize: ResizeGesture | undefined;
+  let resize: ResizeGesture<T> | undefined;
   // A rotation: the element as the press found it, the centre it turns about, and the pointer's
   // starting angle about that centre.
   let turn:
@@ -247,16 +209,30 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
             return;
           }
         }
-        // A group has no box of its own to resize: its bounds are its members'. A turned element has
-        // no corner handles.
-        const turned = selected !== undefined && (ctx.rotation?.angleOf(selected) ?? 0) !== 0;
-        if (selected !== undefined && !turned && !ctx.traits(selected).locked && ctx.traits(selected).container !== "group") {
-          const corner = handleAt(selected.bounds, event.world, HANDLE_HIT_PX / ctx.camera.scale);
-          if (corner !== undefined) {
-            resize = { handle: corner, origin: selected.bounds, id: selected.id };
-            return;
+      }
+      // The resize handles of the selection (handles.ts), whatever it is: one box, one turned
+      // element, or a selection that scales as a whole.
+      const target = handleTarget(ctx);
+      const handle = target === undefined ? undefined : handleUnder(target, event.world, HANDLE_HIT_PX / ctx.camera.scale, ctx.camera.scale);
+      if (target !== undefined && handle !== undefined) {
+        if (target.kind === "box") {
+          resize = { kind: "box", id: target.element.id, handle, origin: target.box, written: new Set() };
+        } else if (target.kind === "turned") {
+          resize = { kind: "turned", id: target.element.id, handle, element: target.element, frame: target.frame, angle: target.angle };
+        } else {
+          const members = new Map<string, { bounds: Rect; scalable: boolean }>();
+          for (const root of target.roots) {
+            for (const id of [root.id, ...ctx.structure.descendantsOf(root.id)]) {
+              const element = id === root.id ? root : ctx.document.get(id);
+              if (element === undefined || ctx.traits(element).locked) continue;
+              // A group's box is its members'; it is never written itself.
+              if (ctx.traits(element).container === "group") continue;
+              members.set(id, { bounds: element.bounds, scalable: (ctx.rotation?.angleOf(element) ?? 0) === 0 });
+            }
           }
+          resize = { kind: "selection", handle, box: target.box, members };
         }
+        return;
       }
       // ② The element beneath the press: select, then drag the whole selection.
       const pressed = ctx.engine.hitAt(event.screen);
@@ -316,12 +292,31 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
         // One write per move, like a drag. An element deleted mid-gesture is dropped silently:
         // there is nothing left worth writing, and no origin to restore to a document that no
         // longer holds it.
+        const options: ResizeOptions = { min: MIN_SIZE_PX / ctx.camera.scale, keepAspect: event.shiftKey, fromCentre: event.altKey };
+        if (resize.kind === "selection") {
+          const next = resizeBox(resize.box, resize.handle, event.world, options);
+          for (const [id, member] of resize.members) {
+            if (ctx.document.get(id) === undefined) continue;
+            const box = member.scalable ? scaleInto(member.bounds, resize.box, next) : moveCentreInto(member.bounds, resize.box, next);
+            writeFields(ctx, id, box, ALL_FIELDS);
+          }
+          return;
+        }
         if (ctx.document.get(resize.id) === undefined) {
           resize = undefined;
           return;
         }
-        const min = MIN_SIZE_PX / ctx.camera.scale;
-        writeFields(ctx, resize.id, resizedBounds(resize.handle, resize.origin, event.world, min), HANDLE_FIELDS[resize.handle]);
+        if (resize.kind === "turned") {
+          const rotation = ctx.rotation;
+          if (rotation === undefined) return;
+          const frame = resizeTurned(resize.frame, resize.angle, resize.handle, event.world, options);
+          const result = rotation.resizeTo(resize.element, frame);
+          for (const [field, value] of Object.entries(result.fields)) ctx.document.set(resize.id, field, value);
+          writeFields(ctx, resize.id, result.bounds, ALL_FIELDS);
+          return;
+        }
+        for (const field of resizeFields(resize.handle, options)) resize.written.add(field);
+        writeFields(ctx, resize.id, resizeBox(resize.origin, resize.handle, event.world, options), [...resize.written]);
         return;
       }
       if (drag !== undefined) {
@@ -402,8 +397,18 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
         return true;
       }
       if (resize !== undefined) {
-        // A cancelled resize puts the element back at the bounds the press found it with.
-        writeFields(ctx, resize.id, resize.origin, HANDLE_FIELDS[resize.handle]);
+        // A cancelled resize puts back what the press found.
+        if (resize.kind === "box") {
+          writeFields(ctx, resize.id, resize.origin, [...resize.written]);
+        } else if (resize.kind === "turned") {
+          const origin = resize.element as unknown as Record<string, unknown>;
+          for (const field of Object.keys(ctx.rotation?.resizeTo(resize.element, resize.frame).fields ?? {})) {
+            ctx.document.set(resize.id, field, origin[field]);
+          }
+          writeFields(ctx, resize.id, resize.element.bounds, ALL_FIELDS);
+        } else {
+          for (const [id, member] of resize.members) writeFields(ctx, id, member.bounds, ALL_FIELDS);
+        }
         resize = undefined;
         return true;
       }

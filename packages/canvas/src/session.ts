@@ -332,6 +332,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
       editable: host.editable,
       linkable: host.linkable && !connector,
       container: host.container,
+      resizable: host.resizable !== false && !connector,
     };
   };
 
