@@ -479,6 +479,7 @@
           "INK_PRECISION",
           "drawConnector",
           "drawTextBlock",
+          "layoutText",
           "drawImage"
         ]
       },
@@ -493,9 +494,11 @@
       {
         "id": "canvas.export",
         "status": "owned",
-        "summary": "renderToBitmap: one render of a document into a standalone PNG bitmap through the host's own renderer \u2014 the document only, never the session overlay. The camera transform bakes the bounds' origin and padding into its offset (bitmap = scale \u00b7 world + offset) and the same camera is declared to the renderer and returned. Bounds default to the union of every element; padding, scale and background are explicit; a side past core's MAX_BACKING_SIDE, an unusable padding or scale, and empty bounds without an explicit rect are named errors. The DOM is touched only inside the default canvas factory, so importing the module in DOM-less Node is safe; tests and workers inject their own factory.",
+        "summary": "renderToBitmap: one render of a document into a standalone PNG bitmap through the host's own renderer \u2014 the document only, never the session overlay. The camera transform bakes the bounds' origin and padding into its offset (bitmap = scale \u00b7 world + offset) and the same camera is declared to the renderer and returned. Bounds default to the union of every element; padding, scale and background are explicit; a side past core's MAX_BACKING_SIDE, an unusable padding or scale, and empty bounds without an explicit rect are named errors. The DOM is touched only inside the default canvas factory, so importing the module in DOM-less Node is safe; tests and workers inject their own factory. renderToSvg runs the same renderer into createSvgContext, a recording 2D context that writes SVG (paths, rects, text, images, clip groups, feDropShadow for shadows, CSS filter groups) under the same bounds, padding, scale and background rules, and throws naming any context member it does not implement.",
         "exports": [
-          "renderToBitmap"
+          "renderToBitmap",
+          "renderToSvg",
+          "createSvgContext"
         ]
       },
       {
