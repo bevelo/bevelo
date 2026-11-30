@@ -148,6 +148,9 @@ export type { PresenceLayer, PresenceOptions, PresencePeer, PresencePending } fr
 export { boundsOfElements, documentBounds, fitCamera, FIT_CAMERA_DEFAULTS } from "./camera-fit";
 export type { FitCameraOptions } from "./camera-fit";
 
+export { drawMinimap, minimapCamera, minimapLayout, MINIMAP_PADDING_PX } from "./minimap";
+export type { MinimapLayout, MinimapStyle } from "./minimap";
+
 export { createTextEditor } from "./text-edit";
 export type { CanvasTextEditor, CanvasTextEditorOptions } from "./text-edit";
 
