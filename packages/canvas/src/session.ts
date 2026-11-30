@@ -53,6 +53,8 @@ import type { CanvasRotation } from "./rotation";
 import { SNAP_THRESHOLD_PX } from "./snap";
 import { accessibleOutline, readingOrder } from "./a11y";
 import { collectClipboard, preparePaste } from "./clipboard";
+import { alignBoxes, distributeBoxes } from "./align";
+import type { AlignMode, Placement } from "./align";
 import type { CanvasClipboard } from "./clipboard";
 import type { AccessibleNode } from "./a11y";
 import type { SnapView } from "./tool";
@@ -244,6 +246,10 @@ export interface CanvasSession<T extends CanvasElement = CanvasElement> {
   paste(payload: CanvasClipboard<T>, options?: { readonly at?: Point }): readonly string[];
   /** Copies and pastes the selection in one step. Key: Ctrl/Cmd+D. */
   duplicate(): readonly string[];
+  /** Aligns the selected elements (align.ts). A container moves with its members. Returns whether anything moved. */
+  align(mode: AlignMode): boolean;
+  /** Spaces three or more selected elements evenly along an axis. Returns whether anything moved. */
+  distribute(axis: "x" | "y"): boolean;
   /** Releases the engine. Terminal. The session attaches no listeners of its own, so there are none to remove. */
   destroy(): void;
 }
@@ -725,6 +731,46 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     return payload === undefined ? [] : paste(payload);
   };
 
+  /** Moves each placed root and its members by the same offset, one write per changed component. */
+  const place = (placement: Placement, word: string): boolean => {
+    for (const [id, at] of placement) {
+      const root = document.get(id);
+      if (root === undefined) continue;
+      const dx = at.x - root.bounds.x;
+      const dy = at.y - root.bounds.y;
+      for (const member of [id, ...structure.descendantsOf(id)]) {
+        const element = document.get(member);
+        if (element === undefined || traitsOf(element).locked || structure.containerOf(member) === "group") continue;
+        if (dx !== 0) document.set(member, "x", element.bounds.x + dx);
+        if (dy !== 0) document.set(member, "y", element.bounds.y + dy);
+      }
+    }
+    if (placement.size > 0) say(word);
+    return placement.size > 0;
+  };
+
+  /** The selected roots that can move, with their boxes. A member whose container is also selected moves with it. */
+  const movableBoxes = (): Map<string, Rect> => {
+    const chosen = new Set(liveSelection());
+    const insideChosen = (id: string): boolean => {
+      for (let parent = structure.parentOf(id); parent !== undefined; parent = structure.parentOf(parent)) {
+        if (chosen.has(parent)) return true;
+      }
+      return false;
+    };
+    return new Map(
+      [...chosen]
+        .filter((id) => !insideChosen(id))
+        .map((id) => document.get(id))
+        .filter((element): element is T => element !== undefined && !traitsOf(element).locked && options.isConnector?.(element) !== true)
+        .map((element) => [element.id, element.bounds]),
+    );
+  };
+
+  const align = (mode: AlignMode): boolean => (destroyed ? false : place(alignBoxes(movableBoxes(), mode), `Aligned ${mode}`));
+  const distribute = (axis: "x" | "y"): boolean =>
+    destroyed ? false : place(distributeBoxes(movableBoxes(), axis), axis === "x" ? "Distributed horizontally" : "Distributed vertically");
+
   const arrange = (mode: ArrangeMode): boolean => {
     if (destroyed) return false;
     const chosen = new Set(
@@ -894,6 +940,8 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     cut,
     paste,
     duplicate,
+    align,
+    distribute,
     outline: () => accessibleOutline(document, structure, (element) => options.describe?.(element) ?? "element"),
     destroy,
   };

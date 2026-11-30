@@ -108,6 +108,9 @@ export type { ResizeHandle, ResizeOptions, TurnedFrame } from "./resize";
 export { handlePoints, handleTarget, handleUnder, EDGE_HANDLE_MIN_PX } from "./handles";
 export type { HandleTarget } from "./handles";
 
+export { alignBoxes, distributeBoxes } from "./align";
+export type { AlignMode, Placement } from "./align";
+
 export { CANVAS_CLIPBOARD_TYPE, collectClipboard, parseClipboard, preparePaste, serializeClipboard } from "./clipboard";
 export type { CanvasClipboard, ClipboardReferences } from "./clipboard";
 
