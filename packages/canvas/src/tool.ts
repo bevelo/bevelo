@@ -42,6 +42,13 @@ export interface CanvasPointerEvent {
   readonly altKey: boolean;
   readonly ctrlKey: boolean;
   readonly metaKey: boolean;
+  /**
+   * The DOM pressure, 0..1, when the host passed one. A mouse reports 0.5 while a button is down and
+   * a pen its real pressure, so a tool that draws with it reads `pointerType` before trusting it.
+   */
+  readonly pressure?: number | undefined;
+  /** The DOM pointer type ("mouse", "pen", "touch"), when the host passed one. */
+  readonly pointerType?: string | undefined;
 }
 
 /** Keyboard input. `key` is the DOM KeyboardEvent.key value. Delivered only by the host from the focused canvas. */
@@ -59,7 +66,9 @@ export interface CanvasKeyEvent {
  * stroke included, and always has positive width and height. `box` is the geometric box a rect or
  * ellipse outlines, inset from `bounds` by strokeWidth/2 on each side, so the host can draw the
  * shape without recomputing it. A sticky's `at` is its top-left corner: the card is fixed-size,
- * so a press carries no drag geometry.
+ * so a press carries no drag geometry. An ink intent's points carry `pressure` only when it varies
+ * along the stroke; such a stroke is drawn as an outline, and its `bounds` are the outline's
+ * (`strokeBounds(points, strokeWidth, true)`).
  */
 export type ToolIntent =
   | { readonly kind: "rect" | "ellipse"; readonly box: Rect; readonly strokeWidth: number; readonly bounds: Rect }

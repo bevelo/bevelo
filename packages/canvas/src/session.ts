@@ -65,6 +65,10 @@ export interface PointerLike {
   readonly altKey: boolean;
   readonly ctrlKey: boolean;
   readonly metaKey: boolean;
+  /** The DOM `PointerEvent.pressure`, 0..1. Optional: a host without it gets velocity-simulated ink. */
+  readonly pressure?: number | undefined;
+  /** The DOM `PointerEvent.pointerType`. Optional, as `pressure` is. */
+  readonly pointerType?: string | undefined;
 }
 
 /** Where the canvas sits on the page: its border box's origin and its border widths. */
@@ -536,6 +540,9 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
       altKey: event.altKey,
       ctrlKey: event.ctrlKey,
       metaKey: event.metaKey,
+      // Copied only when present, so a host without them hands tools the same event it always did.
+      ...(event.pressure === undefined ? {} : { pressure: event.pressure }),
+      ...(event.pointerType === undefined ? {} : { pointerType: event.pointerType }),
     };
     const tool = registry.activeTool();
     try {
