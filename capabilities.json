@@ -551,9 +551,9 @@
         ]
       },
       {
-        "id": "canvas.connector.follow",
+        "id": "canvas.connector.derive",
         "status": "owned",
-        "summary": "deriveConnectors computes derived connector bounds in step with endpoints and anchors cleanly as a pure derivation pass.",
+        "summary": "deriveConnectors is a document view in which every connector's bounds are solved from its endpoints and anchors on read and never written, so no replica writes derived data. A geometry write to a connector is dropped, a dangling connector keeps its stored bounds, and a connector survives its endpoint's removal and reattaches when the endpoint returns. The session uses it whenever the host passes isConnector.",
         "exports": [
           "deriveConnectors"
         ]
