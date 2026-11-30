@@ -83,7 +83,7 @@ function covered(component, testFiles, testDir) {
       const content = readFileSync(join(testDir, file), "utf8");
       // references like src/accordion, src/accordion.svelte, ./accordion, or the
       // component tag in a mount/template string
-      const terminator = "(\\.|\\s|\"|'|`|/)";
+      const terminator = "(-parts)?(\\.|\\s|\"|'|`|/)";
       return new RegExp("(src/|\\./|elements/)" + base + terminator).test(content)
         || new RegExp("\\b" + base + "\\.(svelte|tsx|ts)").test(content);
     } catch {

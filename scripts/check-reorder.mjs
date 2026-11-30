@@ -60,7 +60,7 @@ const MIME = {
 const work = mkdtempSync(join(tmpdir(), "ui-kit-reorder-"));
 const entry = join(work, "entry.ts");
 const configPath = join(work, "vite.config.ts");
-writeFileSync(entry, 'export { create, update } from ' + JSON.stringify(join(root, "packages/core/src/render.ts")) + ";\n");
+writeFileSync(entry, 'export { create, update } from ' + JSON.stringify(join(root, "packages/web/src/strict/render.ts")) + ";\n");
 writeFileSync(
   configPath,
   [

@@ -36,11 +36,9 @@ function exportedNames(text) {
   return names;
 }
 
-// Two subpaths exist to be renamed at the root, on purpose: `./render` exports the
-// primitive operations under the names the renderer uses internally, and `./switch`
-// exports the component under its own name while the root calls it switchControl
-// because `switch` is reserved. Both are allowlisted here rather than renamed.
-const RENAMED_SUBPATHS = new Set(["core:./render", "core:./switch"]);
+// `./switch` exports the component under its own name while the root calls it switchControl
+// because `switch` is reserved.
+const RENAMED_SUBPATHS = new Set(["core:./switch"]);
 
 const problems = [];
 const packages = ["core", "runtime", "motion", "dnd", "virtual", "date", "date-fns", "react", "web", "testing", "shortcuts", "icons", "styles", "canvas"];

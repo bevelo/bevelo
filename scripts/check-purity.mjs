@@ -90,18 +90,6 @@ const DOM_FREE_PRIMITIVES = [
 ];
 
 
-/**
- * The compatibility renderer is not a general core dependency. With the legacy
- * component runtime retired, the complete render seam is two modules: agent
- * observation (which reads the renderer's descriptions to observe live DOM)
- * and the root barrel's re-exports. Everything else in core must use the pure
- * description types or a strict primitive boundary.
- */
-const LEGACY_RENDER_SEAM = new Set([
-  join(packagesDir, "core/src/agent.ts"),
-  join(packagesDir, "core/src/index.ts"),
-]);
-
 const DOM_GLOBALS = [
   "document",
   "window",
@@ -211,19 +199,27 @@ for (const { file, bannedImports, allowedImports = [] } of DOM_FREE_PRIMITIVES) 
 }
 
 
-// The legacy renderer stays inside its declared seam. In particular, primitive
-// modules may not reach back into defineComponent or render.ts; doing so would
-// make the strict boundary depend on the system it replaces.
-for (const file of filesIn(join(packagesDir, "core/src"))) {
-  if (file.endsWith("/render.ts")) continue;
-  const specifiers = importsOf(readFileSync(file, "utf8"));
-  for (const specifier of specifiers) {
-    const legacyRenderer = specifier === "./render" || specifier === "../render";
-    if (legacyRenderer && !LEGACY_RENDER_SEAM.has(file)) {
-      problems.push(relative(root, file) + ": imports the legacy renderer outside its compatibility seam");
+/**
+ * Pure logic modules (`primitives/*-logic.ts`) remain DOM-free and isolated
+ * from DOM binding packages so `SlotDefinition.bind` can evolve inside primitive
+ * shells without leaking browser globals into pure state math.
+ */
+for (const file of filesIn(join(packagesDir, "core/src/primitives"))) {
+  if (!file.endsWith("-logic.ts")) continue;
+  const source = readFileSync(file, "utf8");
+  const stripped = stripComments(source);
+  for (const global of DOM_GLOBALS) {
+    if (new RegExp("\\b" + global + "\\b").test(stripped)) {
+      problems.push(relative(root, file) + ": pure primitive logic references " + global);
     }
-    if (file.includes("/primitives/") && (specifier === "../component" || specifier === "../render")) {
-      problems.push(relative(root, file) + ": primitive imports the legacy component/render system");
+  }
+  for (const specifier of importsOf(source)) {
+    if (
+      specifier === "@ui-kit/dom" ||
+      specifier.startsWith("@ui-kit/dom/") ||
+      specifier.startsWith("../bindings/")
+    ) {
+      problems.push(relative(root, file) + ": pure primitive logic imports DOM binding " + specifier);
     }
   }
 }
@@ -247,4 +243,4 @@ if (problems.length > 0) {
   for (const problem of problems) console.error("  - " + problem);
   process.exit(1);
 }
-console.log("purity: pure code touches no DOM; legacy render access is confined to its compatibility seam");
+console.log("purity: pure modules, *-logic.ts helpers, and DOM-free primitives touch no DOM");
