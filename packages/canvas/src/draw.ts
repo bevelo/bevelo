@@ -24,6 +24,8 @@
 import type { Point, Rect } from "@ui-kit/core";
 import { arrowTriangles } from "./connector";
 import type { ConnectorArrow } from "./connector";
+import { polygonBounds, strokeOutline } from "./ink-outline";
+import type { InkOutline, StrokeOutlineOptions } from "./ink-outline";
 
 /** A drop shadow, in world units throughout. */
 export interface CanvasShadow {
@@ -482,14 +484,31 @@ export function drawTextBlock(
 export interface InkPoint {
   readonly x: number;
   readonly y: number;
+  /**
+   * How hard the pen pressed, 0..1, with 0.5 the nominal width. Absent on a stroke of one width: a
+   * stroke whose points carry it is drawn as a filled outline (see {@link strokeOutline}).
+   */
+  readonly pressure?: number;
 }
 
 /** How a stroke is painted. */
 export interface InkStyle extends CanvasStyle {
-  /** Line cap for the stroke's ends; rounded is what a pen looks like. */
+  /** Line cap for the stroke's ends; rounded is what a pen looks like. Ignored by an outline. */
   readonly cap?: CanvasLineCap;
-  /** Line join between segments. */
+  /** Line join between segments. Ignored by an outline. */
   readonly join?: CanvasLineJoin;
+  /**
+   * Fill the stroke's variable-width outline instead of stroking its centre line. `true` takes the
+   * outline defaults; an object tunes them. The width is `strokeWidth` at pressure 0.5. Pass the same
+   * value to {@link strokeBounds} and {@link placedGeometry}, or the box will not match the paint.
+   */
+  readonly outline?: boolean | InkOutline;
+}
+
+/** The outline options a width and an `outline` argument stand for, or `undefined` for no outline. */
+function outlineOptionsOf(outline: boolean | InkOutline | undefined, width: number): StrokeOutlineOptions | undefined {
+  if (outline === undefined || outline === false) return undefined;
+  return outline === true ? { size: width } : { ...outline, size: width };
 }
 
 /**
@@ -503,6 +522,10 @@ export interface InkStyle extends CanvasStyle {
  * A stroke of one point is a dot: a zero-length path draws nothing with a round cap, so
  * it is filled as a circle of the stroke's own radius instead. Getting this wrong makes
  * the first dot of every pen stroke vanish, which reads as a dropped pointer sample.
+ *
+ * With `style.outline` the stroke is the filled polygon {@link strokeOutline} builds from the
+ * points and their pressure, in the stroke colour, so its width follows the pen. A tap is a
+ * filled circle there too, of the radius its pressure gives.
  */
 export function drawStroke(
   ctx: CanvasRenderingContext2D,
@@ -517,6 +540,22 @@ export function drawStroke(
 
   const first = points[0];
   if (first === undefined) return;
+
+  const outline = outlineOptionsOf(style.outline, strokeWidthOf(style));
+  if (outline !== undefined) {
+    // The outline is a closed polygon of straight edges, filled as it is: its vertices' box is the
+    // painted box, which is what strokeBounds returns for the same arguments.
+    const polygon = strokeOutline(points, outline);
+    const [start, ...rest] = polygon;
+    if (start === undefined) return;
+    ctx.beginPath();
+    ctx.moveTo(start.x, start.y);
+    for (const vertex of rest) ctx.lineTo(vertex.x, vertex.y);
+    ctx.closePath();
+    ctx.fillStyle = outlineColour(style) ?? "transparent";
+    ctx.fill();
+    return;
+  }
 
   if (points.length === 1) {
     // The same width rule as every other shape: a broken width is 1, not NaN — a NaN radius
@@ -1010,9 +1049,25 @@ export function decodeStroke(bytes: Uint8Array): readonly InkPoint[] {
  * exists because `bounds` must cover what is painted (a stroke's width is half its
  * painted extent outside its centre line). A zero-width or one-point stroke still gets a
  * positive box, which is what keeps it hit-testable and painted.
+ *
+ * With `outline` (the same value {@link drawStroke} is given), the box is the outline
+ * polygon's own: exactly what the fill paints, which can reach past the centre line by more
+ * than half the width where the pen pressed hard, and by less at a taper.
  */
-export function strokeBounds(points: readonly InkPoint[], strokeWidth: number): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } {
+export function strokeBounds(
+  points: readonly InkPoint[],
+  strokeWidth: number,
+  outline?: boolean | InkOutline,
+): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } {
   if (points.length === 0) return { x: 0, y: 0, width: 0, height: 0 };
+  const options = outlineOptionsOf(outline, strokeWidth);
+  if (options !== undefined) {
+    const box = polygonBounds(strokeOutline(points, options));
+    // A width of zero or a stroke of only broken samples paints nothing: the centre line's box,
+    // as the plain stroke answers for a zero width.
+    if (box !== undefined) return box;
+    return strokeBounds(points, 0);
+  }
   let minX = Number.POSITIVE_INFINITY;
   let minY = Number.POSITIVE_INFINITY;
   let maxX = Number.NEGATIVE_INFINITY;
@@ -1071,7 +1126,10 @@ export function placedGeometry(
   points: readonly InkPoint[],
   bounds: Rect,
   width: number,
+  outline?: boolean | InkOutline,
 ): InkPoint[] {
+  const options = outlineOptionsOf(outline, width);
+  if (options !== undefined) return placedOutline(points, bounds, width, options);
   const natural = strokeBounds(points, width);
   // The fast path is a full four-field equality, not an origin-only test: a resize that
   // happens to keep the origin (a "se" handle dragged, say) must scale, and an origin-only
@@ -1105,7 +1163,88 @@ export function placedGeometry(
   const sx = inner.width > 0 ? target.width / inner.width : 1;
   const sy = inner.height > 0 ? target.height / inner.height : 1;
   return points.map((point) => ({
+    ...point,
     x: target.x + (point.x - inner.x) * sx,
     y: target.y + (point.y - inner.y) * sy,
   }));
+}
+
+/** How far a painted box reaches past the centre line's box, per side. */
+interface Margins {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+/** The margins of a painted box around a centre box. */
+function marginsOf(painted: Rect, centre: Rect): Margins {
+  return {
+    left: centre.x - painted.x,
+    top: centre.y - painted.y,
+    right: painted.x + painted.width - (centre.x + centre.width),
+    bottom: painted.y + painted.height - (centre.y + centre.height),
+  };
+}
+
+/** One axis of a placement: the centre line's span inside the box, less the margins, or its centre when the margins do not fit. */
+function placedSpan(start: number, size: number, before: number, after: number): { start: number; size: number } {
+  const room = size - before - after;
+  if (room >= 0) return { start: start + before, size: room };
+  const share = before + after > 0 ? before / (before + after) : 0.5;
+  return { start: start + size * share, size: 0 };
+}
+
+/** The points mapped so their centre box fills `bounds` less the margins. A zero-span axis translates. */
+function mapInto(points: readonly InkPoint[], centre: Rect, bounds: Rect, margins: Margins): InkPoint[] {
+  const spanX = placedSpan(bounds.x, bounds.width, margins.left, margins.right);
+  const spanY = placedSpan(bounds.y, bounds.height, margins.top, margins.bottom);
+  const sx = centre.width > 0 ? spanX.size / centre.width : 1;
+  const sy = centre.height > 0 ? spanY.size / centre.height : 1;
+  return points.map((point) => ({
+    ...point,
+    x: spanX.start + (point.x - centre.x) * sx,
+    y: spanY.start + (point.y - centre.y) * sy,
+  }));
+}
+
+/** Rounds of margin correction an outline placement takes at most. Two settle a typical resize. */
+const PLACEMENT_ROUNDS = 8;
+
+/**
+ * {@link placedGeometry} for a stroke drawn as an outline.
+ *
+ * The outline's reach past the centre line is not one radius on every side: it is the pressure and
+ * the taper at whichever sample is outermost. So the margins are measured, not assumed: the points
+ * are mapped with the natural outline's margins, the mapped outline is measured, and the mapping is
+ * redone with the margins the mapped stroke really has. A move keeps every margin, so it lands in one
+ * round; a resize changes the normals a little, and the rounds settle it. The width does not scale,
+ * as with a plain stroke: only the centre line does.
+ */
+function placedOutline(points: readonly InkPoint[], bounds: Rect, width: number, options: StrokeOutlineOptions): InkPoint[] {
+  const natural = strokeBounds(points, width, options);
+  if (bounds.x === natural.x && bounds.y === natural.y && bounds.width === natural.width && bounds.height === natural.height) {
+    return [...points];
+  }
+  const centreOf = (list: readonly InkPoint[]): Rect | undefined =>
+    polygonBounds(list.filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y)));
+  const centre = centreOf(points);
+  if (centre === undefined) return [...points];
+  let margins = marginsOf(natural, centre);
+  let placed = mapInto(points, centre, bounds, margins);
+  for (let round = 1; round < PLACEMENT_ROUNDS; round += 1) {
+    const painted = polygonBounds(strokeOutline(placed, options));
+    const placedCentre = centreOf(placed);
+    if (painted === undefined || placedCentre === undefined) break;
+    const drift = Math.max(
+      Math.abs(painted.x - bounds.x),
+      Math.abs(painted.y - bounds.y),
+      Math.abs(painted.x + painted.width - (bounds.x + bounds.width)),
+      Math.abs(painted.y + painted.height - (bounds.y + bounds.height)),
+    );
+    if (drift <= 1e-9 * Math.max(1, Math.abs(bounds.x), Math.abs(bounds.y), bounds.width, bounds.height)) break;
+    margins = marginsOf(painted, placedCentre);
+    placed = mapInto(points, centre, bounds, margins);
+  }
+  return placed;
 }

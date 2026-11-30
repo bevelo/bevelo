@@ -151,6 +151,8 @@ export {
   placedGeometry,
   strokeBounds,
 } from "./draw";
+export { DEFAULT_PRESSURE, hasPressure, pressureOf, strokeOutline } from "./ink-outline";
+export type { InkOutline, StrokeOutlineOptions } from "./ink-outline";
 export type {
   CanvasImageCrop,
   CanvasImageFilter,
