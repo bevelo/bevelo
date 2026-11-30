@@ -957,6 +957,100 @@ try {
       gapBefore > 0 && gapAfter === 0,
       "gap " + String(gapBefore) + " -> " + String(gapAfter),
     );
+
+    // Obstacle avoidance, a label and port snapping, on the right-hand pair: two shapes joined by an
+    // elbow-avoid connector across a red wall at (500,270) 40x130. The wall's interior holds only its red
+    // fill, so a near-white pixel there is the connector's line. The route leaves both shapes' top edges and
+    // runs over the wall at y 258, and its label "over the wall" sits on the route's midpoint, just above it.
+    const nearWhiteIn = (x, y, w, h) =>
+      page.evaluate(
+        ({ id, x: left, y: top, w: width, h: height }) => {
+          const canvas = document.querySelector(`[data-example="${id}"] .board-canvas`);
+          if (!(canvas instanceof HTMLCanvasElement)) return -1;
+          const ctx = canvas.getContext("2d");
+          if (ctx === null) return -1;
+          const ratio = canvas.width / canvas.getBoundingClientRect().width;
+          const data = ctx.getImageData(Math.round(left * ratio), Math.round(top * ratio), Math.round(width * ratio), Math.round(height * ratio)).data;
+          let count = 0;
+          for (let index = 0; index < data.length; index += 4) {
+            const r = data[index] ?? 0;
+            const g = data[index + 1] ?? 0;
+            const b = data[index + 2] ?? 0;
+            if (r > 180 && g > 180 && b > 180 && Math.abs(r - b) < 30) count += 1;
+          }
+          return count;
+        },
+        { id: connectorsPage.id, x, y, w, h },
+      );
+    const wallInterior = [504, 274, 32, 122];
+    const crossingBefore = await nearWhiteIn(...wallInterior);
+    // The climb over the wall: the route leaves the left shape's top edge at x 410 and rises to y 258.
+    const climb = await nearWhiteIn(404, 264, 12, 28);
+    check("the elbow-avoid connector paints around the wall", climb > 0, "climb " + String(climb));
+    check("the elbow-avoid route does not cross the wall's interior", crossingBefore === 0, "interior " + String(crossingBefore));
+
+    // The label is drawn on a dark background above the line, and a click on it selects the connector.
+    const labelBand = [500, 249, 60, 6];
+    const labelBefore = await opaqueIn(...labelBand);
+    check("the connector's label paints its background on the route's midpoint", labelBefore > 0, String(labelBefore));
+    await connectorBoard.focus();
+    await page.keyboard.press("v");
+    await page.mouse.click(boardBox.x + 530, boardBox.y + 251);
+    await page.waitForTimeout(120);
+    const avoidEnds = await readout('[data-example="connector-ends"]');
+    check(
+      "a click on the label selects its connector",
+      String(avoidEnds).includes("da → db") && String(avoidEnds).includes("elbow-avoid") && String(avoidEnds).includes('label "over the wall"'),
+      String(avoidEnds),
+    );
+    await within('[data-example="connector-label"]').fill("");
+    await page.waitForTimeout(120);
+    const labelCleared = await opaqueIn(...labelBand);
+    const clearedEnds = await readout('[data-example="connector-ends"]');
+    check(
+      "clearing the label erases it, and the readout drops it",
+      labelCleared === 0 && !String(clearedEnds).includes("label"),
+      String(labelBefore) + " -> " + String(labelCleared) + ", " + String(clearedEnds),
+    );
+    await within('[data-example="connector-label"]').fill("ok");
+    await page.waitForTimeout(120);
+    const relabelled = await readout('[data-example="connector-ends"]');
+    check("the Label field writes the connector's label", String(relabelled).includes('label "ok"'), String(relabelled));
+
+    // The same sample is not blind: the next routing, straight, runs through the wall and lights its interior.
+    await tool("Route").click();
+    await page.waitForTimeout(120);
+    const crossingStraight = await nearWhiteIn(...wallInterior);
+    check(
+      "the wall sample sees a route that does cross it",
+      crossingStraight > 0,
+      "straight " + String(crossingStraight) + " vs avoid " + String(crossingBefore),
+    );
+
+    // Port snapping: a connector drawn from the top-left shape and released just inside the top edge of
+    // the dragged shape (459,154)-(521,206) snaps its end to that edge's midpoint. While the pointer is
+    // there the overlay marks the shape's ports; the ne marker sits just outside the shape's corner.
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(120);
+    const markerSpot = [522, 149, 4, 4];
+    const markerBefore = await opaqueIn(...markerSpot);
+    await tool("Connector").click();
+    await page.mouse.move(boardBox.x + 370, boardBox.y + 45);
+    await page.mouse.down();
+    await page.mouse.move(boardBox.x + 493, boardBox.y + 158, { steps: 8 });
+    await page.waitForTimeout(120);
+    const markerDuring = await opaqueIn(...markerSpot);
+    await page.mouse.up();
+    await page.waitForTimeout(120);
+    const markerAfter = await opaqueIn(...markerSpot);
+    check(
+      "the connector tool marks the hovered shape's ports while drawing",
+      markerBefore === 0 && markerDuring > 0 && markerAfter === 0,
+      String(markerBefore) + " -> " + String(markerDuring) + " -> " + String(markerAfter),
+    );
+    const snappedEnds = await readout('[data-example="connector-ends"]');
+    check("a release near an edge midpoint stores that anchor", String(snappedEnds).includes("to n"), String(snappedEnds));
+    await page.screenshot({ path: join(out, "canvas-connectors.png") });
   }
 
   // The text board: the Text tool opens the editor on the box it makes. Words typed into it paint at the
@@ -1529,5 +1623,5 @@ if (failures.length > 0) {
   for (const failure of failures) console.error("  - " + failure);
   process.exit(1);
 }
-console.log("examples: the gallery, a kanban drag between columns, a handle-only drag, a layout morph, a sortable reorder, a launch throw, a cancelled layout pass, the canvas camera and its scrollbars, the two-axis sheet, the canvas board, and its connectors (anchors and curves), text, export and picture pages (crop, mask, filter), the features board (frames, groups, rotation, snapping, z-order, keyboard), and the composable behavior probes all work in Chrome");
+console.log("examples: the gallery, a kanban drag between columns, a handle-only drag, a layout morph, a sortable reorder, a launch throw, a cancelled layout pass, the canvas camera and its scrollbars, the two-axis sheet, the canvas board, and its connectors (anchors, curves, obstacle avoidance, labels and port snapping), text, export and picture pages (crop, mask, filter), the features board (frames, groups, rotation, snapping, z-order, keyboard), and the composable behavior probes all work in Chrome");
 console.log("screenshots: test-results/engine-examples/");

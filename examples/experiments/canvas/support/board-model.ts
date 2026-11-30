@@ -52,7 +52,10 @@ export interface BoardElement extends MemoryElement {
    * survives a resize of either shape.
    */
   readonly fromAnchor?: ConnectorAnchor | undefined;
-  readonly toAnchor?: ConnectorAnchor | undefined;  /** The container this element sits in (a frame or a group), by id. */
+  readonly toAnchor?: ConnectorAnchor | undefined;
+  /** Connector only: one line of text drawn on the route's midpoint, with a background. */
+  readonly label?: string | undefined;
+  /** The container this element sits in (a frame or a group), by id. */
   readonly parentId?: string | undefined;
   /** The turn in radians, clockwise. `bounds` is then the box the turned shape paints in. */
   readonly angle?: number;
@@ -151,6 +154,8 @@ export function shapeFor(intent: ToolIntent, id: string, order: string): BoardEl
         arrow: intent.arrow,
         strokeWidth: intent.strokeWidth,
         bounds: intent.bounds,
+        // The port the end snapped to while it was drawn, when it snapped to one.
+        ...(intent.toAnchor === undefined ? {} : { toAnchor: intent.toAnchor }),
       };
     case "frame":
       return { id, order, kind: "frame", hue: KIND_HUE.frame, text: "Frame", bounds: intent.bounds };

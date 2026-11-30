@@ -40,6 +40,7 @@ import type {
   CanvasRenderer,
   CanvasSession,
   CanvasTextEditor,
+  ConnectorGeometry,
   ConnectorPredicate,
   ElementTraits,
   MemoryDocument,
@@ -59,6 +60,11 @@ export interface BoardHost<E extends CanvasElement> {
   view(): CanvasDocument<E>;
   /** The id of the element whose text is open for editing, or `undefined`. The renderer skips it. */
   editing(): string | undefined;
+  /**
+   * A connector's route and label box as the session solved them for its bounds, or `undefined`
+   * before the session exists or when the connector has no route.
+   */
+  connectorGeometry(id: string): ConnectorGeometry | undefined;
 }
 
 /** What a host passes to {@link useBoardSession}. */
@@ -203,6 +209,7 @@ export function useBoardSession<E extends CanvasElement>(options: UseBoardSessio
       document,
       view: () => handle.session?.document ?? document,
       editing: () => handle.editor?.editing(),
+      connectorGeometry: (id) => handle.session?.connectorGeometry(id),
     };
     return { document, handle, renderer: options.renderer(host) };
   });

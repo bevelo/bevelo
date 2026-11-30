@@ -3,7 +3,7 @@
 // The engine calls `draw` once per element and never chooses between renderers, because choosing would
 // need a `type` field on the element. The selection outline is not here: the session paints it.
 
-import { connectorRoute, decodeStroke, drawConnector, drawEllipse, drawLine, drawRect, drawStroke, drawText, drawTextBlock, hasPressure, placedGeometry } from "@ui-kit/canvas";
+import { connectorRoute, decodeStroke, drawConnector, drawConnectorLabel, drawEllipse, drawLine, drawRect, drawStroke, drawText, drawTextBlock, hasPressure, placedGeometry } from "@ui-kit/canvas";
 import type { CanvasCamera, CanvasDocument, CanvasRenderer, InkPoint } from "@ui-kit/canvas";
 import type { Point, Rect } from "@ui-kit/core";
 import type { BoardHost } from "./use-board-session";
@@ -14,6 +14,9 @@ export const TEXT_COLOUR = "rgba(255, 255, 255, 0.92)";
 
 /** The colour of a connector's line and arrowheads: neutral, so it reads on the board whatever its endpoints are. */
 export const CONNECTOR_COLOUR = "rgba(230, 232, 240, 0.9)";
+
+/** The background of a connector's label: darker than the board, so the line it sits on is hidden behind it. */
+export const CONNECTOR_LABEL_BACKGROUND = "rgba(24, 26, 34, 1)";
 
 /** A fill or stroke colour from a hue, at the saturation and lightness the board uses for its kinds. */
 function colour(hue: number, lightness: number, alpha = 1): string {
@@ -191,12 +194,22 @@ export function boardRenderer(host: BoardHost<BoardElement>): CanvasRenderer<Boa
           );
           break;
         case "connector": {
-          // The route is recomputed from the endpoints in the session's view, which derives the same box.
-          const route = routeOf(host.view(), element);
+          // The session's solve is the one its derived bounds came from: an avoiding elbow's detour and
+          // the label's box included. Without a session (an export before mount) the route is solved here.
+          const solved = host.connectorGeometry(element.id);
+          const route = solved?.route ?? routeOf(host.view(), element);
           if (route !== undefined) {
             drawConnector(ctx, route, element.arrow ?? "none", {
               stroke: CONNECTOR_COLOUR,
               strokeWidth: width,
+              ...(element.opacity === undefined ? {} : { opacity: element.opacity }),
+            });
+          }
+          if (solved?.labelBox !== undefined && element.label !== undefined) {
+            drawConnectorLabel(ctx, solved.labelBox, element.label, {
+              background: CONNECTOR_LABEL_BACKGROUND,
+              text: CONNECTOR_COLOUR,
+              border: "rgba(230, 232, 240, 0.35)",
               ...(element.opacity === undefined ? {} : { opacity: element.opacity }),
             });
           }

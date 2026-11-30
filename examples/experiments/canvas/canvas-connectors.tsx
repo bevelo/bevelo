@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { connectorBounds, connectorRoute } from "@ui-kit/canvas";
+import { connectorBounds, connectorGeometry, connectorRoute } from "@ui-kit/canvas";
 import type { ConnectorAnchor, ConnectorArrow, ConnectorRouting } from "@ui-kit/canvas";
 import type { Experiment } from "../types";
 import { BoardReadout, BoardStage, ToolBar } from "./support/board-chrome";
@@ -19,11 +19,18 @@ import { useBoardSession, type BoardSession } from "./support/use-board-session"
 // pixel offset, so it stays on its edge when the shape is resized. The follower and the paint read the
 // same anchors, so the drawn line and its stored bounds agree.
 //
-// The board opens with two rectangles and one straight connector between them. The space below is left
-// for the tool, so a second connector can be drawn without first moving anything.
+// A fourth routing, elbow-avoid, steps around the shapes in its way. The session lists the elements
+// around the two ends, routes around them, and re-routes when one of them moves. A connector also takes
+// a label, set in the Label field, drawn on the route's midpoint and counted in its bounds and hit area.
+// While the tool draws, the end snaps to the nearest corner or edge midpoint of the shape under the
+// pointer; the readout names the anchor it stored.
+//
+// The board opens with two rectangles and one straight connector between them, and on the right a
+// labelled elbow-avoid connector that steps over a wall between its two shapes. The space at the top
+// is left for the tool, so a second connector can be drawn without first moving anything.
 
 /** The forms the Route button cycles through, in order: the straight line, the curve, and the elbow. */
-const ROUTE_CYCLE: readonly ConnectorRouting[] = ["straight", "curved", "elbow"];
+const ROUTE_CYCLE: readonly ConnectorRouting[] = ["straight", "curved", "elbow", "elbow-avoid"];
 
 /** The arrowheads the Arrow button cycles through, in order, on the selected connector. */
 const ARROW_CYCLE: readonly ConnectorArrow[] = ["end", "both", "start", "none"];
@@ -68,6 +75,7 @@ function connectorOpening(): BoardElement[] {
   if (route === undefined) return [left, right];
   const strokeWidth = 2;
   return [
+    ...avoidOpening(),
     left,
     right,
     {
@@ -81,6 +89,43 @@ function connectorOpening(): BoardElement[] {
       arrow: "end",
       strokeWidth,
       bounds: connectorBounds(route, strokeWidth),
+    },
+  ];
+}
+
+/** The wall the avoiding connector steps over: a shape with no words, so its interior holds only its fill. */
+const WALL_BOX = { x: 500, y: 270, width: 40, height: 130 } as const;
+
+/** The label the avoiding connector opens with. */
+const AVOID_LABEL = "over the wall";
+
+/**
+ * Two shapes with a wall between them, joined by a labelled elbow-avoid connector.
+ *
+ * Its bounds are solved here with the same function the session derives them with, wall included.
+ */
+function avoidOpening(): BoardElement[] {
+  const left = openingRect("da", "d", 160, { x: 380, y: 300, width: 60, height: 50 });
+  const right = openingRect("db", "e", 160, { x: 620, y: 300, width: 60, height: 50 });
+  const wall: BoardElement = { id: "dw", order: "f", kind: "rect", hue: 0, strokeWidth: 2, bounds: WALL_BOX };
+  const strokeWidth = 2;
+  const geometry = connectorGeometry({ routing: "elbow-avoid", strokeWidth, label: AVOID_LABEL }, left.bounds, right.bounds, [wall.bounds]);
+  return [
+    left,
+    right,
+    wall,
+    {
+      id: "dc",
+      order: "g",
+      kind: "connector",
+      hue: 0,
+      fromId: "da",
+      toId: "db",
+      routing: "elbow-avoid",
+      arrow: "end",
+      strokeWidth,
+      label: AVOID_LABEL,
+      bounds: geometry?.bounds ?? { x: 0, y: 0, width: 1, height: 1 },
     },
   ];
 }
@@ -185,6 +230,13 @@ export function ConnectorsExperiment(): JSX.Element {
     session.setLog(end + " anchor " + anchor + " for " + connector.id + " — the line re-attaches");
   };
 
+  /** Writes the selected connector's label. An empty field removes it. */
+  const setLabel = (text: string): void => {
+    if (connector === undefined) return;
+    session.document.set(connector.id, "label", text === "" ? undefined : text);
+    session.setLog(text === "" ? "label cleared on " + connector.id : "label for " + connector.id + " — its bounds grow to hold it");
+  };
+
   return (
     <div data-example="canvas-connectors" className="board-root">
       <ToolBar session={session}>
@@ -221,6 +273,17 @@ export function ConnectorsExperiment(): JSX.Element {
             disabled={connector === undefined}
             onPick={(anchor) => pickAnchor("toAnchor", anchor)}
           />
+          <label className="board-tool board-anchor" title="A label drawn on the selected connector's midpoint">
+            <span>Label</span>
+            <input
+              type="text"
+              data-example="connector-label"
+              aria-label="Connector label"
+              value={connector?.label ?? ""}
+              disabled={connector === undefined}
+              onChange={(event) => setLabel(event.target.value)}
+            />
+          </label>
         </div>
       </ToolBar>
 
@@ -240,11 +303,13 @@ export function ConnectorsExperiment(): JSX.Element {
               ", from " +
               namedAnchor(connector.fromAnchor) +
               " to " +
-              namedAnchor(connector.toAnchor)}
+              namedAnchor(connector.toAnchor) +
+              (connector.label === undefined ? "" : ", label " + JSON.stringify(connector.label))}
         </span>
       </BoardReadout>
       <p className="board-hint">
-        Press C, then drag from one shape to another to join them · Route cycles straight, curved and elbow · From and To
+        Press C, then drag from one shape to another to join them; release near a corner or edge midpoint and the end
+        snaps to it · Route cycles straight, curved, elbow and elbow-avoid · Label names the selected line · From and To
         attach an end to the centre, a corner or an edge midpoint · Arrow steps its arrowheads · drag an end and the line
         follows · V select · R rectangle · Escape cancels
       </p>
@@ -264,7 +329,10 @@ export const experiment: Experiment = {
     "Select the connector, set From and To to s (the bottom edge of each shape), then press Route until it reads curved: the line dips under both shapes.",
     "Press Route again for an elbow, or set the ends to a corner: the same connector attaches at a different point.",
     "Select the connector and press Arrow: the arrowheads step through end, both, start and none.",
+    "Drag the red wall on the right: the elbow-avoid connector re-routes around it, and goes straight once it is out of the way.",
+    "Type in Label with a connector selected: the text sits on the line's midpoint, and a click on it selects the connector.",
+    "Press C and release near the top edge of a shape: the end snaps to its midpoint, and the readout says to n.",
   ],
-  uses: ["connectorRoute", "connectorBounds", "drawConnector", "deriveConnectors", "createCanvasSession", "memoryDocument"],
+  uses: ["connectorRoute", "connectorBounds", "connectorGeometry", "drawConnector", "drawConnectorLabel", "deriveConnectors", "createCanvasSession", "memoryDocument"],
   Component: ConnectorsExperiment,
 };
