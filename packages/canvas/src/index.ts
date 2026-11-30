@@ -148,7 +148,9 @@ export {
   drawText,
   encodeStroke,
   INK_PRECISION,
+  INK_PRESSURE_PRECISION,
   placedGeometry,
+  pressureVaries,
   strokeBounds,
 } from "./draw";
 export { DEFAULT_PRESSURE, hasPressure, pressureOf, strokeOutline } from "./ink-outline";
