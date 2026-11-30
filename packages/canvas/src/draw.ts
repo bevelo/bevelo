@@ -551,7 +551,7 @@ export function drawStroke(
     ctx.beginPath();
     ctx.moveTo(start.x, start.y);
     for (const vertex of rest) ctx.lineTo(vertex.x, vertex.y);
-    ctx.closePath();
+    // `fill` closes the subpath itself.
     ctx.fillStyle = outlineColour(style) ?? "transparent";
     ctx.fill();
     return;

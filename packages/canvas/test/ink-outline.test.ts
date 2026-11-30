@@ -156,7 +156,6 @@ describe("strokeBounds with an outline", () => {
       moveTo: (x: number, y: number) => vertices.push({ x, y }),
       lineTo: (x: number, y: number) => vertices.push({ x, y }),
       beginPath: () => undefined,
-      closePath: () => undefined,
       fill: () => undefined,
       stroke: () => {
         throw new Error("an outline is filled, not stroked");
