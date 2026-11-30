@@ -289,7 +289,7 @@
    so one scope covers all five roots. Each example's own controls sit in a scope of their own, below, and
    name only that example. */
 
-@scope ([data-example="canvas-board"], [data-example="canvas-connectors"], [data-example="canvas-text"], [data-example="canvas-export"], [data-example="canvas-image"]) {
+@scope ([data-example="canvas-board"], [data-example="canvas-connectors"], [data-example="canvas-text"], [data-example="canvas-export"], [data-example="canvas-image"], [data-example="canvas-features"]) {
   :scope {
     display: flex;
     flex-direction: column;
