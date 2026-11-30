@@ -32,6 +32,8 @@ import {
 } from "@ui-kit/core";
 import type { Camera, Rect } from "@ui-kit/core";
 import { boundsOfElements, createCanvasSession, createTextEditor, documentBounds, fitCamera, memoryDocument } from "@ui-kit/canvas";
+import { attachHistory } from "./history";
+import type { History } from "./history";
 import type {
   CanvasSessionOptions,
   CanvasChange,
@@ -97,6 +99,8 @@ export interface UseBoardSessionOptions<E extends CanvasElement> {
   /** Called after a pointer event has reached the session, so it can read what the session did. */
   readonly onForward?: (phase: Phase, session: BoardSession<E>) => void;
   /** Session features this board turns on: containment, rotation, snapping and accessibility. */
+  /** Record writes for undo and redo (history.ts): Ctrl/Cmd+Z and Shift+Ctrl/Cmd+Z on the canvas. */
+  readonly history?: boolean;
   readonly features?: Partial<
     Pick<CanvasSessionOptions<E>, "parentField" | "rotation" | "hitTest" | "snap" | "describe" | "announce" | "onPending">
   >;
@@ -113,6 +117,10 @@ export interface Frame {
 
 /** What the hook returns: the board's state as of the last render, and the calls a host makes on it. */
 export interface BoardSession<E extends CanvasElement> {
+  /** Undoes the last step, when the board records history. Returns whether there was one. */
+  undo(): boolean;
+  /** Redoes the last undone step. */
+  redo(): boolean;
   readonly canvasRef: RefObject<HTMLCanvasElement | null>;
   readonly textareaRef: RefObject<HTMLTextAreaElement | null>;
   readonly document: MemoryDocument<E>;
@@ -212,6 +220,7 @@ export function useBoardSession<E extends CanvasElement>(options: UseBoardSessio
   // Made once. The renderer closes over the host, and the host over the document and the editor handle.
   const [core] = useState(() => {
     const document = memoryDocument<E>({ elements: options.opening() });
+    const history: History | undefined = options.history === true ? attachHistory(document) : undefined;
     const handle: { editor: CanvasTextEditor | undefined; session: CanvasSession<E> | undefined } = {
       editor: undefined,
       session: undefined,
@@ -223,7 +232,7 @@ export function useBoardSession<E extends CanvasElement>(options: UseBoardSessio
       connectorGeometry: (id) => handle.session?.connectorGeometry(id),
       camera: () => handle.session?.engine.camera() ?? DEFAULT_CAMERA,
     };
-    return { document, handle, renderer: options.renderer(host) };
+    return { document, handle, history, renderer: options.renderer(host) };
   });
 
   const [tools, setTools] = useState<readonly string[]>([]);
@@ -408,6 +417,15 @@ export function useBoardSession<E extends CanvasElement>(options: UseBoardSessio
         sync();
         return;
       }
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.key === "z" || event.key === "Z" || event.key === "y")) {
+        const redo = event.key === "y" || event.shiftKey;
+        if (core.history !== undefined && (redo ? core.history.redo() : core.history.undo())) {
+          event.preventDefault();
+          session.engine.invalidate();
+          sync();
+          return;
+        }
+      }
       const change = reduceKey(
         session.engine.camera(),
         { key: event.key, shiftKey: event.shiftKey, ctrlKey: event.ctrlKey, metaKey: event.metaKey },
@@ -490,6 +508,16 @@ export function useBoardSession<E extends CanvasElement>(options: UseBoardSessio
     version,
     view: () => core.handle.session?.document ?? core.document,
     live: () => core.handle.session,
+    undo: () => {
+      const done = core.history?.undo() ?? false;
+      if (done) sessionRef.current?.engine.invalidate();
+      return done;
+    },
+    redo: () => {
+      const done = core.history?.redo() ?? false;
+      if (done) sessionRef.current?.engine.invalidate();
+      return done;
+    },
     editing: () => core.handle.editor?.editing(),
     setLog,
     pickTool: (id) => {
@@ -522,6 +550,7 @@ export function useBoardSession<E extends CanvasElement>(options: UseBoardSessio
       if (sessionRef.current === null) return;
       clearDocument();
       for (const element of latest.current.opening()) core.document.insert(element);
+      core.history?.clear();
       applyCamera(DEFAULT_CAMERA);
     },
     clear: () => {
