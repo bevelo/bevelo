@@ -45,6 +45,7 @@ export type { DefaultToolRegistration } from "./tools";
 
 export { connectorTool, CONNECTOR_PORT_SNAP_PX, CONNECTOR_STROKE_WIDTH } from "./tools/connector";
 export { frameTool, FRAME_THRESHOLD_PX } from "./tools/frame";
+export { insidePolygon, lassoTool } from "./tools/lasso";
 
 export {
   ARROW_HALF_WIDTH_FACTOR,

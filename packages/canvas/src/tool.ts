@@ -49,6 +49,8 @@ export interface CanvasPointerEvent {
   readonly pressure?: number | undefined;
   /** The DOM pointer type ("mouse", "pen", "touch"), when the host passed one. */
   readonly pointerType?: string | undefined;
+  /** Milliseconds, from the DOM event when the host passes it: lets a tool tell a double press. */
+  readonly time?: number | undefined;
 }
 
 /** Keyboard input. `key` is the DOM KeyboardEvent.key value. Delivered only by the host from the focused canvas. */

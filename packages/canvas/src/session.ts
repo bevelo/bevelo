@@ -71,6 +71,8 @@ export interface PointerLike {
   readonly pressure?: number | undefined;
   /** The DOM `PointerEvent.pointerType`. Optional, as `pressure` is. */
   readonly pointerType?: string | undefined;
+  /** The DOM event's `timeStamp`. Optional; without it a double press is never recognised. */
+  readonly timeStamp?: number;
 }
 
 /** Where the canvas sits on the page: its border box's origin and its border widths. */
@@ -573,6 +575,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
       // Copied only when present, so a host without them hands tools the same event it always did.
       ...(event.pressure === undefined ? {} : { pressure: event.pressure }),
       ...(event.pointerType === undefined ? {} : { pointerType: event.pointerType }),
+      ...(event.timeStamp === undefined ? {} : { time: event.timeStamp }),
     };
     const tool = registry.activeTool();
     try {

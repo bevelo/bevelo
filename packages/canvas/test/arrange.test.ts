@@ -1,5 +1,7 @@
 // Z-order: arrangeOrders gives new keys to moved elements only, and the session applies them.
 
+import type { MemoryElement } from "../src/memory";
+import type { ElementTraits } from "../src/tool";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { arrangeOrders } from "../src/arrange";
 import type { ArrangeMode, StackEntry } from "../src/arrange";
@@ -84,11 +86,11 @@ describe("canvas: session arrange", () => {
 });
 
 describe("canvas: arrange among siblings", () => {
-  const traits = (element: { kind?: unknown }) => ({
+  const traits = (element: MemoryElement): ElementTraits => ({
     locked: false,
     editable: false,
     linkable: true,
-    container: element.kind === "frame" ? ("frame" as const) : undefined,
+    container: element.kind === "frame" ? "frame" : undefined,
   });
   // Two frames, each with two members, and one loose element on top.
   const elements = () => [

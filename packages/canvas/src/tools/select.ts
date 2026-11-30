@@ -154,6 +154,42 @@ function settleFrames<T extends CanvasElement>(ctx: ToolContext<T>, ids: readonl
   }
 }
 
+/** Two presses this close in time and space are a double press. */
+const DOUBLE_PRESS_MS = 400;
+const DOUBLE_PRESS_PX = 4;
+
+/** The child of `scope` on the path from `id` up, or `undefined` when `id` is not inside `scope`. */
+function childOf<T extends CanvasElement>(ctx: ToolContext<T>, scope: string, id: string): string | undefined {
+  let cursor: string | undefined = id;
+  while (cursor !== undefined) {
+    const parent = ctx.structure.parentOf(cursor);
+    if (parent === scope) return cursor;
+    cursor = parent;
+  }
+  return undefined;
+}
+
+/** What a plain press on `pressed` selects, given the selection and whether it is a double press. */
+function pressRoot<T extends CanvasElement>(ctx: ToolContext<T>, pressed: string, double: boolean): string {
+  const selected = ctx.selection.ids();
+  // Entering: a double press inside a selected group selects its child under the pointer.
+  if (double) {
+    for (const id of selected) {
+      if (ctx.structure.containerOf(id) !== "group") continue;
+      const child = childOf(ctx, id, pressed);
+      if (child !== undefined) return child;
+    }
+  }
+  // Inside: a member of a group is selected, and the press lands in the same group.
+  for (const id of selected) {
+    const scope = ctx.structure.parentOf(id);
+    if (scope === undefined || ctx.structure.containerOf(scope) !== "group") continue;
+    const child = childOf(ctx, scope, pressed);
+    if (child !== undefined) return child;
+  }
+  return ctx.structure.selectionRoot(pressed);
+}
+
 /** Creates a select tool. Each session gets its own, so two sessions never share a gesture. */
 export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
   // The world point the drag started at, and each dragged element's bounds at that point.
@@ -170,6 +206,8 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
   // The alignment guides of the last drag move, in world units.
   let guides: readonly SnapGuide[] = [];
   let marquee: { readonly start: Point; end: Point } | undefined;
+  // The last press, for recognising a double press.
+  let lastPress: { readonly time: number; readonly screen: Point } | undefined;
   // Where the marquee painted last frame — the claim has to include it or a shrinking sweep
   // leaves its old outline outside the new claim (the same trail the shape tool had).
   let resize: ResizeGesture<T> | undefined;
@@ -236,8 +274,17 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
       }
       // ② The element beneath the press: select, then drag the whole selection.
       const pressed = ctx.engine.hitAt(event.screen);
-      // A press on a member of a group selects the outermost group; Ctrl/Cmd reaches the member.
-      const hit = pressed === undefined || event.ctrlKey || event.metaKey ? pressed : ctx.structure.selectionRoot(pressed);
+      const double =
+        pressed !== undefined &&
+        lastPress !== undefined &&
+        event.time !== undefined &&
+        event.time - lastPress.time <= DOUBLE_PRESS_MS &&
+        Math.hypot(event.screen.x - lastPress.screen.x, event.screen.y - lastPress.screen.y) <= DOUBLE_PRESS_PX;
+      lastPress = event.time === undefined ? undefined : { time: event.time, screen: event.screen };
+      // A press on a group member selects the outermost group, except: Ctrl/Cmd reaches the member;
+      // a double press on a selected group enters it; and inside a group (a member is selected),
+      // a press on another member of that group selects that member's branch directly.
+      const hit = pressed === undefined || event.ctrlKey || event.metaKey ? pressed : pressRoot(ctx, pressed, double);
       if (hit !== undefined) {
         // Shift toggles the element in the selection. Without shift, a press on an element that is
         // already selected keeps the group, so a marquee-selected group drags together; a press on
