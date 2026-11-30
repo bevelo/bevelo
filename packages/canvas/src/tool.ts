@@ -148,6 +148,10 @@ export interface SnapView {
   readonly thresholdPx: number;
   /** The boxes a drag can align to: every element except the excluded ids, connectors and groups. */
   targets(excluded: ReadonlySet<string>): readonly Rect[];
+  /** A grid spacing in world units, when the grid is on. */
+  readonly grid?: number | undefined;
+  /** Whether equal spacing between neighbours is snapped. */
+  readonly spacing: boolean;
 }
 
 /** Narrowed engine handle: tools can hit-test and move the camera, but cannot paint or destroy. */

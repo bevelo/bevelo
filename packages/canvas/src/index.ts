@@ -114,8 +114,8 @@ export type { CanvasClipboard, ClipboardReferences } from "./clipboard";
 export { accessibleOutline, readingOrder } from "./a11y";
 export type { AccessibleNode } from "./a11y";
 
-export { snapOffset, SNAP_THRESHOLD_PX } from "./snap";
-export type { SnapGuide, SnapResult } from "./snap";
+export { edgeGuide, snapEdge, snapOffset, SNAP_THRESHOLD_PX } from "./snap";
+export type { SnapGuide, SnapOptions, SnapResult } from "./snap";
 
 export { createStructure, NO_STRUCTURE } from "./structure";
 export type { CanvasStructure, ContainerKind, StructureOptions, StructureView } from "./structure";

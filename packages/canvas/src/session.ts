@@ -150,7 +150,15 @@ export interface CanvasSessionOptions<T extends CanvasElement = CanvasElement> {
    * other elements, and guides are drawn. Off by default; `true` uses a 6 px threshold. Alt held
    * during a drag turns it off for that move.
    */
-  readonly snap?: boolean | { readonly thresholdPx?: number };
+  readonly snap?:
+    | boolean
+    | {
+        readonly thresholdPx?: number;
+        /** A grid spacing in world units: dragged and resized edges also snap to it. */
+        readonly grid?: number;
+        /** Snap equal gaps between neighbours. Defaults to on. */
+        readonly spacing?: boolean;
+      };
   /** A short label for an element, for announcements and the accessible outline. Defaults to "element". */
   readonly describe?: (element: T) => string;
   /**
@@ -291,6 +299,8 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
       ? undefined
       : {
           thresholdPx: options.snap === true ? SNAP_THRESHOLD_PX : (options.snap.thresholdPx ?? SNAP_THRESHOLD_PX),
+          grid: options.snap === true ? undefined : options.snap.grid,
+          spacing: options.snap === true ? true : options.snap.spacing !== false,
           targets: (excluded) =>
             document
               .list(WORLD)

@@ -1,7 +1,7 @@
 // Alignment snapping: the pure offset correction, and a session drag that uses it.
 
 import { describe, expect, it } from "vite-plus/test";
-import { snapOffset } from "../src/snap";
+import { snapEdge, snapOffset } from "../src/snap";
 import { box, drag, pointer, sessionHarness, SURFACE } from "./support/recorder";
 
 describe("canvas: snapOffset", () => {
@@ -72,5 +72,47 @@ describe("canvas: snapping in a drag", () => {
     session.engine.invalidate();
     session.engine.paint();
     expect(guideDrawn()).toBe(false);
+  });
+});
+
+describe("canvas: grid, spacing and resize snapping", () => {
+  it("centres a box between two neighbours when equal spacing is on", () => {
+    // Neighbours end at 20 and start at 100; a 20-wide box centres at 50..70.
+    const result = snapOffset(box(0, 0, 20, 10), 47, 0, [box(0, 0, 20, 10), box(100, 0, 20, 10)], 5, { spacing: true });
+    expect(result.dx).toBe(50);
+    const gaps = result.guides.filter((guide) => guide.from === 20 || guide.to === 100);
+    expect(gaps).toEqual([
+      { axis: "y", at: 5, from: 20, to: 50 },
+      { axis: "y", at: 5, from: 70, to: 100 },
+    ]);
+  });
+
+  it("snaps the leading edge to the grid", () => {
+    expect(snapOffset(box(0, 0, 10, 10), 23, 38, [], 4, { grid: 20 })).toEqual({ dx: 20, dy: 40, guides: [] });
+  });
+
+  it("an alignment closer than the grid wins", () => {
+    expect(snapOffset(box(0, 0, 10, 10), 23, 0, [box(24, 200, 5, 5)], 4, { grid: 20 }).dx).toBe(24);
+  });
+
+  it("snapEdge snaps a resized edge to a target line or the grid", () => {
+    expect(snapEdge(97, "x", [box(100, 0, 10, 10)], 5)).toEqual({ value: 100, line: 100 });
+    expect(snapEdge(97, "x", [], 5, { grid: 25 })).toEqual({ value: 100, line: undefined });
+    expect(snapEdge(90, "x", [box(100, 0, 10, 10)], 5)).toEqual({ value: 90, line: undefined });
+  });
+
+  it("a resize in a session snaps the moving edge", () => {
+    const { session, document } = sessionHarness({
+      elements: [
+        { id: "a", order: "1", bounds: box(0, 0, 60, 60) },
+        { id: "t", order: "2", bounds: box(100, 100, 20, 20) },
+      ],
+      more: { snap: true },
+    });
+    session.tools.use("select");
+    drag(session, [30, 30], [30, 30]);
+    // The se handle dragged to (97, 40): the right edge snaps to t's left edge at 100.
+    drag(session, [60, 60], [97, 40]);
+    expect(document.get("a")?.bounds).toEqual(box(0, 0, 100, 40));
   });
 });

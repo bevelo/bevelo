@@ -35,7 +35,7 @@ import { NO_AREA, boxBetween, outset } from "../geometry";
 import type { GeometryField } from "../fields";
 import { orderBetween } from "../order";
 import { normalizeAngle, rotateHandlePoint } from "../rotation";
-import { snapOffset } from "../snap";
+import { edgeGuide, snapEdge, snapOffset } from "../snap";
 import type { SnapGuide } from "../snap";
 import type { CanvasKeyEvent, CanvasTool, CanvasPointerEvent, ToolContext, ToolView } from "../tool";
 import type { CanvasElement } from "../types";
@@ -54,7 +54,15 @@ const MARQUEE_HALF_WIDTH = 1;
  *   member cannot scale on the selection's axes, so it keeps its size and its centre follows.
  */
 type ResizeGesture<T extends CanvasElement> =
-  | { readonly kind: "box"; readonly id: string; readonly handle: ResizeHandle; readonly origin: Rect; readonly written: Set<GeometryField> }
+  | {
+      readonly kind: "box";
+      readonly id: string;
+      readonly handle: ResizeHandle;
+      readonly origin: Rect;
+      readonly written: Set<GeometryField>;
+      /** What the moving edges can snap to, taken at the press. */
+      readonly targets: readonly Rect[];
+    }
   | {
       readonly kind: "turned";
       readonly id: string;
@@ -254,7 +262,14 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
       const handle = target === undefined ? undefined : handleUnder(target, event.world, HANDLE_HIT_PX / ctx.camera.scale, ctx.camera.scale);
       if (target !== undefined && handle !== undefined) {
         if (target.kind === "box") {
-          resize = { kind: "box", id: target.element.id, handle, origin: target.box, written: new Set() };
+          resize = {
+            kind: "box",
+            id: target.element.id,
+            handle,
+            origin: target.box,
+            written: new Set(),
+            targets: ctx.snap === undefined ? [] : ctx.snap.targets(new Set([target.element.id])),
+          };
         } else if (target.kind === "turned") {
           resize = { kind: "turned", id: target.element.id, handle, element: target.element, frame: target.frame, angle: target.angle };
         } else {
@@ -363,7 +378,32 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
           return;
         }
         for (const field of resizeFields(resize.handle, options)) resize.written.add(field);
-        writeFields(ctx, resize.id, resizeBox(resize.origin, resize.handle, event.world, options), [...resize.written]);
+        // A plain edge resize snaps the edges it moves; with Shift or Alt the edges follow a rule
+        // of their own, so snapping is off.
+        let at = event.world;
+        guides = [];
+        const targets = resize.targets;
+        if (ctx.snap !== undefined && options.keepAspect !== true && options.fromCentre !== true) {
+          const threshold = ctx.snap.thresholdPx / ctx.camera.scale;
+          const snapOptions = { grid: ctx.snap.grid };
+          const lines: Array<["x" | "y", number]> = [];
+          let x = at.x;
+          let y = at.y;
+          if (resize.handle.includes("e") || resize.handle.includes("w")) {
+            const snapped = snapEdge(at.x, "x", resize.targets, threshold, snapOptions);
+            x = snapped.value;
+            if (snapped.line !== undefined) lines.push(["x", snapped.line]);
+          }
+          if (resize.handle.includes("n") || resize.handle.includes("s")) {
+            const snapped = snapEdge(at.y, "y", resize.targets, threshold, snapOptions);
+            y = snapped.value;
+            if (snapped.line !== undefined) lines.push(["y", snapped.line]);
+          }
+          at = { x, y };
+          const next = resizeBox(resize.origin, resize.handle, at, options);
+          guides = lines.map(([axis, line]) => edgeGuide(axis, line, next, targets));
+        }
+        writeFields(ctx, resize.id, resizeBox(resize.origin, resize.handle, at, options), [...resize.written]);
         return;
       }
       if (drag !== undefined) {
@@ -372,7 +412,10 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
         guides = [];
         // Alt turns snapping off for this move.
         if (ctx.snap !== undefined && drag.box !== undefined && !event.altKey) {
-          const snapped = snapOffset(drag.box, dx, dy, drag.targets, ctx.snap.thresholdPx / ctx.camera.scale);
+          const snapped = snapOffset(drag.box, dx, dy, drag.targets, ctx.snap.thresholdPx / ctx.camera.scale, {
+            grid: ctx.snap.grid,
+            spacing: ctx.snap.spacing,
+          });
           dx = snapped.dx;
           dy = snapped.dy;
           guides = snapped.guides;
@@ -392,6 +435,7 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
         return;
       }
       if (resize !== undefined) {
+        guides = [];
         // The release ends the gesture. The last move already wrote the final bounds, so an up
         // is never a second write.
         resize = undefined;
@@ -444,6 +488,7 @@ export function selectTool<T extends CanvasElement>(): CanvasTool<T> {
         return true;
       }
       if (resize !== undefined) {
+        guides = [];
         // A cancelled resize puts back what the press found.
         if (resize.kind === "box") {
           writeFields(ctx, resize.id, resize.origin, [...resize.written]);
