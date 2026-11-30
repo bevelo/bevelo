@@ -1351,10 +1351,10 @@ try {
 
     // A card dragged out of the frame leaves it; dragged back in, it joins again.
     const cardCentre = [cardAfter.x + cardAfter.width / 2, cardAfter.y + cardAfter.height / 2];
-    await dragOn(cardCentre, [cardCentre[0], 420], ["Alt"]);
+    await dragOn(cardCentre, [cardCentre[0], 380], ["Alt"]);
     facts = await state();
     check("a card dragged out of its frame leaves it", element(facts, "card-a").parentId === undefined, JSON.stringify(element(facts, "card-a")));
-    await dragOn([cardCentre[0], 420], cardCentre, ["Alt"]);
+    await dragOn([cardCentre[0], 380], cardCentre, ["Alt"]);
     facts = await state();
     check("a card dropped into a frame joins it", element(facts, "card-a").parentId === "frame", JSON.stringify(element(facts, "card-a")));
 
@@ -1451,6 +1451,98 @@ try {
       "the outline nests a frame's members under it",
       outline.frameChildren.includes("card-a") && outline.frameChildren.includes("card-b"),
       JSON.stringify(outline),
+    );
+
+    // Presence: a simulated peer's cursor, selection outline and gesture ghost are painted in the peer's
+    // colour where the page puts them, and erased when the peer leaves. Reset first, so the camera is
+    // 100% at the origin and world points are canvas pixels.
+    await tool("Reset").click();
+    await page.keyboard.press("Escape");
+    const peerOrange = (x, y, w, h) =>
+      page.evaluate(
+        ({ x: left, y: top, w: width, h: height }) => {
+          const canvas = document.querySelector('[data-example="canvas-features"] .board-canvas');
+          if (!(canvas instanceof HTMLCanvasElement)) return -1;
+          const ctx = canvas.getContext("2d");
+          const rect = canvas.getBoundingClientRect();
+          const ratio = canvas.width / rect.width;
+          const data = ctx.getImageData(Math.round(left * ratio), Math.round(top * ratio), Math.round(width * ratio), Math.round(height * ratio)).data;
+          let count = 0;
+          for (let index = 0; index < data.length; index += 4) {
+            const r = data[index] ?? 0;
+            const g = data[index + 1] ?? 0;
+            const b = data[index + 2] ?? 0;
+            if ((data[index + 3] ?? 0) > 8 && r > 200 && g > 60 && g < 160 && b < 70) count += 1;
+          }
+          return count;
+        },
+        { x, y, w, h },
+      );
+    // The cursor tip is at world (100, 300); its tag starts 10 px right and 20 px down. The ghost is
+    // pair-a's 82 × 62 box moved to (520, 330); the outline sits 3 px outside pair-a's own box at x 359.
+    const peerSamples = async () => ({
+      arrow: await peerOrange(101, 304, 5, 10),
+      tag: await peerOrange(114, 324, 16, 10),
+      ghostTop: await peerOrange(530, 329, 60, 3),
+      ghostLeft: await peerOrange(519, 345, 3, 30),
+      outline: await peerOrange(354, 75, 4, 30),
+      away: await peerOrange(140, 260, 30, 20),
+    });
+    const peerBefore = await peerSamples();
+    await tool("Simulate peer").click();
+    await page.waitForTimeout(80);
+    const peerShown = await peerSamples();
+    check(
+      "a simulated peer's cursor and name tag are painted in its colour at its world point",
+      peerBefore.arrow === 0 && peerBefore.tag === 0 && peerShown.arrow > 10 && peerShown.tag > 10 && peerShown.away === 0,
+      JSON.stringify({ peerBefore, peerShown }),
+    );
+    check(
+      "the peer's gesture ghost is outlined at the previewed box, and its selection is outlined",
+      peerBefore.ghostTop === 0 && peerShown.ghostTop > 20 && peerShown.ghostLeft > 10 && peerShown.outline > 10,
+      JSON.stringify(peerShown),
+    );
+    facts = await state();
+    check("a peer's preview writes nothing to the document", element(facts, "pair-a").bounds.x === 359, JSON.stringify(element(facts, "pair-a").bounds));
+    await tool("Remove peer").click();
+    await page.waitForTimeout(80);
+    const peerGone = await peerSamples();
+    check(
+      "removing the peer erases its cursor, tag, ghost and outline",
+      peerGone.arrow === 0 && peerGone.tag === 0 && peerGone.ghostTop === 0 && peerGone.ghostLeft === 0 && peerGone.outline === 0,
+      JSON.stringify(peerGone),
+    );
+
+    // Camera: zoom to the loose shape, which pushes the rest off screen, then zoom to fit brings every
+    // element back inside the canvas.
+    await press(430, 295);
+    await tool("Zoom to selection").click();
+    facts = await state();
+    const zoomText = (await within('.board-readout [data-example="board-zoom"]').textContent()) ?? "";
+    check("Zoom to selection frames the selection, up to 200%", facts.camera.scale === 2 && zoomText === "200%", JSON.stringify(facts.camera) + " " + zoomText);
+    const onScreen = (camera, bounds) => {
+      const left = bounds.x * camera.scale + camera.offset.x;
+      const top = bounds.y * camera.scale + camera.offset.y;
+      return left >= 0 && top >= 0 && left + bounds.width * camera.scale <= fb.width && top + bounds.height * camera.scale <= fb.height;
+    };
+    const shown = (camera) => facts.elements.filter((entry) => entry.id !== "group" && onScreen(camera, entry.bounds)).length;
+    const visibleZoomed = shown(facts.camera);
+    await tool("Zoom to fit").click();
+    facts = await state();
+    const visibleFitted = shown(facts.camera);
+    const total = facts.elements.filter((entry) => entry.id !== "group").length;
+    const spinBox = element(facts, "spin").bounds;
+    const spinScreen = [spinBox.x * facts.camera.scale + facts.camera.offset.x, spinBox.y * facts.camera.scale + facts.camera.offset.y];
+    const frameBox = element(facts, "frame").bounds;
+    const frameScreen = [frameBox.x * facts.camera.scale + facts.camera.offset.x, frameBox.y * facts.camera.scale + facts.camera.offset.y];
+    const extremes = [
+      await opaqueIn(spinScreen[0] + 4, spinScreen[1] + 4, 6, 6),
+      await opaqueIn(frameScreen[0] + 4, frameScreen[1] + 4, 6, 6),
+    ];
+    check(
+      "Zoom to fit puts every element inside the canvas, painted at both extremes",
+      visibleZoomed < total && visibleFitted === total && facts.camera.scale <= 1 && extremes.every((count) => count > 0),
+      JSON.stringify({ visibleZoomed, visibleFitted, total, camera: facts.camera, extremes }),
     );
     await page.screenshot({ path: join(out, "canvas-features.png") });
   }
@@ -1623,5 +1715,5 @@ if (failures.length > 0) {
   for (const failure of failures) console.error("  - " + failure);
   process.exit(1);
 }
-console.log("examples: the gallery, a kanban drag between columns, a handle-only drag, a layout morph, a sortable reorder, a launch throw, a cancelled layout pass, the canvas camera and its scrollbars, the two-axis sheet, the canvas board, and its connectors (anchors, curves, obstacle avoidance, labels and port snapping), text, export and picture pages (crop, mask, filter), the features board (frames, groups, rotation, snapping, z-order, keyboard), and the composable behavior probes all work in Chrome");
+console.log("examples: the gallery, a kanban drag between columns, a handle-only drag, a layout morph, a sortable reorder, a launch throw, a cancelled layout pass, the canvas camera and its scrollbars, the two-axis sheet, the canvas board, and its connectors (anchors, curves, obstacle avoidance, labels and port snapping), text, export and picture pages (crop, mask, filter), the features board (frames, groups, rotation, snapping, z-order, keyboard, presence, zoom to fit), and the composable behavior probes all work in Chrome");
 console.log("screenshots: test-results/engine-examples/");

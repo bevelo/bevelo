@@ -1,10 +1,11 @@
-import { useState, type JSX } from "react";
-import { canvasTools, frameTool, turnedBox } from "@ui-kit/canvas";
-import type { AccessibleNode, CanvasRotation, ElementTraits } from "@ui-kit/canvas";
+import { useEffect, useState, type JSX } from "react";
+import { canvasTools, createPresenceLayer, frameTool, turnedBox, withPresence } from "@ui-kit/canvas";
+import type { AccessibleNode, CanvasRotation, ElementTraits, PresenceLayer, PresencePeer } from "@ui-kit/canvas";
 import type { Point, Rect } from "@ui-kit/core";
 import type { Experiment } from "../types";
 import { BoardReadout, BoardStage, ToolBar } from "./support/board-chrome";
 import { boardRenderer, TURNABLE } from "./support/board-paint";
+import type { BoardHost } from "./support/use-board-session";
 import { isConnectorElement, openingRect, shapeFor, KIND_HUE, type BoardElement } from "./support/board-model";
 import { useBoardSession } from "./support/use-board-session";
 
@@ -17,6 +18,10 @@ import { useBoardSession } from "./support/use-board-session";
 //  - **Rotation.** `angle` holds the turn; the unturned size is kept in `w` and `h`, written with it.
 //  - **Snapping.** On, at the default threshold.
 //  - **Words.** `describe` names an element; `announce` fills the live region under the board.
+//  - **Presence.** A presence layer paints other people's cursors, selections and gestures in progress.
+//    There is no channel here: "Simulate peer" puts one fake collaborator on the board, with a cursor at
+//    a fixed world point and a move of one element in flight, and "Remove peer" takes them off.
+//  - **Camera.** "Zoom to fit" frames every element; "Zoom to selection" frames what is selected.
 //
 // The state readout under the board is the document as JSON, so a test can read what the gestures
 // wrote without reading pixels.
@@ -111,12 +116,36 @@ function Outline({ nodes }: { readonly nodes: readonly AccessibleNode[] }): JSX.
   );
 }
 
+/** The fake collaborator: a cursor below the frame, `pair-a` selected and being dragged down and left. */
+export const SIMULATED_PEER = {
+  id: "peer-1",
+  name: "Grace",
+  colour: "#ff6b00",
+  cursor: { x: 100, y: 300 },
+  selection: ["pair-a"],
+  pending: { "pair-a": { x: 520, y: 330 } },
+} as const;
+
+/** The peers this board shows, and the layer that paints them: one holder for the life of the board. */
+interface PresenceHolder {
+  peers: readonly PresencePeer[];
+  layer: PresenceLayer | undefined;
+}
+
 export function FeaturesExperiment(): JSX.Element {
   const [announcements, setAnnouncements] = useState<readonly string[]>([]);
+  const [presence] = useState<PresenceHolder>(() => ({ peers: [], layer: undefined }));
+  const [peerCount, setPeerCount] = useState(0);
+
+  const renderer = (host: BoardHost<BoardElement>) => {
+    const layer = createPresenceLayer<BoardElement>({ peers: () => presence.peers, document: host.view, camera: host.camera });
+    presence.layer = layer;
+    return withPresence(boardRenderer(host), layer);
+  };
 
   const session = useBoardSession<BoardElement>({
     opening,
-    renderer: boardRenderer,
+    renderer,
     shape: shapeFor,
     traits,
     isConnector: isConnectorElement,
@@ -135,6 +164,23 @@ export function FeaturesExperiment(): JSX.Element {
   });
 
   const live = session.live();
+
+  /** Replaces the peers, and repaints where they were and where they are now. */
+  const setPeers = (peers: readonly PresencePeer[]): void => {
+    presence.peers = peers;
+    setPeerCount(peers.length);
+    const area = presence.layer?.dirtyArea();
+    if (area !== undefined && area.width > 0) live?.engine.invalidateRect(area);
+    session.sync();
+  };
+
+  // A peer that goes quiet is dropped when it expires, so its cursor does not stay on screen forever.
+  useEffect(() => {
+    const next = presence.layer?.nextExpiry();
+    if (next === undefined) return undefined;
+    const timer = window.setTimeout(() => setPeers(presence.layer?.live() ?? []), Math.max(0, next - Date.now()) + 1);
+    return () => window.clearTimeout(timer);
+  });
   const act = (run: () => boolean, word: string): void => {
     session.setLog(run() ? word : word + ": nothing to do");
     session.invalidate();
@@ -173,6 +219,24 @@ export function FeaturesExperiment(): JSX.Element {
             Reset
           </button>
         </div>
+        <div className="board-tools" role="group" aria-label="Camera and presence">
+          <button type="button" className="board-tool" onClick={() => session.setLog(session.zoomToFit() ? "fitted" : "fit: nothing to show")}>
+            Zoom to fit
+          </button>
+          <button
+            type="button"
+            className="board-tool"
+            onClick={() => session.setLog(session.zoomToSelection() ? "fitted the selection" : "fit: nothing selected")}
+          >
+            Zoom to selection
+          </button>
+          <button type="button" className="board-tool" onClick={() => setPeers([{ ...SIMULATED_PEER, seen: Date.now() }])}>
+            Simulate peer
+          </button>
+          <button type="button" className="board-tool" onClick={() => setPeers([])}>
+            Remove peer
+          </button>
+        </div>
       </ToolBar>
 
       <BoardStage session={session} label="A board with frames, groups, rotation and snapping. Tab moves through its elements." />
@@ -187,7 +251,7 @@ export function FeaturesExperiment(): JSX.Element {
         </div>
       </details>
       <pre hidden data-example="features-state" data-version={session.version}>
-        {JSON.stringify({ selected: session.selectedIds, elements: state, announcements })}
+        {JSON.stringify({ selected: session.selectedIds, elements: state, announcements, camera: session.camera, peers: peerCount })}
       </pre>
       <p className="board-hint">
         Press a pair member to select the group (Ctrl/⌘ for the member) · drag the frame and its cards come along ·
@@ -210,7 +274,8 @@ export const experiment: Experiment = {
     "Select the shape on the right and drag the round handle: it turns, and Shift snaps to 15°.",
     "Drag the loose shape near another edge: a pink guide shows the alignment it snapped to.",
     "Click the board and press Tab: the selection walks the board in reading order, and the live region says where it is.",
+    "Press Simulate peer: an orange cursor appears with a ghost of the shape they are dragging. Zoom to fit frames everything.",
   ],
-  uses: ["canvasTools", "frameTool", "turnedBox", "useBoardSession"],
+  uses: ["canvasTools", "frameTool", "turnedBox", "createPresenceLayer", "withPresence", "fitCamera", "useBoardSession"],
   Component: FeaturesExperiment,
 };
