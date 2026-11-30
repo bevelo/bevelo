@@ -1,5 +1,5 @@
 import { useReducer, useState, type JSX } from "react";
-import { renderToBitmap } from "@ui-kit/canvas";
+import { renderToBitmap, renderToSvg } from "@ui-kit/canvas";
 import type { Experiment } from "../types";
 import { BoardReadout, BoardStage, ToolBar } from "./support/board-chrome";
 import { boardRenderer } from "./support/board-paint";
@@ -25,7 +25,8 @@ import { useBoardSession } from "./support/use-board-session";
 //
 // The opacity slider writes the selected element's opacity field and reads it back from the document.
 // Export renders the document, never the selection outline: the PNG is what the board holds, not what
-// the screen shows.
+// the screen shows. The SVG export runs the same renderer into a recording context, so both pictures
+// come from one paint path.
 
 /** The opening sticky: one card at the right of the board, so the shadow has room to fall. */
 function exportOpening(): BoardElement[] {
@@ -43,6 +44,7 @@ function exportOpening(): BoardElement[] {
 
 export function ExportExperiment(): JSX.Element {
   const [exported, setExported] = useState<string | null>(null);
+  const [exportedSvg, setExportedSvg] = useState<string | null>(null);
   // The slider is a controlled input over the document, so a write that changes it re-renders this board
   // at once, rather than waiting for the hook's batched update.
   const [, rerender] = useReducer((count: number) => count + 1, 0);
@@ -113,6 +115,27 @@ export function ExportExperiment(): JSX.Element {
     }
   };
 
+  /** Renders the same document through the same renderer into an SVG, then downloads and shows it. */
+  const exportSvg = (): void => {
+    try {
+      session.commitEdit();
+      const rendered = renderToSvg({
+        document: session.view(),
+        renderer: session.renderer,
+        padding: 16,
+        background: "#141416",
+      });
+      const dataUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(rendered.svg);
+      setExportedSvg(dataUrl);
+      downloadDataUrl(dataUrl, "canvas-export.svg");
+      session.setLog(
+        "exported " + String(rendered.width) + "×" + String(rendered.height) + " svg of " + String(session.document.ids().length) + " elements",
+      );
+    } catch (error) {
+      session.setLog("svg export failed: " + (error instanceof Error ? error.message : String(error)));
+    }
+  };
+
   return (
     <div data-example="canvas-export" className="board-root">
       <ToolBar session={session}>
@@ -143,6 +166,9 @@ export function ExportExperiment(): JSX.Element {
           <button type="button" className="board-tool" onClick={exportPng}>
             Export PNG
           </button>
+          <button type="button" className="board-tool" onClick={exportSvg}>
+            Export SVG
+          </button>
         </div>
       </ToolBar>
 
@@ -151,9 +177,12 @@ export function ExportExperiment(): JSX.Element {
       {exported !== null && (
         <img data-example="board-export" className="board-export" src={exported} alt="The board exported as a PNG bitmap" width={220} />
       )}
+      {exportedSvg !== null && (
+        <img data-example="board-export-svg" className="board-export" src={exportedSvg} alt="The board exported as an SVG" width={220} />
+      )}
       <p className="board-hint">
         Click the sticky to select it · Shadow toggles its drop shadow (the bounds grow by the spill) · the opacity
-        slider fades the selection · Export PNG renders the document, without the selection outline
+        slider fades the selection · Export PNG and Export SVG render the document, without the selection outline
       </p>
     </div>
   );
@@ -162,15 +191,16 @@ export function ExportExperiment(): JSX.Element {
 export const experiment: Experiment = {
   id: "canvas-export",
   group: "canvas",
-  title: "Shadows, opacity and a PNG export",
+  title: "Shadows, opacity and a PNG or SVG export",
   blurb: "A shadow is a bounds change as well as a flag; the export renders the document, never the selection.",
   tryThis: [
     "Click the sticky to select it, then press Shadow: the bounds grow by the shadow's spill, so the engine never clips it.",
     "Drag the opacity slider: the card fades, and the readout's paint cost follows.",
     "Press Export PNG: the picture is the document, with no selection outline, and it downloads as canvas-export.png.",
+    "Press Export SVG: the same document through the same renderer, as vector markup, downloaded as canvas-export.svg.",
   ],
-  // The file imports `renderToBitmap`; the rest come through `useBoardSession`, which is what a
+  // The file imports `renderToBitmap` and `renderToSvg`; the rest come through `useBoardSession`, which is what a
   // reader should follow for the session itself.
-  uses: ["renderToBitmap", "useBoardSession"],
+  uses: ["renderToBitmap", "renderToSvg", "useBoardSession"],
   Component: ExportExperiment,
 };
