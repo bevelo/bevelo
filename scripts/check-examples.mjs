@@ -800,6 +800,63 @@ try {
       download !== null && download.suggestedFilename() === "canvas-export.png",
       download === null ? "no download event" : String(download.suggestedFilename()),
     );
+
+    // The SVG export: renderToSvg runs the same renderer into a recording context. The markup must parse,
+    // carry the bitmap's size as its viewBox, hold the background, the sticky and its label (the sticky
+    // still shadowed from above, so one drop-shadow filter), and decode as an <img> to a real size.
+    const svgDownloadPromise = page.waitForEvent("download", { timeout: 5000 }).catch(() => null);
+    await tool("Export SVG").click();
+    await page.waitForSelector(`[data-example="canvas-export"] [data-example="board-export-svg"]`);
+    await page.waitForFunction((id) => {
+      const image = document.querySelector(`[data-example="${id}"] [data-example="board-export-svg"]`);
+      return image instanceof HTMLImageElement && image.complete;
+    }, "canvas-export");
+    const svgFacts = await page.evaluate((id) => {
+      const image = document.querySelector(`[data-example="${id}"] [data-example="board-export-svg"]`);
+      if (!(image instanceof HTMLImageElement)) return null;
+      const markup = decodeURIComponent(image.src.slice(image.src.indexOf(",") + 1));
+      const doc = new DOMParser().parseFromString(markup, "image/svg+xml");
+      const root = doc.documentElement;
+      return {
+        parseError: doc.querySelector("parsererror") !== null,
+        root: root.tagName,
+        viewBox: root.getAttribute("viewBox"),
+        width: root.getAttribute("width"),
+        height: root.getAttribute("height"),
+        rects: root.querySelectorAll("rect").length,
+        texts: [...root.querySelectorAll("text")].map((text) => text.textContent),
+        shadows: root.querySelectorAll("feDropShadow").length,
+        naturalWidth: image.naturalWidth,
+        naturalHeight: image.naturalHeight,
+      };
+    }, "canvas-export");
+    check(
+      "the exported SVG parses as an svg document",
+      svgFacts !== null && !svgFacts.parseError && svgFacts.root === "svg",
+      JSON.stringify(svgFacts),
+    );
+    // The sticky's bounds (240 square, outset by the shadow's spill) plus 16 of padding on each side.
+    check(
+      "the exported SVG's viewBox is its own width and height",
+      svgFacts !== null && svgFacts.viewBox === "0 0 " + svgFacts.width + " " + svgFacts.height && Number(svgFacts.width) > 272,
+      svgFacts === null ? "no svg" : String(svgFacts.viewBox) + " " + String(svgFacts.width) + "×" + String(svgFacts.height),
+    );
+    check(
+      "the exported SVG holds the background, the sticky, its label and its shadow",
+      svgFacts !== null && svgFacts.rects === 2 && svgFacts.texts.length === 1 && svgFacts.texts[0] === "Sticky" && svgFacts.shadows === 1,
+      svgFacts === null ? "no svg" : "rects " + String(svgFacts.rects) + ", texts " + JSON.stringify(svgFacts.texts) + ", shadows " + String(svgFacts.shadows),
+    );
+    check(
+      "the exported SVG decodes as an image with a real size",
+      svgFacts !== null && svgFacts.naturalWidth > 0 && svgFacts.naturalHeight > 0,
+      svgFacts === null ? "no svg" : String(svgFacts.naturalWidth) + "×" + String(svgFacts.naturalHeight),
+    );
+    const svgDownload = await svgDownloadPromise;
+    check(
+      "the SVG export button triggers a download",
+      svgDownload !== null && svgDownload.suggestedFilename() === "canvas-export.svg",
+      svgDownload === null ? "no download event" : String(svgDownload.suggestedFilename()),
+    );
   }
 
   // The connectors board: two rectangles drawn in clear space at the top of the board, joined by the
