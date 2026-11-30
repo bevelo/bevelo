@@ -3,7 +3,7 @@
 // The engine calls `draw` once per element and never chooses between renderers, because choosing would
 // need a `type` field on the element. The selection outline is not here: the session paints it.
 
-import { connectorRoute, decodeStroke, drawConnector, drawEllipse, drawLine, drawRect, drawStroke, drawText, drawTextBlock, placedGeometry } from "@ui-kit/canvas";
+import { connectorRoute, decodeStroke, drawConnector, drawEllipse, drawLine, drawRect, drawStroke, drawText, drawTextBlock, hasPressure, placedGeometry } from "@ui-kit/canvas";
 import type { CanvasCamera, CanvasDocument, CanvasRenderer, InkPoint } from "@ui-kit/canvas";
 import type { Point, Rect } from "@ui-kit/core";
 import type { BoardHost } from "./use-board-session";
@@ -36,6 +36,35 @@ export function pointsOf(bytes: Uint8Array): readonly InkPoint[] {
   const points = decodeStroke(bytes);
   decodedInk.set(bytes, points);
   return points;
+}
+
+/**
+ * The placed points of a stroke for its current box, kept until the box changes.
+ *
+ * A stroke with pressure is placed by fitting its outline to the box, which measures the outline a few
+ * times; a repaint with the box unchanged reuses the answer instead.
+ */
+const placedInk = new WeakMap<Uint8Array, { readonly bounds: Rect; readonly width: number; readonly points: readonly InkPoint[] }>();
+
+/** The points an ink element paints, placed on its bounds, and whether they are drawn as an outline. */
+export function placedInkOf(bytes: Uint8Array, bounds: Rect, width: number): { readonly points: readonly InkPoint[]; readonly outline: boolean } {
+  const points = pointsOf(bytes);
+  // A stroke stored with pressure is the one the pen bounded as an outline, so it is drawn as one.
+  const outline = hasPressure(points);
+  const cached = placedInk.get(bytes);
+  if (
+    cached !== undefined &&
+    cached.width === width &&
+    cached.bounds.x === bounds.x &&
+    cached.bounds.y === bounds.y &&
+    cached.bounds.width === bounds.width &&
+    cached.bounds.height === bounds.height
+  ) {
+    return { points: cached.points, outline };
+  }
+  const placed = placedGeometry(points, bounds, width, outline);
+  placedInk.set(bytes, { bounds, width, points: placed });
+  return { points: placed, outline };
 }
 
 /**
@@ -139,9 +168,11 @@ export function boardRenderer(host: BoardHost<BoardElement>): CanvasRenderer<Boa
         }
         case "ink":
           if (element.ink !== undefined) {
-            drawStroke(ctx, placedGeometry(pointsOf(element.ink), element.bounds, width), {
+            const placed = placedInkOf(element.ink, element.bounds, width);
+            drawStroke(ctx, placed.points, {
               stroke: colour(element.hue, 70),
               strokeWidth: width,
+              outline: placed.outline,
               ...(element.opacity === undefined ? {} : { opacity: element.opacity }),
             });
           }

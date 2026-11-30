@@ -704,6 +704,28 @@ try {
       "old " + String(inkOldBefore) + "->" + String(inkOldAfter) + ", new " + String(inkNewBefore) + "->" + String(inkNewAfter),
     );
 
+    // Pressure from speed: a mouse has no real pressure, so the pen simulates it, firm when slow and
+    // light when fast, and the stroke is filled as a variable-width outline. Drawn along the free strip
+    // at the top of the board: slowly (2 px a sample) from x 40 to 160, then fast (40 px a sample) to 400.
+    // The painted height of a one-pixel column in each half is the stroke's width there.
+    await tool("Pen").click();
+    await page.mouse.move(boardBox.x + 40, boardBox.y + 30);
+    await page.mouse.down();
+    for (let x = 42; x <= 160; x += 2) await page.mouse.move(boardBox.x + x, boardBox.y + 30);
+    for (let x = 200; x <= 400; x += 40) await page.mouse.move(boardBox.x + x, boardBox.y + 30);
+    await page.mouse.up();
+    await page.waitForTimeout(120);
+    const pressureLog = await readout('[data-example="board-log"]');
+    check("a mouse stroke drawn at varying speed is stored with pressure", String(pressureLog).includes("with pressure"), String(pressureLog));
+    const slowWidth = await countAbove(110, 10, 1, 40, 128);
+    const fastWidth = await countAbove(370, 10, 1, 40, 128);
+    check(
+      "the stroke is filled, and wider where it was drawn slowly than where it was drawn fast",
+      fastWidth > 0 && slowWidth >= fastWidth * 1.5,
+      "slow " + String(slowWidth) + " px, fast " + String(fastWidth) + " px (backing store)",
+    );
+    await page.keyboard.press("v");
+
     // Sticky: the ninth tool places a fixed-size card where it is clicked and leaves it the lone
     // selection — so the corner handles are on it before any second click. The card's position is
     // measured inward from the canvas's right edge, so the card and its resize stay on the bitmap whatever

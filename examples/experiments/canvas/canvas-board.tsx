@@ -1,5 +1,5 @@
 import { useRef, type JSX } from "react";
-import { encodeStroke, strokeBounds } from "@ui-kit/canvas";
+import { encodeStroke, hasPressure, strokeBounds } from "@ui-kit/canvas";
 import type { InkPoint } from "@ui-kit/canvas";
 import type { Experiment } from "../types";
 import { BoardReadout, BoardStage, ToolBar } from "./support/board-chrome";
@@ -72,8 +72,10 @@ export function BoardExperiment(): JSX.Element {
       for (const id of change.ids) {
         const element = document.get(id);
         if (element?.kind !== "ink" || element.ink === undefined) continue;
-        const points = pointsOf(element.ink).length;
-        setLogRef.current("stroke committed: " + String(element.ink.length) + " bytes, " + String(points) + " points");
+        const points = pointsOf(element.ink);
+        // A stroke stored with pressure paints as a variable-width outline; the log says which it is.
+        const kind = hasPressure(points) ? ", with pressure" : "";
+        setLogRef.current("stroke committed: " + String(element.ink.length) + " bytes, " + String(points.length) + " points" + kind);
       }
     },
     // After a pointer event reaches the session: a press on a selected element drags it, and a press on
@@ -150,6 +152,6 @@ export const experiment: Experiment = {
   ],
   // What this file itself imports, not what the shared hook brings in: a reader who follows an
   // entry here should land on a call in this file. The hook's own surface is `useBoardSession`.
-  uses: ["encodeStroke", "strokeBounds", "useBoardSession"],
+  uses: ["encodeStroke", "hasPressure", "strokeBounds", "useBoardSession"],
   Component: BoardExperiment,
 };
